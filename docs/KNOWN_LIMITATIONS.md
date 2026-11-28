@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: November 2026 — v27.30 · Updated every 0.10 version*
+*Last updated: November 2026 — v27.40 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -83,6 +83,9 @@ mirror", step 1).
   failing sets of two CI runs on one commit — covered by one retry in CI (`playwright.webkit.mjs`).
 - **How to read red:** an engine difference fails both attempts, so **a red `webkit` means something**.
   Different failing names between runs ⇒ flake; the same test failing again ⇒ investigate.
+- **A known repeat offender** (28 Nov 2026): Trains' "a redraw that changes nothing writes nothing" fails about
+  4 runs in 6 locally on unchanged `main`, and passes on CI's retry. It is a timing test, not a product fault;
+  give it one run that logs before trusting either answer.
 - **A pass on retry can still be a real bug** (14 Nov 2026): the day panel's focus test failed about one
   run in five, and the cause was the app — a lightbox closed before its first frame ran that frame
   afterwards (`createLightbox`, `overlay.js`). Before calling a test a flake, give it one run that logs.
