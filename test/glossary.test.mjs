@@ -11,14 +11,37 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GLOSSARY, GLOSSARY_TITLE, mentionsGlossaryTerm } from '../glossary.js';
+import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGlossaryTerm } from '../glossary.js';
 
 describe('the words', () => {
-    test('the words, each once, in the order a newcomer meets them', () => {
-        // The owner's six (26 Nov 2026), and from 28 Nov 2026 the badges, grades and pay words the pages use without
-        // explaining — BH, HPP, CEA and CES among them, so the Pay Calculator's own glossary row can go.
-        assert.deepEqual(GLOSSARY.map(g => g.term), ['Early, Late, Night', 'RD', 'RDW', 'AL', 'Absent', 'Spare', 'Other', 'BH',
-            'Pay cut-off', 'Lieu day', 'Year to Date', 'HPP', 'CEA', 'CES', 'Dispatcher', 'Link', 'Cover week']);
+    test('the words, each once, under their headings, in the order a newcomer meets them', () => {
+        // The owner's six (26 Nov 2026); the badges, grades and pay words the pages use without explaining (28 Nov 2026);
+        // then, from the Glossary's audit the same day, the words still missing and four headings to find them under.
+        assert.deepEqual(GLOSSARY_GROUPS, ['Days on your calendar', 'Pay', 'Grades and rosters', 'Travel']);
+        assert.deepEqual(GLOSSARY.map(g => g.term), ['Early, Late, Night', 'Turn', 'RD', 'RDW', 'Sunday', 'AL', 'Absent', 'Spare',
+            'Other', 'Swap', 'BH', 'Christmas leave', 'Lieu day', 'Pay cut-off', 'Year to Date', 'HPP', 'Back pay', 'London Allowance',
+            'Tax code', 'NI', 'Pension', 'Student loan', 'CEA', 'CES', 'Dispatcher', 'Bilingual contract', 'Link', 'Cover week', 'FIP']);
+        for (const g of GLOSSARY) assert.ok(GLOSSARY_GROUPS.includes(g.group), `${g.term}: a heading the panel draws`);
+        // Each heading's words sit together, so the panel's order is the list's order.
+        const seen = GLOSSARY.map(g => g.group).filter((h, i, all) => h !== all[i - 1]);
+        assert.deepEqual(seen, GLOSSARY_GROUPS, 'one run of words per heading, in the headings\' order');
+    });
+
+    test('a short form is shown with what it stands for, and its line does not repeat it', () => {
+        // "RD: Rest day: a day off…" read with two colons; it is "RD — Rest day", then the line.
+        assert.equal(glossaryLabel(/** @type {any} */ (GLOSSARY.find(g => g.term === 'RD'))), 'RD \u2014 Rest day');
+        for (const g of GLOSSARY.filter(e => e.full)) assert.ok(!g.line.startsWith(/** @type {string} */ (g.full)), `${g.term}: the line does not open on its own name`);
+        for (const term of ['RD', 'RDW', 'AL', 'BH', 'HPP', 'NI', 'CEA', 'CES']) assert.ok(GLOSSARY.find(g => g.term === term)?.full, `${term} says what it stands for`);
+    });
+
+    test('the facts the audit corrected: Other on a rest day, a Sunday worked, and which January pays which year', () => {
+        // resolveOtherPay (other-day.js) pays an Other day on a rest day as RDW, not as "the day it replaces".
+        assert.match(GLOSSARY.find(g => g.term === 'Other')?.line ?? '', /on a rest day, as RDW/);
+        // Sundays are not contracted: a Sunday worked is RDW (the payslip's "RDW Sun 1.5"), and SUNDAY_FORBIDDEN_TYPES.
+        assert.match(GLOSSARY.find(g => g.term === 'RDW')?.line ?? '', /or on a Sunday/);
+        assert.match(GLOSSARY.find(g => g.term === 'Sunday')?.line ?? '', /leave and absences are not recorded/);
+        // paycalc-calc.js: January 2027 carries 2025/26's premium — the tax year before, not this one.
+        assert.match(GLOSSARY.find(g => g.term === 'HPP')?.line ?? '', /each January for the tax year before/);
     });
 
     test('Spare is not a day at work: a Spare week works four of its days', () => {
@@ -65,7 +88,9 @@ describe('mentionsGlossaryTerm — which panels end with the link', () => {
             'A Spare week', 'the pay cut-off', 'Pay cut-off dates', 'a day in lieu', 'Your Year to Date figures', 'year to date',
             'Early, Late and RD, a rest day', 'a rest day in the range', 'Record Absent', 'BH 1.25', 'a bank holiday', 'HPP is paid',
             'your Holiday Pay Premium', 'For a CEA or CES', 'A Dispatcher’s Spare days', 'a cover week falls', 'Until the new link starts',
-            'today’s link beside the proposals', 'the link it would replace']) {
+            'today’s link beside the proposals', 'the link it would replace', 'a swapped working day', 'Changed from Christmas leave',
+            'in place of the usual turn', 'Pay Rise Back Pay', 'London Allowance is not included', 'your tax code', 'National Insurance',
+            'a student loan plan', 'Book your FIP trip', 'NI comes off', 'not the bilingual contract']) {
             assert.equal(mentionsGlossaryTerm(text), true, text);
         }
     });
@@ -74,7 +99,9 @@ describe('mentionsGlossaryTerm — which panels end with the link', () => {
         for (const text of ['If you have a spare moment', 'Totals for the year', 'Additional hours', 'normal shifts', 'answers close at the cut-off',
             '<span class="AL RDW" data-x="Spare">Nothing here</span>', '',
             // "absent" lower case is the ordinary word; RD is not inside RDW-like words; a web address is "a new link".
-            'when the figure is absent', 'BRDGE', 'gives every file a new link', 'a link that opens the newest issue', 'Late answers still count']) {
+            'when the figure is absent', 'BRDGE', 'gives every file a new link', 'a link that opens the newest issue', 'Late answers still count',
+            // "turn" alone is the verb; only a shift's turn is the railway word.
+            'Turn on notifications', 'take a turn', 'Sunday 13 December']) {
             assert.equal(mentionsGlossaryTerm(text), false, text);
         }
     });

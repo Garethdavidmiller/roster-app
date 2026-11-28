@@ -27,7 +27,7 @@
 
 import { escapeHtml } from './roster-data.js';
 import { createLightbox } from './overlay.js';
-import { GLOSSARY, GLOSSARY_TITLE, mentionsGlossaryTerm } from './glossary.js';
+import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGlossaryTerm } from './glossary.js';
 
 /** The glossary's key among a page's tips. Not a `data-card` value any page uses. */
 export const GLOSSARY_KEY = 'glossary';
@@ -35,7 +35,9 @@ export const GLOSSARY_KEY = 'glossary';
 /** The glossary in the tips shape. */
 const GLOSSARY_TIPS = Object.freeze({
     title: GLOSSARY_TITLE,
-    sections: [{ items: GLOSSARY.map(g => ({ icon: g.icon, html: `<strong>${escapeHtml(g.term)}</strong>: ${escapeHtml(g.line)}` })) }],
+    // One section per heading, in GLOSSARY_GROUPS' order; each word as "RD — Rest day", then its line.
+    sections: GLOSSARY_GROUPS.map(heading => ({ heading, items: GLOSSARY.filter(g => g.group === heading)
+        .map(g => ({ icon: g.icon, html: `<strong>${escapeHtml(glossaryLabel(g))}</strong>: ${escapeHtml(g.line)}` })) })),
 });
 
 /**
