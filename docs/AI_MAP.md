@@ -292,7 +292,7 @@ below, and run `npm run generate:ai-map`.
 - **Exports:** `initAboutLightbox` · `wireHeaderLogo`
 
 ### `glossary.js`
-- **Exports:** `GLOSSARY` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
+- **Exports:** `GLOSSARY_GROUPS` · `GLOSSARY` · `glossaryLabel` · `GLOSSARY_TITLE` · `mentionsGlossaryTerm`
 
 ### `tips-lightbox.js`
 - **Exports:** `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
