@@ -20,7 +20,7 @@ describe('the words', () => {
         assert.deepEqual(GLOSSARY_GROUPS, ['Days on your calendar', 'Pay', 'Grades and rosters', 'Travel']);
         assert.deepEqual(GLOSSARY.map(g => g.term), ['Early, Late, Night', 'Turn', 'RD', 'RDW', 'Sunday', 'AL', 'Absent', 'Spare',
             'Other', 'Swap', 'BH', 'Christmas leave', 'Lieu day', 'Pay cut-off', 'Year to Date', 'HPP', 'Back pay', 'London Allowance',
-            'Tax code', 'NI', 'Pension', 'Student loan', 'CEA', 'CES', 'Dispatcher', 'Link', 'Cover week', 'FIP']);
+            'Tax code', 'NI', 'Pension', 'Student loan', 'CEA', 'CES', 'Dispatcher', 'Bilingual contract', 'Link', 'Cover week', 'FIP']);
         for (const g of GLOSSARY) assert.ok(GLOSSARY_GROUPS.includes(g.group), `${g.term}: a heading the panel draws`);
         // Each heading's words sit together, so the panel's order is the list's order.
         const seen = GLOSSARY.map(g => g.group).filter((h, i, all) => h !== all[i - 1]);
@@ -90,7 +90,7 @@ describe('mentionsGlossaryTerm — which panels end with the link', () => {
             'your Holiday Pay Premium', 'For a CEA or CES', 'A Dispatcher’s Spare days', 'a cover week falls', 'Until the new link starts',
             'today’s link beside the proposals', 'the link it would replace', 'a swapped working day', 'Changed from Christmas leave',
             'in place of the usual turn', 'Pay Rise Back Pay', 'London Allowance is not included', 'your tax code', 'National Insurance',
-            'a student loan plan', 'Book your FIP trip', 'NI comes off']) {
+            'a student loan plan', 'Book your FIP trip', 'NI comes off', 'not the bilingual contract']) {
             assert.equal(mentionsGlossaryTerm(text), true, text);
         }
     });

@@ -73,7 +73,11 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Pay', term: 'Student loan', icon: '\ud83c\udf93', line: 'Repayments taken from your pay when a student loan deduction line is on your payslip; the plan number is printed there.' },
     { group: 'Grades and rosters', term: 'CEA', full: 'Customer Experience Ambassador', icon: '\ud83e\udeaa', line: 'A station grade, with its own roster and pay rate.' },
     { group: 'Grades and rosters', term: 'CES', full: 'Customer Experience Supervisor', icon: '\ud83e\udeaa', line: 'The supervisors\u2019 grade, with its own roster and pay rate.' },
-    { group: 'Grades and rosters', term: 'Dispatcher', icon: '\ud83e\udeaa', line: 'The Dispatchers\u2019 grade, with its own roster.' },
+    // The owner's words (28 Nov 2026): "A dispatcher dispatches trains."
+    { group: 'Grades and rosters', term: 'Dispatcher', icon: '\ud83e\udeaa', line: 'The grade that dispatches trains, with its own roster.' },
+    // The owner (28 Nov 2026): a contract once given to staff needed for tourists, gradually merged into the main CEA grade.
+    // Its allowance differs (al-contract.js), but no figure is said here (rule 2).
+    { group: 'Grades and rosters', term: 'Bilingual contract', icon: '\ud83d\udde3\ufe0f', line: 'A CEA contract once given to staff who could help tourists in another language, now being merged into the main CEA grade.' },
     // newlink-tips.js's own definition (rule 1).
     { group: 'Grades and rosters', term: 'Link', icon: '\ud83d\udd01', line: 'The set of weeks everyone on a roster works through in turn, one week each, then on to the next.' },
     // newlink-tips.js's "The weeks" panel, word for word.
@@ -97,7 +101,7 @@ export const GLOSSARY_TITLE = 'Glossary';
  * looked for: each is an ordinary word at the start of a sentence.
  */
 const SHORT_FORMS = /\b(?:RDW|RD|AL|BH|HPP|CEA|CES|NI|FIP|Spare|Absent)\b/;
-const WORDS = /Rest Day Working|\brest days?\b|\bannual leave\b|\bbank holidays?\b|Holiday Pay Premium|\bpay cut-off\b|\blieu\b|\byear to date\b|\bdispatchers?\b|\bcover weeks?\b|\b(?:the|today[’']s) (?:new )?link\b|\bswap(?:s|ped)?\b|\bChristmas leave\b|\b(?:early|late|night|usual) turn\b|\bback pay\b|\bLondon Allowance\b|\btax code\b|\bNational Insurance\b|\bstudent loan\b/i;   // "pay cut-off": Overtime's "cut-off" is its deadline (26 Nov 2026)
+const WORDS = /Rest Day Working|\brest days?\b|\bannual leave\b|\bbank holidays?\b|Holiday Pay Premium|\bpay cut-off\b|\blieu\b|\byear to date\b|\bdispatchers?\b|\bcover weeks?\b|\b(?:the|today[’']s) (?:new )?link\b|\bswap(?:s|ped)?\b|\bbilingual\b|\bChristmas leave\b|\b(?:early|late|night|usual) turn\b|\bback pay\b|\bLondon Allowance\b|\btax code\b|\bNational Insurance\b|\bstudent loan\b/i;   // "pay cut-off": Overtime's "cut-off" is its deadline (26 Nov 2026)
 
 /**
  * Does this text use a word the glossary defines? Markup is ignored, so a word inside a tag's attribute is not
