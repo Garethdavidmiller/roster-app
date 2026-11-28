@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: November 2026 — v27.30 · Updated every 0.10 version*
+*Last updated: November 2026 — v27.40 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -465,9 +465,10 @@ distinction; the story is in git), and it settled what the pass actually does:
 Guide already had the fact, stated perfectly, and it did not help, because a guide has to be OPENED
 and the member was reading the form. **Next subjects, in order of evidence: HPP and back pay** (both
 already carry the "nobody told me this exists" shape) — but wait for a real report rather than
-picking one. **The roster's own words have a glossary** (v26.89, `glossary.js`): RDW, AL, Spare, pay
-cut-off, lieu day and Year to Date, one line each, reached from the drawer and from the foot of any `?`
-panel that uses one — the point of use, as this item asks.
+picking one. **HPP and back pay moved first** (v27.38, owner): their card headers now say what the money IS,
+not only when it comes. **The roster's own words have a glossary** (v26.89, `glossary.js`; audited and grown to
+29 words under four headings in v27.39 — days, pay, grades and rosters, travel): one line each, reached from the
+drawer and from the foot of any `?` panel that uses one — the point of use, as this item asks.
 
 **Method, per surface.** Read it as a first-time colleague and answer: what terminology does this
 screen assume · what important thing can only be found by somebody who already knows its name · what
