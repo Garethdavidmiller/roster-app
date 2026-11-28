@@ -2431,10 +2431,12 @@ for (const width of [320, 360, 430]) {
     });
 }
 
-// NEW CEA LINK SAYS "Links" ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than just
-// the emoji. Larger devices can have the full name"): the short and full names Operations and the Links Selector carry,
+// NEW CEA LINK SAYS "New link" ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than just
+// the emoji. Larger devices can have the full name"; then "New link", once the Links Selector sat beside it in the menu, so
+// "Links" read as that page; at 320px "New link" is a letter too wide, so there the badge is its emoji and the name stays
+// whole, as every page's is): the short and full names Operations and the Links Selector carry,
 // so at a phone's width the badge keeps a word, and from 768px it says the page's full name. The app's name stays whole.
-for (const [width, words] of /** @type {const} */ ([[360, 'Links'], [390, 'Links'], [800, 'New CEA Link']])) {
+for (const [width, words] of /** @type {const} */ ([[340, 'New link'], [360, 'New link'], [390, 'New link'], [800, 'New CEA Link']])) {
     test(`New CEA Link's header badge reads "${words}" at ${width}px, and the app's name stays whole @layout`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.setViewportSize({ width, height: 800 });

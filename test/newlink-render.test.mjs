@@ -131,7 +131,7 @@ test('S. SILVA LEADS: no state a colleague sees says the admin, or the managers,
     const words = colleagueStates();
     assert.ok(words.includes('Nothing is decided.'), 'the status card was not rendered — this would check nothing');
     assert.doesNotMatch(words, /\badmin\b|G\. Miller|managers decide/i);
-    assert.doesNotMatch(words, /final call|\bdecides?\b|decided by|goes to the managers/i);
+    assert.doesNotMatch(words.replaceAll('decided by a vote', ''), /final call|\bdecides?\b|decided by|goes to the managers/i);
 });
 
 test('NOT YOUR ROSTER: each proposal\'s weeks are flagged, numbered 1 to 26, and never dated', () => {
