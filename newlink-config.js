@@ -11,8 +11,9 @@
  *
  * S. Silva, as the RMT rep, leads the roster change. The admin built the page and the tooling, and is in charge of neither
  * the change nor the choice (owner, 4 Nov 2026). Nothing the page says may suggest otherwise: no line names the admin as
- * deciding, recommending or collecting views. "Have your say" says who leads the change AND NO MORE: how the choice is made
- * is left deliberately vague, on the page as in the pack (owner: "It is deliberately vague"). The process is recorded in
+ * deciding, recommending or collecting views. "Have your say" says who leads the change and that a vote decides it (owner,
+ * 28 Nov 2026, as the Calendar's notice has said since 26 Nov) AND NO MORE: how the vote is run is not settled, so nothing is
+ * said about it, on the page as in the pack (owner: "It is deliberately vague"). The process is recorded in
  * DECISIONS.md → The new CEA link, not in anything colleagues read. newlink-config.test.mjs and e2e/newlink.spec.js hold
  * the wording to both.
  *
@@ -138,5 +139,6 @@ export const PACK_BASE = 'https://garethdavidmiller.github.io/roster-app/docs/li
 export const HAVE_YOUR_SAY = Object.freeze([
     `Tell ${CONTACT} or your manager what worries you about any of the three, even if it is small.`,
     `${CONTACT}, ${CONTACT_ROLE}, is leading the change.`,
+    'Which of the three proposals goes forward will be decided by a vote.',
     'There is nothing to fill in here: this page does not collect views or votes.',
 ]);
