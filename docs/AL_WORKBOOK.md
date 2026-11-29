@@ -733,7 +733,8 @@ Every one of these is silent, and every one has been seen. [measured]
    days in the Dispatcher block and **no row on `New Marylebone Totals` at all**, so nothing counts
    them and no Remaining exists anywhere in the file. The app has the member.
    **Still true on the file saved 27 Nov 2026** [measured, 29 Nov 2026]: 22 days, no row, and the
-   leave script imports them as `no-totals-row`.
+   leave script imports them as `no-totals-row`. With no row there is nowhere for their over-quota
+   leave either, so a Save never removes such a person's app-only leave (`no-totals`, `al-leave-compare.js`).
 
    **And a DIFFERENT Dispatcher row has its Used TYPED, not counted** [measured, 29 Nov 2026]: row 71's
    column G holds the number 24 (the row's allowance) instead of a COUNTIF, so Remaining reads 0
@@ -1000,15 +1001,17 @@ reconciliation that does not expect it reports ten discrepancies that are this o
 **It is now built** (owner, 14 Nov 2026): **`docs/DECISIONS.md` → The annual leave uploader**. The Operations card
 **Annual leave sheet** checks a leave file made by `scripts/make-leave-file.mjs` against the app and
 shows each person's differences and why. From v26.13 it can also **Save**: for each person the admin
-confirms, one at a time, it adds the leave the app lacks and nothing else — it never deletes, never
-writes a Sunday or Christmas, and never puts back leave cancelled in the app since. Every Save is
+confirms, one at a time, it adds the leave the app lacks and, since 29 Nov 2026, removes leave the app
+holds that the sheet lacks where the sheet could have held it (the sheet is the highest authority;
+`al-leave-compare.js` → "App-only leave"). It never writes a Sunday or Christmas, and never puts back
+leave cancelled in the app since. Every Save is
 recorded so it can be undone. The plan's answer to each condition below:
 
 - **The identity join:** the name map is carried in the leave file, and a name that does not match
   is asked about, never guessed.
 - **Column E:** read by §5's method, and a row it cannot read is refused by name.
-- **What an import does:** adds missing leave, person by person, for the people the admin confirms;
-  a rest day on the sheet is asked about in Admin's own words, never assumed (`al-leave-plan.js`'s
+- **What an import does:** adds missing leave, and removes leave the sheet lacks, person by person,
+  for the people the admin confirms; a rest day on the sheet is asked about in Admin's own words, never assumed (`al-leave-plan.js`'s
   header).
 
 The conditions as first written, kept because the plan is measured against them:

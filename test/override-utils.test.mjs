@@ -1043,9 +1043,11 @@ describe('uploadId in the builder', () => {
                 calls.set(f, [...(calls.get(f) ?? []), argCount(src, m.index + m[0].length)]);
             }
         }
-        // In order: the Save's write, marked; then its Undo putting back a day the Save removed — UNMARKED,
-        // as plain leave, so it is never mistaken for the Save's own and taken back (owner, 29 Nov 2026).
-        assert.deepEqual(calls.get('al-leave-save.js'), [3, 2], 'the Save marks every record it writes, and its Undo’s put-back none');
+        // In order: the Save's write, marked; then its Undo putting back a day the Save removed — marked
+        // with the SAME log's id, so a press after an Undo cut short knows the day for its own restore
+        // rather than a change since (al-leave-plan.js → planUndo's `already`). It is never taken back as
+        // the Save's: a removed day is never in the log's `added`, and a log is undone once.
+        assert.deepEqual(calls.get('al-leave-save.js'), [3, 3], 'the Save marks every record it writes, and its Undo’s put-back with the same log’s id');
         const others = [...calls].filter(([f]) => f !== 'al-leave-save.js');
         assert.ok(others.flatMap(([, n]) => n).length >= 4, `the scan found the other writers' calls: ${others.map(([f]) => f).join(', ')}`);
         for (const [f, counts] of others) assert.ok(counts.every(n => n === 2), `${f} passes ${counts.join(', ')} arguments`);

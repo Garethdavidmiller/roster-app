@@ -61,7 +61,7 @@ import { confirmDialog } from './overlay.js';
 import { readLeaveFile, describeRefusal, leaveFileAgeDays, LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from './al-leave-file.js';
 import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-compare.js';
 import { dayLabel, sheetWords, appWords, figuresLine, personNotes, chipsFor, totalsEntries, ageWords, CARD_WORDS,
-    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, REMOVAL_WORDS, moreDaysWords, notComparedWords,
+    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, moreDaysWords, notComparedWords,
     beyondHeadWords, SAVE_WORDS } from './al-leave-words.js';
 
 let _checking = false;
@@ -368,7 +368,10 @@ function personBlock(p, file, review) {
     if (differing.length) body.append(dayList(differing, year, review ? (d, li) => review.day(p, d, li) : null));
     if (p.appOnly.length) {
         body.append(el('p', 'al-sheet-subhead', CARD_WORDS.appOnlyHead));
-        body.append(extraList(p.appOnly.map(a => [a.date, appOnlyWords(a.chargedTo), REMOVAL_WORDS[a.removal] ?? '', a.removal]), 'app-only'));
+        // A card that cannot be saved is a check only (its note says so), so no line here may promise a Save.
+        /** @param {string} v */
+        const note = v => (v === 'remove' && review?.refusal ? REMOVAL_CHECK_ONLY : REMOVAL_WORDS[v] ?? '');
+        body.append(extraList(p.appOnly.map(a => [a.date, appOnlyWords(a.chargedTo), note(a.removal), a.removal]), 'app-only'));
     }
     if (p.beyond.length) {
         body.append(el('p', 'al-sheet-subhead', beyondHeadWords(year)));

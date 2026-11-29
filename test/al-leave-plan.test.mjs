@@ -317,6 +317,25 @@ describe('leave cancelled in the app does not come back', () => {
         assert.deepEqual(p.questions, [], 'a rest day removed since is not asked about');
     });
 
+    test('A DAY A LATER SAVE REMOVED is the uploader’s removal, not the app’s: a later copy that has it again adds it back', () => {
+        // Save A called WORK in line; Save B, later, removed it because its copy of the sheet lacked it.
+        const file = { year: YEAR, digest: 'sha256:' + 'c'.repeat(64), source: { sha256: 'd'.repeat(64), clerksLastSaved: CLERKS_SAVED } };
+        const base = { year: YEAR, fileDigest: 'sha256:' + 'a'.repeat(64), workbookSha256: 'b'.repeat(64), clerksLastSaved: CLERKS_SAVED,
+            lastSavedByClerk: true, savedBy: ADMIN, appVersion: '27.52', added: [], writesMarked: true };
+        const A = { ...base, id: 'A', savedAt: { seconds: 100 }, inLine: [dayKey(CEA.name, WORK)], removed: [] };
+        const B = { ...base, id: 'B', savedAt: { seconds: 200 }, inLine: ['x|2026-01-02'], removed: [dayKey(CEA.name, WORK)] };
+        const person = compare(CEA, [leave(CEA, WORK)]);
+        /** @param {any[]} logs */
+        const planned = logs => plan(person, [], { protectedKeys: judgeUploads({ logs, file }).protectedKeys });
+        const p = planned([A, B]);
+        assert.deepEqual([p.removedSince, p.writes.map(w => [w.kind, w.date])], [[], [['add', WORK]]]);
+        // Without B, or with B BEFORE A, the day is still removed in the app since: never written.
+        assert.deepEqual(planned([A]).removedSince, [WORK]);
+        assert.deepEqual(planned([A, { ...B, savedAt: { seconds: 50 } }]).removedSince, [WORK], 'a removal before the claim leaves it standing');
+        // B's Undo put the day back, which withdrew the removal: A's claim stands again.
+        assert.deepEqual(planned([A, { ...B, undoneAt: { seconds: 300 }, undone: [], restored: [dayKey(CEA.name, WORK)] }]).removedSince, [WORK]);
+    });
+
     test('a protected day the app still holds as leave is simply in line', () => {
         const records = [AL(CEA, WORK)];
         const p = plan(compare(CEA, [leave(CEA, WORK)], records), records, { protectedKeys: new Set([dayKey(CEA.name, WORK)]) });
@@ -704,6 +723,42 @@ describe('what an Undo may take back', () => {
         const log = { ...marked([]), year: 2026, removed: [dayKey(CEA.name, NEXT_JAN_WORK), dayKey(CEA.name, WORK)] };
         const u = planUndo({ log, recordsByName: new Map() });
         assert.deepEqual(u.restore.map(w => [w.date, w.fields?.leaveYear]), [[NEXT_JAN_WORK, 2026], [WORK, null]]);
+    });
+
+    test('A DAY AN EARLIER PRESS PUT BACK is already back: written nothing, counted as put back — an Undo cut short is finished', () => {
+        const log = { ...marked([]), removed: [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2), dayKey(CEA.name, REST)] };
+        /** The restore an earlier press of this Undo wrote, at the fixed id, with the log's mark. @param {string} date @param {Record<string, any>} [o] */
+        const restored = (date, o = {}) => own(date, { changedBy: 'B. Undoer', createdAt: { seconds: 700 }, ...o });
+        // WORK: put back by the earlier press. WORK2: the same, but somebody rebooked it since (no mark).
+        // REST: put back, then a shift written beside it since.
+        const records = [restored(WORK), restored(WORK2, { uploadId: undefined }), restored(REST), rec(CEA, REST, 'shift', '10:00-18:00', { createdAt: { seconds: 800 } })];
+        const u = planUndo({ log, recordsByName: new Map([[CEA.name, records]]), undoneBy: 'B. Undoer' });
+        assert.deepEqual(u.already, [dayKey(CEA.name, WORK)]);
+        assert.deepEqual(u.restore, [], 'nothing is written twice');
+        assert.deepEqual(u.kept, [dayKey(CEA.name, WORK2), dayKey(CEA.name, REST)]);
+        // Another Save's mark, or another type, is not this Undo's restore.
+        for (const o of [{ uploadId: OTHER_UP }, { type: 'sick', value: 'SICK' }, { source: 'roster_import' }]) {
+            const v = planUndo({ log: { ...log, removed: [dayKey(CEA.name, WORK)] }, recordsByName: new Map([[CEA.name, [restored(WORK, o)]]]) });
+            assert.deepEqual([v.already, v.kept], [[], [dayKey(CEA.name, WORK)]], JSON.stringify(o));
+        }
+    });
+
+    test('A RECORD THAT WAS UNDER THE LEAVE BEFORE THE SAVE does not stop it coming back: only a write since does', () => {
+        // The Save removed only the day's leave, so an older roster-upload shift can surface once it went.
+        const log = { ...marked([]), removed: [dayKey(CEA.name, WORK)] };
+        const under = rec(CEA, WORK, 'shift', '06:00-14:00', { source: 'roster_import', createdAt: { seconds: 300 } });
+        const u = planUndo({ log, recordsByName: new Map([[CEA.name, [under]]]), undoneBy: 'B. Undoer' });
+        assert.deepEqual([u.restore.map(w => [w.date, w.fixedId, w.shown, w.replaces]), u.kept],
+            [[[WORK, manualOverrideId(CEA.name, WORK), null, []]], []], 'the restore itself is checked as before');
+        for (const createdAt of [{ seconds: 600 }, null, undefined]) {
+            const v = planUndo({ log, recordsByName: new Map([[CEA.name, [{ ...under, createdAt }]]]) });
+            assert.deepEqual([v.restore, v.kept], [[], [dayKey(CEA.name, WORK)]], `stamped ${JSON.stringify(createdAt)}: written since, or cannot tell`);
+        }
+        const unknown = planUndo({ log: { ...log, savedAt: undefined }, recordsByName: new Map([[CEA.name, [under]]]) });
+        assert.deepEqual(unknown.kept, [dayKey(CEA.name, WORK)], 'with no time on the log, nothing can be told older than it');
+        // An earlier press's restore beside that older record is still already back.
+        const back = own(WORK, { changedBy: 'B. Undoer', createdAt: { seconds: 700 } });
+        assert.deepEqual(planUndo({ log, recordsByName: new Map([[CEA.name, [under, back]]]) }).already, [dayKey(CEA.name, WORK)]);
     });
 
     test('a removed day the app could not now record leave on is not put back', () => {

@@ -425,6 +425,15 @@ export function asShown(ids) {
  * so. `attempt` counts the runs of this call, from 1: on the FIRST nothing of this call's can have
  * landed yet, which a caller may insist on (`commitChecked` → `lostAnswerOnly`).
  *
+ * GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE. An id in `mustExistFirst` must still exist when
+ * the FIRST attempt reads it: a row gone there was deleted by somebody else after the page read it, and
+ * is refused by its date like any change. On a later attempt gone stays "no difference", for the reason
+ * above: the re-run can be meeting this call's own delete, whose answer was lost. Default empty, so no
+ * other caller changes. The leave sheet's removal passes the rows it deletes (al-leave-save.js), because
+ * logging a colleague's cancellation as its own would let its Undo bring that leave back. (A re-run
+ * forced by a document changing under the first read is also "later", so a delete landing in that gap is
+ * not caught: the side the lost answer makes us take.)
+ *
  * An id in `mustBeAbsent` must hold NOTHING on the server, whatever the cache holds under it
  * now: the fixed id of a day whose row showed no record there, where a colleague's save of the same
  * day lands — and a read since can have put it in the cache, which would then expect it. A row given
@@ -443,12 +452,14 @@ export function asShown(ids) {
  * @param {Iterable<string|{id: string}>} items
  * @param {(tx: any, latest: Map<string, any>) => void} write  adds the writes to `tx`; `latest` is each
  *        id's server data (or null) as this attempt read it — called again on every re-run
- * @param {{ mustExist?: Iterable<string>, mustBeAbsent?: Iterable<string>, line?: string|((dates: string[]) => string),
+ * @param {{ mustExist?: Iterable<string>, mustBeAbsent?: Iterable<string>, mustExistFirst?: Iterable<string>,
+ *           line?: string|((dates: string[]) => string),
  *           alreadyDone?: ((latest: Map<string, any>, attempt: number) => boolean)|null }} [opts]
+ *        `mustExistFirst`: ids that must still exist on the first attempt only (above)
  * @returns {Promise<{ done: boolean, latest: Map<string, any> }>} `done`: nothing written, as nothing
  *          needed to be; `latest`: the server's copies as the attempt that finished read them
  */
-export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAbsent = [], line = CHANGED_ELSEWHERE_LINE, alreadyDone = null } = {}) {
+export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAbsent = [], mustExistFirst = [], line = CHANGED_ELSEWHERE_LINE, alreadyDone = null } = {}) {
     const byId = new Map(_allOverrides.map(o => [o.id, o]));
     /** @type {Map<string, any>} the record shown for each id, or null for "nothing shown here" */
     const expected = new Map();
@@ -460,6 +471,7 @@ export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAb
     }
     for (const id of mustBeAbsent) if (!fromRow.has(id)) expected.set(id, null);
     const required = new Set(mustExist);
+    const requiredFirst = new Set(mustExistFirst);
     let done = false;
     /** @type {Map<string, any>} */
     let latest = new Map();
@@ -476,7 +488,8 @@ export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAb
         done = false;
         const changed = ids.filter(id => {
             const now = latest.get(id), was = expected.get(id);
-            return was === null ? now !== null : now === null ? required.has(id) : !sameOverrideRecord(was, now);
+            return was === null ? now !== null
+                : now === null ? required.has(id) || (attempt === 1 && requiredFirst.has(id)) : !sameOverrideRecord(was, now);
         });
         if (changed.length) {
             if (alreadyDone?.(latest, attempt)) { done = true; return; }
@@ -532,18 +545,22 @@ const NO_SERVER = new Set(['unavailable', 'deadline-exceeded']);
  * itself, and recognises the save's own records after a lost answer (`commitIfUnchanged`).
  * @param {(w: any) => void} write
  * @param {{ shownFor: (memberName: string, date: string) => any, removed?: Iterable<string|{id: string}>,
- *           line: string|((dates: string[]) => string), holdOffline?: boolean, lostAnswerOnly?: boolean }} opts
+ *           line: string|((dates: string[]) => string), holdOffline?: boolean, lostAnswerOnly?: boolean,
+ *           mustExistFirst?: Iterable<string> }} opts
  *        `shownFor`: the record the page showed for a day this save writes, or null; `removed`: the days
  *        it removes, as `commitIfUnchanged` takes them; `holdOffline: false` for a save that removes any —
  *        with no server such a save is refused, writing nothing, as a removal always is; never
  *        held unchecked; `lostAnswerOnly`: its own write is recognised on a RE-RUN only, so a record exactly
  *        like it found on the first attempt is somebody else's, and refused (the leave sheet's Save, whose
  *        admin may have booked the same day by hand since the check — al-leave-save.js). On any attempt a
- *        record is this save's only with this save's `uploadId`, or none when the save carries none
+ *        record is this save's only with this save's `uploadId`, or none when the save carries none;
+ *        `mustExistFirst`: ids it deletes that must still be there when the check FIRST reads them, gone
+ *        then being somebody else's delete — passed on to `commitIfUnchanged`, whose JSDoc says why a
+ *        re-run cannot ask it (the leave sheet's removals, al-leave-save.js)
  * @returns {Promise<{ checked: boolean, done: boolean }>} `checked` false: held unchecked, offline;
  *          `done`: the server already held exactly this save, so nothing was written
  */
-export async function commitChecked(write, { shownFor, removed = [], line, holdOffline = true, lostAnswerOnly = false }) {
+export async function commitChecked(write, { shownFor, removed = [], line, holdOffline = true, lostAnswerOnly = false, mustExistFirst = [] }) {
     if (!holdOffline || globalThis.navigator?.onLine !== false) {
         /** @type {Map<string, any>} */ const sets = new Map();
         /** @type {Set<string>} */ const deletes = new Set();
@@ -569,7 +586,7 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
                 && (data.uploadId ?? null) === (latest.get(id)?.uploadId ?? null))
             && [...deletes].every(id => latest.get(id) == null);
         try {
-            const { done } = await commitIfUnchanged(items, write, { mustExist, mustBeAbsent, line, alreadyDone });
+            const { done } = await commitIfUnchanged(items, write, { mustExist, mustBeAbsent, mustExistFirst, line, alreadyDone });
             return { checked: true, done };
         } catch (err) {
             if (!holdOffline || !NO_SERVER.has(/** @type {any} */ (err)?.code)) throw err;

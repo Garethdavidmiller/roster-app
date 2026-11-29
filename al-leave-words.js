@@ -301,8 +301,13 @@ export const REMOVAL_WORDS = Object.freeze({
     replaced: 'Not removed: it was recorded over a swapped or changed day, and removing it would lose that. If it should go, change it in Admin.',
     'other-year': 'Kept: it comes out of another year’s allowance, so that year’s sheet is the one to check it against.',
     'roster-week': 'Not removed yet: the weekly roster put it there, and that week isn’t over, so the next roster upload could put it back. It is removed once the week has been worked.',
+    'no-totals': 'Kept: this person has no totals row on the sheet, so leave over the depot quota has nowhere to be recorded there, and this could be such a day.',
     undated: 'Kept: this person’s sheet has over-quota days with no dates, so this could be one of them.',
 });
+
+/** The `remove` verdict on a card that cannot be saved (too old, an older copy, the logs unreadable…):
+ *  the card says it is a check only, so the day's line must not promise a Save will happen. */
+export const REMOVAL_CHECK_ONLY = 'Not on the sheet, so a Save would remove it, but this copy can’t be saved.';
 
 /** The heading over leave the app takes from this year after the sheet ends. @param {number} year */
 export const beyondHeadWords = year => `Leave after the sheet ends that comes out of ${year}’s allowance in the app`;

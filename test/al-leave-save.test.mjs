@@ -60,6 +60,9 @@ let txFailOn = null;
 /** Batch commits that fail with this code, the batch then spent as Firestore spends one. @type {{ code: string, times: number }|null} */
 let batchFails = null;
 /** @type {any[]} */ let reads = [];
+/** Every update a transaction was handed, payload and all, whether or not it then committed — RECORDED, so a
+ *  test can see a field the fake server's missing rules would let through. @type {Array<{ key: string, data: any }>} */
+let txUpdates = [];
 /** Everything a fake write batch was handed through `set()`, in order — `committed` turns true when
  *  that batch's commit succeeds. RECORDED, never applied to `server`: the fake used to discard it
  *  (`set: () => {}`), which left no test able to assert a batch's payload (CLAUDE.md, "A harness that
@@ -81,7 +84,7 @@ async function runTx(fn) {
                 return { exists: () => server.has(ref.key), data: () => (data ? { ...data } : undefined) };
             },
             set: (/** @type {any} */ ref, /** @type {any} */ data) => { ops.push(['set', ref.key, data]); },
-            update: (/** @type {any} */ ref, /** @type {any} */ data) => { ops.push(['update', ref.key, data]); },
+            update: (/** @type {any} */ ref, /** @type {any} */ data) => { txUpdates.push({ key: ref.key, data: { ...data } }); ops.push(['update', ref.key, data]); },
             delete: (/** @type {any} */ ref) => { ops.push(['delete', ref.key, null]); },
         });   // a refusal thrown inside rejects the whole transaction, as the real one does
         if (txFailOn && txFailOn.times > 0 && [...readAt.keys()].some(k => k.startsWith(`${txFailOn.col}/`))) {
@@ -226,7 +229,7 @@ const colleague = (m, date, type = 'shift', value = '06:00-14:00') => () =>
     seed(m, date, manualOverrideId(m.name, date), { type, value, changedBy: 'E. Manager' });
 
 beforeEach(() => {
-    server.clear(); versions.clear(); commits = []; reads = []; batchSets = [];
+    server.clear(); versions.clear(); commits = []; reads = []; batchSets = []; txUpdates = [];
     txRuns = 0; betweenReadAndCommit = null; landsUnanswered = 0; txFails = null; writeFails = null; cached = false;
     txFailOn = null; batchFails = null;
 });
@@ -705,10 +708,103 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
         assert.equal(atFixed(CEA, WORK2), undefined, 'what the Save added is taken back');
         const back = atFixed(CEA, WORK);
         assert.deepEqual({ ...back, createdAt: undefined }, { memberName: CEA.name, date: WORK, type: 'annual_leave', value: 'AL', note: '',
-            source: 'manual', changedBy: 'F. Example', createdAt: undefined }, 'as Admin’s leave card writes it, with no Save’s mark');
+            source: 'manual', changedBy: 'F. Example', createdAt: undefined, uploadId: id },
+            'as Admin’s leave card writes it, with the log’s own mark, so a press after one cut short knows it');
         assert.equal(server.has('overrides/roster-week-copy'), false, 'one record comes back, not every copy');
         const after = server.get(`alUploads/${id}`);
         assert.deepEqual([after.undone, after.restored], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)]]);
+    });
+
+    test('LEAVE ALREADY CANCELLED IN ADMIN between the check and the Save is refused by its date, never logged as the Save’s removal', async () => {
+        const a = await seededAndPlanned();
+        serverWrite(`overrides/${manualOverrideId(CEA.name, WORK)}`, null);   // removed in Admin since the check
+        const out = await saveLeavePlans([a], { uploadId: SAVE_ID });
+        assert.deepEqual([...out.refused], [[CEA.name, [WORK]]]);
+        assert.deepEqual([...out.saved], [], 'the person stops, as for any refusal');
+        assert.equal(server.has('overrides/roster-week-copy'), true, 'nothing of the refused part is deleted');
+        // The read-back excludes the refused day, so the log's `removed` cannot list it and its Undo cannot bring it back.
+        const reread = await readMemberRecords([CEA.name]);
+        const lists = logLists({ after: [compareWith(CEA, [WORK2], reread.get(CEA.name) ?? [])], plans: [a], recordsByName: reread,
+            savedBy: ADMIN, uploadId: SAVE_ID, exclude: out.refused });
+        assert.deepEqual(lists.removed, []);
+    });
+
+    test('…but a re-run after a lost answer that meets the Save’s OWN deletes is not refused: gone is gone after the first attempt', async () => {
+        const a = await seededAndPlanned();
+        landsUnanswered = 1;
+        const out = await saveLeavePlans([a], { uploadId: SAVE_ID });
+        assert.deepEqual([out.stopped, [...out.refused]], [null, []]);
+        assert.deepEqual([...out.saved].map(([n, d]) => [n, [...d].sort()]), [[CEA.name, [WORK, WORK2].sort()]]);
+        assert.equal(commits.length, 1, 'written once');
+        // A part that ONLY removes has no record of its own for the re-run to recognise, so only the
+        // first-attempt rule keeps its own deletes from reading as a colleague's.
+        server.clear(); versions.clear(); commits = [];
+        seed(CEA, WORK2, manualOverrideId(CEA.name, WORK2));
+        const r = await seededAndPlanned();
+        assert.deepEqual(r.writes.map(w => w.kind), ['remove'], 'premise: a part that only removes');
+        landsUnanswered = 1;
+        const only = await saveLeavePlans([r], { uploadId: SAVE_ID });
+        assert.deepEqual([only.stopped, [...only.refused], [...only.saved]], [null, [], [[CEA.name, [WORK]]]]);
+    });
+
+    test('only a REMOVAL’s rows must still be there: a stale copy an add replaces may go by any hand, and the add still lands', async () => {
+        // A day of stored leave answered "swapped": the rewrite lands at the fixed id (the row shown, which
+        // must still be there) and deletes an older manual copy beside it, which nothing depends on.
+        seed(CEA, REST, 'older-copy');
+        seed(CEA, REST, manualOverrideId(CEA.name, REST));
+        const a = await planFor(CEA, [REST], { answers: new Map([[REST, 'swapped']]) });
+        assert.deepEqual([a.writes[0]?.kind, a.writes[0]?.replaces.map(r => r.id)], ['swap', ['older-copy']], 'premise');
+        serverWrite('overrides/older-copy', null);   // tidied away in Admin after the check
+        const out = await saveLeavePlans([a], { uploadId: SAVE_ID });
+        assert.deepEqual([[...out.refused], [...out.saved]], [[], [[CEA.name, [REST]]]]);
+        assert.equal(atFixed(CEA, REST).replacedType, 'shift');
+    });
+
+    test('AN UNDO OF A SAVE THAT ONLY REMOVED, cut short after it put the day back, is finished by pressing it again', async () => {
+        // WORK2 is on the sheet and already in the app, so the log has a day in line and the Save adds nothing.
+        seed(CEA, WORK2, manualOverrideId(CEA.name, WORK2));
+        const a = await seededAndPlanned();
+        assert.deepEqual(a.writes.map(w => w.kind), ['remove'], 'premise: a Save that only removes');
+        const id = newUploadLogId();
+        await saveLeavePlans([a], { uploadId: id });
+        await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: [dayKey(CEA.name, WORK2)], added: [],
+            removed: [dayKey(CEA.name, WORK)], savedBy: ADMIN, appVersion: '27.52' })));
+        const [log] = await readUploadLogs(YEAR);
+        txFailOn = { col: 'alUploads', code: 'unavailable', times: 1 };
+        await assert.rejects(undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN }),
+            (/** @type {any} */ e) => e.code === 'unavailable');
+        assert.equal(atFixed(CEA, WORK)?.uploadId, id, 'the day is back, carrying the log’s mark');
+        assert.equal('undoneAt' in server.get(`alUploads/${id}`), false, 'and the log is not marked');
+        const writesBefore = commits.length;
+        const again = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+        assert.deepEqual([again.restored, again.kept, again.logged], [[dayKey(CEA.name, WORK)], [], 'written']);
+        assert.equal(commits.length, writesBefore + 1, 'only the mark is written: nothing is put back twice');
+        assert.deepEqual(server.get(`alUploads/${id}`).restored, [dayKey(CEA.name, WORK)]);
+    });
+
+    test('the Undo’s mark carries `restored` only on a log that has `removed` — the rules refuse it on one written before removals', async () => {
+        // A log from before v27.48: no `removed` at all.
+        const id = newUploadLogId();
+        await saveLeavePlans([await planFor(CEA, [WORK])], { uploadId: id });
+        const old = /** @type {any} */ (logFields({ file: FILE, inLine: [dayKey(CEA.name, WORK)], added: [dayKey(CEA.name, WORK)], savedBy: ADMIN, appVersion: '27.40' }));
+        delete old.removed;
+        await writeUploadLog(id, old);
+        const [log] = await readUploadLogs(YEAR);
+        assert.equal('removed' in log, false, 'premise: the log has no removed');
+        const res = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+        assert.equal(res.logged, 'written');
+        assert.equal(txUpdates.length, 1);
+        assert.equal('restored' in txUpdates[0].data, false, 'no `restored` key at all on a log without removed');
+        // One written since removals, even one that removed nothing: `restored` goes with the mark.
+        server.clear(); txUpdates = [];
+        const id2 = newUploadLogId();
+        await saveLeavePlans([await planFor(CEA, [WORK])], { uploadId: id2 });
+        await writeUploadLog(id2, /** @type {any} */ (logFields({ file: FILE, inLine: [dayKey(CEA.name, WORK)], added: [dayKey(CEA.name, WORK)],
+            savedBy: ADMIN, appVersion: '27.52' })));
+        const [log2] = await readUploadLogs(YEAR);
+        await undoUpload(log2, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+        assert.equal(txUpdates.length, 1);
+        assert.deepEqual(txUpdates[0].data.restored, []);
     });
 
     test('a removed day somebody has written since is theirs: the Undo keeps it and puts nothing over it', async () => {

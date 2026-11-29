@@ -1167,8 +1167,8 @@ service cloud.firestore {
         request.resource.data.added is list &&
         request.resource.data.added.size() <= request.resource.data.inLine.size() &&
         // `removed` (owner, 29 Nov 2026: "the workbook is the highest authority"): the days this Save
-        // REMOVED — leave the app held that the clerks' sheet does not. OPTIONAL: a Save that removed
-        // nothing writes none, and the release live before it sends none. Backend-first, like
+        // REMOVED — leave the app held that the clerks' sheet does not. OPTIONAL: the release live before
+        // it sends none; every Save since writes it, `[]` when it removed nothing. Backend-first, like
         // `writesMarked`: accepted here, written by the release after. A list, never a string (a
         // string has a size too), with the log's own cap.
         (!('removed' in request.resource.data) || (

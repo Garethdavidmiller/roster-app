@@ -1550,7 +1550,7 @@ weekday times were stored as Excel serial fractions, which the first parse dropp
 **Not built: an automatic optimiser.** The generator produces a compliant skeleton; which duties fit
 the service is the designers' judgement. The tool checks and shows; it does not decide.
 
-## The annual leave uploader: a session makes the file, the app checks and adds, nothing removes (owner, 14 Nov 2026)
+## The annual leave uploader: a session makes the file, the app checks, adds and removes (owner, 14 Nov 2026; removal 29 Nov 2026)
 
 `AL_UPLOADER_PLAN.md` — the plan of record for Operations → Annual leave sheet — was deleted on
 26 Nov 2026, Phases 0–2 built (v26.11, v26.13). **Its full last text is `git show

@@ -15,7 +15,7 @@ import { describeRefusal } from '../al-leave-file.js';
 import { manualOverrideId } from '../override-id.js';
 import { dayLabel, appWords, chipsFor, totalsEntries, CARD_WORDS, checkedWords, overallWords, appOnlyWords,
     moreDaysWords, notComparedWords, beyondHeadWords, SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords,
-    refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords, REMOVAL_WORDS } from '../al-leave-words.js';
+    refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY } from '../al-leave-words.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from '../al-leave-file.js';
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5170,6 +5170,22 @@ test('operations annual leave sheet: an old copy is flagged, and an allowance th
     await expect(b.locator('.al-sheet-explain').first()).toContainText('The sheet allows');
 });
 
+// A card that cannot be saved says it is a check only, so leave a Save would remove must not read "The
+// Save removes it once you confirm this person" on the same card: there is no Save and nothing to confirm.
+test('operations annual leave sheet: on a copy that cannot be saved, leave the sheet lacks is not promised to a Save', async ({ page }) => {
+    const fx = await alSheetFixture({ savedDaysAgo: LEAVE_FILE_MAX_AGE_DAYS + 6, appOnlyRemovable: true });
+    await openAlSheet(page, fx.records);
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const result = page.locator('#alSheetResult');
+    await expect(result.locator('.al-sheet-note').last()).toHaveText(CARD_WORDS.checkOnly);
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    const extra = a.locator('.al-sheet-day--app-only', { hasText: dayLabel(fx.dates.appOnly) });
+    await expect(extra).toHaveAttribute('data-removal', 'remove');
+    await expect(extra.locator('.al-sheet-removal')).toHaveText(REMOVAL_CHECK_ONLY);
+});
+
 // ── ANNUAL LEAVE SHEET: THE SAVE (Phase 2b, 14 Nov 2026) ────────────────────────────────────────────
 // operations-al-save.js on the real page: a rest day answered in Admin's own words, a person confirmed,
 // each day written at its fixed id as the Admin leave card writes it, the upload log written LAST from
@@ -5333,7 +5349,9 @@ test('operations annual leave sheet: the Save removes leave the sheet lacks, log
     expect(back, 'the removed day is written back once, at its fixed id').toHaveLength(1);
     expect(back[0].data).toMatchObject({ memberName: fx.A.name, date: fx.dates.appOnly, type: 'annual_leave', value: 'AL', source: 'manual',
         changedBy: 'G. Miller' });
-    expect(back[0].data.uploadId, 'a restored day is nobody’s Save').toBeUndefined();
+    // It carries the log's own mark, so a second press after an Undo cut short knows it for its own
+    // (al-leave-plan.js → planUndo's `already`).
+    expect(back[0].data.uploadId, 'a restored day carries the log’s mark').toBe(logs[0].path.slice('alUploads/'.length));
     const marks = await page.evaluate(() => /** @type {any} */ (window).__E2E.updateWrites || []);
     expect(marks).toHaveLength(1);
     expect(marks[0].data).toMatchObject({ undoneBy: 'G. Miller', undone: [`${fx.A.name}|${fx.dates.missing}`],

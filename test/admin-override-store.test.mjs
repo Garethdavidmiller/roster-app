@@ -863,6 +863,27 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         assert.deepEqual(asked, [2], 'asked only on the re-run, where the record differed, and told it is the second');
     });
 
+    // ── GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE (`mustExistFirst`, 29 Nov 2026) ─────────
+    test('`mustExistFirst`: a row gone on the FIRST attempt is a colleague’s delete — refused by its date, nothing written', async () => {
+        const store = await seed([al]);
+        let writes = 0;
+        await assert.rejects(store.commitIfUnchanged([al], () => { writes++; }, { mustExistFirst: [al.id] }),
+            (/** @type {any} */ e) => e.code === store.DELETE_REFUSED && JSON.stringify(e.dates) === JSON.stringify([al.date]));
+        assert.equal(writes, 0);
+        // Without it, gone stays "no difference", as for every other caller.
+        await store.commitIfUnchanged([al], () => { writes++; });
+        assert.equal(writes, 1);
+    });
+
+    test('`mustExistFirst`: a re-run after its own delete landed with the answer lost still finds gone as gone — not refused', async () => {
+        const store = await seed([al]);
+        serverWrite(al.id, { ...al });
+        _landsUnanswered = 1;
+        await store.commitIfUnchanged([al], (/** @type {any} */ tx) => tx.delete({ id: al.id }), { mustExistFirst: [al.id] });
+        assert.equal(_server.has(al.id), false);
+        assert.equal(_txRuns, 2, 'premise: the re-run met its own delete');
+    });
+
     test('`alreadyDone` is asked only when something differs — an unchanged day is simply written', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });
