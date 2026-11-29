@@ -217,7 +217,7 @@
 
   <!-- SETUP BANNER: shown when current tax year's settings haven't been confirmed yet -->
   <div class="setup-banner hidden" id="setupBanner">
-    <h2 id="setupBannerTitle">👋 Estimate your take-home</h2>
+    <h2 id="setupBannerTitle">👋 Estimate your <span class="lbl-keep">take-home</span><span id="setupBannerYear"></span></h2>
     <!-- "⚙️ Your Settings" is a LINK (desktop audit, 7 Nov 2026): on a desktop the card is ~1,450px
          below this banner, so the words open it and bring it up — paycalc-settings.js →
          wireSettingsCard. "Select", not "tap": a mouse and a keyboard read this too. -->
@@ -755,7 +755,7 @@
       <!-- The Year to Date pointer (owner, 7 Nov 2026). calculate() shows it only where the latest
            figures would sharpen THIS estimate, and writes it on every run; the rule is
            `ytdUpdateFrom` in paycalc-periods.js. -->
-      <p class="net-ytd" id="netYtdNudge" hidden>For a closer tax figure, copy the Year to Date figures from your <span id="netYtdNudgeDate"></span> payslip. <button type="button" class="net-ytd-btn" id="netYtdNudgeBtn">Add them</button></p>
+      <p class="net-ytd" id="netYtdNudge" hidden>For a closer tax figure, copy the Year&nbsp;to&nbsp;Date figures from your <span id="netYtdNudgeDate"></span> payslip. <button type="button" class="net-ytd-btn" id="netYtdNudgeBtn">Add them</button></p>
       <div class="net-hint" id="netHint">Your estimate updates automatically as you enter your hours</div>
     </div>
     <div id="payBreakBar" aria-hidden="true"></div>
@@ -851,7 +851,7 @@
   <div class="content-card" id="payslipCard">
     <div class="card-header card-header-toggle" id="payslipCardToggle">
       <div>
-        <h2><span aria-hidden="true">📊</span> Year to Date Figures</h2>
+        <h2><span aria-hidden="true">📊</span> Year&nbsp;to&nbsp;Date Figures</h2>
         <span class="hint">Optional — your payslip's running totals since April; copying two of them sharpens the tax on the payslip after it</span>
       </div>
       <div class="card-header-actions">
@@ -1130,7 +1130,7 @@
       <p class="card-explainer">Your payslip shows hours as a decimal — <strong>7.5</strong> means 7&nbsp;hours 30&nbsp;minutes, <strong>0.25</strong> means 15&nbsp;minutes. Convert one here to check a payslip line. The hours boxes above take decimals as they are.</p>
       <div class="decimal-conv-row">
         <div class="decimal-conv-field">
-          <label for="decimalHrsInput">Decimal from payslip</label>
+          <label for="decimalHrsInput" class="field-eyebrow">Decimal from payslip</label>
           <input type="text" id="decimalHrsInput" class="decimal-hrs-input" placeholder="e.g. 7.5" inputmode="decimal" autocomplete="off" enterkeyhint="done">
         </div>
         <div class="decimal-conv-equals" aria-hidden="true">=</div>

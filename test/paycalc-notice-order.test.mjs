@@ -194,7 +194,7 @@ describe('the Holiday Pay Premium notice comes second, and only to the member it
         // Read as WORDS: &nbsp; keeps a date, and an emoji with its card's name, on one line on a phone.
         const WORDS = HPP_MARKUP.replace(/&nbsp;/g, ' ');
         assert.ok(WORDS.includes(`<strong>${radio}</strong>`), `the notice must quote the radio exactly: "${radio}"`);
-        const ytdCard = HTML.match(/<h2><span aria-hidden="true">📊<\/span> ([^<]+)<\/h2>/)?.[1];
+        const ytdCard = HTML.match(/<h2><span aria-hidden="true">📊<\/span> ([^<]+)<\/h2>/)?.[1]?.replace(/&nbsp;/g, ' ');
         const hppCard = HTML.match(/<h2><span aria-hidden="true">🏖️<\/span> ([^<(]+?)\s*(?:\(HPP\))?<\/h2>/)?.[1];
         assert.equal(ytdCard, 'Year to Date Figures');
         assert.equal(hppCard, 'Holiday Pay Premium');

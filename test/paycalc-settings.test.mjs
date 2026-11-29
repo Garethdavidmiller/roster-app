@@ -1203,7 +1203,7 @@ describe('paintSettingsForYear — the hint, the setup banner and the "New tax y
         S.paintSettingsForYear(Y('2026/27'), P(59));                // …then a year never checked
         assert.equal(page.settingsHint.textContent, 'Grade, tax code and pension', 'the checked year\'s rate is left over this payslip');
         assert.equal(page.setupBanner.classList.contains('hidden'), false);
-        assert.match(page.setupBannerTitle.textContent, /2026\/27/);
+        assert.match(page.setupBannerYear.textContent, /2026\/27/);
     });
 
     test('a year that is over is never offered as new', () => {

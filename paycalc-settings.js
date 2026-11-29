@@ -595,8 +595,9 @@ let _settingsHintDefault = null;
  */
 export function paintSettingsForYear(ty, p) {
   const tyConfirmed = lsGet(settingsKey(ty));
-  // Always keep the title current so the hardcoded HTML default never shows stale text.
-  /** @type {HTMLElement} */ (document.getElementById('setupBannerTitle')).textContent = `👋 Estimate your take-home for ${ty.label}`;
+  // Always keep the title's year current so the HTML default never shows a stale one. Only the year is
+  // written: "take-home" is a span of its own in the markup, kept whole (never "take- / home" at 320px).
+  /** @type {HTMLElement} */ (document.getElementById('setupBannerYear')).textContent = ` for ${ty.label}`;
   const hintEl = /** @type {HTMLElement} */ (document.getElementById('settingsHint'));
   _settingsHintDefault ??= hintEl.textContent ?? '';
   const yearNotice = document.getElementById('settingsNewYearNotice');

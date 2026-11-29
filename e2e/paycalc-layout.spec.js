@@ -794,3 +794,56 @@ test('paycalc: nothing a mouse or a keyboard reads says "tap"', async ({ page },
         ...[...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label'))].join('\n'));
     expect(words.match(/[^\n]*\btap(s|ped|ping)?\b[^\n]*/gi) ?? []).toEqual([]);
 });
+
+// A PHONE NARROW FOR ITS TEXT (polish, 29 Nov 2026). At 320px, and at 412px with the page zoomed 1.3 times
+// (the owner's larger text), the payslip picker cut its year to "202…" and each hours row left its words
+// a ~115px column beside the boxes. Both now answer a container query in em (paycalc.css). Measured on
+// the WIDEST name the picker can show — today's September payslip, bullet included — not the one on
+// screen; and a 375px phone at normal size keeps the side-by-side rows and the 16px name.
+test('paycalc: a phone narrow for its text keeps the payslip\'s whole name and gives each hours row its words the width', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'one engine measures the fit; the condition is width and text size, not pointer');
+    await page.clock.setFixedTime(AUDIT_DAY);
+    await seedSession(page);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    const measure = () => page.evaluate(() => {
+        const face = /** @type {HTMLElement} */ (document.querySelector('#periodSelectTrigger .fieldpick-face'));
+        const probe = document.createElement('span');
+        const cs = getComputedStyle(face);
+        probe.style.cssText = `position:absolute;white-space:nowrap;font:${cs.font}`;
+        document.body.append(probe);
+        const widest = Math.max(...[...document.querySelectorAll('#periodSelect option')].map(o => {
+            probe.textContent = '● ' + String(o.textContent).replace(/^● /, '');
+            return probe.offsetWidth;   // layout px, as clientWidth is: under CSS zoom a rect is scaled
+        }));
+        probe.remove();
+        const rows = [...document.querySelectorAll('#hoursCard .hours-row')].filter(r => r.getClientRects().length)
+            .map(r => {
+                const infoEl = /** @type {HTMLElement} */ (r.querySelector('.h-info'));
+                const info = infoEl.getBoundingClientRect();
+                const ctl = /** @type {Element} */ (r.lastElementChild).getBoundingClientRect();
+                return { share: infoEl.offsetWidth / (r.clientWidth - 24), stacked: ctl.top >= info.bottom - 1 };
+            });
+        return { faceRoom: face.clientWidth - widest, font: cs.fontSize, rows };
+    });
+    for (const [label, width, zoom] of /** @type {const} */ ([['320px', 320, 1], ['412px at 1.3 times', 412, 1.3]])) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/paycalc.html');
+        await payPageReady(page);
+        if (zoom !== 1) await page.evaluate(z => { document.documentElement.style.zoom = String(z); }, zoom);
+        const m = await measure();
+        expect(m.faceRoom, `${label}: the widest payslip name fits the picker whole`).toBeGreaterThanOrEqual(0);
+        expect(m.rows.length, `${label}: premise — hours rows on screen`).toBeGreaterThan(3);
+        for (const r of m.rows) {
+            expect(r.stacked, `${label}: the boxes sit under the words`).toBe(true);
+            expect(r.share, `${label}: the words take the row's width`).toBeGreaterThan(0.95);
+        }
+    }
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/paycalc.html');
+    await payPageReady(page);
+    const normal = await measure();
+    expect(normal.font, 'a 375px phone keeps the 16px name').toBe('16px');
+    expect(normal.faceRoom).toBeGreaterThanOrEqual(0);
+    expect(normal.rows.every(r => !r.stacked), 'a 375px phone keeps its boxes beside the words').toBe(true);
+});
