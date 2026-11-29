@@ -71,7 +71,7 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
 
     if (hasActual) {
         return {
-            netLabel: '✅ Your Actual Take-Home Pay',
+            netLabel: '✅ Your actual take-home pay',
             // Two weights (v18.15): the payday is the load-bearing half, so it renders full-white
             // semibold while the descriptor stays muted. App-built markup, no user content.
             stickyLabelHtml: when
@@ -94,7 +94,7 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
         : null;
 
     return {
-        netLabel: suffix ? `💷 Estimated Take-Home Pay (${suffix})` : '💷 Estimated Take-Home Pay',
+        netLabel: suffix ? `💷 Estimated take-home pay (${suffix})` : '💷 Estimated take-home pay',
         stickyLabelHtml: when
             ? `💷 <span class="s-pay">Paid ${when}</span><span class="s-desc"> · Estimated take-home</span>`
             : `<span class="s-desc">💷 ${suffix ? `Estimated take-home (${suffix})` : 'Estimated take-home'}</span>`,

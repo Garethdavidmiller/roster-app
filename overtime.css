@@ -236,8 +236,6 @@ body {
     font-size: var(--type-small);
     font-weight: 700;
     color: var(--on-navy-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     white-space: nowrap;
     flex-shrink: 0;
     -webkit-user-select: none;
@@ -742,10 +740,8 @@ body {
 
 .ot-form-when-label {
     display: block;
-    font-size: var(--type-micro);
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-light);
 }
 
@@ -1256,13 +1252,11 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 .ot-history-title {
     margin-bottom: var(--space-2);
     /* THE APP'S EYEBROW, not a third version of it (v20.77). `.field-eyebrow` in shared.css and
-       `.ops-group-label` in operations.css independently agree on --type-micro / 700 / uppercase /
-       0.5px — that IS the recipe for a small uppercase heading over a group. This was
+       `.ops-group-label` in operations.css independently agree on --type-micro / 700 (in capitals, tracked, until
+       29 Nov 2026) — that IS the recipe for a small heading over a group. This was
        --type-small / 0.06em: two pixels larger, a different unit, the same idea. */
     font-size: var(--type-micro);
     font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
     color: var(--text-light);
 }
 
@@ -1421,10 +1415,8 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
     background: var(--bg-faint);
     font-size: var(--type-badge);
     font-weight: 700;
-    /* Its own SIZE — a coloured band carrying a count, not a bare eyebrow — but the app's one
-       uppercase letter-spacing. 0.04em at 11px was 0.44px: a third value nobody chose. */
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    /* Its own SIZE — a coloured band carrying a count, not a bare eyebrow. Sentence case and untracked,
+       as every label is from 29 Nov 2026 (owner). */
     color: var(--text-mid);
 }
 
@@ -1607,7 +1599,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 .ot-glance-day:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
 .ot-glance-name  { font-size: var(--type-micro); color: var(--text-mid); white-space: nowrap; }
-.ot-glance-count { font-size: var(--type-medium); font-weight: 800; color: var(--text-dark); }
+.ot-glance-count { font-size: var(--type-medium); font-weight: 700; color: var(--text-dark); }
 
 /* A day with NOBODY says so in its own right, rather than by being an empty
    section several screens further down. */
@@ -1779,7 +1771,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
     .ot-print-head { display: block; margin-bottom: 10px; }
     .ot-print-title {
         font-size: var(--type-large);
-        font-weight: 800;
+        font-weight: 700;
         color: var(--text-dark);
     }
     .ot-print-asat {

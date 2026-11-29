@@ -76,7 +76,7 @@ const visible = (els) => `${els.netLabel.textContent} | ${els.stickyLabel.innerH
 describe('an estimate is never called an actual, and an actual is never called an estimate', () => {
     test('the actual path says ACTUAL in every place it speaks', () => {
         const L = headlineLabels({ hasActual: true, payday: PAYDAY });
-        assert.match(L.netLabel, /Actual/);
+        assert.match(L.netLabel, /actual take-home pay/);
         assert.match(L.stickyLabelHtml, /Actual take-home/);
         assert.match(L.stickyWords, /Actual take-home/);
         assert.ok(!/[Ee]stimated take-home/.test(L.stickyLabelHtml), 'the strip must not hedge a confirmed figure');
@@ -246,7 +246,7 @@ describe('what the estimate says it INCLUDES', () => {
     });
 
     test('neither — no empty parenthesis', () => {
-        assert.equal(L({}), '💷 Estimated Take-Home Pay');
+        assert.equal(L({}), '💷 Estimated take-home pay');
     });
 
     test('the composition does not reach the strip when a payslip is named', () => {

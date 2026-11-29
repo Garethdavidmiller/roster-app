@@ -129,10 +129,8 @@ h2 {
     align-items: center;
     gap: 8px;
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--navy);
-    text-transform: uppercase;
-    letter-spacing: 0.7px;
 }
 h2::before { content: ""; flex: 0 0 14px; border-top: 3px solid var(--gold); border-radius: 2px; }
 h2::after  { content: ""; flex: 1 0 24px; border-top: 1px solid var(--rule); }
@@ -281,7 +279,7 @@ a { color: var(--navy); font-weight: 600; text-underline-offset: 2px; text-decor
     padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
 }
 .source-banner > * { max-width: 728px; margin-left: auto; margin-right: auto; }
-.draft-title { font-weight: 800; color: var(--amber); font-size: 13px; letter-spacing: 0.2px; margin-bottom: 4px; }
+.draft-title { font-weight: 700; color: var(--amber); font-size: 13px; letter-spacing: 0.2px; margin-bottom: 4px; }
 .source-banner p { font-size: 13px; color: var(--text); }
 
 /* ── Footer back link (shared, polish round 2) ──────────────────────────────────────────────────

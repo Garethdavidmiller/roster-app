@@ -61,7 +61,7 @@
     // heading, the banner sat under the bar while the bar still named the section before it.
     //
     // TWO COLUMNS HAVE NO CURRENT SECTION. The two document guides set their sections side by side from
-    // 641px (guide-doc.css), so on a desktop "What It Does" and "Pay Types" begin on the same line, and
+    // 641px (guide-doc.css), so on a desktop "What it does" and "Pay types" begin on the same line, and
     // which of them is being read is up to the reader's eye, not the scroll position. The rule above
     // would light a right-hand chip while the left column was being read. So it runs only while the
     // chipped sections still read top to bottom — measured from where they ARE (`oneColumn`), not from a

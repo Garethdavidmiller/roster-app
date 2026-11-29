@@ -54,7 +54,7 @@ KNOWN_LIMITATIONS.md → "Samsung Internet’s Dark mode repaints the app dark".
 (static) lay out a left `<div>` (title `h2` + `.hint`) against a right `.card-header-actions` cluster
 (optional `.card-year-chip` context chip → Tips/Help `?` button → collapse arrow). `.card-year-chip`
 names the card's tax year / balance / count even while collapsed (`:empty` hides it); `.field-eyebrow`
-is the shared uppercase micro field label (GRADE, TAX CODE, …). Every card-bearing app page uses it
+is the shared micro field label ("Grade", "Tax code", …), in sentence case like every label. Every card-bearing app page uses it
 (`cardPageFiles` in `scripts/app-pages.mjs`); the calendar has no cards. The old
 `.card-collapsible-header` is **retired**; only `.card-collapsible-body` (show/hide) and
 `.collapse-chevron` remain.
@@ -168,16 +168,17 @@ radii that exceed the box height), which is why a wrong one goes unnoticed. `chi
 guards it, asserts the overlay family still uses `--radius-xl` so a sweep cannot overreach, and refuses
 `--radius-xl` on anything but a listed dialog panel (`DIALOG_PANELS`), whatever a rule is called.
 
-**The three weight tiers are real — do not flatten them.** Chip `font-weight` reads like drift until
-you sort it:
+**Two chip weights, and the difference between them is real — do not flatten it.** The app sets type in
+three weights only (below, "Sentence case, three weights"), and a chip takes one of the top two:
 
 | Weight | Tier | Examples |
 |--------|------|----------|
-| 800 | **identity** — the badge that names the page/period/figure | `.badge-page`, `.period-badge`, `.actual-badge`, `.lightbox-badge` |
-| 700 | **standard** — most labelled chips | `.shift-badge`, `.notice-badge`, `.card-year-chip`, `.rate-badge`, `.type-pill-btn` |
+| 700 | **standard** — a label to scan, and the badge that names the page/period/figure | `.shift-badge`, `.notice-badge`, `.card-year-chip`, `.rate-badge`, `.type-pill-btn`; `.badge-page`, `.period-badge`, `.actual-badge`, `.lightbox-badge` |
 | 600 | **quiet status** — a receipt or state, not a label to scan | `.sync-chip`, `.prov-chip`, `.roster-state-badge`, `.conf-badge` |
 
-Unifying the weights would destroy the information. Match the tier when adding a chip.
+There was a third tier, **800 for "identity"** (the page and period badges); it joined 700 when the app
+moved to three weights (owner, 29 Nov 2026). Collapsing 700 into 600 would destroy the information.
+Match the tier when adding a chip.
 
 **Padding is deliberately NOT unified** — mostly load-bearing: a calendar-cell shift badge must be
 tiny, a nav pill must clear a 44px touch target. **Squarer chips stay squarer:** `.conf-badge` (3px),
@@ -238,8 +239,8 @@ drag in `sheet-drag.js`, never a copy. At 600px and narrower: the bottom edge, f
 top, a pointer-only handle (`aria-hidden`, `tabindex="-1"`) beside the one accessible close, the page dimmed not
 blurred, safe-area padding, a height cap with inner scroll, a slide (none under reduced motion). A drag ends in
 the lightbox's OWN close, so a picker dragged away picks nothing. Each keeps its own surface and names its
-`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. The Links Selector's day panel and
-month picker are the same sheets (its dropdowns already were). Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
+`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. So are the Links Selector's day and
+month panels. Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
 
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 
@@ -272,8 +273,9 @@ The card pages (every page in `cardPageFiles`) use **identical sizes for the sam
 element**:
 - `body` base → `--type-body`
 - card-header `h2` → `--type-body` (14px/700, `-0.01em`, `text-wrap: balance`). **15px was measured and
-  declined**: it tips paycalc's "🏖️ Holiday Pay Premium (HPP)" onto two lines at 375px, and that title
-  may not be shortened (paycalc.md invariant 16).
+  declined, twice**: it tips paycalc's "🏖️ Holiday Pay Premium (HPP)" onto two lines at 375px, and that title
+  may not be shortened (paycalc.md invariant 16). Re-measured at 700 for the "titles a step larger" change
+  (29 Nov 2026): still two lines at 375px, and "📈 Pay Rise Back Pay" and Trains' "🗓️ New timetable" at 320px.
 - card `.hint` and form/eyebrow labels → `--type-small`
 - inputs/selects → `--type-medium` (16px also stops iOS focus-zoom — **never go below 16px on a
   focusable field**; see "The 16px focusable-field rule" below)
@@ -299,6 +301,27 @@ AL-lightbox balance, the HPP amount, the take-home figure) is a hero figure size
 A token promises its sharers change together, and the only repeated value (28px) joins a brand splash
 word and a statistic — a false coupling. Only a size repeated across genuinely the same element earns
 a token.
+
+## Sentence case, three weights, titles a step larger (owner, 29 Nov 2026)
+
+- **Sentence case, not capitals.** No label, heading or badge is set in `text-transform: uppercase`;
+  its words are sentence case at the source ("Taken", "Tax code"). A short form keeps its capitals (RDW,
+  AL, CEA, HPP, NI, FIP), as does a name (Change a Shift, Year to Date, Taxable Pay, a card's title). The
+  positive `letter-spacing` went with the capitals; a title's negative tracking stays. **Kept in capitals
+  while the owner decides: the SHIFT BADGES** — `.shift-badge` (shared.css, index.css), the day panel's
+  `.ddc-badge`, Saved Changes' `.list-type-pill` and the Staff Guide's `.sb`. `#taxCode` too: a value.
+- **Three weights: 400, 600, 700** — reading, a quiet label or status, a title or label to scan. 800/900
+  became 700, 300 became 400, each 500 went to 400 (running text) or 600 (a label).
+- **Equal-width figures are NOT set on `body`** (measured, for the owner to decide): Inter's `tnum` widens
+  the hyphen (7.4 → 10.4px at 16px) and brackets, so "cut-off" spread and three surfaces took more room.
+  `tabular-nums` stays per rule, by column.
+- **Titles a step larger:** the month heading 26px from 480px, 28px from 1024px (a phone keeps 24: at 25
+  the week note dropped beneath the widest month at 375px); the Calendar's header 22px, 20px on a phone
+  (18px under 360px, 16px on its side); every page's header title 20px (15px to 480px, 22px from 768px);
+  the day panel's shift line 21px (17.5px under 360px); the leave panel's title 20px; About's name
+  `--type-xl` (22px under 360px). **Measured and left:** card titles (above), the overlay title role
+  (`.tips-lb-title`, notices, dialogs — a notice title wrapped at 20px) and the
+  guides' 17px header title (two lines at 18px, 320 and 390px).
 
 ## Self-hosted Inter typeface
 

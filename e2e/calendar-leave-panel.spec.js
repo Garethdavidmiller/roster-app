@@ -24,24 +24,33 @@ test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 // ─── THE LEAVE PANEL'S LABELS LOSE THEIR TRACKING AT 320px (whole-app fix, 10 Nov 2026) ────────────
 // The 320px rule that buys back the width of "ENTITLEMENT" sat ABOVE the label's own rule, so its
 // tracking half lost on source order and had never applied. Measured against the 0.3px it has above.
-test('calendar: at 320px the leave panel\'s labels drop their tracking', async ({ page }) => {
+// The labels are set in sentence case with no tracking (owner, 29 Nov 2026 — capitals were for the shift badges
+// only), and the four figures still fit the card at 320px, where "ENTITLEMENT" once overran it.
+test('calendar: the leave panel\'s labels are sentence case, untracked, and fit at 320px', async ({ page }) => {
     await seedMember(page);
     await seedMemberSession(page);
-    const tracking = async (/** @type {number} */ width) => {
+    const look = async (/** @type {number} */ width) => {
         await page.setViewportSize({ width, height: 700 });
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         await page.locator('#alBtn').click();
         await expect(page.locator('#alLightboxContent')).toBeVisible();
-        return page.locator('.al-lb-lbl').first().evaluate(el => getComputedStyle(el).letterSpacing);
+        return page.locator('#alLightboxContent').evaluate(panel => {
+            const lbl = /** @type {Element} */ (panel.querySelector('.al-lb-lbl'));
+            const cs = getComputedStyle(lbl);
+            const box = panel.getBoundingClientRect();
+            const over = [...panel.querySelectorAll('.al-lb-stat')].some(c => c.getBoundingClientRect().right > box.right + 0.5);
+            return { transform: cs.textTransform, tracking: cs.letterSpacing, over };
+        });
     };
-    expect(await tracking(375), 'premise: the labels are tracked at a phone\'s usual width').toBe('0.3px');
-    expect(['normal', '0px'], 'no tracking at 320px').toContain(await tracking(320));
+    for (const width of [375, 320]) {
+        const got = await look(width);
+        expect(got.transform, `no capitals at ${width}px`).toBe('none');
+        expect(['normal', '0px'], `no tracking at ${width}px`).toContain(got.tracking);
+        expect(got.over, `the four figures fit the panel at ${width}px`).toBe(false);
+    }
 });
 
-// THE LEAVE PANEL IS THE SOLID NAVY SHEET (owner, 25 Nov 2026), as the notices and About are: its four figures read
-// through the month's coloured cells while it was see-through. Read as COMPUTED style, because the change is one
-// selector in shared.css and index.css's own rule, later in the cascade, can quietly put the glass back.
 test('calendar: the leave panel is the opaque navy sheet, the day panel still glass', async ({ page }) => {
     // Wider than a phone: on a phone both are sheets on one ground (the next test).
     await page.setViewportSize({ width: 1280, height: 800 });
