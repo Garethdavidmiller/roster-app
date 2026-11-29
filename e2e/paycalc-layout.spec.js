@@ -694,7 +694,7 @@ test('paycalc: the ? help sheet is the Tips\' width at every size', async ({ pag
         await expect(page.locator('#tipsLightbox')).toHaveClass(/open/);
         const w = await page.evaluate(() => {
             const probe = document.createElement('div');
-            probe.style.cssText = 'position:absolute;width:min(var(--modal-standard), var(--modal-cap))';
+            probe.style.cssText = 'position:absolute;width:min(var(--modal-wide), var(--modal-cap))';
             document.body.appendChild(probe);
             const want = probe.offsetWidth;
             probe.remove();

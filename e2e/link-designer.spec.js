@@ -1190,16 +1190,16 @@ test('links: a pasted design is checked before it can be saved, and saved as a N
     // the parse and take Save away, and the block above could not see it: it filled the name BEFORE
     // checking, which is the one order in which the bug does not fire.
     await expect(page.locator('#linksImportSave')).toBeVisible();
-    await page.locator('#linksImportName').fill('Martine — 2A / 2B');
+    await page.locator('#linksImportName').fill('Late links — 2A / 2B');
     await expect(page.locator('#linksImportSave')).toBeVisible();
     await page.locator('#linksImportSave').click();
 
     // A THIRD design — the import never touches the one that was open.
     await expect(designOptions(page)).toHaveCount(3);
-    await expect(activeDesignName(page)).toContainText('Martine');
+    await expect(activeDesignName(page)).toContainText('Late links');
 
     const writes = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites || []);
-    const added = writes.find(w => w.data && w.data.name === 'Martine — 2A / 2B');
+    const added = writes.find(w => w.data && w.data.name === 'Late links — 2A / 2B');
     expect(added, 'the import must WRITE a design, not merely report one').toBeTruthy();
     // The parsed grid, not the paste: NA became a rest day and the times were canonicalised.
     expect(added.data.patterns['1']).toEqual({

@@ -393,8 +393,8 @@
        THREE sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
        new width (five widths and three caps once meant nothing).
          --modal-compact   short panels with no form: About, coming-soon, App Notices
-         --modal-standard  a form or a list to read: login, one-time notices, Tips
-         --modal-wide      confirm/prompt dialogs, whose message needs the measure
+         --modal-standard  a form or a list to read: login, one-time notices
+         --modal-wide      confirm/prompt dialogs and Tips, whose prose needs the measure
        --modal-cap is the single viewport cap: 90vw, so the WIDEST overlay (the dialog), where a
        clipped message matters most, keeps its room. */
     --modal-compact:  300px;
@@ -1672,7 +1672,9 @@ button.lightbox-bug-link {
     max-height: var(--modal-max-h);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
-.dp-title { font-size: var(--type-large); font-weight: 700; color: var(--primary-blue); text-align: center; margin: 2px 24px 12px; }
+/* Left, as the dropdown sheets' and the month picker's titles (owner, 29 Nov 2026: one look for a picker's title);
+   the right margin keeps it clear of the ✕. */
+.dp-title { font-size: var(--type-large); font-weight: 700; color: var(--primary-blue); text-align: left; margin: 2px 48px 12px 4px; }
 /* Day grid mirrors the admin range picker (.rp-*) so both calendars read as one component:
    flat borderless cells, a CIRCLE in the page's colour for the chosen day, today = navy bold + a
    small gold dot, and borderless navy month-nav glyphs. */
@@ -3780,7 +3782,9 @@ body.auth-ready .boot-placeholder { display: none; }
     /* Compact-dialog family, not the card radius (v18.90). */
     border-radius: var(--radius-xl);
     padding: 28px 28px 24px;
-    width: min(var(--modal-standard), var(--modal-cap));
+    /* The dialogs' width, not the forms': a Tips panel is prose to read (owner, 29 Nov 2026), and at 340px Pay's
+       ran to a long narrow column on a desktop. A phone is capped by --modal-cap either way. */
+    width: min(var(--modal-wide), var(--modal-cap));
     max-height: var(--modal-max-h);
     box-shadow: var(--shadow-3);
 }

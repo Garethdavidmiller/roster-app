@@ -612,7 +612,7 @@ export function paintSettingsForYear(ty, p) {
   // kept per payslip; the grade follows the roster by date unless the member chose one
   // (paycalc-grade-setting.js). Only the "checked" mark is per tax year.
   /** @type {HTMLElement} */ (document.getElementById('setupBannerBody')).innerHTML =
-    `We've filled in the usual defaults — <strong>check your grade and tax code</strong> in <a href="#settingsCard" class="setup-settings-link">⚙️ Your Settings</a>, then select <strong>Save settings</strong>. You can add your hours with <strong>Fill from calendar</strong>. Your tax code and student loan apply to every payslip, your pension is kept per payslip, and your grade follows the roster by date unless you choose one — you'll be asked to check them again when a new tax year starts.`;
+    `We’ve filled in the usual defaults — <strong>check your grade and tax code</strong> in <a href="#settingsCard" class="setup-settings-link">⚙️ Your Settings</a>, then select <strong>Save settings</strong>. You can add your hours with <strong>Fill from calendar</strong>. Your tax code and student loan apply to every payslip, your pension is kept per payslip, and your grade follows the roster by date unless you choose one — you’ll be asked to check them again when a new tax year starts.`;
   /** @type {HTMLElement} */ (document.getElementById('setupBanner')).classList.remove('hidden');
   if (_settingsPrompted.has(ty.label) || 48 + ty.last < todaysPeriodNum()) return;
   _settingsPrompted.add(ty.label);

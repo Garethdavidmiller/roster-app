@@ -33,7 +33,7 @@ export const CARD_TIPS = Object.freeze({
         sections: [
             { heading: 'What it is', items: [
                 { icon: '🗓️', html: 'A <strong>proposal</strong> for the new CEA link, drawn on dates the way the Calendar draws your roster, so you can see what your months would look like.' },
-                { icon: '🔁', html: `A <strong>link</strong> is the set of weeks everyone works through in turn, numbered 1 to ${ROTATING_LINES}. A week here is a week on the New CEA Link page, and a LINE on the printed proposal sheets.` },
+                { icon: '🔁', html: `A <strong>link</strong> is the set of weeks everyone works through in turn, numbered 1 to ${ROTATING_LINES}. A week here is a week on the New CEA Link page, and a line on the printed proposal sheets.` },
                 { icon: '🛡️', html: '<strong>A proposal, not your roster.</strong> Your own roster carries on as it is, and nothing you choose here is saved anywhere but this device.' },
             ] },
             { heading: 'How to use it', items: [

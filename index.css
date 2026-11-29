@@ -2423,6 +2423,7 @@
             text-wrap: balance;   /* the Spare note's last line was "the day." alone */
         }
         .day-detail-leaveyear[hidden] { display: none !important; }
+        #dayDetailChristmas, #selectorCoverLine { text-align: left; text-wrap: pretty; padding-left: 10px; border-left: 2px solid var(--on-navy-hairline); }   /* sentences read left (owner, 29 Nov 2026) */
         /* At 320px "☀️ Early shift 07:00-16:00" measured 4px over the content; one step down the scale
            keeps the commonest line on one line, and it is still the largest type on the panel. */
         @media (max-width: 359px) {
@@ -3082,9 +3083,8 @@
         }
 
         #monthJumpCard h2 {
-            font-size: var(--type-large);         /* every panel title's size (lightbox review R1-12) */
-            font-weight: 700;
-            color: var(--primary-blue);
+            text-align: left;   /* as every picker's title (owner, 29 Nov 2026) */
+            font-size: var(--type-large); font-weight: 700; color: var(--primary-blue);   /* every panel title's (R1-12) */
             margin-bottom: 16px;
         }
 

@@ -208,8 +208,12 @@ body.auth-ready .container { display: grid; }
 /* An answer in several sentences (Document links) reads as separate findings, not one block. */
 .huddle-feedback p { margin: 0; }
 .huddle-feedback p + p { margin-top: 6px; }
-.huddle-feedback--ok  { color: var(--success-green); }
-.huddle-feedback--err { color: var(--error-red); }
+/* A FINISHED ANSWER IS A TINTED BOX (owner, 29 Nov 2026: one style with Admin's `.feedback`) — green for done,
+   red for refused, the same fills and text tokens; a line still working stays plain. */
+.huddle-feedback--ok, .huddle-feedback--err { padding: 10px 14px; border-radius: var(--radius-sm); font-weight: 600; line-height: 1.4; }
+.huddle-feedback--ok:empty, .huddle-feedback--err:empty { padding: 0; }
+.huddle-feedback--ok  { background: var(--green-light); color: var(--success-text); }
+.huddle-feedback--err { background: var(--error-bg); color: var(--error-text); }
 /* Working spinner beside the roster-parse status text (B1) — a 15–90s parse with only static
    text reads as "stuck". Reduced-motion shows a static ring (no spin): a marker without movement. */
 .huddle-feedback--working::after {
