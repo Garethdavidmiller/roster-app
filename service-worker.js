@@ -386,6 +386,7 @@ const APP_FILES = [
     'settings-password-card.js',
     'settings-status.js',
     'settings-tips.js',
+    'sheet-drag.js',
     'silent-sign-in.js',
     'slow-save.js',
     'splash-watchdog.js',

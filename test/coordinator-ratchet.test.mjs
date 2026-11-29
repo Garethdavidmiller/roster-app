@@ -659,7 +659,9 @@ const CAPS = {
     // rules, which left paycalc-app.js for a module of its own. Nothing else in the worker grew.
     // 1082 → 1083 (28 Nov 2026), one generated precache line: `admin-bulk-bar.js`, the week card's bulk bar, which left
     // admin-week-editor.js for a module of its own. Nothing else in the worker grew.
-    'service-worker.js':       1083,
+    // 1083 → 1084 (29 Nov 2026), one generated precache line: `sheet-drag.js`, the phone sheets' one drag, which left
+    // calendar-day-sheet.js when the pickers became sheets too. Nothing else in the worker grew.
+    'service-worker.js':       1084,
     // Crossed 900 at v21.62 (measured 910), when the silent re-establishment moved from behind the
     // member card to behind the boot skeleton — the growth is the boot ORDERING and the argument
     // for it, which is this module's one subject: what to show while access is being decided. The

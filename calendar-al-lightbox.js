@@ -30,7 +30,8 @@ import { christmasLeaveDates, christmasLeaveLine, boxingDayForAllowance, CHRISTM
 import { carryLine } from './leave-year.js';
 import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
-import { wireSheetDrag, liftDayAboveSheet } from './calendar-day-sheet.js';
+import { wireSheetDrag } from './sheet-drag.js';
+import { liftDayAboveSheet } from './calendar-day-sheet.js';
 
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox.
@@ -84,7 +85,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     onOpen:   () => { alYear = getDisplayYear(); loadALStats(); },
   });
   // On a phone this panel is a bottom sheet too (owner, 29 Nov 2026: "Do the annual leave panel"), with the day
-  // panel's handle: the same drag, closing through the lightbox's own close (calendar-day-sheet.js). No lift:
+  // panel's handle: the same drag, closing through the lightbox's own close (sheet-drag.js). No lift:
   // it is opened from a button, not from a day.
   wireSheetDrag({ handle: document.getElementById('alLightboxGrab'), panel: alPanel, close: alLb.close });
   // ITS TWO LINKS LEAVE THROUGH `followLinkOutOf` (overlay.js), as a notice's link does (lightbox review,
@@ -449,7 +450,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     onClose:  refocusRebuiltDay,
   }) : null;
   // On a phone the panel is a bottom sheet (owner, 29 Nov 2026): its handle closes it by a press or a drag
-  // down, always through the lightbox's own close (calendar-day-sheet.js says why).
+  // down, always through the lightbox's own close (sheet-drag.js says why).
   if (detailLb) wireSheetDrag({ handle: document.getElementById('dayDetailGrab'), panel: dayPanel, close: detailLb.close });
   // "Leave dates" leaves through `followLinkOutOf`, for the leave panel's reason (above).
   if (detailLb) document.getElementById('dayDetailContent')?.addEventListener('click', (e) => { followLinkOutOf(detailLb, e); });

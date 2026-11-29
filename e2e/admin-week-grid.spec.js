@@ -1220,7 +1220,8 @@ test('admin: tapping the week label opens the app calendar, and picking a day mo
     // padless, which is what a missing stylesheet looks like.
     const paint = await panel.evaluate(el => {
         const cs = getComputedStyle(el);
-        return { bg: cs.backgroundColor, pad: parseFloat(cs.paddingTop) };
+        // The SIDE padding: on a phone the panel is a sheet (29 Nov 2026), whose top is its handle, padded 0.
+        return { bg: cs.backgroundColor, pad: parseFloat(cs.paddingLeft) };
     });
     expect(paint.bg, 'the picker panel should have a painted surface')
         .not.toBe('rgba(0, 0, 0, 0)');

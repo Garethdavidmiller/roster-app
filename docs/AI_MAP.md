@@ -33,7 +33,8 @@ below, and run `npm run generate:ai-map`.
 | Calendar display month and year, and the browsed month kept across a reload | `calendar-state.js` |
 | Calendar swipe carousel | `calendar-swipe.js` |
 | Calendar annual-leave panel and day-detail panel | `calendar-al-lightbox.js` |
-| The day and leave panels as bottom sheets on a phone: the drag to close, and the tapped day kept above the day sheet | `calendar-day-sheet.js` (the shape: `index.css`) |
+| The phone bottom sheets (day, leave and month panels, dropdown lists, date picker): the drag to close | `sheet-drag.js` (the shape: `shared.css`, `.lb-sheet`) |
+| The tapped day kept above the day sheet | `calendar-day-sheet.js` |
 | Calendar first three-month read and the sync chip | `calendar-initial-fetch.js` |
 | Calendar keyboard navigation, the page shortcuts and hover tooltip | `calendar-keyboard.js` |
 | Calendar month/year jump picker (from the month heading) | `calendar-month-jump.js` |
@@ -146,7 +147,7 @@ below, and run `npm run generate:ai-map`.
 - **Exports:** `initCalendarLightboxes`
 
 ### `calendar-day-sheet.js`
-- **Exports:** `SHEET_CLOSE_FRACTION` · `FLICK_PX_PER_MS` · `FLICK_MIN_PX` · `SHEET_GAP_PX` · `isSheet` · `dragOutcome` · `liftFor` · `liftDayAboveSheet` · `wireSheetDrag`
+- **Exports:** `SHEET_GAP_PX` · `liftFor` · `liftDayAboveSheet`
 
 ### `calendar-initial-fetch.js`
 - **Exports:** `initInitialFetch`
@@ -291,6 +292,9 @@ below, and run `npm run generate:ai-map`.
 
 ### `overlay-panel-scroll.js`
 - **Exports:** `watchScrollFade` · `pinCloseButton`
+
+### `sheet-drag.js`
+- **Exports:** `SHEET_CLOSE_FRACTION` · `FLICK_PX_PER_MS` · `FLICK_MIN_PX` · `isSheet` · `dragOutcome` · `wireSheetDrag`
 
 ### `about-lightbox.js`
 - **Exports:** `initAboutLightbox` · `wireHeaderLogo`

@@ -1078,6 +1078,70 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .lb-content.is-scrolled > .lb-close--pinned { background-color: var(--lb-close-disc, white); }
 @media (prefers-reduced-motion: reduce) { .lb-close.lb-close--pinned { transition: none; } }
 
+/* BOTTOM SHEETS ON A PHONE (owner, 29 Nov 2026): `.lb-sheet` on an overlay — the Calendar's day, leave and month
+   panels, the dropdown lists (select-sheet.js) and the date picker, one recipe. 600px and narrower, on screen, the
+   panel rises from the bottom edge under a pointer-only handle, `.lb-sheet-grab`, whose drag closes it
+   (sheet-drag.js, which asks `--lb-sheet`, never a width: this query is the breakpoint, and index.css's own sheet
+   rules ask the same, sheet-drag.test.mjs). Wider, and on paper, nothing here applies. The page is DIMMED, NOT
+   BLURRED. Each panel keeps its own surface and names its ground (`--sheet-ground`, behind a scrolled handle and ✕),
+   its handle's colour (`--sheet-grab`) and its side padding (`--sheet-pad-x`, which the handle spans). The slide
+   is a class-level PAIR (lightbox-transform-parity.test.mjs). `:not(#lb-sheet)` lends the shape an id's weight,
+   so a panel themed by its id (the Calendar's three) takes it without restating it. */
+.lb-sheet-grab { display: none; }
+@media screen and (max-width: 600px) {
+    .lb-overlay.lb-sheet {
+        --sheet-ground: white;            /* a light panel's; a navy one names its own (index.css) */
+        --sheet-grab: var(--border-mid);
+        align-items: flex-end;
+        background: color-mix(in srgb, var(--primary-blue-dark) 55%, transparent);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    .lb-sheet > .lb-content:not(#lb-sheet) {
+        --lb-sheet: 1;
+        width: 100%;
+        max-height: 85vh;
+        max-height: 85svh;
+        margin: 0;
+        padding-top: 0;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        border-bottom: none;
+        border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    }
+    .lb-overlay.lb-sheet .lb-content { transform: translateY(100%); transition: transform var(--dur-slow) var(--ease-emphasized); }
+    .lb-overlay.lb-sheet.open .lb-content { transform: translateY(var(--sheet-drag, 0px)); }
+    .lb-overlay.lb-sheet .lb-content.is-dragging { transition: none; }
+    /* The handle: a 28px strip edge to edge, drawn as a small bar; sticky, `touch-action: none` for the drag. */
+    .lb-sheet-grab {
+        display: block; position: sticky; top: 0; z-index: 1; min-height: 28px; box-sizing: border-box;
+        width: calc(100% + 2 * var(--sheet-pad-x, 24px));   /* a button shrinks to its content: it spans by width */
+        margin-inline: calc(-1 * var(--sheet-pad-x, 24px)); padding: 0; border: none; background: none;
+        cursor: grab; touch-action: none;
+    }
+    .lb-sheet-grab::before {
+        content: ""; display: block; width: 40px; height: 5px; margin: 10px auto 0;
+        border-radius: var(--radius-pill); background: var(--sheet-grab);
+    }
+    .lb-sheet .lb-content.is-scrolled .lb-sheet-grab { background: var(--sheet-ground); }
+    /* The ✕ level with the first line under the handle, on every sheet (a title's 6px below the bar meets it). */
+    .lb-sheet .lb-content > .lb-close:not(#lb-sheet) { top: 23px; --lb-close-disc: var(--sheet-ground); }
+    .lb-sheet .picker-top > .lb-close { top: 23px; }
+    .lb-sheet .picker-head { padding-top: 6px; }
+    .lb-sheet .dp-title { margin-top: 6px; }
+    /* "More below" fades into the sheet's own ground, not to transparent: the mask above would show the page
+       through the bottom edge of a sheet that stands on it (a long list, measured at 320px). */
+    .lb-sheet .lb-content.has-more { -webkit-mask-image: none; mask-image: none; }
+    .lb-sheet .lb-content.has-more::after {
+        content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
+        background: linear-gradient(to bottom, transparent, var(--sheet-ground));
+    }
+    /* A list with a search box keeps one height while it filters, so the box never slides towards the keyboard. */
+    .lb-sheet.picker-sheet-overlay--search .picker-sheet { height: 85vh; height: 85svh; }
+}
+@media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) {
+    .lb-overlay.lb-sheet .lb-content { transition: none; }
+}
+
 /* ============================================================
    CONFIRM / PROMPT DIALOG (overlay.js confirmDialog/promptDialog)
    In-app replacement for the browser-native confirm()/prompt() so
@@ -1460,51 +1524,36 @@ button.lightbox-bug-link {
     pointer-events: none;
 }
 
-/* THE SHEET MUST OUTRANK WHATEVER OPENED IT, AND THE LOGIN OVERLAY IS THE CASE THAT PROVES IT.
-   The login overlay sits above every `.lb-overlay` at `--z-login` (9000), so a sheet it OPENS at
-   `--z-lightbox` rendered behind it: names visible and not tappable. No other FIXED layer lives
-   between 9000 and `--z-splash` (9999), so raising the sheet costs no other surface.
-   ONE THING ENTERS THAT RANGE, AT RUN TIME: a confirm dialog raised over a higher layer (a notification's
-   question while this sheet or the sign-in card is up) is lifted one above the highest layer on screen
-   (overlay.js → `_openDialog`) — it holds the keyboard, so it must paint on top. */
+/* THE SHEET OUTRANKS WHATEVER OPENED IT: the sign-in card (`--z-login`, 9000) opens it, and at `--z-lightbox` it drew
+   behind the card. Nothing else fixed lives below `--z-splash`, bar a confirm dialog lifted over the top layer at run
+   time (overlay.js, `_openDialog`): it holds the keyboard. */
 .picker-sheet-overlay { z-index: var(--z-picker); }
-/* A SHEET WITH A SEARCH BOX SITS AT THE TOP OF THE SCREEN (iPhone audit, 7 Nov 2026). Centred, the
-   panel re-centred on every keystroke that shortened the list, so the box and its matches slid DOWN
-   the screen — towards the iPhone keyboard, which does not resize the page and so covers whatever is
-   under it. Anchored, nothing moves while the member types. `select-sheet.js` adds the class only
-   while the box is shown; a short sheet stays centred. The margin clears the notch in an installed
-   app, where the page runs up under the status bar. */
+/* A SHEET WITH A SEARCH BOX SITS AT THE TOP (iPhone audit, 7 Nov 2026): centred, every keystroke that shortened the
+   list slid the box and its matches DOWN, under the keyboard, which does not resize the page. The margin clears the
+   notch. On a phone it is a bottom sheet of one height instead (`.lb-sheet`, above). */
 .picker-sheet-overlay--search { align-items: flex-start; }
 .picker-sheet-overlay--search .picker-sheet { margin-top: max(12px, env(safe-area-inset-top)); }
 
 .picker-sheet {
     background: white;
     border-radius: var(--radius-xl);
-    padding: 8px;
+    --sheet-pad-x: 8px;
+    padding: var(--sheet-pad-x);
     width: min(var(--modal-wide), var(--modal-cap));
     max-height: var(--modal-max-h);
     box-shadow: var(--shadow-3);
     text-align: left;
     overflow-y: auto;
 }
-/* 52px on the right, not 40 (v24.30 polish pass). The sheet's ✕ is the shared 44px `.lb-close` at
-   `right: 14px`, so it occupies the panel's last 58px; the head, inside the panel's 8px padding,
-   reserved only 48. Measured at 390px: the title "Which member are you working on?" ended at x=322
-   with the close button starting at 313 — the text ran 9px under the control. 8 + 52 = 60 clears it;
-   a title that no longer fits takes a second line, which `text-wrap: balance` keeps even. */
+/* 52px on the right (v24.30): the 44px ✕ at `right: 14px` takes the panel's last 58px, and a title ran 9px under it
+   at 40. A title that no longer fits takes a second, balanced line. */
 .picker-head { padding: 12px 52px 12px 12px; border-bottom: 1px solid var(--border-light); }
 /* Every panel title's size and weight, --type-large at 700 (lightbox review R1-12): the sheet's was 16px at 800. */
 .picker-head b    { display: block; font-size: var(--type-large); font-weight: 700; color: var(--primary-blue); letter-spacing: -0.2px; text-wrap: balance; }
 .picker-head span { display: block; font-size: var(--type-small); color: var(--text-mid); margin-top: 2px; }
-/* THE FILTER ON A LONG SHEET (v23.68, external review). Only rendered from `SEARCH_FROM` options —
-   `select-sheet.js` owns that threshold and the reason for it.
-
-   STICKY, and that is the whole point of it: the box exists for a ~50-name roster, and one that
-   scrolls away at row six is one you have to scroll back up to use. It sticks inside `.picker-top`,
-   with the title and the ✕, against `.picker-sheet`, the scroll container (`max-height`, `overflow-y`).
-
-   The head drops its own rule while the box is showing — two hairlines 50px apart read as a
-   mis-drawn box rather than as two sections. */
+/* THE FILTER ON A LONG SHEET (v23.68; `SEARCH_FROM` in select-sheet.js), STICKY in `.picker-top` with the title and
+   the ✕: a box that scrolls away at row six must be scrolled back to. The head drops its rule while the box shows —
+   two hairlines 50px apart read as a mis-drawn box. */
 .picker-head:has(+ .picker-search:not([hidden])) { border-bottom: 0; }
 /* One block (desktop audit, Nov 2026): the sheet opens on its chosen row, which scrolled the title and ✕ of a
    long list away. 6px is the ✕'s 14 less the panel's 8 padding, so it stays where it was. */
@@ -1521,13 +1570,8 @@ button.lightbox-bug-link {
     min-height: 44px;
     padding: 10px 12px;
     font-family: inherit;
-    /* Never below 16px on a focusable field — iOS zooms the page on focus otherwise, and this one
-       is focused from inside a modal sheet, where a zoom is especially disorienting.
-       IT SHIPPED AT 14px (v23.68 → v23.69, external review): the comment above stated the rule and
-       the line below broke it, which is the one shape of comment worse than none. Note this is 16px
-       FLAT rather than the app's usual small-on-desktop + `@media (pointer: coarse)` override — the
-       override pattern has failed in this repo three times by being written above the rule it meant
-       to beat (see link-designer.css), and a modal search field gains nothing from being 14px on a mouse. */
+    /* Never below 16px on a focusable field (iOS zooms on focus; it shipped at 14px in v23.68). FLAT, not small on a
+       mouse with a coarse-pointer override: that pattern has lost to its own base rule three times here. */
     font-size: var(--type-medium);
     color: var(--text-dark);
     background-color: var(--field-bg);
@@ -1575,12 +1619,8 @@ button.lightbox-bug-link {
 @media (prefers-reduced-motion: reduce) { .picker-opt { transition: none; } }
 
 
-/* ── THE DATE PICKER (date-picker.js) — the app's own calendar ────────────────
-   HERE, not in a page's sheet: two pages open it (Admin loads no operations.css), and a shared
-   component's CSS on one page renders unstyled on the other (`page-css-parity.test.mjs`).
-   `.date-trigger` lives with it — one module, one home. */
-/* Trigger: matches the shared field look (border/--field-bg/radius/44px) so it reads as
-   the same control the native input was, but fully themable. */
+/* ── THE DATE PICKER (date-picker.js) — HERE, as three pages open it (`page-css-parity.test.mjs`), its trigger with it:
+   the shared field look (border, `--field-bg`, radius, 44px), as the native input was, but themable. */
 .date-trigger {
     flex: 1;
     min-width: 0;
@@ -1616,12 +1656,13 @@ button.lightbox-bug-link {
     background-color: white;   /* 'fills in' on focus, like every other field */
 }
 
-/* Modal calendar — .lb-content is structure-only, so theme the card here (light card on the
-   dark backdrop, matching the app's other content lightboxes). */
+/* The calendar's card (`.lb-content` is structure only); on a phone a sheet (`.lb-sheet`, above). */
 .dp-content {
     background: var(--surface);
+    --sheet-ground: var(--surface);
     border-radius: var(--radius-xl);
-    padding: 20px;
+    --sheet-pad-x: 20px;
+    padding: var(--sheet-pad-x);
     width: min(var(--modal-standard), var(--modal-cap));   /* the one idiom (css-tokens.md → Overlay sizing) */
     max-height: var(--modal-max-h);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
@@ -1674,16 +1715,10 @@ button.lightbox-bug-link {
 .dp-day.dp-sel { background: var(--page-accent); color: var(--page-accent-ink); font-weight: 700; border-radius: 50%; }
 .dp-day.dp-sel.dp-today::after { background: var(--page-accent-ink); }
 .dp-day.dp-off { color: var(--border-mid); cursor: default; }
-/* WEEK MODE (polish round 2 — Admin's "Jump to a week", `openDatePicker(…, { week: true })`). The
-   grid is Sunday-first, so a Sunday–Saturday week is one grid ROW, and it is drawn as a band: the
-   hovered/focused week in a half tint, the chosen week in a pale tint of the page's colour, which wins
-   (v25.21; both were `--blue-light`). The ends round where the week's drawn run starts and stops
-   (`dp-wk-first` / `dp-wk-last`). The chosen DAY is a circle of the page's colour, drawn INSIDE the
-   band so the band stays continuous behind it. The tint is written out each time rather than held in a
-   variable, so page-identity-parity.test.mjs can see the page's colour in it. It mixes with WHITE, as
-   every page-colour tint here does: `--surface` carries a faint hue of its own (250°, blue), and an
-   oklch mix swings the hue between the two — Admin's gold came out pale CYAN until it was caught in a
-   before-and-after screenshot. White has no hue to swing towards. */
+/* WEEK MODE (`openDatePicker(…, { week: true })`): Sunday-first, so a week is one grid ROW, drawn as a band — the
+   hovered week a half tint, the chosen week a pale tint of the page's colour (rounded at `dp-wk-first`/`-last`), the
+   chosen DAY a circle inside it. Each tint is written out, so page-identity-parity.test.mjs sees the page's colour,
+   and mixes with WHITE: `--surface`'s faint blue swung Admin's gold to pale cyan in an oklch mix. */
 /* The hover band is HALF the chosen week's tint: `--bg-light` (the single-day hover) is 97.9% L on a
    98% panel, which reads as a circle around the pointer and vanishes as a seven-cell band. */
 .dp-week .dp-day.dp-hoverweek:not(.dp-off) { background: color-mix(in oklch, var(--page-accent) 10%, white); border-radius: 0; }

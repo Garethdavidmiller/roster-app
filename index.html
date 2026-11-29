@@ -151,6 +151,7 @@
     <link rel="modulepreload" href="./select-sheet.js">
     <link rel="modulepreload" href="./session.js">
     <link rel="modulepreload" href="./settings-status.js">
+    <link rel="modulepreload" href="./sheet-drag.js">
     <link rel="modulepreload" href="./silent-sign-in.js">
     <link rel="modulepreload" href="./slow-save.js">
     <link rel="modulepreload" href="./status-text.js">
@@ -377,11 +378,11 @@
     </div>
 
     <!-- Annual Leave lightbox — opened by tapping the 🏖️ AL button. On a phone (600px and narrower) a BOTTOM
-         SHEET (owner, 29 Nov 2026), `dd-sheet`, exactly as the day panel is; its handle is that panel's too. -->
-    <div id="alLightbox" class="lb-overlay dd-sheet" role="dialog" aria-label="Annual Leave balance" aria-modal="true">
+         SHEET (owner, 29 Nov 2026), `lb-sheet` (shared.css), exactly as the day panel is. -->
+    <div id="alLightbox" class="lb-overlay lb-sheet" role="dialog" aria-label="Annual Leave balance" aria-modal="true">
         <div id="alLightboxContent" class="lb-content">
         <button id="alLightboxClose" class="lb-close" type="button" aria-label="Close">✕</button>
-        <button id="alLightboxGrab" class="dd-grab" type="button" tabindex="-1" aria-hidden="true"></button>
+        <button id="alLightboxGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
             <div class="al-lb-icon" aria-hidden="true">🏖️</div>
             <div class="al-lb-title">Annual Leave</div>
             <!-- WHOSE LEAVE (v25.50, owner): the panel shows whichever member the Calendar has chosen, a
@@ -437,14 +438,14 @@
          touch-only before, and a desktop mouse had the one-line hover tooltip and nothing else).
          Shows the date and roster week, what changed or that nothing did, what the date is, and
          the route where there is one. The tooltip survives as the hover preview. -->
-    <!-- On a phone (600px and narrower) it is a BOTTOM SHEET (owner, 29 Nov 2026), `dd-sheet`; wider, it is
-         centred as every other lightbox is. index.css → "The day panel as a SHEET on a phone". -->
-    <div id="dayDetailLightbox" class="lb-overlay dd-sheet" role="dialog" aria-label="Day details" aria-modal="true">
+    <!-- On a phone (600px and narrower) it is a BOTTOM SHEET (owner, 29 Nov 2026), `lb-sheet`; wider, it is
+         centred as every other lightbox is. shared.css → "BOTTOM SHEETS ON A PHONE". -->
+    <div id="dayDetailLightbox" class="lb-overlay lb-sheet" role="dialog" aria-label="Day details" aria-modal="true">
         <div id="dayDetailContent" class="lb-content">
             <button id="dayDetailClose" class="lb-close" type="button" aria-label="Close">✕</button>
             <!-- The sheet's grab handle, drawn only on the sheet: a POINTER control (a tap or a drag down closes
-                 it), hidden from the keyboard and screen readers, for whom the ✕ is THE close (calendar-day-sheet.js). -->
-            <button id="dayDetailGrab" class="dd-grab" type="button" tabindex="-1" aria-hidden="true"></button>
+                 it), hidden from the keyboard and screen readers, for whom the ✕ is THE close (sheet-drag.js). -->
+            <button id="dayDetailGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
             <!-- ONE HEADING BLOCK, not two lines that happen to be adjacent (v22.91). The panel's
                  outer flex gap is the rhythm BETWEEN zones, so while the week was a sibling of the
                  date it sat 9px from the date it belongs to and 8px from the shift it does not —
@@ -572,9 +573,11 @@
         </div>
     </div>
 
-    <!-- Month/year jump picker — opened by tapping the month-year heading -->
-    <div id="monthJumpOverlay" class="lb-overlay" role="dialog" aria-label="Jump to month" aria-modal="true">
+    <!-- Month/year jump picker — opened by tapping the month-year heading. On a phone a BOTTOM SHEET (owner,
+         29 Nov 2026), `lb-sheet`; its handle is a pointer's, and Cancel is its close (sheet-drag.js). -->
+    <div id="monthJumpOverlay" class="lb-overlay lb-sheet" role="dialog" aria-label="Jump to month" aria-modal="true">
         <div id="monthJumpCard" class="lb-content">
+            <button id="monthJumpGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
             <h2>Jump to month</h2>
             <div class="month-jump-selects">
                 <select id="monthJumpMonth" aria-label="Month"></select>

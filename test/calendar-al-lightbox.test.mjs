@@ -444,18 +444,18 @@ describe('a panel\'s ways out', () => {
 });
 
 // ── ON A PHONE BOTH PANELS ARE SHEETS, AND EACH HANDLE CLOSES ITS OWN (owner, 29 Nov 2026) ─────────────────
-// The drag is calendar-day-sheet.test.mjs's and the browser's is e2e/calendar-leave-panel.spec.js's; this is the
+// The drag is sheet-drag.test.mjs's and the browser's is e2e/calendar-leave-panel.spec.js's; this is the
 // wiring: each panel's handle reaches the real `wireSheetDrag` with ITS panel and ITS lightbox's close, so a drag
 // leaves Back, focus and the scroll lock as that panel's ✕ does. A handle wired to the other panel's close would
 // close the wrong dialog and leave this one's history entry behind.
 describe('each sheet\'s handle closes its own panel, through its own lightbox', () => {
-    /** Lay a panel out as a phone sheet for the drag: a height, a style, and the stylesheet's `--dd-sheet: 1`. */
+    /** Lay a panel out as a phone sheet for the drag: a height, a style, and the stylesheet's `--lb-sheet: 1`. */
     const asSheet = (/** @type {string} */ id) => Object.assign(byId(id), { offsetHeight: 400, style: { setProperty() {}, removeProperty() {} } });
     const pointer = (/** @type {number} */ y, /** @type {number} */ t) => ({ isPrimary: true, pointerId: 7, pointerType: 'touch', button: 0, clientY: y, timeStamp: t, preventDefault() {} });
     for (const [grab, panel, overlay] of [['alLightboxGrab', 'alLightboxContent', 'alLightbox'], ['dayDetailGrab', 'dayDetailContent', 'dayDetailLightbox']]) {
         test(`${overlay}: a tap on the handle, and a drag down it, each close ${overlay} once`, () => {
             const was = globalThis.getComputedStyle;
-            globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: (/** @type {string} */ k) => (k === '--dd-sheet' ? '1' : '') }));
+            globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: (/** @type {string} */ k) => (k === '--lb-sheet' ? '1' : '') }));
             try {
                 asSheet(panel);
                 closes = [];

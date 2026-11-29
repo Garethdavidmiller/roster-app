@@ -1,0 +1,295 @@
+/**
+ * picker-sheets.spec.js — on a phone the PICKERS are bottom sheets too (owner, 29 Nov 2026: "Do the pickers too, with
+ * the aesthetic polish and aesthetic consistency checks"): the Calendar's month picker, the dropdown lists
+ * (select-sheet.js) and the date picker, each in every particular the day panel's sheet.
+ *
+ * 600px and narrower each rises from the bottom edge, full width, under the shared pointer-only handle whose drag
+ * closes it through the lightbox's own close (sheet-drag.js); wider it is the centred dialog it was. The shape is
+ * shared.css's `.lb-sheet`, one recipe for all five sheets, and the decisions the drag makes are sheet-drag.test.mjs's.
+ * What only a browser shows is here: where each sheet sits and that it matches the day sheet field by field, that a
+ * drag away is a DISMISSAL (focus back on the control that opened it, no Back entry left, nothing picked), that a
+ * short drag snaps back, that the handle is never a Tab stop nor in the accessibility tree, that the keyboard still
+ * closes it, and that a pick is written exactly as before. The day and leave sheets keep their own specs
+ * (calendar-day-detail, calendar-leave-panel).
+ */
+import { test, expect, appTab } from './fixtures.js';
+import { seedCalendarMember, seedSession } from './helpers.js';
+
+const PHONE = { width: 375, height: 812 };
+const DESK = { width: 1280, height: 800 };
+const OPEN = 'matrix(1, 0, 0, 1, 0, 0)';
+
+/**
+ * @typedef {{ name: string, panel: string, overlay: string, grab: string, close: string, opener: string,
+ *   go: (page: import('@playwright/test').Page) => Promise<void> }} Picker
+ *   `close` is the one accessible close: the ✕, or the month picker's Cancel; `opener` the control focus returns to
+ */
+/** @type {Picker[]} */
+const PICKERS = [
+    {
+        name: 'the month picker',
+        panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
+        go: async (page) => {
+            await seedCalendarMember(page);
+            await page.goto('/');
+            await expect(page.locator('.calendar-day').first()).toBeVisible();
+        },
+    },
+    {
+        name: 'a dropdown list',
+        panel: '.picker-sheet', overlay: '.picker-sheet-overlay', grab: '.picker-sheet .lb-sheet-grab', close: '.picker-sheet .lb-close',
+        opener: '#teamMemberSelectTrigger',
+        go: async (page) => {
+            await seedCalendarMember(page);
+            await page.goto('/');
+            await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
+        },
+    },
+    {
+        name: 'the date picker',
+        panel: '.dp-content', overlay: '#datePickerLightbox', grab: '#datePickerLightbox .lb-sheet-grab', close: '.dp-close', opener: '#weekNavLabel',
+        go: async (page) => {
+            await seedSession(page, 'G. Miller');
+            await page.goto('/admin.html');
+            await page.waitForSelector('.day-row', { timeout: 10000 });
+        },
+    },
+];
+
+/** Load the picker's page at a size and open it, waiting for it to finish arriving.
+ *  @param {import('@playwright/test').Page} page @param {Picker} p @param {{ width: number, height: number }} size */
+async function openAt(page, p, size) {
+    await page.setViewportSize(size);
+    await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+    await p.go(page);
+    await page.locator(p.opener).click();
+    await expect(page.locator(p.panel)).toHaveCSS('transform', OPEN);
+}
+/** Is the picker's overlay up? @param {import('@playwright/test').Page} page @param {Picker} p */
+const isOpen = (page, p) => page.locator(p.overlay).evaluate(el => el.classList.contains('open'));
+
+/** Press the handle and drag it down by `fraction` of the sheet's height, slowly when asked (a fast short drag is a
+ *  flick). The finger is left down. @param {import('@playwright/test').Page} page @param {Picker} p @param {number} fraction */
+async function dragHandle(page, p, fraction, { slow = false } = {}) {
+    const grab = await page.locator(p.grab).boundingBox();
+    const sheet = await page.locator(p.panel).boundingBox();
+    if (!grab || !sheet) throw new Error('the sheet has no box');
+    const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) {
+        await page.mouse.move(x, y + (sheet.height * fraction * i) / 8);
+        if (slow) await page.waitForTimeout(40);   // paces the gesture; nothing waits on it
+    }
+    if (slow) await page.waitForTimeout(150);
+    return sheet;
+}
+
+/** The geometry every sheet shares, read off whichever is open: the panel, its handle and the bar drawn on it, and the
+ *  veil behind. @param {import('@playwright/test').Page} page @param {string} panel @param {string} grab */
+const shape = (page, panel, grab) => page.evaluate(([p, g]) => {
+    const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
+    const el = q(p), r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    const h = q(g).getBoundingClientRect(), bar = getComputedStyle(q(g), '::before');
+    const veil = getComputedStyle(/** @type {Element} */ (el.parentElement));
+    return { b: Math.round(r.bottom - innerHeight), l: r.left, r: r.right - innerWidth, top: cs.borderTopLeftRadius,
+        foot: cs.borderBottomLeftRadius, edge: cs.borderBottomWidth, cap: cs.maxHeight, padT: cs.paddingTop, padB: cs.paddingBottom,
+        // Inside the panel's own border (the day sheet has a 1px glass edge, a white picker none): edge to edge of it.
+        grab: [h.top - r.top - el.clientTop, h.left - r.left - el.clientLeft, h.width - el.clientWidth, h.height],
+        bar: [bar.width, bar.height, bar.marginTop],
+        dim: veil.backgroundColor, blur: veil.backdropFilter, align: veil.alignItems,
+        motion: [cs.transitionProperty, cs.transitionDuration, cs.transitionTimingFunction] };
+}, [panel, grab]);
+
+/** The day sheet's shape, the family's first member, at the phone size. @param {import('@playwright/test').Page} page */
+async function daySheetShape(page) {
+    await page.setViewportSize(PHONE);
+    await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+    await seedCalendarMember(page);
+    await page.goto('/');
+    await page.locator('.calendar-day:not(.other-month)').nth(1).click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', OPEN);
+    return shape(page, '#dayDetailContent', '#dayDetailGrab');
+}
+
+for (const p of PICKERS) {
+    test.describe(`picker sheet: ${p.name}`, () => {
+        test('on a phone it is a sheet on the bottom edge, full width, shaped, veiled and moving as the day sheet is', async ({ page, context }) => {
+            const day = await daySheetShape(await appTab(context));
+            await openAt(page, p, PHONE);
+            const it = await shape(page, p.panel, p.grab);
+            expect([it.b, it.l, it.r], 'not on the bottom edge, across the width').toEqual([0, 0, 0]);
+            expect([it.top, it.foot, it.edge], 'top corners rounded, bottom square, no bottom border').toEqual(['24px', '0px', '0px']);
+            expect(it.align, 'the overlay does not hold the sheet to the bottom').toBe('flex-end');
+            for (const k of /** @type {const} */ (['b', 'l', 'r', 'top', 'foot', 'edge', 'cap', 'padT', 'padB', 'grab', 'bar', 'dim', 'blur', 'motion'])) {
+                expect(it[k], `${p.name}'s ${k} is not the day sheet's`).toEqual(day[k]);
+            }
+            await expect(page.locator(p.grab)).toBeVisible();
+        });
+
+        test('at 1280px it is the centred dialog it was, with no handle and the blurred backdrop', async ({ page }) => {
+            await openAt(page, p, DESK);
+            const g = await page.locator(p.panel).evaluate(el => {
+                const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+                return { cx: (r.left + r.right) / 2, vw: innerWidth, w: r.width, foot: cs.borderBottomLeftRadius,
+                    sheet: cs.getPropertyValue('--lb-sheet').trim(), veil: getComputedStyle(/** @type {Element} */ (el.parentElement)).backdropFilter };
+            });
+            expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
+            expect(g.w, 'it spans the window').toBeLessThan(500);
+            expect(g.foot, 'its bottom corners are squared like a sheet').not.toBe('0px');
+            expect(g.sheet, 'the stylesheet calls it a sheet').toBe('');
+            expect(g.veil).toBe('blur(6px)');
+            await expect(page.locator(p.grab)).toBeHidden();
+        });
+
+        test('dragging the handle down past a quarter dismisses it: focus home, no Back entry, nothing picked', async ({ page }) => {
+            await openAt(page, p, PHONE);
+            const before = await page.evaluate(() => location.href + '|' + [...document.querySelectorAll('select, input[type="date"]')]
+                .map(e => /** @type {HTMLInputElement} */ (e).value).join(','));
+            const sheet = await dragHandle(page, p, 0.4);
+            const mid = await page.locator(p.panel).evaluate(el => el.getBoundingClientRect().top);
+            expect(Math.abs(mid - (sheet.y + sheet.height * 0.4)), 'the sheet does not follow the finger').toBeLessThanOrEqual(2);
+            await page.mouse.up();
+            await expect(page.locator(p.overlay)).toBeHidden();
+            await expect.poll(() => page.evaluate((sel) => document.activeElement?.matches(sel) ?? false, p.opener),
+                'focus did not come back to the control that opened it').toBe(true);
+            await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), 'its Back entry was left behind').toBeNull();
+            await expect.poll(() => page.evaluate(() => document.body.classList.contains('lb-open')), 'the page is still locked').toBe(false);
+            const after = await page.evaluate(() => location.href + '|' + [...document.querySelectorAll('select, input[type="date"]')]
+                .map(e => /** @type {HTMLInputElement} */ (e).value).join(','));
+            expect(after, 'a drag away picked something').toBe(before);
+        });
+
+        test('a short, slow drag snaps it back, and it stays open', async ({ page }) => {
+            await openAt(page, p, PHONE);
+            await dragHandle(page, p, 0.1, { slow: true });
+            await page.mouse.up();
+            expect(await isOpen(page, p)).toBe(true);
+            await expect(page.locator(p.panel), 'the sheet did not snap back').toHaveCSS('transform', OPEN);
+            await page.waitForTimeout(300);   // the press that ended the drag was not taken for a tap on the handle
+            expect(await isOpen(page, p)).toBe(true);
+        });
+
+        test('Tab never reaches the handle and a screen reader is never told of it; a tap on it still closes', async ({ page }) => {
+            await openAt(page, p, PHONE);
+            const grab = page.locator(p.grab);
+            await expect(grab).toHaveAttribute('aria-hidden', 'true');
+            await expect(grab).toHaveAttribute('tabindex', '-1');
+            const tree = await page.locator(p.panel).ariaSnapshot();
+            expect(tree.match(/button "(Close|Cancel)"/g) ?? [], 'the handle is in the accessibility tree').toHaveLength(1);
+            /** @type {boolean[]} */ const onGrab = [];
+            for (let i = 0; i < 12; i++) {
+                await page.keyboard.press('Tab');
+                onGrab.push(await page.evaluate((sel) => document.activeElement?.matches(sel) ?? false, p.grab));
+            }
+            expect(onGrab, 'Tab stopped on the handle').not.toContain(true);
+            await grab.click();
+            await expect(page.locator(p.overlay)).toBeHidden();
+            await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+        });
+
+        for (const key of ['Escape', 'Enter']) {
+            test(`${key === 'Escape' ? 'Escape' : 'Enter on its close'} still closes it, and focus goes home`, async ({ page }) => {
+                await openAt(page, p, PHONE);
+                if (key === 'Enter') await page.locator(p.close).focus();
+                await page.keyboard.press(key);
+                await expect(page.locator(p.overlay)).toBeHidden();
+                await expect.poll(() => page.evaluate((sel) => document.activeElement?.matches(sel) ?? false, p.opener)).toBe(true);
+            });
+        }
+
+        test('under reduced motion it appears and goes without sliding', async ({ page }) => {
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await openAt(page, p, PHONE);
+            await expect(page.locator(p.panel)).toHaveCSS('transition-duration', '0s');
+        });
+    });
+}
+
+// A PICK ON THE SHEET IS WRITTEN EXACTLY AS BEFORE: the select's value and its `change` (the Calendar redraws for the
+// member), the date input's value and its `change` (Admin's week moves), Go to month's month.
+test('picker sheet: a name picked on the phone sheet sets the member, and the face follows', async ({ page }) => {
+    await openAt(page, PICKERS[1], PHONE);
+    const row = page.locator('.picker-sheet .picker-opt:not(.is-current):not(:disabled)').first();
+    const name = (await row.locator('.picker-opt-name').innerText()).trim();
+    await page.evaluate(() => {
+        /** @type {any} */ (window).__changes = 0;
+        document.getElementById('teamMemberSelect')?.addEventListener('change', () => { /** @type {any} */ (window).__changes++; });
+    });
+    await row.click();
+    await expect(page.locator('.picker-sheet-overlay')).toBeHidden();
+    await expect(page.locator('#teamMemberSelectTrigger .fieldpick-face')).toHaveText(name);
+    expect(await page.locator('#teamMemberSelect').evaluate(s => /** @type {HTMLSelectElement} */ (s).selectedOptions[0]?.textContent?.trim())).toBe(name);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__changes)).toBe(1);
+    await expect(page.locator('#teamMemberSelectTrigger')).toBeFocused();
+});
+
+test('picker sheet: a day picked on the phone date sheet moves Admin’s week, as before', async ({ page }) => {
+    await openAt(page, PICKERS[2], PHONE);
+    const day = page.locator('.dp-day[data-iso="2026-10-20"]');
+    await day.click();
+    await expect(page.locator('#datePickerLightbox')).toBeHidden();
+    await expect.poll(() => page.locator('#fieldDate').inputValue()).toBe('2026-10-20');
+    await expect(page.locator('#weekNavLabel')).toContainText('18');
+});
+
+test('picker sheet: Go to month on the phone sheet moves the Calendar to the month chosen', async ({ page }) => {
+    await openAt(page, PICKERS[0], PHONE);
+    await page.locator('#monthJumpMonth').selectOption('2');
+    await page.locator('#monthJumpYear').selectOption('2027');
+    await page.locator('#monthJumpConfirm').click();
+    await expect(page.locator('#monthJumpOverlay')).toBeHidden();
+    await expect(page.locator('.month-year')).toContainText('March 2027');
+});
+
+// THE MONTH PICKER'S TWO ROWS ARE A THUMB'S (the 44px rule the day sheet's actions keep): the selects and the buttons
+// each a row of equal halves across the sheet, Cancel first. Centred, they keep their compact size.
+test('picker sheet: the month sheet’s selects and buttons are equal 44px halves across it; centred they are not', async ({ page }) => {
+    await openAt(page, PICKERS[0], PHONE);
+    const rows = () => page.evaluate(() => {
+        const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
+        const card = box(/** @type {Element} */ (document.getElementById('monthJumpCard')));
+        const row = (/** @type {string} */ s) => [...document.querySelectorAll(s)].map(e => { const r = box(e); return { l: r.left - card.left, r: card.right - r.right, w: r.width, h: r.height, top: r.top }; });
+        return { selects: row('.month-jump-selects select'), buttons: row('.month-jump-actions button'), ids: [...document.querySelectorAll('.month-jump-actions button')].map(b => b.id) };
+    });
+    const g = await rows();
+    expect(g.ids).toEqual(['monthJumpCancel', 'monthJumpConfirm']);
+    for (const set of [g.selects, g.buttons]) {
+        expect(set).toHaveLength(2);
+        for (const c of set) expect(c.h).toBeGreaterThanOrEqual(44);
+        expect(Math.abs(set[0].w - set[1].w), `not equal halves: ${JSON.stringify(set)}`).toBeLessThanOrEqual(1);
+        expect([set[0].l, set[1].r], 'the row does not span the sheet inside its 20px sides').toEqual([20, 20]);
+        expect(set[0].top).toBe(set[1].top);
+    }
+    await page.setViewportSize(DESK);
+    const d = await rows();
+    for (const c of d.buttons) expect(c.h, 'the centred dialog’s buttons grew').toBeLessThan(44);
+});
+
+// A LONG LIST WITH A SEARCH BOX KEEPS ITS HEIGHT WHILE IT FILTERS (iPhone audit, 7 Nov 2026, carried onto the sheet):
+// a sheet that shrank with its list would drop the box and its matches towards the keyboard.
+test('picker sheet: filtering a long list leaves the sheet, and its search box, where they were', async ({ page }) => {
+    await openAt(page, PICKERS[1], PHONE);
+    const at = () => page.evaluate(() => ({
+        sheet: Math.round(/** @type {Element} */ (document.querySelector('.picker-sheet')).getBoundingClientRect().top),
+        box: Math.round(/** @type {Element} */ (document.querySelector('.picker-search-input')).getBoundingClientRect().top),
+    }));
+    const before = await at();
+    await page.locator('.picker-search-input').fill('zzz');
+    await expect(page.locator('.picker-empty')).toBeVisible();
+    expect(await at(), 'the sheet or its box moved as the list shrank').toEqual(before);
+});
+
+// MORE BELOW FADES INTO THE SHEET, NOT THROUGH IT: the shared mask makes a panel's last 32px transparent, which on a
+// sheet standing on the bottom edge showed the page through it (a long list at 320px). On a sheet the fade is drawn in
+// the sheet's own ground instead.
+test('picker sheet: a long list’s "more below" fade is the sheet’s own colour, never a window onto the page', async ({ page }) => {
+    await openAt(page, PICKERS[1], { width: 320, height: 640 });
+    await expect(page.locator('.picker-sheet')).toHaveClass(/\bhas-more\b/);
+    const g = await page.locator('.picker-sheet').evaluate(el => ({
+        mask: getComputedStyle(el).maskImage, fade: getComputedStyle(el, '::after').backgroundImage, pos: getComputedStyle(el, '::after').position,
+    }));
+    expect(g.mask).toBe('none');
+    expect(g.pos).toBe('sticky');
+    expect(g.fade).toMatch(/linear-gradient\(.*rgba\(0, 0, 0, 0\).*rgb\(255, 255, 255\)\)/);
+});

@@ -109,7 +109,7 @@ describe('lightbox panels keep the shared entry animation', () => {
     });
 
     // A PANEL MOVED AT REST BY A CLASS RULE COMES WITH ITS `.open` PARTNER (29 Nov 2026). The day panel's phone
-    // sheet (index.css, `.dd-sheet`) rests below the screen and slides up — a transform, legitimately, because
+    // sheet (shared.css, `.lb-sheet`) rests below the screen and slides up — a transform, legitimately, because
     // it is written at CLASS level as a pair. The id scan above cannot see a class-level rule, so a rest rule
     // left without its partner (or a partner too weak to beat the shared `scale(1)`, three classes) would
     // freeze the sheet off screen exactly as the five fossils froze at 85%. This holds every such rule to it.
@@ -126,7 +126,7 @@ describe('lightbox panels keep the shared entry animation', () => {
         const classes = (/** @type {string} */ sel) => (sel.match(/\.[A-Za-z][\w-]*/g) ?? []).length;
         const SHARED = new Set(['.lb-content', '.lb-overlay.open .lb-content']);
         const atRest = rules.filter(r => !SHARED.has(r.sel) && !/\.open\b/.test(r.sel));
-        assert.ok(atRest.some(r => r.sel === '.lb-overlay.dd-sheet .lb-content'),
+        assert.ok(atRest.some(r => r.sel === '.lb-overlay.lb-sheet .lb-content'),
             'the day panel\'s sheet rule is not where this test looks — the scan reads nothing it guards');
         for (const r of atRest) {
             const partner = rules.find(p => /\.open\b/.test(p.sel) && p.sel.replace(/\.open\b/, '') === r.sel);

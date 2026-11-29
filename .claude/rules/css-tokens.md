@@ -229,6 +229,17 @@ shared.css → "THE ✕ STAYS"): do not restate a panel's padding in CSS for it,
 modal) and the Calendar's page-local overlays in `index.css` — the glass day detail, the solid leave
 panel, and the white Circular/Newsletter viewer (`min(420px, 88vw)`) — which size themselves.
 
+**Five overlays are BOTTOM SHEETS on a phone; every other stays centred** (owner, 29 Nov 2026: the day panel,
+then the leave panel, then "Do the pickers too"). The Calendar's day, leave and month panels, the dropdown lists
+(`select-sheet.js`) and the date picker wear `.lb-sheet` — ONE recipe in `shared.css` ("BOTTOM SHEETS ON A
+PHONE"), whose `@media` is the breakpoint (index.css's sheet rules ask the same, `sheet-drag.test.mjs`), and ONE
+drag in `sheet-drag.js`, never a copy. At 600px and narrower: the bottom edge, full width, `--radius-panel` on
+top, a pointer-only handle (`aria-hidden`, `tabindex="-1"`) beside the one accessible close, the page dimmed not
+blurred, safe-area padding, a height cap with inner scroll, a slide (none under reduced motion). A drag ends in
+the lightbox's OWN close, so a picker dragged away picks nothing. Each keeps its own surface and names its
+`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. Not the Links Selector's month picker
+(no handle). Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
+
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 
 `shared.css :root` defines `--space-2/3/4/5` (8/12/16/24px). In `shared.css` they name exactly two
