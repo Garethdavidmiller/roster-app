@@ -68,8 +68,6 @@
             font-size: var(--type-small);
             font-weight: 700;
             color: var(--on-navy-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
             white-space: nowrap;
             flex-shrink: 0;
             -webkit-user-select: none;
@@ -182,7 +180,7 @@
         .card-member-for[hidden] { display: none !important; }
         .card-member-for .cmf-label {
             font-size: var(--type-micro); font-weight: 700; color: var(--text-mid);
-            text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0;
+            flex-shrink: 0;
         }
         .card-member-for .cmf-name {
             font-size: var(--type-label); font-weight: 700; color: var(--primary-blue);
@@ -215,14 +213,14 @@
         .al-banner-stat { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 4px; }
         .al-banner-stat .stat-val {
             font-size: var(--type-large);   /* on the scale (whole-app review, 24 Nov 2026): 20px had no token */
-            font-weight: 800;
+            font-weight: 700;
             line-height: 1;
             /* --al-text on --al-light: the AA pair the paycalc BH badge was fixed with (A11Y_BASELINE.md). */
             color: var(--al-text);
         }
         /* The app's micro-label (`.field-eyebrow`). Centred text: the year-bearing label wraps on a phone,
            and `align-items: center` centres the box, not its lines. */
-        .al-banner-stat .stat-lbl { font-size: var(--type-micro); font-weight: 700; color: var(--text-mid); text-transform: uppercase; letter-spacing: 0.5px; text-align: center; }
+        .al-banner-stat .stat-lbl { font-size: var(--type-micro); font-weight: 700; color: var(--text-mid); text-align: center; }
         /* WRAPS, as the Calendar's twin does, or the card cuts the banner. Quieter by size and colour, never a fade. */
         .al-banner-stat .stat-breakdown { font-size: var(--type-micro); line-height: 1.25; text-align: center; color: var(--text-mid); }
         /* FOUR STATS ON ONE ROW STOP FITTING BELOW ~356px: "2026 ALLOWANCE" will not shrink, and the card
@@ -443,8 +441,6 @@
             font-size: var(--type-badge);
             font-weight: 700;
             color: var(--text-mid);
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
             margin-bottom: 10px;
             padding-bottom: 8px;
             border-bottom: 1px solid var(--border-light);
@@ -490,7 +486,7 @@
             background: var(--primary-blue);
             color: white;
             font-size: var(--type-micro);
-            font-weight: 800;
+            font-weight: 700;
             flex-shrink: 0;
         }
         .bulk-step-num--on-navy { background: white; color: var(--primary-blue); }
@@ -678,7 +674,7 @@
         }
 
         /* Light column-label row (v15.58) — the old navy bar read as a dated table header
-           sitting above the new rounded day-cards. Now a quiet uppercase label strip. */
+           sitting above the new rounded day-cards. Now a quiet label strip, in sentence case (29 Nov 2026). */
         /* The base-roster column's width, in ONE place. It is used by the badge's `min-width` and
            by the grid template of BOTH the header and the rows — see the two notes below. */
         .week-grid-header, .day-row, .day-row .col-base .shift-badge { --wg-base-col: 110px; }
@@ -725,8 +721,6 @@
             color: var(--text-light);
             font-size: var(--type-micro);
             font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
         }
 
         /* Each row is a discrete rounded card (v15.58) — gaps come from the flex .week-panel.
@@ -794,8 +788,6 @@
                 font-size: var(--type-micro);
                 font-weight: 700;
                 color: var(--text-light);
-                text-transform: uppercase;
-                letter-spacing: 0.4px;
                 align-self: center;
                 margin-right: 6px;
                 flex-shrink: 0;
@@ -1015,8 +1007,6 @@
             border: none;
             padding: 2px 7px;
             border-radius: var(--radius-pill);
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
             margin-left: 4px;
             vertical-align: middle;
             white-space: nowrap;
@@ -1033,7 +1023,7 @@
 
         /* Today's row — gold day-name + a subtle background tint (no left border; the base
            card border is enough to frame it). */
-        .day-row.today .col-day .day-name { color: var(--primary-blue); font-weight: 800; }
+        .day-row.today .col-day .day-name { color: var(--primary-blue); font-weight: 700; }
         .day-row.today .col-day .day-date { color: var(--primary-blue); }
         .day-row.today:not(.active):not(.has-override):not(.selected) { background: var(--today-print); }
 
@@ -1710,8 +1700,6 @@
             font-size: var(--type-badge);
             font-weight: 700;
             color: var(--text-light);
-            text-transform: uppercase;
-            letter-spacing: .06em;
             background: var(--surface-sunken);   /* the sunken rung of the surface model, as Operations' recessed rows (polish review, 26 Nov 2026) */
             border-bottom: 1px solid var(--border-light);
         }
@@ -1763,15 +1751,15 @@
         .al-period-cont {
             margin: 0 8px;
             font-size: var(--type-label);
-            font-weight: 500;
+            font-weight: 400;
             color: var(--text-light);
         }
         .al-period-dates > .al-period-cont:first-child { margin-left: 0; }
         .al-period-dates > .al-period-cont:last-child  { margin-right: 0; }
         /* THE SAME PILL VOCABULARY AS SAVED CHANGES. These take the `.list-type-pill` recipe —
-           micro, uppercase, tracked — and its two colour pairs (`.lpill-annual_leave`,
+           micro and bold (sentence case from 29 Nov 2026; the type pill keeps its capitals) — and its two colour pairs (`.lpill-annual_leave`,
            `.lpill-sick`), so one page does not carry two different "annual leave" chips. A
-           minimum width makes the counts a column the eye can run down: "1 DAY" and "12 DAYS"
+           minimum width makes the counts a column the eye can run down: "1 day" and "12 days"
            packed against the delete control zig-zagged. */
         .al-period-count,
         .sick-period-count,
@@ -1784,8 +1772,6 @@
             font-weight: 700;
             padding: 3px 8px;
             border-radius: var(--radius);
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
         }
@@ -1813,7 +1799,7 @@
             display: block;
             margin-top: 1px;
             font-size: var(--type-small);
-            font-weight: 500;
+            font-weight: 400;
             color: var(--text-light);
         }
         /* A 44px SQUARE, not a text link. The glyph is named by `aria-label` (the dates it would
@@ -2517,7 +2503,7 @@
            the station's closure rest day, and on a phone this line is out of sight until the row is ticked). */
         .christmas-note,
         /* …and a day before the member's start date (admin-1-11): no change can be recorded there. */
-        .start-note { flex-basis: 100%; font-size: var(--type-small); font-weight: 500; color: var(--text-mid); margin-top: 2px; }
+        .start-note { flex-basis: 100%; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
         .other-rdw-warn { flex-basis: 100%; color: var(--warning-amber); font-weight: 600; font-size: var(--type-badge); }
         .other-rdw-warn[hidden] { display: none; }
         .other-opts-hint { flex-basis: 100%; color: var(--text-light); font-size: var(--type-badge); }

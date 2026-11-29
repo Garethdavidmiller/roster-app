@@ -280,12 +280,10 @@ body {
 .settings-summary-items li { margin: 2px 0; }
 
 /* Section labels — three words that group four cards into the questions they answer. Small,
-   uppercase and quiet: they are signposts, not headings competing with the card titles. */
+   small and quiet: they are signposts, not headings competing with the card titles. */
 .settings-section-label {
     font-size: var(--type-micro);
-    font-weight: 800;
-    letter-spacing: .09em;
-    text-transform: uppercase;
+    font-weight: 700;
     /* ON-NAVY, not `--text-mid`. These labels sit outside the white cards, on the page canvas —
        the first cut used the on-white mid tone and axe failed it for contrast immediately. The
        `--on-navy-*` tokens exist precisely so this is a lookup rather than a judgement. */

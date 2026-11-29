@@ -96,7 +96,7 @@ body {
 @media (hover: hover) and (pointer: fine) {
     .nl-name:hover { border-color: var(--primary-blue); }
 }
-.nl-name-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 800; line-height: 1.2; }
+.nl-name-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; line-height: 1.2; }
 /* `auto` pushes "See its weeks" to the foot of its tile, so a name that wraps to two lines leaves the three
    sub-lines on one edge (desktop audit, Nov 2026: a design name that wraps sat its line 18px lower). */
 .nl-name-go { margin-top: auto; padding-top: 3px; color: var(--al-text); font-size: var(--type-badge); font-weight: 700; }
@@ -123,7 +123,7 @@ body {
     margin: 18px 0 8px;
     color: var(--primary-blue);
     font-size: var(--type-medium);
-    font-weight: 800;
+    font-weight: 700;
 }
 .nl-sub:first-child { margin-top: 0; }
 .nl-list { margin: 0; padding-left: 20px; color: var(--text-dark); line-height: 1.5; }
@@ -142,7 +142,7 @@ body {
 .nl-side--gain .nl-list li::marker { color: var(--success-green); }
 .nl-side--cost { border-color: var(--al-warning); background: var(--surface-sunken); }
 .nl-side--cost .nl-list li::marker { color: var(--al-warning); }
-.nl-side-h { margin: 0 0 6px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 800; }
+.nl-side-h { margin: 0 0 6px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
 @media (min-width: 700px) {
     .nl-common { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
@@ -199,7 +199,7 @@ body {
 }
 /* The days of the week, under the tabs once they have stuck (newlink-render.js → renderWeeksTabs; newlink-app.js places
    each day over its column). Hidden until then: at the top of the card the grid's own headings say the same. */
-.nl-tabs-days { display: none; position: relative; grid-column: 1 / -1; height: 1.6em; overflow: hidden; color: var(--text-mid); font-size: var(--type-micro); font-weight: 700; text-transform: uppercase; }
+.nl-tabs-days { display: none; position: relative; grid-column: 1 / -1; height: 1.6em; overflow: hidden; color: var(--text-mid); font-size: var(--type-micro); font-weight: 700; }
 .nl-tabs.is-stuck .nl-tabs-days { display: block; }
 .nl-tabs-days span { position: absolute; top: 0; line-height: 1.6em; text-align: center; }
 .nl-tile, .nl-tab {
@@ -256,7 +256,7 @@ body {
    columns get ~78px each, which every figure fits, where a label column beside them would squeeze both. The column heads
    are navy, as the Calendar's day heads are; the best of the three wears a green pill. */
 .nl-persona + .nl-persona { margin-top: 22px; padding-top: 16px; border-top: 2px solid var(--border-light); }
-.nl-persona-h { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 800; }
+.nl-persona-h { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; }
 .nl-fig { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-variant-numeric: tabular-nums; }
 .nl-fig thead th {
     padding: 7px 4px;
@@ -264,8 +264,6 @@ body {
     color: white;
     font-size: var(--type-badge);
     font-weight: 700;
-    letter-spacing: 0.3px;
-    text-transform: uppercase;
     text-align: center;
     line-height: 1.25;
     /* The last resort, after the soft hyphens a heading's long words carry (newlink-render.js → headingText): a word that
@@ -296,7 +294,7 @@ body {
    inside itself only when even that line is too narrow — at 320px, or with a phone's text made larger, it ran into the next
    column (newlink-render.js → figureText). Where it fits, it draws exactly as plain text. */
 .nl-fig .nl-nb { display: inline-block; }
-.nl-fig td.nl-today { color: var(--text-light); font-weight: 500; }
+.nl-fig td.nl-today { color: var(--text-light); font-weight: 400; }
 /* 0.3em a side, not 8px (the 22 Nov 2026 review): at 320px the 16px of padding alone pushed "8h 06m" onto two lines while
    the unmarked figures beside it stayed on one — the one figure singled out looked broken. */
 .nl-fig .nl-best b {
@@ -305,11 +303,11 @@ body {
     border-radius: var(--radius-pill);
     background: var(--success-green-bg);
     color: var(--success-green);
-    font-weight: 800;
+    font-weight: 700;
 }
 /* The key beneath a table — only what that table uses (newlink-render.js → figuresKey). */
 .nl-fig-key { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
-.nl-best-key { padding: 0 6px; border-radius: var(--radius-pill); background: var(--success-green-bg); color: var(--success-green); font-weight: 800; }
+.nl-best-key { padding: 0 6px; border-radius: var(--radius-pill); background: var(--success-green-bg); color: var(--success-green); font-weight: 700; }
 /* The way back to the six short answers: a button, so drawn as one — white and raised, as every choice above it. */
 .nl-back-row { margin: 16px 0 0; }
 .nl-back {
@@ -377,7 +375,7 @@ body {
     padding: 2px 2px 6px;
     color: var(--primary-blue);
     font-size: var(--type-medium);
-    font-weight: 800;
+    font-weight: 700;
     text-align: left;
 }
 .nl-ref { margin-left: 6px; color: var(--text-light); font-size: var(--type-small); font-weight: 600; white-space: nowrap; }
@@ -386,7 +384,6 @@ body {
     color: var(--text-mid);
     font-size: var(--type-micro);
     font-weight: 700;
-    text-transform: uppercase;
 }
 .nl-weeks thead th:first-child { width: 2.4em; }
 .nl-weeks tbody th { color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; text-align: center; }

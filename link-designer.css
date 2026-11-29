@@ -232,7 +232,7 @@ body:not(.auth-ready) .app-header { display: none; }
     /* The words WRAP inside the pill at large text, where a nowrap chip ran off the strip uncut. */
     max-width: 100%;
 }
-.sum-chip strong { font-weight: 800; color: var(--text-dark); }
+.sum-chip strong { font-weight: 700; color: var(--text-dark); }
 /* Three states, told apart without colour: the emoji carries the meaning, the tint reinforces it. */
 .sum-chip--ok    { background: color-mix(in srgb, var(--success-green) 12%, white); }
 .sum-chip--ok strong { color: color-mix(in srgb, var(--success-green) 80%, black); }
@@ -246,7 +246,7 @@ body:not(.auth-ready) .app-header { display: none; }
     background: var(--surface-sunken);
     border: 1px solid var(--border-light);
     color: var(--text-dark);
-    font-weight: 800;
+    font-weight: 700;
     white-space: nowrap;
     /* A name has no length limit: it truncates, and the full name is on the compare column head and
        the masthead. `inline-block`: an ellipsis does not reach a flex container's anonymous text. */
@@ -338,8 +338,6 @@ body:not(.auth-ready) .app-header { display: none; }
 .cov-heat-day {
     font-size: var(--type-micro);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
     color: var(--text-mid);
     background: var(--surface-sunken);
     padding: 0 6px;
@@ -449,8 +447,6 @@ body:not(.auth-ready) .app-header { display: none; }
 .win-label {
     font-size: var(--type-badge);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
     color: var(--text-mid);
     min-width: 62px;
 }
@@ -558,8 +554,6 @@ body:not(.auth-ready) .app-header { display: none; }
     background: var(--surface-sunken);
     font-size: var(--type-badge);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
     color: var(--text-mid);
     padding: 6px 4px;
     white-space: nowrap;
@@ -779,8 +773,6 @@ body:not(.auth-ready) .app-header { display: none; }
     font-size: var(--type-micro);
     font-weight: 700;
     color: var(--text-mid);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     margin-right: 2px;
     flex-shrink: 0;
 }
@@ -854,8 +846,6 @@ body:not(.auth-ready) .app-header { display: none; }
     flex-wrap: wrap;
     font-size: var(--type-badge);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
     color: var(--text-mid);
     margin: 18px 0 4px;
     padding-top: 14px;
@@ -867,7 +857,7 @@ body:not(.auth-ready) .app-header { display: none; }
 .check-section-meta { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text-light); margin-left: auto; }
 /* A breached hard limit: the only place the counts may shout. The heading rank matches the ORR
    section's; what separates them is that only a hard-limit row can go red. */
-.check-section-meta-breach { color: var(--error-red); font-weight: 800; }
+.check-section-meta-breach { color: var(--error-red); font-weight: 700; }
 
 /* The ORR's family label: quieter than the section head, a label inside a section. */
 .check-family {
@@ -967,8 +957,6 @@ body:not(.auth-ready) .app-header { display: none; }
     background: var(--surface-sunken);
     font-size: var(--type-micro);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
     color: var(--text-mid);
     padding: 6px;
 }
@@ -1085,8 +1073,6 @@ body:not(.auth-ready) .app-header { display: none; }
     font-size: var(--type-micro);
     font-weight: 700;
     color: var(--text-mid);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 .gen-sets-row .gen-select { max-width: 240px; flex: 1 1 180px; min-width: 0; }
 /* Room for the chevron: `.gen-select`'s padding out-ranks `.fieldpick`'s 30px, and the face ran
@@ -1257,7 +1243,7 @@ body:not(.auth-ready) .app-header { display: none; }
     overflow: clip;
 }
 .dm-title { padding: 4px 10px 3px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
-.dm-eyebrow { display: none; font-size: var(--type-micro); font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-light); margin-bottom: 3px; align-items: center; gap: 8px; }
+.dm-eyebrow { display: none; font-size: var(--type-micro); font-weight: 700; color: var(--text-light); margin-bottom: 3px; align-items: center; gap: 8px; }
 .dm-count { font-weight: 600; letter-spacing: 0.2px; text-transform: none; }
 .dm-count::before { content: '·'; margin-right: 8px; }
 /* The face IS the control. 40px: the title row's padding gives back most of the difference to a
@@ -1266,7 +1252,7 @@ body:not(.auth-ready) .app-header { display: none; }
 .dm-picker:disabled { cursor: default; }
 .dm-picker:focus-visible { outline: var(--focus-outline); outline-offset: 3px; border-radius: var(--radius-xs); }
 .dm-face { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.dm-face-name { flex: 1; min-width: 0; font-size: var(--type-medium); font-weight: 800; letter-spacing: -0.15px; color: var(--primary-blue); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-face-name { flex: 1; min-width: 0; font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.15px; color: var(--primary-blue); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dm-chev { width: 22px; height: 22px; flex: none; border-radius: 50%; background: color-mix(in oklch, var(--accent-gold) 22%, white); display: grid; place-items: center; transition: background var(--dur-fast) var(--ease-standard); }
 .dm-chev::after { content: ''; width: 6px; height: 6px; border-right: 2px solid var(--gold-text); border-bottom: 2px solid var(--gold-text); transform: translateY(-2px) rotate(45deg); }
 @media (hover: hover) and (pointer: fine) {
@@ -1296,7 +1282,7 @@ body:not(.auth-ready) .app-header { display: none; }
    item's full width, so the status drops under the name only when it does not fit beside it. */
 .dm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; flex: 1; min-width: 0; }
 .dm-who { display: inline-flex; align-items: center; gap: 8px; flex: none; }
-.dm-avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: white; font-size: var(--type-micro); font-weight: 800; letter-spacing: 0.3px; flex: none; outline: 2px solid rgba(255, 255, 255, 0.55); outline-offset: -2px; }
+.dm-avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: white; font-size: var(--type-micro); font-weight: 700; letter-spacing: 0.3px; flex: none; outline: 2px solid rgba(255, 255, 255, 0.55); outline-offset: -2px; }
 .dm-avatar--lg { width: 38px; height: 38px; font-size: var(--type-small); }
 .dm-who-text { display: grid; line-height: 1.2; min-width: 0; }
 .dm-who-name { font-weight: 700; color: var(--text-dark); font-size: var(--type-small); white-space: nowrap; }
@@ -1387,10 +1373,10 @@ body:not(.auth-ready) .app-header { display: none; }
 
 .dm-sheet-head { display: flex; align-items: center; gap: 12px; padding: 12px 40px 12px 12px; border-bottom: 1px solid var(--border-light); }
 .dm-sheet-title { min-width: 0; }
-.dm-sheet-title b { display: block; font-size: var(--type-medium); font-weight: 800; color: var(--primary-blue); letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-sheet-title b { display: block; font-size: var(--type-medium); font-weight: 700; color: var(--primary-blue); letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* ONE TITLE on the page's four sheets: More, the picker, Import and Recently deleted take the shared
    picker sheet's head (`.picker-head`), not two other families' larger titles. */
-#linksImportContent .dialog-title, #designBinContent .tips-lb-title { font-size: var(--type-medium); font-weight: 800; letter-spacing: -0.2px; }
+#linksImportContent .dialog-title, #designBinContent .tips-lb-title { font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.2px; }
 .dm-sheet-title span { display: block; font-size: var(--type-small); color: var(--text-mid); margin-top: 2px; }
 .dm-menu { display: grid; gap: 2px; padding: 4px 0; }
 .dm-menu-btn {
@@ -1475,8 +1461,6 @@ body:not(.auth-ready) .app-header { display: none; }
     font-size: var(--type-micro);
     font-weight: 700;
     color: var(--text-mid);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     flex-shrink: 0;
 }
 /* On a phone the label takes its own line: centred beside a stack of chips it read as one of them. */
@@ -1534,8 +1518,6 @@ body:not(.auth-ready) .app-header { display: none; }
 .compare-col-head {
     font-size: var(--type-badge);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
     padding: 0 2px 6px;
     border-bottom: 2px solid var(--border-light);
     margin-bottom: 6px;
@@ -1721,7 +1703,7 @@ body:not(.auth-ready) .app-header { display: none; }
     }
     .check-quiet-summary::before,
     .check-quiet-summary .check-note { display: none; }
-    .check-quiet-label { text-transform: uppercase; letter-spacing: 0.4px; font-size: var(--type-micro); }
+    .check-quiet-label { font-size: var(--type-micro); }
     .check-family, .check-section-head, .check-quiet-summary { break-after: avoid; } /* never alone at a sheet's foot (print audit, 18 Nov 2026) */
 }
 
@@ -1753,8 +1735,6 @@ body:not(.auth-ready) .app-header { display: none; }
 .gen-objectives legend {
     font-size: var(--type-micro);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     color: var(--text-light);
     padding: 0 4px;
 }
@@ -1933,8 +1913,6 @@ body:not(.auth-ready) .app-header { display: none; }
     margin: var(--space-3) 0 4px;
     font-size: var(--type-badge);
     font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
     color: var(--text-mid);
 }
 
@@ -2071,8 +2049,6 @@ body:not(.auth-ready) .app-header { display: none; }
     margin: 0 0 4px;
     font-size: var(--type-micro);
     font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--text-mid);
 }
 /* The claim beside "Company limits" is a sentence about the source, in sentence case as on the Design

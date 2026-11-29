@@ -77,7 +77,7 @@ h2.section:first-of-type { margin-top: 4px; }
 
 /* The two tokens carry meaning and must stay distinguishable without colour — the glyph is the
    signal, the colour is reinforcement (WCAG 1.4.1, the same rule the app's badges follow). */
-.tok { font-weight: 800; }
+.tok { font-weight: 700; }
 .tok-ok { color: var(--green); }
 .tok-no { color: var(--red); }
 
@@ -199,9 +199,7 @@ h2.section:first-of-type { margin-top: 4px; }
 .rr-status { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .rr-status-lbl {
     font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-weight: 700;
     color: var(--light);
 }
 .rr-status-note { font-size: 11.5px; line-height: 1.4; color: var(--mid); }
@@ -210,7 +208,7 @@ h2.section:first-of-type { margin-top: 4px; }
     display: inline-block;
     align-self: flex-start;
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     padding: 2px 8px;
     border-radius: 999px;
     white-space: nowrap;
@@ -264,8 +262,6 @@ h2.section:first-of-type { margin-top: 4px; }
 }
 .rr-lbl {
     font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     font-weight: 700;
     color: var(--light);
 }
@@ -313,7 +309,7 @@ h2.section:first-of-type { margin-top: 4px; }
    glyph it used to sit beside, and on a 390px phone an unwrapped row breaks the product NAME across
    two lines instead of dropping the status to its own. The name is what a reader is scanning for. */
 .rr-no-name {
-    font-weight: 800;
+    font-weight: 700;
     color: var(--navy);
     font-size: 14px;
     margin-bottom: 3px;
@@ -332,7 +328,7 @@ h2.section:first-of-type { margin-top: 4px; }
     padding: 12px 14px;
     margin-bottom: 14px;
 }
-.gotcha-title { font-weight: 800; color: var(--amber); margin-bottom: 6px; }
+.gotcha-title { font-weight: 700; color: var(--amber); margin-bottom: 6px; }
 .gotcha p { font-size: 13px; margin-bottom: 6px; }
 .gotcha p:last-child { margin-bottom: 0; }
 /* Inter, with its figures set to one width so a date lines up like a ticket's (owner, Nov 2026): a
@@ -365,7 +361,7 @@ h2.section:first-of-type { margin-top: 4px; }
     border-radius: 50%;
     background: var(--navy);
     color: var(--white);
-    font-weight: 800;
+    font-weight: 700;
     font-size: 10px;
     display: flex;
     align-items: center;
@@ -440,7 +436,7 @@ h2.section:first-of-type { margin-top: 4px; }
        — but not at Marylebone" printed their heading and the note under it alone at the foot of a sheet,
        their cards overleaf. The note goes with the first card, so the heading goes with both. */
     h2.section + .rr-notes { break-after: avoid; }
-    .rr-notes h3 { font-size: 13px; font-weight: 800; color: var(--navy); }   /* paper keeps its sub-heading; screen: guide-shell.css */
+    .rr-notes h3 { font-size: 13px; font-weight: 700; color: var(--navy); }   /* paper keeps its sub-heading; screen: guide-shell.css */
     /* A shadow is a screen's edge; on paper the stripe is the card's, as on the Railcard guide's print. */
     .rr-card, .rr-no-item, .check-steps, .check-item, .rr-notes, .key { box-shadow: none; }
 }

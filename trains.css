@@ -111,7 +111,7 @@ body {
 .tr-total-day { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
 /* One day's figure never breaks inside itself ("Sundays 91 → / 94" did at 375px). */
 .tr-total-n { color: var(--text-mid); font-size: var(--type-body); white-space: nowrap; }
-.tr-total-n strong { color: var(--text-dark); font-weight: 800; }
+.tr-total-n strong { color: var(--text-dark); font-weight: 700; }
 /* One width for every change chip, centred in it, and the figure before the arrow right-aligned in three digits, so a
    column of them lines up on both edges (polish review, 26 Nov 2026: "91 → 94" sat 11px left of "144 → 158"). */
 .tr-total .tr-delta { justify-self: end; margin-left: 0; min-width: 3.2em; text-align: center; }
@@ -214,7 +214,7 @@ body {
     .tr-controls { display: grid; grid-template-columns: minmax(0, 1fr) var(--tr-side); column-gap: var(--tr-gap); }
     .tr-tab-icon { display: inline; margin: 0 6px 0 0; }
 }
-/* The day row carries its label (v24.92): "Day", the app's uppercase group label — without it three
+/* The day row carries its label (v24.92): "Day", the app's small group label — without it three
    pills under three pills read as a second row of views. It sits INSIDE the track, its first word (the
    2 Nov 2026 polish): beside it on the navy it pushed the track 40px in from the left edge the tabs
    and every card share, the one block on the page that did not line up. */
@@ -227,8 +227,6 @@ body {
     color: var(--text-light);
     font-size: var(--type-badge);
     font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
 }
 /* A tab strip INSIDE a card (direction, Now / From 13 Dec) sits on the card surface: white raised
 tabs with navy type, the chosen one the page's raspberry like every other choice here (v25.16). It was
@@ -276,7 +274,7 @@ on the card), and a sunken track before v24.93: git log has the history. */
 /* The first train is the answer box (.tr-answer); the next ones a quiet list beneath it. */
 .tr-jr-first { margin: 0 0 12px; }
 .tr-jr-line, .tr-jr-arr { margin: 0; }
-.tr-jr-time { font-weight: 800; font-variant-numeric: tabular-nums; }
+.tr-jr-time { font-weight: 700; font-variant-numeric: tabular-nums; }
 .tr-jr-first .tr-jr-time { font-size: var(--type-large); }
 .tr-jr-via { color: var(--text-mid); font-weight: 600; }
 .tr-jr-arr { color: var(--text-mid); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
@@ -391,13 +389,12 @@ on the card), and a sunken track before v24.93: git log has the history. */
 }
 /* Column heads are the app's eyebrow — the metrics of .field-eyebrow, which Admin's week-grid header
 and the Link Designer grid's heads already wear (v24.93; these were 12px sentence case, the one table recipe
-the Pay Calculator's comparison table also uses — the uppercase label is the commoner of the two). */
+the Pay Calculator's comparison table also uses — the eyebrow is the commoner of the two; sentence case
+from 29 Nov 2026). */
 .tr-trains thead th, .tr-st-table thead th, .tr-last thead th, .tr-near-head {
     color: var(--text-light);
     font-size: var(--type-micro);
     font-weight: 700;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
     white-space: nowrap;
 }
 .tr-trains td:first-child, .tr-trains td:nth-child(2) { width: 28%; font-weight: 600; }
@@ -409,7 +406,7 @@ the Pay Calculator's comparison table also uses — the uppercase label is the c
    rounded box, not a capsule, so its corners stay clear of its words. */
 .tr-trains .tr-chip { white-space: normal; border-radius: var(--radius-sm); }
 /* "No change" is the absence of news: plain quiet text, so the chips that remain are the changes. */
-.tr-chip--same { padding-inline: 0; background: none; color: var(--text-light); font-weight: 500; }
+.tr-chip--same { padding-inline: 0; background: none; color: var(--text-light); font-weight: 600; }
 .tr-row--same td { color: var(--text-light); font-weight: 400; }
 .tr-none { color: var(--text-faint); }
 .tr-days {
@@ -472,7 +469,7 @@ the Pay Calculator's comparison table also uses — the uppercase label is the c
     margin-top: 2px;
     color: var(--text-light);
     font-size: var(--type-small);
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.4;
 }
 .tr-head-go { color: var(--text-light); font-size: var(--type-large); }
@@ -544,9 +541,7 @@ Overtime's small outlined pill (.ot-refresh-btn): white, a hairline, badge type,
     /* The app's group label (shared.css .picker-group-label). */
     color: var(--text-light);
     font-size: var(--type-badge);
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    font-weight: 700;
 }
 /* Above a station card's verdict when it is about the trains that END here, not the whole station. */
 .tr-sub { margin-bottom: 6px; }
@@ -599,7 +594,7 @@ tinted box with the whole sentence in the tone's colour). */
 /* The rest of what changed, under the answer (trains-stations.js → `verdictFor`; external reviews, 15 and
    18 Nov 2026): a line each, in the answer's box but quieter than it, so a gain and its cost are read
    together rather than the cost being found later in the table. */
-.tr-verdict-also { display: block; margin-top: 2px; font-weight: 500; }
+.tr-verdict-also { display: block; margin-top: 2px; font-weight: 400; }
 .tr-st-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 /* On a desktop the station reads as two halves — the answer and its figures, then the trains —
    instead of one table stretched across 1,100px with its numbers a long way from their labels. */
@@ -648,9 +643,9 @@ on the answer: the app's ring, not the browser's orange one. */
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .tr-grid tbody tr:hover > * { background: var(--surface-sunken); } }
 .tr-grid th, .tr-grid td { padding: 5px 6px; border-bottom: 1px solid var(--border-light); text-align: center; }
 .tr-grid thead th { vertical-align: bottom; color: var(--text-mid); font-weight: 600; }
-.tr-grid-min { display: block; color: var(--text-dark); font-size: var(--type-label); font-weight: 800; font-variant-numeric: tabular-nums; }
+.tr-grid-min { display: block; color: var(--text-dark); font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; }
 .tr-grid-end { display: block; font-size: var(--type-micro); white-space: nowrap; }
-.tr-grid-via { display: block; color: var(--text-light); font-size: var(--type-micro); font-weight: 500; white-space: nowrap; }
+.tr-grid-via { display: block; color: var(--text-light); font-size: var(--type-micro); font-weight: 400; white-space: nowrap; }
 .tr-grid .tr-grid-st {
     position: sticky;
     left: 0;
@@ -725,9 +720,7 @@ on the answer: the app's ring, not the browser's orange one. */
     text-align: left;
     color: var(--text-light);
     font-size: var(--type-badge);
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    font-weight: 700;
 }
 /* THE COLUMN HEADS, KEPT IN VIEW (v24.92). A fixed picture of the header row that trains-grid-mirror.js
    shows while the real one is above the screen and the table is not — 39 rows of dots were read up to
@@ -904,9 +897,7 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     padding: 12px 0 4px;
     color: var(--text-light);
     font-size: var(--type-badge);
-    font-weight: 800;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
+    font-weight: 700;
 }
 
 /* ── A phone's larger text ─────────────────────────────────────────────────────

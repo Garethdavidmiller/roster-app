@@ -84,7 +84,7 @@
             max-width: calc(100% - 2 * (var(--hdr-pad-x) + 16px + 1.25em));
             text-align: center;
             color: white;
-            font-size: 20px;
+            font-size: 22px;
             margin: 0;
             font-weight: 700;
             letter-spacing: -0.5px;
@@ -534,8 +534,12 @@
             font-size: var(--type-xl);
             font-weight: 700;
             color: var(--primary-blue);
-            letter-spacing: var(--track-tight);  /* em-based: right at 24/26px AND at the 16px narrow override (was -0.5px, too tight when small) */
+            letter-spacing: var(--track-tight);  /* em-based: right at 24/26/28px AND at the 16px narrow override (was -0.5px, too tight when small) */
         }
+        /* A step larger from 480px (owner, 29 Nov 2026: titles a step larger, at 700 not 800): 26px here, 28px from
+           1024px. A phone keeps 24px — at 25 or 26 the longest week note dropped beneath the widest month at 360
+           and 375px (e2e/calendar-phone-layout.spec.js), and that line is held deliberately (above). */
+        @media (min-width: 480px) { .month-year { font-size: 26px; } }
 
         .week-info {
             font-size: var(--type-small);   /* was --type-label; the 1px is what keeps a 360px phone on one line */
@@ -898,7 +902,7 @@
             }
 
             /* Month label */
-            .month-year { font-size: 26px; }
+            .month-year { font-size: 28px; }
 
             /* Day-of-week headers */
             .day-header {
@@ -1079,7 +1083,7 @@
             }
 
             .header h1 {
-                font-size: var(--type-large);
+                font-size: 20px;
             }
 
             .calendar-grid {
@@ -1133,7 +1137,7 @@
         @media screen and (min-width: 768px) and (min-height: 501px), screen and (min-width: 1024px) {
             body { padding-top: max(20px, env(safe-area-inset-top)); }
             .header { min-height: 72px; --hdr-pad-x: 20px; padding: 16px var(--hdr-pad-x); }
-            .header h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; gap: 14px; }
+            .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; gap: 14px; }
             .title-icon { width: 40px; height: 40px; border-radius: var(--radius-sm); }
         }
 
@@ -1215,6 +1219,9 @@
         @media (max-width: 399px) { .shift-time { letter-spacing: 0; } }
         @media (max-width: 374px) { .calendar-day { padding-inline: 2px; } .calendar-day.today { padding-inline: 0; } }
         @media (max-width: 359px) { .shift-time { font-size: var(--type-micro); } .calendar-day { padding-inline: 1px; } .calendar-day.today { border-width: 2px; } }
+        /* The header's name is a step larger from 29 Nov 2026 (owner) — 20px on a phone — but at 320px "Marylebone
+           Roster" then took a second line beside the logo, so under 360px it keeps the 18px it had. */
+        @media (max-width: 359px) { .header h1 { font-size: var(--type-large); } }
 
         /* ── Mobile landscape (phones on their side) ─────────────────────── */
         /* max-width: 1023px prevents this firing on a short desktop browser window
@@ -1458,8 +1465,6 @@
             margin: 0;
             font-size: var(--type-badge);
             font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
             color: var(--text-mid);
         }
         .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
@@ -1927,7 +1932,7 @@
                 content: "Team Member: " attr(data-member-name);
                 display: block;
                 font-size: var(--type-badge);
-                font-weight: bold;
+                font-weight: 700;
                 color: var(--primary-blue);
                 margin-top: 4px;
             }
@@ -2067,7 +2072,7 @@
 
             .day-number {
                 font-size: var(--type-body) !important;
-                font-weight: bold !important;
+                font-weight: 700 !important;
                 display: block !important;
                 visibility: visible !important;
                 margin: 0 !important;
@@ -2213,7 +2218,7 @@
 
         #splash-title {
             font-size: 28px;
-            font-weight: 800;
+            font-weight: 700;
             color: white;
             letter-spacing: -0.5px;
             animation: splashTitleIn 0.5s var(--ease-emphasized) 0.08s both;
@@ -2274,8 +2279,6 @@
             font-size: var(--type-badge);
             font-weight: 700;
             color: rgba(255,255,255,0.65); /* raised from 0.35 (3.2:1) to clear WCAG AA */
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
             margin-bottom: 8px;
             text-align: center;
         }
@@ -2391,7 +2394,7 @@
             width: 100%;
             text-align: center;
             color: white;
-            font-size: 19px;
+            font-size: 21px;
             font-weight: 700;
             letter-spacing: -0.3px;
             line-height: 1.3;
@@ -2399,7 +2402,7 @@
                wrapping breaks at the space before the time, the one break this line should take. */
         }
         .dds-glyph {
-            font-size: 21px;
+            font-size: 23px;
             line-height: 1;
             margin-right: 7px;
             vertical-align: -2px;
@@ -2467,8 +2470,6 @@
         .ddc-eyebrow {
             font-size: var(--type-micro);
             font-weight: 700;
-            letter-spacing: 0.6px;
-            text-transform: uppercase;
             color: rgba(255, 255, 255, 0.65);   /* as .day-detail-week: 0.55 measured 4.3–4.4:1 over a light page (Nov 2026) */
         }
         .ddc-pair {
@@ -2684,7 +2685,7 @@
         #alLightboxClose { --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); --lb-close-disc: var(--primary-blue); }   /* the navy ✕ pair, shared.css → "The ✕ — ONE colour" */
 
         .al-lb-icon   { font-size: 44px; margin-bottom: 4px; }
-        .al-lb-title  { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.3px; }
+        .al-lb-title  { color: white; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
         /* WHOSE LEAVE (v25.50): the member's name, between the title and the year. A label, not a
            control — the raised on-navy rung with no border, so it cannot be mistaken for the outlined
            links at the foot of the panel — and it wraps rather than clips a long name at 320px. */
@@ -2699,7 +2700,7 @@
             line-height: 1.4;
             overflow-wrap: anywhere;
         }
-        .al-lb-year   { color: rgba(255,255,255,0.6); font-size: var(--type-label); font-weight: 500; min-width: 4.5ch; }
+        .al-lb-year   { color: rgba(255,255,255,0.6); font-size: var(--type-label); font-weight: 600; min-width: 4.5ch; }
         /* The year flips with ‹ › (v24.46). 44px targets, the same quiet white-on-navy as the close
            button, and a disabled end reads as absent rather than as a button that does nothing. */
         .al-lb-yearnav { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 2px; }
@@ -2750,7 +2751,7 @@
            balance colour, so its amber/red warning competes with nothing. */
         .al-lb-val {
             font-size: 36px;
-            font-weight: 800;
+            font-weight: 700;
             line-height: 1;
             color: rgba(255,255,255,0.92);
             font-variant-numeric: tabular-nums;
@@ -2767,15 +2768,12 @@
             font-size: var(--type-micro);
             font-weight: 600;
             color: var(--on-navy-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
         }
         /* 320px: four min-content cells at 10px labels overran the card by the width of "ENTITLEMENT"
-           (measured on a Dispatcher's breakdown). Tighter cell padding and no tracking buys it back.
-           AFTER `.al-lb-lbl`: placed above it, the tracking half lost on source order and never applied. */
+           (measured on a Dispatcher's breakdown). Tighter cell padding buys it back. (The labels lost their
+           capitals and tracking on 29 Nov 2026, owner, so there is no tracking left to drop here.) */
         @media (max-width: 359px) {
             .al-lb-stat { padding-inline: 3px; }
-            .al-lb-lbl  { letter-spacing: 0; }
             #alLightboxContent { --sheet-pad-x: 14px; }
         }
         .al-lb-link {
