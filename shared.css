@@ -1340,9 +1340,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     .lightbox-bug-link:hover { background: rgba(255,255,255,0.12); color: white; }
 }
 .lightbox-bug-link:active { background: rgba(255,255,255,0.16); }
-/* A THUMB'S ROW (polish, 29 Nov 2026): the rows drew 33px and Print 34px, under the app's 44px; a mouse keeps the
-   compact panel. Line-height, not a flex row, which would drop the space after a row's emoji span. */
-@media (pointer: coarse) { .lightbox-bug-link { padding-block: 13px; line-height: 18px; } .lightbox-print-btn { min-height: 44px; } }
 
 /* `display: block` above out-specifies the `hidden` attribute, so link-designer.html's Operations shortcut
    (`#linksOpsLink`, hidden for a designer who is not an admin) was shown to everyone. Not a security
@@ -2063,6 +2060,9 @@ button.lightbox-bug-link {
     width: 100%;
 }
 .lightbox-print-btn:active { background: rgba(255,255,255,0.2); }
+/* A THUMB'S ROW (polish, 29 Nov 2026): About's rows drew 33px and Print 34px; 44px on touch, a mouse keeps the compact
+   panel. Line-height, not a flex row (which drops the space after a row's emoji). AFTER the base rules, so it wins. */
+@media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { padding-block: 13px; line-height: 18px; } .lightbox-print-btn { min-height: 44px; } }
 @media (hover: hover) and (pointer: fine) {
     .lightbox-print-btn:hover { background: rgba(255,255,255,0.18); }
 }

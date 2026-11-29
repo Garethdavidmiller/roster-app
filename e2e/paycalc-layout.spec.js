@@ -698,7 +698,8 @@ test('paycalc: the ? help sheet is the Tips\' width at every size', async ({ pag
             document.body.appendChild(probe);
             const want = probe.offsetWidth;
             probe.remove();
-            return { want, got: /** @type {HTMLElement} */ (document.getElementById('tipsLightboxContent')).offsetWidth };
+            // The overlay's own 20px padding bounds it too (a 390px phone leaves 350px, under the 90vw cap).
+            return { want: Math.min(want, innerWidth - 40), got: /** @type {HTMLElement} */ (document.getElementById('tipsLightboxContent')).offsetWidth };
         });
         expect(w.got, `the sheet at ${width}px`).toBe(w.want);
         await page.keyboard.press('Escape');

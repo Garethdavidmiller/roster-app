@@ -980,7 +980,8 @@ test('on a touch screen About\'s rows and the sign-in card\'s way back are each 
     await expect(page.locator('#iconLightbox')).toBeVisible();
     const rows = await page.locator('#iconLightbox .lightbox-print-btn, #iconLightbox .lightbox-bug-link').evaluateAll(els => els
         .filter(el => /** @type {HTMLElement} */ (el).getClientRects().length)
-        .map(el => `${(el.textContent || '').trim()}: ${Math.round(el.getBoundingClientRect().height)}`));
+        // offsetHeight, the laid-out size: the panel scales in as it opens, so a box measured mid-open reads 44 as 40.
+        .map(el => `${(el.textContent || '').trim()}: ${/** @type {HTMLElement} */ (el).offsetHeight}`));
     expect(rows.length, 'premise: Print, the guide and Report a bug').toBe(3);
     expect(rows.filter(r => Number(r.split(': ').pop()) < 44), 'every row a thumb can take').toEqual([]);
 

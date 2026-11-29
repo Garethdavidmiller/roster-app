@@ -524,13 +524,6 @@ Overtime's small outlined pill (.ot-refresh-btn): white, a hairline, badge type,
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 }
 .tr-change-station::after, .tr-grid-focus .tr-more::after { content: none; }
-/* A 44px TAP AREA round the small pill, the burger's recipe (shared.css → .btn-burger::before): it draws 24px tall,
-   and a thumb missed it (29 Nov 2026 polish). `::before`, because `::after` is the reveal chevron's. */
-.tr-change-station, .tr-grid-focus .tr-more { position: relative; }
-.tr-change-station::before, .tr-grid-focus .tr-more::before {
-    content: ''; position: absolute; inset: 50% auto auto 50%;
-    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
-}
 .tr-change-station:active, .tr-grid-focus .tr-more:active { transform: scale(var(--press-scale)); }
 @media (hover: hover) and (pointer: fine) {
     .tr-change-station:hover, .tr-grid-focus .tr-more:hover { background: var(--bg-light); border-color: var(--border-mid); color: var(--text-dark); }
