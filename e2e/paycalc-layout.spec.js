@@ -811,7 +811,9 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         const face = /** @type {HTMLElement} */ (document.querySelector('#periodSelectTrigger .fieldpick-face'));
         const probe = document.createElement('span');
         const cs = getComputedStyle(face);
-        probe.style.cssText = `position:absolute;white-space:nowrap;font:${cs.font}`;
+        probe.style.cssText = 'position:absolute;white-space:nowrap';
+        Object.assign(probe.style, { fontStyle: cs.fontStyle, fontWeight: cs.fontWeight, fontSize: cs.fontSize,
+            fontFamily: cs.fontFamily, fontVariantNumeric: cs.fontVariantNumeric, letterSpacing: cs.letterSpacing });
         document.body.append(probe);
         const widest = Math.max(...[...document.querySelectorAll('#periodSelect option')].map(o => {
             probe.textContent = '● ' + String(o.textContent).replace(/^● /, '');
@@ -828,7 +830,11 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         // The Year to Date pair's longer example, "e.g. 2,500.00", whole in its box (the pair stacks when narrow).
         const tax = /** @type {HTMLInputElement} */ (document.getElementById('ytdTax'));
         const ts = getComputedStyle(tax);
-        probe.style.font = ts.font; probe.textContent = tax.placeholder; document.body.append(probe);
+        // The font from its longhands: a browser may serialise the `font` shorthand as '' when a field sets
+        // tabular figures, and the probe then measures the example in the default face (33px wide of the truth in CI).
+        Object.assign(probe.style, { fontStyle: ts.fontStyle, fontWeight: ts.fontWeight, fontSize: ts.fontSize,
+            fontFamily: ts.fontFamily, fontVariantNumeric: ts.fontVariantNumeric, letterSpacing: ts.letterSpacing });
+        probe.textContent = tax.placeholder; document.body.append(probe);
         const ytdRoom = tax.clientWidth - parseFloat(ts.paddingLeft) - parseFloat(ts.paddingRight) - probe.offsetWidth;
         probe.remove();
         return { faceRoom: face.clientWidth - widest, font: cs.fontSize, rows, ytdRoom };
