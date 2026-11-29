@@ -535,11 +535,22 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
     });
 
     test('a day THIS January taken from last year comes out of last year — and last December\'s leave is last year\'s own', async () => {
-        const jan = workedDayFrom(PERSON, `${THIS_YEAR}-01-05`);
-        const dec = workedDayFrom(PERSON, `${THIS_YEAR - 1}-12-27`);
-        assert.ok(dec < `${THIS_YEAR}-01-01`, 'premise: a day in the last days of December, inside the read');
+        // A worked day in the last days of December, which the read reaches (it starts on 26 December). A week of
+        // the line that works one, since one week's pattern can rest all of them (2026's did for week 1).
+        const lastDays = (/** @type {any} */ m) => {
+            for (let day = 27; day <= 31; day++) {
+                const d = new Date(THIS_YEAR - 1, 11, day);
+                if (d.getDay() !== 0 && isWorkedShift(getBaseShift(m, d))) return formatISO(d);
+            }
+            return null;
+        };
+        const who = Array.from({ length: 20 }, (_, i) => ({ ...PERSON, currentWeek: i + 1 })).find(lastDays);
+        assert.ok(who, 'premise: some week of the main line works in the last days of December');
+        shown = who;
+        const jan = workedDayFrom(who, `${THIS_YEAR}-01-05`);
+        const dec = /** @type {string} */ (lastDays(who));
         openLeavePanel();
-        await answer([AL(PERSON, jan, { leaveYear: THIS_YEAR - 1 }), AL(PERSON, dec)]);
+        await answer([AL(who, jan, { leaveYear: THIS_YEAR - 1 }), AL(who, dec)]);
         assert.equal(byId('alLbCarry').textContent, `1 day in January comes out of ${THIS_YEAR - 1}’s allowance.`,
             'the December day was carried out of this year too');
     });
@@ -547,11 +558,14 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
     test('the day in lieu for working last Boxing Day is in this year\'s allowance', async () => {
         // The first year a Boxing Day earns one (from 2026) whose allowance the calendar can show, and an
         // invented member whose pattern had them at work that day.
-        const year = Math.max(THIS_YEAR, 2027);
+        // From this year on, the first whose previous Boxing Day a week of the line works: one that falls on a Sunday
+        // (2027's) is worked by nobody, so its year is passed over.
+        const line = Array.from({ length: 20 }, (_, i) => ({ name: 'A. Person', role: 'CEA', rosterType: 'main', currentWeek: i + 1 }));
+        let year = Math.max(THIS_YEAR, 2027);
+        while (year < CONFIG.MAX_YEAR && !line.some(m => isChristmasLeaveDay(m, new Date(year - 1, 11, 26)))) year++;
         assert.ok(year < CONFIG.MAX_YEAR, 'premise: a year the panel can show');
         const boxingDay = new Date(year - 1, 11, 26);
-        const worker = Array.from({ length: 20 }, (_, i) => ({ name: 'A. Person', role: 'CEA', rosterType: 'main', currentWeek: i + 1 }))
-            .find(m => isChristmasLeaveDay(m, boxingDay));
+        const worker = line.find(m => isChristmasLeaveDay(m, boxingDay));
         assert.ok(worker, 'premise: some week of the main line works Boxing Day');
         shown = worker;
         displayYear = year;
