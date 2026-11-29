@@ -59,7 +59,7 @@
  * page asks before it is left while any are unsaved (operations-al-sheet.js wires the question).
  */
 import { planPerson, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, parseDayKey, landedWrites,
-    oldestSaveableYear } from './al-leave-plan.js';
+    oldestSaveableYear, changedDays } from './al-leave-plan.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
     STORE_UNLOADED, CACHED_READ } from './al-leave-save.js';
 import { comparePerson } from './al-leave-compare.js';
@@ -125,7 +125,7 @@ export async function finishPendingLog({ file, comparison, records }) {
         try {
             await writeUploadLog(p.id, fields);
             drop();
-            if (lists.added.length) recorded = true;
+            if (changedDays(lists)) recorded = true;
         } catch (err) {
             console.error('[AL sheet] an earlier Save is still not recorded:', /** @type {any} */ (err)?.code ?? 'unknown');
         }
@@ -169,11 +169,12 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         const would = planOf(name, true);
         if (!would.writes.length) return null;
         const swap = would.writes.filter(w => w.kind === 'swap').length;
+        const remove = would.writes.filter(w => w.kind === 'remove').length;
         const a = comparePerson({ person: filePeople.get(name), days: daysOf(name), member: teamMembers.find(m => m.name === name),
             records: recordsAfter(records.get(name) ?? [], would), year: file.year, todayStr,
-            firstDate: file.source.firstDate, lastDate: file.source.lastDate });
+            firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved });
         const left = a.needsALook ? chipsFor(a.counts, a.allowanceDiffers) : [];
-        return { would, words: confirmWords({ name, add: would.writes.length - swap, swap }), after: afterWords(a),
+        return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove }), after: afterWords(a),
             still: left.length ? stillDiffersWords(left) : '' };
     };
     /** @param {ReturnType<typeof boxOf>} box */
@@ -214,15 +215,15 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             // The latest Save that ADDED leave — a later one where only swaps landed has no Undo of its own (al-leave-plan.js).
             // One made before the app marked its days is named with no Undo, and the line says why (al-leave-plan.js header).
             const unmarked = judged?.unmarked;
-            if (unmarked && me && Array.isArray(unmarked.added) && unmarked.added.length) {
+            if (unmarked && me && changedDays(unmarked)) {
                 const row = el('div', 'al-sheet-last');
                 row.append(el('p', '', lastSaveWords({ savedAt: stampDate(unmarked.savedAt), savedBy: unmarked.savedBy,
-                    added: unmarked.added.length, latest: unmarked === judged?.newest })), el('p', 'al-sheet-unmarked', SAVE_WORDS.undoUnmarked));
+                    ...dayCounts(unmarked), latest: unmarked === judged?.newest })), el('p', 'al-sheet-unmarked', SAVE_WORDS.undoUnmarked));
                 root.append(row);
                 return;
             }
             const last = judged?.undoable;
-            if (!last || !me || !Array.isArray(last.added) || !last.added.length || 'undoneAt' in last) return;
+            if (!last || !me || !changedDays(last) || 'undoneAt' in last) return;
             const row = el('div', 'al-sheet-last');
             const undo = /** @type {HTMLButtonElement} */ (el('button', 'roster-cancel-btn al-sheet-undo', SAVE_WORDS.undo));
             undo.type = 'button';
@@ -232,7 +233,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 runUndo(/** @type {any} */ (last)).catch((err) =>
                     console.error('[AL sheet] the Undo could not run:', /** @type {any} */ (err)?.code ?? /** @type {any} */ (err)?.name ?? 'unknown'));
             });
-            row.append(el('p', '', lastSaveWords({ savedAt: stampDate(last.savedAt), savedBy: last.savedBy, added: last.added.length,
+            row.append(el('p', '', lastSaveWords({ savedAt: stampDate(last.savedAt), savedBy: last.savedBy, ...dayCounts(last),
                 latest: last === judged?.newest })), undo);
             root.append(row);
         },
@@ -375,8 +376,11 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 : out.saved;
             const finished = !!reread && chosen.every(p => out.refused.has(p.name) || (saved.get(p.name)?.length ?? 0) === p.writes.length);
             const days = [...saved.values()].reduce((n, d) => n + d.length, 0);
+            // The removals among them: a removed day is never also an added one, since it is not on the sheet.
+            const removes = new Map(chosen.map(p => [p.name, new Set(p.writes.filter(w => w.kind === 'remove').map(w => w.date))]));
+            const removed = [...saved].reduce((n, [name, ds]) => n + ds.filter(d => removes.get(name)?.has(d)).length, 0);
             receipt = receiptWords({ days, people: saved.size, refused: out.refused, unsure: !reread && out.partial,
-                landedFor: new Set(saved.keys()) });
+                landedFor: new Set(saved.keys()), removed });
             const stopped = finished ? null : out.stopped;   // read back whole, it did not stop part way
             if (stopped === 'offline') receipt.push(saved.size || out.partial ? SAVE_WORDS.lost : SAVE_WORDS.offlineNow);
             else if (stopped === 'unconfirmed') receipt.push(unconfirmedWriteLine({ code: out.code }, 'this Save', 'the Calendar') ?? SAVE_WORDS.failed);
@@ -421,25 +425,25 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         if (!landedWrites(mine).size) return [];
         const after = [...people.values()].map(p => comparePerson({ person: filePeople.get(p.name), days: daysOf(p.name),
             member: teamMembers.find(m => m.name === p.name), records: reread.get(p.name) ?? [], year: file.year, todayStr,
-            firstDate: file.source.firstDate, lastDate: file.source.lastDate }));
+            firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved }));
         const lists = logLists({ after, ...mine });
         const fields = logFields({ file, ...lists, savedBy, appVersion: APP_VERSION });
-        if (!fields) return lists.added.length ? [SAVE_WORDS.notRecorded] : [];
+        if (!fields) return changedDays(lists) ? [SAVE_WORDS.notRecorded] : [];
         try {
             await writeUploadLog(id, fields);
         } catch (err) {
             console.error('[AL sheet] the Save was not recorded:', /** @type {any} */ (err)?.code ?? 'unknown');
             _pending.push({ digest: file.digest, id, plans: chosen, me: savedBy, exclude });
-            return lists.added.length ? [SAVE_WORDS.notRecordedYet] : [];
+            return changedDays(lists) ? [SAVE_WORDS.notRecordedYet] : [];
         }
         void pruneUploadLogs(oldestSaveableYear(todayStr));
-        return lists.added.length ? [SAVE_WORDS.recorded] : [];
+        return changedDays(lists) ? [SAVE_WORDS.recorded] : [];
     }
 
     /** @param {any} log */
     async function runUndo(log) {
         if (_working || !me) return;
-        const ok = await confirmDialog({ title: 'Undo this Save?', message: undoConfirmWords(log.added.length),
+        const ok = await confirmDialog({ title: 'Undo this Save?', message: undoConfirmWords(dayCounts(log).added, dayCounts(log).removed),
             confirmLabel: 'Undo the Save', danger: true });
         if (!ok || _working) return;
         _working = true;
@@ -449,7 +453,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         let tone = /** @type {'ok'|'err'} */ ('ok');
         let sentNothing = false;
         try {
-            const names = [...new Set(log.added.map((/** @type {string} */ k) => parseDayKey(k)?.name).filter(Boolean))];
+            const keys = [...(Array.isArray(log.added) ? log.added : []), ...(Array.isArray(log.removed) ? log.removed : [])];
+            const names = [...new Set(keys.map((/** @type {string} */ k) => parseDayKey(k)?.name).filter(Boolean))];
             /** @type {Map<string, any[]>|null} */ let records = null;
             try {
                 records = await readMemberRecords(/** @type {string[]} */ (names));
@@ -485,6 +490,11 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     }
 
     return review;
+}
+
+/** How many days a logged Save added and removed. @param {any} log @returns {{ added: number, removed: number }} */
+function dayCounts(log) {
+    return { added: Array.isArray(log?.added) ? log.added.length : 0, removed: Array.isArray(log?.removed) ? log.removed.length : 0 };
 }
 
 /** A server stamp as a Date, or null. @param {any} t @returns {Date|null} */

@@ -1587,6 +1587,10 @@ body.auth-ready .container { display: grid; }
 .al-sheet-date { white-space: nowrap; font-size: var(--type-label); font-weight: 700; color: var(--text-dark); font-variant-numeric: tabular-nums; }
 .al-sheet-sheet { margin-left: 8px; font-size: var(--type-small); color: var(--text-mid); }
 .al-sheet-app { display: block; margin-top: 2px; font-size: var(--type-label); color: var(--text-dark); }
+/* Whether a Save takes an app-only day away (al-leave-words.js → REMOVAL_WORDS). The one it removes
+   says so in the warning ink, since a confirmation will take leave off somebody; the kept ones stay quiet. */
+.al-sheet-removal { display: block; margin-top: 2px; font-size: var(--type-small); color: var(--text-mid); }
+.al-sheet-removal--goes { font-weight: 600; color: var(--al-warning); }
 .al-sheet-more > summary {
     display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border-radius: var(--radius-xs);
     font-size: var(--type-small); font-weight: 600; color: var(--text-mid);

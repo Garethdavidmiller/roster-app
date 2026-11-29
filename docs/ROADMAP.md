@@ -491,10 +491,10 @@ premium is built from them); back pay (what "backdated to 1 April" means on the 
 ### Annual leave uploader — Phase 3, corrections
 **Status:** Conditional — Phases 0–2 built (v26.11 and v26.13): the card checks, and adds the leave the app is missing for each person the admin confirms, with undo, a receipt and a log · **Owner:** Gareth · **Trigger:** the owner has used the Save and decides · **Decisions:** `DECISIONS.md` → The annual leave uploader
 
-Operations → Annual leave sheet adds what the sheet has and the app lacks, and counts leave already
-booked on a rest day the admin answers "swapped"; nothing else. Every other difference is put right
-by hand in Admin (OPERATIONS_REFERENCE.md → "Checking the clerks' leave sheet against the app"). It
-never removes leave (decision 3). Stopping after Phase 2 is a real option: after the first catch-up
+Operations → Annual leave sheet adds what the sheet has and the app lacks, counts leave already
+booked on a rest day the admin answers "swapped", and removes leave the app holds that the sheet lacks
+where the sheet could have held it (decision 3, since 29 Nov 2026). Every other difference is put
+right by hand in Admin (OPERATIONS_REFERENCE.md → "Checking the clerks' leave sheet against the app"). Stopping after Phase 2 is a real option: after the first catch-up
 most copies change a handful of days, which Admin's leave card handles well by hand. **Phase 3, if it
 comes**, has three parts, each bound by a rule found while planning it:
 

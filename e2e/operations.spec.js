@@ -15,7 +15,7 @@ import { describeRefusal } from '../al-leave-file.js';
 import { manualOverrideId } from '../override-id.js';
 import { dayLabel, appWords, chipsFor, totalsEntries, CARD_WORDS, checkedWords, overallWords, appOnlyWords,
     moreDaysWords, notComparedWords, beyondHeadWords, SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords,
-    refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords } from '../al-leave-words.js';
+    refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords, REMOVAL_WORDS } from '../al-leave-words.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from '../al-leave-file.js';
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -4855,6 +4855,9 @@ test('operations annual leave sheet: each person is checked against their own re
     await expect(day(fx.dates.restDay)).toHaveClass(/al-sheet-day--rest-day/);
     await expect(day(fx.dates.appOnly)).toHaveClass(/al-sheet-day--app-only/);
     await expect(day(fx.dates.appOnly).locator('.al-sheet-app')).toHaveText(appOnlyWords(fx.year));
+    // Booked after the clerks saved this copy (the fixture's default), so a Save keeps it — and the row says why.
+    await expect(day(fx.dates.appOnly)).toHaveAttribute('data-removal', 'newer');
+    await expect(day(fx.dates.appOnly).locator('.al-sheet-removal')).toHaveText(REMOVAL_WORDS.newer);
     // The day that agrees is folded away, not lost.
     const more = a.locator('.al-sheet-more');
     await expect(more.locator('summary')).toHaveText(moreDaysWords(1));
@@ -5287,6 +5290,59 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     expect(errors).toEqual([]);
 });
 
+// THE WORKBOOK IS THE HIGHEST AUTHORITY (owner, 29 Nov 2026): leave the app holds that the sheet lacks,
+// booked before the clerks saved their copy, is removed by a confirmed person's Save — and its Undo puts
+// it back. The unit lanes own every verdict (al-leave-compare.test.mjs); this is the wiring: the row's
+// line, the confirmation's count, the delete, the log's `removed`, and the Undo's restore and `restored`.
+test('operations annual leave sheet: the Save removes leave the sheet lacks, logs it as removed, and its Undo puts it back', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture({ appOnlyRemovable: true });
+    await openAlSheet(page, fx.records, { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    const extra = a.locator('.al-sheet-day--app-only', { hasText: dayLabel(fx.dates.appOnly) });
+    await expect(extra).toHaveAttribute('data-removal', 'remove');
+    await expect(extra.locator('.al-sheet-removal')).toHaveText(REMOVAL_WORDS.remove);
+    await expect(extra.locator('.al-sheet-removal'), 'the line that takes leave away is the one in the warning ink').toHaveClass(/al-sheet-removal--goes/);
+    // The rest day left unanswered: the confirmation is the missing day and the removal.
+    const confirm = a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0, remove: 1 }) });
+    await confirm.check();
+    const save = page.locator('#alSheetSaveBtn');
+    await expect(save).toHaveText(saveButtonWords({ days: 2, people: 1 }));
+    await save.click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toContainText(receiptWords({ days: 2, people: 1, refused: new Map(), removed: 1 })[0]);
+    await expect(feedback).toContainText(SAVE_WORDS.recorded);
+    const removedPath = `overrides/${fx.A.name}|${fx.dates.appOnly}`;
+    const deletes = () => page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []);
+    expect(await deletes(), 'the app-only record is deleted').toContain(removedPath);
+    const logs = await writtenTo(page, 'alUploads');
+    expect(logs).toHaveLength(1);
+    expect(logs[0].data).toMatchObject({ added: [`${fx.A.name}|${fx.dates.missing}`], removed: [`${fx.A.name}|${fx.dates.appOnly}`] });
+    // The fresh check: the day is gone from the app, and the last Save names both halves.
+    await expect(a.locator('.al-sheet-day--app-only')).toHaveCount(0);
+    await expect(page.locator('.al-sheet-last')).toContainText('by G. Miller, adding 1 day of leave and removing 1 day.');
+
+    await page.locator('.al-sheet-undo').click();
+    await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText(undoConfirmWords(1, 1));
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(feedback).toContainText(undoneWords({ removed: ['x'], kept: [], gone: [], restored: ['y'] })[1]);
+    const back = (await writtenTo(page, 'overrides')).filter(w => w.path === `overrides/${manualOverrideId(fx.A.name, fx.dates.appOnly)}`);
+    expect(back, 'the removed day is written back once, at its fixed id').toHaveLength(1);
+    expect(back[0].data).toMatchObject({ memberName: fx.A.name, date: fx.dates.appOnly, type: 'annual_leave', value: 'AL', source: 'manual',
+        changedBy: 'G. Miller' });
+    expect(back[0].data.uploadId, 'a restored day is nobody’s Save').toBeUndefined();
+    const marks = await page.evaluate(() => /** @type {any} */ (window).__E2E.updateWrites || []);
+    expect(marks).toHaveLength(1);
+    expect(marks[0].data).toMatchObject({ undoneBy: 'G. Miller', undone: [`${fx.A.name}|${fx.dates.missing}`],
+        restored: [`${fx.A.name}|${fx.dates.appOnly}`] });
+    // The day is app-only again — and written just now, after the clerks' copy, so a Save now keeps it.
+    await expect(a.locator('.al-sheet-day--app-only', { hasText: dayLabel(fx.dates.appOnly) })).toHaveAttribute('data-removal', 'newer');
+    expect(errors).toEqual([]);
+});
+
 // A SAVE WHERE ONLY SWAPS LANDED IS LOGGED WITH NOTHING ADDED, and as the newest log it hid the Undo of
 // the Save before it (review of v26.22). The Undo on offer is the latest Save that ADDED leave
 // (al-leave-plan.js → judgeUploads' `undoable`), and its line does not call it the last Save.
@@ -5304,8 +5360,8 @@ test('operations annual leave sheet: a later Save that added no leave does not t
     await page.locator('#alSheetCheckBtn').click();
     await expect(page.locator('#alSheetFeedback')).toHaveText(checkedWords(2));
     const last = page.locator('.al-sheet-last');
-    await expect(last).toContainText('The last Save here that added leave was');
-    await expect(last).toContainText('adding 1 day of leave. Later Saves added none.');
+    await expect(last).toContainText('The last Save here that changed leave was');
+    await expect(last).toContainText('adding 1 day of leave. Later Saves changed none.');
     await expect(last.locator('.al-sheet-undo'), 'the earlier Save can still be undone').toHaveCount(1);
     await last.locator('.al-sheet-undo').click();
     await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText(undoConfirmWords(1));

@@ -30,7 +30,8 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, leaveRecordability, winnersByDate, comparePerson, compareLeaveFile } from '../al-leave-compare.js';
+import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS, leaveRecordability, winnersByDate, comparePerson, compareLeaveFile,
+    removalVerdict } from '../al-leave-compare.js';
 import { projectAlBooking } from '../admin-al-projection.js';
 import { alPosition, entitlementFor, entitlementNote } from '../al-entitlement.js';
 import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
@@ -122,11 +123,11 @@ const noRowPerson = m => ({ name: m.name, grade: 'DISP', sheetRows: [], columnE:
 /**
  * Compare one invented member.
  * @param {any} m @param {any[]} days @param {any[]} [records]
- * @param {{ person?: any, sheet?: Record<string, number>, lastDate?: string }} [o]
+ * @param {{ person?: any, sheet?: Record<string, number>, lastDate?: string, clerksLastSaved?: string|null }} [o]
  */
 function compare(m, days, records = [], o = {}) {
     return comparePerson({ person: o.person ?? sheetPerson(m, o.sheet), days, member: m, records,
-        year: YEAR, todayStr: TODAY, firstDate: FIRST, lastDate: o.lastDate ?? LAST });
+        year: YEAR, todayStr: TODAY, firstDate: FIRST, lastDate: o.lastDate ?? LAST, clerksLastSaved: o.clerksLastSaved ?? null });
 }
 /** @param {any} res @param {string} date */
 const stateOf = (res, date) => res.days.find((/** @type {any} */ d) => d.date === date)?.state;
@@ -417,11 +418,17 @@ describe('app-only leave: its own pass, inside the sheet’s dates only', () => 
             AL(CEA, beaten), rec(CEA, beaten, 'shift', '10:00-18:00'),
             AL(CEA, `${YEAR - 1}-12-31`), AL(CEA, `${YEAR + 1}-01-04`),
         ]);
-        assert.deepEqual(res.appOnly, [
+        assert.deepEqual(res.appOnly.map((/** @type {any} */ a) => ({ date: a.date, chargedTo: a.chargedTo, source: a.source })), [
             { date: movedBack, chargedTo: YEAR - 1, source: 'manual' },   // it comes out of LAST year's allowance
             ...[{ date: working, chargedTo: YEAR, source: 'manual' }, { date: rest, chargedTo: null, source: 'manual' }]
                 .sort((p, q) => p.date.localeCompare(q.date)),
         ]);
+        // Each carries every leave record of the day — what a Save would delete — and no clerks' stamp
+        // was given, so none may be removed (the removal tests, below).
+        for (const a of res.appOnly) {
+            assert.ok(a.rows.length >= 1 && a.rows.every((/** @type {any} */ r) => r.date === a.date && r.type === 'annual_leave'));
+            assert.equal(a.removal, 'newer');
+        }
         assert.equal(stateOf(res, onSheet), 'match');
         assert.equal(res.counts['app-only'], 3);
     });
@@ -472,6 +479,81 @@ describe('app-only leave: its own pass, inside the sheet’s dates only', () => 
         assert.equal(res.needsALook, true);
         // (The sheet's Used counts its one grid day, as a real sheet's must, so its figure agrees.)
         assert.equal(compare(CEA, [leave(CEA, d)], [AL(CEA, d)], { sheet: { used: 1 } }).needsALook, false);
+    });
+});
+
+describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', () => {
+    // The clerks saved their copy AFTER every record `rec` makes (its clock runs from Feb 2026), so a
+    // record is "newer" only where a test says so. TODAY is a Saturday: its week began on 8 November.
+    const SAVED = '2026-11-06T10:00:00Z';
+    const AFTER = { seconds: Date.parse(SAVED) / 1000 + 60 };
+    const PAST = find(CEA, '2026-07-01', timed);
+    const PAST2 = find(CEA, '2026-07-01', timed, [PAST]);
+    const THIS_WEEK = find(CEA, '2026-11-08', timed);
+    const LATER = find(CEA, '2026-11-20', timed);
+    /** @param {any[]} records @param {Record<string, any>} [o] */
+    const verdicts = (records, o = {}) => compare(CEA, [], records, { clerksLastSaved: SAVED, ...o }).appOnly
+        .map((/** @type {any} */ a) => [a.date, a.removal]);
+
+    test('the verdicts, in the order the header gives them', () => {
+        assert.deepEqual([...REMOVAL_VERDICTS], ['newer', 'replaced', 'other-year', 'roster-week', 'undated', 'remove']);
+        assert.ok(THIS_WEEK >= '2026-11-08' && THIS_WEEK < '2026-11-15', `the case needs a day in TODAY’s week, found ${THIS_WEEK}`);
+    });
+
+    test('old leave the sheet lacks is removed — on a past day and a booked future one alike', () => {
+        assert.deepEqual(verdicts([AL(CEA, PAST), AL(CEA, LATER)]), [[PAST, 'remove'], [LATER, 'remove']]);
+    });
+
+    test('newer: written after the clerks saved — or with either time unknown — is kept', () => {
+        assert.deepEqual(verdicts([AL(CEA, PAST, { createdAt: AFTER })]), [[PAST, 'newer']]);
+        assert.deepEqual(verdicts([AL(CEA, PAST, { createdAt: null })]), [[PAST, 'newer']], 'a record still being written');
+        assert.deepEqual(verdicts([AL(CEA, PAST)], { clerksLastSaved: null }), [[PAST, 'newer']], 'a copy of unknown age');
+        // One newer record of the day keeps the whole day: the removal would delete it too.
+        assert.deepEqual(verdicts([AL(CEA, PAST, { source: 'roster_import', id: 'w' }), AL(CEA, PAST, { createdAt: AFTER })]),
+            [[PAST, 'newer']]);
+    });
+
+    test('replaced: leave over a swapped or changed day is flagged, never removed — even an old one', () => {
+        assert.deepEqual(verdicts([AL(CEA, PAST, { replacedType: 'shift' })]), [[PAST, 'replaced']]);
+    });
+
+    test('other-year: leave another year’s sheet should judge is kept; one charged to THIS year on purpose is not', () => {
+        const jan = find(CEA, `${YEAR}-01-02`, timed);
+        assert.deepEqual(verdicts([AL(CEA, jan, { leaveYear: YEAR - 1 })]), [[jan, 'other-year']]);
+        const nextJan = find(CEA, `${YEAR + 1}-01-02`, timed);
+        assert.ok(nextJan.startsWith(`${YEAR + 1}-01-`), `the case needs a next-January day, found ${nextJan}`);
+        assert.deepEqual(verdicts([AL(CEA, nextJan, { leaveYear: YEAR })], { lastDate: `${YEAR + 1}-01-31` }), [[nextJan, 'remove']],
+            'inside the sheet’s dates and charged to its year, so the sheet is the one to judge it');
+    });
+
+    test('roster-week: the roster upload’s leave is removed in a week already worked, flagged in this week or later', () => {
+        const roster = { source: 'roster_import' };
+        assert.deepEqual(verdicts([AL(CEA, PAST, roster), AL(CEA, THIS_WEEK, roster), AL(CEA, LATER, roster)]),
+            [[PAST, 'remove'], [THIS_WEEK, 'roster-week'], [LATER, 'roster-week']]);
+        assert.deepEqual(verdicts([AL(CEA, LATER)]), [[LATER, 'remove']], 'a manual record in a week to come is the sheet’s to judge');
+    });
+
+    test('undated: a person with over-quota days the sheet gives no dates keeps every app-only day', () => {
+        assert.deepEqual(verdicts([AL(CEA, PAST), AL(CEA, PAST2)], { sheet: { lump: 1 } }), [[PAST, 'undated'], [PAST2, 'undated']].sort());
+        assert.deepEqual(verdicts([AL(CEA, PAST)], { sheet: { unexplained: 2 } }), [[PAST, 'undated']]);
+    });
+
+    test('a removal carries EVERY leave record of the day, and nothing else of it', () => {
+        const res = compare(CEA, [], [AL(CEA, PAST, { id: 'manual' }), AL(CEA, PAST, { source: 'roster_import', id: 'week' }),
+            AL(CEA, PAST2, { id: 'other day' })], { clerksLastSaved: SAVED });
+        const day = res.appOnly.find((/** @type {any} */ a) => a.date === PAST);
+        assert.deepEqual(day.rows.map((/** @type {any} */ r) => r.id).sort(), ['manual', 'week']);
+    });
+
+    test('removalVerdict: the first answer that applies wins', () => {
+        const base = { date: PAST, year: YEAR, clerksMs: Date.parse(SAVED), undated: 1, weekStart: '2026-11-08' };
+        const old = { createdAt: { seconds: 1 }, source: 'roster_import', replacedType: 'shift', leaveYear: YEAR - 1 };
+        assert.equal(removalVerdict({ ...base, rows: [{ ...old, createdAt: AFTER }] }), 'newer');
+        assert.equal(removalVerdict({ ...base, rows: [old] }), 'replaced');
+        assert.equal(removalVerdict({ ...base, rows: [{ ...old, replacedType: null }] }), 'other-year');
+        assert.equal(removalVerdict({ ...base, date: '2026-11-20', rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'roster-week');
+        assert.equal(removalVerdict({ ...base, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'undated');
+        assert.equal(removalVerdict({ ...base, undated: 0, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'remove');
     });
 });
 
@@ -759,6 +841,15 @@ describe('the whole file, ordered and totalled as the card shows it', () => {
             assert.equal(result.totals[s], result.people.reduce((n, p) => n + p.counts[s], 0), s);
         }
         assert.deepEqual([result.totals.match, result.totals['not-in-app']], [1, 1]);
+    });
+
+    test('the clerks’ save time is the file’s own: it decides what a Save may remove', () => {
+        const d = find(CEA, '2026-05-01', timed);
+        const file = fileOf([sheetPerson(CEA)], []);
+        const run = (/** @type {string|null} */ saved) => /** @type {any} */ (compareLeaveFile({ file: { ...file, source: { ...file.source,
+            clerksLastSaved: saved } }, members: [CEA], recordsByName: new Map([[CEA.name, [AL(CEA, d)]]]), todayStr: TODAY })).people[0].appOnly[0].removal;
+        assert.equal(run('2026-11-06T10:00:00Z'), 'remove');
+        assert.equal(run(null), 'newer');
     });
 
     test('each person is compared with their OWN records only', () => {
