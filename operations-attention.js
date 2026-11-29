@@ -211,13 +211,14 @@ export function createAttentionStrip({ container, onJump }) {
             if (allClear(reports)) {
                 if (!clearLine) {
                     clearLine = document.createElement('p');
-                    clearLine.className = 'attn-clear';
+                    clearLine.className = 'status-strip-line';
                     const tick = document.createElement('span');
                     tick.setAttribute('aria-hidden', 'true');
                     tick.textContent = '✓';
                     clearLine.append(tick, ` ${ALL_CLEAR_LINE}`);
                     host.append(clearLine);
                 }
+                host.setAttribute('data-tone', 'all-set');
                 host.hidden = false;
             } else { clearLine?.remove(); clearLine = null; host.hidden = true; }
             return;
@@ -225,10 +226,9 @@ export function createAttentionStrip({ container, onJump }) {
         clearLine?.remove(); clearLine = null;
 
         if (!list) {
-            // The heading speaks in the page's group-label voice (PUBLISH · MONITORING · …) — the
-            // strip is a fourth, CONDITIONAL group at the top, not a banner over the page.
+            // The strip's line, in its amber tone (the shared status strip, as Settings' summary).
             head = document.createElement('h2');
-            head.className = 'attn-head';
+            head.className = 'status-strip-line attn-head';
             const glyph = document.createElement('span');
             glyph.setAttribute('aria-hidden', 'true');
             glyph.textContent = '⚠';
@@ -266,6 +266,7 @@ export function createAttentionStrip({ container, onJump }) {
             row.count.classList.toggle('attn-count--unchecked', item.unchecked);
             prev = row;
         }
+        host.setAttribute('data-tone', 'todo');
         host.hidden = false;
     }
 

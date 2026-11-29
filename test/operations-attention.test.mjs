@@ -192,6 +192,7 @@ test('report(): an unknown id THROWS — a typo cannot report into the void', as
     // …and a KNOWN id renders, then a zero re-report hides the strip again
     strip.report('resets', 2);
     assert.equal(container.hidden, false);
+    assert.equal(container.attrs['data-tone'], 'todo', 'something to do wears the status strip\'s amber, as Settings does');
     assert.match(container.textContent, /Password resets/);
     assert.match(container.textContent, /2/);
     strip.report('resets', 0);
