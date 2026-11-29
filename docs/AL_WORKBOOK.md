@@ -770,6 +770,8 @@ Every one of these is silent, and every one has been seen. [measured]
    each cell, so that row's Used counts one day twice and its Remaining is one day low. The script
    stops on it (`a person is in the grid twice`). Sweep every block for a name repeated on one row
    before trusting a Used figure.
+   **Owner's ruling [29 Nov 2026]: the second slot should read `Available`** — one day of leave, not
+   two, and nobody else's day missing. The sheet still counts two until the clerks correct it.
 
 
 ---
