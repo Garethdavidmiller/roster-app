@@ -2093,7 +2093,9 @@ body.auth-ready .container { display: grid; }
    nested inside "A closer look" and nothing else, so no wrapper is needed to scope it. */
 .speed-dim-label {
     margin-top: 18px;
-    font-size: var(--type-small);
+    /* The THIRD rank under the section and the moment, so a step below both (e2e: "one step per rank");
+       12px like the app's other small labels would tie it with the moment's heading on a phone. */
+    font-size: var(--type-badge);
     color: var(--text-mid);
 }
 
