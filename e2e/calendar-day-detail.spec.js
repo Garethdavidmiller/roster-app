@@ -983,3 +983,138 @@ for (const [width, height] of [[667, 375], [874, 402]]) {
         await expect(page.locator('#alLightbox')).not.toHaveClass(/open/);
     });
 }
+
+// ── ON A PHONE THE DAY PANEL IS A BOTTOM SHEET (owner, 29 Nov 2026: "Do the day panel only for now") ─────
+//
+// 600px and narrower it rises from the bottom edge, full width, under a grab handle that closes it by a press or
+// a drag down; wider it is centred, as before. The shape is index.css's, the drag and the lift that keeps the
+// tapped day above the sheet are calendar-day-sheet.js's, whose decisions calendar-day-sheet.test.mjs pins. What
+// only a browser can show is here: where the sheet sits, that a drag ends in the lightbox's own close (so Back,
+// focus and the scroll lock come out as the ✕ leaves them), and that the day the member tapped is not under it.
+
+/** Open the day panel on the nth day of September 2026 at a size, and wait for it to finish rising.
+ *  @param {import('@playwright/test').Page} page @param {number} nth @param {{ width: number, height: number }} size */
+async function openDayAt(page, nth, size) {
+    await page.setViewportSize(size);
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const cell = nth < 0 ? page.locator('.calendar-day:not(.other-month)').last() : page.locator('.calendar-day:not(.other-month)').nth(nth);
+    await cell.click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    return cell;
+}
+const PHONE = { width: 375, height: 812 };
+
+test('day detail: on a phone the panel is a sheet on the bottom edge, full width, its handle and ✕ both there', async ({ page }) => {
+    await openDayAt(page, 14, PHONE);
+    const g = await page.locator('#dayDetailContent').evaluate(el => {
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        return { l: r.left, r: r.right, b: r.bottom, vw: innerWidth, vh: innerHeight, top: cs.borderTopLeftRadius,
+            foot: cs.borderBottomLeftRadius, edge: cs.borderBottomWidth };
+    });
+    expect(Math.abs(g.b - g.vh), `the sheet's bottom edge (${g.b}) is not the screen's (${g.vh})`).toBeLessThanOrEqual(1);
+    expect([g.l, g.r], 'the sheet does not span the width').toEqual([0, g.vw]);
+    expect([g.top, g.foot, g.edge], 'top corners rounded, bottom square, no bottom border').toEqual(['24px', '0px', '0px']);
+    // The handle is a real button named Close, beside the ✕, which stays for anyone who does not see a handle.
+    await expect(page.locator('#dayDetailGrab')).toBeVisible();
+    await expect(page.locator('#dayDetailGrab')).toHaveAccessibleName('Close');
+    await expect(page.locator('#dayDetailClose')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: /^Day details/ })).toBeVisible();
+});
+
+for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }]) {
+    test(`day detail: at ${size.width}px the panel is centred as before, with no handle`, async ({ page }) => {
+        await openDayAt(page, 14, size);
+        const g = await page.locator('#dayDetailContent').evaluate(el => {
+            const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+            return { cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, w: r.width, vw: innerWidth, vh: innerHeight,
+                foot: cs.borderBottomLeftRadius, edge: cs.borderBottomWidth };
+        });
+        expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
+        expect(Math.abs(g.cy - g.vh / 2), 'not centred down').toBeLessThanOrEqual(1);
+        expect(g.w).toBe(320);
+        expect([g.foot, g.edge]).toEqual(['24px', '1px']);
+        await expect(page.locator('#dayDetailGrab')).toBeHidden();
+    });
+}
+
+test('day detail: dragging the sheet’s handle down closes it as the ✕ does — focus back on the day, and no Back entry left', async ({ page }) => {
+    await page.goto('/railcard-guide.html');                  // where the member came from
+    const cell = await openDayAt(page, 14, PHONE);
+    const day = await cell.getAttribute('data-detail-day');
+    const grab = await page.locator('#dayDetailGrab').boundingBox();
+    const sheet = await page.locator('#dayDetailContent').boundingBox();
+    if (!grab || !sheet) throw new Error('the sheet has no box');
+    const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(x, y + (sheet.height * 0.4 * i) / 8);
+    // Mid-drag the sheet follows the finger: 40% of its height down, off the bottom edge.
+    const mid = await page.locator('#dayDetailContent').evaluate(el => el.getBoundingClientRect().top);
+    expect(Math.abs(mid - (sheet.y + sheet.height * 0.4)), 'the sheet does not follow the finger').toBeLessThanOrEqual(2);
+    await page.mouse.up();
+    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.dataset?.detailDay ?? null),
+        'focus did not come back to the day').toBe(day);
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null),
+        'the panel’s Back entry was left behind').toBeNull();
+    await expect.poll(() => page.evaluate(() => document.body.classList.contains('lb-open')), 'the page is still locked').toBe(false);
+    await page.goBack();
+    await expect(page, 'one Back leaves the Calendar: nothing was orphaned').toHaveURL(/\/railcard-guide\.html$/);
+});
+
+test('day detail: a short, slow drag of the handle snaps the sheet back, and it stays open', async ({ page }) => {
+    await openDayAt(page, 14, PHONE);
+    const grab = await page.locator('#dayDetailGrab').boundingBox();
+    const sheet = await page.locator('#dayDetailContent').boundingBox();
+    if (!grab || !sheet) throw new Error('the sheet has no box');
+    const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    // Slow on purpose: a fast short drag is a flick, which closes. The pauses pace the gesture; nothing waits on them.
+    for (let i = 1; i <= 4; i++) { await page.mouse.move(x, y + (sheet.height * 0.1 * i) / 4); await page.waitForTimeout(40); }
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
+    await expect(page.locator('#dayDetailContent'), 'the sheet did not snap back').toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    // And the press that ended the drag was not taken for a tap on the handle.
+    await page.waitForTimeout(300);
+    await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
+    await page.locator('#dayDetailClose').click();
+    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+});
+
+for (const key of ['Enter', 'Space']) {
+    test(`day detail: ${key} on the sheet’s handle closes it`, async ({ page }) => {
+        await openDayAt(page, 14, PHONE);
+        await page.locator('#dayDetailGrab').focus();
+        await page.keyboard.press(key);
+        await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+        await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+    });
+}
+
+test('day detail: a day in the month’s last row stays in view above the sheet, and the page settles back on close', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const last = page.locator('.calendar-day:not(.other-month)').last();
+    await last.scrollIntoViewIfNeeded();                     // where the click would put it
+    const before = await last.boundingBox();
+    const sheetTopIfUnmoved = PHONE.height - 200;
+    expect(before && before.y + before.height > sheetTopIfUnmoved, 'premise: the last row sits where a sheet covers it').toBe(true);
+    await last.click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const clear = () => page.evaluate(() => {
+        const cells = document.querySelectorAll('.calendar-day:not(.other-month)');
+        const c = cells[cells.length - 1].getBoundingClientRect();
+        const s = /** @type {Element} */ (document.querySelector('#dayDetailContent')).getBoundingClientRect();
+        return c.top >= 0 && c.bottom <= s.top;
+    });
+    await expect.poll(clear, 'the tapped day is under the sheet').toBe(true);
+    await page.locator('#dayDetailClose').click();
+    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+    await expect.poll(async () => (await last.boundingBox())?.y, 'the page did not settle back where it was').toBe(before?.y);
+});

@@ -74,6 +74,7 @@
     <link rel="modulepreload" href="./calendar-al-lightbox.js">
     <link rel="modulepreload" href="./calendar-app.js">
     <link rel="modulepreload" href="./calendar-data-state.js">
+    <link rel="modulepreload" href="./calendar-day-sheet.js">
     <link rel="modulepreload" href="./calendar-doc-access.js">
     <link rel="modulepreload" href="./calendar-doc-viewer.js">
     <link rel="modulepreload" href="./calendar-drawer.js">
@@ -434,9 +435,14 @@
          touch-only before, and a desktop mouse had the one-line hover tooltip and nothing else).
          Shows the date and roster week, what changed or that nothing did, what the date is, and
          the route where there is one. The tooltip survives as the hover preview. -->
-    <div id="dayDetailLightbox" class="lb-overlay" role="dialog" aria-label="Day details" aria-modal="true">
+    <!-- On a phone (600px and narrower) it is a BOTTOM SHEET (owner, 29 Nov 2026), `dd-sheet`; wider, it is
+         centred as every other lightbox is. index.css → "The day panel as a SHEET on a phone". -->
+    <div id="dayDetailLightbox" class="lb-overlay dd-sheet" role="dialog" aria-label="Day details" aria-modal="true">
         <div id="dayDetailContent" class="lb-content">
             <button id="dayDetailClose" class="lb-close" type="button" aria-label="Close">✕</button>
+            <!-- The sheet's grab handle: drawn only on the sheet. A real button, so a press, Enter or Space
+                 closes it as the ✕ does, and a drag down closes it too (calendar-day-sheet.js). -->
+            <button id="dayDetailGrab" class="dd-grab" type="button" aria-label="Close"></button>
             <!-- ONE HEADING BLOCK, not two lines that happen to be adjacent (v22.91). The panel's
                  outer flex gap is the rhythm BETWEEN zones, so while the week was a sibling of the
                  date it sat 9px from the date it belongs to and 8px from the shift it does not —
