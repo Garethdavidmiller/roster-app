@@ -2344,6 +2344,10 @@ test('guides: the three sizes are the screen\'s, and every printed sheet keeps i
         ['rangers-guide.html', '.rr-notes p', '14px', '13px'],
         ['fip-guide.html', '.two-up .card p', '14px', '12px'],
         ['rangers-guide.html', '.rr-notes h3', '14px', '13px'],
+        // The section heading, a step above the card title on screen (polish pass, 29 Nov 2026): at 11px in sentence
+        // case it read smaller than the words under it. Paper keeps the size each sheet was composed at.
+        ['railcard-guide.html', 'main h2', '15px', '11px'],
+        ['staff-guide.html', '.cols h2', '15px', '10px'],
     ]);
     for (const [file, sel, screen, paper] of CASES) {
         await page.emulateMedia({ media: 'screen' });
