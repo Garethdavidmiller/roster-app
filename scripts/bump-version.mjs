@@ -28,6 +28,15 @@
  * or that main has already passed, and names the next free one — the rule is in
  * scripts/version-claims.mjs. When the branches cannot be read (offline, or not a checkout) it says
  * so and goes on: CI's version job refuses a number an earlier open pull request holds either way.
+ * The same goes for ONE branch that could not be read (a timeout, an object the remote would not
+ * send): it is named in the warning, never counted as a branch that holds no version. Only git's own
+ * "that path is not in this commit" answer means a branch has no `roster-data.js`.
+ *
+ * AND IT LEAVES .git/config AS IT FOUND IT. The read is a `--filter=blob:none` fetch, and on a FULL
+ * clone git records that by marking `origin` a promisor remote (`remote.origin.promisor`,
+ * `remote.origin.partialclonefilter`) and raising `core.repositoryformatversion` to 1 — so one bump
+ * used to turn a full clone partial for good: later fetches skipped blobs, and an offline `git log -p`
+ * or checkout failed. Each key is read before the fetch and put back, or unset, afterwards.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -82,25 +91,51 @@ if (hundredths(newVersion) <= hundredths(current)) {
 }
 
 /**
+ * The .git/config keys a filtered fetch writes on a full clone, which the read must put back. The
+ * format version is restored LAST, after any extension that needed version 1 is gone again.
+ */
+const FETCH_WRITES = ['remote.origin.promisor', 'remote.origin.partialclonefilter', 'extensions.partialclone', 'core.repositoryformatversion'];
+
+/**
+ * git's answer when the path is simply not in that commit — the one failure that means "this branch
+ * holds no version". Anything else (a timeout, a missing object, the network) is a branch that could
+ * not be READ, and is reported as such.
+ * @param {string} stderr
+ */
+const isNoSuchPath = (stderr) => /does not exist in '|exists on disk, but not in '/.test(stderr);
+
+/**
  * Every remote branch's version, read from a commit-and-tree-only fetch into a scratch ref space
- * that is removed again; null when the branches cannot be read.
- * @returns {{ branches: Array<{ name: string, version: string|null }>, here: string|null }|null}
+ * that is removed again; null when the branches cannot be read. `unreadable` names each branch whose
+ * `roster-data.js` could not be read (as distinct from one that has none).
+ * @returns {{ branches: Array<{ name: string, version: string|null }>, here: string|null, unreadable: string[] }|null}
  */
 function remoteBranches() {
     const git = (/** @type {string[]} */ args, timeout = 15000) =>
-        execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'ignore'] });
+        execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'pipe'] });
     try { git(['rev-parse', '--is-inside-work-tree']); } catch { return null; }
     const SPACE = 'refs/bump-check/';
+    /** Each key's value before the fetch; null when it was unset. @type {Map<string, string|null>} */
+    const before = new Map();
+    for (const key of FETCH_WRITES) {
+        try { before.set(key, git(['config', '--local', '--get', key]).replace(/\n$/, '')); } catch { before.set(key, null); }
+    }
     try {
         git(['fetch', '--quiet', '--no-tags', '--filter=blob:none', 'origin', `+refs/heads/*:${SPACE}*`], 90000);
         const here = (() => { try { return git(['rev-parse', '--abbrev-ref', 'HEAD']).trim(); } catch { return null; } })();
         const refs = git(['for-each-ref', '--format=%(refname)', SPACE]).split('\n').filter(Boolean);
+        /** @type {string[]} */ const unreadable = [];
         const branches = refs.map(ref => {
+            const name = ref.slice(SPACE.length);
             let version = null;
-            try { version = /APP_VERSION = '(\d+\.\d+)'/.exec(git(['show', `${ref}:roster-data.js`], 30000))?.[1] ?? null; } catch { /* no such file there */ }
-            return { name: ref.slice(SPACE.length), version };
+            try {
+                version = /APP_VERSION = '(\d+\.\d+)'/.exec(git(['show', `${ref}:roster-data.js`], 30000))?.[1] ?? null;
+            } catch (e) {
+                if (!isNoSuchPath(String(/** @type {{ stderr?: unknown }} */ (e).stderr ?? ''))) unreadable.push(name);
+            }
+            return { name, version };
         });
-        return { branches, here };
+        return { branches, here, unreadable };
     } catch {
         return null;
     } finally {
@@ -108,6 +143,20 @@ function remoteBranches() {
             const left = git(['for-each-ref', '--format=delete %(refname)', SPACE]);
             if (left) execFileSync('git', ['-C', ROOT, 'update-ref', '--stdin'], { input: left, stdio: ['pipe', 'ignore', 'ignore'] });
         } catch { /* nothing left to remove */ }
+        restoreConfig(git, before);
+    }
+}
+
+/**
+ * Put each key back as it was before the fetch: its old value, or unset when it had none.
+ * @param {(args: string[]) => string} git @param {Map<string, string|null>} before
+ */
+function restoreConfig(git, before) {
+    for (const [key, value] of before) {
+        try {
+            if (value === null) git(['config', '--local', '--unset-all', key]);
+            else git(['config', '--local', key, value]);
+        } catch { /* already unset */ }
     }
 }
 
@@ -118,6 +167,12 @@ if (!remote) {
 } else {
     const refusal = claimRefusal({ wanted: newVersion, current, ...heldVersions(remote) });
     if (refusal) refuse(refusal);
+    if (remote.unreadable.length) {
+        console.log(`⚠ ${remote.unreadable.length} branch(es) could not be read, so this number was NOT checked against them:\n`
+            + `    ${remote.unreadable.join('\n    ')}\n`
+            + '  Check each by hand (git show origin/<branch>:roster-data.js). CI\'s version job still refuses a\n'
+            + '  number an earlier open pull request holds.');
+    }
 }
 
 console.log(`Bumping version ${current} → ${newVersion}…`);

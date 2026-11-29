@@ -544,7 +544,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
             }
             return null;
         };
-        const who = Array.from({ length: 20 }, (_, i) => ({ ...PERSON, currentWeek: i + 1 })).find(lastDays);
+        const who = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => ({ ...PERSON, currentWeek: i + 1 })).find(lastDays);
         assert.ok(who, 'premise: some week of the main line works in the last days of December');
         shown = who;
         const jan = workedDayFrom(who, `${THIS_YEAR}-01-05`);
@@ -560,7 +560,7 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
         // invented member whose pattern had them at work that day.
         // From this year on, the first whose previous Boxing Day a week of the line works: one that falls on a Sunday
         // (2027's) is worked by nobody, so its year is passed over.
-        const line = Array.from({ length: 20 }, (_, i) => ({ name: 'A. Person', role: 'CEA', rosterType: 'main', currentWeek: i + 1 }));
+        const line = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => ({ name: 'A. Person', role: 'CEA', rosterType: 'main', currentWeek: i + 1 }));
         let year = Math.max(THIS_YEAR, 2027);
         while (year < CONFIG.MAX_YEAR && !line.some(m => isChristmasLeaveDay(m, new Date(year - 1, 11, 26)))) year++;
         assert.ok(year < CONFIG.MAX_YEAR, 'premise: a year the panel can show');
