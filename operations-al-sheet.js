@@ -329,7 +329,10 @@ function render(root, file, c, todayStr, review) {
     }
     if (c.absent.length) {
         root.append(el('h3', 'al-sheet-heading', CARD_WORDS.absent));
-        root.append(el('p', 'al-sheet-names', c.absent.join(', ')));
+        // Each name one piece (polish, 29 Nov 2026): the list broke "J." / "Davies" across lines at 320px.
+        const names = el('p', 'al-sheet-names');
+        c.absent.forEach((/** @type {string} */ n, /** @type {number} */ i) => names.append(...(i ? [', '] : []), el('span', 'al-sheet-whole', n)));
+        root.append(names);
     }
     if (file.unplacedSundayTags > 0) {
         root.append(el('p', 'al-sheet-note', unplacedWords(file.unplacedSundayTags)));

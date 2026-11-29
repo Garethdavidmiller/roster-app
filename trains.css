@@ -83,6 +83,9 @@ body {
 .tr-festive:not([hidden]) + .card-collapsible-body.open { padding-top: 0; }
 @media (min-width: 1024px) { .tr-festive { max-width: calc(60ch + 2 * var(--space-4)); } }
 .tr-find-result .tr-festive { padding: 0; margin: 0 0 10px; }
+/* "…is not part of this answer" opens the answer too: the note's own 12px top margin doubled the gap above it and left
+   none under it, so it ran straight into the date (29 Nov 2026 polish). The Christmas line's spacing, for the same place. */
+.tr-find-result > .tr-unread { margin: 0 0 10px; }
 /* The three days' totals: a small table under one label (the polish of 2 Nov 2026 — as one run-on line
    they wrapped mid-sequence on a phone). A ROW a day — the day, its two counts, its change — in the
    card's sunken surface, as a figure recessed into a card is. Three cells side by side were tried first

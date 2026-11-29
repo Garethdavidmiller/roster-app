@@ -2101,6 +2101,21 @@ test.describe('trains — Find a train', () => {
         await expect(page.locator('#trLookupStatus')).toHaveText(/^No Chiltern trains run on Christmas Day\. For Boxing Day’s trains, check the journey planner\./);
     });
 
+    // The note on words it does not read opens the answer: it ran straight into the date beneath it (29 Nov 2026 polish).
+    test('the note on words the box does not read is spaced from the date beneath it', async ({ page }) => {
+        await open(page, '2026-11-27T09:00:00');
+        await ask(page, 'Aylesbury tomorrow');
+        const result = page.locator('#trLookupResult');
+        await expect(result.locator('.tr-unread')).toBeVisible();
+        const gap = await result.evaluate((r) => {
+            const note = /** @type {HTMLElement} */ (r.querySelector('.tr-unread')).getBoundingClientRect();
+            const meta = /** @type {HTMLElement} */ (r.querySelector('.tr-jr-meta')).getBoundingClientRect();
+            return { below: meta.top - note.bottom, above: note.top - r.getBoundingClientRect().top };
+        });
+        expect(gap.below, 'room between the note and the date').toBeGreaterThanOrEqual(8);
+        expect(gap.above, 'no doubled gap above the note').toBeLessThanOrEqual(1);
+    });
+
     test('noon, a name run into its time, and words the box does not read', async ({ page }) => {
         await open(page, '2026-11-27T09:00:00');
         const result = page.locator('#trLookupResult');

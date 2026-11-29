@@ -8,7 +8,7 @@
  * file of 10,599 lines. Those now live in the admin-*.spec.js files (split by feature on 25 Nov 2026), link-designer.spec.js,
  * operations.spec.js, settings.spec.js and guides.spec.js, moved test for test and unchanged.
  */
-import { test, expect, forcePasswordSet } from './fixtures.js';
+import { test, expect, forcePasswordSet, freshBrowser } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, isTouchProject, scaleText, tooWide, waitForPageSettled, signInThroughOverlay,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
 import { teamMembers, CONFIG } from '../roster-data.js';
@@ -963,6 +963,75 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
     expect(pay.map(r => r.kind), 'Pay: the same order as the Calendar').toEqual(['print', 'link', 'bug']);
     expect(new Set(pay.map(r => r.radius))).toEqual(new Set(['12px']));
     await expect(page.locator('#iconLightbox .lightbox-badge'), 'the drawer pill\'s emoji and name').toHaveText('💷 Pay');
+});
+
+// ── A THUMB'S ROWS (polish pass, 29 Nov 2026) ───────────────────────────────────────────────────
+// About's rows drew 33px and Print 34px, and the sign-in card's "← Back to roster" — a signed-out visitor's way
+// out, and on an installed iPhone the only one — a 17px line. Measured on a touch screen, where each now takes
+// 44px; a box measurement is the right one here, because none of them has an invisible expander.
+test('on a touch screen About\'s rows and the sign-in card\'s way back are each 44px tall', async ({ page, browser }, info) => {
+    test.skip(!isTouchProject(info), 'a thumb\'s target; a mouse keeps the compact panel');
+    await seedMemberSession(page, 'G. Miller');
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_hpp_notice_2526_shown', '1'); });
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#settingsCard')).toBeVisible();
+    await page.locator('#navMenuBtn').click();
+    await page.locator('#navPanelBrand').click();
+    await expect(page.locator('#iconLightbox')).toBeVisible();
+    const rows = await page.locator('#iconLightbox .lightbox-print-btn, #iconLightbox .lightbox-bug-link').evaluateAll(els => els
+        .filter(el => /** @type {HTMLElement} */ (el).getClientRects().length)
+        // offsetHeight, the laid-out size: the panel scales in as it opens, so a box measured mid-open reads 44 as 40.
+        .map(el => `${(el.textContent || '').trim()}: ${/** @type {HTMLElement} */ (el).offsetHeight}`));
+    expect(rows.length, 'premise: Print, the guide and Report a bug').toBe(3);
+    expect(rows.filter(r => Number(r.split(': ').pop()) < 44), 'every row a thumb can take').toEqual([]);
+
+    const { page: out, context } = await freshBrowser(browser, info);
+    await out.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: false }); });
+    await out.goto('/settings.html');
+    const back = out.locator('#loginOverlay a.login-back');
+    await expect(back).toBeVisible();
+    expect((await back.boundingBox())?.height ?? 0, '← Back to roster').toBeGreaterThanOrEqual(44);
+    await context.close();
+});
+
+// ── A CENTRED LINE IS NEVER ONE WORD (polish pass, 29 Nov 2026) ──────────────────────────────────
+// The drawer's two panels centre short text, and both left a word alone on its last line at every phone width:
+// App Notices' empty "…appear / here." and a refused Circular's "…Weekly Retail / Circular.". Measured as the
+// rendered lines, at the 320px where the measure is tightest.
+test('the drawer\'s panels balance their centred lines: no word alone on the last', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    /** Each rendered line's width, top to bottom. @param {string} sel */
+    const lines = (sel) => page.locator(sel).evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        /** @type {Map<number, number>} */
+        const byTop = new Map();
+        for (const r of range.getClientRects()) if (r.width > 1) byTop.set(Math.round(r.top), (byTop.get(Math.round(r.top)) ?? 0) + r.width);
+        return [...byTop.entries()].sort((a, b) => a[0] - b[0]).map(([, w]) => Math.round(w));
+    });
+    /** @param {number[]} w */
+    const lonely = (w) => w.length > 1 && w[w.length - 1] < 0.4 * Math.max(...w);
+
+    await page.goto('/');
+    await expect(page.locator('#calendarLock')).toBeVisible();
+    await page.locator('#navMenuBtn').click();
+    await page.locator('#navPanel .nav-panel-link--circular').click();
+    await expect(page.locator('#navComingSoonBody')).toContainText('Weekly Retail Circular');
+    const refused = await lines('#navComingSoonBody');
+    expect(refused.length, 'premise: the message wraps at 320px').toBeGreaterThan(1);
+    expect(lonely(refused), `a refused Circular's lines: ${refused}`).toBe(false);
+
+    await seedSession(page, 'G. Miller');
+    await page.goto('/settings.html');
+    await page.locator('#navMenuBtn').click();
+    const toggle = page.locator('#navGuidesToggle');
+    if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+    await page.locator('.nav-panel-link--notices').click();
+    const empty = page.locator('#navNoticesContent .nav-notices-empty');
+    await expect(empty).toBeVisible();
+    const none = await lines('#navNoticesContent .nav-notices-empty');
+    expect(none.length, 'premise: the empty line wraps at 320px').toBeGreaterThan(1);
+    expect(lonely(none), `App Notices' empty line: ${none}`).toBe(false);
 });
 
 // ── THE HEADER ANSWERS A MOUSE (desktop audit, Nov 2026) ─────────────────────────────────────────

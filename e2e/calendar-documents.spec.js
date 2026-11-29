@@ -668,7 +668,8 @@ test('huddle: a long plan scrolls from the keyboard — the body is a Tab stop i
 // ON A LAPTOP THE HUDDLE SITS IN THE APP'S BAND (laptop polish, 13 Nov 2026). The viewer is full-bleed,
 // and at 1536px its prose ran 1504px across and its table stretched to match, a three-column day plan
 // with 900px of air in the middle column. The table now takes the band every other page has, centred,
-// and a paragraph the app's reading measure from the same left edge; a phone keeps its own edges.
+// and a paragraph the app's reading measure from the same left edge, under a title on that edge; a phone
+// keeps its own edges.
 test('huddle: on a wide laptop the plan sits in the app\'s band, its prose at a reading measure', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a laptop window');
     await page.setViewportSize({ width: 1536, height: 735 });
@@ -687,10 +688,14 @@ test('huddle: on a wide laptop the plan sits in the app\'s band, its prose at a 
         const p = /** @type {HTMLElement} */ (body.querySelector(':scope > p'));
         const lines = Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight));
         return { inner: body.clientWidth, band: parseFloat(getComputedStyle(body).getPropertyValue('--content-max-width')),
-            table: box('table'), p: box(':scope > p'), perLine: (p.textContent || '').length / lines };
+            table: box('table'), p: box(':scope > p'), perLine: (p.textContent || '').length / lines,
+            title: /** @type {HTMLElement} */ (document.getElementById('huddleViewerTitle')).getBoundingClientRect() };
     });
     expect(Math.round(g.table.width), 'the table takes the app\'s band').toBe(g.band);
     expect(Math.abs(g.table.left - (g.inner - g.table.right)), 'the band is centred in the window').toBeLessThanOrEqual(1);
     expect(Math.round(g.p.left), 'prose and table share one left edge').toBe(Math.round(g.table.left));
     expect(g.perLine, `the prose runs ${Math.round(g.perLine)} characters to a line`).toBeLessThanOrEqual(95);
+    // …and the header stands in the same band (polish pass, 29 Nov 2026): "📋 Daily Huddle" began at the window's
+    // edge, 200px left of the plan it names.
+    expect(Math.round(g.title.left), 'the title and the plan share one left edge').toBe(Math.round(g.table.left));
 });

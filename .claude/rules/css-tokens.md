@@ -210,8 +210,8 @@ decision: they act rather than reveal (`trains.css` says why); the Trains test l
 | Token | Value | Use |
 |-------|-------|-----|
 | `--modal-compact` | 300px | short panels with no form — About, coming-soon, App Notices |
-| `--modal-standard` | 340px | a form or a list to read — login, one-time notices, Tips |
-| `--modal-wide` | 380px | confirm/prompt dialogs, whose message needs the measure |
+| `--modal-standard` | 340px | a form or a list to read — login, one-time notices |
+| `--modal-wide` | 380px | confirm/prompt dialogs and Tips, whose prose needs the measure |
 | `--modal-cap` | 90vw | the single viewport cap |
 
 Always `width: min(var(--modal-*), var(--modal-cap))`. **Pick a size; do not invent a fourth width**

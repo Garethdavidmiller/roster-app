@@ -69,7 +69,7 @@ function totalsList(totals) {
 function countedFrom(dates, year, firstMonth) {
     const first = dates[0];
     return first && (first.getFullYear() !== year || first.getMonth() !== firstMonth || first.getDate() !== 1)
-        ? `from ${first.getDate()} ${MONTH_NAMES[first.getMonth()]}` : '';
+        ? `from ${first.getDate()}\u00a0${MONTH_NAMES[first.getMonth()]}` : '';   // one line: "17 / January" broke at 320px
 }
 
 /**

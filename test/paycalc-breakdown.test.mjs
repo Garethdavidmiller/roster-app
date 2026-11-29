@@ -47,7 +47,7 @@ test('buildSummaryRows: plain period → Total pay, tax, NI, take-home; no Regul
     assert.ok(html.includes('<span class="lbl">Total pay</span><span class="val">£2,000.00</span>'));
     assert.ok(html.includes('Income Tax'));
     assert.ok(html.includes('National Insurance'));
-    assert.ok(html.includes('Estimated take-home pay</span><span class="val">£1,550.00</span>'));
+    assert.ok(html.includes('Estimated <span class="lbl-keep">take-home</span> pay</span><span class="val">£1,550.00</span>'));
     assert.ok(!html.includes('Regular pay'), 'no Regular pay row without bp/hpp');
     assert.ok(!html.includes('Pension contribution'), 'no pension row when pension = 0');
 });
@@ -92,7 +92,7 @@ test('buildSummaryRows: the take-home qualifier is a sub-line, never appended to
     const html = buildSummaryRows({ ...SUM_BASE, _bpThisPeriod: 500, grossWithBp: 2500 });
     assert.ok(html.includes('<span class="sum-net-sub">includes back pay</span>'),
         'the qualifier must be its own element the stylesheet can size and colour');
-    assert.ok(!/Estimated take-home pay \(/.test(html),
+    assert.ok(!/Estimated take-home pay \(/.test(html.replace(/<[^>]+>/g, '')),
         'nothing may follow "Estimated take-home pay" on the headline itself');
 });
 

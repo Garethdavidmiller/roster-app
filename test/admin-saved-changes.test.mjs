@@ -1053,8 +1053,11 @@ describe('15b. an Other day is listed by its word, as the save receipt names it'
             { id: 'b', memberName: 'Q. Example', date: '2026-09-01', type: 'other', value: 'MEET 10:00-14:00', source: 'roster_import' },
         ];
         renderTable();
-        const values = el('overrideTableBody')._kids.map((/** @type {any} */ c) => /<span class="oc-value">([^<]*)<\/span>/.exec(c.innerHTML)?.[1]);
-        assert.deepEqual(values, ['Training RDW 09:00-17:00', 'Meeting 10:00-14:00']);
+        const values = el('overrideTableBody')._kids.map((/** @type {any} */ c) =>
+            /<span class="oc-value">((?:[^<]|<span class="keep-whole">[^<]*<\/span>)*)<\/span>/.exec(c.innerHTML)?.[1]);
+        assert.deepEqual(values.map(v => v?.replace(/<[^>]*>/g, '')), ['Training RDW 09:00-17:00', 'Meeting 10:00-14:00']);
+        // …AND ITS HOURS ARE ONE PIECE ON A LINE (polish, 29 Nov 2026): at 320px the row read "Training 09:00-" / "17:00".
+        assert.deepEqual(values.map(v => /<span class="keep-whole">([^<]*)<\/span>/.exec(v ?? '')?.[1]), ['09:00-17:00', '10:00-14:00']);
     });
 });
 

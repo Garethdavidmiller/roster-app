@@ -13,7 +13,7 @@
  */
 
 import { CONFIG, teamMembers, MONTH_ABB, formatISO, isSunday, parseISODate } from './roster-data.js';
-import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange } from './admin-period-dates.js';
+import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange, keepWholeParts } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
 import { startPage } from './page-start.js';
@@ -760,7 +760,15 @@ export function init() {
             summary.textContent = `Show the ${lines.length === 1 ? 'day' : lines.length + ' days'}`;
             details.appendChild(summary);
             const ul = document.createElement('ul');
-            lines.forEach(l => { const li = document.createElement('li'); li.textContent = l; ul.appendChild(li); });
+            // Each date and pair of times kept on one line (keepWholeParts); the words read the same.
+            lines.forEach(l => {
+                const li = document.createElement('li');
+                for (const [s, whole] of keepWholeParts(l)) {
+                    if (!whole) { li.append(s); continue; }
+                    const span = document.createElement('span'); span.className = 'keep-whole'; span.textContent = s; li.append(span);
+                }
+                ul.appendChild(li);
+            });
             details.appendChild(ul);
             formFeedback.appendChild(details);
         }

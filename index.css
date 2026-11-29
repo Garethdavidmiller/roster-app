@@ -904,9 +904,8 @@
             /* Month label */
             .month-year { font-size: 28px; }
 
-            /* Day-of-week headers */
+            /* Day-of-week headers (the phone's 0.5px tracking: 1.5px spread "S u n" apart, 29 Nov 2026) */
             .day-header {
-                letter-spacing: 1.5px;
                 font-size: var(--type-badge);
                 padding: 9px 4px;
             }
@@ -1396,9 +1395,9 @@
             font-variant-numeric: tabular-nums;   /* the times line up down a section */
         }
         @media (min-width: 768px) {
-            /* The same 640px cluster as the tabs and the week row, so the card does not run the width
+            /* The same 720px cluster as the tabs and the week row (640px cut a long surname short), so the card does not run the width
                of a desktop grid with its names 1000px from their times. */
-            .tv-onwith { width: calc(100% - 12px); max-width: 640px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+            .tv-onwith { width: calc(100% - 12px); max-width: 720px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
             /* Two columns of roles, each one unbroken: one column put the names 600px from their shifts. */
             .tv-onwith-roles { column-count: 2; column-gap: 24px; }
             .tv-onwith-group { break-inside: avoid; }
@@ -1565,7 +1564,7 @@
            take the same cap, so the ↩ and the ? stay in line with the arrows beneath them; a gutter on
            both sides reads as deliberate. AFTER both base rules on purpose, so it wins on order. */
         @media (min-width: 768px) {
-            .grade-tabs-row, .team-week-row { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
+            .grade-tabs-row, .team-week-row { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; }
         }
         .team-week-center {
             display: flex;
@@ -1700,6 +1699,7 @@
             width: 100%;
             min-width: 500px;
         }
+        .team-table:has(.tv-pending) { min-width: 0; }   /* a withheld week's message, centred on 500px, ran off a phone (29 Nov 2026) */
         .team-table thead th {
             background: var(--primary-blue);
             color: white;
@@ -2423,6 +2423,7 @@
             text-wrap: balance;   /* the Spare note's last line was "the day." alone */
         }
         .day-detail-leaveyear[hidden] { display: none !important; }
+        #dayDetailChristmas, #selectorCoverLine { text-align: left; text-wrap: pretty; padding-left: 10px; border-left: 2px solid var(--on-navy-hairline); }   /* sentences read left (owner, 29 Nov 2026) */
         /* At 320px "☀️ Early shift 07:00-16:00" measured 4px over the content; one step down the scale
            keeps the commonest line on one line, and it is still the largest type on the panel. */
         @media (max-width: 359px) {
@@ -2878,6 +2879,7 @@
            the padded box still scrolls, so the scrollbar keeps the edge. The centred loading line is left out. */
         @media screen and (min-width: 1024px) {
             #huddleViewerBody { padding-inline: max(24px, calc((100% - var(--content-max-width)) / 2)); }
+            #huddleViewerHeader { padding-inline: max(24px, calc((100% - var(--content-max-width)) / 2)); }   /* its title on the text's edge */
             #huddleViewerBody > :is(p, ul, ol, h1, h2, h3):not(#huddleViewerLoading) { max-width: 68ch; }
         }
         /* A Tab stop, so a keyboard can scroll the day plan (cal-docs-7). It is the box that clips,
@@ -3081,9 +3083,8 @@
         }
 
         #monthJumpCard h2 {
-            font-size: var(--type-large);         /* every panel title's size (lightbox review R1-12) */
-            font-weight: 700;
-            color: var(--primary-blue);
+            text-align: left;   /* as every picker's title (owner, 29 Nov 2026) */
+            font-size: var(--type-large); font-weight: 700; color: var(--primary-blue);   /* every panel title's (R1-12) */
             margin-bottom: 16px;
         }
 
@@ -3406,25 +3407,28 @@
             text-wrap: balance;
         }
         .calendar-pending--failed h2 { color: var(--error-banner); }
+        /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again" (29 Nov 2026). */
         .calendar-pending-retry,
         .tv-retry {
             display: inline-block;
             margin-top: 14px;
             font-family: inherit;
-            font-size: var(--type-body);
-            font-weight: 600;
+            font-size: var(--type-button);
+            font-weight: 700;
             -webkit-appearance: none;
             appearance: none;
-            color: var(--primary-blue);
-            background: var(--accent-gold);
+            color: white;
+            background: var(--primary-blue);
             border: none;
             border-radius: var(--radius-button);   /* an action button, not a chip (css-tokens.md → Corners) */
-            padding: 9px 20px;
+            min-height: 44px;
+            padding: 0 22px;
             cursor: pointer;
-            transition: transform var(--dur-fast) var(--ease-standard);
+            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
         .calendar-pending-retry:active,
         .tv-retry:active { transform: scale(var(--press-scale)); }
+        @media (hover: hover) and (pointer: fine) { .calendar-pending-retry:hover, .tv-retry:hover { background: var(--primary-blue-dark); } }
         .calendar-pending-retry:focus-visible,
         .tv-retry:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 

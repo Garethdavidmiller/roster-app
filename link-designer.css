@@ -1436,9 +1436,11 @@ body:not(.auth-ready) .app-header { display: none; }
     overflow-wrap: anywhere;
 }
 .bin-row-meta { font-size: var(--type-micro); color: var(--text-mid); }
-.bin-row-actions { display: flex; gap: 8px; flex-shrink: 0; }
+/* The pair wraps inside the row rather than run past it: at 320px "Remove for good" ran 30px off the panel (29 Nov
+   2026 polish). Each button then takes its line's width, so a wrapped pair is two equal rows. */
+.bin-row-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; max-width: 100%; }
 /* The row actions are shared.css's `.dialog-btn` pair: 44px, press and hover come with them. */
-.bin-restore, .bin-purge { white-space: nowrap; }
+.bin-restore, .bin-purge { flex: 1 1 auto; white-space: nowrap; }
 .bin-restore:focus-visible, .bin-purge:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .bin-empty { font-size: var(--type-small); color: var(--text-mid); margin: 0; }
 .bin-status { font-size: var(--type-small); margin: 12px 0 0; min-height: 1em; }
@@ -2121,3 +2123,7 @@ body:not(.auth-ready) .app-header { display: none; }
     font-size: var(--type-small);
     color: var(--text-light);
 }
+
+/* The paused card's way out shares its paragraph's left edge: the refusal cards' link is centred, and its 8px of padding
+   (shared.css → .role-card-back) indented it here, under left-aligned words (29 Nov 2026 polish). */
+#linksPausedCard .role-card-back { margin-left: -8px; }

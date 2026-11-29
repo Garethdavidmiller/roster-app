@@ -208,8 +208,12 @@ body.auth-ready .container { display: grid; }
 /* An answer in several sentences (Document links) reads as separate findings, not one block. */
 .huddle-feedback p { margin: 0; }
 .huddle-feedback p + p { margin-top: 6px; }
-.huddle-feedback--ok  { color: var(--success-green); }
-.huddle-feedback--err { color: var(--error-red); }
+/* A FINISHED ANSWER IS A TINTED BOX (owner, 29 Nov 2026: one style with Admin's `.feedback`) — green for done,
+   red for refused, the same fills and text tokens; a line still working stays plain. */
+.huddle-feedback--ok, .huddle-feedback--err { padding: 10px 14px; border-radius: var(--radius-sm); font-weight: 600; line-height: 1.4; }
+.huddle-feedback--ok:empty, .huddle-feedback--err:empty { padding: 0; }
+.huddle-feedback--ok  { background: var(--green-light); color: var(--success-text); }
+.huddle-feedback--err { background: var(--error-bg); color: var(--error-text); }
 /* Working spinner beside the roster-parse status text (B1) — a 15–90s parse with only static
    text reads as "stuck". Reduced-motion shows a static ring (no spin): a marker without movement. */
 .huddle-feedback--working::after {
@@ -1062,6 +1066,13 @@ body.auth-ready .container { display: grid; }
 @media (hover: hover) and (pointer: fine) {
     .email-set-save:hover { background: var(--primary-blue-dark); }
 }
+/* A SAVE UNDER ITS FIELD MATCHES THE FIELD (polish, 29 Nov 2026; css-tokens.md → "A button under a field
+   matches the field"). The address keeps 200px, so on a narrow phone Save wraps beneath it — where it sat as a
+   56px stub at the left, 28px tall on a thumb's screen. Asked of the form: under 280px (the field's 200, the
+   gap and Save's own width, with room for larger text) the two cannot share a line, so Save takes the line's
+   width; on touch it takes the compact 36px floor every lone control on this card has (the end of this file). */
+.email-set-form { container: email-set / inline-size; }
+@container email-set (width < 280px) { .email-set-save { flex: 1 1 100%; } }
 .email-set-save:disabled { opacity: 0.6; cursor: not-allowed; }
 .email-set-save:active:not(:disabled) { transform: scale(var(--press-scale)); }
 .email-set-error {
@@ -1292,7 +1303,9 @@ body.auth-ready .container { display: grid; }
 /* ---- Roster review ---- */
 /* The review section starts hidden; JS adds .visible to show it */
 #rosterReviewSection           { display: none; }
-#rosterReviewSection.visible   { display: block; }
+/* …a step down from the form above it (polish, 29 Nov 2026): with the read's status line empty, "Week ending …"
+   sat flush under "Read roster", reading as the button's caption rather than the review's heading. */
+#rosterReviewSection.visible   { display: block; margin-top: 16px; }
 
 /* ---- Error Log card ---- */
 /* Discrete cards (matches the admin day-card / roster-review row treatment): flat --surface
@@ -1562,6 +1575,8 @@ body.auth-ready .container { display: grid; }
 
 .al-sheet-person-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px 32px; }
 .al-sheet-explain, .al-sheet-names { font-size: var(--type-label); color: var(--text-dark); }
+/* A colleague's name is one piece on a line: "J." / "Davies" broke across two (polish, 29 Nov 2026). */
+.al-sheet-whole { white-space: nowrap; }
 .al-sheet-subhead { font-size: var(--type-small); font-weight: 700; color: var(--text-mid); }
 .al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 /* A day: its date with what the sheet says after it, as ONE run of text, then what the app has. Inline,
@@ -2172,5 +2187,6 @@ body.auth-ready .container { display: grid; }
 @media (pointer: coarse) {
     .btn-acct-reset::after, .email-set-btn::after { content: ''; position: absolute; inset: -6.5px -2px; }
     .btn-rr-clear { min-height: 36px; }
+    .email-set-save { min-height: 36px; }
     .speed-toggle-btn { min-height: 36px; }
 }

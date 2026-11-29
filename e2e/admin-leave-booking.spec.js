@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, clickInView, seedMemberSession, isTouchProject, waitForReadsToLand, pastDoubleTap } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, clickInView, seedMemberSession, isTouchProject, waitForReadsToLand, pastDoubleTap, scaleText } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
@@ -1025,8 +1025,9 @@ test('admin: switching member carries the AL and Absence value holders with it',
 // overflowed: `document.scrollWidth` stayed equal to `clientWidth` throughout, so the one number a
 // layout guard usually watches said everything was fine while a label was being chopped.
 //
-// 360 and 414 are here as the other half of the assertion. The fix is a `max-width: 359px` query,
-// and a query with the wrong bound would silently restyle widths that were never broken.
+// 360 and 414 are here as the other half of the assertion. The fix was a `max-width: 359px` query, and is
+// now the same bound asked of the banner in em (29 Nov 2026, the test below); a query with the wrong bound
+// would silently restyle widths that were never broken.
 for (const w of [320, 340, 359, 360, 414]) {
     test(`admin: no annual-leave figure is clipped at ${w}px @layout`, async ({ page }) => {
         const errors = collectFatalErrors(page);
@@ -1056,6 +1057,24 @@ for (const w of [320, 340, 359, 360, 414]) {
         expect(errors, 'uncaught JS on admin').toHaveLength(0);
     });
 }
+
+// ── …AND A PHONE'S LARGER TEXT GETS THE SAME 2×2 (polish, 29 Nov 2026) ─────────────────────────────
+// Android's text size enlarges the type and leaves the window alone, so a 359px WIDTH query never fired on a
+// 412px phone set to large text: four columns squeezed "2026 allowance" and its breakdown into five lines.
+// The banner asks its own width in em now (admin.css, `@container al-banner`), so larger text on a wide
+// phone takes the narrow phone's two rows of two — and the default size at 412px keeps one row of four.
+test('admin: the leave figures go two by two under a phone\'s larger text, and stay four abreast without it @layout', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/admin.html');
+    await expect(page.locator('#fieldMember')).toBeAttached();
+    await page.evaluate(() => document.querySelectorAll('.card-body, [id$="Body"]').forEach(b => b.classList.add('open')));
+    await expect(page.locator('#alBanner')).toBeVisible();
+    const rows = () => page.locator('.al-banner-stat').evaluateAll(els => new Set(els.map(e => Math.round(e.getBoundingClientRect().top))).size);
+    expect(await rows(), 'default text at 412px: one row of four').toBe(1);
+    await scaleText(page, 1.3);
+    await expect.poll(rows, { message: 'larger text at 412px: two rows of two' }).toBe(2);
+});
 
 // ── THE OVER-LIMIT MESSAGE IS NOT CLIPPED EITHER (v23.78) ───────────────────────────────────────
 // The guard above measures the four `.al-banner-stat` boxes and, with a member who is not over

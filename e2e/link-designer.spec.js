@@ -128,6 +128,47 @@ test('links: a guide link answered "Leave" opens the guide knowing where it came
     await expect(page).toHaveURL(/from=link-designer\.html/);
 });
 
+// The bin's two buttons stay inside their row on a phone (29 Nov 2026 polish): side by side and unwrapping, "Remove for
+// good" ran 30px past the row and the panel at 320px. They wrap instead, each a full-width row.
+test('links: the bin\'s Restore and Remove for good stay inside their row at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_links_welcome_seen', '1');
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = [
+            { id: 'd1', name: 'Design A', patterns: {}, updatedAt: 1_750_000_000_000, updatedBy: 'S. Silva' },
+            { id: 'd2', name: 'An old try', patterns: {}, updatedAt: 1_740_000_000_000, updatedBy: 'G. Miller', deletedAt: { seconds: 1_760_000_000 }, deletedBy: 'G. Miller' },
+        ];
+    });
+    await page.goto('/link-designer.html');
+    await expect(designOptions(page)).toHaveCount(1);
+    await sheetAction(page, 'designBinBtn');
+    const row = page.locator('#designBinList .bin-row');
+    await expect(row).toHaveCount(1);
+    const over = await row.evaluate((r) => {
+        const edge = r.getBoundingClientRect().right;
+        return Math.max(...[...r.querySelectorAll('button')].map(b => b.getBoundingClientRect().right - edge));
+    });
+    expect(over, 'a button runs past its row').toBeLessThanOrEqual(0);
+});
+
+// The paused card's way out shares its words' left edge (29 Nov 2026 polish): the refusal cards' padded link stood 8px in.
+test('links: the paused card\'s Back to roster lines up with the words above it', async ({ page }) => {
+    await pauseLinkDesigner(page);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/link-designer.html');
+    const card = page.locator('#linksPausedCard');
+    await expect(card).toBeVisible();
+    const edges = await card.evaluate((c) => {
+        const p = /** @type {HTMLElement} */ (c.querySelector('.card-body p'));
+        const a = /** @type {HTMLElement} */ (c.querySelector('.role-card-back'));
+        const range = document.createRange(); range.selectNodeContents(a);
+        return { words: p.getBoundingClientRect().left, link: range.getBoundingClientRect().left };
+    });
+    expect(Math.abs(edges.link - edges.words), 'the link\'s words start where the paragraph does').toBeLessThanOrEqual(1);
+});
+
 // Regression guard: the auto-generate card holds a wide targets table (one row per shift
 // slot, Mon–Fri / Sat / Sun columns + a spare row). On a narrow phone that table must scroll
 // inside its own card, never stretch the page — a horizontal blowout clips the header and grid.
@@ -1149,16 +1190,16 @@ test('links: a pasted design is checked before it can be saved, and saved as a N
     // the parse and take Save away, and the block above could not see it: it filled the name BEFORE
     // checking, which is the one order in which the bug does not fire.
     await expect(page.locator('#linksImportSave')).toBeVisible();
-    await page.locator('#linksImportName').fill('Martine — 2A / 2B');
+    await page.locator('#linksImportName').fill('Late links — 2A / 2B');
     await expect(page.locator('#linksImportSave')).toBeVisible();
     await page.locator('#linksImportSave').click();
 
     // A THIRD design — the import never touches the one that was open.
     await expect(designOptions(page)).toHaveCount(3);
-    await expect(activeDesignName(page)).toContainText('Martine');
+    await expect(activeDesignName(page)).toContainText('Late links');
 
     const writes = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites || []);
-    const added = writes.find(w => w.data && w.data.name === 'Martine — 2A / 2B');
+    const added = writes.find(w => w.data && w.data.name === 'Late links — 2A / 2B');
     expect(added, 'the import must WRITE a design, not merely report one').toBeTruthy();
     // The parsed grid, not the paste: NA became a rest day and the times were canonicalised.
     expect(added.data.patterns['1']).toEqual({

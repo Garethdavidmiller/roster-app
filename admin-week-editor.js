@@ -307,7 +307,7 @@ export function buildWeekGridInto(container, dateStr) {
                 <label class="other-rdw-label"><input type="checkbox" class="other-rdw-cb"${isRestShift(baseShift) ? ' checked disabled' : ''}> Pay as Rest Day Working (RDW)</label>
                 ${!isRestShift(baseShift) ? '' : `<span class="other-rdw-auto">Always ticked here: ${xmasDue ? `the station is closed on ${xmasDay}` : `it’s a rest day on ${who.their} roster`}, so this day is paid as Rest Day Working</span>`}
                 <span class="other-rdw-warn" hidden>Originally rostered ${escapeHtml(rosteredWords(baseShift))} this day — RDW pays it as Rest Day Working instead</span>
-                <span class="other-opts-hint">Pick a type above, then times (optional — leave blank to pay the rostered shift, or eight hours on a rest day).</span>
+                <span class="other-opts-hint">Pick a type above. The times are optional: leave them blank to pay the rostered shift, or eight hours on a rest day.</span>
             </div>`;
 
         container.appendChild(row);

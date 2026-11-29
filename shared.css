@@ -393,8 +393,8 @@
        THREE sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
        new width (five widths and three caps once meant nothing).
          --modal-compact   short panels with no form: About, coming-soon, App Notices
-         --modal-standard  a form or a list to read: login, one-time notices, Tips
-         --modal-wide      confirm/prompt dialogs, whose message needs the measure
+         --modal-standard  a form or a list to read: login, one-time notices
+         --modal-wide      confirm/prompt dialogs and Tips, whose prose needs the measure
        --modal-cap is the single viewport cap: 90vw, so the WIDEST overlay (the dialog), where a
        clipped message matters most, keeps its room. */
     --modal-compact:  300px;
@@ -1172,8 +1172,10 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     color: var(--primary-blue);
     margin: 0;
     line-height: 1.3;
+    text-wrap: balance;   /* as every panel title: a heading rule's balance reaches only an h-element */
 }
 .dialog-message {
+    text-wrap: pretty;
     font-size: var(--type-body);
     color: var(--text-dark);
     line-height: 1.5;
@@ -1360,7 +1362,7 @@ button.lightbox-bug-link {
    login-overlay visual family above — only two elements are its own. */
 /* This overlay's subtitle is four lines of PROSE, not the login overlay's one-line "Settings · Sign
    in" — so it follows the v18.89 rule and left-aligns. The title above it stays centred (masthead). */
-#pwForceContent .login-subtitle { text-align: left; text-wrap: pretty; }
+#pwForceContent .login-subtitle { text-align: left; text-wrap: pretty; margin-top: 10px; line-height: 1.45; }   /* a paragraph under a two-line title, not a caption tight beneath it (polish, 29 Nov 2026) */
 
 /* The escape hatch. Deliberately QUIET and hidden until a failure the member cannot type their way
    out of reveals it (rate-limit / offline / three failures) — it must never read as an equal choice
@@ -1667,7 +1669,9 @@ button.lightbox-bug-link {
     max-height: var(--modal-max-h);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
-.dp-title { font-size: var(--type-large); font-weight: 700; color: var(--primary-blue); text-align: center; margin: 2px 24px 12px; }
+/* Left, as the dropdown sheets' and the month picker's titles (owner, 29 Nov 2026: one look for a picker's title);
+   the right margin keeps it clear of the ✕. */
+.dp-title { font-size: var(--type-large); font-weight: 700; color: var(--primary-blue); text-align: left; margin: 2px 48px 12px 4px; }
 /* Day grid mirrors the admin range picker (.rp-*) so both calendars read as one component:
    flat borderless cells, a CIRCLE in the page's colour for the chosen day, today = navy bold + a
    small gold dot, and borderless navy month-nav glyphs. */
@@ -2056,10 +2060,14 @@ button.lightbox-bug-link {
     width: 100%;
 }
 .lightbox-print-btn:active { background: rgba(255,255,255,0.2); }
+/* A THUMB'S ROW (polish, 29 Nov 2026): About's rows drew 33px and Print 34px; 44px on touch, a mouse keeps the compact
+   panel. Line-height, not a flex row (which drops the space after a row's emoji). AFTER the base rules, so it wins. */
+@media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { padding-block: 13px; line-height: 18px; } .lightbox-print-btn { min-height: 44px; } }
 @media (hover: hover) and (pointer: fine) {
     .lightbox-print-btn:hover { background: rgba(255,255,255,0.18); }
 }
 .lightbox-print-hint {
+    text-wrap: balance;   /* Pay's "…hours entered and / settings used": two even lines, not a short tail */
     font-size: var(--type-badge);
     color: rgba(255,255,255,0.65); /* raised from 0.35 to clear WCAG AA */
 }
@@ -2797,7 +2805,7 @@ button.nav-panel-link--notices {
 }
 .nav-cs-icon  { font-size: 52px; line-height: 1; }
 .nav-cs-title { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.3px; }
-.nav-cs-body  { color: var(--on-navy-muted); font-size: var(--type-body); }
+.nav-cs-body  { color: var(--on-navy-muted); font-size: var(--type-body); text-wrap: balance; }   /* centred: "…Weekly Retail / Circular." left one word alone (polish, 29 Nov 2026) */
 
 /* App Notices archive lightbox — layout only; its surface is the opaque navy sheet (above). */
 #navNoticesContent {
@@ -2816,11 +2824,13 @@ button.nav-panel-link--notices {
 /* Centre the heading; list items below it are left-aligned */
 #navNoticesContent > .nav-cs-title { text-align: center; padding-inline: 36px; }   /* clear of the ✕ at any text size, and still centred */
 /* What the panel is for, and whose list it is — this device's, not the person's (24 Nov 2026). */
-.nav-notices-intro { margin: 0; color: var(--on-navy-muted); font-size: var(--type-label); line-height: 1.45; text-align: center; }
+.nav-notices-intro { margin: 0; color: var(--on-navy-muted); font-size: var(--type-label); line-height: 1.45; text-align: center; text-wrap: balance; }
+/* Balanced, as centred lines must be: "…appear / here." left one word alone at every phone width (polish, 29 Nov 2026). */
 .nav-notices-empty {
     color: var(--on-navy-muted);   /* the sheet's secondary text: 6.6:1 at its lit top, where white 50% was 4.18:1 */
     font-size: var(--type-label);
     text-align: center;
+    text-wrap: balance;
     padding: 8px 0 4px;
 }
 /* Scrollable flex child: takes the card's remaining height and scrolls the
@@ -3327,6 +3337,9 @@ button.nav-panel-link--notices {
 }
 @media (hover: hover) and (pointer: fine) { .login-back:hover { color: var(--text-dark); } .role-card-back:hover { text-decoration-thickness: 2px; } }
 .role-card-back { color: var(--primary-blue); font-weight: 600; font-size: var(--type-body); text-decoration: underline; text-underline-offset: 2px; }   /* the card's ONLY way out: its strongest link (owner, 26 Nov 2026) */
+/* "← Back to roster" is a signed-out visitor's way out (an installed iPhone has no Back) and drew 17px tall; on touch
+   it takes the 44px its button form has (polish, 29 Nov 2026). */
+@media (pointer: coarse) { a.login-back { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; } }
 /* [hidden] must beat the inline-block above: the Calendar's own front door hides its link (login-overlay.js). */
 .login-back[hidden] { display: none; }
 /* While a sign-in is genuinely in flight the Back link is inert — leaving mid-submit is the
@@ -3769,7 +3782,9 @@ body.auth-ready .boot-placeholder { display: none; }
     /* Compact-dialog family, not the card radius (v18.90). */
     border-radius: var(--radius-xl);
     padding: 28px 28px 24px;
-    width: min(var(--modal-standard), var(--modal-cap));
+    /* The dialogs' width, not the forms': a Tips panel is prose to read (owner, 29 Nov 2026), and at 340px Pay's
+       ran to a long narrow column on a desktop. A phone is capped by --modal-cap either way. */
+    width: min(var(--modal-wide), var(--modal-cap));
     max-height: var(--modal-max-h);
     box-shadow: var(--shadow-3);
 }
@@ -3778,6 +3793,7 @@ body.auth-ready .boot-placeholder { display: none; }
     font-weight: 700;               /* every panel title's weight; 800 was the Tips' alone (lightbox review R1-12) */
     color: var(--primary-blue);
     margin-bottom: 16px;
+    text-wrap: balance;   /* a div, so the heading rule's balance missed it: "How to read the Links / Selector" (polish, 29 Nov 2026) */
     /* Clear of the ✕, as `.picker-head` is: the 44px `.lb-close` at `right: 14px` takes the panel's last 58px,
        and 28px of padding + 32 = 60. "🙋 Password Reset Requests" ran 8px under it at 360px (Nov 2026). */
     padding-right: 32px;

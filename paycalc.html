@@ -217,7 +217,7 @@
 
   <!-- SETUP BANNER: shown when current tax year's settings haven't been confirmed yet -->
   <div class="setup-banner hidden" id="setupBanner">
-    <h2 id="setupBannerTitle">👋 Estimate your take-home</h2>
+    <h2 id="setupBannerTitle">👋 Estimate your <span class="lbl-keep">take-home</span><span id="setupBannerYear"></span></h2>
     <!-- "⚙️ Your Settings" is a LINK (desktop audit, 7 Nov 2026): on a desktop the card is ~1,450px
          below this banner, so the words open it and bring it up — paycalc-settings.js →
          wireSettingsCard. "Select", not "tap": a mouse and a keyboard read this too. -->
@@ -504,7 +504,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🗓️</span> Rostered Saturday</div>
           <span class="rate-badge badge-sat" id="badge-sat">1.25×</span>
-          <div class="h-sub">A Saturday in your roster, or one you swapped a weekday for. Came in on a rest day as extra? Use Rest Day Working instead. <span class="h-payslip">Shows as "Ord Basic Pay&nbsp;@1.25" on your payslip.</span></div>
+          <div class="h-sub">A Saturday in your roster, or one you swapped a weekday for. Came in on a rest day as extra? Use Rest Day Working instead. <span class="h-payslip">Shows as “Ord Basic Pay&nbsp;@1.25” on your payslip.</span></div>
           <div class="val-warn" id="satWarn" role="alert"><span aria-hidden="true">⚠</span> You've entered more Saturday hours than your roster allows — check the total</div>
         </div>
         <div>
@@ -527,7 +527,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">☀️</span> Sunday Working</div>
           <span class="rate-badge badge-sun" id="badge-sun">1.5×</span>
-          <div class="h-sub">Any hours you worked on a Sunday, rostered or not — <strong>Sunday always pays 1.5×</strong>. <span class="h-payslip">Shows as "RDW Sun&nbsp;1.5" on your payslip.</span></div>
+          <div class="h-sub">Any hours you worked on a Sunday, rostered or not — <strong>Sunday always pays 1.5×</strong>. <span class="h-payslip">Shows as “RDW Sun&nbsp;1.5” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -549,7 +549,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🏛️</span> Bank Holiday Rostered</div>
           <span class="rate-badge badge-bh" id="badge-bh">1.25×</span>
-          <div class="h-sub">You were rostered to work and it fell on a bank holiday (Easter, May Day, etc.), or you swapped a weekday for the bank holiday. <span class="h-payslip">Shows as "Bank Holiday Rostered&nbsp;1.25" on your payslip.</span></div>
+          <div class="h-sub">You were rostered to work and it fell on a bank holiday (Easter, May Day, etc.), or you swapped a weekday for the bank holiday. <span class="h-payslip">Shows as “Bank Holiday Rostered&nbsp;1.25” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -571,7 +571,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🏛️</span> Bank Holiday Overtime</div>
           <span class="rate-badge badge-bh" id="badge-bhot">1.25×</span>
-          <div class="h-sub">Hours on a bank holiday beyond your rostered shift, or a rest day on a bank holiday worked as extra. A bank holiday swapped for a weekday goes in Bank Holiday Rostered. <span class="h-payslip">Shows as "Bank Holiday Overtime&nbsp;1.25" on your payslip.</span></div>
+          <div class="h-sub">Hours on a bank holiday beyond your rostered shift, or a rest day on a bank holiday worked as extra. A bank holiday swapped for a weekday goes in Bank Holiday Rostered. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;1.25” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -600,7 +600,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">⏰</span> Overtime</div>
           <span class="rate-badge badge-ot" id="badge-ot">1.25×</span>
-          <div class="h-sub">Extra hours on top of a rostered shift. <span class="h-payslip">Shows as "Overtime&nbsp;1.25" on your payslip.</span></div>
+          <div class="h-sub">Extra hours on top of a rostered shift. <span class="h-payslip">Shows as “Overtime&nbsp;1.25” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -622,7 +622,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">💼</span> Rest Day Working</div>
           <span class="rate-badge badge-rdw" id="badge-rdw">1.25×</span>
-          <div class="h-sub">Came in on a rest day as extra work — a Saturday off included. A Saturday swapped for a weekday goes in Rostered Saturday. <strong>Sundays go in Sunday Working instead</strong> — it pays 1.5×, even though your payslip calls it "RDW&nbsp;Sun&nbsp;1.5". <span class="h-payslip">Shows as "RDW&nbsp;1.25" on your payslip.</span></div>
+          <div class="h-sub">Came in on a rest day as extra work — a Saturday off included. A Saturday swapped for a weekday goes in Rostered Saturday. <strong>Sundays go in Sunday Working instead</strong> — it pays 1.5×, even though your payslip calls it “RDW&nbsp;Sun&nbsp;1.5”. <span class="h-payslip">Shows as “RDW&nbsp;1.25” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -646,7 +646,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🎁</span> Boxing Day Working</div>
           <span class="rate-badge badge-box" id="badge-box">3×</span>
-          <div class="h-sub">Hours worked on 26 December — the highest pay rate of the year. <span class="h-payslip">Shows as "Bank Holiday Overtime&nbsp;3.0" on your payslip.</span></div>
+          <div class="h-sub">Hours worked on 26 December — the highest pay rate of the year. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;3.0” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -677,7 +677,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🎓</span> Peer Training</div>
           <span class="rate-badge badge-peer">+2 hrs pay</span>
-          <div class="h-sub">Each day you trained a colleague adds 2 hours' pay at your basic rate. <span class="h-payslip">Shows as extra basic pay on your payslip.</span></div>
+          <div class="h-sub">Each day you trained a colleague adds 2 hours’ pay at your basic rate. <span class="h-payslip">Shows as extra basic pay on your payslip.</span></div>
         </div>
         <div class="stepper">
           <button type="button" id="peerMinus" aria-label="Decrease peer-training days">−</button>
@@ -755,7 +755,7 @@
       <!-- The Year to Date pointer (owner, 7 Nov 2026). calculate() shows it only where the latest
            figures would sharpen THIS estimate, and writes it on every run; the rule is
            `ytdUpdateFrom` in paycalc-periods.js. -->
-      <p class="net-ytd" id="netYtdNudge" hidden>For a closer tax figure, copy the Year to Date figures from your <span id="netYtdNudgeDate"></span> payslip. <button type="button" class="net-ytd-btn" id="netYtdNudgeBtn">Add them</button></p>
+      <p class="net-ytd" id="netYtdNudge" hidden>For a closer tax figure, copy the Year&nbsp;to&nbsp;Date figures from your <span id="netYtdNudgeDate"></span> payslip. <button type="button" class="net-ytd-btn" id="netYtdNudgeBtn">Add them</button></p>
       <div class="net-hint" id="netHint">Your estimate updates automatically as you enter your hours</div>
     </div>
     <div id="payBreakBar" aria-hidden="true"></div>
@@ -851,7 +851,7 @@
   <div class="content-card" id="payslipCard">
     <div class="card-header card-header-toggle" id="payslipCardToggle">
       <div>
-        <h2><span aria-hidden="true">📊</span> Year to Date Figures</h2>
+        <h2><span aria-hidden="true">📊</span> Year&nbsp;to&nbsp;Date Figures</h2>
         <span class="hint">Optional — your payslip's running totals since April; copying two of them sharpens the tax on the payslip after it</span>
       </div>
       <div class="card-header-actions">
@@ -871,14 +871,14 @@
       <div class="field">
         <div class="field-pair">
           <div class="field-col">
-            <div class="field-eyebrow" id="ytdPayLabel">Taxable Pay — Year to Date</div>
+            <div class="field-eyebrow" id="ytdPayLabel">Taxable&nbsp;Pay — Year&nbsp;to&nbsp;Date</div>
             <div class="pfx">
               <span class="pfx-sym">£</span>
               <input type="text" id="ytdPay" aria-labelledby="ytdPayLabel" placeholder="e.g. 18,000.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
             </div>
           </div>
           <div class="field-col">
-            <div class="field-eyebrow" id="ytdTaxLabel">Tax Paid — Year to Date</div>
+            <div class="field-eyebrow" id="ytdTaxLabel">Tax&nbsp;Paid — Year&nbsp;to&nbsp;Date</div>
             <div class="pfx">
               <span class="pfx-sym">£</span>
               <input type="text" id="ytdTax" aria-labelledby="ytdTaxLabel" placeholder="e.g. 2,500.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
@@ -1130,7 +1130,7 @@
       <p class="card-explainer">Your payslip shows hours as a decimal — <strong>7.5</strong> means 7&nbsp;hours 30&nbsp;minutes, <strong>0.25</strong> means 15&nbsp;minutes. Convert one here to check a payslip line. The hours boxes above take decimals as they are.</p>
       <div class="decimal-conv-row">
         <div class="decimal-conv-field">
-          <label for="decimalHrsInput">Decimal from payslip</label>
+          <label for="decimalHrsInput" class="field-eyebrow">Decimal from payslip</label>
           <input type="text" id="decimalHrsInput" class="decimal-hrs-input" placeholder="e.g. 7.5" inputmode="decimal" autocomplete="off" enterkeyhint="done">
         </div>
         <div class="decimal-conv-equals" aria-hidden="true">=</div>

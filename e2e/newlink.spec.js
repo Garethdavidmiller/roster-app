@@ -377,6 +377,25 @@ test.describe('new link', () => {
         await expect(page.locator('#nlPackList')).toContainText('The files open on this page, and need a connection.');
     });
 
+    // A NARROW ROW PUTS ITS TAG UNDER ITS NAME (29 Nov 2026 polish): beside it at 320px, "PDF · 15 pages" left "The" alone on
+    // the name's first line. Wider, the tag stays beside the name on its row.
+    for (const [width, under] of /** @type {const} */ ([[320, true], [390, false]])) {
+        test(`a pack file's tag sits ${under ? 'under' : 'beside'} its name at ${width}px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await seedSession(page, 'G. Miller');
+            await page.goto('/newlink.html');
+            const row = page.locator('#nlPackList a.nl-file').first();
+            await expect(row).toBeVisible();
+            const at = await row.evaluate((a) => {
+                const r = (/** @type {string} */ sel) => /** @type {HTMLElement} */ (a.querySelector(sel)).getBoundingClientRect();
+                const name = r('.nl-file-name'), meta = r('.nl-file-meta');
+                return { below: meta.top >= name.bottom - 1, nameHeight: name.height, fontSize: parseFloat(getComputedStyle(a).fontSize) };
+            });
+            expect(at.below, 'where the tag sits').toBe(under);
+            expect(at.nameHeight, '"The presentation" on one line').toBeLessThan(at.fontSize * 2);
+        });
+    }
+
     // WHERE THEY DIFFER (owner, 12 Nov 2026: the page should show what sets the three apart, which only the comparison PDF did).
     // The words are newlink-data.test.mjs's and newlink-render.test.mjs's; what only a browser shows is the card on the page,
     // its comparison opening HERE like any pack file (newlink-app.js listens on this card's list too), and the layout

@@ -251,7 +251,7 @@ export function initALSection({
             ? spareShiftNote(spareDays.length, dates.length, spareCharged,
                 { days: spareCounted.length, weeks: spareWeek.weeks, held: spareCounted.filter(d => held.has(d)).length }) : '';
         const spareNote = noteText ? `<br>${esc(noteText)}` : '';
-        return `🏖️ <strong>${label}</strong> of Annual Leave for ${esc(member)}: ${rangeStr}${restNote}${spareNote}`;
+        return `🏖️ <strong>${label}</strong> of Annual Leave for <span class="keep-whole">${esc(member)}</span>: ${rangeStr}${restNote}${spareNote}`;
     }
 
     const section = createRangeBookingSection({

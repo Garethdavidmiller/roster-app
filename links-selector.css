@@ -157,9 +157,20 @@
 @media (hover: hover) and (pointer: fine) {
     .controls .selector-view .selector-view-btn:not([aria-pressed="true"]):hover { background: white; color: var(--primary-blue); }
 }
-/* On a phone the switch spans the card; under 360px the words close up rather than wrap. */
+/* On a phone the switch spans the card. */
 @media (max-width: 1023px) { .selector-view { width: 100%; } }
-@media (max-width: 359px) { .controls .selector-view .selector-view-btn { padding: 4px 6px; font-size: var(--type-small); } }
+/* A NARROW CARD CLOSES THE CONTROLS UP, asked of the card in em (css-tokens.md → "Larger text: ask the box"), not of the
+   screen (29 Nov 2026 polish): under a 360px screen rule a phone's larger text at 412px ran "With my roster" 49px off the
+   page, and at 320px "Middle Ground" was cut to "Middle Gro…" between Prev and Next. The switch may still wrap, never
+   overflow. */
+#selectorControls { container: selector-controls / inline-size; }
+.selector-view { flex-wrap: wrap; }
+@container selector-controls (max-width: 21em) {
+    #navRow { gap: 4px; }
+    #navRow #prevMonth, #navRow #nextMonth { padding-left: 8px; padding-right: 8px; }
+    #navRow .fieldpick { padding-left: 6px; }
+    .controls .selector-view .selector-view-btn { padding: 4px 5px; font-size: var(--type-small); }
+}
 /* ON A WIDE SCREEN THE CONTROLS ARE ONE ROW (index.css → "Controls: one compact row"); the switch takes a line of its own
    under the pickers, so neither picker is squeezed. */
 @media (min-width: 1024px) {

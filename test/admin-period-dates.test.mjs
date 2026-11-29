@@ -26,7 +26,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange, namedDays } from '../admin-period-dates.js';
+import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange, namedDays, keepWholeParts, keepWholeHtml } from '../admin-period-dates.js';
 import { teamMembers, getBaseShift, isSunday, parseISODate } from '../roster-data.js';
 import { isRestShift } from '../override-utils.js';
 
@@ -168,5 +168,33 @@ describe('the days a refused save names', () => {
 
     test('with none to name it still makes a sentence', () => {
         assert.equal(namedDays([]), 'a day in this save');
+    });
+});
+
+// ── A DATE, A PAIR OF TIMES OR A NAME STAYS ON ONE LINE (polish, 29 Nov 2026) ─────────────────────────
+// At 320px the page's lines broke "RDW 13:30–" / "21:00", "4 December 2026 – 6" / "December 2026" and
+// "for D." / "Minto". Each such run is wrapped whole; the words between are left free to wrap.
+describe('keepWholeParts / keepWholeHtml', () => {
+    test('a pair of times, with an en dash or a hyphen, is one piece', () => {
+        assert.deepEqual(keepWholeParts('28 November 2026: RDW 13:30–21:00 → Rest day'),
+            [['28 November 2026', true], [': RDW ', false], ['13:30–21:00', true], [' → Rest day', false]]);
+        assert.deepEqual(keepWholeParts('Training 09:00-17:00'), [['Training ', false], ['09:00-17:00', true]]);
+    });
+
+    test('a date is one piece, with or without its weekday and year', () => {
+        assert.deepEqual(keepWholeParts('4 December 2026 – 6 December 2026'),
+            [['4 December 2026', true], [' – ', false], ['6 December 2026', true]]);
+        assert.deepEqual(keepWholeParts('Sun 13 Dec'), [['Sun 13 Dec', true]]);
+    });
+
+    test('a name is one piece wherever it appears, and nothing else is touched', () => {
+        assert.deepEqual(keepWholeParts('Recorded for D. Minto today', ['D. Minto']),
+            [['Recorded for ', false], ['D. Minto', true], [' today', false]]);
+        assert.deepEqual(keepWholeParts('Rest day → Annual leave'), [['Rest day → Annual leave', false]]);
+    });
+
+    test('the HTML says the same words, escaped, each run in its span', () => {
+        assert.equal(keepWholeHtml('<b> 10:00–18:00'), '&lt;b&gt; <span class="keep-whole">10:00–18:00</span>');
+        assert.equal(keepWholeHtml('x'), 'x');
     });
 });

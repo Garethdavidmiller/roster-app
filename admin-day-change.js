@@ -26,7 +26,7 @@ import { replacedTypeOnWrite } from './al-swapped-days.js';
 import { collectWeekRows } from './admin-week-collect.js';
 import { changeWords, hiddenAbsenceWords, leftAloneWords } from './admin-save-receipt.js';
 import { planAlWeekSave } from './admin-al-week-save.js';
-import { formatDisplay } from './admin-period-dates.js';
+import { formatDisplay, keepWholeHtml } from './admin-period-dates.js';
 import { drawnDays } from './admin-week-row-state.js';
 
 /**
@@ -158,7 +158,7 @@ export function gridPreviewHtml({ saveCount, delCount, memberName, changes, left
     if (writes)   bits.push(`change <strong>${writes} day${writes > 1 ? 's' : ''}</strong>`);
     if (delCount) bits.push(`remove <strong>${delCount} change${delCount > 1 ? 's' : ''}</strong>`);
     const dayLines = [...changes].sort(([a], [b]) => a.localeCompare(b))
-        .map(([d, words]) => `<li>${escapeHtml(formatDisplay(d))}: ${escapeHtml(words)}</li>`).join('');
+        .map(([d, words]) => `<li>${keepWholeHtml(`${formatDisplay(d)}: ${words}`)}</li>`).join('');
     const who = `<strong>${escapeHtml(memberName)}</strong>`;
     const lead = bits.length ? `You're about to ${bits.join(' and ')} for ${who}.` : `Nothing will be recorded for ${who}${dayLines ? ':' : '.'}`;
     // A list inside a <span> is invalid HTML (phrasing content may not hold one): the sentence's wrapper is a <div>.
