@@ -37,7 +37,7 @@ export default defineConfig({
     // and the run still prints `flaky` rather than `passed`.
     retries: process.env.CI ? 1 : 0,
     forbidOnly: !!process.env.CI,
-    reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: '../playwright-report' }]] : 'list',
+    reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: '../playwright-report' }], ['./flaky-reporter.mjs']] : 'list',
 
     use: {
         baseURL: DEV.baseURL,
