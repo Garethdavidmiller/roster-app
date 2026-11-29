@@ -10,7 +10,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { collectFatalErrors, seedSession, seedMember, openRosterReview, stubPerfReads, perfSamples, stubUsageReads, usageStats, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, isTouchProject, pastDoubleTap } from './helpers.js';
 import { teamMembers, getBaseShift, signInMembers } from '../roster-data.js';
 import { LOST_PHONE } from '../operations-reset.js';
-import { alSheetFixture } from './al-sheet-fixture.js';
+import { alSheetFixture, findDay, isTimed } from './al-sheet-fixture.js';
 import { describeRefusal } from '../al-leave-file.js';
 import { manualOverrideId } from '../override-id.js';
 import { dayLabel, appWords, chipsFor, totalsEntries, CARD_WORDS, checkedWords, overallWords, appOnlyWords,
@@ -5129,12 +5129,12 @@ test('operations annual leave sheet: this device’s own unsent save is read as 
 
 test('operations annual leave sheet: leave after the sheet ends is listed, and a file with no save date says so', async ({ page }) => {
     const fx = await alSheetFixture({ savedDaysAgo: null });
-    // A day B works, after the sheet's last date (2 Jan 2027) — found from the pattern, as the fixture's are.
-    let after = '2027-01-04';
-    while (!/^\d\d:\d\d-\d\d:\d\d$/.test(getBaseShift(fx.B, parseISODate(after)))) {
-        after = new Date(Date.parse(`${after}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-    }
-    expect(after.startsWith('2027-01-'), `the case needs a January working day, found ${after}`).toBe(true);
+    // A day B works, after the sheet's last date (2 January of the year after its own), found as the
+    // fixture's days are: never a Sunday or a bank holiday, whose leave counts against no allowance. It
+    // was a fixed '2027-01-04' and a search of its own that allowed a Sunday: from 1 January 2027 the
+    // day fell inside the sheet, and the search found Sunday 9 January 2028.
+    const after = findDay(fx.B, `${fx.year + 1}-01-04`, isTimed);
+    expect(after.startsWith(`${fx.year + 1}-01-`), `the case needs a January working day, found ${after}`).toBe(true);
     await openAlSheet(page, [...fx.records, { id: `${fx.B.name}|${after}`, memberName: fx.B.name, date: after, type: 'annual_leave',
         value: 'AL', note: '', source: 'manual', createdAt: 1_770_000_000_000, leaveYear: fx.year }]);
     await chooseLeaveFile(page, fx.text);

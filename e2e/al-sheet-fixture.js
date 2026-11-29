@@ -37,7 +37,7 @@ const isResting = s => s === 'RD' || s === 'OFF';
  * shift passes `want`.
  * @param {any} m @param {string} from @param {(shift: string) => boolean} want @param {string[]} [not]
  */
-function findDay(m, from, want, not = []) {
+export function findDay(m, from, want, not = []) {
     for (let d = from, i = 0; i < 300; d = nextDay(d), i++) {
         if (isSunday(d) || isBankHoliday(parseISODate(d)) || not.includes(d)) continue;
         if (want(getBaseShift(m, parseISODate(d)))) return d;
