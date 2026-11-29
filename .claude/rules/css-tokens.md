@@ -114,7 +114,8 @@ App Notices and Coming Soon panels and the Calendar's leave panel share one opaq
 (`.notice-lb-content, #iconLightboxContent, #navNoticesContent, #navComingSoonContent,
 #alLightboxContent` in shared.css — a panel that wants it joins the selector list, never copies it).
 The leave panel joined on the owner's word (25 Nov 2026): it is a year's figures, not a look at
-something on screen. Day detail stays see-through:
+something on screen. On a phone, as a sheet, it takes the day sheet's ground (owner, 29 Nov 2026: "we must be
+consistent"; index.css). Day detail stays see-through:
 it looks at the day still on screen. See-through, a notice's or About's contrast would depend on the page underneath (App
 Notices' section labels measured 3.0–3.4:1 over Admin's light cards).
 

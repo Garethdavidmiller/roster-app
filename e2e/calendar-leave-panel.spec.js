@@ -63,6 +63,30 @@ test('calendar: the leave panel is the opaque navy sheet, the day panel still gl
         'the day panel looks at the day behind it, so it stays see-through').not.toBe(navy);
 });
 
+// …BUT ON A PHONE THE TWO SHEETS SHARE ONE GROUND (owner, 29 Nov 2026: "we must be consistent"): rising from the same
+// edge under the same handle, the leave sheet takes the day sheet's near-opaque navy glass rather than its own gradient.
+test('calendar: on a phone the leave sheet and the day sheet wear one ground', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedMember(page);
+    await seedMemberSession(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const ground = (/** @type {string} */ sel) => page.locator(sel).evaluate(el => {
+        const cs = getComputedStyle(el);
+        return { color: cs.backgroundColor, image: cs.backgroundImage, blur: cs.backdropFilter, grab: cs.getPropertyValue('--sheet-grab').trim() };
+    });
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLightboxContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const leave = await ground('#alLightboxContent');
+    await page.locator('#alLightboxClose').click();
+    await expect(page.locator('#alLightbox')).toBeHidden();
+    await page.locator('.calendar-day:not(.other-month)').nth(10).click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const day = await ground('#dayDetailContent');
+    expect(leave.image, 'the leave sheet kept its own gradient').toBe('none');
+    expect(leave).toEqual(day);
+});
+
 // ── CHRISTMAS LEAVE (v25.37, owner 5 Nov 2026) ──────────────────────────────────────────────────
 //
 // The rules are unit-tested in christmas-leave.test.mjs and the grid's wiring in

@@ -1796,7 +1796,8 @@ button.lightbox-bug-link {
 }
 
 /* THE OPAQUE NAVY SHEET — notices, About, App Notices and coming-soon (see-through labels failed AA), and the
-   leave panel (owner, 25 Nov 2026). One rule, so they cannot drift (point 1 above); a panel joins this list. */
+   leave panel (owner, 25 Nov 2026), which as a phone sheet wears the day sheet's ground instead (index.css).
+   One rule, so they cannot drift (point 1 above); a panel joins this list. */
 .notice-lb-content,
 #iconLightboxContent,
 #navNoticesContent,
