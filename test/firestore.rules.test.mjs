@@ -1775,6 +1775,22 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         }
     });
 
+    // owner, 29 Nov 2026: a sheet day the app held as an absence can be answered "leave", and the Save writes leave over
+    // it; the log names those days so the Undo can put the absence back. Backend-first, like `removed`.
+    test('fromAbsence: an optional list of added days that replaced an absence, never more than were added', async () => {
+        const db = loggingAdminDb();
+        const added = ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'];
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: ['C. Specimen|2026-08-03'] }));
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: [] }));
+        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence: [...added, 'C. Specimen|2026-08-05'] }), 'fromAbsence past added');
+        for (const fromAbsence of ['C. Specimen|2026-08-03', null, 3, { a: 1 }]) {
+            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromAbsence }), `fromAbsence ${JSON.stringify(fromAbsence)} was accepted`);
+        }
+        const ref = doc(collection(db, 'alUploads'));
+        await assertSucceeds(setDoc(ref, { ...LOG(), added }));
+        await refused(updateDoc(ref, { ...UNDO(), fromAbsence: [] }), 'an undo that wrote fromAbsence');
+    });
+
     test('restored: only by the undo, a list, never more than the Save removed — and never on a log that removed nothing', async () => {
         const db = loggingAdminDb();
         const ref = doc(collection(db, 'alUploads'));

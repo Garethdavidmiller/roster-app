@@ -298,6 +298,10 @@ removed           Optional list of "Name|YYYY-MM-DD" — the days this Save REMO
                   clerks' sheet did not (owner, 29 Nov 2026: "the workbook is the highest authority"). At most
                   4,000. Absent on a log written before removals; every Save since writes it, `[]` when it
                   removed nothing
+fromAbsence       Optional list of "Name|YYYY-MM-DD" — the days among `added` where the Save wrote leave over an
+                  ABSENCE the admin answered was leave (owner, 29 Nov 2026), so its undo puts the absence back
+                  rather than leave the day empty. Never longer than added. Accepted by the rules from v27.53;
+                  written by the Save from the release after
 undoneAt          Firestore server timestamp — set once, by an undo; absent until then
 undoneBy          the admin's own name, set with undoneAt
 undone            list of "Name|YYYY-MM-DD" — what the undo took back: every added day gone by its end, whether
