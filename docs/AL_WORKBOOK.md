@@ -522,6 +522,10 @@ drops people.
 >
 > So the slot column can support a reading, but it cannot make one alone. Why a one-sided slot
 > misleads so often is [unknown].
+>
+> **And it misled on a real tag** [owner, 29 Nov 2026]: the five-Sunday first-name tag has a different
+> member's leave beside two of its Sundays, one side each, and the owner named somebody else. A
+> one-sided neighbour is a suggestion to put to the owner, never an answer.
 > `scripts/make-leave-file.mjs` places a tag by its text or by an answer, and offers the slot column
 > as evidence in the question it asks. **Never file a tag under somebody on the slot column alone.**
 >
@@ -553,7 +557,8 @@ drops people.
 **Initials that disagree** — first name vs known-as, or an error: **three rows** carry a different
 initial from the app's with the same surname [measured].
 
-> **A fourth, owner-confirmed the same person [29 Nov 2026]:** the Dispatcher at row 71 of the file saved
+> **Rows 9/18 (CEA) and row 50 (CES) are owner-confirmed the same person as the app's member with that
+> surname [29 Nov 2026]**, initial-only mismatches both. **A fourth, owner-confirmed the same person [29 Nov 2026]:** the Dispatcher at row 71 of the file saved
 > 27 Nov 2026 (§8 defect 10). The workbook uses the name the member goes by, the app the legal first
 > name. Two of the four are now confirmed, both the same way, so treat an initial-only mismatch as the
 > same person to CONFIRM with the owner, never as two people and never as a match made silently.
