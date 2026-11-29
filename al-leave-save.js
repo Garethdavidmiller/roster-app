@@ -80,6 +80,12 @@
  * changed since, so an Undo of a Save that only removed found nothing to do, marked nothing, and said
  * nothing had been put back — for good.
  *
+ * LEAVE A SAVE WROTE OVER AN ABSENCE (the log's `fromAbsence`, owner 29 Nov 2026) is not deleted but
+ * rewritten as the absence, at its fixed id, checked to find the Save's leave row still there — a change
+ * since refuses it and keeps the day, as a delete's would. It counts in `undone`: the Save no longer has
+ * it. An absence carries no mark (the rules take one on leave alone), so a later press knows its own
+ * rewrite by shape (al-leave-plan.js → `planUndo`).
+ *
  * ── A REMOVAL OF LEAVE ALREADY GONE IS NOT THE SAVE'S ───────────────────────────────────────────
  *
  * A row the server no longer holds is "no difference" to the checked commit: right for a re-run that
@@ -309,10 +315,12 @@ export async function pruneUploadLogs(keepFrom) {
  * day kept and the rest sent again — then mark the log, once: taken back, every day of the Save's now gone,
  * this press's and any earlier one's; restored, every removed day now back, this press's and any earlier
  * one's. A failure other than a refusal stops it before the mark, so pressing it again finishes it: a day
- * an earlier press put back carries the log's mark, and counts as put back (header).
+ * an earlier press put back carries the log's mark, and counts as put back (header). An added day the Save
+ * wrote over an absence (`fromAbsence`) is rewritten as that absence instead of deleted (`reabsent`), and
+ * counts in `undone` as taken back.
  * @param {import('./al-leave-plan.js').UploadLog & { id: string }} log
  * @param {{ recordsByName: Map<string, any[]>, undoneBy: string }} a
- * @returns {Promise<{ removed: string[], kept: string[], gone: string[], restored: string[],
+ * @returns {Promise<{ removed: string[], kept: string[], gone: string[], restored: string[], reabsent: string[],
  *                     logged: 'written'|'already'|'missing'|'nothing' }>}
  */
 export async function undoUpload(log, { recordsByName, undoneBy }) {
@@ -350,39 +358,60 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     // Each carries the log's mark, so a press after one cut short knows it for its own (header); the days
     // an earlier press already put back are counted with this press's.
     /** @type {string[]} */ const restored = [...plan.already];
-    /** @type {Map<string, import('./al-leave-plan.js').PlannedWrite[]>} */ const backByPerson = new Map();
-    for (const w of plan.restore) {
-        const name = /** @type {any} */ (w.fields).memberName;
-        backByPerson.set(name, [...(backByPerson.get(name) ?? []), w]);
-    }
-    for (const [name, writes] of backByPerson) {
-        for (let part of chunkByWrites(writes, () => 1)) {
-            while (part.length) {
-                try {
-                    const these = part;
-                    await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked(
-                        (/** @type {any} */ w) => { for (const pw of these) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(/** @type {any} */ (pw.fields), serverTimestamp(), { uploadId: log.id })); },
-                        { shownFor: () => null, removed: [], line: REFUSED_LINE, holdOffline: false })), { batched: true, held: false });
-                    restored.push(...these.map(w => dayKey(name, w.date)));
-                    break;
-                } catch (err) {
-                    const e = /** @type {any} */ (err);
-                    if (e?.code !== DELETE_REFUSED) throw err;
-                    const changed = new Set(Array.isArray(e.dates) ? e.dates : []);
-                    const rest = part.filter(w => !changed.has(w.date));
-                    const keep = rest.length < part.length ? part.filter(w => changed.has(w.date)) : part;
-                    kept.push(...keep.map(w => dayKey(name, w.date)));
-                    part = rest.length < part.length ? rest : [];
+    /**
+     * Write each planned day at its fixed id, person by person, each part checked: a day that held nothing
+     * must hold nothing still, and one whose row was read (`shown`) must hold that row unchanged. A refused
+     * day is kept and the rest sent again, as for the deletes above. The keys written are returned.
+     * @param {import('./al-leave-plan.js').PlannedWrite[]} writes @param {string|null} mark the `uploadId`, or none
+     * @returns {Promise<string[]>}
+     */
+    const sendWrites = async (writes, mark) => {
+        /** @type {string[]} */ const done = [];
+        /** @type {Map<string, import('./al-leave-plan.js').PlannedWrite[]>} */ const byName = new Map();
+        for (const w of writes) {
+            const name = /** @type {any} */ (w.fields).memberName;
+            byName.set(name, [...(byName.get(name) ?? []), w]);
+        }
+        for (const [name, list] of byName) {
+            for (let part of chunkByWrites(list, () => 1)) {
+                while (part.length) {
+                    try {
+                        const these = part;
+                        const shownByDate = new Map(these.map(w => [w.date, w.shown]));
+                        await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked(
+                            (/** @type {any} */ w) => { for (const pw of these) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(/** @type {any} */ (pw.fields), serverTimestamp(), { uploadId: mark })); },
+                            { shownFor: (/** @type {string} */ _n, /** @type {string} */ date) => shownByDate.get(date) ?? null, removed: [], line: REFUSED_LINE, holdOffline: false })), { batched: true, held: false });
+                        done.push(...these.map(w => dayKey(name, w.date)));
+                        break;
+                    } catch (err) {
+                        const e = /** @type {any} */ (err);
+                        if (e?.code !== DELETE_REFUSED) throw err;
+                        const changed = new Set(Array.isArray(e.dates) ? e.dates : []);
+                        const rest = part.filter(w => !changed.has(w.date));
+                        const keep = rest.length < part.length ? part.filter(w => changed.has(w.date)) : part;
+                        kept.push(...keep.map(w => dayKey(name, w.date)));
+                        part = rest.length < part.length ? rest : [];
+                    }
                 }
             }
         }
-    }
+        return done;
+    };
+    restored.push(...await sendWrites(plan.restore, log.id));
+    // Leave the Save wrote over an absence goes back to the absence (al-leave-plan.js → `planUndo`): a
+    // rewrite at the fixed id, checked to find the Save's leave row still there, unchanged — so a change
+    // since refuses it and the day is kept, as for a delete. No mark: the rules take one on leave alone.
+    // The days an earlier press already rewrote are counted with this press's.
+    /** @type {string[]} */ const reabsent = [...plan.alreadyAbsent, ...await sendWrites(plan.reabsence, null)];
     // Nothing taken back, nothing gone and nothing put back: every day was changed by somebody since, and
     // the log claims no undo that never happened. Anything else is marked (header): gone now, or back now,
     // by this press or an earlier one cut short — either way the Save no longer has it.
-    if (!removed.length && !plan.gone.length && !restored.length) return { removed, kept: kept.sort(), gone: plan.gone, restored, logged: 'nothing' };
+    if (!removed.length && !plan.gone.length && !restored.length && !reabsent.length) {
+        return { removed, kept: kept.sort(), gone: plan.gone, restored, reabsent, logged: 'nothing' };
+    }
     const ref = doc(db, COLLECTIONS.alUploads, log.id);
-    const undone = [...new Set([...removed, ...plan.gone])].sort();
+    // An added day put back as an absence is taken back as surely as a deleted one: it is no longer the Save's.
+    const undone = [...new Set([...removed, ...plan.gone, ...reabsent])].sort();
     const logged = await writeWithClaimRetry(() => runTransaction(db, async (/** @type {any} */ tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists()) return 'missing';
@@ -391,5 +420,5 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
         tx.update(ref, { undoneAt: serverTimestamp(), undoneBy, undone, ...(Array.isArray(snap.data()?.removed) ? { restored: restored.sort() } : {}) });
         return 'written';
     }));
-    return { removed: removed.sort(), kept: kept.sort(), gone: plan.gone, restored: restored.sort(), logged: /** @type {any} */ (logged) };
+    return { removed: removed.sort(), kept: kept.sort(), gone: plan.gone, restored: restored.sort(), reabsent: reabsent.sort(), logged: /** @type {any} */ (logged) };
 }

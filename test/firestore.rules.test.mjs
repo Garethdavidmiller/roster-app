@@ -23,6 +23,7 @@ import { dirname, join } from 'node:path';
 import { nameToEmail } from '../auth-identity.js';
 import { buildOverrideWrite } from '../override-utils.js';
 import { manualOverrideId } from '../override-id.js';
+import { planUndo } from '../al-leave-plan.js';
 import { teamMembers } from '../roster-member-data.js';
 import { buildAnalyticsClient } from '../analytics-client.js';
 import { APP_VERSION } from '../roster-data.js';
@@ -639,6 +640,25 @@ describe('overrides — the real builder, and provenance the writer cannot forge
             await assertFails(setDoc(ref, marked({}, 20262026)));
             await assertFails(setDoc(ref, { ...marked(), uploadId: null }));
             await assertFails(setDoc(ref, { ...marked(), uploadId: [ID] }));
+        });
+
+        test('the Undo of leave written over an absence puts the absence back at the fixed id — the real planner’s write, unmarked (owner, 29 Nov 2026)', async () => {
+            // An INVENTED member: no roster name beside an absence (the admin writes on behalf of anybody).
+            const who = 'C. Specimen';
+            const ref = fixed(namedAdminDb(), who);
+            // The Save's leave over an absence that had replaced a swapped-in shift: `replacedType` chained through.
+            const leave = marked({ memberName: who, replacedType: 'shift' });
+            await assertSucceeds(setDoc(ref, leave));
+            const key = `${who}|${leave.date}`;
+            const { reabsence } = planUndo({ log: /** @type {any} */ ({ id: ID, savedBy: 'G. Miller', writesMarked: true, added: [key], fromAbsence: [key] }),
+                recordsByName: new Map([[who, [{ id: ref.id, ...leave }]]]), undoneBy: 'G. Miller' });
+            assert.equal(reabsence.length, 1, 'premise: the planner rewrites the day');
+            const write = buildOverrideWrite(/** @type {any} */ (reabsence[0].fields), serverTimestamp());
+            await assertSucceeds(setDoc(ref, write));
+            const after = (await assertSucceeds(getDoc(ref))).data();
+            assert.deepEqual([after?.type, after?.replacedType, 'uploadId' in (after ?? {})], ['sick', 'shift', false]);
+            // Guard the guard: the same absence carrying the Save's mark is refused — the mark is on leave alone.
+            await assertFails(setDoc(ref, buildOverrideWrite(/** @type {any} */ (reabsence[0].fields), serverTimestamp(), { uploadId: ID })));
         });
     });
 

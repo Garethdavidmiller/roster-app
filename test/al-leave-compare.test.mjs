@@ -197,6 +197,31 @@ describe('every state is reached, for the reason the header gives', () => {
         assert.deepEqual(empty.days.map((/** @type {any} */ x) => [x.state, x.swapQuestion]), [r1, w].sort().map(d => d === r1 ? ['rest-day', true] : ['not-in-app', false]));
     });
 
+    test('"was it leave?" is asked of a differs day only where the Calendar DRAWS an absence (owner, 29 Nov 2026)', () => {
+        // Asked: an absence on a working day, and one on a rest day that took a swapped-in shift (it is drawn).
+        const w = find(CEA, '2026-02-01', timed);
+        const swappedRest = find(CEA, '2026-02-01', resting);
+        // Not asked: a shift, an absence drawn as the rest day, a correction, and an absence on a Sunday.
+        const shift = find(CEA, '2026-02-01', timed, [w]);
+        const rest = find(CEA, '2026-02-01', resting, [swappedRest]);
+        const corrected = find(CEA, '2026-02-01', timed, [w, shift]);
+        const sun = findSunday(CEA, '2026-02-01', timed);
+        const records = [rec(CEA, w, 'sick', 'SICK'), rec(CEA, swappedRest, 'sick', 'SICK', { replacedType: 'shift' }),
+            rec(CEA, shift, 'shift', '10:00-18:00'), rec(CEA, rest, 'sick', 'SICK'), rec(CEA, corrected, 'correction', 'RD'),
+            rec(CEA, sun, 'sick', 'SICK')];
+        const dates = [w, swappedRest, shift, rest, corrected, sun];
+        const res = compare(CEA, dates.map(d => leave(CEA, d)), records);
+        const day = (/** @type {string} */ d) => res.days.find((/** @type {any} */ x) => x.date === d);
+        assert.deepEqual(dates.map(d => day(d).state), ['differs', 'differs', 'differs', 'differs', 'differs', 'differs'],
+            'every one stays a difference: no new state, chip or count');
+        assert.deepEqual(dates.map(d => day(d).absenceQuestion), [true, true, false, false, false, false]);
+        for (const d of dates) assert.equal(day(d).absenceQuestion, day(d).drawn.type === 'sick', `${d}: asked exactly where it is drawn`);
+        assert.equal(res.counts.differs, dates.length);
+        // Never on a day the sheet does not call leave, nor on leave the app already holds.
+        const tagged = compare(CEA, [tag(CEA, sun), leave(CEA, w)], [rec(CEA, sun, 'sick', 'SICK'), AL(CEA, w)]);
+        assert.deepEqual(tagged.days.map((/** @type {any} */ x) => x.absenceQuestion), [false, false]);
+    });
+
     test('a SWAPPED working day — leave on a rest day carrying replacedType "shift" — is a match, not free', () => {
         const d = find(CEA, '2026-02-01', resting);
         const res = compare(CEA, [leave(CEA, d)], [AL(CEA, d, { replacedType: 'shift' })]);

@@ -960,7 +960,8 @@ admin anyone's, and a day can never move to a year with no days left. Design: `l
 
 Operations → **Annual leave sheet** (admin only) shows where the clerks' annual-leave workbook and the app
 disagree, person by person, and why. For the people you confirm it **adds the leave the app is missing**,
-counts leave the app already holds on a rest day you answer *Yes, swapped — uses a leave day*, and — the
+counts leave the app already holds on a rest day you answer *Yes, swapped — uses a leave day*, writes leave
+over an absence you answer *Yes, leave — uses a leave day*, and — the
 sheet being the highest authority (owner, 29 Nov 2026) — **removes leave the app holds that the sheet
 lacks**, where the sheet could have held it (Step 3). **That is all it ever writes**: any other difference
 is changed in Admin, with Change a Shift. Its design decisions:
@@ -1002,7 +1003,7 @@ is a quota grid and the app a leave record, and both can be right (AL_WORKBOOK.m
 | rest day to ask about | the sheet has leave on a rest day, and the app has nothing | whether it was a swapped working day, which only whoever booked it knows. Admin's booking asks the same question (`.claude/rules/admin.md`) |
 | costs nothing in the app | the app holds the leave on a rest day, so it costs nothing | where the day carries "Was it a swapped working day?", the same question from the other side. Without it, the record already says the day was a rest day (leave over RDW, a correction, an Other day or a Spare turn), and Admin never asks |
 | from another year's allowance | the app charges it to a different year's allowance | see "Which year's allowance", above |
-| differs | the app shows a shift, an absence or a rest day there instead | which of the two is right |
+| differs | the app shows a shift, an absence or a rest day there instead | which of the two is right; a drawn absence asks "Was it leave?" (Step 3) |
 | with work recorded | the app shows RDW, an Other day or a Spare turn there | with care: recorded work is pay evidence |
 | before their start date | the sheet has leave before the member's start date in the app, where the app shows and counts nothing | whether the start date in the app is right |
 | only in the app | the app holds leave on a date the sheet does not have; the row says which year's allowance it costs, and whether a Save removes it (Step 3) | with the clerks, before confirming a person whose day the Save would remove |
@@ -1028,7 +1029,7 @@ box, clears it; choosing the same file again re-reads it. **Your answers survive
 copy and the paste box bring back every answer the new check still asks about. Only Clear forgets them,
 and it asks first. An app update waits while a check runs, its answer is on screen, or answers are
 unsaved — **Clear the check** when done to let it in. A notification tap waits only for an unsaved
-confirmation or *Yes, swapped — uses a leave day*, or a running Save or Undo.
+confirmation or a *Yes* answer, or a running Save or Undo.
 
 **Who is left out, and why:** leavers, managers (except for a year in which they held a graded post),
 anybody with no allowance on record, and anybody the app does not hold — each named in the summary with
@@ -1040,6 +1041,9 @@ January's days taken from next year's allowance.
 
 - **A rest day is asked about in Admin's words**: "Was it a swapped working day?" — *Yes, swapped — uses a leave day* or
   *No — rest day, nothing recorded*. Nothing is pre-chosen; an unanswered rest day is not saved.
+- **Sheet leave on a day the app draws as an absence** (owner, 29 Nov 2026) is asked the same way: "Was it
+  leave?" — *Yes, leave — uses a leave day* writes leave over the absence, as Admin's leave card would;
+  *No, keep the absence* writes nothing. A shift under the sheet's leave is still changed in Admin.
 - **Leave only the app has** carries a line saying whether the Save removes it. It is **kept** when a
   record of the day was written after the clerks saved this copy (the sheet may not have it yet), when
   it comes out of another year's allowance, and — every day of theirs — when the person's sheet has
@@ -1056,7 +1060,7 @@ January's days taken from next year's allowance.
   If the page could not load what it saves with, the receipt says the Save **never started**: reload,
   check again and save.
 - **The receipt** is read back from the server, so a Save whose answer was lost is still reported and
-  recorded. It names every *No — rest day, nothing recorded* answer (nothing written; existing leave left as it is). The
+  recorded. It names every *No* answer (nothing written; existing leave left as it is). The
   card then re-checks the file. If it says the Save **stopped part way**, check and save again: only the
   rest is sent.
 
@@ -1070,14 +1074,14 @@ and which days it added and removed; a Save that landed nothing records nothing.
 read back, the receipt says so and the **next check of the same file** records it. The latest Save of the
 year that added or removed leave has an **Undo**, which takes back only its days nobody has changed since
 (each record carries the Save's mark, removed by any later save of that day), keeping and naming the
-rest, and **puts back each day it removed** that still holds nothing — as plain leave, written by you. A
-counted swap is never taken back. It works once; an Undo that **stops part way** is finished by pressing
+rest, and **puts back each day it removed** that still holds nothing — as plain leave, written by you.
+Leave it wrote over an absence goes **back to the absence**, written by you. A counted swap is never taken back. It works once; an Undo that **stops part way** is finished by pressing
 it again, and one that could not read the records took nothing back and stays on screen. Saves made with
 v26.13 or v26.14 carry no marks, so they show **no Undo** — take their days back in Admin. Records are
 kept for this year's sheet and last year's; an earlier year's sheet is a check only.
 
 **Unsaved answers ask before they go.** Clear, a drawer link, the header logo, signing out and closing
-the tab each ask while a confirmation or *Yes, swapped — uses a leave day* answer is unsaved; signing out also asks
+the tab each ask while a confirmation or a *Yes* answer is unsaved; signing out also asks
 while any change is still on its way to the server. The answers are never stored: they name colleagues
 against their leave.
 
