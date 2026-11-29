@@ -141,10 +141,16 @@ function getSundayOfWeek(dateStr) {
  * @param {Date} sunday @param {Date} saturday
  */
 function shortWeekLabel(sunday, saturday) {
-    if (sunday.getMonth() === saturday.getMonth()) return `${sunday.getDate()}–${formatDayMonth(saturday)} ${saturday.getFullYear()}`;
+    // THE RANGE STAYS WHOLE (owner, 29 Nov 2026: "the date looks messy"): the spaces inside it are no-break and
+    // the dash is held by word joiners, so a label that needs a second line — at 320px, or under a phone's
+    // larger text — puts the YEAR there ("29 Nov–5 Dec" over "2026"), never half a date ("29 Nov–5" over
+    // "Dec 2026"). Across New Year the year belongs to the first date, so there the break is after the dash.
+    const whole = (/** @type {string} */ s) => s.replace(/ /g, '\u00a0');
+    const to = '\u2060–\u2060';
+    if (sunday.getMonth() === saturday.getMonth()) return `${sunday.getDate()}${to}${whole(formatDayMonth(saturday))} ${saturday.getFullYear()}`;
     return sunday.getFullYear() !== saturday.getFullYear()
-        ? `${formatDayMonth(sunday)} ${sunday.getFullYear()}–${formatDayMonth(saturday)}`
-        : `${formatDayMonth(sunday)}–${formatDayMonth(saturday)} ${saturday.getFullYear()}`;
+        ? `${whole(`${formatDayMonth(sunday)} ${sunday.getFullYear()}`)}–${whole(formatDayMonth(saturday))}`
+        : `${whole(formatDayMonth(sunday))}${to}${whole(formatDayMonth(saturday))} ${saturday.getFullYear()}`;
 }
 
 /**
