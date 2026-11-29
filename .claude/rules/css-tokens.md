@@ -304,24 +304,23 @@ a token.
 
 ## Sentence case, three weights, titles a step larger (owner, 29 Nov 2026)
 
-Measured before and after at 320, 375, 390 and 1280px.
-
 - **Sentence case, not capitals.** No label, heading or badge is set in `text-transform: uppercase`;
   its words are sentence case at the source ("Taken", "Tax code"). A short form keeps its capitals (RDW,
   AL, CEA, HPP, NI, FIP), as does a name (Change a Shift, Year to Date, Taxable Pay, a card's title). The
   positive `letter-spacing` went with the capitals; a title's negative tracking stays. **Kept in capitals
-  while the owner decides: the SHIFT BADGES** — `.shift-badge` (shared.css, index.css: the Calendar, Team
-  Week View, Links Selector, Admin, the roster review), the day panel's `.ddc-badge`, Saved Changes'
-  `.list-type-pill` (it names a kind of day) and the Staff Guide's `.sb`. `#taxCode` keeps its transform:
-  it is a value shown as printed, not a label.
+  while the owner decides: the SHIFT BADGES** — `.shift-badge` (shared.css, index.css), the day panel's
+  `.ddc-badge`, Saved Changes' `.list-type-pill` (a kind of day) and the Staff Guide's `.sb`. `#taxCode` keeps its transform: a value, not a label.
 - **Three weights: 400, 600, 700** — reading, a quiet label or status, a title or label to scan. 800/900
   became 700, 300 became 400, each 500 went to 400 (running text) or 600 (a label).
+- **Equal-width figures are NOT set on `body`** (measured, for the owner to decide): Inter's `tnum` widens
+  the hyphen (7.4 → 10.4px at 16px) and brackets too, so "cut-off" spread apart, and About's name, FIP's
+  "Checked" lines and Team Week View's columns took more room. `tabular-nums` stays per rule, by column.
 - **Titles a step larger:** the month heading 26px from 480px, 28px from 1024px (a phone keeps 24: at 25
   the week note dropped beneath the widest month at 375px); the Calendar's header 22px, 20px on a phone
   (18px under 360px, 16px on its side); every page's header title 20px (15px to 480px, 22px from 768px);
   the day panel's shift line 21px (17.5px under 360px); the leave panel's title 20px; About's name
   `--type-xl` (22px under 360px). **Measured and left:** card titles (above), the overlay title role
-  (`.tips-lb-title`, notices, dialogs, picker heads — a notice title took two lines at 20px) and the
+  (`.tips-lb-title`, notices, dialogs — a notice title wrapped at 20px) and the
   guides' 17px header title (two lines at 18px, 320 and 390px).
 
 ## Self-hosted Inter typeface
