@@ -2630,43 +2630,47 @@
         /* Both at once (an annual-leave day that is also a payday) shares one line and the row's one
            8px gap, so neither button carries spacing of its own. */
 
-        /* ---- The day panel as a SHEET on a phone (owner, 29 Nov 2026: this panel only, `.dd-sheet`) ---- */
-        /* 600px and narrower, on screen, it rises from the bottom edge under a grab handle; wider, and on paper,
+        /* ---- The day and leave panels as SHEETS on a phone (owner, 29 Nov 2026: `.dd-sheet`, these two only) ---- */
+        /* 600px and narrower, on screen, each rises from the bottom edge under a grab handle; wider, and on paper,
            nothing here applies. `--dd-sheet` is how calendar-day-sheet.js asks. THE SLIDE IS A PAIR at class level
-           (lightbox-transform-parity.test.mjs), no spring (an overshoot lifts it off the edge). While it is up the
-           page rises by `--dd-lift` so the tapped day clears it. The Link Selector's copy has no `.dd-sheet`.
-           THE PAGE IS DIMMED, NOT BLURRED, so the lifted day stays readable; the glass moves onto the sheet, whose
-           own ground is near-opaque navy so its text keeps AA whatever is behind it. */
+           (lightbox-transform-parity.test.mjs), no spring. While the DAY sheet is up the page rises by `--dd-lift`
+           so the tapped day clears it. THE PAGE IS DIMMED, NOT BLURRED, so that day stays readable; the glass moves
+           onto the day sheet, near-opaque navy so its text keeps AA; the leave sheet keeps its solid navy (shared.css). */
         .dd-grab { display: none; }
         @media screen and (max-width: 600px) {
-            #dayDetailLightbox.dd-sheet {
+            #dayDetailLightbox.dd-sheet, #alLightbox.dd-sheet {
                 align-items: flex-end;
                 background: color-mix(in srgb, var(--primary-blue-dark) 55%, transparent);
                 -webkit-backdrop-filter: none;
                 backdrop-filter: none;
             }
-            .dd-sheet #dayDetailContent {
+            .dd-sheet #dayDetailContent, .dd-sheet #alLightboxContent {
                 --dd-sheet: 1;
                 width: 100%;
                 max-height: 85vh;
                 max-height: 85svh;
-                padding: 0 24px calc(24px + env(safe-area-inset-bottom, 0px));
+                padding-top: 0;
+                padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+                border-bottom: none;
+                border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+            }
+            .dd-sheet #dayDetailContent {
                 --dd-ground: color-mix(in oklch, var(--primary-blue), white 14%);
                 background: color-mix(in srgb, var(--dd-ground) 94%, transparent);
                 -webkit-backdrop-filter: blur(14px);
                 backdrop-filter: blur(14px);
-                border-bottom: none;
-                border-radius: var(--radius-panel) var(--radius-panel) 0 0;
             }
+            /* The leave sheet's top edge, where its gradient is white 13% over the navy: the handle and ✕ take it scrolled. */
+            .dd-sheet #alLightboxContent { --dd-ground: color-mix(in srgb, var(--primary-blue), white 13%); }
             .lb-overlay.dd-sheet .lb-content { transform: translateY(100%); transition: transform var(--dur-slow) var(--ease-emphasized); }
             .lb-overlay.dd-sheet.open .lb-content { transform: translateY(var(--dd-drag, 0px)); }
             .lb-overlay.dd-sheet .lb-content.is-dragging { transition: none; }
-            body:has(> .dd-sheet.visible) > .container { transition: transform var(--dur-base) var(--ease-emphasized); }
-            body:has(> .dd-sheet.open) > .container { transform: translateY(calc(-1 * var(--dd-lift, 0px))); }
+            body:has(> #dayDetailLightbox.dd-sheet.visible) > .container { transition: transform var(--dur-base) var(--ease-emphasized); }
+            body:has(> #dayDetailLightbox.dd-sheet.open) > .container { transform: translateY(calc(-1 * var(--dd-lift, 0px))); }
             /* The day the sheet is about wears the grid's own "this cell" ring, the focus outline. */
             body:has(> .dd-sheet.open) .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; z-index: 3; }
             /* The handle: a 28px strip across the top, drawn as a small bar; sticky, `touch-action: none` for the
-               drag. The ✕ sits level with the date line below it, not with the bar. */
+               drag; edge to edge (`--sheet-pad-x`, the panel's side padding), so scrolled no word shows through. */
             .dd-grab {
                 display: block;
                 position: sticky;
@@ -2674,7 +2678,7 @@
                 z-index: 1;
                 align-self: stretch;
                 min-height: 28px;
-                margin-inline: -24px;   /* edge to edge: scrolled, it takes the ground, so no word shows through */
+                margin-inline: calc(-1 * var(--sheet-pad-x, 24px));
                 padding: 0;
                 border: none;
                 background: none;
@@ -2690,19 +2694,20 @@
                 border-radius: var(--radius-pill);
                 background: var(--on-navy-muted);
             }
-            .dd-sheet #dayDetailContent.is-scrolled > .dd-grab { background: var(--dd-ground); }
-            .dd-sheet #dayDetailClose { top: 23px; --lb-close-disc: var(--dd-ground); }
-            /* A thumb's actions, as the approved mock-up drew them: 44px, full width, one under another, so one
-               action and two look alike (side by side, "Who’s on with me" broke onto a second line at 375px). */
+            .dd-sheet .lb-content.is-scrolled > .dd-grab { background: var(--dd-ground); }
+            .dd-sheet #dayDetailClose, .dd-sheet #alLightboxClose { top: 23px; --lb-close-disc: var(--dd-ground); }   /* level with the first line under the bar */
+            /* A thumb's actions (the owner's mock-up): 44px, full width, stacked, so one and two look alike. */
             .dd-sheet .day-detail-actions { align-self: stretch; }
-            .dd-sheet .day-detail-actions > * { flex: 1 1 100%; min-height: 44px; }
+            .dd-sheet .day-detail-actions > *, .dd-sheet .al-lb-actions > .al-lb-link { flex: 1 1 100%; min-height: 44px; }
+            .dd-sheet .al-lb-actions { flex-wrap: wrap; }
+            .dd-sheet .al-lb-actions > .al-lb-link { max-width: none; display: flex; align-items: center; justify-content: center; }
+            .al-lb-link[hidden] { display: none !important; }   /* the `display` above out-specifies `hidden` (a colleague's panel) */
         }
         @media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) {
-            .lb-overlay.dd-sheet .lb-content, body:has(> .dd-sheet.visible) > .container { transition: none; }
+            .lb-overlay.dd-sheet .lb-content, body:has(> #dayDetailLightbox.dd-sheet.visible) > .container { transition: none; }
         }
 
-        /* ---- Annual Leave lightbox ---- */
-        /* #alLightbox uses .lb-overlay — no unique properties */
+        /* ---- Annual Leave lightbox (on a phone a sheet: above) ---- */
         #alLightboxContent {
             display: flex;
             flex-direction: column;
@@ -2711,7 +2716,8 @@
             /* Its surface is the opaque navy sheet (shared.css, owner 25 Nov 2026): a year's figures, not a
                look at the day behind, so the month no longer shows through them. The day panel stays glass. */
             border-radius: var(--radius-panel);
-            padding: 32px 20px 28px;
+            --sheet-pad-x: 20px;   /* its side padding, which the phone sheet's handle spans (above) */
+            padding: 32px var(--sheet-pad-x) 28px;
             width: min(340px, 92vw);
             /* Capped for the same reason as the day panel's (#dayDetailContent): on a phone in
                landscape the leave panel is taller than the screen. No `transform` here either. */
@@ -2818,7 +2824,7 @@
         @media (max-width: 359px) {
             .al-lb-stat { padding-inline: 3px; }
             .al-lb-lbl  { letter-spacing: 0; }
-            #alLightboxContent { padding-inline: 14px; }
+            #alLightboxContent { --sheet-pad-x: 14px; }
         }
         .al-lb-link {
             color: rgba(255,255,255,0.9);

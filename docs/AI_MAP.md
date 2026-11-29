@@ -33,7 +33,7 @@ below, and run `npm run generate:ai-map`.
 | Calendar display month and year, and the browsed month kept across a reload | `calendar-state.js` |
 | Calendar swipe carousel | `calendar-swipe.js` |
 | Calendar annual-leave panel and day-detail panel | `calendar-al-lightbox.js` |
-| The day panel as a bottom sheet on a phone: its drag to close, and the tapped day kept above it | `calendar-day-sheet.js` (the shape: `index.css`) |
+| The day and leave panels as bottom sheets on a phone: the drag to close, and the tapped day kept above the day sheet | `calendar-day-sheet.js` (the shape: `index.css`) |
 | Calendar first three-month read and the sync chip | `calendar-initial-fetch.js` |
 | Calendar keyboard navigation, the page shortcuts and hover tooltip | `calendar-keyboard.js` |
 | Calendar month/year jump picker (from the month heading) | `calendar-month-jump.js` |

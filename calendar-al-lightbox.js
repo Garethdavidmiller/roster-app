@@ -76,12 +76,17 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   const firstLeaveYear = (member) => Math.max(CONFIG.MIN_YEAR,
     member?.startDate instanceof Date ? member.startDate.getFullYear() : CONFIG.MIN_YEAR);
 
+  const alPanel = /** @type {HTMLElement|null} */ (document.getElementById('alLightboxContent'));
   const alLb = createLightbox({
     overlay:  /** @type {any} */ (lb),
-    content:  /** @type {HTMLElement} */ (document.getElementById('alLightboxContent')),
+    content:  /** @type {HTMLElement} */ (alPanel),
     closeBtn: /** @type {HTMLElement} */ (document.getElementById('alLightboxClose')),
     onOpen:   () => { alYear = getDisplayYear(); loadALStats(); },
   });
+  // On a phone this panel is a bottom sheet too (owner, 29 Nov 2026: "Do the annual leave panel"), with the day
+  // panel's handle: the same drag, closing through the lightbox's own close (calendar-day-sheet.js). No lift:
+  // it is opened from a button, not from a day.
+  wireSheetDrag({ handle: document.getElementById('alLightboxGrab'), panel: alPanel, close: alLb.close });
   // ITS TWO LINKS LEAVE THROUGH `followLinkOutOf` (overlay.js), as a notice's link does (lightbox review,
   // 22 Nov 2026). "Record leave" and "Leave dates" are plain links to Admin, and followed from inside the
   // open panel Admin was stacked on top of the panel's own history entry: one Back came back to that

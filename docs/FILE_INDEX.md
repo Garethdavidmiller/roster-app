@@ -29,7 +29,7 @@ roster-app/
 ├── calendar-state.js       ← display month/year state for index.html (getters/setters + persistViewedMonth). See also calendar-state.test.mjs.
 ├── calendar-swipe.js       ← Pointer Events swipe carousel for index.html: initSwipeHandler, isSwipeCooldown. See also calendar-swipe-redraw.spec.js.
 ├── calendar-al-lightbox.js ← the Calendar's annual-leave panel and day-detail panel (`initCalendarLightboxes`); every badge on the day panel comes from the grid's own authorities. Reasoning: its header. Tested by calendar-al-lightbox.test.mjs. See also lightbox-transform-parity.test.mjs, day-detail-explains.test.mjs.
-├── calendar-day-sheet.js ← the day panel as a phone BOTTOM SHEET: the handle's drag to close and the lift keeping the tapped day above it; its shape is index.css's. Tested by calendar-day-sheet.test.mjs. See also calendar-day-detail.spec.js.
+├── calendar-day-sheet.js ← the day and leave panels as phone BOTTOM SHEETS: one handle drag to close for both (`wireSheetDrag`) and the lift keeping a tapped day above the day sheet; their shape is index.css's. Tested by calendar-day-sheet.test.mjs. See also calendar-day-detail.spec.js, calendar-leave-panel.spec.js.
 ├── calendar-initial-fetch.js ← the Calendar's initial three-month override read and the sync chip: two-phase, cache first then the server (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). See also calendar-initial-fetch.test.mjs.
 ├── calendar-keyboard.js    ← keyboard navigation, the page shortcuts (`initCalendarShortcuts`: they press the page's own buttons) and the hover tooltip for index.html. See also calendar-keyboard.test.mjs, calendar-swipe-redraw.spec.js, calendar-day-detail.spec.js.
 ├── calendar-month-jump.js  ← the month/year jump picker opened from the month heading (`initMonthJump`). Tested by calendar-month-jump.test.mjs. See also calendar-access.spec.js.
@@ -479,7 +479,7 @@ roster-app/
 │   ├── hidden-member-visibility.test.mjs ← **a leaver is off the roster everywhere it is listed**, and every copy agrees. Part of test:hygiene
 │   ├── team-week-start.test.mjs ← which week the team grid opens on. Part of test:hygiene
 │   ├── team-overlap.test.mjs ← "Who's on with me": midnight, the overnights either side, touching ends, the order, the words for a stretch together. Part of test:hygiene
-│   ├── calendar-day-sheet.test.mjs ← the phone sheet: when a drag closes it, the lift, the handle's wiring
+│   ├── calendar-day-sheet.test.mjs ← the phone sheets: when a drag closes one, the lift, the handle's wiring, every `.dd-sheet` shaped and wired
 │   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait. Part of test:hygiene
 │   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one. Part of test:hygiene
 │   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries. Part of test:hygiene
