@@ -143,8 +143,7 @@ const ABSENT = { type: 'sick', value: 'SICK' };
  * counted it as an absence day. Rest showed where 🏖️ or the RDW had been. The card names each such
  * day, so the manager can deal with it in Change a Shift (`projectAbsenceRange`).
  *
- * ONE KIND OF SUCH DAY IS STILL WRITTEN: work that earned a day in lieu — a worked Boxing Day, a
- * Dispatcher's worked bank holiday. The absence there takes the day back (`lowersAllowance`), which
+ * ONE KIND OF SUCH DAY IS STILL WRITTEN: work that earned a day in lieu — a worked Boxing Day. The absence there takes the day back (`lowersAllowance`), which
  * the card names and checks against the allowance (review of v26.22, `projectAbsenceRange`); what the
  * Calendar shows there is unchanged by this. Nor is a rest day already holding a hidden absence left
  * out: nothing on it shows, before or after.

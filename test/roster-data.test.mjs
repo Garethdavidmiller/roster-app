@@ -67,6 +67,7 @@ import { roleOn, rolesInRange } from '../roster-roles.js';
 // The contract allowance left roster-data.js for a module of its own (Nov 2026 — its header says why).
 import { getALEntitlement, allowanceRole } from '../al-contract.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
+import { entitlementFor } from '../al-entitlement.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -350,35 +351,22 @@ test('getALEntitlement: CES gets 34 days', () => {
     assert.equal(getALEntitlement({ role: 'CES', rosterType: 'ces' }), 34);
 });
 
-test('getALEntitlement: Dispatcher base entitlement is 22 days (no BH worked)', () => {
-    // Dispatchers earn 22 base days + 1 lieu day per bank holiday actually worked.
-    // A member with no valid roster (no currentWeek) works no bank holidays, so returns 22.
+test('getALEntitlement: Dispatcher base entitlement is 22 days (no days in lieu credited)', () => {
+    // A Dispatcher's allowance is 22 plus the days in lieu the roster clerks credit (`lieuDays`; owner, 29 Nov 2026).
     assert.equal(getALEntitlement({ role: 'Dispatcher', rosterType: 'dispatcher' }), 22);
 });
 
-// Format a Date to the YYYY-MM-DD override-key string (local time, matching the count's own keying).
+// Format a Date to the YYYY-MM-DD override-key string (local time, matching the overrides' own keying).
 const _bhKey = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-test('getALEntitlement: Dispatcher earns +1 lieu day per bank holiday WORKED', () => {
-    // The incremental branch (countDispatcherBankHolidaysWorked) — previously untested. Override EVERY
-    // 2026 BH to RD (so the base roster can't add lieu days) except one worked RDW → 22 + 1 = 23.
+test('getALEntitlement: a Dispatcher\u2019s bank holidays WORKED add nothing — the days in lieu are the clerks\u2019 `lieuDays`', () => {
+    // Until 29 Nov 2026 the app counted one day in lieu per bank holiday worked (countDispatcherBankHolidaysWorked).
+    // The owner chose the roster clerks' figure: every 2026 bank holiday worked, and the allowance is still 22.
     const member = { name: 'D. Test', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1 };
-    const bhs = getBankHolidays(2026);
-    const overrides = bhs.map(d => ({ memberName: 'D. Test', date: _bhKey(d), value: 'RD', type: 'correction', source: 'manual' }));
-    overrides[0] = { memberName: 'D. Test', date: _bhKey(bhs[0]), value: '09:00-17:00', type: 'rdw', source: 'manual' };
-    assert.equal(getALEntitlement(member, 2026, overrides), 23);
-});
-
-test('getALEntitlement: Dispatcher lieu count honours override precedence (manual RDW beats a stale import RD on a BH)', () => {
-    // The lieu count uses shouldReplaceOverride, not last-in-array-wins: a stale roster_import RD listed
-    // AFTER the manual RDW must not shadow it (that would miscount the entitlement by Firestore order).
-    const member = { name: 'D. Test', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1 };
-    const bhs = getBankHolidays(2026);
-    // Every OTHER BH → RD; on bhs[0] a manual RDW competes with a stale import RD listed after it.
-    const overrides = bhs.slice(1).map(d => ({ memberName: 'D. Test', date: _bhKey(d), value: 'RD', type: 'correction', source: 'manual' }));
-    overrides.push({ memberName: 'D. Test', date: _bhKey(bhs[0]), value: '09:00-17:00', type: 'rdw',       source: 'manual',        createdAt: { seconds: 50 } });
-    overrides.push({ memberName: 'D. Test', date: _bhKey(bhs[0]), value: 'RD',          type: 'correction', source: 'roster_import', createdAt: { seconds: 100 } });
-    assert.equal(getALEntitlement(member, 2026, overrides), 23, 'manual RDW wins → the BH counts as worked');
+    const worked = getBankHolidays(2026).map(d => ({ memberName: 'D. Test', date: _bhKey(d), value: '09:00-17:00', type: 'rdw', source: 'manual' }));
+    assert.equal(entitlementFor(member, 2026, worked), 22);
+    assert.equal(entitlementFor({ ...member, lieuDays: { 2026: 1 } }, 2026, worked), 23, 'the clerks\u2019 day is added');
+    assert.equal(entitlementFor({ ...member, lieuDays: { 2026: 1 } }, 2027, []), 22, 'for its own year only');
 });
 
 test('getALEntitlement: all CEAs incl. fixed-line get the standard 32 — no fixed premium', () => {
@@ -2190,19 +2178,19 @@ test('S. Faure: her Dispatcher line until Sun 28 Jun 2026, then the placeholder 
         'Fri 25 Dec 2026: Christmas Day is a bank holiday, so she was never due at work — a rest day, not Christmas leave');
 });
 
-// A FIXED LINE THAT RESTS ON BANK HOLIDAYS (fixedRoster[4], v25.97). A Dispatcher earns a day in lieu for each
-// bank holiday the resolved shift says they worked, so a Mon–Fri line that WORKS them (pattern 2) earns one
-// for every weekday bank holiday, and the line that rests on them earns none — unless a day is RECORDED as
-// worked, which wins as it always has. A made-up member, so no roster name sits beside a leave figure.
-test('a Dispatcher on a fixed line that rests on bank holidays earns no day in lieu for them, unless one is recorded as worked', () => {
+// A FIXED LINE THAT RESTS ON BANK HOLIDAYS (fixedRoster[4], v25.97). Until 29 Nov 2026 a Dispatcher earned a
+// day in lieu for each bank holiday the resolved shift said they worked, so pattern 2 earned eight in 2027 and
+// pattern 4 none. A Dispatcher's days in lieu are now the clerks' `lieuDays` (al-contract.js), so both read 22
+// and the pattern difference is the rest day alone. A made-up member, so no roster name sits beside a leave figure.
+test('a Dispatcher on a fixed line that rests on bank holidays: the days are rest days, and no line earns a day in lieu', () => {
     const on = (/** @type {number} */ pattern) => ({ name: 'Test Dispatcher', role: 'Dispatcher', rosterType: 'fixed', currentWeek: pattern });
     const year = getBankHolidays(2027);
     assert.equal(year.length, 8);
     assert.ok(year.every(d => d.getDay() >= 1 && d.getDay() <= 5), 'every 2027 bank holiday falls on a weekday');
-    assert.equal(getALEntitlement(on(2), 2027, []), 22 + 8, 'pattern 2 works all eight');
-    assert.equal(getALEntitlement(on(4), 2027, []), 22, 'pattern 4 works none');
+    assert.equal(entitlementFor(on(2), 2027, []), 22, 'pattern 2 works all eight, and earns nothing the app counts');
+    assert.equal(entitlementFor(on(4), 2027, []), 22, 'pattern 4 works none');
     const worked = [{ memberName: 'Test Dispatcher', date: '2027-05-03', type: 'rdw', value: 'RDW', source: 'manual' }];
-    assert.equal(getALEntitlement(on(4), 2027, worked), 22 + 1, 'a bank holiday recorded as worked still earns its day');
+    assert.equal(entitlementFor(on(4), 2027, worked), 22, 'nor does a bank holiday recorded as worked');
     // The rule is the bank holiday, not the weekday: the Monday after one is an ordinary working day.
     assert.equal(getBaseShift(on(4), new Date(2027, 4, 3)), 'RD');
     assert.equal(getBaseShift(on(4), new Date(2027, 4, 10)), '09:00-16:00');
@@ -2336,35 +2324,32 @@ test('the member table\'s comments say nothing about anybody\'s absence or healt
 
 // ── A DISPATCHER'S LIEU DAYS SURVIVE PRO-RATING (v22.50, owner decision 3 Sep 2026) ─────────────
 //
-// A Dispatcher's entitlement is 22 plus one day for each bank holiday they actually work. Those two
-// halves mean different things: the 22 is an allowance for a year's service, so a part-year deserves
-// part of it; a lieu day is owed because a specific day was worked, and joining in June does not make
-// that day less worked.
+// A Dispatcher's entitlement is 22 plus the days in lieu for bank holidays worked — since 29 Nov 2026 the
+// count the roster clerks credit (`lieuDays`), not one the app makes. Those two halves mean different
+// things: the 22 is an allowance for a year's service, so a part-year deserves part of it; a lieu day is
+// owed because a specific day was worked, and joining in June does not make that day less worked.
 //
 // `proRatedAL` used to be checked before the Dispatcher branch and returned outright, so a mid-year
-// Dispatcher's joining year skipped the lieu count entirely — one was credited a flat joining-year figure against
-// two rostered bank holidays. Nothing errors when a leave balance is two days short: it renders, it
-// books against, and the only person who could notice is the member.
+// Dispatcher's joining year skipped the lieu days entirely. Nothing errors when a leave balance is two
+// days short: it renders, it books against, and the only person who could notice is the member.
 describe('a Dispatcher who joined mid-year keeps the days they earned', () => {
     const dispatcher = (extra = {}) => ({
         name: 'T. Test', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, ...extra,
     });
-    // One override the counter must see as a worked bank holiday, and one it must not.
+    // A worked bank holiday, which no longer moves the figure (owner, 29 Nov 2026).
     const workedBH = [{ memberName: 'T. Test', date: '2026-08-31', type: 'rdw' }];
 
-    test('proRatedAL scales the BASE — the lieu count is still added', () => {
-        const m = dispatcher({ startDate: new Date(2026, 5, 29), proRatedAL: { 2026: 12 } });
-        const lieu = getALEntitlement(dispatcher({ startDate: new Date(2026, 5, 29) }), 2026, workedBH) - 22;
-        assert.equal(getALEntitlement(m, 2026, workedBH), 12 + lieu,
-            'a pro-rated Dispatcher must still be credited the bank holidays they worked');
-        assert.notEqual(getALEntitlement(m, 2026, workedBH), 12,
-            'returning the pro-rated figure alone is the v22.50 defect — it discards earned days');
+    test('proRatedAL scales the BASE — the clerks\u2019 days in lieu are still added', () => {
+        const m = dispatcher({ startDate: new Date(2026, 5, 29), proRatedAL: { 2026: 12 }, lieuDays: { 2026: 2 } });
+        assert.equal(getALEntitlement(m, 2026), 14, 'a pro-rated Dispatcher must still be credited the clerks\u2019 days');
+        assert.equal(entitlementFor(dispatcher({ startDate: new Date(2026, 5, 29), proRatedAL: { 2026: 12 } }), 2026, workedBH), 12,
+            'and with none credited, exactly the transcribed figure, whatever was worked');
     });
 
-    test('a year with no proRatedAL is unchanged — base 22 plus lieu', () => {
-        const m = dispatcher({ startDate: new Date(2026, 5, 29), proRatedAL: { 2026: 12 } });
-        const lieu = getALEntitlement(m, 2027, []) - 22;
-        assert.equal(getALEntitlement(m, 2027, []), 22 + lieu);
+    test('a year with no proRatedAL is unchanged — base 22 plus that year\u2019s days in lieu', () => {
+        const m = dispatcher({ startDate: new Date(2026, 5, 29), proRatedAL: { 2026: 12 }, lieuDays: { 2027: 1 } });
+        assert.equal(getALEntitlement(m, 2027), 23);
+        assert.equal(getALEntitlement(m, 2028), 22);
     });
 
     test('and no OTHER role gained a lieu component', () => {
@@ -2495,37 +2480,42 @@ describe("a member's first day is theirs", () => {
 // "isWorkedDay: false for RD, OFF, SPARE, AL, SICK" line describes. Two consumers read it and both
 // fail quietly when a value falls out of the set:
 //
-//   THE LIEU-DAY COUNT is the expensive one. A Dispatcher earns a day in lieu for each bank holiday
-//   they WORK; counting a standby day as worked credits a day that was never earned, and an
-//   entitlement one day high is a plausible number that books against, renders everywhere a real one
-//   would, and is only ever discovered by the year running out a day early.
+//   THE BOXING DAY DAY IN LIEU is the expensive one (christmas-leave.js → boxingDayLieuDays). Working
+//   Boxing Day when due at work earns a day; counting a standby day as worked credits a day that was
+//   never earned, and an entitlement one day high is a plausible number that books against, renders
+//   everywhere a real one would, and is only ever discovered by the year running out a day early. (Until
+//   29 Nov 2026 a Dispatcher's bank holidays were counted the same way; that count is the clerks' now.)
 //
 //   THE CALENDAR RENDERER draws a SPARE day for a permanent-shift member as an early or late shift
 //   instead of standby — pinned next door in calendar-renderer.test.mjs, which since this sweep
 //   consumes the REAL predicate rather than a copy of it.
 //
-// The entitlement cases drive `getALEntitlement`, not the predicate: the rule being right is not the
+// The entitlement cases drive `entitlementFor`, not the predicate: the rule being right is not the
 // same fact as the count asking it.
 describe('SPARE is standby, not work', () => {
     const NOT_WORKED = ['RD', 'OFF', 'SPARE', 'AL', 'SICK'];
     const WORKED     = ['RDW', '06:00-14:00', '21:00-05:00', 'TRG', 'TRG RDW 09:00-17:00'];
-    const dispatcher = () => ({ name: 'T. Test', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1 });
-    const AUG_BH = '2026-08-31';   // the late-August bank holiday — a Monday, so a normal rostered day
-    const onBH = (value, type) => [{ memberName: 'T. Test', date: AUG_BH, value, type, source: 'manual' }];
+    // An invented CEA on a main line due at work on Boxing Day 2026, found from the pattern.
+    const week = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => i + 1)
+        .find(w => isChristmasLeaveDay({ name: 'T. Test', role: 'CEA', rosterType: 'main', currentWeek: w }, new Date(2026, 11, 26)));
+    const member = () => ({ name: 'T. Test', role: 'CEA', rosterType: 'main', currentWeek: week });
+    const BOXING = '2026-12-26';
+    const onBoxing = (/** @type {string} */ value, /** @type {string} */ type) => [{ memberName: 'T. Test', date: BOXING, value, type, source: 'manual' }];
 
     describe('never counts a day nobody worked', () => {
-        test('a standby bank holiday earns no day in lieu, where the same day worked earns one', () => {
-            const spare = getALEntitlement(dispatcher(), 2026, onBH('SPARE', 'spare_shift'));
-            const rdw   = getALEntitlement(dispatcher(), 2026, onBH('RDW', 'rdw'));
-            assert.equal(rdw - spare, 1,
-                'the same bank holiday worked and spent on standby must differ by exactly one lieu day');
+        test('a standby Boxing Day earns no day in lieu, where the same day worked earns one', () => {
+            assert.ok(week, 'premise: a main line due at work on Boxing Day 2026');
+            const spare = entitlementFor(member(), 2027, onBoxing('SPARE', 'spare_shift'));
+            const rdw   = entitlementFor(member(), 2027, onBoxing('RDW', 'rdw'));
+            assert.equal(Number(rdw) - Number(spare), 1,
+                'the same Boxing Day worked and spent on standby must differ by exactly one lieu day');
         });
 
         test('and no other non-worked value counts either — one figure for the whole set', () => {
-            const spare = getALEntitlement(dispatcher(), 2026, onBH('SPARE', 'spare_shift'));
+            const spare = entitlementFor(member(), 2027, onBoxing('SPARE', 'spare_shift'));
             for (const value of NOT_WORKED) {
-                assert.equal(getALEntitlement(dispatcher(), 2026, onBH(value, 'shift')), spare,
-                    `${value} on a bank holiday must not earn a day in lieu`);
+                assert.equal(entitlementFor(member(), 2027, onBoxing(value, 'shift')), spare,
+                    `${value} on Boxing Day must not earn a day in lieu`);
             }
         });
 
@@ -2549,11 +2539,11 @@ describe('SPARE is standby, not work', () => {
             }
         });
 
-        test('the lieu count agrees — a worked bank holiday is one day up on standby', () => {
-            const spare = getALEntitlement(dispatcher(), 2026, onBH('SPARE', 'spare_shift'));
+        test('the lieu count agrees — a worked Boxing Day is one day up on standby', () => {
+            const spare = Number(entitlementFor(member(), 2027, onBoxing('SPARE', 'spare_shift')));
             for (const value of ['RDW', '06:00-14:00']) {
-                assert.equal(getALEntitlement(dispatcher(), 2026, onBH(value, 'shift')), spare + 1,
-                    `${value} on a bank holiday earns a day in lieu`);
+                assert.equal(entitlementFor(member(), 2027, onBoxing(value, 'shift')), spare + 1,
+                    `${value} on Boxing Day earns a day in lieu`);
             }
         });
     });

@@ -309,6 +309,11 @@ describe('validateTeamMembers', () => {
             [{ ...ok, proRatedAL: { 2026: 12.5 } }, /proRatedAL must map a year/],
             [{ ...ok, proRatedAL: { '26': 12 } }, /proRatedAL must map a year/],
             [{ ...ok, proRatedAL: 12 }, /proRatedAL must map a year/],
+            // A Dispatcher's days in lieu as the clerks credit them (owner, 29 Nov 2026): a whole number a year, a Dispatcher only.
+            [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { 2026: 1.5 } }, /lieuDays must map a year/],
+            [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { 2026: -1 } }, /lieuDays must map a year/],
+            [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: 2 }, /lieuDays must map a year/],
+            [{ ...ok, role: 'CEA', lieuDays: { 2026: 2 } }, /lieuDays is read only for a Dispatcher/],
             [{ ...ok, rosterChanges: { from: new Date(2026, 6, 1) } }, /rosterChanges must be an array/],
             [{ ...ok, rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'mian', currentWeek: 3 }] }, /unknown rosterType "mian"/],
             [{ ...ok, rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 11 }] }, /invalid currentWeek 11/],
@@ -339,6 +344,9 @@ describe('validateTeamMembers', () => {
             roleHistory: [{ role: 'CEA', until: new Date(2026, 6, 1) }],
             rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 10 },
                             { from: new Date(2026, 8, 1), rosterType: 'fixed', currentWeek: 4 }] }]), []);
+        assert.deepEqual(validating([{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { 2026: 2, 2027: 0 } },
+            { ...ok, name: 'E. Former', role: 'CES', lieuDays: { 2026: 1 }, roleHistory: [{ role: 'Dispatcher', until: new Date(2026, 6, 1) }] }]), [],
+            'a Dispatcher, now or earlier, may carry lieuDays');
     });
 });
 

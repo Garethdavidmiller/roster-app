@@ -131,7 +131,9 @@ function documents() {
         .filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
     return [
         ...readdirSync(new URL('docs/', REPO_ROOT_URL), { recursive: true })
-            .map(String).filter(n => n.endsWith('.md')).map(n => 'docs/' + n.split('\\').join('/')),
+            // A `*.local.md` is a private, gitignored working file (docs/AL_WORKBOOK.local.md names colleagues
+            // against their leave): never in the tree or CI, so it is not a document this test caps.
+            .map(String).filter(n => n.endsWith('.md') && !n.endsWith('.local.md')).map(n => 'docs/' + n.split('\\').join('/')),
         ...inDir('.claude/rules/', n => n.endsWith('.md')),
         ...skills,
         'README.md',

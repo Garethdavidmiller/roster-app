@@ -62,8 +62,9 @@ export const bilingualRoster = {
 //                 `validateRosterPatterns` refuses all three in a pattern.
 //                 Pay is unchanged by it: contracted hours come from the grade, never the pattern,
 //                 and a weekday contributes nothing to the roster-assist either way.
-//                 A 'TRG' day is WORKED (`isWorkedShift`), so a Dispatcher trainee's bank holiday on
-//                 this pattern earns the day in lieu — deliberate (owner, 16 Nov 2026; al-contract.js).
+//                 A 'TRG' day is WORKED (`isWorkedShift`). It once earned a Dispatcher trainee a day in
+//                 lieu on a bank holiday (owner, 16 Nov 2026); since 29 Nov 2026 the app counts none —
+//                 a Dispatcher's days in lieu are the roster clerks' figure, `lieuDays` (al-contract.js).
 //   4 — 09:00–16:00 Mon–Fri, RD weekends, and a REST DAY ON EVERY BANK HOLIDAY (v25.97, owner 13 Nov
 //                 2026): a placeholder line for somebody off a rotating link for the time being, who
 //                 does not work bank holidays while on it. Pattern 2's hours; the bank holidays are the
@@ -79,9 +80,8 @@ export const fixedRoster = {
 /**
  * The fixed patterns on which a bank holiday is a REST DAY, whatever its weekday says (v25.97). A week of
  * seven cells cannot say it: a bank holiday falls on a date, not a weekday. Read where every pattern is
- * read, `getPatternShift` (roster-data.js), so the Calendar, Team Week, Admin's grid, a Dispatcher's days
- * in lieu (none is earned for a bank holiday the line never worked) and the Christmas rules (nobody on
- * the line is due at work on 25 December) all see the same day off.
+ * read, `getPatternShift` (roster-data.js), so the Calendar, Team Week, Admin's grid and the Christmas
+ * rules (nobody on the line is due at work on 25 December) all see the same day off.
  * IN FORCE, LIKE A PATTERN: adding a number here redraws every past bank holiday of everyone on that
  * pattern, so `roster-data.test.mjs` pins the list with the weeks. A line that changes how it treats bank
  * holidays is a new pattern and a dated `rosterChanges` entry, as any other change to a line is.

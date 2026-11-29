@@ -458,9 +458,10 @@ export function createRangeBookingSection(cfg) {
             const charged = typeof proj?.spent === 'number' ? proj.spent : proj?.charged;
             // The days written that take a day in lieu back: recorded, and said (whole-app review, 24 Nov 2026).
             const lieuWritten = [...lieu].filter(d => !heldSet.has(d));
-            // …counted ONCE (review of v26.72): a Dispatcher's worked bank holiday also costs a day, so it is in
-            // `charged` already and "Recorded 2 days" said two for one. Only a lieu day the booking does not charge
-            // — leave over a worked Boxing Day — is added, or the receipt would say "Recorded 0 days".
+            // …counted ONCE (review of v26.72): a lieu day the booking also charges is in `charged` already, and
+            // "Recorded 2 days" said two for one (a Dispatcher's worked bank holiday did that until 29 Nov 2026). Only a
+            // lieu day the booking does not charge — leave over a worked Boxing Day — is added, or the receipt would say
+            // "Recorded 0 days".
             const charging = new Set(proj?.consuming ?? []);
             const recorded = proj && typeof charged === 'number'
                 ? charged + held + lieuWritten.filter(d => !charging.has(d)).length : workingCount;

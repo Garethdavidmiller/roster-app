@@ -87,11 +87,12 @@ import { carriedFrom, leaveYearOf } from './leave-year.js';
  * And one subset of `writing`, because a day can cost nothing to SPEND and still cost a day:
  *
  *   `lieuLost`   — a day whose WORK earns a day in lieu and that this write turns into leave: a
- *                  worked Boxing Day (christmas-leave.js), or any bank holiday a Dispatcher works
- *                  (roster-data.js). The day in lieu goes with the work, so the allowance drops by
- *                  one (6 Nov 2026 review: the preview called a Boxing Day "recorded at no cost" and
- *                  the warning missed it). Read off the allowance itself (`lowersAllowance`), so a
- *                  Dispatcher's bank holidays are covered by the rule that grants them (7 Nov 2026).
+ *                  worked Boxing Day (christmas-leave.js), for every grade. The day in lieu goes with
+ *                  the work, so the allowance drops by one (6 Nov 2026 review: the preview called a
+ *                  Boxing Day "recorded at no cost" and the warning missed it). Read off the allowance
+ *                  itself (`lowersAllowance`), so it is the rule that grants the day that answers. A
+ *                  Dispatcher's bank holiday is no longer one (owner, 29 Nov 2026): its days in lieu
+ *                  are the clerks' figure, `lieuDays` (al-contract.js), which no day's record moves.
  *                  `projectAlOverage` costs it through the allowance; this names it for the preview.
  *
  * And one more subset of `writing`, because a day can be written and change nothing:
@@ -297,7 +298,7 @@ export function rangeSundayCorrections({ dates, memberObj, ovByDate = null }) {
 /**
  * What an ABSENCE range does to the leave ALLOWANCE (review of v26.22). An absence spends no leave,
  * but written over a day whose WORK earned a day in lieu — a worked Boxing Day (whose day is spent in
- * that December or the next year, `boxingDayLieuYear`), a Dispatcher's worked bank holiday — it takes that day back, exactly as
+ * that December or the next year, `boxingDayLieuYear`) — it takes that day back, exactly as
  * leave over it does: the day is no longer worked. The Absence card checked nothing, so the allowance
  * fell without a word, while the week grid already asked (`planAlWeekSave`'s no-leave path).
  *
@@ -342,13 +343,14 @@ export function projectAbsenceRange({ member, memberName, overrides, ovByDate = 
 
 /**
  * How the range cards' previews name the days in lieu a booking takes back (7 Nov 2026): Christmas
- * Day and Boxing Day by name, any other bank holiday — a Dispatcher's — by its date. `as` is what the
- * day is recorded as: leave on the leave card, absent on the Absence card.
+ * Day and Boxing Day by name, any other day by its date. Since 29 Nov 2026 only a worked Boxing Day
+ * earns one (a Dispatcher's bank holidays no longer do: al-contract.js), so the date is a fallback.
+ * `as` is what the day is recorded as: leave on the leave card, absent on the Absence card.
  * @param {string[]} dates ISO dates, ascending @param {'leave'|'absent'} [as] @returns {string}
  */
 export function lieuGoesWords(dates, as = 'leave') {
     const name = (/** @type {string} */ d) => d.endsWith('-12-25') ? 'Christmas Day' : d.endsWith('-12-26') ? 'Boxing Day'
-        : `the bank holiday on ${parseISODate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`;
+        : parseISODate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
     const names = dates.map(name);
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
     return dates.length > 1

@@ -1,10 +1,9 @@
 // @ts-check
 /**
  * al-contract.js — a member's CONTRACT leave allowance for a year: the grade that decides it, the
- * figure that grade carries, and a Dispatcher's days in lieu for bank holidays worked.
+ * figure that grade carries, and a Dispatcher's days in lieu as the roster clerks credit them.
  *
- * Owns: `getALEntitlement`, `allowanceRole`, `dispatcherBaseAL`, `countDispatcherBankHolidaysWorked`,
- *   `countsAsDispatcherBankHoliday`.
+ * Owns: `getALEntitlement`, `allowanceRole`, `dispatcherBaseAL`, `dispatcherLieuDays`.
  * Does NOT own: the WHOLE allowance — `entitlementFor` (al-entitlement.js) adds the day in lieu for a
  *   worked Boxing Day (christmas-leave.js) on top of this, and is the one door every surface reads.
  *   christmas-leave.test.mjs fails if any module but this one and al-entitlement.js names
@@ -13,11 +12,8 @@
  * ── WHY IT LEFT roster-data.js (Nov 2026) ───────────────────────────────────────────────────────
  *
  * It was a RULE living in a data module, held at its size cap (coordinator-ratchet.test.mjs), and the
- * owner's "role at the time" decision was about to grow it. The ratchet's v22.50 note named the seam
- * and the one obstacle: `countDispatcherBankHolidaysWorked` reads the base roster, so it had to come
- * too. It reads the roster through `getBaseShift`, as every other consumer does, so nothing here
- * reaches into the pattern tables. roster-data.js does NOT re-export these names: this module imports
- * it, so a re-export would be an import cycle (import-graph.test.mjs).
+ * owner's "role at the time" decision was about to grow it. roster-data.js does NOT re-export these
+ * names: this module imports it, so a re-export would be an import cycle (import-graph.test.mjs).
  *
  * ── THE GRADE THAT DECIDES A YEAR (owner, 16 Nov 2026: "role at the time") ──────────────────────
  *
@@ -28,28 +24,32 @@
  * force on 31 DECEMBER of it; when that grade has no leave figure here, by the most recent grade held
  * DURING the year that does. A member with no `roleHistory` reads `role`, exactly as before.
  *
- * A Dispatcher's day in lieu is earned on a DAY, so it follows the grade on that day as well: a bank
- * holiday counts when the year's allowance is a Dispatcher's AND the member was a Dispatcher on it
- * (`countsAsDispatcherBankHoliday`). The Boxing Day rule (christmas-leave.js) asks the same predicate,
- * which is what keeps "counted once" true across a change of grade.
+ * ── A DISPATCHER'S DAYS IN LIEU ARE THE CLERKS' COUNT, NOT THE APP'S (owner, 29 Nov 2026) ───────
+ *
+ * Until 29 Nov 2026 the app COUNTED them: one for every bank holiday the pattern, after overrides, had
+ * a Dispatcher at work. Compared with the roster clerks' annual-leave sheet (the copy of 27 Nov 2026)
+ * that disagreed on most Dispatcher rows, and the owner chose the sheet: "The additional days are the
+ * lieu days on the dispatcher allowance." So the figure is the base (22, or a joining year's
+ * `proRatedAL`) PLUS `lieuDays[year]`, the days in lieu the clerks have credited, transcribed onto the
+ * member's row (roster-member-data.js) — 0 where the row has none. Nothing here reads a roster or an
+ * override any more: leave on a bank holiday neither earns nor takes back a Dispatcher's day.
+ *
+ * A worked BOXING DAY is a separate owner rule (5 and 15 Nov 2026) and applies to every grade alike,
+ * a Dispatcher included (christmas-leave.js). When Boxing Day is itself a bank holiday (next in 2028),
+ * a `lieuDays` figure must leave that day out, or the Dispatcher is credited it twice.
  *
  * ── ENTITLEMENTS (calendar year, resets 1 Jan) ──────────────────────────────────────────────────
  *
  *   CES        → 34 days
- *   Dispatcher → 22 days base + 1 day in lieu per bank holiday actually worked that year. "Worked"
- *                means the resolved shift (base roster after overrides) is a worked shift
- *                (`isWorkedShift`): not RD, OFF, SPARE, AL or SICK. A trainee's rostered training day
- *                (`TRG`, `fixedRoster[3]`) IS worked, so a bank holiday on one earns the day — owner,
- *                16 Nov 2026, deliberate.
+ *   Dispatcher → 22 days + the year's `lieuDays` (the clerks' days in lieu for bank holidays worked)
  *   CEA        → 34 days on a BILINGUAL CONTRACT (`bilingualContract: true`), else 32. The CONTRACT,
  *                never the rosterType: a plain CEA is routinely put on a bilingual LINE until a CEA one
  *                frees up, so the line proves nothing (a CEA on a fixed line is 32 too). Pinned by
  *                roster-data.test.mjs, incl. the line-vs-contract case.
  *   anything else → null: no entitlement on record, never a guessed figure.
+ * A joining year's `proRatedAL` replaces the grade's figure — for a Dispatcher, the 22 only.
  */
 
-import { getBankHolidays, getBaseShift, isBankHoliday, isWorkedShift, formatISO } from './roster-data.js';
-import { shouldReplaceOverride, isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';
 import { roleOn, rolesInRange } from './roster-roles.js';
 
 /** The grades this app holds a leave figure for. Anything else (Management) has none on record. */
@@ -76,78 +76,20 @@ export function allowanceRole(member, year) {
     return atYearEnd;
 }
 
-/**
- * Does the Dispatcher bank-holiday rule count `date` — a bank holiday, on or after the member's start,
- * in a year whose allowance is a Dispatcher's, on which they WERE a Dispatcher? Whether it was worked
- * is the caller's question. christmas-leave.js asks this too (`allowanceForBoxingDay`), so a Boxing
- * Day this rule counts is never counted again there.
- * @param {any} member  teamMembers entry
- * @param {Date} date
- * @returns {boolean}
- */
-export function countsAsDispatcherBankHoliday(member, date) {
-    if (!member || !isBankHoliday(date)) return false;
-    // A day before the member joined earns nothing, whatever a record says about it (review, 16 Nov 2026).
-    if (isBeforeMemberStart(member, date)) return false;
-    return allowanceRole(member, date.getFullYear()) === 'Dispatcher' && roleOn(member, date) === 'Dispatcher';
-}
-
-/**
- * Count how many UK bank holidays a Dispatcher actually worked in a given year, after applying
- * overrides. Each one `countsAsDispatcherBankHoliday` admits and the day's winning value is worked
- * earns 1 day in lieu.
- *
- * @param {any}    member   — teamMembers entry
- * @param {number} year     — calendar year to check
- * @param {Array<any>}  overrides — flat array of override objects { memberName, date, value, ... }
- * @returns {number}  count of bank holidays on which the member worked
- */
-export function countDispatcherBankHolidaysWorked(member, year, overrides) {
-    // Build a date → winning-override lookup for this member, applying shouldReplaceOverride
-    // precedence (manual beats roster_import; within a class, newer createdAt wins). A plain
-    // last-in-array-wins map let a stale roster_import shadow a manual RDW on a bank-holiday date,
-    // miscounting the dispatcher's lieu-day entitlement depending on Firestore result order.
-    const overrideMap = new Map();
-    for (const o of overrides || []) {
-        if (o.memberName === member.name && o.date) {
-            if (shouldReplaceOverride(overrideMap.get(o.date), o)) overrideMap.set(o.date, o);
-        }
-    }
-
-    let lieuDays = 0;
-    for (const bh of getBankHolidays(year)) {
-        if (!countsAsDispatcherBankHoliday(member, bh)) continue;
-        // Use local-time date string to match Firestore override keys (YYYY-MM-DD)
-        const dateStr = formatISO(bh);
-
-        // Override takes precedence; fall back to base roster.
-        // NOTE: getBaseShift applies isChristmasRD, so 25 and 26 Dec always read 'RD' from the base
-        // roster even when a dispatcher is due to work. A Christmas bank holiday counts only when an
-        // override records the member AT WORK that day — any worked value (isWorkedShift), not only RDW.
-        // A trainee's rostered 'TRG' is worked, so it earns the day (owner, 16 Nov 2026 — header).
-        // A record the Calendar does not DRAW earns nothing (owner, 25 Nov 2026; christmas-leave.js applies the same to
-        // a worked Boxing Day): an Other day saved on 25 or 26 December before Save refused one is hidden there
-        // (`isOverrideDisplaySuppressed`), so the day is what it is without it.
-        const base = getBaseShift(member, bh);
-        const winner = overrideMap.get(dateStr);
-        const shift = winner && !isOverrideDisplaySuppressed(winner, base, bh.getDay() === 0, isChristmasOrBoxingDay(dateStr))
-            ? winner.value
-            : base;
-
-        if (isWorkedShift(shift)) lieuDays++;
-    }
-    return lieuDays;
-}
-
 /** A Dispatcher's leave for `year` BEFORE any day in lieu: the joining year's transcribed `proRatedAL`,
  *  else 22. The one figure the allowance (getALEntitlement) and its caption's split (dispatcherBreakdown,
  *  al-entitlement.js) both start from, so the two cannot diverge. @param {any} member @param {number} year */
 export function dispatcherBaseAL(member, year) { return member?.proRatedAL?.[year] ?? 22; }
 
+/** A Dispatcher's days in lieu for bank holidays worked in `year`, as the roster clerks credit them: the
+ *  member row's `lieuDays[year]`, else 0 (owner, 29 Nov 2026 — header). Never counted from the roster.
+ *  @param {any} member @param {number} year @returns {number} */
+export function dispatcherLieuDays(member, year) { return member?.lieuDays?.[year] ?? 0; }
+
 /**
  * The CONTRACT annual leave entitlement for a staff member in a given year, by the grade that decides
- * that year (`allowanceRole`). For a Dispatcher it is dynamic: a 22-day base (a joining year's
- * `proRatedAL` replaces it) plus one day in lieu for every bank holiday worked as a Dispatcher. A CEA
+ * that year (`allowanceRole`). For a Dispatcher it is a 22-day base (a joining year's `proRatedAL`
+ * replaces it) plus the days in lieu the roster clerks credit for the year (`dispatcherLieuDays`). A CEA
  * or a CES year is a fixed figure, or the joining year's `proRatedAL`.
  *
  * NOT THE WHOLE ALLOWANCE — read it through `entitlementFor` (al-entitlement.js), which from 2027 adds
@@ -156,14 +98,13 @@ export function dispatcherBaseAL(member, year) { return member?.proRatedAL?.[yea
  *
  * @param {any}    member    - teamMembers entry
  * @param {number} [year]    - calendar year; defaults to current year
- * @param {Array<any>}  [overrides] - all override objects for this member; defaults to []
  * @returns {number|null} null when there is no entitlement on record for this member — the member
  *   could not be resolved at all, no grade they held that year has a leave figure here, or the year
  *   ended before they joined. Callers must TEST for it and refuse to render, never coerce: `null -
  *   taken - booked` is a plausible NUMBER, not NaN, so the one arithmetic that looks harmless is the
  *   one that invents a balance.
  */
-export function getALEntitlement(member, year = new Date().getFullYear(), overrides = []) {
+export function getALEntitlement(member, year = new Date().getFullYear()) {
     if (!member) return null;   // unresolved member — see the null convention below
 
     // NO ALLOWANCE FOR A YEAR BEFORE THE MEMBER JOINED (whole-app review, 10 Nov 2026). Such a year
@@ -177,14 +118,9 @@ export function getALEntitlement(member, year = new Date().getFullYear(), overri
 
     // A DISPATCHER'S LIEU DAYS ARE EARNED, SO PRO-RATING MUST NOT REMOVE THEM (v22.50, owner
     // decision). The 22 is an allowance a part-year deserves part of; a lieu day is owed because a
-    // specific day was worked, and arriving late in the year does not make that day less worked. So
-    // this branch comes FIRST and `proRatedAL` scales only the base. It used to be checked above and
-    // returned outright, so a mid-year Dispatcher's joining year skipped the lieu count and read two
-    // days short — with nothing to say so, because a wrong leave balance still renders and still
-    // books against. Cases and the reasoning: roster-data.test.mjs.
-    if (role === 'Dispatcher') {
-        return dispatcherBaseAL(member, year) + countDispatcherBankHolidaysWorked(member, year, overrides);
-    }
+    // specific day was worked. So this branch comes FIRST and `proRatedAL` scales only the base. Since
+    // 29 Nov 2026 the lieu days are the clerks' figure, `lieuDays`, not a count (header).
+    if (role === 'Dispatcher') return dispatcherBaseAL(member, year) + dispatcherLieuDays(member, year);
     // Pro-rated entitlement takes priority for joiners in every other role, where the whole figure
     // IS an allowance and there is no earned component to protect.
     if (member.proRatedAL && member.proRatedAL[year] !== undefined) return member.proRatedAL[year];

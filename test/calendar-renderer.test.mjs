@@ -1336,7 +1336,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.equal(cell.dataset.detailBoxingLieu, '2027');
     });
 
-    test('a Dispatcher whose Boxing Day is a bank holiday: the day is that year\'s, from the bank-holiday rule (2028)', () => {
+    test('a Dispatcher whose Boxing Day is a bank holiday: the day is the NEXT year\'s, as anybody\'s is (owner, 29 Nov 2026)', () => {
         const BOXING_2028 = new Date(2028, 11, 26);   // a Tuesday, and a bank holiday
         const disp = realRosterData.teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && due(m, BOXING_2028));
         assert.ok(disp, 'needs a Dispatcher due at work on Boxing Day 2028');
@@ -1347,7 +1347,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         /** @type {any} */ let container;
         try { container = buildCalendarContainer(11, 2028); } finally { _member = FAKE_MEMBER; }
         const cell = container._children[1]._children.find(c => /\b26 December 2028\b/.test(c.dataset?.detailDay || ''));
-        assert.equal(cell.dataset.detailBoxingLieu, '2028');
+        assert.equal(cell.dataset.detailBoxingLieu, '2029', 'no bank-holiday count of the app\'s own claims it in 2028 any more');
     });
 
     test('an absence hidden under the leave lends it no "changed by" line', () => {

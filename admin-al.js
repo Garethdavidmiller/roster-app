@@ -216,8 +216,8 @@ export function initALSection({
             // …EXCEPT A WORKED BOXING DAY (6 Nov 2026 review): its leave is free, but the work it
             // replaces earned a day in lieu, which goes with it. "At no cost" was untrue of it, so it
             // is named on its own, and the over-allowance check counts the day it takes back.
-            // A Dispatcher's worked bank holiday is the same, and its leave is NOT free (7 Nov 2026
-            // review), so only a lieu day that is also free comes out of "at no cost".
+            // Only a lieu day that is also free comes out of "at no cost" (7 Nov 2026 review, when a
+            // Dispatcher's worked bank holiday also earned one and its leave was charged).
             const lieuDays = /** @type {string[]} */ (projection.lieuLost ?? []);
             // …and a new day charged that only moves the week's four (`capFreed`), which is free on balance.
             const free = projection.freeWritten.filter(/** @param {string} d */ d => !lieuDays.includes(d) && !held.has(d)).length + capFreed;

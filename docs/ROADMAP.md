@@ -212,12 +212,11 @@ in the first half of November 2026, while 99 versions reached `main`, 10% of the
 page after a release took over a second to be usable (`LATENCY.md` → THE NOVEMBER READ).
 
 ### Two owner questions from November 2026 (OWNER DECISIONS, recorded in DECISIONS.md)
-**Status:** Blocked on an owner decision · **Owner:** Gareth · **Review:** before December 2028 for the first; none set for the second
+**Status:** Blocked on an owner decision (the second; the first settled 29 Nov 2026) · **Owner:** Gareth · **Review:** none set
 
-- **A Dispatcher's day in lieu for a Boxing Day that is also a bank holiday** (next on 26 December
-  2028). Every other worked Boxing Day's day in lieu now goes into the next year's allowance (owner,
-  15 Nov 2026), or its own year when leave after it that December needs it (25 Nov 2026). Does this one? Until answered, the Dispatcher bank-holiday rule keeps it in that
-  year. DECISIONS.md → "The Boxing Day day in lieu goes into the next year's allowance".
+- ~~**A Dispatcher's day in lieu for a Boxing Day that is also a bank holiday**~~ — settled 29 Nov 2026:
+  the app no longer counts a Dispatcher's bank holidays, so it follows the Boxing Day rule as every
+  grade's does. DECISIONS.md → "A Dispatcher's allowance is the clerks' sheet's figure".
 - **When the Railcard guide's boxes may drop their history lines.** DECISIONS.md → "Pay's
   first-visit Settings, and the Railcard's corrections".
 
