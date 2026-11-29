@@ -479,7 +479,11 @@ describe('the upload log', () => {
         const allowed = [...listed.matchAll(/'([^']+)'/g)].map(m => m[1]);
         const id = newUploadLogId();
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: ['x|2026-01-05'], added: [], savedBy: ADMIN, appVersion: '26.12' })));
-        assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.sort());
+        // BACKEND-FIRST (CLAUDE.md → Workflows): a field the rules accept a release BEFORE the Save writes it is named
+        // here, and only for that release — the release that starts writing it deletes it from this list, so the pin
+        // is exact again. `fromAbsence`: v27.53 accepts it, the next release writes it (owner, 29 Nov 2026).
+        const ACCEPTED_AHEAD = ['fromAbsence'];
+        assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.filter(k => !ACCEPTED_AHEAD.includes(k)).sort());
     });
 
     test('logs from before the year kept are deleted, and a read from the cache deletes nothing', async () => {
