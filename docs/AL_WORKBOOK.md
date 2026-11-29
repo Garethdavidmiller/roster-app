@@ -568,7 +568,7 @@ initial from the app's with the same surname [measured].
 
 > **Rows 9/18 (CEA) and row 50 (CES) are owner-confirmed the same person as the app's member with that
 > surname [29 Nov 2026]**, initial-only mismatches both. **A fourth, owner-confirmed the same person [29 Nov 2026]:** the Dispatcher at row 71 of the file saved
-> 27 Nov 2026 (§8 defect 10). The workbook uses the name the member goes by, the app the legal first
+> 27 Nov 2026 (§8 defect 10's typed-Used row). The workbook uses the name the member goes by, the app the legal first
 > name. Two of the four are now confirmed, both the same way, so treat an initial-only mismatch as the
 > same person to CONFIRM with the owner, never as two people and never as a match made silently.
 
@@ -749,12 +749,15 @@ Every one of these is silent, and every one has been seen. [measured]
 10. **A person with grid bookings and no totals row** [measured, 8 Nov 2026]. One Dispatcher has 22
    days in the Dispatcher block and **no row on `New Marylebone Totals` at all**, so nothing counts
    them and no Remaining exists anywhere in the file. The app has the member.
-   **By the file saved 27 Nov 2026 they HAVE a row — row 71 — with Used TYPED, not counted**
-   [measured, 29 Nov 2026]. Column G holds the number 24 (the row's allowance) instead of a COUNTIF,
-   so Remaining reads 0 whatever the grid holds. The grid has 21 days under the exact spelling (23
-   counting two Sunday tags), so a counted Used would leave 3. A typed Used is a new failure: it
-   looks exactly like a counted one in the values view, and only the FORMULA shows it.
-   `scripts/make-leave-file.mjs` refuses the row by number (`unexpected`), correctly.
+   **Still true on the file saved 27 Nov 2026** [measured, 29 Nov 2026]: 22 days, no row, and the
+   leave script imports them as `no-totals-row`.
+
+   **And a DIFFERENT Dispatcher row has its Used TYPED, not counted** [measured, 29 Nov 2026]: row 71's
+   column G holds the number 24 (the row's allowance) instead of a COUNTIF, so Remaining reads 0
+   whatever the grid holds; the grid has 21 days under that row's spelling, so a counted Used leaves 3.
+   It looks exactly like a counted Used in the values view, and only the FORMULA shows it. The script
+   refuses the row by number (`unexpected`), correctly. **First written up as the no-row Dispatcher
+   having gained a row: two people.** Match a row to a defect by its criterion and days.
 11. **A column-E value its comment does not account for** [measured, 8 Nov 2026]. One Dispatcher
    row (67) has E = 5 and a comment naming a single date. Four of the five days are unexplained —
    §0 step 3 applies, and it is a question for the clerks, not a rounding error.
