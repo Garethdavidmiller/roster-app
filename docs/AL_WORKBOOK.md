@@ -534,7 +534,7 @@ drops people.
 >
 > **And it misled on a real tag** [owner, 29 Nov 2026]: the five-Sunday first-name tag has a different
 > member's leave beside two of its Sundays, one side each, and the owner named somebody else. A
-> one-sided neighbour is a suggestion to put to the owner, never an answer.
+> one-sided neighbour is a suggestion, never an answer.
 > `scripts/make-leave-file.mjs` places a tag by its text or by an answer, and offers the slot column
 > as evidence in the question it asks. **Never file a tag under somebody on the slot column alone.**
 >
