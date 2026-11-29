@@ -616,6 +616,32 @@ for (const [width, height] of /** @type {const} */ ([[1280, 593], [1366, 650]]))
     });
 }
 
+// THE COLOUR KEY WRAPS INSIDE THE PANEL ON A PHONE (29 Nov 2026). Its entries were `nowrap`, so "Rest Day Working —
+// overtime on a rest day" ran off the panel's right edge at 375px, cut mid-word. Every element of the Tips panel, the
+// key's entries included, now ends inside the panel at 320, 375 and 414.
+for (const width of [320, 375, 414]) {
+    test(`calendar: Team View's ? panel — nothing runs past its right edge at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await seedMemberSession(page, 'G. Miller');
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await page.locator('#teamViewBtn').click();
+        await page.locator('#teamHelpBtn').click();
+        await expect(page.locator('#tipsLightbox')).toHaveClass(/\bopen\b/);
+        await expect(page.locator('#tipsLightboxContent .team-info-key-item').first(), 'premise: the colour key is drawn').toBeVisible();
+        const over = await page.locator('#tipsLightboxContent').evaluate(panel => {
+            const edge = panel.getBoundingClientRect().left + panel.clientLeft + panel.clientWidth;   // inside the border, by the scrollbar
+            return [...panel.querySelectorAll('*')]
+                // The sticky title strip is full-bleed BY DESIGN (negative margins to the panel's padding edge), so beside a
+                // classic scrollbar it reaches under it; its contents are still checked, it alone is not.
+                .filter(el => el.getClientRects().length && !el.closest('.lb-close') && !el.matches('.tips-lb-top'))
+                .filter(el => el.getBoundingClientRect().right > edge + 1)
+                .map(el => `${el.className || el.tagName}: ${(el.textContent || '').trim().slice(0, 40)}`);
+        });
+        expect(over, 'these run past the panel’s right edge').toEqual([]);
+    });
+}
+
 // …and a scroll DOWN the names is not the swipe the hint asks for (7 Nov 2026). With the box capped,
 // the names scroll inside it, and the hint ("← Swipe table to see all 7 days →") was retired by the
 // first scroll of any kind — so somebody reading down the list lost it, for good, before the week had

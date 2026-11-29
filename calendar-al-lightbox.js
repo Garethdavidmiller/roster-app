@@ -30,6 +30,7 @@ import { christmasLeaveDates, christmasLeaveLine, boxingDayForAllowance, CHRISTM
 import { carryLine } from './leave-year.js';
 import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
+import { wireSheetDrag, liftDayAboveSheet } from './calendar-day-sheet.js';
 
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox.
@@ -420,7 +421,11 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // day in the new grid takes it, or the grid's own entry cell.
   /** @type {HTMLElement|null} */
   let _focusedCell = null;
+  /** The day the panel is about, ringed on the grid while a phone sheet is up (index.css, `.dd-open-day`). @type {any} */
+  let _openCell = null;
   function refocusRebuiltDay() {
+    _openCell?.classList?.remove('dd-open-day');
+    _openCell = null;
     const was = _focusedCell;
     _focusedCell = null;
     if (!was || was.isConnected) return;   // still in the page: the lightbox's own return does it
@@ -431,12 +436,16 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     cell.focus({ preventScroll: true });
   }
 
+  const dayPanel = /** @type {HTMLElement|null} */ (document.getElementById('dayDetailContent'));
   const detailLb = dayLb ? createLightbox({
     overlay:  /** @type {any} */ (dayLb),
-    content:  /** @type {HTMLElement} */ (document.getElementById('dayDetailContent')),
+    content:  /** @type {HTMLElement} */ (dayPanel),
     closeBtn: /** @type {HTMLElement} */ (document.getElementById('dayDetailClose')),
     onClose:  refocusRebuiltDay,
   }) : null;
+  // On a phone the panel is a bottom sheet (owner, 29 Nov 2026): its handle closes it by a press or a drag
+  // down, always through the lightbox's own close (calendar-day-sheet.js says why).
+  if (detailLb) wireSheetDrag({ handle: document.getElementById('dayDetailGrab'), panel: dayPanel, close: detailLb.close });
   // "Leave dates" leaves through `followLinkOutOf`, for the leave panel's reason (above).
   if (detailLb) document.getElementById('dayDetailContent')?.addEventListener('click', (e) => { followLinkOutOf(detailLb, e); });
 
@@ -677,6 +686,11 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
         teamBtn.onclick = null;
       }
     }
+    // On a phone the tapped day stays in view above the sheet (calendar-day-sheet.js), measured before the open.
+    liftDayAboveSheet(cell, /** @type {HTMLElement} */ (dayLb), dayPanel);
+    _openCell?.classList?.remove('dd-open-day');
+    _openCell = cell;
+    cell.classList?.add('dd-open-day');
     detailLb.open();
   }
 
