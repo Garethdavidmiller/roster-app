@@ -394,6 +394,15 @@ them as exceptions, and none of them is one.
 > reading within three days of another date in the same thread that has one reading of its own
 > (`02/01 03/01`) — and otherwise asks.
 >
+> **The thread's own timestamps can settle it** [measured, 29 Nov 2026]. Every threaded comment carries
+> `dT`, when it was written, and the author. The `02/01` above was written on **3 Oct 2025**, three
+> months before January 2026 and fifteen before January 2027; its replies (`21/12 22/12`) were written
+> in Sep 2026. A clerk records leave ahead of it, not a year ahead, so the earlier January is the
+> reading. **And the grid agrees**: 2 Jan 2026 has all four CEA slots full (the over-quota pattern),
+> while 2 Jan 2027 is `Closed` in every slot, a day nobody can be over quota on. Read `dT` before asking;
+> put the reading to the owner with that evidence rather than leaving it open. The leave script does
+> not read `dT` yet.
+>
 > **A joiner's START DATE is a date in the same comment** (`STARTED ON 20/09`, `START DATE 19/10`). A
 > mechanical scan for `DD/MM` must drop the START date — the first date after the word — or it lists
 > the start date as a day of leave. **It must drop nothing else.** An entry that gives another date
