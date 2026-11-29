@@ -553,6 +553,11 @@ drops people.
 **Initials that disagree** — first name vs known-as, or an error: **three rows** carry a different
 initial from the app's with the same surname [measured].
 
+> **A fourth, owner-confirmed the same person [29 Nov 2026]:** the Dispatcher at row 71 of the file saved
+> 27 Nov 2026 (§8 defect 10). The workbook uses the name the member goes by, the app the legal first
+> name. Two of the four are now confirmed, both the same way, so treat an initial-only mismatch as the
+> same person to CONFIRM with the owner, never as two people and never as a match made silently.
+
 > **One of the three is the SAME PERSON — owner-confirmed, 14 Sep 2026.** Only the INITIAL
 > disagrees. A known-as/legal-first-name difference is therefore the likeliest reading for the
 > other two rows as well, rather than an error.
