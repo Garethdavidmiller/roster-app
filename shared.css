@@ -2611,8 +2611,8 @@ button.lightbox-bug-link {
    the same role wears on the navy sheets (App Notices' section labels); at `--type-micro` they were the
    only 10px eyebrows on navy. */
 .nav-panel-section-heading {
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--nav-text-faint);
     margin: 0 0 10px;
 }
@@ -2641,8 +2641,8 @@ button.lightbox-bug-link {
    drawer's one "two generations" note. One eyebrow rank for both; the gold chevron still marks
    this one as collapsible, and the button keeps its full tap target. */
 .nav-panel-guides-heading {
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--nav-text-faint);
 }
 .nav-panel-guides-arrow {
@@ -2857,8 +2857,8 @@ button.nav-panel-link--notices {
     margin-bottom: 2px;
 }
 .notices-item-section {
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--on-navy-muted);   /* 0.70, not 0.55 — the sheet's lit top measured 4.1:1 at 0.55 */
 }
 .notices-item-section--pay      { color: var(--on-navy-pay); }
@@ -3191,8 +3191,8 @@ button.nav-panel-link--notices {
 }
 .login-field label {
     display: block;
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-mid);
     margin-bottom: 5px;
 }
@@ -3635,8 +3635,8 @@ body.auth-ready .boot-placeholder { display: none; }
 
 /* Uppercase micro field label (GRADE, TAX CODE, …) — the app's field-label convention. */
 .field-eyebrow {
-    font-size: var(--type-micro);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-light);
     margin-bottom: 4px;
 }
@@ -3787,8 +3787,8 @@ body.auth-ready .boot-placeholder { display: none; }
    because a sticky box stops at the scroller's padding edge: at rest and stuck, nothing moves. */
 .tips-lb-top { position: sticky; top: -28px; z-index: 1; display: flow-root; background: white; margin: -28px -28px 0; padding: 28px 28px 0; }
 .tips-lb-section {
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-mid);
     margin: 18px 0 8px;
 }

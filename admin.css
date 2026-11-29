@@ -179,7 +179,7 @@
            row draws empty and nothing throws — the `page-visibility-parity.test.mjs` trap. */
         .card-member-for[hidden] { display: none !important; }
         .card-member-for .cmf-label {
-            font-size: var(--type-micro); font-weight: 700; color: var(--text-mid);
+            font-size: var(--type-small); font-weight: 600; color: var(--text-mid);
             flex-shrink: 0;
         }
         .card-member-for .cmf-name {
@@ -438,8 +438,8 @@
         }
 
         .bulk-bar-label {
-            font-size: var(--type-badge);
-            font-weight: 700;
+            font-size: var(--type-small);
+            font-weight: 600;
             color: var(--text-mid);
             margin-bottom: 10px;
             padding-bottom: 8px;
@@ -719,8 +719,8 @@
             padding: 2px 13px 5px;
             background: transparent;
             color: var(--text-light);
-            font-size: var(--type-micro);
-            font-weight: 700;
+            font-size: var(--type-small);
+            font-weight: 600;
         }
 
         /* Each row is a discrete rounded card (v15.58) — gaps come from the flex .week-panel.
@@ -1697,8 +1697,8 @@
         .al-period-month:last-child { margin-bottom: 0; }
         .al-period-month-hdr {
             padding: 8px 12px 6px;
-            font-size: var(--type-badge);
-            font-weight: 700;
+            font-size: var(--type-small);
+            font-weight: 600;
             color: var(--text-light);
             background: var(--surface-sunken);   /* the sunken rung of the surface model, as Operations' recessed rows (polish review, 26 Nov 2026) */
             border-bottom: 1px solid var(--border-light);

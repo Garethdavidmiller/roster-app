@@ -770,8 +770,8 @@ body:not(.auth-ready) .app-header { display: none; }
     border-radius: var(--radius-xs);
 }
 .brush-bar-label {
-    font-size: var(--type-micro);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-mid);
     margin-right: 2px;
     flex-shrink: 0;
@@ -844,8 +844,8 @@ body:not(.auth-ready) .app-header { display: none; }
     justify-content: space-between;
     gap: 4px 12px;
     flex-wrap: wrap;
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-mid);
     margin: 18px 0 4px;
     padding-top: 14px;
@@ -1070,8 +1070,8 @@ body:not(.auth-ready) .app-header { display: none; }
     margin-bottom: 4px;
 }
 .gen-sets-label {
-    font-size: var(--type-micro);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-mid);
 }
 .gen-sets-row .gen-select { max-width: 240px; flex: 1 1 180px; min-width: 0; }
@@ -1458,8 +1458,8 @@ body:not(.auth-ready) .app-header { display: none; }
     border-radius: var(--radius-xs);
 }
 .compare-label {
-    font-size: var(--type-micro);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-mid);
     flex-shrink: 0;
 }
@@ -1911,8 +1911,8 @@ body:not(.auth-ready) .app-header { display: none; }
 .li-paste-label {
     display: block;
     margin: var(--space-3) 0 4px;
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-mid);
 }
 
@@ -2047,8 +2047,8 @@ body:not(.auth-ready) .app-header { display: none; }
 .compare-an-group { margin: 0; }
 .compare-an-head {
     margin: 0 0 4px;
-    font-size: var(--type-micro);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--text-mid);
 }
 /* The claim beside "Company limits" is a sentence about the source, in sentence case as on the Design

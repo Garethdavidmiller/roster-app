@@ -282,8 +282,8 @@ body {
 /* Section labels — three words that group four cards into the questions they answer. Small,
    small and quiet: they are signposts, not headings competing with the card titles. */
 .settings-section-label {
-    font-size: var(--type-micro);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     /* ON-NAVY, not `--text-mid`. These labels sit outside the white cards, on the page canvas —
        the first cut used the on-white mid tone and axe failed it for contrast immediately. The
        `--on-navy-*` tokens exist precisely so this is a lookup rather than a judgement. */

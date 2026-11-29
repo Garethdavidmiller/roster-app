@@ -780,7 +780,7 @@ body.auth-ready .container { display: grid; }
 }
 .roster-guard-said { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .roster-guard-lab {
-    font-size: 10.5px; font-weight: 700;
+    font-size: var(--type-small); font-weight: 600;
     color: var(--text-light);
 }
 /* GREYED, not struck: it is what the roster SAID, which stays true; it is just not what will be
@@ -900,8 +900,8 @@ body.auth-ready .container { display: grid; }
    navy canvas, its colour through the on-navy token — and the same ELEMENT, an h2, so a screen
    reader's list of headings names the groups here as it does on Settings. */
 .ops-group-label {
-    font-size: var(--type-micro);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--on-navy-muted);
     margin: 4px 0 -4px 2px;
 }
@@ -1497,7 +1497,7 @@ body.auth-ready .container { display: grid; }
    The words carry the meaning; the colour only joins them up. */
 .al-sheet-totals li::marker { color: var(--al-sheet-ink, var(--text-mid)); }
 .al-sheet-heading {
-    margin: 6px 0 -4px; font-size: var(--type-small); font-weight: 700;
+    margin: 6px 0 -4px; font-size: var(--type-small); font-weight: 600;
     color: var(--text-mid);
 }
 .al-sheet-people { display: flex; flex-direction: column; gap: 6px; }
@@ -2093,7 +2093,7 @@ body.auth-ready .container { display: grid; }
    nested inside "A closer look" and nothing else, so no wrapper is needed to scope it. */
 .speed-dim-label {
     margin-top: 18px;
-    font-size: var(--type-badge);
+    font-size: var(--type-small);
     color: var(--text-mid);
 }
 

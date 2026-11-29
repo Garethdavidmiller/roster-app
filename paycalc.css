@@ -245,7 +245,7 @@
       padding: 18px 16px 16px; text-align: center;
     }
     .net-label {
-      font-size: var(--type-micro); font-weight: 700; color: var(--on-navy-muted);
+      font-size: var(--type-small); font-weight: 600; color: var(--on-navy-muted);
       margin-bottom: 4px;
     }
     .net-amount {
@@ -891,7 +891,7 @@
       padding: 16px;
     }
     .hpp-label {
-      font-size: var(--type-micro); font-weight: 700; color: var(--text-faint);
+      font-size: var(--type-small); font-weight: 600; color: var(--text-faint);
       margin-bottom: 5px;
     }
     .hpp-amount {
@@ -1336,7 +1336,7 @@
   }
   /* Sub-eyebrow rank (micro, like .field-eyebrow) — the paired-column label pattern. */
   .decimal-conv-field label {
-    font-size: var(--type-micro); font-weight: 700; color: var(--text-light);
+    font-size: var(--type-small); font-weight: 600; color: var(--text-light);
   }
   .decimal-hrs-input {
     width: 100%; padding: 10px 12px; border: var(--field-border);

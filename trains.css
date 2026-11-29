@@ -225,8 +225,8 @@ body {
     align-self: center;
     padding: 0 6px 0 7px;
     color: var(--text-light);
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
 }
 /* A tab strip INSIDE a card (direction, Now / From 13 Dec) sits on the card surface: white raised
 tabs with navy type, the chosen one the page's raspberry like every other choice here (v25.16). It was
@@ -540,8 +540,8 @@ Overtime's small outlined pill (.ot-refresh-btn): white, a hairline, badge type,
     margin: 0;
     /* The app's group label (shared.css .picker-group-label). */
     color: var(--text-light);
-    font-size: var(--type-badge);
-    font-weight: 700;
+    font-size: var(--type-small);
+    font-weight: 600;
 }
 /* Above a station card's verdict when it is about the trains that END here, not the whole station. */
 .tr-sub { margin-bottom: 6px; }
