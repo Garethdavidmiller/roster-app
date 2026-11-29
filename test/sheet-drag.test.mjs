@@ -150,7 +150,7 @@ describe('wireSheetDrag — the handle', () => {
         assert.equal(closes, 0);
         assert.ok(!('--sheet-drag' in f.props));
     });
-    test('a sheet with no handle (the Links Selector’s copy of the month picker) is left alone', () => {
+    test('a panel with no handle in its markup is left alone', () => {
         assert.doesNotThrow(() => wireSheetDrag({ handle: null, panel: /** @type {any} */ ({}), close: () => {} }));
     });
 });

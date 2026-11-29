@@ -91,9 +91,12 @@
 <!-- The day panel: the Calendar's, with what a proposal day has — its date, its line, the proposal, the shift and the
      day's markers. Nothing is recorded against a proposal, so there is no "changed from", no "As rostered" and no leave
      or pay button. The ids are the Calendar's, so index.css draws it as the Calendar draws its own. -->
-<div id="dayDetailLightbox" class="lb-overlay" role="dialog" aria-label="Day details" aria-modal="true">
+<div id="dayDetailLightbox" class="lb-overlay lb-sheet" role="dialog" aria-label="Day details" aria-modal="true">
     <div id="dayDetailContent" class="lb-content">
         <button id="dayDetailClose" class="lb-close" type="button" aria-label="Close">✕</button>
+        <!-- On a phone a bottom sheet, as the Calendar's is: this handle is a POINTER control (a tap or a drag down
+             closes it), hidden from the keyboard and screen readers, for whom the ✕ is THE close (sheet-drag.js). -->
+        <button id="dayDetailGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
         <div class="day-detail-head">
             <div class="day-detail-date" id="dayDetailDate"></div>
             <div class="day-detail-week" id="dayDetailWeek" hidden></div>
@@ -115,9 +118,11 @@
 </div>
 
 <!-- The Calendar's month picker (index.html → #monthJumpOverlay), opened by the month's name and wired by
-     calendar-month-jump.js with this page's months: January 2027 to December 2028. -->
-<div id="monthJumpOverlay" class="lb-overlay" role="dialog" aria-label="Jump to month" aria-modal="true">
+     calendar-month-jump.js with this page's months: January 2027 to December 2028. A bottom sheet on a phone, as the
+     Calendar's is, with the same handle. -->
+<div id="monthJumpOverlay" class="lb-overlay lb-sheet" role="dialog" aria-label="Jump to month" aria-modal="true">
     <div id="monthJumpCard" class="lb-content">
+        <button id="monthJumpGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
         <h2>Jump to month</h2>
         <div class="month-jump-selects">
             <select id="monthJumpMonth" aria-label="Month"></select>

@@ -237,8 +237,8 @@ drag in `sheet-drag.js`, never a copy. At 600px and narrower: the bottom edge, f
 top, a pointer-only handle (`aria-hidden`, `tabindex="-1"`) beside the one accessible close, the page dimmed not
 blurred, safe-area padding, a height cap with inner scroll, a slide (none under reduced motion). A drag ends in
 the lightbox's OWN close, so a picker dragged away picks nothing. Each keeps its own surface and names its
-`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. Not the Links Selector's month picker
-(no handle). Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
+`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. The Links Selector's day panel and
+month picker are the same sheets (its dropdowns already were). Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
 
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 

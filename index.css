@@ -3166,8 +3166,8 @@
             #monthJumpConfirm:hover { background: var(--primary-blue-dark); }
             #monthJumpCancel:hover  { background: var(--border-light); }
         }
-        /* ON A PHONE A SHEET (owner, 29 Nov 2026: "Do the pickers too"), the shared `.lb-sheet`; not the Links
-           Selector's copy, which has no handle. Spaced as the other sheets: 20px sides, the title level with
+        /* ON A PHONE A SHEET (owner, 29 Nov 2026: "Do the pickers too"), the shared `.lb-sheet`, here and in the
+           Links Selector's copy. Spaced as the other sheets: 20px sides, the title level with
            their first line under the handle, and a thumb's controls — the two selects and the two buttons each a
            row of equal halves, 44px, across the sheet. Halves, not stacked as the day sheet's actions are: two
            short words read as the pair they are, and Cancel stays first, where the keyboard meets it. */

@@ -1,7 +1,8 @@
 /**
  * picker-sheets.spec.js — on a phone the PICKERS are bottom sheets too (owner, 29 Nov 2026: "Do the pickers too, with
  * the aesthetic polish and aesthetic consistency checks"): the Calendar's month picker, the dropdown lists
- * (select-sheet.js) and the date picker, each in every particular the day panel's sheet.
+ * (select-sheet.js) and the date picker, each in every particular the day panel's sheet — and the Links Selector's
+ * copies of the month picker and the day panel, which are the same sheets.
  *
  * 600px and narrower each rises from the bottom edge, full width, under the shared pointer-only handle whose drag
  * closes it through the lightbox's own close (sheet-drag.js); wider it is the centred dialog it was. The shape is
@@ -54,7 +55,28 @@ const PICKERS = [
             await page.waitForSelector('.day-row', { timeout: 10000 });
         },
     },
+    // The Links Selector draws the Calendar's month picker and day panel from its own copy of the markup, and both
+    // are the Calendar's sheets there too. Its month opens on January 2027, the link's first month.
+    {
+        name: 'the Links Selector\'s month picker',
+        panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
+        go: openLinksSelector,
+    },
+    {
+        name: 'the Links Selector\'s day panel',
+        panel: '#dayDetailContent', overlay: '#dayDetailLightbox', grab: '#dayDetailGrab', close: '#dayDetailClose',
+        opener: '.calendar-day[role="button"][data-detail-day^="Sunday 17"]',
+        go: openLinksSelector,
+    },
 ];
+
+/** The Links Selector, signed in, past its first visit's ? panel. @param {import('@playwright/test').Page} page */
+async function openLinksSelector(page) {
+    await page.addInitScript(() => localStorage.setItem('myb_links_selector_welcome_seen', '1'));
+    await seedSession(page, 'G. Miller');
+    await page.goto('/links-selector.html?proposal=LC-26-T10&line=7');
+    await expect(page.locator('.month-year')).toHaveText('January 2027');
+}
 
 /** Load the picker's page at a size and open it, waiting for it to finish arriving.
  *  @param {import('@playwright/test').Page} page @param {Picker} p @param {{ width: number, height: number }} size */
