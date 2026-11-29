@@ -638,7 +638,7 @@
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
     .field > label {
-      display: block; font-size: var(--type-small); font-weight: 700; color: var(--text-light);
+      display: block; font-size: var(--type-small); font-weight: 600; color: var(--text-light);   /* = .field-eyebrow */
       margin-bottom: 6px;
     }
     .field > label .note {
