@@ -1972,8 +1972,11 @@ describe('the version guard exempts only what cannot go stale', () => {
         /**
          * Builds main, then a branch that writes `files` (with `bump` as its version), and — with
          * `alsoOnMain` — gives main the same files, as a squash merge would. Runs the job's script there.
+         * `prs` are the OTHER open pull requests a stand-in `gh` answers with (none by default), and
+         * `herePr` this run's own number — absent on a push run, which finds it in the list instead.
          * @param {Record<string, string>} files
-         * @param {{ bump?: string, alsoOnMain?: boolean, failLandedDiff?: boolean }} [o]
+         * @param {{ bump?: string, alsoOnMain?: boolean, failLandedDiff?: boolean,
+         *           prs?: Array<{ num: number, ref: string, version: string }>, herePr?: string, ghFails?: boolean }} [o]
          */
         const verdict = (files, o = {}) => {
             const dir = realpathSync(mkdtempSync(join(tmpdir(), 'version-guard-')));
@@ -2017,10 +2020,25 @@ describe('the version guard exempts only what cannot go stale', () => {
                 writeFileSync(join(bin, 'git'), '#!/usr/bin/env bash\n'
                     + 'if [ "$1" = diff ] && [[ " $* " == *" origin/main HEAD "* ]]; then echo "fatal: simulated" >&2; exit 128; fi\n'
                     + `exec ${JSON.stringify(real)} "$@"\n`, { mode: 0o755 });
-                const PATH = o.failLandedDiff ? `${bin}:${process.env.PATH}` : process.env.PATH;
+                // A `gh` that answers the two API calls the step makes from FAKE_OPEN / FAKE_VERSIONS, the
+                // pull requests a test names: no network, and the step's own parsing is what is tested.
+                const ghBin = join(dir, 'gh-bin');
+                mkdirSync(ghBin);
+                writeFileSync(join(ghBin, 'gh'), '#!/usr/bin/env bash\n'
+                    + '[ -n "$FAKE_GH_FAIL" ] && { echo "simulated: no API" >&2; exit 1; }\n'
+                    + 'case "$*" in\n'
+                    + '  *"/pulls?"*) printf "%s" "$FAKE_OPEN" ;;\n'
+                    + '  *"/contents/roster-data.js?ref="*) last="${*: -1}"; sha="${last##*ref=}"; v=$(printf "%s\\n" "$FAKE_VERSIONS" | awk -v s="$sha" \'$1==s{print $2}\');'
+                    + ' echo "export const APP_VERSION = \'$v\';" ;;\n'
+                    + '  *) exit 1 ;;\nesac\n', { mode: 0o755 });
+                const prs = o.prs ?? [];
+                const FAKE_OPEN = prs.map(p => `${p.num} sha${p.num} ${p.ref}\n`).join('');
+                const FAKE_VERSIONS = prs.map(p => `sha${p.num} ${p.version}`).join('\n');
+                const PATH = `${ghBin}:${o.failLandedDiff ? `${bin}:` : ''}${process.env.PATH}`;
                 try {
                     return { status: 0, out: execFileSync('bash', ['-e', join(dir, 'version.sh')],
-                        { cwd: work, env: { ...env, PATH, RUNNER_TEMP: dir }, encoding: 'utf8', stdio: 'pipe' }) };
+                        { cwd: work, env: { ...env, PATH, RUNNER_TEMP: dir, REPO: 'o/r', HERE_REF: 'feature', HERE_PR: o.herePr ?? '',
+                            FAKE_OPEN, FAKE_VERSIONS, FAKE_GH_FAIL: o.ghFails ? '1' : '' }, encoding: 'utf8', stdio: 'pipe' }) };
                 } catch (/** @type {any} */ e) {
                     return { status: e.status, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };
                 }
@@ -2042,6 +2060,35 @@ describe('the version guard exempts only what cannot go stale', () => {
             const bumped = verdict({ 'index.html': '<p>two</p>\n' }, { bump: '25.65' });
             assert.equal(bumped.status, 0, bumped.out);
             assert.match(bumped.out, /v25\.65 is above v25\.64/);
+        });
+
+        test('an EARLIER open pull request on the same version refuses this one; a LATER one does not (29 Nov 2026)', () => {
+            const change = { 'index.html': '<p>two</p>\n' };
+            const earlier = verdict(change, { bump: '25.65', herePr: '20', prs: [{ num: 19, ref: 'other', version: '25.65' }] });
+            assert.equal(earlier.status, 1, earlier.out);
+            assert.match(earlier.out, /::error::Pull request #19, opened earlier, already holds v25\.65/);
+            const later = verdict(change, { bump: '25.65', herePr: '20', prs: [{ num: 21, ref: 'other', version: '25.65' }] });
+            assert.equal(later.status, 0, later.out);
+            assert.match(later.out, /#21 also holds v25\.65, but it was opened later/);
+            const elsewhere = verdict(change, { bump: '25.65', herePr: '20', prs: [{ num: 19, ref: 'other', version: '25.66' }] });
+            assert.equal(elsewhere.status, 0, elsewhere.out);
+            assert.match(elsewhere.out, /No earlier open pull request holds v25\.65/);
+        });
+
+        test('a push run finds its own pull request in the list; a branch with none is later than every open one', () => {
+            const change = { 'index.html': '<p>two</p>\n' };
+            const mineInList = verdict(change, { bump: '25.65', prs: [{ num: 20, ref: 'feature', version: '25.65' }, { num: 21, ref: 'other', version: '25.65' }] });
+            assert.equal(mineInList.status, 0, `its own entry, and a later holder, must not refuse it:\n${mineInList.out}`);
+            assert.doesNotMatch(mineInList.out, /#20 also holds/, 'its own entry is skipped, not mistaken for another claimant');
+            const noPr = verdict(change, { bump: '25.65', prs: [{ num: 21, ref: 'other', version: '25.65' }] });
+            assert.equal(noPr.status, 1, noPr.out);
+            assert.match(noPr.out, /#21, opened earlier, already holds/);
+        });
+
+        test('a list of pull requests that cannot be read is a failure, never "no clash"', () => {
+            const r = verdict({ 'index.html': '<p>two</p>\n' }, { bump: '25.65', ghFails: true });
+            assert.equal(r.status, 1, r.out);
+            assert.match(r.out, /could not be listed/);
         });
 
         test('a served file whose name has a space in it is still checked, not waved through as landed', () => {

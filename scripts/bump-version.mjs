@@ -21,8 +21,17 @@
  * any `digits.digits`: `25.7` read as 25.70 to CI and the hook but as 25.07 to the worker's version
  * ordering, so a 25.69 worker could sweep the newer release's cache; `25.640` outranked every later
  * 25.xx. A version is now exactly two decimals, above the one both files already agree on.
+ *
+ * AND NOT ONE ANOTHER BRANCH HOLDS (owner, 29 Nov 2026). Two sessions each bumped to 27.47 that
+ * morning, and nothing local could see it: CI compared each branch only with main. So before
+ * writing, the script reads every branch on the remote (`origin`), refuses a number one of them holds
+ * or that main has already passed, and names the next free one — the rule is in
+ * scripts/version-claims.mjs. When the branches cannot be read (offline, or not a checkout) it says
+ * so and goes on: CI's version job refuses a number an earlier open pull request holds either way.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { claimRefusal, hundredths, heldVersions } from './version-claims.mjs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -41,11 +50,6 @@ if (!newVersion || !/^\d+\.\d{2}$/.test(newVersion)) {
     process.exit(1);
 }
 
-/** "25.07" → 2507. Both parts are integers, so this is the one ordering every reader of it agrees on. */
-const hundredths = (/** @type {string} */ v) => {
-    const [whole, frac] = v.split('.');
-    return Number(whole) * 100 + Number(frac);
-};
 
 const LOCATIONS = [
     // 1. roster-data.js — the APP_VERSION export every runtime read uses.
@@ -75,6 +79,45 @@ if (!/^\d+\.\d{2}$/.test(current)) {
 if (hundredths(newVersion) <= hundredths(current)) {
     refuse(`${newVersion} is not above the current ${current}. The version names the service-worker`
         + ' cache, so it only ever goes up.');
+}
+
+/**
+ * Every remote branch's version, read from a commit-and-tree-only fetch into a scratch ref space
+ * that is removed again; null when the branches cannot be read.
+ * @returns {{ branches: Array<{ name: string, version: string|null }>, here: string|null }|null}
+ */
+function remoteBranches() {
+    const git = (/** @type {string[]} */ args, timeout = 15000) =>
+        execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', timeout, stdio: ['ignore', 'pipe', 'ignore'] });
+    try { git(['rev-parse', '--is-inside-work-tree']); } catch { return null; }
+    const SPACE = 'refs/bump-check/';
+    try {
+        git(['fetch', '--quiet', '--no-tags', '--filter=blob:none', 'origin', `+refs/heads/*:${SPACE}*`], 90000);
+        const here = (() => { try { return git(['rev-parse', '--abbrev-ref', 'HEAD']).trim(); } catch { return null; } })();
+        const refs = git(['for-each-ref', '--format=%(refname)', SPACE]).split('\n').filter(Boolean);
+        const branches = refs.map(ref => {
+            let version = null;
+            try { version = /APP_VERSION = '(\d+\.\d+)'/.exec(git(['show', `${ref}:roster-data.js`], 30000))?.[1] ?? null; } catch { /* no such file there */ }
+            return { name: ref.slice(SPACE.length), version };
+        });
+        return { branches, here };
+    } catch {
+        return null;
+    } finally {
+        try {
+            const left = git(['for-each-ref', '--format=delete %(refname)', SPACE]);
+            if (left) execFileSync('git', ['-C', ROOT, 'update-ref', '--stdin'], { input: left, stdio: ['pipe', 'ignore', 'ignore'] });
+        } catch { /* nothing left to remove */ }
+    }
+}
+
+const remote = remoteBranches();
+if (!remote) {
+    console.log('⚠ The other branches could not be read (offline, or not a git checkout), so this number was not\n'
+        + '  checked against them. CI\'s version job still refuses one an earlier open pull request holds.');
+} else {
+    const refusal = claimRefusal({ wanted: newVersion, current, ...heldVersions(remote) });
+    if (refusal) refuse(refusal);
 }
 
 console.log(`Bumping version ${current} → ${newVersion}…`);
