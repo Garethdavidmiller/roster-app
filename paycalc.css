@@ -1687,14 +1687,12 @@
   /* ── LAYOUT UTILITIES ── (replaces inline styles in paycalc.html) */
 
   /* Two side-by-side field columns (YTD pair, back-pay rate pair) */
-  .field-pair {
-    display: flex; gap: 8px; margin-bottom: 6px;
-    /* Bottom-align the two columns: the eyebrow labels differ in length ("TAXABLE PAY — YEAR TO
-       DATE" wraps to two lines, "TAX PAID — YEAR TO DATE" doesn't), and top alignment left the
-       input boxes at different heights. Anchoring to the end keeps the boxes level and lets a
-       wrapping label grow upward instead. */
-    align-items: flex-end;
+  .field-pair {   /* bottom-aligned: a label that wraps grows upward, and the two boxes stay level */
+    display: flex; gap: 8px; margin-bottom: 6px; align-items: flex-end;
   }
+  /* The Year to Date pair stacks where its boxes would clip "e.g. 2,500.00" (under 22.5em: 360px, or larger text). */
+  #payslipCardBody { container: pc-ytd / inline-size; }
+  @container pc-ytd (max-width: 22.5em) { #payslipCardBody .field-pair { flex-direction: column; align-items: stretch; gap: 12px; } }
 
   /* Growing column inside a field-pair or pfx-row */
   .field-col {

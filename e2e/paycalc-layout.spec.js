@@ -800,7 +800,7 @@ test('paycalc: nothing a mouse or a keyboard reads says "tap"', async ({ page },
 // a ~115px column beside the boxes. Both now answer a container query in em (paycalc.css). Measured on
 // the WIDEST name the picker can show — today's September payslip, bullet included — not the one on
 // screen; and a 375px phone at normal size keeps the side-by-side rows and the 16px name.
-test('paycalc: a phone narrow for its text keeps the payslip\'s whole name and gives each hours row its words the width', async ({ page }, info) => {
+test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its Year to Date examples whole and each hours row its words the width', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'one engine measures the fit; the condition is width and text size, not pointer');
     await page.clock.setFixedTime(AUDIT_DAY);
     await seedSession(page);
@@ -824,7 +824,13 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name and g
                 const ctl = /** @type {Element} */ (r.lastElementChild).getBoundingClientRect();
                 return { share: infoEl.offsetWidth / (r.clientWidth - 24), stacked: ctl.top >= info.bottom - 1 };
             });
-        return { faceRoom: face.clientWidth - widest, font: cs.fontSize, rows };
+        // The Year to Date pair's longer example, "e.g. 2,500.00", whole in its box (the pair stacks when narrow).
+        const tax = /** @type {HTMLInputElement} */ (document.getElementById('ytdTax'));
+        const ts = getComputedStyle(tax);
+        probe.style.font = ts.font; probe.textContent = tax.placeholder; document.body.append(probe);
+        const ytdRoom = tax.clientWidth - parseFloat(ts.paddingLeft) - parseFloat(ts.paddingRight) - probe.offsetWidth;
+        probe.remove();
+        return { faceRoom: face.clientWidth - widest, font: cs.fontSize, rows, ytdRoom };
     });
     for (const [label, width, zoom] of /** @type {const} */ ([['320px', 320, 1], ['412px at 1.3 times', 412, 1.3]])) {
         await page.setViewportSize({ width, height: 800 });
@@ -833,6 +839,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name and g
         if (zoom !== 1) await page.evaluate(z => { document.documentElement.style.zoom = String(z); }, zoom);
         const m = await measure();
         expect(m.faceRoom, `${label}: the widest payslip name fits the picker whole`).toBeGreaterThanOrEqual(0);
+        expect(m.ytdRoom, `${label}: "e.g. 2,500.00" fits its Year to Date box`).toBeGreaterThanOrEqual(0);
         expect(m.rows.length, `${label}: premise — hours rows on screen`).toBeGreaterThan(3);
         for (const r of m.rows) {
             expect(r.stacked, `${label}: the boxes sit under the words`).toBe(true);
@@ -845,5 +852,6 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name and g
     const normal = await measure();
     expect(normal.font, 'a 375px phone keeps the 16px name').toBe('16px');
     expect(normal.faceRoom).toBeGreaterThanOrEqual(0);
+    expect(normal.ytdRoom, 'a 375px phone: each Year to Date example whole').toBeGreaterThanOrEqual(0);
     expect(normal.rows.every(r => !r.stacked), 'a 375px phone keeps its boxes beside the words').toBe(true);
 });
