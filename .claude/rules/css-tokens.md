@@ -239,8 +239,8 @@ drag in `sheet-drag.js`, never a copy. At 600px and narrower: the bottom edge, f
 top, a pointer-only handle (`aria-hidden`, `tabindex="-1"`) beside the one accessible close, the page dimmed not
 blurred, safe-area padding, a height cap with inner scroll, a slide (none under reduced motion). A drag ends in
 the lightbox's OWN close, so a picker dragged away picks nothing. Each keeps its own surface and names its
-`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. The Links Selector's day panel and
-month picker are the same sheets (its dropdowns already were). Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
+`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. So are the Links Selector's day and
+month panels. Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
 
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 
@@ -309,12 +309,12 @@ a token.
   AL, CEA, HPP, NI, FIP), as does a name (Change a Shift, Year to Date, Taxable Pay, a card's title). The
   positive `letter-spacing` went with the capitals; a title's negative tracking stays. **Kept in capitals
   while the owner decides: the SHIFT BADGES** — `.shift-badge` (shared.css, index.css), the day panel's
-  `.ddc-badge`, Saved Changes' `.list-type-pill` (a kind of day) and the Staff Guide's `.sb`. `#taxCode` keeps its transform: a value, not a label.
+  `.ddc-badge`, Saved Changes' `.list-type-pill` and the Staff Guide's `.sb`. `#taxCode` too: a value.
 - **Three weights: 400, 600, 700** — reading, a quiet label or status, a title or label to scan. 800/900
   became 700, 300 became 400, each 500 went to 400 (running text) or 600 (a label).
 - **Equal-width figures are NOT set on `body`** (measured, for the owner to decide): Inter's `tnum` widens
-  the hyphen (7.4 → 10.4px at 16px) and brackets too, so "cut-off" spread apart, and About's name, FIP's
-  "Checked" lines and Team Week View's columns took more room. `tabular-nums` stays per rule, by column.
+  the hyphen (7.4 → 10.4px at 16px) and brackets, so "cut-off" spread and three surfaces took more room.
+  `tabular-nums` stays per rule, by column.
 - **Titles a step larger:** the month heading 26px from 480px, 28px from 1024px (a phone keeps 24: at 25
   the week note dropped beneath the widest month at 375px); the Calendar's header 22px, 20px on a phone
   (18px under 360px, 16px on its side); every page's header title 20px (15px to 480px, 22px from 768px);
