@@ -807,7 +807,8 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
     await seedSession(page);
     await page.addInitScript(PT_QUIET);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_gmiller_setup', '1'); });
-    const measure = () => page.evaluate(() => {
+    // After the web font has loaded: measured in the fallback face (CI, Nov 2026) the example read 33px too wide.
+    const measure = () => page.evaluate(async () => { await document.fonts.ready;
         const face = /** @type {HTMLElement} */ (document.querySelector('#periodSelectTrigger .fieldpick-face'));
         const probe = document.createElement('span');
         const cs = getComputedStyle(face);
