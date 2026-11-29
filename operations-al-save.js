@@ -28,9 +28,14 @@
  * change stopped is ticked again by somebody looking at it, and a person the Save never reached keeps
  * their tick, so saving again finishes it. Clear asks, and forgets them; so does leaving the page.
  *
- * ONLY WHAT A SAVE WOULD WRITE IS UNSAVED: a tick, or a day answered "Yes, swapped — uses a leave day". "No — rest day,
- * nothing recorded" writes nothing, so it holds nothing back: after a Save had saved everything, every way off the
- * page asked about "unsaved changes" it could never make. The Save names those days instead.
+ * ONLY WHAT A SAVE WOULD WRITE IS UNSAVED: a tick, or a day answered "Yes, swapped — uses a leave day" or "Yes, leave —
+ * uses a leave day". "No — rest day, nothing recorded" and "No, keep the absence" write nothing, so they hold nothing
+ * back: after a Save had saved everything, every way off the page asked about "unsaved changes" it could never make.
+ * The Save names those days instead.
+ *
+ * SHEET LEAVE OVER AN ABSENCE IS ASKED LIKE A REST DAY (owner, 29 Nov 2026): the same radiogroup under the day,
+ * "was it leave?" in its own words, never defaulted, and an unanswered one holds the person back exactly as an
+ * unanswered rest day does (al-leave-plan.js → `isAbsenceQuestion`).
  *
  * ── A SAVE THAT SENT NOTHING CHANGES NOTHING ────────────────────────────────────────────────────
  *
@@ -59,12 +64,13 @@
  * page asks before it is left while any are unsaved (operations-al-sheet.js wires the question).
  */
 import { planPerson, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, parseDayKey, landedWrites,
-    oldestSaveableYear, changedDays } from './al-leave-plan.js';
+    oldestSaveableYear, changedDays, isAbsenceQuestion } from './al-leave-plan.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
     STORE_UNLOADED, CACHED_READ } from './al-leave-save.js';
 import { comparePerson } from './al-leave-compare.js';
 import { chipsFor, CARD_WORDS, SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords,
-    saveButtonWords, savingWords, refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords } from './al-leave-words.js';
+    saveButtonWords, savingWords, refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords,
+    absenceQuestionWords, keptAbsenceWords } from './al-leave-words.js';
 import { teamMembers, APP_VERSION } from './roster-data.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
 import { tsToMillis } from './override-utils.js';
@@ -92,9 +98,11 @@ let _seq = 0;
 
 /** True while a Save or an Undo runs. */
 export const alSaveWorking = () => _working;
-/** True while a Save or an Undo runs, or a tick or a "Yes, swapped — uses a leave day" answer is unsaved (header). */
+/** The answers that make a Save write: "Yes, swapped" and "Yes, leave" (header). */
+const WRITING_ANSWERS = new Set(['swapped', 'leave']);
+/** True while a Save or an Undo runs, or a tick or an answer that writes is unsaved (header). */
 export const alSaveUnsaved = () => _working || _memory.ticks.size > 0
-    || [..._memory.answers.values()].some(m => [...m.values()].includes('swapped'));
+    || [..._memory.answers.values()].some(m => [...m.values()].some(v => WRITING_ANSWERS.has(v)));
 /** Clear, answered: everything the admin gave the review goes. Taking an answer off the screen alone
  *  forgets nothing — the next check takes what it still asks about (header). */
 export function forgetReview() { _memory = emptyMemory(); }
@@ -170,11 +178,12 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         if (!would.writes.length) return null;
         const swap = would.writes.filter(w => w.kind === 'swap').length;
         const remove = would.writes.filter(w => w.kind === 'remove').length;
+        const overAbsence = would.writes.filter(w => w.kind === 'add-over-absence').length;
         const a = comparePerson({ person: filePeople.get(name), days: daysOf(name), member: teamMembers.find(m => m.name === name),
             records: recordsAfter(records.get(name) ?? [], would), year: file.year, todayStr,
             firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved });
         const left = a.needsALook ? chipsFor(a.counts, a.allowanceDiffers) : [];
-        return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove }), after: afterWords(a),
+        return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove, overAbsence }), after: afterWords(a),
             still: left.length ? stillDiffersWords(left) : '' };
     };
     /** @param {ReturnType<typeof boxOf>} box */
@@ -238,17 +247,21 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             root.append(row);
         },
 
-        /** A day's row: the rest-day question, or why a day is not put back. @param {any} p @param {any} d @param {HTMLElement} li */
+        /** A day's row: its question — a rest day's, or leave over an absence's — or why a day is not put back.
+         *  @param {any} p @param {any} d @param {HTMLElement} li */
         day(p, d, li) {
             if (refusal) return;
             const plan = planOf(p.name, false);
             if (plan.removedSince.includes(d.date)) li.append(el('p', 'al-sheet-removed', SAVE_WORDS.removedSince));
             if (!plan.questions.includes(d.date)) return;
+            const overAbsence = isAbsenceQuestion(d);
             const group = el('div', 'al-sheet-answer');
             group.setAttribute('role', 'radiogroup');
-            group.setAttribute('aria-label', questionWords(d.date));
+            group.setAttribute('aria-label', overAbsence ? absenceQuestionWords(d.date) : questionWords(d.date));
             const name = `alSheetQ${seq}-${[...people.keys()].indexOf(p.name)}-${d.date}`;
-            for (const [value, words] of [['swapped', SAVE_WORDS.swapped], ['free', SAVE_WORDS.free]]) {
+            const choices = overAbsence ? [['leave', SAVE_WORDS.leave], ['absence', SAVE_WORDS.absence]]
+                : [['swapped', SAVE_WORDS.swapped], ['free', SAVE_WORDS.free]];
+            for (const [value, words] of choices) {
                 const label = el('label');
                 const radio = /** @type {HTMLInputElement} */ (el('input'));
                 radio.type = 'radio'; radio.name = name; radio.value = value;
@@ -285,7 +298,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             const draw = () => {
                 const said = boxOf(p.name);
                 const would = said?.would ?? planOf(p.name, true);
-                unanswered.textContent = unansweredWords(would.unanswered.length);
+                const overAbsence = new Set(p.days.filter(isAbsenceQuestion).map((/** @type {any} */ d) => d.date));
+                unanswered.textContent = unansweredWords(would.unanswered.length, would.unanswered.filter(d => overAbsence.has(d)).length);
                 unanswered.hidden = !would.unanswered.length;
                 nothing.hidden = !!said || would.questions.length > 0;
                 for (const n of [label, after, still]) n.hidden = !said;
@@ -392,6 +406,10 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 const states = new Map((people.get(p.name)?.days ?? []).map((/** @type {any} */ d) => [d.date, d.state]));
                 receipt.push(leftFreeWords(p.name, p.leftFree.map(date => ({ date, held: states.get(date) === 'free-in-app' }))));
             }
+            // And the absences kept, as answered, the same way.
+            for (const p of chosen) {
+                if (p.keptAbsence.length && saved.get(p.name)?.length) receipt.push(keptAbsenceWords(p.name, p.keptAbsence));
+            }
             receipt.push(...logLines);
             if (!out.refused.size && !stopped) tone = 'ok';
         } catch (err) {
@@ -443,7 +461,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     /** @param {any} log */
     async function runUndo(log) {
         if (_working || !me) return;
-        const ok = await confirmDialog({ title: 'Undo this Save?', message: undoConfirmWords(dayCounts(log).added, dayCounts(log).removed),
+        const ok = await confirmDialog({ title: 'Undo this Save?', message: undoConfirmWords(dayCounts(log).added, dayCounts(log).removed,
+            Array.isArray(log.fromAbsence) ? log.fromAbsence.length : 0),
             confirmLabel: 'Undo the Save', danger: true });
         if (!ok || _working) return;
         _working = true;

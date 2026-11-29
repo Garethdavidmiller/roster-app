@@ -31,7 +31,12 @@
  *                 such a day at all is AL_WORKBOOK.md §10 question 17
  *   other-year    leave that costs a day, charged to the other year's allowance (leave-year.js)
  *   carried       an other-year day the sheet pays for with a day carried forward (below)
- *   differs       a shift, an absence or a rest day recorded there instead
+ *   differs       a shift, an absence or a rest day recorded there instead. Where the record is an
+ *                 ABSENCE the Calendar draws as one (`absenceQuestion`: a working day on the pattern, or a
+ *                 rest day the absence took contracted work from — `isOverrideDisplaySuppressed`), the Save
+ *                 asks "was it leave?" (al-leave-plan.js; owner, 29 Nov 2026). It stays `differs`, so its
+ *                 chip, its count and "Needs a look" are as before; an absence drawn as a rest day, a
+ *                 shift and a correction are not asked about, and are changed in Admin
  *   worked        RDW, an Other day or a Spare turn recorded there — work, and pay evidence
  *   before-start  before the member's start date, where the app shows and counts nothing
  *
@@ -157,9 +162,10 @@ export function winnersByDate(records, name) {
  *   (no record, or one no surface shows), and the type of the record it shows
  * @typedef {{ date: string, kind: string, foundIn: string, countedBySheet: boolean, state: string,
  *             app: { type: string, value: string, source: string|null }|null, pattern: string,
- *             drawn: DrawnDay, appYear: number|null, swapQuestion: boolean }} DayComparison
+ *             drawn: DrawnDay, appYear: number|null, swapQuestion: boolean, absenceQuestion: boolean }} DayComparison
  *   `appYear` is the year whose allowance the app takes the day from (null when it costs nothing);
- *   `swapQuestion` is true where the Admin leave card would ask "was it a swapped working day?"
+ *   `swapQuestion` is true where the Admin leave card would ask "was it a swapped working day?";
+ *   `absenceQuestion` where a `differs` day's record is an absence the Calendar draws (header)
  * @typedef {{ name: string, grade: string, sheet: { allowance: number, carriedForward: number, used: number,
  *             columnE: number, remaining: number, corrected: number, undated: number, joinerReduction: number }|null,
  *             app: { entitlement: number|null, taken: number, booked: number, remaining: number|null, note: string|null },
@@ -231,7 +237,10 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
             sheetLeave.add(d.date);
             s = leaveDayState({ member, date: d.date, ov, winners, chargedTo: d.leaveYear ?? year });
         }
-        out.push({ date: d.date, kind: d.kind, foundIn: d.foundIn, countedBySheet: d.countedBySheet, ...s, app, pattern, drawn });
+        // An absence the Calendar DRAWS (header): `drawn.type` is the record shown, so an absence on a
+        // Sunday or on a rest day it took no contracted work from — drawn as the rest day — is never asked.
+        const absenceQuestion = s.state === 'differs' && ov?.type === 'sick' && drawn.type === 'sick';
+        out.push({ date: d.date, kind: d.kind, foundIn: d.foundIn, countedBySheet: d.countedBySheet, ...s, absenceQuestion, app, pattern, drawn });
     }
     // The carry-over (header): the earliest moved-back days first, as many as the sheet carries.
     const row = usedRow(person);

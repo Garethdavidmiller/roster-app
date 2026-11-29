@@ -499,13 +499,13 @@ The Rangers & Rovers guide's stylesheet: the ranger and rover area passes staff 
 - **Exports:** `DAY_STATES` · `NEEDS_A_LOOK` · `COUNT_KEYS` · `REMOVAL_VERDICTS` · `leaveRecordability` · `winnersByDate` · `removalVerdict` · `comparePerson` · `compareLeaveFile`
 
 ### `al-leave-plan.js`
-- **Exports:** `oldestSaveableYear` · `ANSWERS` · `LOG_MAX_DAYS` · `HELD_STATES` · `WRITE_KINDS` · `dayKey` · `parseDayKey` · `writableDate` · `questionsFor` · `planPerson` · `writesFor` · `saveTotals` · `recordsAfter` · `judgeUploads` · `changedDays` · `saveRefusal` · `logLists` · `landedWrites` · `logFields` · `planUndo`
+- **Exports:** `oldestSaveableYear` · `ANSWERS` · `ABSENCE_ANSWERS` · `LOG_MAX_DAYS` · `HELD_STATES` · `WRITE_KINDS` · `dayKey` · `parseDayKey` · `writableDate` · `questionsFor` · `isAbsenceQuestion` · `planPerson` · `writesFor` · `saveTotals` · `recordsAfter` · `judgeUploads` · `changedDays` · `saveRefusal` · `logLists` · `landedWrites` · `logFields` · `planUndo`
 
 ### `al-leave-save.js`
 - **Exports:** `CACHED_READ` · `readMemberRecords` · `readUploadLogs` · `STORE_UNLOADED` · `preloadSaveStore` · `saveLeavePlans` · `newUploadLogId` · `writeUploadLog` · `pruneUploadLogs` · `undoUpload`
 
 ### `al-leave-words.js`
-- **Exports:** `dayLabel` · `sheetWords` · `patternWords` · `drawnWords` · `appWords` · `figuresLine` · `personNotes` · `chipsFor` · `totalsEntries` · `reasonWords` · `CARD_WORDS` · `REMOVAL_WORDS` · `REMOVAL_CHECK_ONLY` · `beyondHeadWords` · `checkedWords` · `overallWords` · `oldWords` · `unplacedWords` · `appOnlyWords` · `moreDaysWords` · `notComparedWords` · `ageWords` · `SAVE_WORDS` · `questionWords` · `confirmWords` · `afterWords` · `stillDiffersWords` · `unansweredWords` · `saveButtonWords` · `savingWords` · `refusalWords` · `receiptWords` · `leftFreeWords` · `lastSaveWords` · `undoConfirmWords` · `undoneWords`
+- **Exports:** `dayLabel` · `sheetWords` · `patternWords` · `drawnWords` · `appWords` · `figuresLine` · `personNotes` · `chipsFor` · `totalsEntries` · `reasonWords` · `CARD_WORDS` · `REMOVAL_WORDS` · `REMOVAL_CHECK_ONLY` · `beyondHeadWords` · `checkedWords` · `overallWords` · `oldWords` · `unplacedWords` · `appOnlyWords` · `moreDaysWords` · `notComparedWords` · `ageWords` · `SAVE_WORDS` · `questionWords` · `absenceQuestionWords` · `confirmWords` · `afterWords` · `stillDiffersWords` · `unansweredWords` · `saveButtonWords` · `savingWords` · `refusalWords` · `receiptWords` · `leftFreeWords` · `keptAbsenceWords` · `lastSaveWords` · `undoConfirmWords` · `undoneWords`
 
 ### `christmas-leave.js`
 - **Exports:** `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasLeaveLine`

@@ -18,7 +18,7 @@ import {
     chipsFor, totalsEntries, reasonWords, ageWords, CARD_WORDS, checkedWords, overallWords, oldWords,
     unplacedWords, appOnlyWords, moreDaysWords, notComparedWords, beyondHeadWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY,
     SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords, saveButtonWords, savingWords,
-    refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords,
+    refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords, absenceQuestionWords, keptAbsenceWords,
 } from '../al-leave-words.js';
 import { FOUND_IN, NOT_IMPORTED_REASONS } from '../al-leave-file.js';
 import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS } from '../al-leave-compare.js';
@@ -519,4 +519,47 @@ test('a Save that removes: its confirmation, its receipt, the last Save and its 
     assert.equal(undoneWords({ ...kept, did: 'removed' })[0], 'Nothing was put back: every day it removed has changed since.');
     assert.equal(undoneWords({ ...kept, did: 'both' })[0], 'Nothing was undone: every day it added or removed has changed since.');
     assert.equal(undoneWords(kept)[0], SAVE_WORDS.undoNothing);
+});
+
+test('sheet leave over an absence (owner, 29 Nov 2026): the question, its answers, the counts — always “absence”, never the reason for one', () => {
+    const absent = { shift: 'SICK', rdwTime: '', fromPattern: false, type: 'sick' };
+    assert.equal(appWords(day({ state: 'differs', pattern: '06:00-14:00', drawn: absent, absenceQuestion: true }), 2026),
+        'The app shows an absence instead. Was it leave?');
+    assert.equal(appWords(day({ state: 'differs', pattern: '06:00-14:00', drawn: absent }), 2026), 'The app shows an absence instead',
+        'unasked, the line is as it was');
+    assert.equal(absenceQuestionWords('2026-03-03'), `The app shows an absence on ${dayLabel('2026-03-03')}. Was it leave?`);
+    assert.equal(SAVE_WORDS.leave, 'Yes, leave — uses a leave day');
+    assert.equal(SAVE_WORDS.absence, 'No, keep the absence');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 1, swap: 0, overAbsence: 1 }), 'Add 1 day of leave over an absence for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 2, swap: 0, overAbsence: 2 }), 'Add 2 days of leave over absences for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 3, swap: 1, overAbsence: 1 }),
+        'Add 3 days of leave, 1 of them over an absence, and count 1 booked rest day as swapped for C. Specimen');
+    assert.equal(unansweredWords(1, 1), '1 day above shown as an absence is still to answer, and won’t be saved until it is.');
+    assert.equal(unansweredWords(2, 2), '2 days above shown as an absence are still to answer, and won’t be saved until they are.');
+    assert.equal(unansweredWords(3, 1), '3 days above are still to answer, and won’t be saved until they are.');
+    assert.equal(keptAbsenceWords('C. Specimen', ['2026-03-03']),
+        `For C. Specimen, ${dayLabel('2026-03-03')} was left as an absence, as answered: nothing was written.`);
+    assert.equal(keptAbsenceWords('C. Specimen', ['2026-03-03', '2026-03-04']),
+        `For C. Specimen, ${dayLabel('2026-03-03')}, ${dayLabel('2026-03-04')} were left as absences, as answered: nothing was written.`);
+    assert.equal(undoConfirmWords(1, 0, 1),
+        'This takes back the 1 day of leave the Save added, putting back the absence under it — except any that somebody has changed since.');
+    assert.equal(undoConfirmWords(3, 2, 1), 'This takes back the 3 days of leave the Save added, putting back the absence under 1 of them, '
+        + 'and puts back the 2 days it removed — except any that somebody has changed since.');
+    assert.equal(undoConfirmWords(2, 0, 2),
+        'This takes back the 2 days of leave the Save added, putting back the absences under them — except any that somebody has changed since.');
+    assert.equal(undoConfirmWords(2, 1), 'This takes back the 2 days of leave the Save added and puts back the 1 day it removed — except any that somebody has changed since.',
+        'with none over an absence, as before');
+    assert.deepEqual(undoneWords({ removed: ['C. Specimen|2026-03-02'], kept: [], gone: [], reabsent: ['C. Specimen|2026-03-03'] }),
+        ['Took back 1 day of leave.', 'Took back 1 day of leave the Save wrote over an absence, and put the absence back.']);
+    assert.deepEqual(undoneWords({ removed: [], kept: [], gone: ['C. Specimen|2026-03-04'], reabsent: ['C. Specimen|2026-03-02', 'C. Specimen|2026-03-03'] }),
+        ['Took back 2 days of leave the Save wrote over an absence, and put the absences back.', '1 day was already gone.']);
+    const lines = [appWords(day({ state: 'differs', drawn: absent, absenceQuestion: true }), 2026), absenceQuestionWords('2026-03-03'),
+        SAVE_WORDS.leave, SAVE_WORDS.absence, confirmWords({ name: 'C. Specimen', add: 3, swap: 0, overAbsence: 1 }), unansweredWords(2, 1),
+        unansweredWords(1, 1), keptAbsenceWords('C. Specimen', ['2026-03-03']), undoConfirmWords(3, 2, 1),
+        ...undoneWords({ removed: [], kept: [], gone: [], reabsent: ['C. Specimen|2026-03-02'] })];
+    for (const s of lines) {
+        assert.doesNotMatch(s, /\bsick(ness)?\b/i, `never the reason (GDPR): ${s}`);
+        assert.doesNotMatch(s, /!|'/, `calm, with curly apostrophes: ${s}`);
+        assert.doesNotMatch(s, /\bthe admin\b|\boverride\b/i, s);
+    }
 });

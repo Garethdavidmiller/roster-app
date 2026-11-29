@@ -15,7 +15,8 @@ import { describeRefusal } from '../al-leave-file.js';
 import { manualOverrideId } from '../override-id.js';
 import { dayLabel, appWords, chipsFor, totalsEntries, CARD_WORDS, checkedWords, overallWords, appOnlyWords,
     moreDaysWords, notComparedWords, beyondHeadWords, SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords,
-    refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY } from '../al-leave-words.js';
+    refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, absenceQuestionWords,
+    unansweredWords, keptAbsenceWords } from '../al-leave-words.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from '../al-leave-file.js';
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5358,6 +5359,95 @@ test('operations annual leave sheet: the Save removes leave the sheet lacks, log
         restored: [`${fx.A.name}|${fx.dates.appOnly}`] });
     // The day is app-only again — and written just now, after the clerks' copy, so a Save now keeps it.
     await expect(a.locator('.al-sheet-day--app-only', { hasText: dayLabel(fx.dates.appOnly) })).toHaveAttribute('data-removal', 'newer');
+    expect(errors).toEqual([]);
+});
+
+// SHEET LEAVE OVER AN ABSENCE IS ASKED, NOT SENT TO ADMIN (owner, 29 Nov 2026): a day the sheet has as
+// leave and the app draws as an absence asks "was it leave?" under the day, like a rest day. "Yes" writes
+// leave over it at its fixed id with the Save's id; the log names it in `fromAbsence`; the Undo rewrites
+// it as the absence, not a delete. The unit lanes own every case (al-leave-plan.test.mjs); this is the
+// wiring, from the question to the record the Undo leaves. Member and dates by rule (al-sheet-fixture.js).
+test('operations annual leave sheet: leave over an absence is asked about, saved when answered Yes, and its Undo puts the absence back', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture();
+    const day = fx.dates.missing;   // a working day on A's pattern, which the sheet has as leave
+    const fixedId = manualOverrideId(fx.A.name, day);
+    const absence = { id: fixedId, memberName: fx.A.name, date: day, type: 'sick', value: 'SICK', note: '', source: 'manual',
+        changedBy: 'G. Miller', createdAt: 1_770_000_000_000 };
+    await openAlSheet(page, [...fx.records, absence], { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    const row = a.locator('.al-sheet-day--differs', { hasText: dayLabel(day) });
+    await expect(row.locator('.al-sheet-app')).toHaveText('The app shows an absence instead. Was it leave?');
+    // Asked, never defaulted: with it and the rest day unanswered, nothing is for the Save yet.
+    const group = row.getByRole('radiogroup', { name: absenceQuestionWords(day) });
+    await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(a.locator('.al-sheet-save-person .al-sheet-explain').first()).toHaveText(unansweredWords(2, 1));
+    await expect(page.locator('#alSheetSaveBtn')).toHaveText(SAVE_WORDS.confirmFirst);
+    await group.getByRole('radio', { name: SAVE_WORDS.leave }).check();
+    expect(await tapIsHeld(page), 'an answer that writes, not yet saved: a notification tap asks first').toBe(true);
+    await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0, overAbsence: 1 }) }).check();
+    const save = page.locator('#alSheetSaveBtn');
+    await expect(save).toHaveText(saveButtonWords({ days: 1, people: 1 }));
+    await save.click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toContainText(receiptWords({ days: 1, people: 1, refused: new Map() })[0]);
+    await expect(feedback).toContainText(SAVE_WORDS.recorded);
+    const logs = await writtenTo(page, 'alUploads');
+    expect(logs).toHaveLength(1);
+    const logId = String(logs[0].path).slice('alUploads/'.length);
+    const key = `${fx.A.name}|${day}`;
+    expect(logs[0].data).toMatchObject({ added: [key], fromAbsence: [key], removed: [] });
+    const leave = (await writtenTo(page, 'overrides')).filter(w => w.path === `overrides/${fixedId}`);
+    expect(leave, 'leave written once, over the absence, at the fixed id').toHaveLength(1);
+    expect(leave[0].data).toMatchObject({ memberName: fx.A.name, date: day, type: 'annual_leave', value: 'AL', source: 'manual',
+        changedBy: 'G. Miller', replacedType: 'sick', uploadId: logId });
+    // The fresh check: the day is leave now, and no longer asked about.
+    await expect(a.getByRole('radiogroup', { name: absenceQuestionWords(day) })).toHaveCount(0);
+
+    await page.locator('.al-sheet-undo').click();
+    await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText(undoConfirmWords(1, 0, 1));
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(feedback).toContainText(undoneWords({ removed: [], kept: [], gone: [], reabsent: [key] })[0]);
+    const writes = (await writtenTo(page, 'overrides')).filter(w => w.path === `overrides/${fixedId}`);
+    expect(writes, 'the Undo rewrites the day — it does not delete it').toHaveLength(2);
+    expect(writes[1].data).toMatchObject({ memberName: fx.A.name, date: day, type: 'sick', value: 'SICK', note: '', source: 'manual',
+        changedBy: 'G. Miller' });
+    expect(writes[1].data.uploadId, 'an absence carries no Save’s mark: the rules take one on leave alone').toBeUndefined();
+    expect(writes[1].data.replacedType, 'a plain absence goes back plain').toBeUndefined();
+    const deleted = await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []);
+    expect(deleted, 'nothing deleted at the fixed id').not.toContain(`overrides/${fixedId}`);
+    const marks = await page.evaluate(() => /** @type {any} */ (window).__E2E.updateWrites || []);
+    expect(marks).toHaveLength(1);
+    expect(marks[0].data).toMatchObject({ undoneBy: 'G. Miller', undone: [key] });
+    // And the day is an absence again: asked about once more (in the fresh check's fold, drawn closed).
+    await expect(a.locator('.al-sheet-day--differs', { hasText: dayLabel(day) }).locator('.al-sheet-answer')).toHaveCount(1);
+    expect(errors).toEqual([]);
+});
+
+test('operations annual leave sheet: an absence answered "No, keep the absence" is named on the receipt, written nowhere, and leaves nothing unsaved', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture();
+    const day = fx.dates.missing;
+    const fixedId = manualOverrideId(fx.A.name, day);
+    await openAlSheet(page, [...fx.records, { id: fixedId, memberName: fx.A.name, date: day, type: 'sick', value: 'SICK', note: '',
+        source: 'manual', changedBy: 'G. Miller', createdAt: 1_770_000_000_000 }], { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    await a.getByRole('radiogroup', { name: absenceQuestionWords(day) }).getByRole('radio', { name: SAVE_WORDS.absence }).check();
+    expect(await tapIsHeld(page), '"No" writes nothing, so nothing is unsaved').toBe(false);
+    // The rest day answered "swapped" gives the Save a day to write, so the receipt has someone to name.
+    await a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) }).getByRole('radio', { name: SAVE_WORDS.swapped }).check();
+    await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0 }) }).check();
+    await page.locator('#alSheetSaveBtn').click();
+    await expect(page.locator('#alSheetFeedback')).toContainText(keptAbsenceWords(fx.A.name, [day]));
+    const writes = await writtenTo(page, 'overrides');
+    expect(writes.map(w => w.path), 'only the rest day is written; the absence is left as it is').toEqual([`overrides/${manualOverrideId(fx.A.name, fx.dates.restDay)}`]);
+    expect((await writtenTo(page, 'alUploads'))[0].data.fromAbsence, 'nothing written over an absence').toEqual([]);
     expect(errors).toEqual([]);
 });
 

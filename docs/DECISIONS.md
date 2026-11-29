@@ -1603,6 +1603,12 @@ days, and another year's leave are kept; leave over a swap, and a roster-upload 
 worked, are flagged. Undo puts a removed day back where it still holds nothing. The verdicts:
 `al-leave-compare.js` → "App-only leave".
 
+**Sheet leave over an absence is asked about, not sent to Admin** (owner, 29 Nov 2026: "add AL days over
+incorrectly placed absence days, not have to exit to admin"): per day, like the rest-day question — "Yes"
+writes leave over the absence as Admin's leave card would, "No" keeps it, unanswered writes nothing — and
+only where the Calendar draws the absence. Undo puts the absence back (the log's `fromAbsence`). A shift
+under the sheet's leave still goes to Admin. `al-leave-plan.js` → the day table.
+
 **RDW, an Other day or a Spare turn is never overwritten by an upload** — deliberately unlike the
 Admin range card, which writes free leave over them inside a range a person chose. In an upload nobody
 chose the day, and overwriting worked RDW removes evidence of pay.

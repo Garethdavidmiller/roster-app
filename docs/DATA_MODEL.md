@@ -301,7 +301,8 @@ removed           Optional list of "Name|YYYY-MM-DD" — the days this Save REMO
 fromAbsence       Optional list of "Name|YYYY-MM-DD" — the days among `added` where the Save wrote leave over an
                   ABSENCE the admin answered was leave (owner, 29 Nov 2026), so its undo puts the absence back
                   rather than leave the day empty. Never longer than added. Accepted by the rules from v27.53;
-                  written by the Save from the release after
+                  written on every log by the release after, `[]` when there are none (absent on an older
+                  log, whose undo deletes every day it added)
 undoneAt          Firestore server timestamp — set once, by an undo; absent until then
 undoneBy          the admin's own name, set with undoneAt
 undone            list of "Name|YYYY-MM-DD" — what the undo took back: every added day gone by its end, whether

@@ -479,11 +479,10 @@ describe('the upload log', () => {
         const allowed = [...listed.matchAll(/'([^']+)'/g)].map(m => m[1]);
         const id = newUploadLogId();
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: ['x|2026-01-05'], added: [], savedBy: ADMIN, appVersion: '26.12' })));
-        // BACKEND-FIRST (CLAUDE.md → Workflows): a field the rules accept a release BEFORE the Save writes it is named
-        // here, and only for that release — the release that starts writing it deletes it from this list, so the pin
-        // is exact again. `fromAbsence`: v27.53 accepts it, the next release writes it (owner, 29 Nov 2026).
-        const ACCEPTED_AHEAD = ['fromAbsence'];
-        assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.filter(k => !ACCEPTED_AHEAD.includes(k)).sort());
+        // Exact: every field the rules accept is written on every log, `removed` and `fromAbsence` as `[]` when
+        // there are none. (A field the rules accept a release ahead of the Save — backend-first, CLAUDE.md →
+        // Workflows — is excepted here for that release only; `fromAbsence` was, in v27.53.)
+        assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), [...allowed].sort());
     });
 
     test('logs from before the year kept are deleted, and a read from the cache deletes nothing', async () => {
@@ -824,5 +823,68 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
         assert.deepEqual([res.restored, res.kept], [[], [dayKey(CEA.name, WORK)]]);
         assert.equal(atFixed(CEA, WORK).type, 'shift');
         assert.deepEqual(server.get(`alUploads/${id}`).restored, []);
+    });
+});
+
+describe('leave over an absence (owner, 29 Nov 2026): the Save writes it, the log names it, the Undo puts the absence back', () => {
+    /** CEA absent on WORK (as Admin's absence card writes one, at the fixed id) and nothing on WORK2; the sheet has
+     *  leave on both, and the admin answers WORK "Yes, leave". Saved and logged as the card does. */
+    async function savedOverAbsence() {
+        seed(CEA, WORK, manualOverrideId(CEA.name, WORK), { type: 'sick', value: 'SICK' });
+        const a = await planFor(CEA, [WORK, WORK2], { answers: new Map([[WORK, 'leave']]) });
+        assert.deepEqual(a.writes.map(w => w.kind), ['add-over-absence', 'add'], 'premise');
+        const id = newUploadLogId();
+        const out = await saveLeavePlans([a], { uploadId: id });
+        assert.deepEqual([out.stopped, [...out.refused]], [null, []]);
+        const reread = await readMemberRecords([CEA.name]);
+        const lists = logLists({ after: [compareWith(CEA, [WORK, WORK2], reread.get(CEA.name) ?? [])], plans: [a], recordsByName: reread,
+            savedBy: ADMIN, uploadId: id });
+        await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, ...lists, savedBy: ADMIN, appVersion: '27.54' })));
+        const [log] = await readUploadLogs(YEAR);
+        return { id, log };
+    }
+
+    test('written at the fixed id as leave over the absence, carrying the Save’s id — and the log lists it in fromAbsence', async () => {
+        const { id } = await savedOverAbsence();
+        assert.deepEqual({ ...atFixed(CEA, WORK), createdAt: undefined }, { memberName: CEA.name, date: WORK, type: 'annual_leave', value: 'AL',
+            note: '', source: 'manual', replacedType: 'sick', changedBy: ADMIN, createdAt: undefined, uploadId: id },
+            'as Admin’s leave card writes leave over an absence: replacedType names it');
+        const log = server.get(`alUploads/${id}`);
+        assert.deepEqual([log.added, log.fromAbsence], [[dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort(), [dayKey(CEA.name, WORK)]]);
+    });
+
+    test('its Undo REWRITES the day as the absence, checked against the Save’s leave row, and deletes the plain add', async () => {
+        const { id, log } = await savedOverAbsence();
+        const res = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: 'F. Example' });
+        assert.deepEqual([res.removed, res.reabsent, res.kept, res.logged], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)], [], 'written']);
+        assert.deepEqual({ ...atFixed(CEA, WORK), createdAt: undefined }, { memberName: CEA.name, date: WORK, type: 'sick', value: 'SICK',
+            note: '', source: 'manual', changedBy: 'F. Example', createdAt: undefined },
+            'as Admin’s absence card writes one: no mark (the rules take one on leave alone), no replacedType for a plain absence');
+        assert.equal(atFixed(CEA, WORK2), undefined);
+        assert.deepEqual(server.get(`alUploads/${id}`).undone, [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort(),
+            'both are taken back from the Save: undone stays within added');
+    });
+
+    test('a change landing just before the rewrite is refused and kept, and the rest of that person’s days still go', async () => {
+        const { log } = await savedOverAbsence();
+        const records = await readMemberRecords([CEA.name]);
+        colleague(CEA, WORK)();   // after the Undo read: met by the check on the rewrite itself
+        const res = await undoUpload(log, { recordsByName: records, undoneBy: ADMIN });
+        assert.deepEqual([res.reabsent, res.kept, res.removed], [[], [dayKey(CEA.name, WORK)], [dayKey(CEA.name, WORK2)]]);
+        assert.equal(atFixed(CEA, WORK).type, 'shift', 'the colleague’s change stands');
+    });
+
+    test('an Undo cut short after the rewrite is finished by pressing it again: the absence counts as put back, written once', async () => {
+        const { id, log } = await savedOverAbsence();
+        txFailOn = { col: 'alUploads', code: 'unavailable', times: 1 };
+        await assert.rejects(undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN }),
+            (/** @type {any} */ e) => e.code === 'unavailable');
+        assert.equal(atFixed(CEA, WORK).type, 'sick', 'the absence is back');
+        assert.equal('undoneAt' in server.get(`alUploads/${id}`), false, 'and the log is not marked');
+        const writesBefore = commits.length;
+        const again = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+        assert.deepEqual([again.reabsent, again.kept, again.logged], [[dayKey(CEA.name, WORK)], [], 'written']);
+        assert.equal(commits.length, writesBefore + 1, 'only the mark is written');
+        assert.deepEqual(server.get(`alUploads/${id}`).undone, [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort());
     });
 });
