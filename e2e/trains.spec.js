@@ -215,6 +215,16 @@ test.describe('trains', () => {
         await expect(page.locator('#trFestive')).toBeHidden();
     });
 
+    test('a LATER Christmas Day does not bring this year\'s Christmas note back', async ({ page }) => {
+        // The note names this December's further changes; on 25 December 2027 they ended a year before.
+        await page.clock.setFixedTime(new Date('2027-12-25T10:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        await page.locator('[data-view="changes"]').click();
+        await expect(page.locator('#trChanges .tr-head').first()).toBeVisible();
+        await expect(page.locator('#trFestive')).toBeHidden();
+    });
+
     // THE RAILWAY DAY RUNS TO 03:00 (whole-app review, Oct 2026). The books file the 00:01, 00:05 and
     // 00:10 departures under the evening before, and the page chose its day by the calendar — so for
     // the first minutes after midnight it answered from the wrong timetable. Local times, no "Z":

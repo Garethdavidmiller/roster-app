@@ -1690,8 +1690,8 @@
   .field-pair {   /* bottom-aligned: a label that wraps grows upward, and the two boxes stay level */
     display: flex; gap: 8px; margin-bottom: 6px; align-items: flex-end;
   }
-  /* The Year to Date pair stacks where its boxes would clip "e.g. 2,500.00": under 24em (a 375px or 390px phone, or larger
-     text). At 22.5em a 375px phone kept them side by side with 13px to spare here and clipped by 33px in CI's browser. */
+  /* The Year to Date pair stacks where its boxes would clip "e.g. 18,000.00": under 24em (a 375px phone, or larger text;
+     a 390px phone keeps them side by side with 9px to spare). At 22.5em a 375px phone clipped by 33px in CI's browser. */
   #payslipCardBody { container: pc-ytd / inline-size; }
   @container pc-ytd (max-width: 24em) { #payslipCardBody .field-pair { flex-direction: column; align-items: stretch; gap: 12px; } }
 

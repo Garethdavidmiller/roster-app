@@ -85,7 +85,7 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   with `--type-small`, the size of the Pay Calculator's `.help-btn` (paycalc.css — its one user), and keeps its 44px target.
 - **Settings' status chips are coloured by their card's state** (`data-tone`), by the SAME
   declarations as the summary strip, so the two cannot disagree; notifications switched off on purpose
-  report `'plain'`, not `ok` (settings.css → "THE CARD CHIPS WEAR THE STRIP'S COLOURS"). Pinned by
+  report `'plain'`, not `ok` (shared.css → "THE STATUS STRIP"). Pinned by
   `e2e/settings.spec.js`.
 
 **Do not re-create page-local copies of these classes** — a page that keeps its own copy of the band

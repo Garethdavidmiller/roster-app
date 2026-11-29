@@ -95,7 +95,7 @@ export function init() {
                 setStatus(el, chip);
                 // The chip's colour is the state that wrote its words (v25.14), set here and only
                 // here so the two cannot disagree: a report without a chip leaves both alone.
-                // settings.css colours `ok` and `action`/`blocked` with the summary strip's own
+                // shared.css (THE STATUS STRIP) colours `ok` and `action`/`blocked` with the summary strip's own
                 // declarations; every other tone — `'plain'` included — stays neutral.
                 el.dataset.tone = tone;
             }

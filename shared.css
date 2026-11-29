@@ -2060,9 +2060,9 @@ button.lightbox-bug-link {
     width: 100%;
 }
 .lightbox-print-btn:active { background: rgba(255,255,255,0.2); }
-/* A THUMB'S ROW (polish, 29 Nov 2026): About's rows drew 33px and Print 34px; 44px on touch, a mouse keeps the compact
-   panel. Line-height, not a flex row (which drops the space after a row's emoji). AFTER the base rules, so it wins. */
+/* 44px rows on touch (29 Nov 2026), by line-height (a flex row drops the space after an emoji); a short phone pays from the icon. */
 @media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { padding-block: 13px; line-height: 18px; } .lightbox-print-btn { min-height: 44px; } }
+@media (pointer: coarse) and (max-height: 700px) { #iconLightboxContent img { width: 88px; height: 88px; border-radius: 19px; } }
 @media (hover: hover) and (pointer: fine) {
     .lightbox-print-btn:hover { background: rgba(255,255,255,0.18); }
 }

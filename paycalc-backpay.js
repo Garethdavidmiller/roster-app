@@ -595,7 +595,7 @@ export function calcBackPay() {
       // The story strip + hero already name the payslip — the notice carries only the tax fact.
       noticeEl.innerHTML = bpP.payday < new Date()
         ? 'ℹ️ The lump sum was taxed in full on that payslip.'
-        : 'ℹ️ Tax and National Insurance come off the lump sum like any pay, so less than this reaches your bank. Payroll works tax out over the whole year so far, so the lump only reaches a higher tax rate if your pay for the year does.';
+        : 'ℹ️ Tax and National Insurance come off the lump sum like any pay, so less than this reaches your bank. How much tax it costs depends on your tax code and your pay for the year so far.';
     } else {
       setStatus(noticeEl, '⚠️ Select which payslip carried this lump sum above.');
     }
@@ -737,7 +737,7 @@ export function calcBackPay() {
       // the past tense for a payday already gone.
       noticeEl.innerHTML = bpP.payday < new Date()
         ? 'ℹ️ The lump sum was taxed in full on that payslip.'
-        : 'ℹ️ Tax and National Insurance come off the lump sum like any pay, so less than this reaches your bank. Payroll works tax out over the whole year so far, so the lump only reaches a higher tax rate if your pay for the year does.';
+        : 'ℹ️ Tax and National Insurance come off the lump sum like any pay, so less than this reaches your bank. How much tax it costs depends on your tax code and your pay for the year so far.';
     } else {
       setStatus(noticeEl, '⚠️ Choose the payslip the lump sum lands on, above, to see how it is taxed.');
     }

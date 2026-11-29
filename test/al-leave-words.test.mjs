@@ -506,4 +506,10 @@ test('a Save that removes: its confirmation, its receipt, the last Save and its 
         ['Put back 1 day of leave the Save had removed.']);
     assert.deepEqual(undoneWords({ removed: ['C. Specimen|2026-03-02'], kept: [], gone: [], restored: ['C. Specimen|2026-03-03', 'C. Specimen|2026-03-04'] }),
         ['Took back 1 day of leave.', 'Put back 2 days of leave the Save had removed.']);
+    // An Undo that changed nothing names the days the Save itself changed: a Save that only removed
+    // leave added no day, so "every day it added" described nothing it did.
+    const kept = { removed: [], kept: ['C. Specimen|2026-03-03'], gone: [] };
+    assert.equal(undoneWords({ ...kept, did: 'removed' })[0], 'Nothing was put back: every day it removed has changed since.');
+    assert.equal(undoneWords({ ...kept, did: 'both' })[0], 'Nothing was undone: every day it added or removed has changed since.');
+    assert.equal(undoneWords(kept)[0], SAVE_WORDS.undoNothing);
 });
