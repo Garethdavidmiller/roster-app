@@ -1187,16 +1187,22 @@ test('day detail: the ✕ is placed afresh when the phone turns with the panel o
         const x = /** @type {Element} */ (document.querySelector('#dayDetailClose')).getBoundingClientRect();
         return [Math.round(x.top - c.top), Math.round(c.right - x.right)];
     });
-    await page.locator('.calendar-day:not(.other-month)').nth(9).click();
-    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const open = async () => {
+        await page.locator('.calendar-day:not(.other-month)').nth(9).click();
+        await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    };
+    // Where a panel opened at the turned width puts it…
     await page.setViewportSize({ width: 900, height: 700 });
-    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    const turned = await offset();
+    await open();
+    const fresh = await offset();
     await page.locator('#dayDetailClose').click();
     await expect(page.locator('#dayDetailLightbox')).toBeHidden();
-    await page.locator('.calendar-day:not(.other-month)').nth(9).click();
-    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    expect(turned, 'where a panel opened at this width puts it').toEqual(await offset());
+    // …is where the panel opened on the phone ends up after the turn. Polled: WebKit reports the
+    // breakpoint change a frame after the resize returns.
+    await page.setViewportSize(PHONE);
+    await open();
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expect.poll(offset, 'where a panel opened at this width puts it').toEqual(fresh);
 });
 
 test('day detail: the ring follows the day when the grid is redrawn behind the open sheet', async ({ page }) => {
