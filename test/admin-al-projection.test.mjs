@@ -418,11 +418,12 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
     });
 });
 
-// ── A DISPATCHER'S BANK HOLIDAY EARNS A DAY IN LIEU TOO (7 Nov 2026 review) ──────────────────────
-// Leave over a bank holiday a Dispatcher works takes that day in lieu back, exactly as leave over a
-// worked Boxing Day does — and unlike Boxing Day the leave itself is charged. The preview named only
-// Boxing Day, so it said "1 day" for a booking that left the member two down. `lieuLost` is now read
-// off the allowance, so it covers every rule that earns a day in lieu.
+// ── THE PREVIEW NAMES EVERY DAY IN LIEU A BOOKING TAKES BACK (7 Nov 2026 review) ─────────────────
+// `lieuLost` is read off the allowance, so it covers every rule that earns a day in lieu. Until 29 Nov
+// 2026 that included a Dispatcher's worked bank holiday: leave over one took its day back. The owner
+// then chose the roster clerks' count for those days (`lieuDays`, al-contract.js), which no booking
+// moves, so a Dispatcher's bank holiday is now an ordinary charged day, and only a worked Boxing Day
+// is named.
 describe('the preview names every day in lieu a booking takes back', () => {
     const disp = teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && !m.proRatedAL && !m.rosterChanges);
     const at = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00`);
@@ -434,16 +435,17 @@ describe('the preview names every day in lieu a booking takes back', () => {
         assert.ok(bh, 'a bank holiday they work by pattern');
     });
 
-    test('leave on a bank holiday the Dispatcher works is CHARGED and takes the day in lieu back', () => {
+    test('leave on a bank holiday the Dispatcher works is CHARGED, and takes no day in lieu back (owner, 29 Nov 2026)', () => {
         const proj = projectAlBooking({ member: disp, dates: [bh], ovByDate: new Map() });
         assert.deepEqual(proj.consuming, [bh], 'the leave itself costs a day');
-        assert.deepEqual(proj.lieuLost, [bh], 'and so does the day in lieu it loses');
+        assert.deepEqual(proj.lieuLost, [], 'and nothing else: the clerks\u2019 days in lieu do not move with it');
     });
 
-    test('a worked Christmas Day takes its bank-holiday day in lieu with it, though the leave is free', () => {
+    test('a worked Christmas Day earns a Dispatcher nothing in lieu, so leave over it is free and names nothing', () => {
         const worked = { id: 'x', memberName: disp.name, type: 'rdw', date: '2026-12-25', value: '06:00-14:00' };
         const proj = projectAlBooking({ member: disp, dates: ['2026-12-25'], ovByDate: new Map([['2026-12-25', worked]]) });
-        assert.deepEqual(proj.lieuLost, ['2026-12-25']);
+        assert.deepEqual(proj.lieuLost, []);
+        assert.deepEqual(proj.consuming, []);
     });
 
     test('a CEA\'s ordinary bank holiday earns nothing in lieu, so nothing is named', () => {
@@ -457,7 +459,7 @@ describe('the preview names every day in lieu a booking takes back', () => {
         assert.equal(lieuGoesWords(['2026-12-26']), 'Boxing Day recorded as leave, so the extra day of leave earned by working it is taken back');
         assert.equal(lieuGoesWords(['2026-12-25', '2026-12-26']),
             'Christmas Day and Boxing Day recorded as leave, so the extra days of leave earned by working them are taken back');
-        assert.equal(lieuGoesWords(['2026-08-31']), 'the bank holiday on 31 August recorded as leave, so the extra day of leave earned by working it is taken back');
+        assert.equal(lieuGoesWords(['2026-08-31']), '31 August recorded as leave, so the extra day of leave earned by working it is taken back');
     });
 });
 
@@ -525,7 +527,7 @@ describe('projectAbsenceRange — an absence over work that earned a day in lieu
         assert.equal(r.overage, null);
     });
 
-    test('a Dispatcher\'s worked bank holiday: an absence on it at the limit raises the bar', () => {
+    test('a Dispatcher\'s worked bank holiday: an absence on it at the limit takes nothing back (owner, 29 Nov 2026)', () => {
         const disp = teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && !m.proRatedAL && !m.rosterChanges);
         const at = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00`);
         const bh = getBankHolidays(2026).map(formatISO)
@@ -539,9 +541,9 @@ describe('projectAbsenceRange — an absence over work that earned a day in lieu
         }
         const ovs = leave.map((date, i) => ({ id: 'y' + i, memberName: d.name, type: 'annual_leave', date, value: 'AL' }));
         const r = projectAbsenceRange({ member: d, memberName: d.name, overrides: ovs, ovByDate: new Map(ovs.map(o => [o.date, o])), dates: [bh] });
-        assert.deepEqual(r.lieuLost, [bh]);
-        assert.ok(r.overage, 'at the limit, the bank holiday\'s day in lieu going leaves them one over');
-        assert.equal(r.overage.over, 1);
+        assert.deepEqual(r.writing, [bh], 'premise: the absence is written');
+        assert.deepEqual(r.lieuLost, [], 'the clerks\u2019 days in lieu do not move with a day\u2019s record');
+        assert.equal(r.overage, null, 'so at the limit nothing is over');
     });
 
     test('the leave card\'s words are unchanged, and the Absence card says "absent"', () => {

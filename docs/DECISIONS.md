@@ -1123,10 +1123,10 @@ lieu for working Boxing Day 2026"), because the 2027 figure is about December 20
 **What it costs:** nothing yet. The first Boxing Day these rules apply to is 26 December 2026, so
 nobody has worked one. A record already made for that day moves from the 2026 figures to 2027's.
 
-**Left where it was, for the owner.** A Dispatcher whose Boxing Day is itself a bank holiday (next
-in 2028) earns the day through their bank-holiday rule, in that year, as for every other bank
-holiday they work. Whether the clerk's year applies to that day too is the owner's question; until
-it is answered, the code keeps the day where it was.
+**A Dispatcher's bank-holiday Boxing Day — settled 29 Nov 2026.** It was left to the owner while the
+app counted a Dispatcher's bank holidays itself and gave this day to that count, in its own year. The
+app counts none now (below, "A Dispatcher's allowance is the clerks' sheet's figure"), so the day
+follows this rule for every grade alike: the next year, or that December when leave after it needs it.
 
 **What holds it:** `christmas-leave.test.mjs` asks the rule from both ends, and for every member
 due at work on a Boxing Day from 2026 to 2029 it checks that the year the panel names is the year
@@ -1135,6 +1135,13 @@ contract figure, 2027 one higher, with the note), Admin's banner, the week grid'
 renderer's day flag, and Admin's two save checks, where leave over the worked Boxing Day takes 2027
 over. `calendar-al-lightbox.test.mjs` holds the leave panel's read range through its figures, on a
 Firestore stand-in that honours a query's range (24 Nov 2026; the browser tests' stub still ignores it).
+
+## A Dispatcher's allowance is the clerks' sheet's figure (owner, 29 Nov 2026)
+
+The app no longer counts a day in lieu for each bank holiday a Dispatcher works: the allowance is 22 (or a
+joining year's `proRatedAL`) plus the days in lieu the roster clerks credit, transcribed as `lieuDays` on the
+member's row (`al-contract.js`), because the clerks' figure is the authority (AL_WORKBOOK.md §9, §10 question 4).
+The Boxing Day day in lieu is unchanged and now earned by a Dispatcher exactly as by a CEA or a CES.
 
 ## The timetable notice goes up now, after the other notices, and first in its final week (owner, 16 Nov 2026)
 

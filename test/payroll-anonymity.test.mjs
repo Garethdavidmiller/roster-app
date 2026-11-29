@@ -80,7 +80,7 @@ const LEAVE = /over[- ]quota|days remaining|grid days|days taken|\blong[- ]term 
  * one or two digits on the line too, once dates are taken out (a year, an ISO date, `new Date(…)`,
  * "5 Dec", "Dec 5", a section mark): a leave figure is 0–35, and a date is not one.
  */
-const LEAVE_TERM = /\b(getALEntitlement|entitlementFor|proRatedAL|dispatcherBaseAL|boxingDayLieuDays|alPosition|projectAnnualLeaveOverage)\b|\b(entitlement|allowance|lieu)\b|\bAL\b.{0,40}\bdays?\b/i;
+const LEAVE_TERM = /\b(getALEntitlement|entitlementFor|proRatedAL|lieuDays|dispatcherBaseAL|dispatcherLieuDays|boxingDayLieuDays|alPosition|projectAnnualLeaveOverage)\b|\b(entitlement|allowance|lieu)\b|\bAL\b.{0,40}\bdays?\b/i;
 const MONTH = '(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*';
 const DATES = [
     /§\s*\d+/g, /\d{4}-\d{2}-\d{2}/g, /new Date\([^)]*\)/g, /\b(19|20)\d\d\b/g,

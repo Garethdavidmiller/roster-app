@@ -5,7 +5,7 @@
 // absence) and the 🪑 preview. Absence is not capped, so nothing here counts absence days.
 //
 // …BUT AN ABSENCE CAN LOWER THE LEAVE ALLOWANCE (review of v26.22). Recorded over a day whose WORK
-// earned a day in lieu — a worked Boxing Day, a Dispatcher's worked bank holiday — it takes that day
+// earned a day in lieu — a worked Boxing Day — it takes that day
 // back, as leave over it does, and the card used to let the allowance fall without a word. So it
 // names those days in the preview, and raises the over-allowance bar the AL card and the week grid
 // share when the fall leaves the member over. Only a FALLING allowance can raise it; the rule is

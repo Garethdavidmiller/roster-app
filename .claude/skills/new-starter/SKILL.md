@@ -26,7 +26,7 @@ once step 2's functions deploy has finished.
     `AL allowance`; both conventions are live in the same sheet (`docs/AL_WORKBOOK.md` §5).
   - **This step used to carry a formula, `⌈(daysRemainingInYear / 365) × entitlement⌉`, and it produced the wrong answer for every mid-year starter in the roster** (measured 6 Sep 2026 against the clerk's book; the figures are in the comment above the starters in `roster-member-data.js`). Two of the misses are a rounding difference a formula could in principle be fixed for; the others are not reachable by ANY formula from the fields in the roster data — prior AGENCY service, for one, means `startDate` is when somebody joined the payroll and not when their entitlement began accruing. A figure that depends on facts this app does not hold cannot be derived here, and a plausible derivation is worse than no derivation because nothing fails when it is wrong.
   - A rough day-count is fine as a SANITY CHECK — if the clerk's figure is wildly off what you expect, ask — but the clerk's number is what goes in the file.
-  - **Do not add lieu days into `proRatedAL`.** A Dispatcher's bank-holiday lieu days are added on top of the pro-rated base by `getALEntitlement`, and the Boxing Day lieu day (for working a Boxing Day one was due to work) by `entitlementFor` (`al-entitlement.js`). Baking either in would count it twice. (Check the clerk has not already included them either.)
+  - **Do not add lieu days into `proRatedAL`.** A Dispatcher's bank-holiday lieu days are the clerks' count, transcribed into their own field, `lieuDays: { <year>: n }`, which `getALEntitlement` adds on top of the pro-rated base (owner, 29 Nov 2026), and the Boxing Day lieu day (for working a Boxing Day one was due to work) is added by `entitlementFor` (`al-entitlement.js`). Baking either into `proRatedAL` would count it twice. (Check the clerk has not already included them either.)
   - Record WHY beside the entry whenever the figure is not what a day-count would suggest — the agency-service starter's comment in `roster-member-data.js` is the model. The next reader's instinct is to "correct" it back to the formula, and that silently takes days off somebody.
 
 ## Step 2 — Regenerate `functions/roster-members.json`, ship it, and wait for the functions deploy (ALWAYS — including Management)
@@ -129,7 +129,7 @@ Two things to get right before sending:
 | Field | Example | Purpose |
 |-------|---------|---------|
 | `startDate` | `new Date(2026, 3, 20)` | Midnight local time — no hours argument. `getBaseShift` returns `'RD'` before this. Scales contracted hours, London Allowance and the pension default for the joining period — never HPP, which accrues on the extras actually done (`.claude/rules/paycalc.md` invariant 7). |
-| `proRatedAL` | `{ 2026: 23 }` | Override AL entitlement for joining year only (for a Dispatcher, the base only — lieu days go on top). Standard entitlement resumes next year. |
+| `proRatedAL` | `{ 2026: 23 }` | Override AL entitlement for joining year only (for a Dispatcher, the base only — `lieuDays` go on top). Standard entitlement resumes next year. |
 
 ## Formula invariant — do not break
 

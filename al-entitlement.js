@@ -64,7 +64,7 @@ import { roleOn } from './roster-roles.js';
  */
 export function entitlementFor(member, year, overrides = []) {
     const y = parseInt(String(year), 10);
-    const contract = getALEntitlement(member, y, overrides);
+    const contract = getALEntitlement(member, y);
     if (contract === null) return null;
     const { carried, late } = boxingDayLieuSplit(member, y, overrides);
     return contract + carried + late;
@@ -86,8 +86,7 @@ export function entitlementFor(member, year, overrides = []) {
  * THE COST IS A CHAIN, AND EVERY SURFACE MUST READ IT WHOLE. Whether one year's allowance "cannot cover"
  * its leave depends on the day carried in from the Boxing Day before, and so on back to the first
  * Christmas these rules apply to — a surface needs the member's records from that year on (the
- * Calendar's leave panel reads from it). A Dispatcher's bank-holiday Boxing Day is not in it: their
- * bank-holiday rule counts that day in its own year (`boxingDayLieuDays` gives nothing for it).
+ * Calendar's leave panel reads from it). Every grade alike, a Dispatcher included (owner, 29 Nov 2026).
  * @param {any} member  teamMembers entry
  * @param {number|string} boxingYear  the Boxing Day's year
  * @param {Array<any>} [overrides] the member's overrides
@@ -97,7 +96,7 @@ export function boxingDayLieuYear(member, boxingYear, overrides = []) {
     const b = parseInt(String(boxingYear), 10);
     if (!member || !Number.isFinite(b)) return null;
     if (!boxingDayLieuDays(member, b + 1, overrides)) return null;   // none earned (every Boxing Day before the rules too)
-    const contract = getALEntitlement(member, b, overrides);
+    const contract = getALEntitlement(member, b);
     if (contract === null) return b + 1;                             // no allowance that year to run past
     const carried = boxingDayLieuYear(member, b - 1, overrides) === b ? 1 : 0;
     const counted = countedAlDates({ overrides, member, year: b });
@@ -122,9 +121,10 @@ function boxingDayLieuSplit(member, year, overrides = []) {
 
 /**
  * Does a record written on `date` lower the member's allowance — the day in lieu its work earned going
- * with the work? Asked of `entitlementFor` with and without the record, so every rule that earns a day
- * in lieu (a worked Boxing Day, a Dispatcher's worked bank holiday) answers through the one that
- * grants it, rather than a second copy of either.
+ * with the work? Asked of `entitlementFor` with and without the record, so the rule that earns a day
+ * in lieu (a worked Boxing Day) answers through the one that grants it, rather than a second copy of it.
+ * A Dispatcher's bank holiday earns nothing here since 29 Nov 2026: its days in lieu are the clerks'
+ * figure (`lieuDays`, al-contract.js), which no record on a day can move.
  *
  * Across EVERY year the day can reach (`allowanceYearsOf`, christmas-leave.js), as a TOTAL: a worked
  * Boxing Day's day in lieu sits in its own year or the next, and late-December leave can move it
@@ -453,8 +453,9 @@ export function leaveYearChoices({ overrides, member, todayStr }) {
 }
 
 /**
- * A Dispatcher's entitlement split into the two things it is made of — `{ base, lieu }` — or `null`
- * for anybody else, and for a Dispatcher with no entitlement on record.
+ * A Dispatcher's entitlement split into the things it is made of — `{ base, lieu, boxingDay }` — or
+ * `null` for anybody else, and for a Dispatcher with no entitlement on record. `lieu` is the days in
+ * lieu for bank holidays worked as the roster clerks credit them (`dispatcherLieuDays`, al-contract.js).
  *
  * ── WHY THIS IS NOT `entitlement - 22` ──────────────────────────────────────────────────────────
  *
@@ -483,9 +484,9 @@ export function dispatcherBreakdown({ member, year, overrides }) {
     const proRated = member.proRatedAL?.[y] !== undefined;
     const base = dispatcherBaseAL(member, y);   // the figure getALEntitlement starts from — one formula
     // A BOXING DAY IN LIEU IS NOT A BANK-HOLIDAY DAY: it was earned on the year before's Boxing Day
-    // (christmas-leave.js), which need not be a bank holiday, so it is kept out of `lieu`, which the
-    // caption calls the days "for bank holidays worked".
-    // `base + lieu + boxingDay === entitlement` is what the test pins.
+    // (christmas-leave.js), the app's own rule for every grade, so it is kept out of `lieu`, the clerks'
+    // days "for bank holidays worked". `base + lieu + boxingDay === entitlement` is what the test pins,
+    // so `lieu` is read off the total rather than off the row a second time.
     const split = boxingDayLieuSplit(member, y, overrides);
     const boxingDay = split.carried + split.late;
     return { base, lieu: entitlement - base - boxingDay, boxingDay, boxingDayYears: boxingDayYearsOf(y, split), proRated };
@@ -496,12 +497,14 @@ export function dispatcherBreakdown({ member, year, overrides }) {
  * contract figure and there is nothing to explain. The Admin banner and the Calendar's leave panel
  * both print it, so the two cannot describe the same number differently.
  *
- * A Dispatcher: `22 + 4 for bank holidays worked`, with `(pro-rated)` after the 22 for a joining year
- * and `+ 1 for working Boxing Day 2026` when earned — words, not "base" and "BH lieu", because
- * colleagues have not met the abbreviations. Anybody else: a line only when the figure differs from
- * every colleague's on their grade — a joining year's `proRatedAL` ("Pro-rated for starting part way
- * through 2026"), or a Boxing Day day earned — because a figure unlike everybody else's needs its
- * reason beside it.
+ * A Dispatcher the roster clerks credit days in lieu to (`lieuDays`): `22 + 2 days in lieu for bank
+ * holidays worked`, with `(pro-rated)` after the 22 for a joining year and `+ 1 for working Boxing Day
+ * 2026` when earned — words, not "base" and "BH lieu", because colleagues have not met the
+ * abbreviations. Anybody else, a Dispatcher with none credited included: a line only when the figure
+ * differs from every colleague's on their grade — a joining year's `proRatedAL` ("Pro-rated for
+ * starting part way through 2026"), or a Boxing Day day earned — because a figure unlike everybody
+ * else's needs its reason beside it. A Dispatcher's "+ 0 for bank holidays worked" said nothing, and
+ * since 29 Nov 2026 the app does not count them, so it would say something untrue.
  *
  * THE LINE NAMES THE BOXING DAY'S YEAR. The day is usually in the next year's allowance, so "for
  * working Boxing Day" alone, under 2027, reads as a Boxing Day yet to happen. One spent in its own
@@ -513,8 +516,9 @@ export function dispatcherBreakdown({ member, year, overrides }) {
 export function entitlementNote({ member, year, overrides }) {
     if (!member) return null;
     const split = dispatcherBreakdown({ member, year, overrides });
-    if (split) {
-        const parts = [`${split.base}${split.proRated ? ' (pro-rated)' : ''}`, `${split.lieu} for bank holidays worked`];
+    if (split && split.lieu > 0) {
+        const parts = [`${split.base}${split.proRated ? ' (pro-rated)' : ''}`,
+            `${split.lieu} ${split.lieu === 1 ? 'day' : 'days'} in lieu for bank holidays worked`];
         for (const by of split.boxingDayYears) parts.push(`1 for working Boxing Day ${by}${lateWords(by, year)}`);
         return parts.join(' + ');
     }

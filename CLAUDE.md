@@ -361,7 +361,7 @@ The field reference — every field, `rosterChanges`, the cycles and the fixed p
 `getALEntitlement` (`al-contract.js`) directly: it adds a worked Boxing Day's day in lieu where it is
 spent — that December when leave after it needs it, else the NEXT year (`boxingDayLieuYear`) — and
 `christmas-leave.test.mjs` fails on any other caller. `proRatedAL[year]` takes
-priority for every role **except Dispatcher**, where it scales the BASE only and the lieu days are still
+priority for every role **except Dispatcher**, where it scales the BASE only and `lieuDays` is still
 added on top (owner decision): the 22 is an allowance a part-year deserves part of, a lieu day is owed
 because a specific day was worked.
 
@@ -370,7 +370,7 @@ because a specific day was worked.
 | CEA on a **bilingual contract** (`bilingualContract: true`) — the CONTRACT, not the line | 34/year |
 | CEA, every other contract (main, fixed) | 32/year |
 | CES (`ces`) | 34/year |
-| Dispatcher | 22 + 1 lieu per BH worked (`countDispatcherBankHolidaysWorked`) — a joining year's `proRatedAL` replaces the **22**, never the total |
+| Dispatcher | 22 + the days in lieu the clerks credit (`lieuDays`) — a joining year's `proRatedAL` replaces the **22** |
 | anything else, an unresolved member, or a year before the member joined | **`null`** — never a guessed figure; `getALEntitlement`'s comments say which case is reachable today. **Callers must TEST for null and refuse to render**: `null - taken - booked` is a NUMBER, not NaN. |
 
 ### Firestore collections

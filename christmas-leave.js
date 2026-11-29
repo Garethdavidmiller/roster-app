@@ -17,9 +17,14 @@
  *      admin-shift-rules.js, normaliseCellValue in roster-cell-rules.js).
  *   2. Never on a Sunday. Sundays are uncontracted, so nobody is due at work on one.
  *   3. Somebody due at work on Boxing Day who WORKS it earns one day of annual leave in lieu, to take
- *      from 27 December to the end of the next year — counted once for a Dispatcher, whose
- *      bank-holiday rule may already have counted the day. Working Boxing Day from a rest day is
- *      overtime, and earns none.
+ *      from 27 December to the end of the next year — every grade alike, a Dispatcher included.
+ *      Working Boxing Day from a rest day is overtime, and earns none.
+ *
+ * Rule 3 used to give a Dispatcher nothing on a Boxing Day that was a bank holiday, because the app
+ * then counted a day in lieu for every bank holiday a Dispatcher worked and had already counted it.
+ * Since 29 Nov 2026 (owner) the app counts none: a Dispatcher's bank-holiday days in lieu are the
+ * roster clerks' figure (`lieuDays`, al-contract.js), so this rule is the only one in the app that
+ * sees a worked Boxing Day, and a Dispatcher earns it exactly as a CEA or a CES does.
  *
  * Rule 3's year has changed twice. It was the Boxing Day's own year until the roster clerk said the
  * day in lieu is valid for a year, every year; the owner then chose the next year's allowance (15 Nov
@@ -42,8 +47,7 @@
  *
  * Every Christmas rule is here rather than spread across the three modules it touches — roster-data.js
  * (the pattern), override-utils.js (what a day shows) and al-entitlement.js (what it costs). It imports
- * from the first two — and from al-contract.js, for the Dispatcher bank-holiday rule it must not count
- * twice — and is imported by the third, so there is no cycle (import-graph.test.mjs), and neither of
+ * from the first two and is imported by the third, so there is no cycle (import-graph.test.mjs), and neither of
  * the first two had room for it (coordinator-ratchet.test.mjs).
  *
  * The cost is that `getALEntitlement` (al-contract.js) cannot add the Boxing Day day itself: it would
@@ -56,7 +60,6 @@
  */
 
 import { getPatternShift, isChristmasRD, isWorkedShift, formatISO, parseISODate } from './roster-data.js';
-import { countsAsDispatcherBankHoliday } from './al-contract.js';
 import { shouldReplaceOverride, resolveEffectiveShift, isOverrideDisplaySuppressed } from './override-utils.js';
 
 /** The first Christmas these rules apply to. Earlier years keep showing Rest, as they always did. */
@@ -131,20 +134,16 @@ export function isUncountedChristmasLeave(shift, dateStr, christmasLeave) {
  * every year. Added to the year it was earned in, it could be taken only in the last days of
  * December, or in January through the carry-back (leave-year.js).
  *
- * THE EXCEPTION IS A DISPATCHER WHOSE BOXING DAY IS A BANK HOLIDAY. Their bank-holiday rule counts
- * the day (`countDispatcherBankHolidaysWorked`, al-contract.js) in the year the holiday falls, as it
- * counts every other one, and this rule adds nothing (`boxingDayLieuDays`), so the day is in that
- * year. Boxing Day is next a bank holiday in 2028. In 2026 it is a Saturday, and the holiday moves to
- * Monday 28 December.
- * @param {any} member  teamMembers entry
+ * The same for every grade (owner, 29 Nov 2026). It had one exception, a Dispatcher whose Boxing Day
+ * was a bank holiday, whose day the app's own bank-holiday count put in that year; the app no longer
+ * counts a Dispatcher's bank holidays (al-contract.js), so the exception went with it. The member is
+ * still taken, so the callers need not change if a rule by person ever returns.
+ * @param {any} _member  teamMembers entry
  * @param {number|string} year  the Boxing Day's year
  * @returns {number}  the allowance year
  */
-export function allowanceForBoxingDay(member, year) {
-    const y = Number(year);
-    // Asked of the Dispatcher rule itself — the grade at the time, the bank holiday, the start date —
-    // so a Boxing Day that rule counts is never counted again here (al-contract.js).
-    return countsAsDispatcherBankHoliday(member, new Date(y, 11, 26)) ? y : y + 1;
+export function allowanceForBoxingDay(_member, year) {
+    return Number(year) + 1;
 }
 
 /**
@@ -162,7 +161,7 @@ export function boxingDayForAllowance(year) {
  * The years whose allowance a record dated `dateStr` can change. Admin's save checks each of them for
  * a member it would leave over their allowance (admin-al-projection.js).
  *
- * Its own year, where a Dispatcher's worked bank holiday earns its day, AND THE NEXT (25 Nov 2026):
+ * Its own year AND THE NEXT (25 Nov 2026):
  * the year's Boxing Day in lieu is spent in that year or the next by how much of that year's leave is
  * left over (`boxingDayLieuYear`, al-entitlement.js), so any day's leave — not only Boxing Day's work —
  * can move it from one to the other. A January day adds the year before too, because it can be charged
@@ -182,14 +181,13 @@ export function allowanceYearsOf(_member, dateStr) {
  * 2027 allowance holds the day earned on 26 December 2026.
  *
  * Earned when the member was due at work on Boxing Day by their pattern (`isChristmasLeaveDay`) and
- * the day's WINNING override is a worked shift — resolved with `shouldReplaceOverride`, as the
- * Dispatcher bank-holiday count resolves it, so a stale document can neither earn nor lose the day.
+ * the day's WINNING override is a worked shift — resolved with `shouldReplaceOverride`, as every
+ * consumer resolves it, so a stale document can neither earn nor lose the day.
  *
- * COUNTED ONCE FOR A DISPATCHER (owner, 5 Nov 2026). A Dispatcher already earns a day for every bank
- * holiday they work. In a year whose Boxing Day IS a bank holiday that rule has counted the day, so
- * this adds nothing; in a year where it is not — 2026, when Boxing Day is a Saturday and the holiday
- * moves to Monday 28 December — this is the only rule that sees it. The Dispatcher rule itself is
- * unchanged, so nobody loses a day they earned before.
+ * EVERY GRADE ALIKE (owner, 29 Nov 2026). Until then a Dispatcher earned nothing here in a year whose
+ * Boxing Day was a bank holiday, because the app's own bank-holiday count had the day; that count is
+ * gone (a Dispatcher's bank-holiday days in lieu are the clerks' `lieuDays`), so a Dispatcher due at
+ * work on Boxing Day who works it earns this day as a CEA or a CES does, in any year.
  * @param {any} member  teamMembers entry
  * @param {number|string} year  the ALLOWANCE year, not the Boxing Day's
  * @param {Array<any>} [overrides] the member's overrides (any others are ignored)
@@ -199,8 +197,6 @@ export function boxingDayLieuDays(member, year, overrides = []) {
     const y = Number(year);
     if (!member || !Number.isFinite(y)) return 0;
     const from = boxingDayForAllowance(y);
-    // A Dispatcher's bank-holiday Boxing Day is counted by that rule, in its own year.
-    if (allowanceForBoxingDay(member, from) !== y) return 0;
     const boxingDay = new Date(from, 11, 26);
     if (!isChristmasLeaveDay(member, boxingDay)) return 0;   // also every Boxing Day before 2026
     const dateStr = formatISO(boxingDay);

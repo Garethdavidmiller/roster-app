@@ -5,7 +5,7 @@
  * Owns: AL stats fetch + display, day-detail content hydration.
  * Does NOT own: override cache (calendar-overrides.js), member selection (calendar-member.js),
  *   period arithmetic (paycalc-periods.js).
- * Edit here for: AL entitlement display, Dispatcher lieu-day breakdown, day-detail content.
+ * Edit here for: AL entitlement display and its breakdown line, day-detail content.
  *
  * The day panel is the only place a touch user reads what a day IS. Every badge, glyph and
  * marker on it comes from an authority elsewhere — `shiftBadgeParts` (roster-data.js),
@@ -532,7 +532,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       const boxingYear = /^\d{4}$/.test(d.detailBoxingYear || '') ? d.detailBoxingYear : '';
       // The day can be taken from 27 December (owner, 25 Nov 2026): leave after it that December which the
       // year's allowance cannot cover uses it, and otherwise it is in the next year's (boxingDayLieuYear,
-      // al-entitlement.js). A Dispatcher's bank-holiday Boxing Day is counted in its own year, as before.
+      // al-entitlement.js). Every grade alike, a Dispatcher included (owner, 29 Nov 2026).
       const lieuLine = !lieu ? ''
         : !boxingYear || lieu === boxingYear ? `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, is added to the ${lieu} allowance.`
         : `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, can be taken from 27 December. If leave later in December ${boxingYear} runs past that year’s allowance, it covers that; otherwise it is added to the ${lieu} allowance.`;

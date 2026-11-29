@@ -63,6 +63,9 @@ const PUBLIC_MEMBER_FIELDS = /** @type {const} */ ({
     startDate:     'When their roster begins. On the printed roster as the week they first appear.',
     noProRate:     'A pay flag for a secondment return. Carries no figure.',
     proRatedAL:    'A joining year’s leave entitlement in days. A number of days off, not pay.',
+    lieuDays:      'A Dispatcher’s days in lieu for bank holidays worked, a year’s count as the roster '
+        + 'clerks credit it (owner, 29 Nov 2026). The same kind as `proRatedAL`: days off, not pay, '
+        + 'and no reason for any day.',
     rosterChanges: 'Scheduled moves between patterns — dates and pattern names, nothing personal.',
     roleHistory:   'The grades held before the current `role`, each with its last day — `role`, dated '
         + '(owner, 13 Nov 2026). It adds nothing a stranger could not already read: a change of grade '
@@ -94,6 +97,7 @@ const PUBLIC_NESTED_SHAPES = /** @type {const} */ ({
         },
     },
     proRatedAL: { kind: 'by-year' },
+    lieuDays: { kind: 'by-year' },
     roleHistory: {
         kind: 'entries',
         fields: {

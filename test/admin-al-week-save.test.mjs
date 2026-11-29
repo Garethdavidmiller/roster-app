@@ -480,7 +480,7 @@ describe('a save that moves the Boxing Day day in lieu is costed against the all
         assert.equal(p.overage.over, 2);
     });
 
-    test("a Dispatcher's RDW on a rest-day bank holiday raises the allowance — no bar for one already over", () => {
+    test("a Dispatcher's RDW on a rest-day bank holiday moves no allowance — no bar for one already over (owner, 29 Nov 2026)", () => {
         const disp = teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && !m.proRatedAL && !m.rosterChanges);
         assert.ok(disp, 'a plain Dispatcher on the roster');
         const at = (/** @type {string} */ iso) => new Date(`${iso}T12:00:00`);
@@ -489,15 +489,16 @@ describe('a save that moves the Boxing Day day in lieu is costed against the all
         assert.ok(bh, 'a 2026 bank holiday the Dispatcher rests on by pattern');
         const allowance = /** @type {number} */ (entitlementFor(disp, '2026', []));
         /** @type {any[]} */ const recs = [];
-        // TWO over, so the day in lieu leaves them one over: a check that still fired on a rising
-        // allowance would raise the bar here, and one over by one would land exactly at the limit.
+        // TWO over. Until 29 Nov 2026 the RDW earned a day in lieu and the allowance rose; a Dispatcher's
+        // days in lieu are now the clerks' `lieuDays` (al-contract.js), so it moves nothing, and a save that
+        // spends nothing and moves no allowance never raises the bar.
         for (let d = new Date(2026, 0, 2); recs.length < allowance + 2; d.setDate(d.getDate() + 1)) {
             const iso = formatISO(d);
             if (d.getDay() !== 0 && iso !== bh && isWorkedShift(getBaseShift(disp, d)) && getBaseShift(disp, d) !== 'SPARE')
                 recs.push({ id: 'd' + recs.length, memberName: disp.name, type: 'annual_leave', date: iso, value: 'AL' });
         }
         const rdw = { memberName: disp.name, date: bh, type: 'rdw', value: '08:00-16:00', note: '' };
-        assert.ok(/** @type {number} */ (entitlementFor(disp, '2026', [...recs, rdw])) > allowance, 'the RDW earns a day in lieu');
+        assert.equal(entitlementFor(disp, '2026', [...recs, rdw]), allowance, 'the RDW earns nothing the app counts');
         const p = planAlWeekSave({ member: disp, memberName: disp.name, toSave: [rdw], toDelete: [], overrides: recs,
             ovByDate: new Map(recs.map(o => [o.date, o])) });
         assert.equal(p.overage, null);

@@ -487,7 +487,7 @@ The Rangers & Rovers guide's stylesheet: the ranger and rover area passes staff 
 - **Exports:** `triggerConfirmedALSave` · `initALSection`
 
 ### `al-contract.js`
-- **Exports:** `allowanceRole` · `countsAsDispatcherBankHoliday` · `countDispatcherBankHolidaysWorked` · `dispatcherBaseAL` · `getALEntitlement`
+- **Exports:** `allowanceRole` · `dispatcherBaseAL` · `dispatcherLieuDays` · `getALEntitlement`
 
 ### `al-entitlement.js`
 - **Exports:** `entitlementFor` · `boxingDayLieuYear` · `lowersAllowance` · `consumesEntitlement` · `SPARE_WEEK_MAX_DAYS` · `spareUnderneath` · `rosteredSpareDay` · `spareWeekDays` · `costsWithoutSpareCap` · `countedAlDates` · `alPosition` · `balanceFace` · `leaveYearChoices` · `dispatcherBreakdown` · `entitlementNote` · `winningEntriesOfType` · `isWorkingDate`

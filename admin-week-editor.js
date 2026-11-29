@@ -100,8 +100,8 @@ export function resetStagedRows() {
 }
 
 /** The week grid's line on a Boxing Day worked when due at work: where its day in lieu goes (owner, 25 Nov 2026 — it
- *  can be taken from 27 December, and is spent where it is needed: boxingDayLieuYear, al-entitlement.js). A Dispatcher's
- *  bank-holiday Boxing Day is counted in its own year. @param {number} lieuYear @param {number} boxingYear */
+ *  can be taken from 27 December, and is spent where it is needed: boxingDayLieuYear, al-entitlement.js). Every grade
+ *  alike, a Dispatcher included (owner, 29 Nov 2026). @param {number} lieuYear @param {number} boxingYear */
 function boxingLieuNote(lieuYear, boxingYear) {
     return lieuYear === boxingYear
         ? `Boxing Day worked when due at work: one day of annual leave in lieu is added to the ${lieuYear} allowance`

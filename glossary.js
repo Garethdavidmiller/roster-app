@@ -54,10 +54,10 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Days on your calendar', term: 'BH', full: 'Bank holiday', icon: '\ud83c\udfdb\ufe0f', line: 'A public holiday; hours worked on one are paid at a higher rate.' },
     // christmas-leave.js; admin-tips.js: from 2026 somebody due at work on either day is shown on leave, at no cost.
     { group: 'Days on your calendar', term: 'Christmas leave', icon: '\ud83c\udf84', line: 'From 2026, Christmas Day and Boxing Day are shown as leave if your pattern has you at work, without using your allowance.' },
-    // Earned by working Boxing Day when the pattern had you at work (`boxingDayLieuDays`, christmas-leave.js), or by a
-    // Dispatcher working a bank holiday (al-contract.js). It is held in that December's allowance or the next year's
-    // (`boxingDayLieuYear`, al-entitlement.js), so the line names no year.
-    { group: 'Days on your calendar', term: 'Lieu day', icon: '\ud83c\udf81', line: 'A day of leave added to your allowance for working Boxing Day when your pattern had you at work, or, for a Dispatcher, a bank holiday.' },
+    // Earned by working Boxing Day when the pattern had you at work (`boxingDayLieuDays`, christmas-leave.js); held in
+    // that December's allowance or the next year's (`boxingDayLieuYear`, al-entitlement.js), so the line names no year.
+    // A Dispatcher's days for bank holidays worked are the roster clerks' figure, not counted (`lieuDays`, al-contract.js).
+    { group: 'Days on your calendar', term: 'Lieu day', icon: '\ud83c\udf81', line: 'A day of leave added for working Boxing Day when due at work, or, for a Dispatcher, a bank holiday worked, as the roster clerks record it.' },
     { group: 'Pay', term: 'Pay cut-off', icon: '\u2702\ufe0f', line: 'The last day of shifts paid on the coming payday; shifts after it are paid on the payday after that.' },
     { group: 'Pay', term: 'Year to Date', icon: '\ud83d\udcca', line: 'The running totals on your payslip since the tax year began on 6\u00a0April, such as Taxable Pay and Tax\u00a0Paid.' },
     // The Pay Calculator's header (owner, 28 Nov 2026); paycalc-calc.js: January 2027 carries 2025/26's premium.

@@ -212,7 +212,7 @@ const isMidnightDate = (d) => d instanceof Date && !isNaN(+d) && d.getHours() ==
 /**
  * Shape checks on the roster table, logged on the Calendar's start-up (calendar-app.js). Cheap and
  * structural — the field reference is .claude/rules/roster-data.md — and since Nov 2026 they read the
- * optional fields too: a `rosterChanges` entry, a `roleHistory` entry or a `proRatedAL` figure in the
+ * optional fields too: a `rosterChanges` entry, a `roleHistory` entry or a `proRatedAL` or `lieuDays` figure in the
  * wrong shape was accepted in silence, and answered for the wrong days or the wrong allowance.
  * @returns {string[]}
  */
@@ -253,6 +253,17 @@ export function validateTeamMembers() {
             const entries = member.proRatedAL && typeof member.proRatedAL === 'object' ? Object.entries(member.proRatedAL) : null;
             if (!entries || entries.some(([y, n]) => !/^\d{4}$/.test(y) || !Number.isInteger(n) || n < 0)) {
                 errors.push(`${who}: proRatedAL must map a year to a whole number of days`);
+            }
+        }
+        // `lieuDays` is a Dispatcher's days in lieu as the clerks credit them (al-contract.js); only a Dispatcher's
+        // allowance reads it, so on anybody else it would be a figure nothing shows — refused rather than ignored.
+        if (member.lieuDays !== undefined) {
+            const entries = member.lieuDays && typeof member.lieuDays === 'object' ? Object.entries(member.lieuDays) : null;
+            if (!entries || entries.some(([y, n]) => !/^\d{4}$/.test(y) || !Number.isInteger(n) || n < 0)) {
+                errors.push(`${who}: lieuDays must map a year to a whole number of days`);
+            }
+            if (member.role !== 'Dispatcher' && !(member.roleHistory ?? []).some((/** @type {any} */ h) => h?.role === 'Dispatcher')) {
+                errors.push(`${who}: lieuDays is read only for a Dispatcher`);
             }
         }
         // `rosterChanges` and `roleHistory` share a shape: dated entries, ascending, each naming something known.

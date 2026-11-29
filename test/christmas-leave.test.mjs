@@ -52,8 +52,8 @@ const patternDue = (/** @type {any} */ m, /** @type {Date} */ d) => {
 const CEA = ACTIVE.find(m => m.role === 'CEA' && !m.startDate && !m.proRatedAL
     && patternDue(m, XMAS_2026) && patternDue(m, BOXING_2026));
 const RESTER = ACTIVE.find(m => m.role === 'CEA' && !m.startDate && !patternDue(m, BOXING_2026));
-const DISP_2026 = ACTIVE.find(m => m.role === 'Dispatcher' && !m.proRatedAL && patternDue(m, BOXING_2026));
-const DISP_2028 = ACTIVE.find(m => m.role === 'Dispatcher' && !m.proRatedAL && patternDue(m, BOXING_2028));
+const DISP_2026 = ACTIVE.find(m => m.role === 'Dispatcher' && !m.proRatedAL && !m.lieuDays && patternDue(m, BOXING_2026));
+const DISP_2028 = ACTIVE.find(m => m.role === 'Dispatcher' && !m.proRatedAL && !m.lieuDays && patternDue(m, BOXING_2028));
 
 /** Ascending timestamps, so "the newer document wins" is something a test can arrange. */
 let clock = 1_800_000_000;
@@ -263,24 +263,23 @@ describe('the day in lieu — earned by working a Boxing Day you were due to wor
     });
 });
 
-describe('a Dispatcher is counted ONCE (owner, 5 Nov 2026)', () => {
-    test('2026: Boxing Day is no bank holiday, so this is the only rule that sees it — in 2027', () => {
+// Until 29 Nov 2026 the app also counted a day in lieu for every bank holiday a Dispatcher worked, so a
+// Boxing Day that was a bank holiday (2028) was that rule's, in its own year, and this one added nothing.
+// The owner then chose the roster clerks' figure for a Dispatcher's bank-holiday days (`lieuDays`,
+// al-contract.js), so this rule is the only one that sees a worked Boxing Day, for every grade.
+describe('a Dispatcher earns the Boxing Day day as a CEA or a CES does (owner, 29 Nov 2026)', () => {
+    test('2026: Boxing Day is no bank holiday — the day is in 2027', () => {
         const worked = [ov(DISP_2026, '2026-12-26', 'rdw', '06:00-14:00')];
-        assert.equal(getALEntitlement(DISP_2026, 2026, worked), getALEntitlement(DISP_2026, 2026, []),
-            'the bank-holiday rule must not see a Saturday Boxing Day — else this test is not about 2026');
-        assert.equal(entitlementFor(DISP_2026, 2026, worked), getALEntitlement(DISP_2026, 2026, []));
-        assert.equal(entitlementFor(DISP_2026, 2027, worked), getALEntitlement(DISP_2026, 2027, []) + 1);
+        assert.equal(entitlementFor(DISP_2026, 2026, worked), getALEntitlement(DISP_2026, 2026));
+        assert.equal(entitlementFor(DISP_2026, 2027, worked), Number(getALEntitlement(DISP_2026, 2027)) + 1);
     });
 
-    test('2028: Boxing Day IS a bank holiday, the bank-holiday rule counts it in 2028, and this adds nothing', () => {
-        // Left where it was on 15 Nov 2026: their bank-holiday days are that year's, as every other
-        // one is. Whether the clerk's year applies to this day too is the owner's question.
+    test('2028: Boxing Day IS a bank holiday, and the day is still in the next year, 2029, as anybody\u2019s is', () => {
         const worked = [ov(DISP_2028, '2028-12-26', 'rdw', '06:00-14:00')];
-        const before = getALEntitlement(DISP_2028, 2028, []);
-        assert.equal(getALEntitlement(DISP_2028, 2028, worked), before + 1, 'the bank-holiday rule counts it once');
-        assert.equal(boxingDayLieuDays(DISP_2028, 2029, worked), 0);
-        assert.equal(entitlementFor(DISP_2028, 2028, worked), before + 1, 'and never twice');
-        assert.equal(entitlementFor(DISP_2028, 2029, worked), entitlementFor(DISP_2028, 2029, []), 'nor again the next year');
+        assert.equal(boxingDayLieuDays(DISP_2028, 2029, worked), 1);
+        assert.equal(entitlementFor(DISP_2028, 2028, worked), getALEntitlement(DISP_2028, 2028), 'nothing in 2028');
+        assert.equal(entitlementFor(DISP_2028, 2029, worked), Number(getALEntitlement(DISP_2028, 2029)) + 1, 'and once in 2029');
+        assert.equal(allowanceForBoxingDay(DISP_2028, 2028), 2029);
     });
 
     test('the breakdown names a Boxing Day in lieu on its own, never as a bank-holiday day', () => {
@@ -288,9 +287,13 @@ describe('a Dispatcher is counted ONCE (owner, 5 Nov 2026)', () => {
         const split = dispatcherBreakdown({ member: DISP_2026, year: 2027, overrides: worked });
         assert.ok(split);
         assert.equal(split.boxingDay, 1);
+        assert.equal(split.lieu, 0, 'no days in lieu credited by the clerks on this row');
         assert.equal(split.base + split.lieu + split.boxingDay, entitlementFor(DISP_2026, 2027, worked));
         assert.equal(entitlementNote({ member: DISP_2026, year: 2027, overrides: worked }),
-            `22 + ${split.lieu} for bank holidays worked + 1 for working Boxing Day 2026`);
+            'Includes 1 day in lieu for working Boxing Day 2026', 'the line anybody\u2019s reads');
+        const credited = { ...DISP_2026, lieuDays: { 2027: 2 } };
+        assert.equal(entitlementNote({ member: credited, year: 2027, overrides: worked }),
+            '22 + 2 days in lieu for bank holidays worked + 1 for working Boxing Day 2026');
         assert.equal(dispatcherBreakdown({ member: DISP_2026, year: 2026, overrides: worked })?.boxingDay, 0);
     });
 });
@@ -300,7 +303,7 @@ describe('which allowance a Boxing Day goes into — one rule, asked from either
         assert.equal(allowanceForBoxingDay(CEA, 2026), 2027);
         assert.equal(allowanceForBoxingDay(CEA, '2028'), 2029);
         assert.equal(allowanceForBoxingDay(DISP_2026, 2026), 2027, 'Boxing Day 2026 is no bank holiday');
-        assert.equal(allowanceForBoxingDay(DISP_2028, 2028), 2028, 'a bank-holiday Boxing Day is the Dispatcher rule\'s');
+        assert.equal(allowanceForBoxingDay(DISP_2028, 2028), 2029, 'a bank-holiday Boxing Day too, for every grade (owner, 29 Nov 2026)');
         assert.equal(boxingDayForAllowance(2027), 2026);
         assert.equal(boxingDayForAllowance('2030'), 2029);
     });

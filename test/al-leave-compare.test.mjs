@@ -47,6 +47,8 @@ const TODAY = '2026-11-14';
 /** @type {any} */ const CEA = { name: 'A. Example', role: 'CEA', rosterType: 'main', currentWeek: 1 };
 /** @type {any} */ const CES = { name: 'B. Example', role: 'CES', rosterType: 'ces', currentWeek: 1 };
 /** @type {any} */ const DISP = { name: 'C. Example', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1 };
+/** The same, with days in lieu the roster clerks credit (`lieuDays`, al-contract.js; owner, 29 Nov 2026). */
+/** @type {any} */ const DISP_CREDITED = { ...DISP, name: 'K. Example', lieuDays: { 2026: 2 } };
 /** A joiner: midnight local start (roster-data.md), and the joining year's allowance as the clerks give it. */
 /** @type {any} */ const JOINER = { name: 'D. Example', role: 'CEA', rosterType: 'main', currentWeek: 2,
     startDate: new Date(2026, 8, 20), proRatedAL: { 2026: 9 } };
@@ -600,9 +602,11 @@ describe('the figures are the app’s own', () => {
         assert.deepEqual(res.app, { ...alPosition({ overrides: own, member: CEA, year: YEAR, todayStr: TODAY }),
                                     note: entitlementNote({ member: CEA, year: YEAR, overrides: own }) });
         assert.deepEqual([res.app.taken, res.app.booked], [1, 1]);
-        // A Dispatcher's figure carries the app's own breakdown — the words Admin's banner uses.
-        assert.equal(compare(DISP, []).app.note, entitlementNote({ member: DISP, year: YEAR, overrides: [] }));
-        assert.match(String(compare(DISP, []).app.note), /for bank holidays worked/);
+        // A Dispatcher's figure carries the app's own breakdown — the words Admin's banner uses: none for
+        // the plain 22, and the clerks' days in lieu where the row carries them.
+        assert.equal(compare(DISP, []).app.note, null);
+        assert.equal(compare(DISP_CREDITED, []).app.note, entitlementNote({ member: DISP_CREDITED, year: YEAR, overrides: [] }));
+        assert.match(String(compare(DISP_CREDITED, []).app.note), /days in lieu for bank holidays worked/);
     });
 
     test('an allowance difference reads the sheet as the clerks write it: carried forward on, a joiner’s reduction off', () => {
@@ -613,9 +617,12 @@ describe('the figures are the app’s own', () => {
         assert.equal(entitlementFor(JOINER, YEAR), 9);
         assert.equal(compare(JOINER, [], [], { sheet: { allowance: 32, columnE: 23, joinerReduction: 23 } }).allowanceDiffers, false);
         assert.equal(compare(JOINER, [], [], { sheet: { allowance: 32 } }).allowanceDiffers, true);
-        // A Dispatcher's days in lieu for bank holidays worked put the app above the sheet's 22.
-        assert.ok(/** @type {number} */ (entitlementFor(DISP, YEAR)) > 22, 'the case needs a Dispatcher line that works a bank holiday');
-        assert.equal(compare(DISP, [], [], { sheet: { allowance: 22 } }).allowanceDiffers, true);
+        // A Dispatcher's allowance is the sheet's (owner, 29 Nov 2026): 22, or 22 and the clerks' days in
+        // lieu — so a line that works bank holidays agrees with a 22, and a credited row with its 24.
+        assert.equal(entitlementFor(DISP, YEAR), 22, 'bank holidays worked add nothing the app counts');
+        assert.equal(compare(DISP, [], [], { sheet: { allowance: 22 } }).allowanceDiffers, false);
+        assert.equal(compare(DISP_CREDITED, [], [], { sheet: { allowance: 24 } }).allowanceDiffers, false);
+        assert.equal(compare(DISP, [], [], { sheet: { allowance: 24 } }).allowanceDiffers, true, 'days the row does not carry yet');
         // No totals row: no sheet figures, so nothing to differ.
         const noRow = compare(DISP, [], [], { person: noRowPerson(DISP) });
         assert.equal(noRow.sheet, null);
@@ -850,7 +857,7 @@ describe('the whole file, ordered and totalled as the card shows it', () => {
         /** Left out of the file for having no allowance then — and given one since. */
         /** @type {any} */ const NOW_ALLOWED = { name: 'J. Example', role: 'CEA', rosterType: 'main', currentWeek: 7 };
         // A's sheet counts its one grid day (a real sheet's Used must), so A's figures agree.
-        const people = [sheetPerson(CEA, { used: 1 }), sheetPerson(DISP, { allowance: 22 }), sheetPerson(CES), sheetPerson(LEAVER),
+        const people = [sheetPerson(CEA, { used: 1 }), sheetPerson(DISP, { allowance: 24 }), sheetPerson(CES), sheetPerson(LEAVER),
             { ...sheetPerson(CEA), name: 'X. Example' }];
         const file = fileOf(people, [leave(CEA, matchDay), leave(CES, cesDay)]);
         const result = compareLeaveFile({

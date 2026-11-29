@@ -37,6 +37,11 @@
 //                            Every date before it reads RD.
 //   proRatedAL     {Object}  Optional. { <year>: days } — the joining year's leave, TRANSCRIBED from
 //                            the clerks' workbook, never calculated (/new-starter).
+//   lieuDays       {Object}  Optional, a Dispatcher only. { <year>: days } — the days in lieu for bank
+//                            holidays worked, as the roster clerks credit them, TRANSCRIBED from their
+//                            workbook; added to the 22 (or the joining year's proRatedAL). The app no
+//                            longer counts them (owner, 29 Nov 2026; al-contract.js). Leave out a worked
+//                            Boxing Day: the app adds its own day for that, every grade alike.
 //   noProRate      {boolean} Optional. A return on full-year terms: startDate still hides the days
 //                            before it, but pay and leave are the whole year's.
 //   rosterChanges  {Array}   Optional. Scheduled roster moves, e.g. a new starter on a
@@ -149,7 +154,8 @@ export const teamMembers = [
 
     // Dispatchers — 10-week rotating cycle, reference week starting 01/02/26
     // currentWeek reflects each person's row in the base roster on that date
-    { name: 'D. Minto',                currentWeek: 1,  rosterType: 'dispatcher', role: 'Dispatcher' },
+    // `lieuDays`: the roster clerks' annual-leave workbook (copy of 27 Nov 2026; owner's decision, 29 Nov 2026).
+    { name: 'D. Minto',                currentWeek: 1,  rosterType: 'dispatcher', role: 'Dispatcher', lieuDays: { 2026: 2 } },
     { name: 'A. Targanov',             currentWeek: 2,  rosterType: 'dispatcher', role: 'Dispatcher' },
     { name: 'S. Warman',               currentWeek: 3,  rosterType: 'dispatcher', role: 'Dispatcher', hidden: true }, // left 10 Sep 2026 — the Dispatcher week-3 line was a vacancy until J. Bangi took it on 8 Nov 2026 (below). Row kept so his past shifts, overrides and any frozen Overtime week still resolve
     // S. Faure — moves off the rotating Dispatcher link on Mon 29 Jun 2026, through rosterChanges, onto
@@ -165,7 +171,8 @@ export const teamMembers = [
       rosterChanges: [{ from: new Date(2026, 5, 29), rosterType: 'fixed', currentWeek: 4 }] },
     { name: 'L. Szpejer',              currentWeek: 5,  rosterType: 'dispatcher', role: 'Dispatcher' },
     { name: 'K. Porter',               currentWeek: 6,  rosterType: 'dispatcher', role: 'Dispatcher' },
-    { name: 'A. Murray',               currentWeek: 7,  rosterType: 'dispatcher', role: 'Dispatcher' },
+    // `lieuDays`: the roster clerks' annual-leave workbook (copy of 27 Nov 2026; owner's decision, 29 Nov 2026).
+    { name: 'A. Murray',               currentWeek: 7,  rosterType: 'dispatcher', role: 'Dispatcher', lieuDays: { 2026: 2 } },
     { name: 'S. Clarke',               currentWeek: 8,  rosterType: 'dispatcher', role: 'Dispatcher' },
     // A. Atkins — moves off the rotating Dispatcher link on Sun 15 Nov 2026, through rosterChanges, onto
     // a placeholder line of his own: `fixedRoster[4]`, 09:00–16:00 Mon–Fri, weekends RD, and every bank
@@ -175,7 +182,8 @@ export const teamMembers = [
     // date since 15 Nov 2026.
     // NOTE `fixedRoster[4]` is SHARED with S. Faure and S. Boyle (above): it is not a row of his own, and
     // changing its hours changes all three. Hours of his own need a pattern of his own.
-    { name: 'A. Atkins',               currentWeek: 9,  rosterType: 'dispatcher', role: 'Dispatcher',
+    // `lieuDays`: the roster clerks' annual-leave workbook (copy of 27 Nov 2026; owner's decision, 29 Nov 2026).
+    { name: 'A. Atkins',               currentWeek: 9,  rosterType: 'dispatcher', role: 'Dispatcher', lieuDays: { 2026: 2 },
       rosterChanges: [{ from: new Date(2026, 10, 15), rosterType: 'fixed', currentWeek: 4 }] },
     { name: 'K. Yeboah',               currentWeek: 10, rosterType: 'dispatcher', role: 'Dispatcher' },
 
@@ -187,8 +195,8 @@ export const teamMembers = [
     // He joins the link on Mon 20 Jul 2026. `currentWeek: 4` there is REFERENCE-ANCHORED (see
     // .claude/rules/roster-data.md) — the same value S. Faure carries, i.e. her line.
     // `proRatedAL` is TRANSCRIBED from the roster clerk's workbook, the authority for it (owner,
-    // 6 Sep 2026), not a day-count. It replaces only the Dispatcher BASE: lieu days for bank holidays
-    // worked are still added on top by getALEntitlement (al-contract.js, v22.50).
+    // 6 Sep 2026), not a day-count. It replaces only the Dispatcher BASE: days in lieu the clerks credit
+    // (`lieuDays`) are added on top by getALEntitlement (al-contract.js).
     { name: 'B. Toth',                 currentWeek: 2,  rosterType: 'fixed',      role: 'Dispatcher',
       startDate: new Date(2026, 5, 29), proRatedAL: { 2026: 11 },
       rosterChanges: [{ from: new Date(2026, 6, 20), rosterType: 'dispatcher', currentWeek: 4 }] },
@@ -207,8 +215,8 @@ export const teamMembers = [
     // with the workbook's `AL allowance` before the year ends, reading docs/AL_WORKBOOK.md §5 first:
     // for a joiner that column can hold the full grade figure. The January carry-back already caps a
     // day moved back by 2026's remaining days. Booked as a dated row in docs/MAINTENANCE_CALENDAR.md,
-    // because a comment reminds nobody. It replaces only the Dispatcher BASE: lieu days for bank
-    // holidays worked are still added on top by getALEntitlement (al-contract.js). The copy of
+    // because a comment reminds nobody. It replaces only the Dispatcher BASE: days in lieu the clerks
+    // credit (`lieuDays`) are added on top by getALEntitlement (al-contract.js). The copy of
     // 27 Nov 2026 still has no row for her, so it stays provisional.
     { name: 'J. Bangi',                currentWeek: 3,  rosterType: 'fixed',      role: 'Dispatcher',
       startDate: new Date(2026, 9, 5), proRatedAL: { 2026: 5 },
@@ -223,7 +231,7 @@ export const teamMembers = [
     // `proRatedAL` is TRANSCRIBED from the clerks' workbook (read 14 Nov 2026) — and NOT from its
     // `AL allowance` column, which the clerks leave at the full grade figure for a joiner; they carry
     // the reduction in the next column (AL_WORKBOOK.md §5). Re-read the book, never recompute. It
-    // replaces only the Dispatcher BASE: lieu days for bank holidays worked are still added on top.
+    // replaces only the Dispatcher BASE: days in lieu the clerks credit (`lieuDays`) are added on top.
     { name: 'A. Guinea',               currentWeek: 3,  rosterType: 'fixed',      role: 'Dispatcher',
       startDate: new Date(2026, 9, 5), proRatedAL: { 2026: 5 },
       rosterChanges: [{ from: new Date(2026, 10, 15), rosterType: 'dispatcher', currentWeek: 9 }] },

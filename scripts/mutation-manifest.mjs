@@ -436,6 +436,15 @@ export const MUTATIONS = [
         test: plain('al-entitlement.test.mjs'),
         breaks: 'a year with no allowance on record shows a confident figure — the lieu days, or 0',
     },
+    // A DISPATCHER'S DAYS IN LIEU ARE THE CLERKS' FIGURE (owner, 29 Nov 2026): `lieuDays`, on top of the base.
+    {
+        id: 'dispatcher-lieu-days-added',
+        file: 'al-contract.js',
+        find: "    if (role === 'Dispatcher') return dispatcherBaseAL(member, year) + dispatcherLieuDays(member, year);",
+        replace: "    if (role === 'Dispatcher') return dispatcherBaseAL(member, year);",
+        test: plain('al-entitlement.test.mjs'),
+        breaks: 'a Dispatcher the clerks credit days in lieu to reads the bare 22, the sheet\'s 24 two days short',
+    },
     // THE BOXING DAY IN LIEU IS SPENT WHERE IT IS NEEDED (owner, 25 Nov 2026): leave from 27 December that the year
     // cannot cover uses it that year, otherwise it is in the next.
     {

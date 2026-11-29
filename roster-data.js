@@ -122,7 +122,7 @@ export { teamMembers };
  * Single source for the "is this shift a WORKED day?" predicate (CLAUDE.md: "`isWorkedShift`: false for
  * RD, OFF, SPARE, AL, SICK"). Returns false for the non-worked set — RD/OFF (rest), SPARE (standby),
  * AL (annual leave), SICK (absence) — true for everything else (incl. RDW and worked times). Shared
- * by the dispatcher lieu-day count (al-contract.js) and the calendar renderer so the two can never drift as
+ * by the Boxing Day day in lieu (christmas-leave.js) and the calendar renderer so the two can never drift as
  * the leave/absence set grows. An EMPTY value (null, undefined, '') is no day at all, so it is not worked.
  * @param {string|null|undefined} shift
  * @returns {boolean}
