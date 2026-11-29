@@ -904,9 +904,8 @@
             /* Month label */
             .month-year { font-size: 28px; }
 
-            /* Day-of-week headers */
+            /* Day-of-week headers (the phone's 0.5px tracking: 1.5px spread "S u n" apart, 29 Nov 2026) */
             .day-header {
-                letter-spacing: 1.5px;
                 font-size: var(--type-badge);
                 padding: 9px 4px;
             }
@@ -1700,6 +1699,7 @@
             width: 100%;
             min-width: 500px;
         }
+        .team-table:has(.tv-pending) { min-width: 0; }   /* a withheld week's message, centred on 500px, ran off a phone (29 Nov 2026) */
         .team-table thead th {
             background: var(--primary-blue);
             color: white;
@@ -2878,6 +2878,7 @@
            the padded box still scrolls, so the scrollbar keeps the edge. The centred loading line is left out. */
         @media screen and (min-width: 1024px) {
             #huddleViewerBody { padding-inline: max(24px, calc((100% - var(--content-max-width)) / 2)); }
+            #huddleViewerHeader { padding-inline: max(24px, calc((100% - var(--content-max-width)) / 2)); }   /* its title on the text's edge */
             #huddleViewerBody > :is(p, ul, ol, h1, h2, h3):not(#huddleViewerLoading) { max-width: 68ch; }
         }
         /* A Tab stop, so a keyboard can scroll the day plan (cal-docs-7). It is the box that clips,
@@ -3406,25 +3407,28 @@
             text-wrap: balance;
         }
         .calendar-pending--failed h2 { color: var(--error-banner); }
+        /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again" (29 Nov 2026). */
         .calendar-pending-retry,
         .tv-retry {
             display: inline-block;
             margin-top: 14px;
             font-family: inherit;
-            font-size: var(--type-body);
-            font-weight: 600;
+            font-size: var(--type-button);
+            font-weight: 700;
             -webkit-appearance: none;
             appearance: none;
-            color: var(--primary-blue);
-            background: var(--accent-gold);
+            color: white;
+            background: var(--primary-blue);
             border: none;
             border-radius: var(--radius-button);   /* an action button, not a chip (css-tokens.md → Corners) */
-            padding: 9px 20px;
+            min-height: 44px;
+            padding: 0 22px;
             cursor: pointer;
-            transition: transform var(--dur-fast) var(--ease-standard);
+            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
         .calendar-pending-retry:active,
         .tv-retry:active { transform: scale(var(--press-scale)); }
+        @media (hover: hover) and (pointer: fine) { .calendar-pending-retry:hover, .tv-retry:hover { background: var(--primary-blue-dark); } }
         .calendar-pending-retry:focus-visible,
         .tv-retry:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 

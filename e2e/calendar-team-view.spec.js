@@ -1082,3 +1082,49 @@ test('team view: the On-with card whose own month could not be read offers its o
     await expect(card.getByRole('heading', { level: 3 })).toHaveText(['CEA', 'CES', 'Dispatcher']);
     await expect(card).not.toContainText('Couldn’t check who is on');
 });
+
+// A WITHHELD WEEK FITS A PHONE'S BOX, AND ITS TRY AGAIN IS THE PAGE'S ONE ACTION (polish pass, 29 Nov 2026). The
+// week's one row is a message across all eight columns: on the 500px table it was centred out of view, its
+// first line running off the right of a 375px screen and "Try again" half a screen from the words. And the
+// button was gold and 36px tall where the Circular viewer's "Try again" is navy: one action drawn two ways,
+// under a thumb's 44px. Measured, because nothing behavioural sees either — every word was present and the
+// button clicked. The month grid's failed panel wears the same button, asserted on the way through.
+test('team view: a week that could not be read fits a phone, and Try again is a 44px navy action', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.failGetDocs = true;
+    });
+    await page.goto('/');
+    const navy = await page.evaluate(() => {
+        const probe = document.createElement('i');
+        probe.style.color = 'var(--primary-blue)';
+        document.body.appendChild(probe);
+        const c = getComputedStyle(probe).color; probe.remove(); return c;
+    });
+    const monthRetry = page.locator('.calendar-pending-retry');
+    await expect(monthRetry, 'premise: the month could not be read').toBeVisible();
+    await expect(monthRetry).toHaveCSS('background-color', navy);
+    expect((await monthRetry.boundingBox())?.height ?? 0, 'the month\'s Try again is under 44px').toBeGreaterThanOrEqual(44);
+
+    await page.locator('#teamViewBtn').click();
+    const retry = page.locator('#tvRetry');
+    await expect(retry, 'premise: the week could not be read').toBeVisible();
+    await expect(retry).toHaveCSS('background-color', navy);
+    const geo = await page.evaluate(() => {
+        const wrap = /** @type {HTMLElement} */ (document.querySelector('.team-table-wrap'));
+        const cell = /** @type {HTMLElement} */ (document.querySelector('.tv-pending'));
+        const btn = /** @type {HTMLElement} */ (document.getElementById('tvRetry'));
+        const w = wrap.getBoundingClientRect(), b = btn.getBoundingClientRect();
+        // The words, line by line: a Range over the cell gives each line's own box.
+        const range = document.createRange(); range.selectNodeContents(cell);
+        const rights = [...range.getClientRects()].map(r => r.right);
+        return { overflow: wrap.scrollWidth - wrap.clientWidth, wrapLeft: w.left, wrapRight: w.right,
+            textRight: Math.max(...rights), btnLeft: b.left, btnRight: b.right, btnH: b.height };
+    });
+    expect(geo.overflow, 'the withheld week is still wider than its box').toBeLessThanOrEqual(0);
+    expect(geo.textRight, 'the message runs out of view on the right').toBeLessThanOrEqual(geo.wrapRight + 0.5);
+    expect(geo.btnLeft, 'Try again is out of view').toBeGreaterThanOrEqual(geo.wrapLeft);
+    expect(geo.btnRight, 'Try again is out of view').toBeLessThanOrEqual(geo.wrapRight);
+    expect(geo.btnH, 'Team View\'s Try again is under 44px').toBeGreaterThanOrEqual(44);
+});
