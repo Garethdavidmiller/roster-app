@@ -1108,9 +1108,9 @@ describe('the 72-hour review (v24.96): one train is one train, "Same time" over 
 
 describe('the whole-app fix (Nov 2026): the overview\'s words by date, and the sign-in card\'s words', () => {
     test('the opening line turns at the change, its days read from the date', () => {
-        assert.equal(leadWords(CHANGE_DATE, false), 'This page compares today’s timetable with the new one that starts on Sunday 13 December. Both are Chiltern’s published timetables, not live running information.');
-        assert.equal(leadWords(CHANGE_DATE, true), 'This page compares the timetable that ran until Saturday 12 December with the new one, which started on Sunday 13 December. Both are Chiltern’s published timetables, not live running information.');
-        assert.match(leadWords('2027-05-16', false), /starts on Sunday 16 May\./, 'moving the date moves the sentence');
+        assert.equal(leadWords(CHANGE_DATE, false), 'This page compares today’s timetable with the new one that starts on Sunday 13\u00a0December. Both are Chiltern’s published timetables, not live running information.');
+        assert.equal(leadWords(CHANGE_DATE, true), 'This page compares the timetable that ran until Saturday 12\u00a0December with the new one, which started on Sunday 13\u00a0December. Both are Chiltern’s published timetables, not live running information.');
+        assert.match(leadWords('2027-05-16', false), /starts on Sunday 16\u00a0May\./, 'moving the date moves the sentence');
     });
 
     test('the changes view is named in the tense of the change', () => {

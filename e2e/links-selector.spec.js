@@ -8,7 +8,7 @@
  * which line a date falls on, Christmas, a choice that names nothing — are links-selector-core.test.mjs.
  */
 import { test, expect, appTab } from './fixtures.js';
-import { collectFatalErrors, seedSession } from './helpers.js';
+import { collectFatalErrors, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { proposalById, proposalDisplayName } from '../link-designer-proposals.js';
@@ -517,6 +517,31 @@ test.describe('links selector', () => {
             expect(box.x + box.width, `${id} off the edge`).toBeLessThanOrEqual(320);
         }
     });
+
+    // THE CONTROLS CLOSE UP IN A NARROW CARD, asked in em (29 Nov 2026 polish): under a screen-width rule a phone's larger
+    // text at 412px ran "With my roster" 49px off the page, and at 320px the proposal picker cut "Middle Ground" short.
+    for (const [width, k] of /** @type {const} */ ([[320, 1], [412, 1.3]])) {
+        test(`the controls fit a ${width}px phone${k > 1 ? ' with larger text' : ''}: every view on screen, the proposal named whole`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await seedSession(page, ADMIN);
+            await page.goto('/links-selector.html?proposal=MG-26-T8&line=4');
+            await expect(page.locator('.month-year')).toHaveText('January 2027');
+            if (k > 1) await scaleText(page, k);
+            const fit = await page.evaluate(() => {
+                const face = /** @type {HTMLElement} */ (document.querySelector('#navRow .fieldpick-face'));
+                const views = [...document.querySelectorAll('.selector-view-btn:not([hidden])')].map(b => b.getBoundingClientRect().right);
+                return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                    cut: face.scrollWidth - face.clientWidth, name: face.textContent?.trim(), right: Math.max(...views),
+                    edge: /** @type {HTMLElement} */ (document.getElementById('selectorControls')).getBoundingClientRect().right };
+            });
+            expect(fit.name, 'premise: the longest proposal name is the one shown').toBe('Middle Ground');
+            expect(fit.page, 'the page scrolls sideways').toBeLessThanOrEqual(0);
+            expect(fit.cut, 'the proposal\'s name is cut short').toBeLessThanOrEqual(0);
+            expect(fit.right, 'a view runs past the controls card').toBeLessThanOrEqual(fit.edge);
+            // …and the totals keep their date on one line: "from 17 / January" broke at 320px.
+            expect(await page.locator('.sel-totals-head').textContent()).toContain('from 17\u00a0January');
+        });
+    }
 
     // 👤 COMPARE WITH MINE (owner, 28 Nov 2026: "Do 5 … as a button and not the default option. Clear labelling."): the
     // reader's own roster today beside the chosen proposal. What a wrong answer costs: a "today" column that is not what the

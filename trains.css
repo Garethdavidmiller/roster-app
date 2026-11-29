@@ -83,6 +83,9 @@ body {
 .tr-festive:not([hidden]) + .card-collapsible-body.open { padding-top: 0; }
 @media (min-width: 1024px) { .tr-festive { max-width: calc(60ch + 2 * var(--space-4)); } }
 .tr-find-result .tr-festive { padding: 0; margin: 0 0 10px; }
+/* "…is not part of this answer" opens the answer too: the note's own 12px top margin doubled the gap above it and left
+   none under it, so it ran straight into the date (29 Nov 2026 polish). The Christmas line's spacing, for the same place. */
+.tr-find-result > .tr-unread { margin: 0 0 10px; }
 /* The three days' totals: a small table under one label (the polish of 2 Nov 2026 — as one run-on line
    they wrapped mid-sequence on a phone). A ROW a day — the day, its two counts, its change — in the
    card's sunken surface, as a figure recessed into a card is. Three cells side by side were tried first
@@ -521,6 +524,13 @@ Overtime's small outlined pill (.ot-refresh-btn): white, a hairline, badge type,
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 }
 .tr-change-station::after, .tr-grid-focus .tr-more::after { content: none; }
+/* A 44px TAP AREA round the small pill, the burger's recipe (shared.css → .btn-burger::before): it draws 24px tall,
+   and a thumb missed it (29 Nov 2026 polish). `::before`, because `::after` is the reveal chevron's. */
+.tr-change-station, .tr-grid-focus .tr-more { position: relative; }
+.tr-change-station::before, .tr-grid-focus .tr-more::before {
+    content: ''; position: absolute; inset: 50% auto auto 50%;
+    width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
 .tr-change-station:active, .tr-grid-focus .tr-more:active { transform: scale(var(--press-scale)); }
 @media (hover: hover) and (pointer: fine) {
     .tr-change-station:hover, .tr-grid-focus .tr-more:hover { background: var(--bg-light); border-color: var(--border-mid); color: var(--text-dark); }

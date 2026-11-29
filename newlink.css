@@ -454,6 +454,15 @@ body {
     white-space: nowrap;
 }
 .nl-file:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+/* A NARROW ROW PUTS ITS TAG UNDER THE NAME (29 Nov 2026 polish): beside it, at 320px or with larger text, "PDF · 15 pages"
+   left the name a word to a line ("The / presentation"). The box is asked, in em (css-tokens.md → "Larger text: ask the
+   box"), and the name balances its lines wherever it wraps. */
+.nl-files > li, .nl-picks, .nl-weeks-one { container: nl-file / inline-size; }
+.nl-file-name { text-wrap: balance; }
+@container nl-file (max-width: 21em) {
+    .nl-file { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; }
+    .nl-file-meta { grid-column: 2; justify-self: start; }
+}
 @media (hover: hover) and (pointer: fine) {
     .nl-file:hover { border-color: var(--primary-blue); }
 }
@@ -505,7 +514,6 @@ body {
     /* a list of ONE file (the comparison under "Where they differ") fills the band: half of it left a gutter on its right,
        against the page's one left edge (the 22 Nov 2026 review) */
     .nl-files > li:only-child { grid-column: 1 / -1; }
-    .nl-file-name { text-wrap: balance; }
 }
 
 /* A thumb's target. After the base rules, so it wins (css-tokens.md, v19.61). */

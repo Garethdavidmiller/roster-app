@@ -78,7 +78,9 @@ export const partialStopsNote = () => `Where ${monthWords(CHANGE_DATE)}’s trai
  * @returns {string}
  */
 export function leadWords(change, started) {
-    const on = (/** @type {number} */ offset) => dateWords(change, offset, { weekday: true });
+    // The day and its month stay on one line ("Sunday 13 / December" broke at 320 and 375px, the 29 Nov 2026 polish),
+    // as `renderFurtherChanges` keeps its dates. A no-break space, not `&nbsp;`: trains-cards.js writes this as text.
+    const on = (/** @type {number} */ offset) => dateWords(change, offset, { weekday: true }).replace(/(\d+) /, '$1\u00a0');
     return `This page compares ${started ? `the timetable that ran until ${on(-1)} with the new one, which started on` : 'today’s timetable with the new one that starts on'} ${on(0)}. `
         + 'Both are Chiltern’s published timetables, not live running information.';
 }
