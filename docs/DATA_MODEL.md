@@ -293,11 +293,16 @@ writesMarked      Optional, and only ever `true` — every leave record this Sav
                   wrote the day and when. A log without it is older than the mark: its records carry no
                   id, so it offers no undo — the card names the Save and says why, and the undo takes
                   nothing back for it (al-leave-plan.js header)
+removed           Optional list of "Name|YYYY-MM-DD" — the days this Save REMOVED: leave the app held that the
+                  clerks' sheet did not (owner, 29 Nov 2026: "the workbook is the highest authority"). At most
+                  4,000. Absent on a log written before removals, and on one that removed nothing
 undoneAt          Firestore server timestamp — set once, by an undo; absent until then
 undoneBy          the admin's own name, set with undoneAt
 undone            list of "Name|YYYY-MM-DD" — what the undo took back: every added day gone by its end, whether
                   that press removed it, an earlier press cut short did, or somebody removed it since — so an
                   undo stopped part way is finished by pressing it again. Never longer than added
+restored          Optional list of "Name|YYYY-MM-DD" — set with undoneAt: the removed days the undo PUT BACK.
+                  Never longer than removed, and never on a log that has no removed
 ```
 **What it is for**: the Save reads it three ways (al-leave-plan.js header). A check reads the
 logs of the file's year AND the year before, because last year's sheet ran into this January. A sheet
