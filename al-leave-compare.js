@@ -62,8 +62,9 @@
  *                cannot be told): the sheet may simply not have it yet. Kept. `createdAt` is the LAST
  *                write, not the booking, so this keeps a little more than it must — the safe side.
  *   replaced     the leave was recorded over something (`replacedType`): a swap is the commonest, and the
- *                leave record is the only record of it. Flagged, never removed — Admin puts the day back
- *                as it should be.
+ *                leave record is the only record of it. ASKED, never removed unasked (owner, 29 Nov 2026):
+ *                the card asks "remove this leave?" per day, and only "remove" takes it, logged with what
+ *                it replaced so an Undo puts it back whole (al-leave-plan.js → `planPerson`, `planUndo`).
  *   other-year   charged to another year's allowance, or moved to another year on purpose (`leaveYear`):
  *                that year's sheet is the one to judge it. Kept.
  *   roster-week  written by the weekly roster upload in a week not yet over: the next upload of that
@@ -74,6 +75,9 @@
  *   undated      the person's sheet row has over-quota days with no dates, so any app-only day may be one
  *                of them. Kept, every one of theirs.
  *   remove       none of the above: a confirmed Save removes it.
+ *
+ * So `newer`, `other-year`, `no-totals` and `undated` keep a day whatever is answered, `roster-week`
+ * keeps it until its week is over, and `replaced` alone is the admin's to decide (owner, 29 Nov 2026).
  *
  * Every leave record on the day goes with a removal (`rows`), so a roster-upload copy under a manual
  * one cannot surface as leave the moment the manual one goes.

@@ -78,7 +78,8 @@
  * mark (`uploadId`), so the next press knows it for this Undo's, not a change since: it is counted as
  * put back (`planUndo` → `already`), and the log is marked with it. Unmarked, the restored day read as
  * changed since, so an Undo of a Save that only removed found nothing to do, marked nothing, and said
- * nothing had been put back — for good.
+ * nothing had been put back — for good. A day the log lists in `removedReplaced` comes back carrying the
+ * `replacedType` its leave had (al-leave-plan.js → `planUndo`), so a day put back over a swap still costs a day.
  *
  * LEAVE A SAVE WROTE OVER AN ABSENCE (the log's `fromAbsence`, owner 29 Nov 2026) is not deleted but
  * rewritten as the absence, at its fixed id, checked to find the Save's leave row still there — a change

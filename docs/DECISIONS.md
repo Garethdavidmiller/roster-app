@@ -1606,8 +1606,8 @@ It has **its own card on Operations** (owner, 14 Nov 2026), separate from the we
 
 **Removing leave the sheet lacks** (owner, 29 Nov 2026, reversing "not planned"): each weakness that
 had ruled it out is now a rule — leave written after the clerks' save, a person with undated over-quota
-days, and another year's leave are kept; leave over a swap, and a roster-upload day in a week not yet
-worked, are flagged. Undo puts a removed day back where it still holds nothing. The verdicts:
+days, and another year's leave are kept; leave over a swap is asked about (below), and a roster-upload day
+in a week not yet worked is flagged. Undo puts a removed day back where it still holds nothing. The verdicts:
 `al-leave-compare.js` → "App-only leave".
 
 **Sheet leave over an absence is asked about, not sent to Admin** (owner, 29 Nov 2026: "add AL days over
@@ -1615,6 +1615,11 @@ incorrectly placed absence days, not have to exit to admin"): per day, like the 
 writes leave over the absence as Admin's leave card would, "No" keeps it, unanswered writes nothing — and
 only where the Calendar draws the absence. Undo puts the absence back (the log's `fromAbsence`). A shift
 under the sheet's leave still goes to Admin. `al-leave-plan.js` → the day table.
+
+**App-only leave over a swapped or changed day is asked about too** (owner, 29 Nov 2026: "leave in the app
+that the sheet does not have should be able to be removed by the annual leave sheet uploader"): of the kept
+verdicts only `replaced` became removable, per day — "Yes, remove it" removes it, "No, keep it" or no answer
+removes nothing. Undo puts it back with what it replaced (the log's `removedReplaced`).
 
 **RDW, an Other day or a Spare turn is never overwritten by an upload** — deliberately unlike the
 Admin range card, which writes free leave over them inside a range a person chose. In an upload nobody

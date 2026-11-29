@@ -306,7 +306,9 @@ fromAbsence       Optional list of "Name|YYYY-MM-DD" — the days among `added` 
 removedReplaced   Optional list of "Name|YYYY-MM-DD|<type>" — the days among `removed` whose leave had been recorded
                   over a swapped or changed day, with the type it replaced (owner, 29 Nov 2026), so the undo puts
                   the leave back with it. Never longer than removed. Accepted by the rules from v27.56; written
-                  by the Save from the release after
+                  on every log by the release after, `[]` when there are none (absent on an older log, whose
+                  undo puts every removed day back as plain leave). `<type>` is the replacedType of the leave
+                  record that won the day; an entry the undo cannot parse is ignored
 fromShift         Optional list of "Name|YYYY-MM-DD|<value>" — the days among `added` where the Save wrote leave over a
                   SHIFT the admin answered was leave, with the shift's value (owner, 29 Nov 2026), so the undo puts
                   the shift back. Never longer than added. Accepted by the rules from v27.56

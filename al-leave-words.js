@@ -18,7 +18,9 @@
  * working day?" — and only where Admin would ask it (`swapQuestion`), because only the person who
  * booked the day knows (al-swapped-days.js). Sheet leave over an absence the Calendar draws is asked
  * "was it leave?" (`absenceQuestion`; owner, 29 Nov 2026), in words that say "absence", never the
- * reason for one (CLAUDE.md → wording conventions).
+ * reason for one (CLAUDE.md → wording conventions). And leave only the app holds, recorded over a
+ * swapped or changed day, is asked "remove this leave?" (the `replaced` verdict; owner, 29 Nov 2026),
+ * because that leave is the only record of the swap.
  *
  * The allowance is explained from each side's OWN parts, never from a rule restated here: the
  * sheet's printed figures, and the app's own note (`entitlementNote`, the words Admin's banner uses).
@@ -295,13 +297,14 @@ export const CARD_WORDS = Object.freeze({
 /**
  * Whether a Save takes away a day of leave the sheet lacks, and if not, why not — one line per verdict
  * (al-leave-compare.js → "App-only leave"). Each says what the Save does and what, if anything, is left
- * to the admin: the clerks' sheet is the highest authority (owner, 29 Nov 2026).
+ * to the admin: the clerks' sheet is the highest authority (owner, 29 Nov 2026). `replaced` is the
+ * question the Save asks of that day, with its answers under it (`SAVE_WORDS.removeReplaced`, `keepReplaced`).
  */
 /** @type {Readonly<Record<string, string>>} */
 export const REMOVAL_WORDS = Object.freeze({
     remove: 'The Save removes it once you confirm this person.',
     newer: 'Kept: it was recorded or changed after the clerks saved this copy, so the sheet may not have it yet.',
-    replaced: 'Not removed: it was recorded over a swapped or changed day, and removing it would lose that. If it should go, change it in Admin.',
+    replaced: 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to its usual roster.',
     'other-year': 'Kept: it comes out of another year’s allowance, so that year’s sheet is the one to check it against.',
     'roster-week': 'Not removed yet: the weekly roster put it there, and that week isn’t over, so the next roster upload could put it back. It is removed once the week has been worked.',
     'no-totals': 'Kept: this person has no totals row on the sheet, so leave over the depot quota has nowhere to be recorded there, and this could be such a day.',
@@ -311,6 +314,9 @@ export const REMOVAL_WORDS = Object.freeze({
 /** The `remove` verdict on a card that cannot be saved (too old, an older copy, the logs unreadable…):
  *  the card says it is a check only, so the day's line must not promise a Save will happen. */
 export const REMOVAL_CHECK_ONLY = 'Not on the sheet, so a Save would remove it, but this copy can’t be saved.';
+
+/** The `replaced` verdict on a card that cannot be saved: no question, since no answer could be saved. */
+export const REPLACED_CHECK_ONLY = 'Not on the sheet, but recorded over a swapped or changed day, so a Save would ask before removing it. This copy can’t be saved.';
 
 /** The heading over leave the app takes from this year after the sheet ends. @param {number} year */
 export const beyondHeadWords = year => `Leave after the sheet ends that comes out of ${year}’s allowance in the app`;
@@ -380,6 +386,9 @@ export const SAVE_WORDS = Object.freeze({
     // The answers to "was it leave?" over an absence (al-leave-plan.js → ABSENCE_ANSWERS).
     leave: 'Yes, leave — uses a leave day',
     absence: 'No, keep the absence',
+    // The answers to "remove this leave?" over a swapped or changed day (al-leave-plan.js → REPLACED_ANSWERS).
+    removeReplaced: 'Yes, remove it',
+    keepReplaced: 'No, keep it',
     intro: 'Only the people you confirm are saved. For each of them, leave on the sheet that the app is missing is added, and leave in the app that the sheet doesn’t have is removed, where the line under it says so. Each day is checked again as it is written, and a day somebody has changed since this check is left as it is.',
     removedSince: 'Removed in the app since this sheet was last saved here, so the Save will not put it back. If it should be there, add it in Admin.',
     nothingForSave: 'Nothing here is for the Save: a day that differs another way is changed in Admin, with Change a Shift.',
@@ -421,21 +430,31 @@ export const questionWords = date => `Was ${dayLabel(date)} a swapped working da
 /** The question over sheet leave the app holds as an absence. @param {string} date */
 export const absenceQuestionWords = date => `The app shows an absence on ${dayLabel(date)}. Was it leave?`;
 
+/** The question over app-only leave recorded over a swapped or changed day. @param {string} date */
+export const replacedQuestionWords = date => `Remove the leave on ${dayLabel(date)}? It was recorded over a swapped or changed day.`;
+
 /** "over an absence" / "1 of them over an absence": how many of `add` days go over an absence. @param {number} add @param {number} over */
 const overAbsenceWords = (add, over) => (!over ? ''
     : over === add ? ` over ${plural(over, 'an absence', 'absences')}`
     : `, ${over} of them over ${plural(over, 'an absence', 'absences')}`);
 
+/** ", recorded over a swapped or changed day" / ", 1 of them recorded over…": how many of `remove` days were. @param {number} remove @param {number} over */
+const overSwapWords = (remove, over) => (!over ? ''
+    : over === remove ? `, recorded over ${plural(over, 'a swapped or changed day', 'swapped or changed days')}`
+    : `, ${over} of them recorded over ${plural(over, 'a swapped or changed day', 'swapped or changed days')}`);
+
 /**
  * What a person's confirmation does: days added — and how many of them over an absence — days already
- * booked that a swap now makes count, and days of leave the sheet lacks taken away.
- * @param {{ name: string, add: number, swap: number, remove?: number, overAbsence?: number }} a  `overAbsence`: of `add`
+ * booked that a swap now makes count, and days of leave the sheet lacks taken away — and how many of
+ * those were recorded over a swapped or changed day.
+ * @param {{ name: string, add: number, swap: number, remove?: number, overAbsence?: number, overSwap?: number }} a
+ *   `overAbsence`: of `add`; `overSwap`: of `remove`
  */
-export function confirmWords({ name, add, swap, remove = 0, overAbsence = 0 }) {
+export function confirmWords({ name, add, swap, remove = 0, overAbsence = 0, overSwap = 0 }) {
     const parts = [
         add ? `add ${add} ${plural(add, 'day', 'days')} of leave${overAbsenceWords(add, overAbsence)}` : '',
         swap ? `count ${swap} booked rest ${plural(swap, 'day', 'days')} as swapped` : '',
-        remove ? `remove ${remove} ${plural(remove, 'day', 'days')} of leave the sheet doesn’t have` : '',
+        remove ? `remove ${remove} ${plural(remove, 'day', 'days')} of leave the sheet doesn’t have${overSwapWords(remove, overSwap)}` : '',
     ].filter(Boolean);
     const what = parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}` : parts[0] ?? '';
     return `${what.charAt(0).toUpperCase()}${what.slice(1)} for ${name}`;
@@ -448,12 +467,15 @@ export const afterWords = p => `After this Save — ${figuresLine(p)}`;
 export const stillDiffersWords = chips => `Still different after it: ${chips.map(c => c.text).join(' · ')}`;
 
 /**
- * Days not yet answered, which the Save leaves alone: rest days, days shown as an absence, or both.
+ * Days not yet answered, which the Save leaves alone: rest days, days shown as an absence, leave recorded
+ * over a swapped or changed day, or a mix.
  * @param {number} n every question still to answer @param {number} [absences] how many of them are over an absence
+ * @param {number} [swaps] how many of them are app-only leave recorded over a swapped or changed day
  */
-export const unansweredWords = (n, absences = 0) => {
-    const what = absences === 0 ? plural(n, 'rest day above is', 'rest days above are')
+export const unansweredWords = (n, absences = 0, swaps = 0) => {
+    const what = absences === 0 && swaps === 0 ? plural(n, 'rest day above is', 'rest days above are')
         : absences === n ? plural(n, 'day above shown as an absence is', 'days above shown as an absence are')
+        : swaps === n ? plural(n, 'day of leave above recorded over a swapped or changed day is', 'days of leave above recorded over swapped or changed days are')
         : 'days above are';
     return `${n} ${what} still to answer, and won’t be saved until ${plural(n, 'it is', 'they are')}.`;
 };
@@ -531,6 +553,14 @@ export function leftFreeWords(name, days) {
  */
 export const keptAbsenceWords = (name, dates) => `For ${name}, ${dates.map(dayLabel).join(', ')} `
     + `${plural(dates.length, 'was left as an absence', 'were left as absences')}, as answered: nothing was written.`;
+
+/**
+ * The days of leave only the app holds, recorded over a swapped or changed day, that a Save kept because
+ * they were answered "No, keep it" — named, as the absences kept are: a Save may not do nothing silently.
+ * @param {string} name @param {string[]} dates
+ */
+export const keptReplacedWords = (name, dates) => `For ${name}, the leave on ${dates.map(dayLabel).join(', ')} `
+    + 'was kept, as answered: nothing was removed.';
 
 /**
  * The Save whose Undo the summary offers, named beside it: the last Save of this year's sheet — or,

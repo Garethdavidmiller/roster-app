@@ -16,7 +16,7 @@ import { manualOverrideId } from '../override-id.js';
 import { dayLabel, appWords, chipsFor, totalsEntries, CARD_WORDS, checkedWords, overallWords, appOnlyWords,
     moreDaysWords, notComparedWords, beyondHeadWords, SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords,
     refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, absenceQuestionWords,
-    unansweredWords, keptAbsenceWords } from '../al-leave-words.js';
+    unansweredWords, keptAbsenceWords, replacedQuestionWords, REPLACED_CHECK_ONLY, keptReplacedWords } from '../al-leave-words.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from '../al-leave-file.js';
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5187,6 +5187,20 @@ test('operations annual leave sheet: on a copy that cannot be saved, leave the s
     await expect(extra.locator('.al-sheet-removal')).toHaveText(REMOVAL_CHECK_ONLY);
 });
 
+// …and leave over a swapped or changed day is not asked about there: no answer could be saved.
+test('operations annual leave sheet: on a copy that cannot be saved, leave over a swapped day says so and asks nothing', async ({ page }) => {
+    const fx = await alSheetFixture({ savedDaysAgo: LEAVE_FILE_MAX_AGE_DAYS + 6, appOnlyRemovable: true });
+    await openAlSheet(page, fx.records.map(r => (r.memberName === fx.A.name && r.date === fx.dates.appOnly ? { ...r, replacedType: 'shift' } : r)));
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    const extra = a.locator('.al-sheet-day--app-only', { hasText: dayLabel(fx.dates.appOnly) });
+    await expect(extra).toHaveAttribute('data-removal', 'replaced');
+    await expect(extra.locator('.al-sheet-removal')).toHaveText(REPLACED_CHECK_ONLY);
+    await expect(extra.getByRole('radiogroup')).toHaveCount(0);
+});
+
 // ── ANNUAL LEAVE SHEET: THE SAVE (Phase 2b, 14 Nov 2026) ────────────────────────────────────────────
 // operations-al-save.js on the real page: a rest day answered in Admin's own words, a person confirmed,
 // each day written at its fixed id as the Admin leave card writes it, the upload log written LAST from
@@ -5362,6 +5376,63 @@ test('operations annual leave sheet: the Save removes leave the sheet lacks, log
     expect(errors).toEqual([]);
 });
 
+// LEAVE OVER A SWAPPED OR CHANGED DAY IS ASKED ABOUT (owner, 29 Nov 2026): leave the app holds that the sheet
+// lacks, recorded over a shift (`replacedType`), asks "remove this leave?" under its row. "Yes, remove it" deletes
+// it like any removal; the log names it in `removedReplaced` with what it replaced; the Undo writes it back WITH
+// that `replacedType`, so the day costs what it did. The unit lanes own every answer (al-leave-plan.test.mjs);
+// this is the wiring. Member and dates by rule (al-sheet-fixture.js).
+test('operations annual leave sheet: leave over a swapped day is asked about, removed when answered Yes, and its Undo puts it back with its swap', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture({ appOnlyRemovable: true });
+    const day = fx.dates.appOnly;   // a working day on A's pattern, leave only the app holds
+    const records = fx.records.map(r => (r.memberName === fx.A.name && r.date === day ? { ...r, replacedType: 'shift' } : r));
+    await openAlSheet(page, records, { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    const extra = a.locator('.al-sheet-day--app-only', { hasText: dayLabel(day) });
+    await expect(extra).toHaveAttribute('data-removal', 'replaced');
+    await expect(extra.locator('.al-sheet-removal')).toHaveText(REMOVAL_WORDS.replaced);
+    // Asked, never defaulted: with it and the rest day unanswered, the box offers only the missing day.
+    const group = extra.getByRole('radiogroup', { name: replacedQuestionWords(day) });
+    await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(a.locator('.al-sheet-save-person .al-sheet-explain').first()).toHaveText(unansweredWords(2, 0, 1));
+    await expect(a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0 }) })).toHaveCount(1);
+    await group.getByRole('radio', { name: SAVE_WORDS.removeReplaced }).check();
+    expect(await tapIsHeld(page), 'an answer that writes, not yet saved: a notification tap asks first').toBe(true);
+    await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0, remove: 1, overSwap: 1 }) }).check();
+    const save = page.locator('#alSheetSaveBtn');
+    await expect(save).toHaveText(saveButtonWords({ days: 2, people: 1 }));
+    await save.click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toContainText(receiptWords({ days: 2, people: 1, refused: new Map(), removed: 1 })[0]);
+    await expect(feedback).toContainText(SAVE_WORDS.recorded);
+    const deletes = await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []);
+    expect(deletes, 'the leave over the swap is deleted').toContain(`overrides/${fx.A.name}|${day}`);
+    const logs = await writtenTo(page, 'alUploads');
+    expect(logs).toHaveLength(1);
+    const key = `${fx.A.name}|${day}`;
+    expect(logs[0].data).toMatchObject({ removed: [key], removedReplaced: [`${key}|shift`] });
+    await expect(a.locator('.al-sheet-day--app-only')).toHaveCount(0);
+
+    await page.locator('.al-sheet-undo').click();
+    await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText(undoConfirmWords(1, 1));
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(feedback).toContainText(undoneWords({ removed: ['x'], kept: [], gone: [], restored: ['y'] })[1]);
+    const back = (await writtenTo(page, 'overrides')).filter(w => w.path === `overrides/${manualOverrideId(fx.A.name, day)}`);
+    expect(back, 'the removed day is written back once, at its fixed id').toHaveLength(1);
+    expect(back[0].data).toMatchObject({ memberName: fx.A.name, date: day, type: 'annual_leave', value: 'AL', source: 'manual',
+        changedBy: 'G. Miller', replacedType: 'shift' });
+    const marks = await page.evaluate(() => /** @type {any} */ (window).__E2E.updateWrites || []);
+    expect(marks).toHaveLength(1);
+    expect(marks[0].data).toMatchObject({ restored: [key] });
+    // App-only again, written just now, after the clerks' copy: a Save now keeps it, and asks nothing.
+    await expect(a.locator('.al-sheet-day--app-only', { hasText: dayLabel(day) })).toHaveAttribute('data-removal', 'newer');
+    await expect(a.locator('.al-sheet-day--app-only .al-sheet-answer')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
 // SHEET LEAVE OVER AN ABSENCE IS ASKED, NOT SENT TO ADMIN (owner, 29 Nov 2026): a day the sheet has as
 // leave and the app draws as an absence asks "was it leave?" under the day, like a rest day. "Yes" writes
 // leave over it at its fixed id with the Save's id; the log names it in `fromAbsence`; the Undo rewrites
@@ -5448,6 +5519,25 @@ test('operations annual leave sheet: an absence answered "No, keep the absence" 
     const writes = await writtenTo(page, 'overrides');
     expect(writes.map(w => w.path), 'only the rest day is written; the absence is left as it is').toEqual([`overrides/${manualOverrideId(fx.A.name, fx.dates.restDay)}`]);
     expect((await writtenTo(page, 'alUploads'))[0].data.fromAbsence, 'nothing written over an absence').toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('operations annual leave sheet: leave over a swapped day answered "No, keep it" is named on the receipt, removed nowhere, and leaves nothing unsaved', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture({ appOnlyRemovable: true });
+    const day = fx.dates.appOnly;
+    await openAlSheet(page, fx.records.map(r => (r.memberName === fx.A.name && r.date === day ? { ...r, replacedType: 'shift' } : r)), { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    await a.getByRole('radiogroup', { name: replacedQuestionWords(day) }).getByRole('radio', { name: SAVE_WORDS.keepReplaced }).check();
+    expect(await tapIsHeld(page), '"No" removes nothing, so nothing is unsaved').toBe(false);
+    await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0 }) }).check();
+    await page.locator('#alSheetSaveBtn').click();
+    await expect(page.locator('#alSheetFeedback')).toContainText(keptReplacedWords(fx.A.name, [day]));
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []), 'the leave is left as it is').toEqual([]);
+    expect((await writtenTo(page, 'alUploads'))[0].data).toMatchObject({ removed: [], removedReplaced: [] });
     expect(errors).toEqual([]);
 });
 

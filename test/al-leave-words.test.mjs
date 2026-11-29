@@ -16,7 +16,8 @@ import assert from 'node:assert/strict';
 import {
     dayLabel, sheetWords, patternWords, drawnWords, appWords, figuresLine, personNotes,
     chipsFor, totalsEntries, reasonWords, ageWords, CARD_WORDS, checkedWords, overallWords, oldWords,
-    unplacedWords, appOnlyWords, moreDaysWords, notComparedWords, beyondHeadWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY,
+    unplacedWords, appOnlyWords, moreDaysWords, notComparedWords, beyondHeadWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, REPLACED_CHECK_ONLY,
+    replacedQuestionWords, keptReplacedWords,
     SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords, saveButtonWords, savingWords,
     refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords, absenceQuestionWords, keptAbsenceWords,
 } from '../al-leave-words.js';
@@ -482,8 +483,9 @@ test('leave the sheet lacks: every verdict has its own line, and only a removal 
     for (const v of REMOVAL_VERDICTS) assert.ok(REMOVAL_WORDS[v].length > 20, `${v} says something`);
     assert.match(REMOVAL_WORDS.remove, /removes it/);
     for (const v of REMOVAL_VERDICTS.filter(x => x !== 'remove')) assert.doesNotMatch(REMOVAL_WORDS[v], /^The Save removes/, v);
-    // Flagged, not kept: a swapped day and a week not yet worked each say what happens to it instead.
-    assert.match(REMOVAL_WORDS.replaced, /Admin/);
+    // Asked, not kept: a swapped day is the admin's to decide (owner, 29 Nov 2026), so its line is the question.
+    assert.equal(REMOVAL_WORDS.replaced, 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to its usual roster.');
+    // Flagged, not kept: a week not yet worked says what happens to it instead.
     assert.match(REMOVAL_WORDS['roster-week'], /once the week has been worked/);
     assert.match(REMOVAL_WORDS['no-totals'], /^Kept: .*no totals row/);
     assert.match(SAVE_WORDS.intro, /removed/);
@@ -493,6 +495,39 @@ test('on a card that cannot be saved, the removal line promises no Save — the 
     assert.doesNotMatch(REMOVAL_CHECK_ONLY, /^The Save removes|once you confirm/);
     assert.match(REMOVAL_CHECK_ONLY, /can’t be saved/);
     assert.doesNotMatch(REMOVAL_CHECK_ONLY, /!|'/, 'calm, with curly apostrophes');
+    // Nor does a swapped day's line ask a question no answer to could be saved.
+    assert.equal(REPLACED_CHECK_ONLY, 'Not on the sheet, but recorded over a swapped or changed day, so a Save would ask before removing it. This copy can’t be saved.');
+    assert.doesNotMatch(REPLACED_CHECK_ONLY, /\?|!|'/, 'no question, calm, with curly apostrophes');
+});
+
+test('leave only the app holds over a swapped or changed day (owner, 29 Nov 2026): the question, its answers, the counts, the receipt', () => {
+    assert.equal(replacedQuestionWords('2026-03-03'), `Remove the leave on ${dayLabel('2026-03-03')}? It was recorded over a swapped or changed day.`);
+    assert.equal(SAVE_WORDS.removeReplaced, 'Yes, remove it');
+    assert.equal(SAVE_WORDS.keepReplaced, 'No, keep it');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 0, swap: 0, remove: 1, overSwap: 1 }),
+        'Remove 1 day of leave the sheet doesn’t have, recorded over a swapped or changed day for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 0, swap: 0, remove: 2, overSwap: 2 }),
+        'Remove 2 days of leave the sheet doesn’t have, recorded over swapped or changed days for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 1, swap: 0, remove: 3, overSwap: 1 }),
+        'Add 1 day of leave, and remove 3 days of leave the sheet doesn’t have, 1 of them recorded over a swapped or changed day for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 0, swap: 0, remove: 1 }), 'Remove 1 day of leave the sheet doesn’t have for C. Specimen',
+        'with none over a swap, as before');
+    assert.equal(unansweredWords(1, 0, 1), '1 day of leave above recorded over a swapped or changed day is still to answer, and won’t be saved until it is.');
+    assert.equal(unansweredWords(2, 0, 2), '2 days of leave above recorded over swapped or changed days are still to answer, and won’t be saved until they are.');
+    assert.equal(unansweredWords(2, 0, 1), '2 days above are still to answer, and won’t be saved until they are.', 'a rest day and a swapped day');
+    assert.equal(unansweredWords(2, 1, 1), '2 days above are still to answer, and won’t be saved until they are.', 'an absence and a swapped day');
+    assert.equal(unansweredWords(1), '1 rest day above is still to answer, and won’t be saved until it is.', 'neither, as before');
+    assert.equal(keptReplacedWords('C. Specimen', ['2026-03-03']),
+        `For C. Specimen, the leave on ${dayLabel('2026-03-03')} was kept, as answered: nothing was removed.`);
+    assert.equal(keptReplacedWords('C. Specimen', ['2026-03-03', '2026-03-04']),
+        `For C. Specimen, the leave on ${dayLabel('2026-03-03')}, ${dayLabel('2026-03-04')} was kept, as answered: nothing was removed.`);
+    const lines = [REMOVAL_WORDS.replaced, REPLACED_CHECK_ONLY, replacedQuestionWords('2026-03-03'), SAVE_WORDS.removeReplaced, SAVE_WORDS.keepReplaced,
+        confirmWords({ name: 'C. Specimen', add: 1, swap: 0, remove: 3, overSwap: 1 }), unansweredWords(1, 0, 1), unansweredWords(2, 0, 2),
+        keptReplacedWords('C. Specimen', ['2026-03-03'])];
+    for (const s of lines) {
+        assert.doesNotMatch(s, /!|'/, `calm, with curly apostrophes: ${s}`);
+        assert.doesNotMatch(s, /\bthe admin\b|\boverride\b/i, s);
+    }
 });
 
 test('a Save that removes: its confirmation, its receipt, the last Save and its Undo', () => {
