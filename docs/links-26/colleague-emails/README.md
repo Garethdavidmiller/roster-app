@@ -26,8 +26,7 @@ Each is for the **main CEA roster** — the roster the new link replaces. Check 
 1. Copy the template and replace `[First name]` in the greeting. Check the person's preferences match the template's
    exactly: a template written for "finishing by 22:00" says the wrong things to somebody happy to close.
 2. Paste the whole file into the email body as HTML.
-3. Subject lines that have worked: "The new link: which proposal suits your earlies", "The new link: which proposal
-   suits your lates and Sundays", "The new link: weekends, long breaks, and making your leave go further".
+3. A subject line that has worked: "The new link: which proposal suits your earlies".
 
 **A preference no template covers needs its own email**, worked out the same way (below) — and once it is polished, a
 template of its own here.

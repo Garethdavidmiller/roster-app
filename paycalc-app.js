@@ -3,15 +3,13 @@
  * paycalc-app.js — Pay Calculator coordinator for paycalc.html.
  *
  * Owns: onPeriodChange, calculate, autosave, WHEN a period is saved and loaded, INIT, event wiring.
- * Does NOT own: period arithmetic and the Year to Date source rules (paycalc-periods.js), grade,
- *   settings, the rate and what the Settings card says for a tax year (paycalc-settings.js), the roster
- *   hint bar (paycalc-roster-hint.js), HPP (paycalc-hpp.js), back pay (paycalc-backpay.js), pay maths
- *   AND what the payslip on screen is priced on (paycalc-calc.js → takeHomeInputs), HOW a field
- *   persists (paycalc-form-data.js), what a save may write over another tab's (paycalc-period-merge.js),
- *   the result card's markup (paycalc-breakdown.js), the sticky
- *   take-home bar (paycalc-sticky-total.js), the Year to Date card's wiring (paycalc-ytd-card.js), the
- *   money banners' ticks and links (paycalc-money-banner.js), the two-tap Clear
- *   (paycalc-clear-confirm.js) and the "not saved" line and its Retry (paycalc-save-line.js).
+ * Does NOT own: period arithmetic and the Year to Date source rules (paycalc-periods.js), grade, settings
+ *   and the rate (paycalc-settings.js), the roster hint bar (paycalc-roster-hint.js), HPP (paycalc-hpp.js),
+ *   back pay (paycalc-backpay.js), pay maths AND what a payslip is priced on (paycalc-calc.js →
+ *   takeHomeInputs), HOW a field persists (paycalc-form-data.js), the two-tab merge (paycalc-period-merge.js),
+ *   the result card (paycalc-breakdown.js), the sticky bar (paycalc-sticky-total.js), the Year to Date card
+ *   (paycalc-ytd-card.js), the money banners (paycalc-money-banner.js), the two-tap Clear
+ *   (paycalc-clear-confirm.js) and the "not saved" line (paycalc-save-line.js).
  * A new RULE belongs in one of those, not here — coordinator-ratchet.test.mjs holds this file's size.
  *
  * The body is an exported init(), called by paycalc-boot.js (CSP `script-src 'self'` blocks inline
@@ -89,19 +87,16 @@ import { refreshYtdSrc, updateYtdNote, wireYtdCard } from './paycalc-ytd-card.js
 import { setDisclosure, toggleDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
 /**
- * May the drawer's two document links read (nav-panel.js `canReadDocuments`)? Only while `name` is still
- * this device's session: Pay is the one `soft` page, and offline the read answers from the device's
- * cache without asking a rule, so a session ended in another tab would still open what it left there.
+ * May the drawer's document links read (`canReadDocuments`)? Only while `name` is still this device's
+ * session: on this `soft` page an offline read answers from the cache without asking a rule.
  * @param {string|null|undefined} name the member the page was drawn for
  * @returns {() => boolean}
  */
 const paycalcDocsGate = (name) => () => !!name && getSession()?.name === name;
 
 /**
- * Withhold the calculator from a role it has no confirmed rates for, and say why.
- * Rationale: `gradeForRole`'s JSDoc (roster-data.js). It WITHHOLDS rather than captioning (a member
- * told "this may not apply" and handed a confident £ will use it), and it still wires the drawer, so
- * it is a refusal with a way out.
+ * Withhold the calculator from a role it has no confirmed rates for, and say why (`gradeForRole`'s
+ * JSDoc): withheld, not captioned — a confident £ gets used. The drawer is wired, as a way out.
  * @param {any} member the signed-in teamMembers entry
  */
 function _showUnsupportedRole(member) {
@@ -132,26 +127,19 @@ export function init() {
     // and login-safe: a no-op on a valid session, and it stands down if a sign-in supersedes it.
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures; this only keeps an unexpected one from going unhandled
 
-    // ── THE START-UP (page-start.js): the Back guard BEFORE any decision, so no early return can skip it
-    // (a bfcache restore does not re-run init(), so Back after a sign-out could show the previous member's
-    // figures) — then the decision, the in-place sign-in (init() runs again, once, and runMigrations()
-    // selects the right namespace — AUTH_AND_SESSIONS.md → "In-place sign-in") and the refusal.
+    // ── THE START-UP (page-start.js): the Back guard BEFORE any decision, so no early return can skip it (a
+    // bfcache restore does not re-run init()) — then the decision, the in-place sign-in (init() runs again,
+    // once, and runMigrations() selects the namespace — AUTH_AND_SESSIONS.md → "In-place sign-in") and the refusal.
     //
-    // The decision is the page's OWN, not requirePage('paycalc') (AUTH_AND_SESSIONS.md → Architecture, Layer 2): the policy is
-    // `soft`, which NEVER returns 'login', but the calculator namespaces its per-member storage (pcPrefix/SK)
-    // by name, so a *local name* is a hard precondition. `soft` governs only the Firebase confirmation
-    // (_initErrorReporting below), hence `establish: false`: this page owns its auth chain. "Simplifying" this
-    // into requirePage would render with no identity. getSession() enforces the 60-day absolute expiry.
+    // The decision is the page's OWN, not requirePage('paycalc') (AUTH_AND_SESSIONS.md → Architecture, Layer 2):
+    // `soft` NEVER returns 'login', but per-member storage (pcPrefix/SK) is keyed by name, so a *local name* is
+    // a hard precondition; `soft` governs only the Firebase confirmation, hence `establish: false`.
+    // "Simplifying" this into requirePage would render with no identity.
     //
-    // A ROLE WITH NO CONFIRMED RATES REFUSES RATHER THAN GUESSING (the grade lookup reads "no grade" as
-    // CEA everywhere). Decided here, before every other init step, so nothing can render a figure first —
-    // and AGAIN for whoever signs in on this page's own card. Why: `gradeForRole`'s JSDoc (roster-data.js).
-    // It asks the role AT THE TIME (owner, 16 Nov 2026; pay-audience.js): each payslip under a role with no
-    // rates is refused on its own (calculate(), unpricedLineFor).
-    //
-    // A SESSION NAME THE ROSTER DOES NOT HOLD REFUSES TOO: a leaver or renamed member keeps a valid local
-    // session and `getLoggedMember()` returns null — run on, the calculator would price at CEA rates in the
-    // bare `myb_pc_` namespace, the shared legacy keys of everyone on the device.
+    // A ROLE WITH NO CONFIRMED RATES REFUSES RATHER THAN GUESSING (`gradeForRole`'s JSDoc), before any
+    // figure can render, and again for whoever signs in here; by the role AT THE TIME (owner, 16 Nov 2026;
+    // pay-audience.js). A SESSION NAME THE ROSTER DOES NOT HOLD refuses too: run on, it would price at CEA
+    // rates in the bare `myb_pc_` namespace, everyone's shared legacy keys.
     if (!startPage({ page: 'paycalc', label: 'Pay Calculator', about: PAYCALC_SIGN_IN_ABOUT, again: init, establish: false,
         decide: (session) => {
             if (!session?.name) return { decision: 'login', reason: 'no local member — the calculator keys every figure by name' };
@@ -177,26 +165,18 @@ export function init() {
     let _defaultPeriodNum = null;
 
     let _adjNegative = false; // tracks intended sign of otherAdj independently of value
-    // True once the user types into / clears any hours field after a background override-fetch
-    // began, so the late fetch's re-apply doesn't overwrite an in-flight edit (see onPeriodChange).
+    // True once an hours field is typed in after a background override-fetch began, so the late fetch
+    // does not overwrite the edit (onPeriodChange).
     let _hoursTouchedSinceFetch = false;
-    // True when the CURRENTLY-loaded period's saved blob was CORRUPT (parseSavedPeriod's error). The
-    // warning promises "anything you type will replace them", so the background override-fetch must
-    // not auto-apply a roster suggestion and autosave over it with no user action: only typing, or
-    // "Fill from calendar", may overwrite. Set in loadPeriodData on every period change.
+    // The loaded period's saved blob was CORRUPT: the warning promises "anything you type will replace
+    // them", so the fetch must not autosave a suggestion over it — only typing or "Fill from calendar" may.
     let _periodLoadWasCorrupt = false;
 
-    // ── INPUT WIRING ──────────────────────────────────────────────────────────────
-    // The field readers are paycalc-inputs.js's and HOW a field persists is paycalc-form-data.js's
-    // (`_adjNegative` and the period pension default are injected into it); the wiring stays here
+    // ── INPUT WIRING ── (readers: paycalc-inputs.js; persistence: paycalc-form-data.js). It stays here
     // because it closes over calculate(), autosave() and the period state.
 
-    // "7.5" (or "7,5", or "7:30") in an hours field splits into 7 hrs 30 mins on blur rather than
-    // truncating to 7; the live preview (decPreview) has already shown it.
-    /**
-     * @param {string} hId
-     * @param {string} mId
-     */
+    /** "7.5" (or "7,5", "7:30") splits into 7 hrs 30 mins on blur rather than truncating to 7.
+     *  @param {string} hId @param {string} mId */
     function autoDecimalHours(hId, mId) {
       const hm = hoursTextToHM(/** @type {HTMLInputElement} */ (document.getElementById(hId)).value);   // paycalc-inputs.js
       if (!hm) return;
@@ -211,12 +191,9 @@ export function init() {
     }
 
     /**
-     * The Saturday contracted-hours cap. It does not re-price: every caller follows it at once with
-     * `autosave()`, which ends in `calculate()`, so a run here priced the same screen twice.
-     *
-     * CAPPED WHEN THE BOX IS LEFT, WARNED WHILE TYPING: capping per keystroke rewrote an edit passing
-     * through a larger number ("32" to "36" reads 362 for a moment) to the cap. Nothing is overpaid
-     * meanwhile: the pay maths caps Saturday hours itself (`capHours`, paycalc-calc.js).
+     * The Saturday contracted-hours cap. It does not re-price: every caller follows it with `autosave()`.
+     * CAPPED WHEN THE BOX IS LEFT, WARNED WHILE TYPING: per keystroke it rewrote an edit passing through a
+     * larger number ("32" to "36" reads 362) to the cap. The pay maths caps the hours itself (`capHours`).
      * @param {string} hId
      * @param {string} mId
      * @param {string | null} warnId
@@ -385,10 +362,9 @@ export function init() {
     const _readForm = (pNum) => { const p = periodByNum(pNum);
       return readFormData({ adjNegative: _adjNegative, periodDefaultPension: p ? periodDefaultPension(p) : null, savedPension: _savedPension(pNum) }); };
 
-    // ── TWO TABS, ONE PAYSLIP (paycalc-period-merge.js holds the rule) ──
-    // `_base` is the stored payslip this form was last in step with — set on load, and after every
-    // write this tab read back (a setting's, by its own fields: `planSettingWrite`). A save merges the form into what storage holds NOW against it, so a
-    // stale tab never writes its old figures over another tab's; what both changed is asked about.
+    // ── TWO TABS, ONE PAYSLIP (paycalc-period-merge.js): `_base` is the stored payslip this form was last in
+    // step with (set on load, and after every write this tab read back — `planSettingWrite`). A save merges
+    // against it, so a stale tab never writes over another's; what both changed is asked about.
     /** @type {{ raw: string|null }} */
     let _base = { raw: null };
     let _asking = false;   // a merge question is open: no save until it is answered
@@ -430,9 +406,8 @@ export function init() {
     /** Save the form on screen into payslip `pNum`, merged with any other tab's save. @param {number} pNum */
     function _savePeriod(pNum) {
       if (_asking) return;
-      // A CHECKED read: storage that would not answer reads null too, which the merge took for "nothing
-      // saved" and wrote the whole form over another tab's figures (review of v27.14). Not read, not saved:
-      // the typed figures stay on screen and the next edit tries again.
+      // A CHECKED read: storage that would not answer reads null too, which the merge takes for "nothing
+      // saved". Not read, not saved: the figures stay on screen and the next edit tries again.
       const disk = lsGetChecked(periodKey(pNum));
       if (!disk.ok) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return; }
       const diskRaw = disk.value;
@@ -487,11 +462,10 @@ export function init() {
       calculate();
       updateRosterHint();
     });
-    /** A SETTING changed: carry only `fields` into this payslip's readable saved entries, then re-price
-     *  (`autosave` would save the calendar's suggestion too — see `settingFieldsWrite`). A CHECKED read, as
-     *  `_savePeriod`'s: one that fails is "not saved", never "nothing saved here". A write that reads back
-     *  moves `_base` with it (`planSettingWrite`), or the next save's merge takes this tab's own setting
-     *  for another tab's. @param {string[]} fields */
+    /** A SETTING changed: carry only `fields` into this payslip's saved entries, then re-price (`autosave`
+     *  would save the calendar's suggestion too). A CHECKED read, as `_savePeriod`'s. A write that reads back
+     *  moves `_base` (`planSettingWrite`), or the next merge takes this tab's setting for another tab's.
+     *  @param {string[]} fields */
     const persistSetting = (fields) => function persist() { const pNum = currentPeriodNum();
       const all = _line.settingFields(fields);   // with any setting refused before, so a "saved" covers it too
       const disk = lsGetChecked(periodKey(pNum));
@@ -573,11 +547,9 @@ export function init() {
     /** Clear the payslip on screen — the confirmed second tap of "Clear all entries". */
     function clearPeriod() {
       const pNum = currentPeriodNum();
-      // A CLEAR IS CHECKED, as a save is: a delete storage refused left the boxes empty over the stored
-      // figures, which came back on reload. Then the form shows what is still stored, and says so.
-      // A false answer means "not confirmed", not "not deleted": a delete that landed under a read-back that
-      // failed was reported as still there (review of v27.14). So read again: gone is a clear, still there
-      // says so, and a read that fails says the clear could not be checked.
+      // A CLEAR IS CHECKED, as a save is: a refused delete shows what is still stored, and says so. False
+      // means "not confirmed", not "not deleted", so read again: gone is a clear, still there says so, and a
+      // read that fails says the clear could not be checked.
       if (!lsDelVerified(periodKey(pNum))) {
         const after = lsGetChecked(periodKey(pNum));
         if (!after.ok || after.value !== null) {
@@ -611,9 +583,8 @@ export function init() {
     let _lastBdBodyHtml = null;
 
     // ── CALCULATION ENGINE ────────────────────────────────────────────────────────
-    /** The hours rows' badges: the multiplier, and what it pays an hour on THIS payslip. A payslip with
-     *  no rate (a role with no confirmed rates) shows the multiplier alone — never CEA's £ in its place,
-     *  nor the last payslip's (invariant 13) — and the markup ships no £ at all. @param {number|null} rate */
+    /** The hours rows' badges: the multiplier and its £ an hour on THIS payslip — the multiplier alone with no
+     *  rate, never CEA's £ or the last payslip's (invariant 13). @param {number|null} rate */
     function updateBadges(rate) {
       /** @type {(r: number, mult: any) => string} */
       const f = (r, mult) => (rate == null ? `${mult}×` : `${mult}×  ·  £${(rate * r).toFixed(2)}/hr`);
@@ -645,10 +616,8 @@ export function init() {
       const _ty     = taxYearForPeriod(_curP);
       const thresholds = getThresholds(_ty.label);
 
-      // The payslip's rate from the one source the rate field and the Settings hint also read
-      // (periodRate): its grades' rates weighted by their days, UNROUNDED — the field's two decimals
-      // would leave a promotion-spanning payslip pennies short (paycalc-grade.js). NO rate is a payslip
-      // under a role with no confirmed rates: no figure, never CEA's rate in its place (invariant 13).
+      // The rate from `periodRate`, as the rate field and Settings hint read it: weighted by days, UNROUNDED
+      // (paycalc.md invariant 17). NO rate is a role with no confirmed rates: no figure (invariant 13).
       const _rate = periodRate(_ty, _curP).rate;
       renderUnpricedPayslip(_rate == null ? unpricedLineFor(_curP) : '');
       // No estimate, so no Year to Date source is passed: never the last payslip's "in use" beside £–.
@@ -662,9 +631,8 @@ export function init() {
 
       const otherAdj = readOtherAdj(_adjNegative);   // to the penny, as a save stores it
 
-      // The hours each row counts, the London Allowance and contracted hours a joiner's share of the
-      // payslip scales, and the gross they price to: payslipGross (paycalc-calc.js), which reads the
-      // boxes through hhmmDec. All DOM reads done; no more DOM access until UI writes below.
+      // The hours, the London Allowance and contracted hours (a joiner's share scales them) and the gross:
+      // payslipGross (paycalc-calc.js), through hhmmDec. All DOM reads done until the UI writes below.
       const { london: LONDON, satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs,
               gross, satCapped, bhCapped, nonBhNorm,
               gBasicNorm, gBasicSat, gBankHol, gBhOt, gOvertime,
@@ -673,29 +641,22 @@ export function init() {
         hours: hhmmDec, hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr,
       });
 
-      // The back-pay card's lump, its paid-in payslip and the member's opt-in tick — whether it JOINS
-      // this payslip is takeHomeInputs' rule, below (the card computes and shows the lump either way).
+      // The back-pay lump, its paid-in payslip and the opt-in tick; whether it JOINS is takeHomeInputs' rule.
       const { amount: _bpAmount, pNum: _bpPNum, isEstimate: _bpIsEstimate, included: _bpIncluded,
               fromPayslip: _bpFromPayslip } = bpState();
 
-      // The HPP card FIRST: it stores the premiums read below (this year's, and last year's — the one a
-      // January payslip carries — via updatePriorHpp); run after the read, the January banner painted
-      // from nothing. calcHPP takes no back-pay input (invariant 5): the settled rate already holds the
-      // lump's variable part, so feeding it in counts it twice. Nothing calculate() works out feeds it.
+      // The HPP card FIRST: it stores the premiums read below (via updatePriorHpp), or the January banner
+      // paints from nothing. calcHPP takes no back-pay input (invariant 5), nor anything calculate() works out.
       calcHPP();
 
-      // The HPP that lands on THIS payslip: the tax year whose premium a January payslip carries
-      // (the prior year's — paycalc-hpp-schedule.js owns that relation, two Januaries included).
+      // The HPP landing on THIS payslip: a January payslip's is the prior year's (paycalc-hpp-schedule.js).
       const _hppTy = hppTaxYearForPayslip(_curP, getPeriods(), CONFIG.TAX_YEARS);
-      // A CONFIRMED actual (stored, even £0) beats the estimate: resolveHppForPeriod is that one rule,
-      // shared with the prior-year card so the two cannot disagree.
+      // A CONFIRMED actual (even £0) beats the estimate: resolveHppForPeriod, shared with the prior-year card.
       const _hppRes = _hppTy
           ? resolveHppForPeriod(lsGet(hppActualKey(_hppTy)), lsGet(hppEstKey(_hppTy)))
           : { amount: 0, isEstimate: false, hasActual: false };
-      // The Year to Date card's January pointer shows ONLY on that January payslip (owner), and only
-      // where the HPP card's confirm box can take the figure: a member employed in the premium's year
-      // (updatePriorHpp hides the section from a joiner) and the box open — once the payslip may be in
-      // hand (paycalc-2-3, paycalc-hpp.js) or while it holds a confirmed figure.
+      // The Year to Date card's January pointer shows ONLY on that payslip (owner), where the HPP confirm
+      // box can take the figure: employed in the premium's year, and the payslip in hand or confirmed.
       const _janHint = document.getElementById('ytdJanHppHint');
       if (_janHint) _janHint.hidden = !(_hppTy && isTaxYearVisible(_hppTy)
           && (_hppRes.hasActual || payslipMayBeInHand(_curP)));
@@ -861,8 +822,7 @@ export function init() {
     }
 
     function toggleBpBreakdown() {
-      // Max-height from the rendered height, so a long breakdown is never clipped by the CSS
-      // `.bd-body.open` cap; cleared on close so the collapse animates shut.
+      // Max-height from the rendered height, past the CSS `.bd-body.open` cap; cleared on close to animate shut.
       toggleDisclosure('bpBreakdownBtn', 'backPayRows', {
         onToggle: (open, body) => { body.style.maxHeight = open ? `${body.scrollHeight}px` : ''; },
       });
@@ -879,10 +839,9 @@ export function init() {
     // ── INIT ──────────────────────────────────────────────────────────────────────
     runMigrations({ getPeriods, getLoggedMember, getPensionDefault });
 
-    // A FIRST VISIT (owner) gets the top privacy note and the setup banner's "Used the Pay Calculator
-    // before?" line — an empty calculator may be a MOVED one (Safari and the Home Screen app keep
-    // separate copies). First = no settings (SK.setup) and no payslip for THIS member (classifyPayKey),
-    // read after runMigrations() selects the namespace; once per load, so nothing moves under a finger.
+    // A FIRST VISIT (owner) gets the privacy note and "Used the Pay Calculator before?" — Safari and the Home
+    // Screen app keep separate copies. First = no settings and no payslip for THIS member, read after
+    // runMigrations() selects the namespace; once per load, so nothing moves under a finger.
     // A browser that will not SAVE (`lsAvailable`, ls.js) swaps "Saved automatically" for a warning.
     {
       const pre = pcPrefix(), hasPayData = !!lsGet(SK.setup)
@@ -892,14 +851,11 @@ export function init() {
     }
     document.body.classList.toggle('storage-blocked', !lsAvailable());
 
-    // Clamp the visible periods for a member who started this tax year. BEFORE the tabs + period
-    // select are built (both read the clamp). Secondment returns (noProRate) are unaffected.
+    // Clamp the visible periods for a joiner this tax year (not noProRate), BEFORE the tabs and select read it.
     setEarliestVisiblePeriod(getLoggedMember());
 
-    // Tax-year tabs, generated from TAX_YEARS so the rollover only touches paycalc-calc.js. Before
-    // buildPeriodSelect() + onPeriodChange() (updateTyTabs looks them up by id). A year before a new
-    // starter's join year gets no tab; the id stays `tyTab${i}` at the ORIGINAL index so
-    // updateTyTabs/jumpToTaxYear still align.
+    // Tax-year tabs from TAX_YEARS, before buildPeriodSelect() + onPeriodChange() (updateTyTabs finds them by
+    // id). A year before a joiner's gets no tab; ids stay `tyTab${i}` at the ORIGINAL index, so they align.
     (function buildTyTabs() {
       const wrap = document.getElementById('tyTabs');
       if (!wrap) return;
@@ -916,9 +872,8 @@ export function init() {
       });
     })();
 
-    // The student-loan stop's payslips, after its static "No — still deducted". Built BEFORE
-    // loadSettings so the saved choice restores. Headed "Tax year 2026/27" like every other payslip
-    // list (owner, 8 Nov 2026).
+    // The student-loan stop's payslips, after "No — still deducted", BEFORE loadSettings so the saved choice
+    // restores; headed "Tax year 2026/27" like every payslip list (owner, 8 Nov 2026).
     const _slPaidOffSel = document.getElementById('slPaidOffFrom');
     if (_slPaidOffSel) appendPayslipOptions(_slPaidOffSel, visiblePeriods());
 
@@ -926,8 +881,7 @@ export function init() {
     // _defaultPeriodNum BEFORE onPeriodChange(), whose ● button check is `pNum === _defaultPeriodNum`.
     _defaultPeriodNum = buildPeriodSelect();
     onPeriodChange();
-    // THE PAGE IS USABLE FROM HERE: the result card holds a real figure — the App Speed card's
-    // "usable" milestone. (onPeriodChange also synced the back-pay card, so no restore is needed.)
+    // THE PAGE IS USABLE FROM HERE — the App Speed card's "usable" milestone.
     markPageReady();
 
     // ── EVENT LISTENERS (no inline handlers in HTML — roster-app convention) ──────
@@ -999,8 +953,7 @@ export function init() {
       r.addEventListener('change', () => { applyBpMode(); runCalcBackPay(); }));
     document.getElementById('bpManualAmt')?.addEventListener('input', runCalcBackPay);
 
-    // HPP amount-source toggle + manual inputs: persist the choice for the viewed tax year and
-    // recompute (calculate() → calcHPP reads the mode and writes hppEstKey).
+    // HPP amount-source toggle + manual inputs: persist for the viewed tax year and recompute (calcHPP).
     const _saveHppForViewedYear = () => {
       const _hp = viewedPeriod();
       saveHppState(taxYearForPeriod(_hp));
@@ -1010,8 +963,7 @@ export function init() {
     // 'ytd' mode reads the Year to Date card, whose edits already re-run calculate(). Only 'exact' has an input.
     document.getElementById('hppExactAmt')?.addEventListener('input', () => { _saveHppForViewedYear(); calculate(); });
 
-    // Card collapse toggles (overlay.js). The header id as the chevron id toggles .open on the header,
-    // which drives the .card-toggle-arrow rotation in CSS.
+    // Card collapse toggles (overlay.js): the header id as the chevron id drives the arrow's rotation.
     initCardCollapse('settingsToggle',    'settingsBody',    'settingsToggle');
     initCardCollapse('payslipCardToggle', 'payslipCardBody', 'payslipCardToggle');
     initCardCollapse('hppCardToggle',     'hppCardBody',     'hppCardToggle');
@@ -1031,8 +983,7 @@ export function init() {
 
     /** @type {HTMLElement} */ (document.getElementById('hoursShowMore')).addEventListener('click', toggleHoursExtra);
 
-    // The sticky take-home bar — the page's only keep-the-£-in-view; every guard in it answers a
-    // reported iOS behaviour no headless browser reproduces, argued in paycalc-sticky-total.js.
+    // The sticky take-home bar — every guard in it is argued in paycalc-sticky-total.js.
     initPaycalcStickyTotal();
 
     // Roster fill — "Fill blank fields" + the per-category "Fill →" buttons — through wireIosTap, not
@@ -1047,9 +998,8 @@ export function init() {
       if (catBtn) fillCategoryFromRoster(/** @type {HTMLElement} */ (catBtn).dataset.cat || '', autosave);
     });   // (closes the wireIosTap action)
 
-    // An edit makes the whole PAIR the member's (one pair, one author — _suggestIfBlank), so both boxes
-    // lose the highlight — in the CAPTURE phase, before the field's own autosave → calculate() reads
-    // the class for the "Hours from calendar" chip, which otherwise outlived the edit.
+    // An edit makes the whole PAIR the member's (_suggestIfBlank): both lose the highlight in the CAPTURE
+    // phase, before calculate() reads the class for the "Hours from calendar" chip.
     document.getElementById('hoursCard')?.addEventListener('input', e => {
       const pair = HM_PAIRS.find(p => p.hId === /** @type {HTMLElement} */ (e.target).id || p.mId === /** @type {HTMLElement} */ (e.target).id);
       if (!pair) return;
@@ -1059,8 +1009,7 @@ export function init() {
 
     // Settings. The Grade box and the payslip a chosen grade starts from are ONE setting (paycalc-grade.js).
     const _onGradeChange = () => {
-      // Preserve a hand-entered pension: replace it only while it still holds the pre-change default.
-      // Read before saveSettings(), which moves the setting.
+      // Replace the pension only while it holds the pre-change default — read before saveSettings() moves it.
       const _gP = viewedPeriod();
 
       const _pa = /** @type {HTMLInputElement | null} */ (document.getElementById('pensionAmt'));
@@ -1071,8 +1020,7 @@ export function init() {
       // The hourly rate is fixed by grade and read-only: reload the new grade's rate for this payslip.
       if (_gP) updateRateForPeriod(taxYearForPeriod(_gP), _gP);
       if (_pa && penUntouched) _pa.value = periodDefaultPension(_gP).toFixed(2);
-      // Recompute the back-pay card for the NEW grade: its saved blob holds the old grade's award rates
-      // in read-only boxes. calcBackPay re-enforces AWARD_RATES; calculate() below covers pension and rate.
+      // Recompute back pay for the NEW grade: its blob holds the old grade's award rates (calcBackPay re-enforces).
       runCalcBackPay();
       calculate();
     };
@@ -1101,11 +1049,9 @@ export function init() {
       saveSettings();
       persistSetting(['slSkip'])();
     });
-    // pensionAmt belongs to THIS payslip — autosave() stores it in the period's blob (one equal to the
-    // default stores null, so the payslip keeps following PENSION_STEPS).
+    // pensionAmt belongs to THIS payslip (one equal to the default stores null, following PENSION_STEPS).
     /** @type {HTMLElement} */ (document.getElementById('pensionAmt')).addEventListener('input',  () => { saveSettings(); autosave(); });
-    // The pension card's two controls are wired beside the card's rules (paycalc-settings.js), so the
-    // tick, the date and the field cannot fall out of step; the coordinator supplies only how to persist.
+    // The pension card's controls are wired beside its rules (paycalc-settings.js); this supplies persistence.
     wirePensionControls({ autosave: persistSetting(['pension']) });
 
     // Per-period overrides — and the tick that says a payslip has no special-rate hours at all
@@ -1118,8 +1064,7 @@ export function init() {
       const v   = parseSmartFloat(raw);
       if (v < 0) {
         _adjNegative = true;
-        // String, NOT toFixed: toFixed('-1')→'1.00' left the caret after '.00', so typing "-150" built
-        // '1.0050'. String(abs) → '1' → '15' → '150'.
+        // String, NOT toFixed: '1.00' left the caret after '.00', so typing "-150" built '1.0050'.
         _adjEl.value = String(Math.abs(v));
       }
       // Positive typed value: leave _adjNegative alone — the ± button is authoritative.
@@ -1131,8 +1076,7 @@ export function init() {
       _adjNegative = !_adjNegative;
       const input = /** @type {HTMLInputElement} */ (document.getElementById('otherAdj'));
       const val   = parseSmartFloat(input.value);
-      // Only negate the value when it is nonzero — at zero the button marks intent, so the next
-      // number typed shows as negative.
+      // At zero the button marks intent only, so the next number typed shows as negative.
       if (val !== 0) input.value = Math.abs(val).toFixed(2);
       updateAdjSign();
       autosave();
@@ -1158,29 +1102,23 @@ export function init() {
     /** @type {HTMLElement} */ (document.getElementById('hppToggleBtn')).addEventListener('click', toggleHppNote);
     /** @type {HTMLElement} */ (document.getElementById('disclaimerToggle')).addEventListener('click', toggleDisclaimer);
 
-    // ── LIGHTBOXES — paycalc-lightboxes.js, whose header lists them. Returns the About open handle for
-    // the drawer logo.
+    // ── LIGHTBOXES — paycalc-lightboxes.js, whose header lists them; returns About's open handle.
     const { openAboutLightbox, showPayNotice } = initPaycalcLightboxes();
 
     // (The service worker is registered at the top of init(). Never a second lifecycle here: two
     // controllerchange listeners fired the reload twice.)
 
-    // Establish the Firebase Auth session BEFORE starting error reporting: a valid 60-day local
-    // session can outlive the Firebase one, and clientErrors writes are then rejected and silently
-    // dropped. The reporter starts whatever the outcome.
-    // The settle promise is kept for the drawer's Circular/Newsletter read (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"): this
-    // `soft` page has no `sessionReady`. It always RESOLVES, so the drawer read never hangs.
+    // The Firebase session BEFORE error reporting (a local session can outlive it, and clientErrors writes
+    // are then silently rejected); the reporter starts whatever the outcome. The promise always RESOLVES, for
+    // the drawer's read (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"): this `soft` page has no `sessionReady`.
     let _paycalcAuthSettled = Promise.resolve();
     (function _initErrorReporting() {
       const name = getSession()?.name;
       const afterAuth = () => {
         initErrorReporter(); recordUsage('paycalc', name ?? null); recordPageLatency('paycalc', name ?? null);
-        // Forced set-password overlay (AUTH_AND_SESSIONS.md → "The forced password overlay"). No `ready` barrier: this runs after
-        // ensureNamedSession has settled, and on this `soft` page a member may arrive with a FAILED
-        // Firebase session, where the overlay's `named`-only gate stops a block they could never satisfy.
-        // The page's notices queue BEHIND it on the promise it returns, or one opens in front of a block
-        // the member cannot dismiss; if the overlay is up, `openNoticeIfClear` defers the notice. `.catch`:
-        // a failed overlay must never cost the member their notice — it fails open by design.
+        // Forced set-password overlay (AUTH_AND_SESSIONS.md → "The forced password overlay"), no `ready` barrier:
+        // on this `soft` page a FAILED Firebase session is possible, and its `named`-only gate stops a block they
+        // could never satisfy. The notices queue BEHIND it; `.catch`: it fails open, never costing a notice.
         initPasswordForce(name, {}).catch(() => {}).finally(() => showPayNotice());
       };
       // SOFT enforcement (AUTH_AND_SESSIONS.md → Architecture, Layer 2): the data is on the device and nothing isolated is
@@ -1194,9 +1132,8 @@ export function init() {
     }());
 
     // ── THE PICKER SHEETS, THE BACKUP CARD AND THE LATE WIRING ─────────────────────
-    // Every dropdown opens the app's own sheet, so the calculator has ONE kind of dropdown. A title is
-    // also the control's accessible name, so it carries its field's visible label word for word
-    // (paycalc-copy-parity.test.mjs) — and the loan stop never says "paid off" (paycalc.md).
+    // Every dropdown opens the app's own sheet. A title is the control's accessible name, so it carries its
+    // field's visible label word for word (paycalc-copy-parity.test.mjs); the loan stop never says "paid off".
     initSelectSheets([
         { id: 'periodSelect',      title: 'Which pay period?', searchLabel: 'Search pay periods' },
         { id: 'gradeSelect',       title: 'Your grade' },
@@ -1215,8 +1152,7 @@ export function init() {
     wireSettingsCard({ openCardNamedByHash });   // its desktop place in the Tab order, and the banner's link to it
     // Pay data is localStorage-only and evictable until asked otherwise — see ls.js.
     requestPersistentStorage(pcPrefix());
-    // The year card's fill control. After a bulk fill: reload the visible form ONLY if the fill wrote
-    // it (filled, or ticked as having no special-rate hours), then recalculate.
+    // The year card's fill: reload the visible form ONLY if the fill wrote it, then recalculate.
     initYearCard({
       afterFill: (r) => {
         if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) loadPeriodData(currentPeriodNum());
@@ -1226,8 +1162,7 @@ export function init() {
     });
 
     // ── PRINT HEADER STAMP ────────────────────────────────────────────────────────
-    // iOS Safari fires no beforeprint for AirPrint, so the stamp is also written on load and by every
-    // onPeriodChange(); the beforeprint handler is for the desktop browsers.
+    // iOS fires no beforeprint for AirPrint, so the stamp is also written on load and by every onPeriodChange().
     function stampPaycalcPrintLine() {
       const hdr = document.querySelector('.app-header');
       if (!hdr) return;

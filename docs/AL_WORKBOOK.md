@@ -163,12 +163,8 @@ repeating.
 >
 > [14 Sep 2026] Grouping the days into blocks of absence is right, and it has its own failure mode:
 > **a single day with nothing either side of it has no block to join, and drops out.** One member's
-> isolated Saturday did exactly that — they worked the Friday, the Sunday after is a rostered shift
-> with no tag, so the day stands alone, and it vanished between the extraction (which had every
-> day) and the table (which showed one fewer, plus the over-quota day).
->
-> **The total was stated correctly beside the table that contradicted it**, which is what makes
-> this cheap to catch and embarrassing to miss. The check is one line:
+> isolated Saturday vanished between the extraction and the table, beside a correct total. The check
+> is one line:
 >
 > **Count the DISTINCT dates in the answer. The set must equal the grid days plus column E — not
 > just the total, the SET.**
@@ -177,12 +173,9 @@ repeating.
 > front of them. Note the asymmetry too: a lost day makes the answer look TIDIER, since an isolated
 > single day is the untidy row a summary wants to drop.
 >
-> **A TOTAL IS NOT ENOUGH, and this rule was written too weakly the first time** [14 Sep 2026]. It
-> originally said "sum the deducted column", and that check then PASSED on a table which had
-> **dropped one date and listed another twice** — an omission and a duplicate net to zero, so the
-> total still read correctly and the arithmetic confirmed an answer with two errors in it. Compare
-> the SET of dates, and a duplicate is as visible as a gap. Both failures have now happened within
-> an hour of each other, on consecutive members.
+> **A TOTAL IS NOT ENOUGH** [14 Sep 2026]: a table that **dropped one date and listed another twice**
+> nets to zero, so the total reads correctly over two errors. Compare the SET of dates, and a
+> duplicate is as visible as a gap.
 
 > **A Sunday tag does not always sit INSIDE a block, and the day is not always a rest day.**
 > [measured, 14 Sep 2026] Both halves of the sentence above can fail at once. One member is tagged
@@ -197,7 +190,7 @@ repeating.
 > they are answering different questions, and a straight date-for-date comparison will report a
 > discrepancy that is not one.
 >
-> **COUNTED IN FULL, 14 Sep 2026 — and the running tally it replaces was WRONG** [measured].
+> **COUNTED IN FULL, 14 Sep 2026** [measured].
 > Every free-text tag in the CEA block was extracted and classified against each person's own base
 > roster. **All 75 of them**, not the handful belonging to whoever was asked about that afternoon:
 >
@@ -208,17 +201,12 @@ repeating.
 > | a REST day | 23 | 31% |
 > | **contracted — named shift or spare** | **52** | **69%** |
 >
-> **The named-shift case is a MINORITY, and this file spent a day calling it a majority.** It was
-> written as "the ordinary case" off 4 tags, then "a majority" (6 of 8), then "eight of fourteen",
-> then "twelve of twenty-three" — four statements, each one drawn from the people who happened to
-> be asked about, and each one chasing the last downward. The full count is 41%. **Every
-> intermediate figure here was an artefact of the sample**, which is what a running tally built out
-> of answered questions is worth when the question is a population question.
+> **The named-shift case is a MINORITY** (41%). Running tallies built from whoever happened to be
+> asked about said "a majority" four times over: a population question needs the whole count.
 >
 > **⚠️ THE CENSUS IS AGAINST THE PATTERN, NOT AGAINST WHAT WAS PUBLISHED — so a "named shift"
-> here is not proof the person was rostered one.** [owner, 14 Sep 2026] Told that three tagged
-> Sundays across two members were days I had failed to list, the owner's answer was that they are
-> **"already on the roster"**. `getBaseShift` returns the member's ROTATING PATTERN; the roster the
+> here is not proof the person was rostered one.** [owner, 14 Sep 2026] Three tagged Sundays thought
+> missing were **"already on the roster"**. `getBaseShift` returns the member's ROTATING PATTERN; the roster the
 > depot actually publishes each week can change any day of it, and the roster import writes those
 > changes into the app as overrides. So a tag can sit on a pattern shift that the published week had
 > already made a rest day — the person is off, the app shows it, and nothing is missing from
@@ -227,9 +215,8 @@ repeating.
 > Two consequences, and the first is the one that bites:
 >
 > - **A tagged Sunday is NOT automatically a hole in the app.** Before reporting one as a day the
->   app structurally cannot hold, check whether the published roster already covers it. This file
->   has twice described tagged Sundays as invisible to the app; that is true only where the
->   published week really did roster the person a shift.
+>   app structurally cannot hold, check whether the published roster already covers it. It is invisible
+>   to the app only where the published week really did roster the person a shift.
 > - **The 31 "named shift" tags are an UPPER BOUND on the rostered case**, not a count of it. Some
 >   number of them were changed on the published roster. The 23 rest-day tags are firmer — a
 >   pattern rest day is rarely turned into work without an RDW — so if anything the true
@@ -352,20 +339,16 @@ them as exceptions, and none of them is one.
 > four CEA slots are full. No other explanation fits: every one of the grid days lands on a
 > contracted day, so the app counts them all and cannot be short for any other reason.
 >
-> **This is the failure mode §0 exists to prevent, caught from the other end.** It is not merely
-> that an ANSWER is short — the APP is short too, permanently, because nothing ever writes the
-> over-quota day into it. So:
+> **The APP is short too, permanently**, because nothing ever writes the over-quota day into it. So:
 >
 > - **An over-quota day should be RECORDED in the app as annual leave**, not just mentioned in the
 >   answer. Until it is, that member's balance stays one day generous for the rest of the year and
 >   the discrepancy re-appears every time anybody checks.
 > - **A one-day gap between the app and the sheet is column E until proved otherwise.** It is the
 >   first thing to check, not the last, and it will usually be the whole difference.
-> - **It is not a one-off.** The next member asked about was the same case — the app one day above
->   the sheet, and the missing day their column-E date. **Every member carrying a column-E value is
->   in this state until somebody enters it**, which as of 14 Sep was at least five people. Worth
+> - **Every member carrying a column-E value is in this state until somebody enters it** — worth
 >   clearing in one pass rather than one question at a time.
-> - Where the pattern makes the day a REST day, recording it hits the v23.75 swap question
+> - Where the pattern makes the day a REST day, recording it hits the swap question
 >   (`al-swapped-days.js`) and the answer is that it was a working day taken as leave.
 
 > **A COLUMN-E CELL CAN HOLD SEVERAL DATES, AS A COMMENT THREAD** [measured, 14 Sep 2026].
@@ -929,23 +912,16 @@ Answer any of these and strike it from this list rather than answering it again 
 when the workbook is next uploaded, rather than waiting to be volunteered an answer. Several of
 them change what a figure MEANS, so an unanswered one is not a tidiness problem.
 
-1. ~~**The person in the workbook who is not on the app roster** (§8 defect 3) has 2026 bookings.
-   Current staff member missing from the app, a leaver whose row was left behind, or somebody at
-   another location?~~ **Answered [owner, 14 Nov 2026]: somebody who has left.** Their grid days
-   stayed behind with no totals row, the same shape as §8 defect 12, and there is nothing to add to
-   the app.
+1. ~~**The person in the workbook who is not on the app roster** (§8 defect 3).~~ **Answered [owner,
+   14 Nov 2026]: somebody who has left** — nothing to add to the app.
 2. **The initial mismatches** in §7 — one is now owner-confirmed as the same person; are the other
    two first name vs known-as, or workbook errors?
 3. **Duplicate rows** — is one of each pair authoritative, or is that just untidiness to be ignored?
 4. **Dispatcher allowance** — does the workbook figure already include lieu days for bank holidays
    worked, or is it the base only? *(Asked again 14 Nov 2026: the owner is not sure yet.)*
-5. ~~**Carry-forward** — is c/f in use for 2027, and should the app model it?~~ **Answered [owner, 3 Nov
-   2026]:** yes — a few 2026 days are being taken in early January 2027, and the app should model it
-   per day (§9, the carry-forward row). Built at v25.18: anyone on their own leave, managers and the
-   admin on anyone's, correctable after January, and never more days than the earlier year has left.
-   **Extended to January 2026 at v26.18 [owner, 15 Nov 2026]:** a January 2026 day can come out of
-   2025's allowance, until 31 December 2026. On the 2026 sheet such a day reads `carried` while column
-   C covers it, and `other-year` beyond that (`al-leave-compare.js`).
+5. ~~**Carry-forward**~~ **Answered [owner, 3 and 15 Nov 2026]:** the app models it per day (§9, the
+   carry-forward row); a January 2026 day can come out of 2025's allowance until 31 December 2026. On the
+   2026 sheet such a day reads `carried` while column C covers it, `other-year` beyond (`al-leave-compare.js`).
 6. **`Marylebone Block`** — what is the Week 1–4 grid for?
 7. **Column E** — is "granted when the quota was full" the right description, and is the
    pre-June lump a separate, deliberate use of the same column?
@@ -987,16 +963,10 @@ them change what a figure MEANS, so an unanswered one is not a tidiness problem.
    allowance column carries the day at all, and on the next year's row: the first one to check is
    2027's, for Boxing Day 2026.
 
-14. ~~**A Dispatcher on the app with no workbook row, and two workbook Dispatchers not on the app**
-   [measured, 8 Nov 2026]. The app's newest Dispatcher appears nowhere in the live sheets, under any
-   spelling. Two Dispatcher rows for recent starters (68 and 76) match nobody on the app roster. Is
-   the app's starter one of those rows under another name, or is the workbook not yet updated — and
-   are the two rows staff the app is missing?~~ **Answered [owner, 8 Nov 2026]:** two different
-   people. Rows 68 and 76 are new Dispatchers still in training, with no roster line yet, so the app
-   does not carry them; the app's starter is in neither row, because the workbook has not yet been
-   updated for them. **So the two systems can each hold a starter the other does not, for a while,
-   and neither case is a spelling to be matched.** Ask; do not pair a starter row with an app member
-   because the dates are close — here they were the same week.
+14. ~~**Dispatcher starters on one side only**~~ **Answered [owner, 8 Nov 2026]:** trainees with no
+   roster line are on the sheet and not the app, and an app starter can precede the sheet. **The two
+   systems can each hold a starter the other does not, for a while.** Ask; never pair a starter row
+   with an app member because the dates are close.
 15. **Do the clerks know about §8 defects 9–11?** A misspelt block of nine days, a person with no
    totals row, and an unexplained column-E value each make that person's Remaining wrong, silently.
 
@@ -1009,13 +979,8 @@ be compared on, by one to six days — the bank holidays each pattern works. If 
 the base alone, every Dispatcher's app balance reads that many days above the sheet all year, and a
 reconciliation that does not expect it reports ten discrepancies that are this one question.
 
-16. ~~**A CEA starter row with nobody on the app roster** [measured, 14 Nov 2026]. One CEA row reads
-   `START DATE 19/10`, with the pro-rating in column E and nothing booked, and the app has no member
-   it could be. Somebody to add, or a trainee with no line yet (the question 14 case)? Ask; do not
-   pair it with anybody by date.~~ **Answered [owner, 14 Nov 2026]: a new CEA in training** — the
-   question 14 case again, now for a CEA. The sheet carries a trainee from their start date; the app
-   carries them once the owner asks for them to be added (`/new-starter`), which for earlier trainees
-   was with their training pattern, before they had a line.
+16. ~~**A CEA starter row with nobody on the app roster**~~ **Answered [owner, 14 Nov 2026]: a CEA in
+   training** — question 14's case; the app carries a trainee once the owner asks (`/new-starter`).
 17. **How does the grid record a Spare week off?** The owner's rule [21 Nov 2026] charges a whole
    Spare week as 4 days, and the app does from v26.43. If the clerks put the name in all six weekday
    slots, the sheet charges 6 and the two will disagree by 2 for that week; if they book four slots,
@@ -1069,40 +1034,20 @@ Until then this is a session-time analysis, and this document is what makes that
 
 **THE LOG LIVES OUTSIDE THIS REPOSITORY, in `docs/AL_WORKBOOK.local.md` (gitignored).**
 
-It is the running record of every reconciliation pass — and it is, in substance, a personal-data
-file: roughly fifty dated entries naming colleagues against their leave taken, days remaining and
-absence patterns.
+It is the running record of every reconciliation pass, and in substance a personal-data file: dated
+entries naming colleagues against their leave taken, days remaining and absence patterns. `docs/` is
+served by the GitHub Pages mirror, so it cannot live in the tree — the same rule
+`payroll-anonymity.test.mjs` holds for payslips: **keep the arithmetic, drop the attribution**, and
+where the two cannot be separated, the file leaves the published tree.
 
-**It was being served publicly.** `docs/` sits inside the GitHub Pages mirror, and this file
-answered `HTTP 200` at `garethdavidmiller.github.io/roster-app/docs/AL_WORKBOOK.md` (measured
-19 Sep 2026; `404` on Firebase Hosting, which ignores it). That is the same mechanism
-`payroll-anonymity.test.mjs` exists to stop for payslips, and the same remedy the real-payslip
-fixture took at v23.71.
+**So this file names nobody**: every example is "a member" or a workbook ROW number, with only the
+figures a rule needs, and no reason for any absence. The guard reads the workbook's spelling too
+(`Surname . I`, any initial, the hyphen-shortened form) as well as the app's `I. Surname`.
 
-**Why the log MOVED and the rest of this file STAYED.** Everything above is method — what the
-workbook is, which sheets lie, the four cell states, how to read it mechanically, its own defects,
-and where it legitimately disagrees with the app. None of that needs a person's name, so **this file
-names nobody**: every example is "a member" or a workbook ROW number, with only the figures a rule
-needs to be shown, and no reason for any absence is recorded here. The log cannot be de-identified
-the same way: its value IS the per-person traceability, and with 25 named colleagues and exact
-dates, re-identification would be trivial in any case. So the rule this repo already uses applies
-cleanly — **keep the arithmetic, drop the attribution** — and where the two cannot be separated, the
-file leaves the published tree.
-
-**The guard reads the workbook's spelling too.** `payroll-anonymity.test.mjs` fails on a roster name
-beside a leave term in either form — the app's `I. Surname` or the workbook's `Surname . I` (any
-initial, and the hyphen-shortened form). An earlier pass left the workbook form in this file
-because the guard only knew the app's.
-
-**What this costs, stated plainly.** A fresh checkout does not have the log, so a session in a new
-container starts without the accumulated reconciliation history. That is a real regression for the
-`/al-workbook` workflow, and it is the price of not publishing it. The owner keeps it outside the
-repository, and `.gitignore` stops it coming back by accident.
-
-**It is still in git HISTORY**, exactly as the payslip fixture is (`KNOWN_LIMITATIONS.md` → "Real
-payslip figures stay in git HISTORY") — and so are the earlier, named versions of this file.
-Removing a name from the tree stops it being SERVED; it does not unpublish what is already there.
-Whether to rewrite history is the owner's call and has not been taken.
+**What it costs:** a fresh checkout starts without the accumulated reconciliation history; the owner
+keeps the log outside the repository, and `.gitignore` stops it coming back. Earlier, named versions
+are still in git HISTORY (`KNOWN_LIMITATIONS.md` → "Real payslip figures stay in git HISTORY");
+whether to rewrite it is the owner's call.
 
 **Keep writing to it.** `/al-workbook` still requires each session's learnings to be written back —
 personal ones into the owner's log, never here. A learning that is GENERAL rather than personal

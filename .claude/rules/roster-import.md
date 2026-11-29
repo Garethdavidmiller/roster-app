@@ -73,7 +73,7 @@ and the review gives each one a line asking the admin to check them against the 
 
 **The row that removes an earlier import (`REMOVE_IMPORT`) says what it does, not what it deletes**:
 "Earlier upload’s entry — this roster shows the normal day", tagged **Back to normal** (owner, 26 Nov
-2026: "no longer on the roster" under a member's name read as the person having left). A note on this
+2026: "no longer on the roster" read as the person having left). A note on this
 row names the ENTRY, never the member — "entry" and "day", not "hours" and "shift", because the earlier
 upload may have been leave, an absence or Spare, and the normal day may be a rest day (owner, 26 Nov 2026).
 
@@ -105,7 +105,7 @@ everywhere else (`AL on a rest day is ASKED about, never defaulted`) just becaus
   IMPORT it reads as the rest day the owner chose** — COVERED where that import is a rest day, else an
   UNTICKED "Back to normal" row, as a printed rest day's is — so a stale draft shift there can be removed.
 - **An Other day (Training, Meeting and the rest) printed on 25 or 26 December is held the same way**,
-  under `christmas-other` (owner, 21 Nov 2026: "There cannot be training or meeting on December 25th or 26th"), times or not,
+  under `christmas-other` (owner, 21 Nov 2026), times or not,
   and the entry control does not offer the Other pill on them. **On a Sunday 25 or 26 December too** (Boxing Day 2027):
   the guard reads the PRINTED value, because the Sunday guard has already turned a timed Other day into worked hours by
   the time it runs, and the Christmas reason wins over the Sunday one.
@@ -219,16 +219,14 @@ only genuinely independent evidence, so it must never be warn-only above a fully
   it); fixing one alone fixes nothing. **On a row whose Monday to Saturday were ALL unread, the review
   treats the Sunday as a question too** (a decided default — `computeCellStates`), so that
   member's blank Sunday is never pre-ticked as a rest day.
-- **`NA` and `NS` are REST DAYS, on every day** (owner, 6 Nov 2026: "NA and NS should be treated as
-  rest days on the roster uploader", Sundays included). `normaliseShift` records both as `RD` beside
+- **`NA` and `NS` are REST DAYS, on every day** (owner, 6 Nov 2026, Sundays included). `normaliseShift` records both as `RD` beside
   `SN`, so `buildSafeEntries`, the column cross-check and the grid read's rest test all get the same
   answer; the tests pin all seven days (`functions/cell-day-rules.js`, whose recognisers — `N/A`,
   `N.A.` — the Sunday scan repair also asks).
   **Weeks imported between 24 Sep and 6 Nov 2026 hold their NA days as Absent**, and nothing stored
   says which absences those were (the reason is never stored), so they change only when that week's
   roster is uploaded again.
-- **A MEETING IS ALWAYS A MEETING** (owner, 6 Nov 2026: "MTG should always be other (with the meeting
-  flavour)"). `MEET` is its own alias beside `MTG` and `MEETING` (the prompt asks the model to return
+- **A MEETING IS ALWAYS A MEETING** (owner, 6 Nov 2026). `MEET` is its own alias beside `MTG` and `MEETING` (the prompt asks the model to return
   `MEET`); a meeting keeps its times in either order (`MEET 10:00-14:00`, `MEET RDW 10:00-14:00` — the
   client grammar's optional range, which a meeting's `hideBaseTime` was built to show); and a cell
   naming a meeting that cannot be read cleanly goes to review, never to a plain shift. The reasoning

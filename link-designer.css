@@ -4,11 +4,9 @@
     /* Coverage palette — this page's own; no shared token exists for these. */
     --cov-early: #1a7fc1;
     --cov-late:  #e6700a;
-    /* Shift cells MATCH the app's roster language (early orange, late blue) and FORWARD the app
-       tokens: restated hex copies drifted measurably from the colours they mirrored
-       (guide-colour-parity.test.mjs). The heat ramp keeps --cov-early: headcount, not shift identity.
-       Measured on the 16% wash: early 6.77:1, late 7.01:1, near-equal so neither label reads heavier.
-       Re-measure if either token moves; do not adjust these by eye. */
+    /* Shift cells MATCH the app's roster language and FORWARD its tokens (hex copies drifted —
+       guide-colour-parity.test.mjs); the heat ramp keeps --cov-early, headcount not shift. On the 16% wash:
+       early 6.77:1, late 7.01:1. Re-measure if either token moves; never adjust by eye. */
     --shift-early-fill: var(--orange);
     --shift-late-fill:  var(--blue-sky);
     --shift-early-text: var(--orange-text);
@@ -177,14 +175,10 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 
 /* ---- Save row + live summary (sticky) ----
-   The analysis sits screens below the grid, so this bar carries Save and the figures that say whether
-   an edit was any good, pinned while the grid card is on screen. `.card` is `overflow: clip`, so
-   sticky needs no scroll container.
-   IT CAN COVER THE LAST GRID LINES WHILE PINNED (a sticky element keeps its flow place only at rest),
-   but only in passing: every line reaches full view at some scroll position (measured). So no bottom
-   padding, which would open a gap above the bar at rest, and do not restore the old claim that it can
-   never cover the last row. The bottom inset is not that padding: `env(safe-area-inset-bottom)` lifts
-   Save out from under Safari's tab bar and the home indicator, and is 0 on every desktop. */
+   Save and the figures that say whether an edit was good, pinned while the grid card is on screen (`.card` is
+   `overflow: clip`, so no scroll container is needed). IT CAN COVER THE LAST GRID LINES WHILE PINNED, only in
+   passing (every line reaches full view somewhere — measured), so no bottom padding, and do not restore the
+   claim that it never covers the last row. `env(safe-area-inset-bottom)` lifts Save over Safari's tab bar. */
 .link-designer-save-row {
     position: sticky;
     bottom: 0;
@@ -207,10 +201,8 @@ body:not(.auth-ready) .app-header { display: none; }
 /* `display: flex` out-specifies the `hidden` attribute (page-visibility-parity.test.mjs). */
 .link-designer-summary[hidden] { display: none !important; }
 
-/* THE STRIP'S CHIPS ARE PACKED TIGHT, because the sticky row costs its height permanently. Even so
-   the strip takes four rows on a phone, about a quarter of the screen, and that is accepted: nothing
-   is removed. Hiding `.link-designer-save-meta` was measured and refused (designs are SHARED, and who last
-   saved is what you want while editing), and the trains chip's words may not be softened. */
+/* THE STRIP'S CHIPS ARE PACKED TIGHT: the sticky row's height is permanent, and its four phone rows are
+   accepted. Hiding `.link-designer-save-meta` was refused (designs are SHARED; who saved last matters). */
 .link-designer-summary {
     display: flex;
     align-items: center;
@@ -516,23 +508,14 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 /* The grid otherwise gives no sign that Friday and Saturday exist. */
 @media (max-width: 767px) { .link-designer-grid-wrapper { background: var(--scroll-cue); } }
-/* 768px, NOT 1024. `overflow-x: auto` makes the wrapper a scroll container whether or not anything
-   overflows, and a sticky header inside one is inert, so it stops scrolling as soon as the table
-   fits. The wrapper against the 675px the table needs (10 Nov 2026):
-
-       390px  370 / 675  overflows
-       768px  716 / 675  FITS
-       769px  691 / 675  FITS   <- the tightest: the body gutter steps up here
-       834px  752 / 675  FITS   <- iPad portrait, the "tablet" the first-visit notice recommends
-      1024px  931 / 703  FITS   <- the totals keep one line from here
-
-   675 holds only because, below 1024px, the totals' names and the days note may WRAP: unwrapped,
-   "Days worked" and "over N working lines" held the column at 96px and the table ran past the card.
-   At 1.6x text it needs 754px, so from 768 to ~830px the card cuts the last totals column
-   (KNOWN_LIMITATIONS.md → Link Designer; the owner kept the sticky header).
-   BELOW 768 it stays a scroll container: the table really overflows, and a sticky header there needs a
-   `max-height`, a nested scrollbox round the primary editing surface, declined. Never add one without
-   resetting it here AND in `@media print`, where a clipped sheet is silent on screen. */
+/* 768px, NOT 1024. `overflow-x: auto` makes the wrapper a scroll container either way, and a sticky header in
+   one is inert, so it stops scrolling once the table fits. Wrapper vs the table's 675px (10 Nov 2026):
+       390px  370 / 675  overflows        769px  691 / 675  FITS  <- the tightest (the gutter steps up)
+       768px  716 / 675  FITS             834px  752 / 675  FITS  <- iPad portrait; 1024px 931 / 703
+   675 holds only because below 1024px the totals' names and the days note may WRAP. At 1.6x text it needs 754px,
+   so from 768 to ~830px the card cuts the last totals column (KNOWN_LIMITATIONS.md → Link Designer). BELOW 768
+   a sticky header would need a `max-height` nested scrollbox round the editing surface: declined. Never add one
+   without resetting it here AND in `@media print`. */
 @media (min-width: 768px) {
     .link-designer-grid-wrapper { margin: 0; padding: 0; overflow-x: visible; }
 }
@@ -576,10 +559,9 @@ body:not(.auth-ready) .app-header { display: none; }
 /* The corner cell belongs to both sticky axes, so it must sit above both. */
 .link-designer-grid thead th.col-pos { z-index: 3; }
 .link-designer-grid tfoot td.col-pos { position: sticky; left: 0; z-index: 1; }
-/* THE GUTTER IS PAINTED. While the wrapper scrolls inside the card's 16px side padding, the sticky
-   column sticks at the padding's inner edge, and the cells passing under showed through the gutter to
-   its left. A strip in the card's own colour covers it: a pseudo-element, because Chromium paints no
-   box-shadow on a cell of a collapsed-border table. Screen only, as paper has no gutter. */
+/* THE GUTTER IS PAINTED: the sticky column sticks at the card padding's inner edge, and the cells passing
+   under showed through to its left. A pseudo-element in the card's colour covers it (Chromium paints no
+   box-shadow on a collapsed-border cell). Screen only. */
 @media screen and (max-width: 1023px) {
     :is(.link-designer-grid .pos-num, .link-designer-grid thead th.col-pos, .link-designer-grid tfoot td.col-pos)::before {
         content: ''; position: absolute; top: -1px; bottom: -1px; right: 100%; width: 18px; background: var(--surface);
@@ -806,10 +788,8 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 .brush-chip:active { transform: scale(var(--press-scale)); }
 
-/* THE PAINT CHIPS ARE THE PRIMARY CONTROL, and on a thumb they measured 20–22px. Gated on the
-   POINTER (css-tokens.md), and AFTER the base rule it beats. The tap-target gate seeds a design so it
-   can see them (e2e/pages.spec.js): with none the page has no chips, and passed with nothing to
-   measure. */
+/* THE PAINT CHIPS ARE THE PRIMARY CONTROL, 20–22px on a thumb. Gated on the POINTER (css-tokens.md), AFTER
+   the base rule. The tap-target gate seeds a design (e2e/pages.spec.js), or there would be no chips to measure. */
 @media (pointer: coarse) {
     .brush-chip {
         display: inline-flex;
@@ -866,10 +846,8 @@ body:not(.auth-ready) .app-header { display: none; }
     color: var(--text-light);
     margin: 8px 0 -2px 2px;
 }
-/* The FF code tag, the panel's scanning key against the ORR's own list. A fixed `width`, never
-   `min-width`: every tag one size, so the titles after them align too (a minimum let MRSF and FF8b
-   push theirs out of line). `link-designer-analysis.test.mjs` asserts that no code outgrows it, and that the
-   declaration is still `width`. */
+/* The FF code tag, the scanning key against the ORR's own list. A fixed `width`, never `min-width`, so the
+   titles after them align. `link-designer-analysis.test.mjs` asserts no code outgrows it, and the `width`. */
 .check-code {
     display: inline-block;
     width: 52px;
@@ -1399,10 +1377,8 @@ body:not(.auth-ready) .app-header { display: none; }
    action. */
 .dm-menu-btn.compare-active .dm-menu-ic { background: color-mix(in oklch, var(--page-accent) 22%, white); color: var(--page-accent-text); }
 
-/* Recently deleted. `.lb-content` alone is only transform, scroll and cursor: a panel takes its
-   SURFACE from an id rule or a modifier class, or renders as a transparent box (this one shipped so,
-   and every behaviour test passed). The compact-dialog family, at --modal-wide for a name and two
-   actions. */
+/* Recently deleted. `.lb-content` alone has no SURFACE — an id rule or modifier gives it, or the panel is a
+   transparent box that passes every behaviour test. The compact-dialog family, at --modal-wide. */
 #designBinContent {
     background: white;
     border-radius: var(--radius-xl);
@@ -1796,10 +1772,8 @@ body:not(.auth-ready) .app-header { display: none; }
 @media (min-width: 1024px) { .gen-obj-note { max-width: 72ch; } }
 
 /* ═══ Generator polish — read the WHY before changing any of this ═══
-
-   1. THE iOS FOCUS-ZOOM GUARD comes AFTER the base `.gen-input, .gen-select` rule it beats: placed
-   ~230 lines above it at equal specificity, it did nothing for two versions while reading correct.
-   An e2e measures the computed size on a coarse pointer.
+   1. THE iOS FOCUS-ZOOM GUARD comes AFTER the base `.gen-input, .gen-select` rule it beats (above it, at equal
+   specificity, it did nothing while reading correct); an e2e measures it on a coarse pointer.
    2. TOUCH TARGETS: on a coarse pointer, 40px fields and 44px controls, whatever the width. */
 @media (pointer: coarse) {
     .gen-input, .gen-select {
@@ -1853,10 +1827,8 @@ body:not(.auth-ready) .app-header { display: none; }
     }
 }
 
-/* 4. DESKTOP: THE FORM USES THE FULL CARD (owner: "still not using the full width"). Capping the form
-   left 40% of the card as gutter; capping the select instead left a void in its cell, which looked
-   worse. The intro keeps a reading measure on the SAME left edge (`margin-inline: 0`, never centred),
-   or the card has two left edges; the left-edge e2e asserts both. */
+/* 4. DESKTOP: THE FORM USES THE FULL CARD (owner): capping the form or the select left a void. The intro keeps a
+   reading measure on the SAME left edge (`margin-inline: 0`), or the card has two; the left-edge e2e asserts both. */
 @media (min-width: 768px) {
     #generatorCard .link-designer-desc { max-width: 72ch; margin-inline: 0; }
     /* Widen the box rather than narrow the cell: the target grows. */
@@ -1864,11 +1836,10 @@ body:not(.auth-ready) .app-header { display: none; }
     .gen-th-time, .gen-td-time { width: 46%; }
 }
 
-/* THE TARGET TABLE'S HEADERS STICK FROM 768px ONLY, by a CSS constraint, not a choice. Below it the
-   wrapper is `overflow-x: auto`, and per spec the other axis then computes to `auto` too, so the header
-   sticks to a box that never scrolls. Do NOT "fix" it with `overflow-y: visible`: that is the
-   declaration the spec overrides, so it reads correct and changes nothing. A phone fix needs a
-   `max-height`, a nested scrollbox round the creation path: a UX decision, not a tidy-up. */
+/* THE TARGET TABLE'S HEADERS STICK FROM 768px ONLY, by a CSS constraint: below it the wrapper is
+   `overflow-x: auto`, the other axis computes to `auto` too, and the header sticks to a box that never scrolls.
+   `overflow-y: visible` is the declaration the spec overrides — it changes nothing. A phone fix needs a
+   `max-height` nested scrollbox round the creation path: a UX decision, not a tidy-up. */
 .gen-slot-table thead th {
     position: sticky;
     top: 0;
@@ -1902,11 +1873,9 @@ body:not(.auth-ready) .app-header { display: none; }
     white-space: nowrap;
 }
 
-/* ---- Import a design ---- the dialog family from shared.css (panel, title, message, buttons), plus
-   the paste area, a name field and the status line. The panel class must be one shared.css defines:
-   misspelled, it rendered as a transparent box and every behaviour test passed.
-   The family's message is `pre-line`, and this one is hand-wrapped, so `normal`. The panel is a flex
-   column with a 12px gap, so these margins are set against it. */
+/* ---- Import a design ---- shared.css's dialog family, plus the paste area, a name field and the status line.
+   The panel class must be one shared.css defines, or it is a transparent box. The message is hand-wrapped, so
+   `normal`, not the family's `pre-line`; margins are set against the panel's 12px flex gap. */
 #linksImportContent .dialog-message { white-space: normal; }
 #linksImportContent .li-paste-label { margin: 4px 0 -6px; }
 #linksImportContent .li-status { margin: 0; }
@@ -2078,11 +2047,9 @@ body:not(.auth-ready) .app-header { display: none; }
 .compare-an-more summary { cursor: pointer; font-size: var(--type-small); color: var(--text-mid); }
 .compare-an-more[open] summary { margin-bottom: 4px; }
 
-/* ═══ THE ROW-OF-BUTTONS FAMILIES GET A THUMB-SIZED TARGET TOO ═══
-   The setup buttons measured 25px, one of them Delete, with no bin behind a setup: 44px. At the END by
-   convention: the base rules set `padding`, not `min-height` or `display`, so source order decides
-   nothing today, but it will the moment one of them does. `min-height` with flex centring, not more
-   padding, which would widen them. */
+/* ═══ THE ROW-OF-BUTTONS FAMILIES GET A THUMB-SIZED TARGET TOO ═══ (the setup buttons were 25px, Delete
+   among them). At the END by convention, before source order starts to matter; `min-height` with flex
+   centring, not padding, which would widen them. */
 @media (pointer: coarse) {
     .btn-set {
         display: inline-flex;

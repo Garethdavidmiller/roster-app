@@ -14,12 +14,8 @@
  * import `confirmDialog` from this file. Moved out, they would import createLightbox from here while this
  * file re-exported them — a cycle (import-graph.test.mjs) — so they stay beside the lifecycle they wire.
  *
- * Imported by most pages and many feature modules — grep for the import rather than trusting a
- * list here.
- *
- * Body scroll lock: iOS Safari ignores overflow:hidden on body, so we pin
- * position:fixed at the current scroll offset and restore on close. The
- * .lb-open class (defined in shared.css) applies the fix.
+ * Body scroll lock: iOS Safari ignores overflow:hidden on body, so the body is pinned position:fixed at
+ * the current scroll offset and restored on close (`.lb-open`, shared.css).
  *
  * Android Back button: every overlay's entry and close handler go on ONE stack, so Back closes only the
  * topmost — overlay-history.js's header has the model and the incident behind it.
@@ -59,12 +55,9 @@ let _lbDepth = 0;
 export function lockBodyScroll() {
     if (_lbDepth++ > 0) return;   // already locked by an outer overlay — keep its scroll baseline
     _lbScrollY = window.scrollY;
-    // THE PAGE DOES NOT JUMP SIDEWAYS (lightbox review R1-13, 22 Nov 2026). On a screen with a
-    // permanent scrollbar — the Windows station PC — fixing the body took the scrollbar away and the
-    // page behind moved right by its width, on every lightbox and the drawer. Where a scrollbar is
-    // taking room NOW, its gutter is kept for as long as the lock (shared.css, `html.lb-keep-gutter`).
-    // Only then: a gutter kept always (the reviewer's draft) moved every desktop page that does not
-    // scroll by the gutter's width, and a phone's scrollbar takes no room, so it never gains one.
+    // THE PAGE DOES NOT JUMP SIDEWAYS: with a permanent scrollbar (the Windows station PC), fixing the body
+    // took it away and the page moved by its width. Where a scrollbar takes room NOW, its gutter is kept for
+    // the lock (`html.lb-keep-gutter`) — only then, as a gutter kept always moves a page that does not scroll.
     const root = document.documentElement;
     if (root && window.innerWidth - root.clientWidth > 0) root.classList.add('lb-keep-gutter');
     document.body.style.setProperty('--lb-scroll-y', `-${_lbScrollY}px`);
@@ -127,14 +120,11 @@ export function dismissOverlay(el, { onKey, focusReturn, afterClose, backHandler
     focusReturn?.focus();
     // Whichever fires first (the transition ending, or the 500 ms fallback when iOS suppresses
     // transitionend on a backgrounded tab) runs finish() exactly once AND removes the listener.
-    // Previously the fallback timer left the {once:true} transitionend listener attached, so it
-    // survived and re-fired on the overlay's NEXT opening transition — hiding it right after it
-    // appeared and leaking a phantom history entry.
+    // The listener is removed on EITHER finish: left behind by the fallback, it fired on the NEXT opening.
     let _done = false;
     /** @type {any} */ let _t;
-    // THE OVERLAY'S OWN FADE, NOT A CHILD'S (lightbox review R1-4, 22 Nov 2026). `transitionend`
-    // BUBBLES: a dialog button's press easing back (`.dialog-btn`, `.notice-cta`, 120 ms) reached
-    // this listener and finished the 200 ms fade early, so the card vanished instead of fading.
+    // THE OVERLAY'S OWN FADE, NOT A CHILD'S: `transitionend` BUBBLES, and a button's 120 ms press easing
+    // back finished the 200 ms fade early.
     /** @param {Event} e */
     const onEnd = (e) => { if (e.target === el) finishOnce(); };
     const finishOnce = () => {
@@ -146,18 +136,13 @@ export function dismissOverlay(el, { onKey, focusReturn, afterClose, backHandler
         unlockBodyScroll();
         afterClose?.();
     };
-    // Reduced motion disables the fade transition entirely (shared.css), so transitionend never
-    // fires — finish immediately (return null: nothing left pending) instead of making those users
-    // wait out the 500 ms fallback with body scroll still locked.
-    // NEVER FADED IN, NOTHING TO FADE OUT (15 Nov 2026): the same for an overlay closed before the
-    // open's first frame added `.open`. It is still transparent, so no transition runs, and waiting
-    // for one left half a second of an invisible layer over the page, swallowing every tap.
+    // No transition runs under reduced motion, nor for an overlay closed before its first frame added
+    // `.open` (NEVER FADED IN): finish at once (null: nothing pending), not after 500 ms of a locked page
+    // or an invisible layer swallowing taps.
     if (!fadedIn || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { finishOnce(); return null; }
     _t = setTimeout(finishOnce, 500);
     el.addEventListener('transitionend', onEnd);
-    // Return the idempotent finisher so a caller re-opening DURING the fade can complete this close
-    // synchronously first (removes .visible + unlocks scroll exactly once) and then re-open cleanly,
-    // instead of the re-open being silently dropped by a `.visible`-still-set guard.
+    // The idempotent finisher, so a re-open DURING the fade completes this close first rather than being dropped.
     return finishOnce;
 }
 
@@ -231,7 +216,7 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
     let _settling = null;
     /** Counts opens, so a close knows whether it was SUPERSEDED: a re-open before it landed (during the
      *  fade, or after the fade with the history echo still out) leaves the overlay open, and that close's
-     *  `afterClose` must not then run against it (16 Nov 2026). Moved on by every open. */
+     *  `afterClose` must not then run against it. Moved on by every open. */
     let _openSeq = 0;
     /** Retires this open's scroll/resize listeners. Reassigned per open, called on close. */
     let _stopScrollFade = /** @type {() => void} */ (() => {});
@@ -244,25 +229,19 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
 
     /** @param {KeyboardEvent} e */
     function onKey(e) {
-        // Only the TOPMOST overlay reacts. Both halves matter: Escape used to close every open
-        // overlay at once (see `_isTopOverlay`), and `trapFocus` on a BURIED overlay would drag Tab
-        // back into a dialog the user cannot see. Fails open — see `_isTopOverlay`. Only e2e/link-designer.spec.js
-        // proves this wiring: delete the guard and every unit test stays green.
+        // Only the TOPMOST overlay reacts, or one Escape closes them all and a BURIED overlay's trap drags Tab
+        // into a dialog nobody can see. Fails open (`_isTopOverlay`). Only e2e/link-designer.spec.js proves this
+        // wiring: delete the guard and every unit test stays green.
         if (!_isTopOverlay(close)) return;
         if (e.key === 'Escape') { close(); return; }
         trapFocus(content ?? overlay, e);
     }
 
     function open(/** @type {any[]} */...args) {
-        // Re-open during the close fade: the overlay is still `.visible` (removed only at
-        // transitionend/fallback) but logically closing. Complete that close NOW (removes .visible +
-        // unlocks scroll exactly once — idempotent finisher) so the fresh open below re-locks and
-        // re-shows cleanly. Without this, a staff member re-tapping the trigger within ~0.2–0.5 s of
-        // closing (e.g. re-checking the About panel) got nothing until a second tap.
+        // Re-open during the close fade (still `.visible`, logically closing): complete that close NOW, so
+        // the open below re-locks and re-shows cleanly — or a re-tap within ~0.5 s gets nothing.
         if (_pendingClose) { _pendingClose(); _pendingClose = null; }
-        // Idempotent: a second open() while already/still open (not closing) would push a duplicate
-        // lockBodyScroll (depth counter → the lock never releases on close) and re-run onOpen.
-        // Reachable via a fast double-tap on a trigger during the opener's slide-in.
+        // Idempotent: a second open() (a fast double-tap) would push a second lockBodyScroll, never released.
         else if (overlay.classList.contains('visible')) return;
         // A close not yet LANDED is superseded by this open: its landing still resolves the promise its
         // caller holds, but runs no `afterClose` and clears no `_settling` — `close()`'s landing below.
@@ -278,19 +257,15 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
         _stopRepin = repinOnSheetFlip(content);
         _stopScrollFade = watchScrollFade(/** @type {HTMLElement|null} */ (content ?? null));
         _stopFocusGuard = _guardFocus(overlay, content ?? overlay, () => _isTopOverlay(close));   // after the push: already top
-        // A TEXT FIELD IS FOCUSED NOW, IN THE TAP (iPhone audit, 7 Nov 2026): iOS raises its keyboard only for
+        // A TEXT FIELD IS FOCUSED NOW, IN THE TAP: iOS raises its keyboard only for
         // a focus made synchronously in the gesture, and the frame below is not. The rest keep the frame.
         const early = /** @type {any} */ (typeof initialFocus === 'function' ? initialFocus() : initialFocus);
         const focusedEarly = _isTextEntry(early) && (early.focus(), document.activeElement === early);
         const frame = _frameWanted;
         requestAnimationFrame(() => {
-            // CLOSED BEFORE ITS FIRST FRAME (14 Nov 2026). This frame fades the overlay in and moves
-            // focus into it, and a close can come first: an Escape before a slow engine draws, or a
-            // tab that runs no frames while it is hidden. Run late, it faded the closing panel back in
-            // and took focus into it, so focus fell to <body> as the panel went, where the Calendar's
-            // arrow keys change the month instead of the day. Headless WebKit draws slowly enough
-            // to lose that race about one run in five (calendar-swipe-redraw.spec.js, the day panel closed over a
-            // rebuilt grid).
+            // CLOSED BEFORE ITS FIRST FRAME: a close can come first (an Escape before a slow engine draws, a hidden
+            // tab), and run late this frame faded the closing panel back in and dropped focus to <body> as it went
+            // (calendar-swipe-redraw.spec.js loses that race on WebKit one run in five without it).
             if (frame !== _frameWanted) return;
             overlay.classList.add('open');
             if (focusedEarly) return;
@@ -300,14 +275,9 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
             // behind the dialog — where Enter acts on the page and a screen reader is never moved in.
             explicit?.focus?.();
             if (explicit && document.activeElement === explicit) return;
-            // Default focus goes to the dialog PANEL (given a `tabindex="-1"`), NOT the ✕ close button.
-            // Moving focus into the dialog on open is the WAI-ARIA pattern, but landing it on the close
-            // BUTTON makes a keyboard-focus ring appear around the ✕ even when the dialog was opened by
-            // tap or AUTO-opened (a notice): Samsung/Android treat the programmatic focus as
-            // focus-visible → a heavy navy outline box round the ✕. A non-interactive panel with
-            // tabindex="-1" is outside the global :focus-visible ring selector (button/[tabindex="0"]),
-            // so screen-reader users still get moved into the dialog with no ring on a control.
-            // Explicit initialFocus callers (login field, confirm/prompt input) are unchanged.
+            // Default focus goes to the dialog PANEL (`tabindex="-1"`), NOT the ✕: Samsung/Android treat a
+            // programmatic focus as focus-visible and drew a heavy ring round the ✕ on a tap-opened or auto-opened
+            // dialog. The panel is outside the :focus-visible ring selector, and screen readers are still moved in.
             const panel = /** @type {HTMLElement|null} */ (content ?? null);
             if (panel) {
                 if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex', '-1');
@@ -320,23 +290,10 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
     }
 
     function close() {
-        // ALREADY CLOSING — do nothing (v21.86, external audit). `close` is reachable from four
-        // places at once (✕, backdrop, Escape, Android Back), and during the ~300ms fade a second
-        // one used to run the whole body again: a second `onClose`, and a second `dismissOverlay`
-        // with its own `_done` flag, so `unlockBodyScroll()` ran TWICE for one open.
-        //
-        // That is only invisible while a single overlay is up, because the lock is DEPTH-COUNTED.
-        // With a lightbox open over another (a confirm over the bin, a notice over the Huddle
-        // viewer) the depth went 2 → 1 → 0 and the page behind the still-open outer overlay became
-        // scrollable. Reproduced by the audit.
-        //
-        // The history stack was already guarded against the same double-tap — `backHandler: close`
-        // below exists for exactly that — so this was the one lifecycle the guard had missed.
-        // TWO conditions, because there are two ways to be "already closed" and only one of them
-        // leaves a pending finisher behind. `_pendingClose` covers the fade; the `visible` check
-        // covers REDUCED MOTION, where `dismissOverlay` finishes synchronously and returns null —
-        // so a guard on `_pendingClose` alone would let a second close through on exactly the
-        // devices whose users asked for less animation.
+        // ALREADY CLOSING — do nothing. `close` is reachable four ways at once (✕, backdrop, Escape, Back), and a
+        // second run during the fade unlocked the DEPTH-COUNTED scroll lock twice: with a lightbox over another,
+        // the page behind the still-open outer one became scrollable. TWO conditions: `_pendingClose` covers the
+        // fade, the `visible` check REDUCED MOTION, where `dismissOverlay` finishes synchronously and returns null.
         if (_pendingClose) return _settling ?? Promise.resolve();
         if (!overlay.classList.contains('visible')) return _settling ?? Promise.resolve();
         _stopScrollFade();
@@ -360,16 +317,11 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
             afterClose: () => { _pendingClose = null; fadeLanded(); },
         });
         _focusReturn = null;
-        // The close has LANDED when both halves have: the fade (or its fallback, or the synchronous
-        // reduced-motion finish — `fade` covers all three) AND the history echo, which
-        // `dismissOverlay` has just made outstanding via `_clearOverlayHistory`. Under reduced motion
-        // the first half is already done by this line and the second is what the caller is really
-        // waiting for; a picker that opened a dialog on the fade alone would have it popped.
+        // The close has LANDED when the fade (`fade`, all three ways) AND the history echo have: a picker
+        // that opened a dialog on the fade alone would have it popped by the echo.
         const echo = /** @type {Promise<void>} */ (new Promise(res => whenHistorySettled(() => res())));
-        // A CLOSE THAT A RE-OPEN OVERTOOK IS NOT A CLOSE (16 Nov 2026). `afterClose` says the overlay has
-        // gone; reopened before this landed, it has not, and running it then undid the reopen's state —
-        // calendar-doc-viewer.js's resets the viewer's z-index, putting a reopened viewer back under the
-        // Huddle. The promise still resolves: a caller awaiting it is told this close is over.
+        // A CLOSE THAT A RE-OPEN OVERTOOK IS NOT A CLOSE: its `afterClose` would undo the reopen's state (the
+        // doc viewer's z-index). The promise still resolves: a caller awaiting it is told this close is over.
         const seq = _openSeq;
         const landing = Promise.all([fade, echo]).then(() => {
             if (seq !== _openSeq) return;
@@ -502,23 +454,18 @@ function _openDialog(o) {
         confirmBtn.type = 'button';
         confirmBtn.className = 'dialog-btn dialog-btn-confirm' + (o.danger ? ' danger' : '');
         confirmBtn.textContent = o.confirmLabel;
-        // Cancel first, confirm last — matches the app's primary-action-on-the-right convention. A REPORT
-        // has nothing to cancel, so `cancelLabel: null` draws no Cancel at all (whole-app check, 17 Nov
-        // 2026): beside an outcome that has already happened, "Cancel" read as a way to undo it.
+        // Cancel first, confirm last (primary on the right). A REPORT draws no Cancel (`cancelLabel: null`):
+        // beside an outcome that has already happened, "Cancel" read as a way to undo it.
         if (o.cancelLabel !== null) actions.appendChild(cancelBtn);
         actions.appendChild(confirmBtn);
         content.appendChild(actions);
 
         overlay.appendChild(content);
         document.body.appendChild(overlay);
-        // ON TOP OF WHATEVER IS SHOWING (routed from the pwa audit, 10 Nov 2026). A dialog's layer is the
-        // lightbox base, but one can open over a HIGHER layer: a notification tapped while a page holds
-        // unsaved work asks its question over whatever is up (sw-register.js) — the picker sheet, the
-        // sign-in card, a notice. It painted BENEATH that layer while holding the keyboard — focus on its
-        // button, Tab trapped in it, Escape its own — so Enter answered a question nobody could see. The
-        // newest overlay is the top of the stack (`_isTopOverlay`); it paints at the top too: one above
-        // the highest layer showing, and only when one outranks it, so the usual dialog gains no style.
-        // (This one is not `.visible` yet, so it has no boxes and is not counted among them.)
+        // ON TOP OF WHATEVER IS SHOWING: a dialog can open over a HIGHER layer (a tap's question over the picker
+        // sheet or the sign-in card, sw-register.js), and painted beneath it while holding the keyboard. The newest
+        // overlay is the top of the stack (`_isTopOverlay`), so it paints one above the highest layer showing —
+        // only when one outranks it. (Not `.visible` yet, this one is not counted.)
         const beneath = _highestOpenLayer();
         if (beneath > _zOf(overlay)) overlay.style.zIndex = String(beneath + 1);
 
@@ -527,10 +474,8 @@ function _openDialog(o) {
         // — which `confirmDialog` reads as Cancel unless its caller must tell "not now" from "no": the
         // unsaved-work offer, whose Cancel deletes the kept work (unsaved-draft.js).
         let result = o.resultOnDismiss;
-        // ONE ANSWER PER DIALOG. The card stays on screen, and tappable, through its close fade, so a
-        // second tap used to run its button again: a double tap on "Open in Safari" ran `onConfirm`
-        // twice, and Cancel then Confirm resolved a cancelled dialog as confirmed. The first answer —
-        // a button, or a dismissal (`onClose` below) — stands.
+        // ONE ANSWER PER DIALOG: the card is tappable through its close fade, and a second tap ran `onConfirm`
+        // twice or confirmed a cancelled dialog. The first answer — a button or a dismissal — stands.
         let answered = false;
         /** @param {() => any} pick */
         const answer = (pick) => {
@@ -548,9 +493,8 @@ function _openDialog(o) {
             // control would resolve it as a dismissal. The backdrop, Escape and Back stay its own.
             // The prompt's field; else the option, the one choice the dialog asks for — so Space ticks it, and Tab
             // reaches Cancel and the confirm button; else the confirm button, as a plain confirm always has —
-            // EXCEPT a destructive one, which opens on Cancel (lightbox review R1-2 / R5-1, 22 Nov 2026): on the
-            // red button one stray Enter or Space removed the thing. Admin's own unsaved-work banner already
-            // focused "Keep editing". A danger REPORT (no Cancel) still focuses its one answer.
+            // EXCEPT a destructive one, which opens on Cancel: on the red button one stray Enter removed the thing.
+            // A danger REPORT (no Cancel) still focuses its one answer.
             initialFocus: () => input ?? box ?? (o.danger && o.cancelLabel !== null ? cancelBtn : confirmBtn),
             // Resolve when the close has LANDED, not as it starts. Callers chain dialogs
             // (`if (!await confirmDialog(…)) return; await promptDialog(…)`), and a resolve here in
@@ -559,11 +503,8 @@ function _openDialog(o) {
             afterClose: () => { if (!settled) { settled = true; resolve(result); } },
             onClose: () => {
                 answered = true;   // a dismissal is an answer too: no button may change it during the fade
-                // Remove the dynamic node AFTER the close transition (not synchronously here): a
-                // node detached now would suppress dismissOverlay's transitionend, forcing its 500ms
-                // fallback AND skipping the fade-out every other lightbox shows. 500ms clears the
-                // 0.2s fade with margin; reduced-motion finishes sooner and the node just lingers
-                // invisibly until this fires.
+                // Remove the node AFTER the close transition: detached now, it suppresses the transitionend,
+                // forcing the 500ms fallback and skipping the fade-out.
                 setTimeout(() => overlay.remove(), 500);
             },
         });
@@ -610,7 +551,7 @@ export function confirmDialog({ message, title, confirmLabel = 'OK', cancelLabel
     return _openDialog({
         message, title, confirmLabel, cancelLabel, danger,
         withInput: false,
-        // `onConfirm` runs INSIDE the confirm tap (v25.06): the promise settles only after the close
+        // `onConfirm` runs INSIDE the confirm tap: the promise settles only after the close
         // fade and the Back echo, by which time the user gesture is spent — so work that needs one
         // (`window.open`) belongs here, not after the await. print-guard.js → explainNoPrint.
         resultOnConfirm: () => { onConfirm?.(); return true; },
@@ -621,7 +562,7 @@ export function confirmDialog({ message, title, confirmLabel = 'OK', cancelLabel
 
 /**
  * `confirmDialog` with ONE option: an unticked box under the message, for a question with a variant the asker must
- * choose on purpose — Operations → Reset's "Their phone is lost or stolen" (sign-in audit D1, Nov 2026). A SEPARATE
+ * choose on purpose — Operations → Reset's "Their phone is lost or stolen". A SEPARATE
  * function, so every existing `confirmDialog` caller still gets the boolean it has always had.
  *
  * Resolves `{ confirmed, option }`. `option` is the box as it stood when the confirm button was pressed, and FALSE on

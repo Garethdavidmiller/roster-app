@@ -2,26 +2,19 @@
 /**
  * nav-panel.js — Slide-out navigation panel, shared by every app page.
  *
- * Injects overlay + drawer HTML into document.body, then wires the burger
- * button (#navMenuBtn). Uses the same history.pushState / popstate pattern
- * as overlay.js's lightboxes, so Android Back closes the panel.
+ * Injects overlay + drawer HTML into document.body and wires the burger (#navMenuBtn), with the
+ * pushState / popstate pattern of overlay.js's lightboxes, so Android Back closes the panel.
  *
- * Usage (call once, after DOM is ready — ES modules are deferred by default):
- *   import { initNavPanel } from './nav-panel.js';
- *   initNavPanel({ currentPage: 'calendar', memberName: 'G. Miller', onSignOut: fn });
- *   // memberName + onSignOut are optional; omit both to suppress the footer. `beforeSignOut`
- *   // (optional) returns false to CANCEL — the push record is released only after it agrees.
- *
- * The footer also hosts a push-notification bell toggle (🔔/🔕) when the device
- * supports Web Push. All push logic lives in notif.js — nav-bell.js only renders,
- * refreshes and toggles the bell.
+ * Usage (once, after DOM is ready): initNavPanel({ currentPage: 'calendar', memberName, onSignOut }).
+ * Omit memberName + onSignOut to suppress the footer; `beforeSignOut` returns false to CANCEL — the push
+ * record is released only after it agrees. The footer's bell: nav-bell.js (the push logic is notif.js's).
  *
  * ── WHAT THIS FILE KEEPS, AND WHAT IT HANDS OUT ─────────────────────────────────────────────────
  *
  * This file is the drawer's COORDINATOR: its open/close, its ONE history entry (shared with its two
  * lightboxes, and claimed from overlay.js's stack while live), the delegated click that every link,
- * pill and guide row goes through, the Tab trap, sign-out and the reset. The rest was moved out on
- * 25 Nov 2026, each part with its own reasoning in its own header, and is wired from `initNavPanel`:
+ * pill and guide row goes through, the Tab trap, sign-out and the reset. The rest, each with its
+ * reasoning in its own header, is wired from `initNavPanel`:
  *
  *   · nav-panel-markup.js      — the HTML, drawn from nav-destinations.js's data
  *   · nav-drawer-lightboxes.js — the info panel and App Notices, and their one shared lifecycle
@@ -34,8 +27,7 @@
  *
  * ── THREE ZONES, ONE IDIOM EACH ─────────────────────────────────────────────────────────────────
  *
- * The drawer had grown FIVE competing treatments for one list of destinations, which is what
- * "cluttered" turned out to mean — measured, it was not dense. Now: **pills** = go to a page ·
+ * One idiom per zone (five competing treatments were what "cluttered" meant): **pills** = go to a page ·
  * **Latest** = the documents you open on a shift · **Reference** = look something up.
  *
  * Three consequences that look like taste and are not:
@@ -108,14 +100,11 @@ function _pushDrawerEntry() {
     _historyPushed = true;
 }
 
-// ── A NOTIFICATION TAPPED WITH THE DRAWER OPEN (18 Nov 2026) ─────────────────────────────────────────────
-// A tap is a hash navigation of this page (`#huddle`, `#circular`, an Operations card), pushed ON TOP of the
-// drawer's entry, and a hash navigation fires popstate. The drawer read that as Back and closed — but its entry
-// was still in the history, under the tap's. The page then takes the tap's entry back off (its viewer or card
-// opens once that lands), which leaves the reader ON the drawer's entry: after the viewer closed, one Back did
-// nothing at all. A Back lands on the entry the drawer was pushed from, at the address it was pushed at; a tap
-// lands somewhere else. So a pop at another address marks the entry as LEFT BEHIND, and a pop that later lands on
-// it — while nothing has been pushed above it — steps off it again, as if it had never been there.
+// ── A NOTIFICATION TAPPED WITH THE DRAWER OPEN ──────────────────────────────────────────────────────────────
+// A tap is a hash navigation pushed ON TOP of the drawer's entry; its popstate closes the drawer, but the entry
+// stays beneath, and once the page takes the tap's entry off one Back does nothing. A Back lands at the address
+// the drawer was pushed at, a tap somewhere else: so a pop at another address marks the entry LEFT BEHIND, and a
+// pop that later lands on it (nothing pushed above) steps off it again.
 /** The marker of a drawer entry a tap left in the history beneath it, or 0. */
 let _leftBehind = 0;
 /** Step off the drawer's left-behind entry when a pop lands on it. Never on any other entry: the marker is
@@ -129,15 +118,12 @@ function _stepOffLeftBehind() {
 let _comingSoonOpen = false;
 let _noticesOpen    = false;
 
-// Claim the drawer's live history entry with overlay.js's shared popstate handler — without it, Back
-// with the drawer open popped an UNRELATED overlay handler too (it left Team Week View). Registered
-// once at module level, so it survives resetNavPanel→initNavPanel cycles. …Unless the pop LANDED on
-// the drawer's own entry: a dialog over the drawer (or over App Notices / coming-soon, which share
-// the entry) was popped, and that dialog owns its own Back.
+// Claim the drawer's live entry with overlay.js's shared popstate handler, or Back also pops an UNRELATED
+// overlay handler. Module level, so it survives resets. …Unless the pop LANDED on the drawer's own entry:
+// then a dialog over the drawer (or its two lightboxes) was popped, and that dialog owns its own Back.
 registerPopInterceptor(() => _historyPushed && !_landedOnOwnEntry());
-// The document keydown + window popstate handlers registered by initNavPanel — held at module
-// level so resetNavPanel() can remove them (they close over the injected panel; a stale copy
-// surviving a reset would consume the shared flags against a detached panel).
+// initNavPanel's keydown + popstate handlers, held so resetNavPanel() can remove them: a stale copy
+// would consume the shared flags against a detached panel.
 /** @type {any} */ let _docKeydownHandler = null;
 /** @type {any} */ let _popstateHandler   = null;
 // The coming-soon / notices lightbox keydown handlers, held so resetNavPanel can remove them too — a
@@ -147,13 +133,10 @@ registerPopInterceptor(() => _historyPushed && !_landedOnOwnEntry());
 /** @type {() => void} */ let _stopBodyFade = () => {};
 
 /**
- * Tear down an already-initialised nav panel so initNavPanel() can rebuild it from scratch with a
- * different identity. initNavPanel self-guards (burger.dataset.navPanelInit) and `injectNavPanel`
- * (nav-panel-markup.js) APPENDS its DOM (a second call would duplicate the drawer), so there is otherwise
- * no way to refresh the footer name / admin pills after the panel is wired. Three callers: page-session.js, when a session ends in place
- * and the sign-in is shown over the page (the drawer was wired with the identity that has gone); and the two
- * in-place sign-ins that rebuild it for the member who signed in — overtime-app.js and calendar-drawer.js.
- * Removes the injected DOM, drops the burger's listeners (via clone-replace) and clears the guard.
+ * Tear down an initialised nav panel so initNavPanel() can rebuild it with a different identity: it
+ * self-guards and `injectNavPanel` APPENDS its DOM, so nothing else refreshes the footer or the pills.
+ * Callers: page-session.js (a session ended in place), and the in-place sign-ins of overtime-app.js and
+ * calendar-drawer.js. Removes the DOM, drops the burger's listeners (clone-replace) and clears the guard.
  */
 export function resetNavPanel() {
     // Balance the scroll lock for ANY open surface: the coming-soon / notices lightboxes hold their
@@ -189,9 +172,8 @@ export function resetNavPanel() {
 /**
  * Initialise the navigation panel for the current page.
  * @param {{ currentPage?: 'calendar'|'admin'|'paycalc'|'operations'|'settings'|'links'|'overtime'|'trains'|'newlink'|'selector', memberName?: string|null, onSignOut?: (() => void)|null, beforeSignOut?: (() => boolean|Promise<boolean>)|null, isAdmin?: boolean, isLinksDesigner?: boolean, canOpenOvertime?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean, onLogoClick?: (() => void)|null, authReady?: Promise<any>, canReadDocuments?: () => boolean }} opts
- *   canReadDocuments — a THUNK: may the two document links read? Calendar, Overtime, Pay and Trains pass
- *   their own; with none it is `!!memberName`, never "yes" (22 Nov 2026): offline the cache answers with no
- *   rule asked (calendar-doc-access.js), so a drawer wired for nobody opened an earlier visitor's document.
+ *   canReadDocuments — a THUNK: may the two document links read? With none it is `!!memberName`, never
+ *   "yes": offline the cache answers with no rule asked (calendar-doc-access.js).
  *   authReady — resolves once a Firebase session exists; awaited before the Circular/Newsletter
  *   read (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). Each page passes its own (calendar: `calendarAuthReady`; the
  *   authenticated pages: `sessionReady`). Defaults to already-resolved.
@@ -246,11 +228,9 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         setTimeout(() => { if (_panelOpen) closeBtn?.focus(); }, FOCUS_DELAY_MS);
     }
 
-    // Shared closed-state DOM mutations. Focus is moved OUT of the panel first, so aria-hidden never lands on the
-    // focused element. closePanel and closePanelFromBack hand it to the burger themselves; the two visual-only
-    // closes did not, and left it on a hidden ✕ or row (28 Nov 2026). So it is done HERE, only where focus is still
-    // inside the panel. It steals nothing: what opens next — the info panel, App Notices — takes focus to its own ✕
-    // FOCUS_DELAY_MS later, and a navigation leaves the page.
+    // Shared closed-state DOM mutations. Focus still inside the panel is moved OUT first (to the burger), so
+    // aria-hidden never lands on it — the visual-only closes too. It steals nothing: what opens next takes
+    // focus FOCUS_DELAY_MS later, and a navigation leaves the page.
     function _applyClosedState() {
         if (panel.contains?.(document.activeElement)) burger.focus();
         _panelOpen = false;
@@ -284,18 +264,14 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         unlockBodyScroll();
     }
 
-    // Visual-only close used when a link inside the panel is clicked.
-    // Does NOT call history.back() — the navigation that follows handles page
-    // transitions, and for hash-only links (e.g. #huddle) history.back() would
-    // race with the hash navigation and cause unexpected behaviour.
+    // Visual-only close for a link click: NO history.back(), which would race a hash-only link's navigation.
     function closePanelForNavigation() {
         _historyPushed = false; // consumed — popstate won't reopen the panel
         _applyClosedState();
         unlockBodyScroll();
     }
 
-    // Visual-only close that PRESERVES the pushed history entry, so the coming-soon lightbox opened
-    // from inside the panel reuses that single entry rather than leaking a phantom one.
+    // Visual-only close that KEEPS the entry, for the info panel opened from inside to reuse.
     function _closePanelVisualOnly() {
         _applyClosedState();
         unlockBodyScroll();
@@ -328,10 +304,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         if (circular) { _openLatestDoc(circular, getLatestCircular, 'circular'); return; }
         const newsletter = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--newsletter'));
         if (newsletter) { _openLatestDoc(newsletter, getLatestNewsletter, 'newsletter'); return; }
-        // The glossary opens in the page's own ? panel (tips-lightbox.js), which pushes its own history entry: the
-        // drawer's is popped first and the panel opens once that Back has landed, as About does from the brand. Imported
-        // at the tap, not above: the page has already loaded it for its own ? panels (the same module, so the same panel),
-        // and the drawer keeps no dependency on the lightbox machinery it does not otherwise use.
+        // The glossary opens in the page's own ? panel (tips-lightbox.js) once the drawer's popped entry has landed,
+        // as About does. Imported at the tap: the page already holds it, and the drawer keeps no dependency on it.
         if (/** @type {Element} */ (e.target).closest('.nav-panel-link--glossary')) {
             closePanel();
             whenHistorySettled(() => { import('./tips-lightbox.js').then(m => m.openGlossary()).catch(err => console.error('[nav-panel] glossary:', err)); });
@@ -348,11 +322,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         // intercepts these like any same-tab navigation.
         const guideLink = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--guide'));
         if (guideLink) {
-            // Anonymous open-counter (admin-excluded): the guides have no Firebase, so the tap here
-            // is where the open is counted. Fire-and-forget — the ~120ms defer below lets the write
-            // reach Firestore's LOCAL persistence queue before the page unloads. Counted when the
-            // navigation COMMITS (Back cancels the defer), and the id is READ OFF THE ELEMENT
-            // (`data-open-id`, from NAV_GUIDES) — never matched from the href (see NAV_GUIDES).
+            // Anonymous open-counter (admin-excluded) — the guides have no Firebase. The ~120ms defer below lets
+            // the write reach the LOCAL queue; counted when the navigation COMMITS, by `data-open-id`, never the href.
             const _countGuideOpen = () => {
                 const openId = guideLink.dataset.openId;
                 if (openId) recordOpen(openId, _usageId);
@@ -360,10 +331,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
             const plainGuideClick = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
             if (plainGuideClick && _historyPushed) {
                 e.preventDefault();
-                // Close visually but KEEP the drawer's claim on its history entry until the navigation
-                // fires: an unclaimed live entry let a Back in the ~120ms window run an UNRELATED
-                // overlay's close handler. Back now cancels the pending navigation, which is what Back
-                // means. (The page-pill branch's location.replace is synchronous: no window.)
+                // KEEP the drawer's claim on its entry until the navigation fires, or a Back in the ~120ms runs
+                // an UNRELATED overlay's close; Back cancels the navigation instead, which is what Back means.
                 _closePanelVisualOnly();   // already unlocks body scroll — do not unlock again here
                 // Tell the guide where we came FROM so its ← returns here (guide-back.js). Only ever the
                 // current page's own filename, and the guide checks it against an allowlist.
@@ -383,10 +352,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
                 window.addEventListener('popstate', _cancelNav);
                 return;
             }
-            // Modifier click (desktop "open in new tab") or no pushed entry: default anchor path.
-            // Nothing is deferred or cancellable here, so the open is committed — count it. A new tab
-            // leaves THIS page where it is, so the drawer closes properly and pops its own entry;
-            // only forgetting it left a dead same-URL entry that swallowed the next Back press.
+            // Modifier click (a new tab) or no pushed entry: the default path, counted at once. This page stays,
+            // so the drawer closes properly and pops its entry, or a dead entry swallows the next Back.
             _countGuideOpen();
             if (plainGuideClick) closePanelForNavigation(); else if (_panelOpen) closePanel();
             return;
@@ -444,10 +411,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         } catch (err) { signingOut = false; console.error('[nav-panel] sign-out failed:', err); }
     });
 
-    // Brand (logo + title + version) opens the page's About lightbox, which pushes its OWN history
-    // entry — so the drawer's entry is POPPED here (abandoned, it would swallow the next Back), and
-    // About opens once that back()'s popstate has LANDED (whenHistorySettled), so its fresh entry
-    // isn't consumed by the queued back().
+    // The brand opens About, which pushes its OWN entry: the drawer's is POPPED first, and About opens once
+    // that pop has LANDED (whenHistorySettled), or the queued back() consumes About's entry.
     const brandBtn = document.getElementById('navPanelBrand');
     brandBtn?.addEventListener('click', () => {
         closePanel();
@@ -464,9 +429,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     // Register both with resetNavPanel's teardown list (an earlier init's were removed by its reset).
     _navLbKeyHandlers = [csLb.onKey, noticesLb.onKey];
 
-    // Close panel on Escape; trap Tab focus within the panel while it is open (the
-    // !panel.contains(active) guard pulls escaped focus back in). Stored module-level so
-    // resetNavPanel() can remove it — a stale copy would leave the rebuilt drawer stuck open.
+    // Escape closes; Tab is trapped in the open panel (escaped focus is pulled back). Module level, for the reset.
     _docKeydownHandler = (/** @type {KeyboardEvent} */ e) => {
         if (!_panelOpen) return;
         // ONLY THE TOPMOST SURFACE TAKES THE KEYBOARD: under a dialog such as
@@ -474,8 +437,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         if (document.querySelector('.lb-overlay.open')) return;
         if (e.key === 'Escape') { closePanel(); return; }
         if (e.key === 'Tab') {
-            // The guide search box is a stop too (18 Nov 2026). Left out, a search matching nothing in a drawer with
-            // no footer (a locked Calendar's) made it the last thing Tab could reach, and one Tab from it left the drawer.
+            // The guide search box is a stop too, or in a drawer with no footer one Tab from it leaves the drawer.
             const focusable = /** @type {HTMLElement[]} */ (Array.from(panel.querySelectorAll(
                 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
             ))).filter(el => el.offsetParent !== null); // visible only — skip the collapsed Guides links
@@ -498,9 +460,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     };
     document.addEventListener('keydown', _docKeydownHandler);
 
-    // Android Back closes whichever overlay is open. The coming-soon and notices lightboxes share the
-    // panel's single history entry, so check them first. Stored module-level so resetNavPanel() can
-    // remove it (the keydown handler's stale-copy hazard).
+    // Android Back closes whichever overlay is open — the two lightboxes first, as they share the entry.
     _popstateHandler = () => {
         if (!_historyPushed) { _stepOffLeftBehind(); return; }
         // What was popped sat ABOVE the drawer's entry — a dialog over the drawer or over one of its two

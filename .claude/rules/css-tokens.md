@@ -19,8 +19,7 @@ pressed/hover rung above it), with `--on-navy-muted` (0.70) and `--on-navy-faint
 in `shared.css :root` (a card surface would be a hole punched in the navy). The drawer's pills and the
 calendar's install/notification prompt strips use them — never a local copy of the literals.
 
-Form fields rest on `--field-bg` (= sunken, 96.3% L) and **brighten to `white` on `:focus-visible`** —
-a "fills in when active" cue. **Focus rules use the literal value `white`, NOT `var(--surface)`** —
+Form fields rest on `--field-bg` (= sunken) and **brighten to `white` on `:focus-visible`**. **Focus rules use the literal value `white`, NOT `var(--surface)`** —
 focus must always reach the true white ceiling above the card surface. Card backgrounds use
 `var(--surface)` (not hardcoded `white`); lightbox contents, buttons, day cells and select options stay
 at `white` (they are Layer 2, raised above the card).
@@ -32,7 +31,7 @@ display box) intentionally uses `--field-bg`, so it reads as a normal field.
 **Always set field fills with `background-color` (longhand)** — `<select>`s layer their dropdown arrow
 via `background-image`, which the `background` shorthand would wipe.
 
-The navy canvas is intentional — do not switch the body to a light canvas.
+The navy canvas is intentional — do not make the body light.
 
 ## No dark mode — fixed light scheme, hard opt-out
 
@@ -42,9 +41,8 @@ declares **`color-scheme: only light`** in `shared.css` (on `html`) AND as a
 `<meta name="color-scheme" content="only light">` on every served page — every app page and every
 guide, for which the meta is the only signal (they do not import `shared.css`). `only` forbids a
 conforming browser from overriding the scheme. **Do not add a `prefers-color-scheme` rule or a dark
-palette** without an explicit owner decision: a force-dark report is a device-side setting (Samsung
-Internet / Chrome auto-dark / system force-dark) or a stale install that predates the opt-out — fixed
-by updating the install — not an app bug to "fix" with a dark theme. **Samsung Internet is the one the
+palette** without an explicit owner decision: a force-dark report is a device-side setting or an
+install that predates the opt-out (update it), not an app bug to "fix" with a dark theme. **Samsung Internet is the one the
 opt-out cannot reach**; the answer is per device, not in code —
 KNOWN_LIMITATIONS.md → "Samsung Internet’s Dark mode repaints the app dark".
 
@@ -88,10 +86,10 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   report `'plain'`, not `ok` (shared.css → "THE STATUS STRIP"). Pinned by
   `e2e/settings.spec.js`.
 
-**Do not re-create page-local copies of these classes** — a page that keeps its own copy of the band
-or the title size silently keeps the old look when the shared header changes, and nothing fails. A11y
+**Do not re-create page-local copies of these classes** — a page-local copy silently keeps the old look
+when the shared header changes, and nothing fails. A11y
 invariant: the focusable collapse toggle is the ARROW/CHEVRON, never a header wrapping another button
-— `initCardCollapse` enforces it, and the axe gate fails on violations.
+(`initCardCollapse`; the axe gate).
 
 ## Motion vocabulary + unified press
 
@@ -114,8 +112,7 @@ App Notices and Coming Soon panels and the Calendar's leave panel share one opaq
 (`.notice-lb-content, #iconLightboxContent, #navNoticesContent, #navComingSoonContent,
 #alLightboxContent` in shared.css — a panel that wants it joins the selector list, never copies it).
 The leave panel joined on the owner's word (25 Nov 2026): it is a year's figures, not a look at
-something on screen. On a phone, as a sheet, it takes the day sheet's ground (owner, 29 Nov 2026: "we must be
-consistent"; index.css). Day detail stays see-through:
+something on screen. On a phone, as a sheet, it takes the day sheet's ground (owner, 29 Nov 2026; index.css). Day detail stays see-through:
 it looks at the day still on screen. See-through, a notice's or About's contrast would depend on the page underneath (App
 Notices' section labels measured 3.0–3.4:1 over Admin's light cards).
 
@@ -176,12 +173,9 @@ three weights only (below, "Sentence case, three weights"), and a chip takes one
 | 700 | **standard** — a label to scan, and the badge that names the page/period/figure | `.shift-badge`, `.notice-badge`, `.card-year-chip`, `.rate-badge`, `.type-pill-btn`; `.badge-page`, `.period-badge`, `.actual-badge`, `.lightbox-badge` |
 | 600 | **quiet status** — a receipt or state, not a label to scan | `.sync-chip`, `.prov-chip`, `.roster-state-badge`, `.conf-badge` |
 
-There was a third tier, **800 for "identity"** (the page and period badges); it joined 700 when the app
-moved to three weights (owner, 29 Nov 2026). Collapsing 700 into 600 would destroy the information.
-Match the tier when adding a chip.
+Collapsing 700 into 600 would destroy the information. Match the tier when adding a chip.
 
-**Padding is deliberately NOT unified** — mostly load-bearing: a calendar-cell shift badge must be
-tiny, a nav pill must clear a 44px touch target. **Squarer chips stay squarer:** `.conf-badge` (3px),
+**Padding is deliberately NOT unified** — a cell's shift badge must be tiny, a nav pill clear 44px. **Squarer chips stay squarer:** `.conf-badge` (3px),
 `.source-pill` (8px) and `.list-type-pill` (`--radius`) read as "data tag, not pill"; rounding them
 would change meaning, not tidy it.
 
@@ -195,8 +189,7 @@ would change meaning, not tidy it.
 | `--field-border` | `2px solid var(--border-mid)` | the field's edge |
 
 Two corners a few pixels apart in one card, or a field on a fainter hairline than its neighbours, read
-as assembled rather than designed — the thing a member types into must not look like a lighter kind
-of control. A field that is the second half of another (Settings' `@chilternrailways.co.uk` suffix)
+as assembled rather than designed. A field that is the second half of another (Settings' `@chilternrailways.co.uk` suffix)
 wears the same edge, or the join it exists to hide shows.
 
 **Use the tokens, never a literal**, for a new field or button. Nothing tests this app-wide; where it
@@ -215,7 +208,7 @@ decision: they act rather than reveal (`trains.css` says why); the Trains test l
 | `--modal-cap` | 90vw | the single viewport cap |
 
 Always `width: min(var(--modal-*), var(--modal-cap))`. **Pick a size; do not invent a fourth width**
-or a second idiom (`max-width: Npx; width: 100%`) — variation in overlay width and cap means nothing.
+or a second idiom (`max-width: Npx; width: 100%`).
 **Why 90vw:** it leaves the WIDEST overlay (the dialog) unchanged at phone width, where a clipped
 message would matter most.
 
@@ -231,8 +224,7 @@ shared.css → "THE ✕ STAYS"): do not restate a panel's padding in CSS for it,
 modal) and the Calendar's page-local overlays in `index.css` — the glass day detail, the solid leave
 panel, and the white Circular/Newsletter viewer (`min(420px, 88vw)`) — which size themselves.
 
-**Five overlays are BOTTOM SHEETS on a phone; every other stays centred** (owner, 29 Nov 2026: the day panel,
-then the leave panel, then "Do the pickers too"). The Calendar's day, leave and month panels, the dropdown lists
+**Five overlays are BOTTOM SHEETS on a phone; every other stays centred** (owner, 29 Nov 2026). The Calendar's day, leave and month panels, the dropdown lists
 (`select-sheet.js`) and the date picker wear `.lb-sheet` — ONE recipe in `shared.css` ("BOTTOM SHEETS ON A
 PHONE"), whose `@media` is the breakpoint (index.css's sheet rules ask the same, `sheet-drag.test.mjs`), and ONE
 drag in `sheet-drag.js`, never a copy. At 600px and narrower: the bottom edge, full width, `--radius-panel` on
@@ -249,16 +241,10 @@ things — the card-body padding and the nav-drawer gaps. `overtime.css` has ado
 `trains.css` widely, and `link-designer.css` and `admin.css` in a rule or two, so **changing a `--space-*`
 value moves those pages too**. The app has no general spacing scale.
 
-**A general spacing migration is a WON'T-DO, and the numbers are why** (measured across the app
-stylesheets, padding/margin/gap only): only about a third of the spacing px literals match a token
-value, and the most-used value, 10px, has no token — the rest is a long tail (6px, 4px, 14px, 2px,
-5px, 20px, 3px, 7px …) that never followed a grid. Both moves are bad:
-
-- **Migrate only exact matches** (what worked for typography) and two-thirds of the literals stay,
-  *the most-used value included* — `var(--space-2)` beside a bare `10px` makes the tokens look
-  arbitrary, a worse signal than today.
-- **Impose a 4/8/12/16/24/32 grid** and pixels change on every page. "It would not noticeably alter
-  the design" made the typography migration safe; it does not transfer here.
+**A general spacing migration is a WON'T-DO, and the numbers are why** (measured, padding/margin/gap
+only): about a third of the spacing px literals match a token value, and the most-used, 10px, has no
+token. Migrating only exact matches leaves two-thirds bare beside `var(--space-2)`, which makes the
+tokens look arbitrary; imposing a 4/8/12/16/24/32 grid changes pixels on every page.
 
 **Improve spacing per component, with screenshots** — not as a token sweep. A repeated off-scale value
 that deserves a name gets its own token (the `--type-badge` precedent), never bent onto `--space-*`.
@@ -273,9 +259,8 @@ The card pages (every page in `cardPageFiles`) use **identical sizes for the sam
 element**:
 - `body` base → `--type-body`
 - card-header `h2` → `--type-body` (14px/700, `-0.01em`, `text-wrap: balance`). **15px was measured and
-  declined, twice**: it tips paycalc's "🏖️ Holiday Pay Premium (HPP)" onto two lines at 375px, and that title
-  may not be shortened (paycalc.md invariant 16). Re-measured at 700 for the "titles a step larger" change
-  (29 Nov 2026): still two lines at 375px, and "📈 Pay Rise Back Pay" and Trains' "🗓️ New timetable" at 320px.
+  declined, twice**: it tips paycalc's "🏖️ Holiday Pay Premium (HPP)" onto two lines at 375px (and two more
+  titles at 320px), and that title may not be shortened (paycalc.md invariant 16).
 - card `.hint` and form/eyebrow labels → `--type-small`
 - inputs/selects → `--type-medium` (16px also stops iOS focus-zoom — **never go below 16px on a
   focusable field**; see "The 16px focusable-field rule" below)
@@ -288,18 +273,16 @@ element**:
 `guide-shell.css`, screen only): `guide-pages.md` → "Three text sizes".
 
 Genuinely distinct components (nav drawer pills, dense roster-review rows, badges, lightbox text) keep
-their own sizes — they are not "the same element rendered differently"; a new card/field/button reuses
-these. **`type-scale-parity.test.mjs` fails on any literal px font-size that duplicates a token value.**
+their own sizes; a new card/field/button reuses these. **`type-scale-parity.test.mjs` fails on any literal px font-size that duplicates a token value.**
 "Keep their own sizes" means their own VALUES, not avoiding tokens: once a value has a name, use it.
 `--type-badge` was minted *because* 11px was the most-repeated off-scale size — a repeated off-scale
 value earns its OWN token, never an existing one. Genuinely off-scale sizes (9px, 20px, 22px …) remain
 legal and unguarded.
 
 **The scale deliberately ENDS at `--type-xl` — do not add a display step** (decided after measuring).
-Every size above 24px (the desktop month heading, the splash title and the Usage stat figures, the
-AL-lightbox balance, the HPP amount, the take-home figure) is a hero figure sized to its own container.
-A token promises its sharers change together, and the only repeated value (28px) joins a brand splash
-word and a statistic — a false coupling. Only a size repeated across genuinely the same element earns
+Every size above 24px is a hero figure sized to its own container (the month heading, the take-home
+figure …); a token promises its sharers change together, and the one repeated value (28px) joins a
+splash word and a statistic — a false coupling. Only a size repeated across genuinely the same element earns
 a token.
 
 ## Sentence case, three weights, titles a step larger (owner, 29 Nov 2026)
@@ -310,11 +293,9 @@ a token.
   positive `letter-spacing` went with the capitals; a title's negative tracking stays. **The SHIFT BADGES
   stay in capitals** (owner, 29 Nov 2026) — `.shift-badge`, `.ddc-badge`, `.list-type-pill` and the Staff
   Guide's `.sb`: codes read at a glance, beside RDW and AL. `#taxCode` too: a value.
-- **Three weights: 400, 600, 700** — reading, a quiet label or status, a title or label to scan. 800/900
-  became 700, 300 became 400, each 500 went to 400 (running text) or 600 (a label).
-- **Equal-width figures are NOT set on `body`** (measured, for the owner to decide): Inter's `tnum` widens
-  the hyphen (7.4 → 10.4px at 16px) and brackets, so "cut-off" spread and three surfaces took more room.
-  `tabular-nums` stays per rule, by column.
+- **Three weights: 400, 600, 700** — reading, a quiet label or status, a title or label to scan.
+- **Equal-width figures are NOT set on `body`**: Inter's `tnum` widens the hyphen (7.4 → 10.4px at 16px)
+  and brackets. `tabular-nums` stays per rule, by column.
 - **Titles a step larger:** the month heading 26px from 480px, 28px from 1024px (a phone keeps 24: at 25
   the week note dropped beneath the widest month at 375px); the Calendar's header 22px, 20px on a phone
   (18px under 360px, 16px on its side); every page's header title 20px (15px to 480px, 22px from 768px);
@@ -335,10 +316,9 @@ with no third-party request. One variable woff2 (latin, wght 100–900) covers e
 `shared.css` and `guide-shell.css` — because a control does not inherit the page's font: the browser
 gives it its own (Arial on Windows). A class naming a face of its own still wins.
 
-**Inter is the only typeface** (owner decision). A display face (Barlow Semi Condensed, for the hero £
-and the month heading) was tried and reverted: the gain was modest, and Inter (a neo-grotesque, the
-same family as the real Rail Alphabet) already fits the brand. Do not re-add a second face without a
-fresh discussion.
+**Inter is the only typeface** (owner decision): a display face for the hero £ and the month heading
+was tried and reverted, and Inter (the real Rail Alphabet's family) fits the brand. Do not re-add a
+second face without a fresh discussion.
 
 ## Brand colours
 
@@ -371,7 +351,7 @@ at WCAG AA (2.15:1), so darker variants exist for those duties:
 | `--orange-deep` | 54% | Fill carrying **white text**: the admin `.pill-correction.active`, the overwrite badge's "⚠ Removing" state, and Pay's OT day chip (`--chip-ot-bg`) |
 | `--orange-text` | 44% | Darkened orange **text on white / `--orange-light`**: `.badge-sat` text, `.pill-correction` idle text, and Pay's "From your calendar" warnings (the base-only badge, a differing row's total and arrow, the `.conf-possible` chips) — the analogue of `--rdw-text`/`--other-text`/`--absence-text` |
 | `--early-cell` / `--early-cell-border` | = `--orange-light` / `--orange` | **Early-shift CALENDAR surfaces only** (month-grid cell tint + border, legend swatch, Team-View cell + key dot, print rule) — the original bright amber, possible because the cell has no white text (dark date number). Named tokens so it stays a one-line lever. |
-| `--early-badge` | 57% | **☀️ Early BADGE fill only** (`.badge-early`, screen + print; white text). The BRIGHTEST true orange that still clears WCAG AA under white text — L57% at the original hue = **4.64:1** (owner: "closest to original"); above ~L57% white text fails (a brighter badge would need dark text). |
+| `--early-badge` | 57% | **☀️ Early BADGE fill only** (`.badge-early`, screen + print; white text). The BRIGHTEST true orange that still clears WCAG AA under white text — L57% at the original hue = **4.64:1** (owner); above ~L57% white text fails (a brighter badge would need dark text). |
 
 **Rules:** never put white text on `--orange` (use `--orange-deep`/`--early-badge`); never use
 `--orange` as text on a light surface (use `--orange-text`). The Early **badge** is the max-brightness
@@ -454,8 +434,7 @@ listed classes, in the test): a new spelling joins the pattern in the same commi
 unseen. The walk skips a
 `::before`/`::after`: today's dot on a chosen date is drawn ON the control, and is not its fill.
 
-**The last navy choices took the page's colour** (owner: "do all your suggestions", 3 Nov 2026, with
-before-and-after screenshots):
+**The date pickers, Trains and Operations follow it too** (owner, 3 Nov 2026):
 - **The date pickers.** The chosen day is the page's colour with its ink; a chosen WEEK a 20% tint
   across the row with the day a full-colour disc on it (a gradient, so `background-color` reads
   transparent); a hovered week 10%. Admin's range picker: full colour on the two ends, 20% between,
@@ -492,8 +471,7 @@ to the ring and the focus pair rather than refusing it.
 - `--content-max-width` (1100px) — **every other page**: forms and prose stay a comfortable width and
   the app does not re-lay-out on every desktop hop.
 
-**There are no exceptions**: shrinking a PAGE to fix one wide FIELD moves the burger, brand and badge
-inward, so the chrome re-lays-out between pages. **Route every new page's desktop `max-width` through
+**There are no exceptions**: shrinking a PAGE to fit one FIELD moves the chrome between pages. **Route every new page's desktop `max-width` through
 one of these two tokens**, and if the content does not fill the band, **make the content fill it** — do
 not shrink the page back. Two ways, both in the app:
 
@@ -510,17 +488,14 @@ a navy void down the right; a narrow column only reads as deliberate when it is 
 generator intro) is capped with `max-width: ~64–72ch` at the `min-width: 1024px` breakpoint so text does
 not run past the ~75ch comfortable ceiling. Forms, tables, grids and data-viz keep the full column;
 data-viz bar charts (`.usage-bars`/`.speed-rows`) are capped (~540px) so bars stay comparable.
-- **A `ch` is not a character** (measured): it is the width of a zero, about 1.3 average
-  characters in Inter, so 64–72ch holds about 80–94 characters a line. Left as written (owner, 14 Nov
-  2026): narrowing to a literal ~75 characters (about 56ch) adds roughly a line to every capped
-  paragraph on a short laptop window. DECISIONS.md holds what would reopen it.
+- **A `ch` is not a character** (measured): it is the width of a zero, so 64–72ch holds about 80–94
+  characters a line. Left as written (owner, 14 Nov 2026); DECISIONS.md holds what would reopen it.
 
 **Accepted constraint — two-column voids.** admin and operations use an explicit-grid two-column
 desktop layout whose row order keeps the SAME source order a good mobile stack, so the shorter column
 shows a navy void (operations' left upload stack). Inherent without masonry (not yet
 baseline-supported), and **deliberately left as-is** — reordering would regress the mobile stack, and
-**static card placement can only MOVE a void, never remove it** (tested on operations at
-1024/1280/1440: moving the Weekly Roster card only moved the gap).
+**static card placement can only MOVE a void, never remove it** (tested on operations).
 - **Admin** carries "Saved Changes" (`#overridesCard`) in the sticky `.col-side` right column, under
   Absence, where it fills the column as it grows; mobile order is unchanged (col-side stacks after
   col-main), and a smaller gap remains bottom-right when the right-column cards are all collapsed.
@@ -530,15 +505,14 @@ baseline-supported), and **deliberately left as-is** — reordering would regres
 
 ## Accepted colour overloads — reviewed and closed
 
-These cross-concept colour shares were **reviewed with the owner and accepted** — do not re-flag or
-"fix" them: colour is never the sole carrier of meaning (every badge has a label + emoji, WCAG 1.4.1),
-the colliding surfaces are rarely co-visible, and new hues would cost more than they gain.
+These cross-concept colour shares were **accepted with the owner** — do not re-flag or "fix" them:
+colour is never the sole carrier of meaning (WCAG 1.4.1), the surfaces are rarely co-visible, and new
+hues would cost more than they gain.
 
 - **paycalc pay badges deliberately borrow the roster's shift colours** — Saturday Early orange,
   Sunday Late blue, Bank Holiday the AL teal; the labels carry the meaning.
-- **`--purple` = Spare shift AND the Link Designer identity** — co-visible on Link Designer itself, where Spare
-  takes the app's purple (owner, 22 Nov 2026: Spare looks the same on every page). The page identity is only the header badge and the drawer pill; every
-  Spare cell is labelled SP, so the label carries the meaning. Ordinary staff never see Link Designer.
+- **`--purple` = Spare shift AND the Link Designer identity** — co-visible there, where Spare keeps the app's
+  purple (owner, 22 Nov 2026); the identity is only the badge and the pill, and every Spare cell says SP.
 - **`--blue-sky` = Late shift AND assorted admin accents** (source pill, overwrite-active) — labelled,
   low co-visibility.
 
@@ -554,9 +528,8 @@ focus rings on their own tokens, or `none`. The guide stylesheets are out of sco
 
 ## Density is a POINTER-vs-TOUCH decision, not a width one
 
-Admin's day row is sized for a thumb, which on a desktop puts a tall, largely empty card into the
-page's primary control. Desktop gets a one-line label and trimmed padding under
-`@media (min-width: 1024px) and (pointer: fine)` (the row drops from 69px to 52px). **Gate density on
+Admin's day row is sized for a thumb; desktop gets a one-line label and trimmed padding under
+`@media (min-width: 1024px) and (pointer: fine)` (69px to 52px). **Gate density on
 `pointer: fine`, not on width alone** — a wide touch screen still needs the 44px-target spacing. And
 shortening the tall column shrinks the accepted two-column void, which card *reordering* can only
 relocate: height is a lever the void discussion should consider.
@@ -592,9 +565,7 @@ Size from the widest MEASURED variant: 🦉 has a wider advance than ☀️ or �
 child that will not shrink widens the *track*, and every sibling sharing it stretches to match.
 
 **The symptom is the whole screen shaved down its right edge** (the page never scrolls, so it does not
-read as overflow): on `admin.html` one wide week-grid cell widened the outer `.container` grid, and
-`overflow-x: clip` cut everything off. It survives review because **at the default text size everything
-fits**, and **Android's font/display scaling enlarges fonts and leaves the viewport alone**, so no
+read as overflow). It survives review because **at the default text size everything fits**, and **Android's font/display scaling enlarges fonts and leaves the viewport alone**, so no
 width query or narrower test viewport reaches the state (a narrower viewport fires media queries the
 phone does not: a different layout, not a smaller one).
 
@@ -607,7 +578,7 @@ tests in `e2e/pages.spec.js`, which create the scaled-text condition because not
 narrow FOR ITS TEXT?" An em in a container query is the container's own font size, so the same 320px
 phone gives a row 21.4em at the normal size and 16.5em at 1.3 times: the query answers for width AND
 text size, where a width query sees neither the text nor the box. Set each threshold BELOW what a 320px
-phone measures at 1 times, and the normal-size page cannot change (prove it by screenshot). The first
+phone measures at 1 times, and the normal-size page cannot change (screenshot it). The first
 use, with the measurements, is `trains.css` → "A phone's larger text"; the second is every card header
 (`shared.css` → "LARGER TEXT: A CHIP NEVER SITS ON ITS TITLE", 18em), whose next step, 18–30em, gives a
 header's hint a full-width row of its own under a chip (→ "A CHIP SHARES THE TITLE'S ROW"); the tests ask in both engines,
@@ -649,10 +620,8 @@ coarse pointer), every collapsible forced open, and asserts the COMPUTED size. C
 file inputs are excluded — none opens a keyboard.
 
 **When you scope a size to a pointer — `coarse` OR `fine` — put the override AFTER the base rule** (or
-raise its specificity) and let a test confirm it. The same trap catches density rules placed beside
-their block by subject; and moving a block can leave its closing brace behind and swallow the rest of
-the stylesheet — print rules included — into a media query. **Measure the COMPUTED value**: both were
-found by tests, neither by reading.
+raise its specificity) and let a test confirm it; and a moved block can leave its closing brace behind
+and swallow the rest of the stylesheet into a media query. **Measure the COMPUTED value**.
 
 ## A page may only use classes its own stylesheets define
 
@@ -710,11 +679,10 @@ with no `field-sizing` yet, keeps its rows and scrolls); and every scrollbar is 
 bar (`scrollbar-width`/`scrollbar-color` on `*`, plus the `::-webkit-scrollbar` pair for older WebKit,
 which an engine honouring the standard pair ignores).
 
-## The six the first audit missed
+## Six more surfaces the OS would draw
 
-Found by going through **every control type the markup actually ships**. Four are drawn only by engines
-the deploy gate does not render in, so a static guard, not a screenshot, holds them. Each recipe's
-reasoning is beside it in `shared.css`:
+Four are drawn only by engines the deploy gate does not render in, so a static guard, not a screenshot,
+holds them. Each recipe's reasoning is beside it in `shared.css`:
 
 - **Edge's `::-ms-reveal` / `::-ms-clear`, Safari's `::-webkit-credentials-auto-fill-button`** —
   suppressed: all three land in the corner `.login-pw-toggle` occupies (the field reserves 62px), and
@@ -767,8 +735,8 @@ reader can re-select is not inactive, and gets no exemption.
 
 **A colour may not transition independently of the ground behind it.** Easing `color` but not
 `background` leaves the text mid-grey (or new white words on the old pale ground) for the length of the
-transition — Chromium finished the ease before the a11y scan sampled it; WebKit in CI did not. Put
-both in the same `transition`, or neither.
+transition. Put both in the same
+`transition`, or neither.
 
 **A replacement cue must REACH every element it is meant to mark.** `text-decoration` does not inherit
 into an atomic inline box, so `line-through` on a row never reaches a `display: inline-flex`
@@ -786,17 +754,16 @@ control and the one refused-read tick (`docs/A11Y_BASELINE.md`).
 **`.app-header` — the sub-page header in `shared.css` — is a FLEX row**, not a grid: the burger, then
 `.app-header-brand` (`flex: 1`, content centred) holding the logo and title, then the page badge. The
 brand takes all the space between burger and badge, so the two never overlap whatever the badge's
-width, and the title ellipses rather than wraps. But centred in that leftover space the brand sat
-16–43px left of the page centre, differently on each page, **so from 1024px the brand is centred on
+width, and the title ellipses rather than wraps. Centred in that leftover space it sat off the page's
+centre by a different amount on each page, **so from 1024px the brand is centred on
 the HEADER** (absolute, `left: 50%`), as the Calendar's title is, and the badge holds the right edge; every page's header shares one band, and the name keeps 45px or more from ☰ and the badge even at double text
 size. **Below 1024px keep the flex rule**: a header can be far narrower there, and centred, 1.6× text
 ran the name into the badge. Pinned by `e2e/pages.spec.js` → "from 1024px the app's name sits at the
 window's centre" and its below-1024 sibling.
 
 The Calendar's full-bleed `.header` (`index.css`) is separate, but **from 768px up it draws the same
-header** (height, logo, gap, title, top edge, burger position); only the width differs
-(`--page-max-width`). Below 768px, and on a phone held on its side, the Calendar keeps its own compact
-header — asked and **kept as it is** (owner, 8 Nov 2026), so do not re-propose matching it there.
+header**; only the width differs (`--page-max-width`). Below 768px, and on a phone on its side, it keeps
+its own compact header (owner, 8 Nov 2026) — do not re-propose matching it there.
 Pinned by `e2e/calendar-desktop.spec.js` → "from 768px the Calendar's header is every other page's header",
 which compares the computed metrics with Settings' at 768, 800 and 1366px.
 
@@ -805,4 +772,4 @@ which compares the computed metrics with Settings' at 768, 800 and 1366px.
 | Decision | Rule |
 |----------|------|
 | `touch-only` CSS class in `shared.css` | `display:none` by default; revealed via `@media (pointer: coarse)`. Use for touch-only UI. Do not use inline `display:none`. **Gesture-tutorial UI must only show on touch devices** — guard it with `window.matchMedia('(pointer: coarse)')`, as `initSwipeHint()` in `calendar-app.js` does. |
-| **Do not gate layout on `(hover: hover) and (pointer: fine)` alone** | Some Android devices misreport `hover: hover`. For layout breakpoints, always use `min-width`. Hover/pointer queries are only safe for cosmetic `:hover` transitions. |
+| **Do not gate layout on `(hover: hover) and (pointer: fine)` alone** | Some Android devices misreport `hover: hover`. For layout breakpoints, always use `min-width`; hover queries are safe only for cosmetic `:hover`. |

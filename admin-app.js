@@ -73,10 +73,8 @@ const ADMIN_SIGN_IN_ABOUT = Object.freeze({
 });
 
 /**
- * Programmatically open a collapsible card body, keeping the collapse control's ARIA state
- * in step. `initCardCollapse` only syncs `aria-expanded` on user click, so a class-only
- * `.open` (the auto-open / deep-link paths) would leave a screen reader hearing "collapsed"
- * on an expanded card. The chevron is the focusable control that carries `aria-expanded`.
+ * Open a collapsible card body from code, keeping the chevron's `aria-expanded` in step:
+ * `initCardCollapse` syncs it only on a click, so a class-only `.open` would read "collapsed".
  * @param {Element|null} body    - the `.card-collapsible-body`
  * @param {Element|null} chevron - the `.collapse-chevron` control
  */
@@ -182,12 +180,8 @@ export function init() {
 
     populateMemberDropdown(fieldMember);
 
-    // Selects `val` and returns true — or leaves the select as it was and returns false when no option
-    // carries it, where `.value` would empty it.
-    /**
-     * @param {any} sel
-     * @param {any} val
-     */
+    /** Select `val` and return true — or leave the select and return false when no option carries it,
+     *  where `.value` would empty it. @param {any} sel @param {any} val */
     function _setSelectValue(sel, val) {
         for (const o of sel.options) if (o.value === val) {
             o.selected = true;
@@ -222,11 +216,8 @@ export function init() {
     // One writer owns the label's format (admin-week-editor.js).
     updateWeekNavLabel(fieldDate.value);
 
-    // ── UNSAVED CHANGES GUARD ──
-    // Tracks whether the USER has made a change since the last render.
-    // renderWeekGrid() pre-fills rows from existing overrides — those are
-    // NOT unsaved changes, so we use an explicit flag rather than checking
-    // dataset.type (which is set by the pre-fill as well).
+    // ── UNSAVED CHANGES GUARD ── An explicit flag, not dataset.type: renderWeekGrid() pre-fills rows
+    // from existing overrides, and those are not unsaved changes.
     let userMadeChanges = false;
 
     /** True if the user has edited the week grid AND something is still staged — derived, never
@@ -270,12 +261,10 @@ export function init() {
 
         discardBtn.addEventListener('click', () => {
             banner.style.display = 'none';
-            // The discard action navigates/re-renders. Focus goes back to the control that asked to
-            // leave — the week arrow or the member picker — once it has, unless the new view took it.
+            // Focus goes back to the control that asked to leave once the discard has run, unless the new view took it.
             const asker = /** @type {HTMLElement|null} */ (_bannerReturnFocus);
             _bannerReturnFocus = null;
-            // (A hidden button can still be the active element until the next style pass, so focus
-            // still inside the banner counts as lost too.)
+            // (A hidden button can still be the active element until the next style pass: inside the banner is lost too.)
             const lost = () => !document.activeElement || document.activeElement === document.body || banner.contains(document.activeElement);
             const refocus = () => { if (asker?.isConnected && lost()) asker.focus({ preventScroll: true }); };
             userMadeChanges = false;
@@ -298,10 +287,7 @@ export function init() {
     })();
 
     /**
-     * If there are unsaved changes, shows a confirmation banner and stores the
-     * navigation action for execution if the user chooses to discard.
-     * Returns true immediately if nothing is unsaved (safe to continue now).
-     * Returns false if unsaved changes exist — the banner handles continuation.
+     * With unsaved changes, show the banner and keep `onConfirm` for a discard; otherwise proceed now.
      * @param {Function} onConfirm  Action to run after the user confirms discard
      * @returns {boolean} true = proceed now, false = wait for banner response
      */
@@ -321,8 +307,7 @@ export function init() {
 
     // ── WEEK NAVIGATION ──
     /**
-     * Moves the selected week forwards or backwards by delta weeks.
-     * Prompts for confirmation if there are unsaved changes.
+     * Move the selected week by `delta` weeks, asking first about unsaved changes.
      * @param {number} delta  Positive = forward, negative = back
      */
     function shiftWeek(delta) {
@@ -523,11 +508,9 @@ export function init() {
         const ruleErrors = validateShiftRules(toSave, memberName, toDelete);
         if (ruleErrors.length) return showError(ruleErrors.join(' · '));
 
-        // ANNUAL LEAVE: what this save writes, what it leaves alone, and whether it over-books —
-        // decided in one place, `admin-al-week-save.js`, which is pure and takes the record rather
-        // than reading it. `buildMemberDateMap` is what makes a SWAPPED-IN day already on record cost
-        // a day: its `shift` override is still there at this point, the leave replacing it not yet
-        // written. What stays here is the DOM half — the bar, or the commit.
+        // ANNUAL LEAVE: what this save writes, leaves alone and over-books is `admin-al-week-save.js`'s (pure).
+        // `buildMemberDateMap` makes a SWAPPED-IN day on record cost a day: its `shift` override is still
+        // there, the leave not yet written. What stays here is the DOM half — the bar, or the commit.
         const alPlan = planAlWeekSave({
             member: /** @type {any} */ (teamMembers.find(m => m.name === memberName)),
             memberName, toSave, toDelete,
@@ -591,12 +574,9 @@ export function init() {
     // initSickSection() have run. Do not move them inside those init functions (.claude/rules/admin.md).
     const alMember   = /** @type {HTMLSelectElement} */ (document.getElementById('alMember'));
     const sickMember = /** @type {HTMLSelectElement} */ (document.getElementById('sickMember'));
-    /** Fill (or hide) one card's "Recording for <name>" row.
-     *  Shown only to a manager or admin: they are the only identities that can point these cards at
-     *  somebody else, and for a self-service member the row would state the one fact they already
-     *  know. It reads the LIVE `currentIsAdmin`/`currentIsManager` rather than a captured value —
-     *  the in-place sign-in path assigns those inside initAuthorised(), after this module loaded
-     *  signed out. Empty name ⇒ hidden, never a row saying "Recording for" with nothing after it.
+    /** Fill (or hide) one card's "Recording for <name>" row — managers and admin only (admin.md says why).
+     *  It reads the LIVE `currentIsAdmin`/`currentIsManager`: the in-place sign-in assigns those inside
+     *  initAuthorised(), after this module loaded signed out. Empty name ⇒ hidden.
      *  @param {string} rowId  id of the .card-member-for row
      *  @param {string} nameId id of the .cmf-name span inside it
      */
@@ -629,8 +609,8 @@ export function init() {
     let lastFieldMember = fieldMember.value;
     /** Point the AL/Absence cards, banner, booked lists and previews at `name` (fieldMember and
      *  fieldDate already set). ONE list for every path that switches member: a path with its own list
-     *  lost resetPinned/hideALConfirm (review A8/A11), so the booked box's ✕ could delete the previous
-     *  member's periods. @param {string} name */
+     *  lost resetPinned/hideALConfirm, and the booked box's ✕ could delete the previous member's periods.
+     *  @param {string} name */
     function _followMember(name) {
         if (name !== lastFieldMember) _bookedPeriods.resetPinned();   // a year chosen for someone else
         lastFieldMember = name;
@@ -678,9 +658,7 @@ export function init() {
 
 
     /**
-     * Handles edit button clicks in the Saved Changes table.
-     * Populates the member selector and week date with the override's values,
-     * re-renders the week grid, and scrolls to the Change a Shift card.
+     * A Saved Changes ✏️: point the week grid at that member and date, and scroll to it.
      * @param {MouseEvent} e
      */
     function handleEdit(e) {
@@ -702,7 +680,7 @@ export function init() {
             // without this a booking made right after an ✏️ edit records against the previous member.
             _followMember(memberName);
             renderWeekGrid();
-            // The row may come from a capped All-staff read, which covers nobody (review A11).
+            // The row may come from a capped All-staff read, which covers nobody.
             ensureMemberLoaded(memberName).catch(() => { /* the load path renders its own retry */ });
             /** @type {HTMLElement} */ (document.querySelector('.card')).scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
@@ -710,10 +688,8 @@ export function init() {
     }
 
     /**
-     * Points the Change a Shift section at a member + date and re-renders its
-     * week grid and saved-changes list. Called after an AL or absence save so
-     * the section immediately reflects what was just recorded — without this it
-     * stays on whatever week it was showing, making the save look like it failed.
+     * Point Change a Shift at a member and date after an AL or absence save, or the section stays on
+     * the week it was showing and the save looks as if it failed.
      * @param {string} memberName
      * @param {string} date        YYYY-MM-DD — any date within the week to show
      */
@@ -722,7 +698,7 @@ export function init() {
             _setSelectValue(fieldMember, memberName);
             fieldDate.value   = date;
             lastFieldDate     = date;
-            _followMember(memberName);   // the banner and booked boxes too (review A8)
+            _followMember(memberName);   // the banner and booked boxes too
             // Align the saved-changes month filter so the new days aren't filtered out.
             const monthFilter = /** @type {HTMLSelectElement} */ (document.getElementById('overridesMonthFilter'));
             if (monthFilter) monthFilter.value = date.substring(0, 7);
@@ -781,9 +757,8 @@ export function init() {
     }
 
     /**
-     * The bottom-anchored confirmation — visible whatever the scroll position, which is the point:
-     * the inline feedback lines sit at the TOP of their cards, and the control that was just used
-     * can be a screen's height below them. Shared by Save and by a recorded-dates delete.
+     * The bottom-anchored confirmation, visible wherever the page is scrolled: the inline lines sit at
+     * the TOP of their cards, a screen's height above the control used. Save and a recorded-dates delete.
      * @param {string} msg
      */
     function showToast(msg) {
@@ -840,10 +815,9 @@ export function init() {
     function hideALConfirm(onlyFor) { _confirmBar.hide(onlyFor); }
 
     // ── ANNUAL LEAVE BOOKING  (logic in admin-al.js) ──
-    // The TWO dropdowns open the app's own sheet. `alMember` and `sickMember` must never join: they
-    // are `hidden` value holders — the member is chosen ONCE, in the top bar — and enhancing them made a
-    // second picker that moved what the SAVE reads under another person's name. select-sheet-parity
-    // refuses a hidden id here.
+    // The TWO dropdowns open the app's own sheet. `alMember` and `sickMember` must never join: they are
+    // `hidden` value holders (the member is chosen ONCE, in the top bar), and a second picker moved what the
+    // SAVE reads under another person's name. select-sheet-parity refuses a hidden id here.
     initSelectSheets([
         { id: 'fieldMember',          title: 'Which member are you working on?', searchLabel: 'Search staff' },
         { id: 'overridesMonthFilter', title: 'Show which month?' },
@@ -914,11 +888,7 @@ export function init() {
     /** @param {Parameters<ReturnType<typeof createBookedPeriods>['render']>[0]} cfg */
     function _renderBookedPeriods(cfg) { _bookedPeriods.render(cfg); }
 
-    /**
-     * Refreshes the collapsible list of recorded sick days for the selected member.
-     * Shows sick periods grouped by month, merging consecutive dates that are
-     * bridged by rest days on the base roster (same logic as AL booked box).
-     */
+    /** The Absence card's Recorded dates, merged across base-roster rest days as the AL list is. */
     function updateSickBookedBox() {
         _renderBookedPeriods({
             type:       'sick',
@@ -1018,12 +988,9 @@ export function init() {
      *  @param {string|null} member */
     function refuseThisLogin(member) {
         currentUser = member;   // the drawer and About name whoever this page refused, not the nobody it loaded for
-        // NOT FOR THIS LOGIN (owner, 24 Nov 2026): the page says why, as the Pay Calculator's role card
-        // does, instead of sending them back to the Calendar with nothing said — its 📝 Admin button and
-        // "Record leave" both land here. The card replaces the page (admin.css → `body.role-unsupported`),
-        // and the drawer and About are wired as on every page, so it is a refusal with a way out. Its
-        // session is the start-up's (`refusalKeepsSession`): re-established, guarded and counted, as for
-        // the page itself — `sessionReady` must not go unfulfilled on this path.
+        // NOT FOR THIS LOGIN (owner, 24 Nov 2026): the page says why, as Pay's role card does. The card
+        // replaces the page (admin.css → `body.role-unsupported`), with the drawer and About as a way out. Its
+        // session is the start-up's (`refusalKeepsSession`) — `sessionReady` must not go unfulfilled here.
         document.body.classList.add('auth-ready', 'role-unsupported');
         document.getElementById('adminRoleCard')?.classList.remove('hidden');
         wireNavPanel();
@@ -1031,10 +998,9 @@ export function init() {
     }
 
     /**
-     * Authorised (signed-in) init body — AUTH_AND_SESSIONS.md → "In-place sign-in". Runs exactly once per page life:
-     * directly on a normal already-signed-in load, or from the start-up's continuation on the in-place path
-     * (page-start.js), which has already re-established, fulfilled and guarded the member's own Firebase
-     * session — without it every Firestore write fails — and run the forced set-password step.
+     * Authorised (signed-in) init body — AUTH_AND_SESSIONS.md → "In-place sign-in". Runs exactly once per page
+     * life: on a signed-in load, or from the start-up's continuation (page-start.js), which has already
+     * re-established and guarded the member's own Firebase session and run the forced set-password step.
      */
     function initAuthorised() {
         // Refresh identity — on the in-place path the module loaded signed-out, so re-read the just-saved
@@ -1048,10 +1014,9 @@ export function init() {
         // The page's content is on screen from this line (`.container` is hidden until `auth-ready`).
         markPageReady();
         applyPermissions();
-        // SYNC THE BOOKING SELECTS FROM THE MEMBER FIELD: a RESTORED member never fires the change
-        // handler, and both cards would say "Select a staff member above" over a page that has one.
-        // AFTER applyPermissions, which sets `alMember.disabled` — or the LEAVER branch, which clears
-        // the selects, would show a colleague's name under "no longer on the roster".
+        // SYNC THE BOOKING SELECTS FROM THE MEMBER FIELD: a RESTORED member never fires the change handler.
+        // AFTER applyPermissions, which sets `alMember.disabled` — or the LEAVER branch, which clears the
+        // selects, would show a colleague's name under "no longer on the roster".
         if (fieldMember.value && !alMember.disabled) {
             _setSelectValue(alMember, fieldMember.value);
             _setSelectValue(sickMember, fieldMember.value);
@@ -1141,10 +1106,9 @@ export function init() {
         wireNavPanel();
     }
 
-    // If the admin has unsaved changes, wait until they navigate away before reloading.
+    // An update reload waits for unsaved changes, and a write still on its way (a range commits in chunks);
+    // both are re-asked at the moment of reloading.
     registerServiceWorker({
-        // A write still waiting on the server counts as unsaved (a range commits in chunks); both are
-        // re-asked at the moment of reloading.
         beforeReload: () => reloadWhenNotBusy(() => hasUnsavedChanges() || writesInFlight() > 0),
         isBusy: () => hasUnsavedChanges() || writesInFlight() > 0,   // a notification tap asks too
     });
@@ -1162,9 +1126,8 @@ export function init() {
             beforeSignOut: askBeforeSignOut(hasUnsavedChanges),
             onSignOut:   () => signOutAndLeave(),
         });
-        // Calendar pill: the week's date in the link, so the Calendar opens on the month being edited.
-        // Wired HERE, guarded per element: a teardown re-injects a FRESH pill, which a module-scope
-        // listener would miss, and the dataset guard prevents a double attach on a repeat call.
+        // Calendar pill: the week's date in the link, so the Calendar opens on the month being edited. Wired
+        // HERE, guarded per element: a teardown re-injects a FRESH pill, and the guard stops a double attach.
         const calPill = /** @type {HTMLElement|null} */ (document.querySelector('.nav-panel-pill--calendar'));
         if (calPill && !calPill.dataset.monthPersistWired) {
             calPill.dataset.monthPersistWired = '1';
@@ -1175,14 +1138,11 @@ export function init() {
         }
     }
 
-    // The start-up every card-opening page shares (page-start.js), LAST, once everything above is wired:
-    // the Back guard, the policy ("any named user" — the admin/manager split gates ACTIONS, in
-    // applyPermissions, not the page), decided at load from the LOCAL session and again for whoever signs
-    // in on this page's own card. 'login' iff no local session: the shared card with Admin's explanation,
-    // and nothing loaded from Firestore until a confirmed sign-in runs initAuthorised() in place. NOTHING
-    // may be awaited on that path (the login freeze, AUTH_AND_SESSIONS.md → "The login freeze"). 'forbidden' only for an
-    // "Other Staff" login (owner, 23 Nov 2026), who has no roster to record leave against and no colleague
-    // to record it for — on both routes, a login made on THIS card included. The drawer is wired by
+    // The shared start-up (page-start.js), LAST, once everything above is wired. The policy is "any named
+    // user" (the admin/manager split gates ACTIONS, in applyPermissions). 'login' iff no local session:
+    // nothing loads until a confirmed sign-in runs initAuthorised() in place, and NOTHING may be awaited on
+    // that path (AUTH_AND_SESSIONS.md → "The login freeze"). 'forbidden' only for an "Other Staff" login
+    // (owner, 23 Nov 2026), who has no roster to record leave against. The drawer is wired by
     // initAuthorised() and by the refusal, so it renders once, with the signed-in identity.
     startPage({ page: 'admin', label: 'Admin', about: ADMIN_SIGN_IN_ABOUT, refusalKeepsSession: true,
         run: initAuthorised,

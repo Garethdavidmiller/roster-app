@@ -1,27 +1,16 @@
-// MYB Roster — Service Worker
-// Strategy (the do-not-revert decisions: .claude/rules/pwa.md):
-//   HTML documents + JS modules + CSS (owner-approved)
-//               → Served INSTANTLY from this version's cache; a cached entry is never
-//                 rewritten (it mixed releases — see the JS/CSS branch) or re-fetched.
-//                 Freshness is the version-bump → new SW → new cache lifecycle; roster
-//                 DATA is always live from Firestore, independent of cached code.
-//                 A cache MISS (first visit / evicted storage) falls back to
-//                 network-first with a 2s cache-fallback race for HTML.
-//   Firebase SDK (gstatic, version-pinned) → Cache-first in a dedicated SDK-versioned cache.
-//   Icons, fonts, manifest → Cache-first: stable assets served instantly; fetched on miss.
-//   Anything under docs/ (the repository's documents, on the Pages mirror) → left to the browser.
-//
-// install does ONLY skipWaiting() (the precache is a detached post-activation warm-up — see the
-// install handler note); activate claims every open tab at once, so an update lands within moments.
-// The app also sends SKIP_WAITING on the rare edge case where a waiting SW needs a nudge.
-// The cache name includes the app version, so every bump refreshes the cache on all clients.
+// MYB Roster — Service Worker. The do-not-revert decisions, and why each: .claude/rules/pwa.md.
+//   HTML + JS + CSS → served at once from this version's cache, never rewritten or re-fetched; freshness
+//                     is the version bump → new SW → new cache (roster DATA is live from Firestore). A
+//                     MISS is fetched from the network; for HTML, with a 2 s race against a cached copy.
+//   Firebase SDK → cache-first, in its own SDK-versioned cache.   Icons, fonts, manifest → cache-first.
+//   Anything under docs/ → left to the browser.
+// install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
 const APP_VERSION = '27.51';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
-// The SW's scope path — '/' on Firebase Hosting, '/roster-app/' on the GitHub Pages
-// install. Managed-asset matching and notification icon/URL resolution all resolve
-// relative to this, so the app behaves correctly under a sub-path, not just the root.
+// '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
+// icons and URLs resolve against it, so the app works under a sub-path.
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 
 // Memoised handle on this version's cache (one caches.open, not one per fetch event). Reset on
@@ -32,24 +21,17 @@ function openCache() {
     return _cacheHandle;
 }
 
-// Strip the `redirected` flag off a response before caching or serving it to a navigation.
-// Firebase Hosting 301-redirects /index.html → /, so a followed fetch of ./index.html
-// yields a redirected response; storing/serving those to navigations (redirect mode
-// 'manual') errors on the Safari lineage — the classic reason Workbox copies responses
-// before precaching. Non-redirected responses pass through untouched.
+// Strip the `redirected` flag before caching or serving to a navigation: Firebase 301s /index.html
+// → /, and a redirected response served to a navigation (redirect mode 'manual') errors on Safari.
 function unredirect(res) {
     return res.redirected
         ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers })
         : res;
 }
 
-// Cross-version fallback selector (mixed-version window mitigation). When an asset misses the
-// CURRENT version's cache and can't be fetched (offline / a mid-deploy hiccup), it's served from a
-// cached copy. `caches.match()` searches in CREATION order and returns the OLDEST version's copy,
-// maximising the gap against modules that DID load fresh (a mixed, potentially incompatible page).
-// This picks the NEWEST OLDER app cache instead, so HTML + JS/CSS fallbacks land on the SAME older
-// version. It REDUCES (does not eliminate) the window. Fails safe: any error → null, which every
-// caller already degrades to Response.error()/a network retry.
+// The fallback for an asset this version's cache misses and the network cannot give: the NEWEST
+// older app cache, never `caches.match()`, which returns the OLDEST copy (pwa.md), so HTML and JS/CSS
+// fall back to the same older release. Any error → null, which every caller degrades from.
 /** Parse 'myb-roster-v16.85' → [16, 85]; newest-first comparator for App caches. */
 function _appCacheVersion(name) {
     const parts = name.slice('myb-roster-v'.length).split('.');
@@ -76,11 +58,8 @@ async function matchNewestManagedCache(request, opts) {
     return null;
 }
 
-// Firebase SDK runtime cache (owner-approved): the gstatic modules are version-pinned (immutable),
-// and offline launch must not depend on the browser HTTP cache keeping ~400 KB of them (evictable
-// on budget Androids). Served cache-first from a dedicated SDK-versioned cache — NOT the app cache,
-// so an app bump never refetches the SDK — swept only when the SDK version changes. The constant is
-// WRITTEN from firebase-client.js's imports: move the SDK there, then run npm run generate:copies.
+// The Firebase SDK's own cache (pwa.md): NOT the app cache, so an app bump never refetches it. The
+// constant is WRITTEN from firebase-client.js's imports: move the SDK there, then npm run generate:copies.
 const FIREBASE_SDK_VERSION = '13.4.0'; // GENERATED from firebase-client.js by npm run generate:copies
 const SDK_CACHE_NAME = `myb-roster-sdk-v${FIREBASE_SDK_VERSION}`;
 const SDK_URL_PREFIX = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/`;
@@ -418,11 +397,9 @@ const APP_FILES = [
     'usage-stats.js',
 ];
 // END GENERATED app files
-// The "managed" same-origin app files: HTML pages, JS modules, and CSS — all served from this
-// version's cache, never re-fetched once cached (HTML falls back to network-first on a miss). Each
-// must ALSO be in a precache list (CORE_ASSETS / SUPPLEMENTARY_ASSETS), or it is never precached.
-// Matching is SCOPE-RELATIVE, so these names match under both '/' (Firebase) and '/roster-app/'
-// (GitHub Pages). (Name kept for the sw-asset-check test that parses this array.)
+// The same-origin app files served from this version's cache (matched SCOPE-RELATIVE). Each must ALSO
+// be in a precache list (CORE_ASSETS / SUPPLEMENTARY_ASSETS), or it is never precached. (Name kept
+// for the sw-asset-check test that parses this array.)
 const NETWORK_FIRST_FILES = [
     'paycalc-guide.html',
     'fip-guide.html', 'staff-guide.html',
@@ -433,9 +410,8 @@ const NETWORK_FIRST_FILES = [
     ...APP_FILES,
 ];
 
-// Critical app files — precached by the post-activation warm-up, never by install. Each is fetched
-// individually in Promise.allSettled batches (`fetchInBatches`), so a 404 or a network blip skips
-// that one file — logged, and retried on the next wake — rather than aborting the warm-up.
+// Precached by the warm-up, one file at a time in batches, so a 404 or a blip skips that one file
+// (retried on the next wake) rather than aborting the warm-up.
 const CORE_ASSETS = [
     "./manifest.json",
     ...APP_FILES.map(f => `./${f}`),
@@ -469,10 +445,8 @@ const SUPPLEMENTARY_ASSETS = [
     "./purify.es.mjs",
 ];
 
-// Self-hosted typeface — stable asset, cache-first like icons, precached so the first offline
-// launch renders in Inter. ⚠ If the font (or any icon) ever needs updating, RENAME the file as well
-// as bumping the version: fonts/icons warm via the HTTP cache (max-age=1y immutable, no forced
-// revalidation), so same-name byte changes would repopulate the new cache from a year-old copy.
+// ⚠ A changed font or icon must be RENAMED as well as bumped: they warm through the HTTP cache
+// (max-age=1y immutable), so new bytes under the old name would refill the cache from a year-old copy.
 const FONT_ASSETS = [
     "./fonts/inter-latin.woff2",
 ];
@@ -490,29 +464,23 @@ const ICON_ASSETS = [
 // ============================================
 // INSTALL — activate immediately; precache happens AFTER activation (see below)
 // ============================================
-// ⚠ THE UPDATE-LAG FIX — do not revert. A worker CANNOT leave 'installing' until install's waitUntil
-// settles, skipWaiting() or not — so precaching there held every update behind the whole app's
-// re-fetches ("the app updates with a lot of lag"). Install finishes at once; the cache warms after.
+// ⚠ Do not precache here: a worker cannot leave 'installing' until install's waitUntil settles, so
+// that held every update behind the whole app's re-fetches (pwa.md → Update lifecycle).
 self.addEventListener("install", () => {
     console.log(`[SW ${APP_VERSION}] Installing (instant — precache deferred to post-activation)`);
     self.skipWaiting();
 });
 
-// Synthetic cache entry written ONLY when a warm-up completed with EVERY asset cached.
-// Its absence on SW startup means the warm-up never finished (killed mid-run, or some
-// fetches failed) → retry. Never requested by pages, so the fetch handler never sees it.
+// Written ONLY when a warm-up cached EVERY asset; its absence on startup means retry. No page asks for it.
 const PRECACHE_MARKER = './__precache-complete';
 
-// The in-flight warm-up promise. The fetch handler piggybacks it onto event.waitUntil so
-// the browser keeps the SW alive while page traffic flows — a detached promise alone has
-// no lifetime guarantee and Chrome kills an idle SW ~30s after the last event settles.
+// The in-flight warm-up. The fetch handler holds it in event.waitUntil, because a detached promise has
+// no lifetime guarantee: Chrome kills an idle SW ~30 s after the last event settles.
 let _warmupInFlight = null;
 
-/** Start (or join) the cache warm-up. Runs DETACHED from the SW lifecycle events (never inside a
- *  waitUntil — install's would delay activation, activate's would queue every fetch of the
- *  freshly-reloaded page). Resilience: a completion MARKER is written only when every asset
- *  cached, the startup check re-runs an incomplete warm-up on every wake, and the fetch handler
- *  extends the SW's lifetime meanwhile — so a killed or partial warm-up retries until complete. */
+/** Start (or join) the cache warm-up — DETACHED, never inside install's or activate's waitUntil
+ *  (pwa.md). The marker, the startup re-check and the fetch handler's waitUntil make a killed or
+ *  partial warm-up retry until complete. */
 function startWarmup() {
     if (_warmupInFlight) return _warmupInFlight;
     _warmupInFlight = warmCacheAndSweepOld()
@@ -531,13 +499,10 @@ async function fetchInBatches(assets, precacheFn) {
     }
 }
 
-/** Content-type sanity check before caching an asset. A trusted-cert intermediary (corporate MITM /
- *  managed-device proxy) can return a 200 body of ANY type for ANY URL — an HTML login interstitial,
- *  a JSON gateway error; caching that under a module path poisons the version cache for its whole
- *  life (SyntaxError → stuck splash). So the extension is POSITIVELY matched to its content-type
- *  family; a MISSING type is accepted (offline-first tolerance), and an UNKNOWN extension only
- *  rejects html, so a new asset kind is never silently dropped. Rejecting is SAFE: ctSafe gates
- *  CACHING only (the response is still served), so the worst case is a re-fetch next time. */
+/** May this response be CACHED under this path? A managed-device proxy can answer any URL with a 200
+ *  login page; cached under a module path it poisons the version cache (SyntaxError → stuck splash).
+ *  The extension is matched to its type family; a MISSING type is accepted, and an UNKNOWN extension
+ *  only rejects html. It gates caching only, so a rejection costs a re-fetch, nothing more. */
 function ctSafe(assetPath, res) {
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct) return true;   // missing type — trust a same-origin 200 (offline-first tolerance)
@@ -568,12 +533,10 @@ async function warmCacheAndSweepOld() {
     const cache = await openCache();
     if (await cache.match(PRECACHE_MARKER)) return;   // already fully warmed + swept
     let allOk = true;
-    // revalidate=true → cache:'no-cache' (app code: a conditional 304 check). revalidate=false →
-    // default HTTP-cache mode for the immutable fonts/icons (max-age=1y), which only ever change
-    // alongside a version bump (and a rename — FONT_ASSETS).
+    // revalidate → cache:'no-cache' (app code, a 304 check); otherwise the HTTP cache, for the immutable
+    // fonts and icons (FONT_ASSETS).
     const precache = (asset, revalidate) => (async () => {
-        // The post-update page load fills this same cache through the fetch handler at the same
-        // moment — skip anything already present instead of fetching it twice.
+        // The reloaded page fills this cache at the same moment: skip what is already there.
         if (await cache.match(asset)) return;
         await fetchAndStore(new Request(asset, revalidate ? { cache: 'no-cache' } : {}), res => {
             if (res.ok && ctSafe(asset, res)) return cache.put(asset, unredirect(res));
@@ -584,9 +547,8 @@ async function warmCacheAndSweepOld() {
     await fetchInBatches(CORE_ASSETS, a => precache(a, true));
     await fetchInBatches(SUPPLEMENTARY_ASSETS, a => precache(a, true));
     await fetchInBatches([...FONT_ASSETS, ...ICON_ASSETS], a => precache(a, false));
-    // Warm the SDK cache too. SDK failures are tracked SEPARATELY (sdkOk) so third-party CDN
-    // reachability can never hold the APP-cache sweep hostage. Default cache mode: the URLs are
-    // immutable, so an HTTP-cache copy is always valid.
+    // The SDK too, its failures tracked SEPARATELY (sdkOk) so the CDN can never hold the app sweep
+    // hostage. Default cache mode: the URLs are immutable.
     let sdkOk = true;
     const sdkCache = await caches.open(SDK_CACHE_NAME);
     const precacheSdk = sdkUrl => (async () => {
@@ -599,12 +561,9 @@ async function warmCacheAndSweepOld() {
     })().catch(err => { sdkOk = false; console.warn(`[SW ${APP_VERSION}] SDK cache skipped (${sdkUrl}):`, err); });
     await fetchInBatches(SDK_ASSETS, precacheSdk);
 
-    // Sweep superseded caches as soon as their REPLACEMENT is complete, per group: old app caches
-    // once every app asset cached (they are the fallback for exactly the incomplete-app case); old
-    // SDK caches once the new SDK cache is fully warmed — decoupled, so a device that can't reach
-    // gstatic doesn't accumulate an app cache per deploy. Prefix-scoped. OLDER versions only: deleting
-    // every OTHER version let an old worker's retried warm-up delete the NEWER cache, leaving nothing
-    // to launch offline — sw-internals.test.mjs has the sequence.
+    // Sweep each group once its REPLACEMENT is complete (old app caches are the fallback for an
+    // incomplete one), the two decoupled. OLDER versions only: deleting every OTHER one let an old
+    // worker's retried warm-up delete the NEWER cache — sw-internals.test.mjs has the sequence.
     const cacheNames = await caches.keys();
     await Promise.all(
         cacheNames
@@ -616,8 +575,7 @@ async function warmCacheAndSweepOld() {
             })
     );
     if (!allOk || !sdkOk) {
-        // Something missed (flaky network / unreachable CDN). Do NOT write the marker, so the next
-        // SW start retries — and only re-fetches the gaps, since everything cached is skipped.
+        // No marker, so the next start retries, fetching only the gaps.
         console.warn(`[SW ${APP_VERSION}] Warm-up incomplete (app ${allOk ? 'ok' : 'MISSES'}, sdk ${sdkOk ? 'ok' : 'MISSES'}) — will retry`);
         return;
     }
@@ -628,8 +586,7 @@ async function warmCacheAndSweepOld() {
 /** Dotted numeric versions ('25.06', '12.19.0'): is `a` older than `b`? Unparseable → false (keep it). */
 function isOlderVersion(a, b) { const x = a.split('.').map(Number), y = b.split('.').map(Number); if ([...x, ...y].some(Number.isNaN)) return false; for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0; } return false; }
 
-// STARTUP RE-CHECK — this top-level code runs every time the browser wakes the SW, so a warm-up
-// killed mid-run resumes on the next wake. One cheap cache.match when already complete.
+// Runs on every wake, so a warm-up killed mid-run resumes. One cache.match when complete.
 (async () => {
     try {
         const cache = await openCache();
@@ -640,16 +597,13 @@ function isOlderVersion(a, b) { const x = a.split('.').map(Number), y = b.split(
 // ============================================
 // ACTIVATE — claim all open tabs IMMEDIATELY; cache warm-up runs detached
 // ============================================
-// waitUntil holds ONLY the (instant) claim: fetch events are queued until activate's waitUntil
-// settles, so the precache here would hang the freshly-reloaded page's every request. The warm-up
-// runs detached instead — the post-claim reload's own fetch traffic keeps the SW alive.
+// waitUntil holds ONLY the claim: fetch events queue until it settles, so a precache here would hang
+// the reloaded page's every request.
 self.addEventListener("activate", event => {
     console.log(`[SW ${APP_VERSION}] Activating — claiming clients`);
     event.waitUntil(Promise.all([
         self.clients.claim(),
-        // Navigation Preload OFF — actively: the setting outlives the worker that set it. With HTML
-        // never re-fetched, a preload was a wasted request on every open, and on a miss could be last
-        // release's page from the HTTP cache. Feature-detected; non-fatal.
+        // Navigation Preload OFF, actively — the setting outlives the worker that set it (pwa.md).
         self.registration.navigationPreload
             ? self.registration.navigationPreload.disable().catch(() => {})
             : null,
@@ -661,17 +615,14 @@ self.addEventListener("activate", event => {
 // FETCH — HTML/JS/CSS from this version's cache (fetched on a miss only), cache-first for SDK + stable assets
 // ============================================
 self.addEventListener("fetch", event => {
-    // Piggyback an in-flight warm-up onto this event's lifetime so the browser doesn't
-    // kill the SW mid-precache while page traffic is flowing (a detached promise alone
-    // has no lifetime guarantee). Guarded: waitUntil can throw if the event settled.
+    // Keep an in-flight warm-up alive (_warmupInFlight). waitUntil throws if the event settled.
     if (_warmupInFlight) { try { event.waitUntil(_warmupInFlight); } catch (_e) { /* settled */ } }
     // Only handle same-origin GET requests — plus the pinned Firebase SDK modules.
     if (event.request.method !== "GET") return;
     const url = new URL(event.request.url);
 
-    // Firebase SDK modules: cache-first from the SDK-versioned cache (immutable URLs); a miss is
-    // cached for deterministic offline. During an SDK bump a still-open OLD page's old-version URLs
-    // fail this prefix check and pass through untouched, fine for the seconds until the reload.
+    // The SDK: cache-first, a miss cached. During an SDK bump an old page's old URLs fail this prefix
+    // check and pass through, fine for the seconds until the reload.
     if (url.href.startsWith(SDK_URL_PREFIX)) {
         event.respondWith(
             caches.open(SDK_CACHE_NAME).then(cache =>
@@ -693,23 +644,18 @@ self.addEventListener("fetch", event => {
         );
         return;
     }
-    // …and docs/ (the New link pack, read by pdf-viewer.js) is a document: to the network, never kept for a release (v25.67).
+    // …and docs/ (the New link pack, read by pdf-viewer.js) is a document: to the network, never kept for a release.
     if (url.origin !== self.location.origin || url.pathname.startsWith(`${SCOPE_PATH}docs/`)) return;
 
     const path = url.pathname;
-    // HTML documents and JS/CSS are both served instantly from this version's cache and never
-    // re-fetched once there; HTML falls back to network-first on a miss.
     const isDoc          = path === '/' || path.endsWith('/') || path.endsWith('.html');
     // Scope-relative so JS/CSS match under a sub-path (/roster-app/) too, not just root.
     const relPath        = path.startsWith(SCOPE_PATH) ? path.slice(SCOPE_PATH.length) : path.replace(/^\//, '');
     const isManagedAsset = NETWORK_FIRST_FILES.includes(relPath);
 
     if (isDoc) {
-        // Cache-hit → served instantly, nothing fetched. Miss → network-first: revalidate (304 if
-        // unchanged), store it, fall back to a cached copy if offline or the network hangs past 2 s
-        // (fast enough for 4G, short enough on poor signal). AbortController cancels OUR fetch on
-        // timeout (feature-detected: it throws in service workers on iOS < 15.1). 'no-cache' (vs
-        // 'no-store') lets the browser revalidate with a 304 — same freshness, less bandwidth.
+        // A miss is network-first: 'no-cache' (a 304 when unchanged), stored, and a cached copy if the
+        // network fails or passes 2 s. AbortController is feature-detected (it throws in an iOS < 15.1 SW).
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const freshReq   = new Request(event.request.url, {
             method:  event.request.method,
@@ -747,13 +693,9 @@ self.addEventListener("fetch", event => {
         const match      = isDoc && PAGE_FALLBACKS.find(([seg]) => path.endsWith(`/${seg}.html`));
         const fallback   = match ? match[1] : (isDoc ? './index.html' : null);
         const offlineMsg = match ? match[2] : 'The roster is not available offline. Please reconnect and reload.';
-        // CURRENT-version cache first — the global caches.match() prefers the OLDEST cache, which
-        // served the PREVIOUS version's HTML to a page whose JS then loaded fresh (mixed-version).
-        // The newest-older lookup is the last resort, so pure-offline still works mid-transition; iOS
-        // can evict ALL Cache Storage, so a minimal offline page is synthesised as the floor.
-        // ignoreSearch: navigations are cached under the bare path, so paycalc.html?payday=… matches.
-        // Every lookup is .catch-guarded: one rejection on broken storage must not skip the
-        // synthesised offline page exactly when it is needed.
+        // This version's cache first, then the newest older one (never caches.match — pwa.md); iOS can
+        // evict ALL Cache Storage, so a synthesised page is the floor. ignoreSearch: navigations are
+        // stored under the bare path. Every lookup is caught, so broken storage still reaches the floor.
         /** The best cached copy for this navigation, or null when there is NONE. */
         const findCachedFallback = () => openCache().then(c => c.match(event.request, { ignoreSearch: true })).catch(() => null)
             .then(r => r || matchNewestManagedCache(event.request, { ignoreSearch: true }))
@@ -771,14 +713,10 @@ self.addEventListener("fetch", event => {
             );
         };
         event.respondWith((async () => {
-            // ── A HELD PAGE IS SERVED AT ONCE, AND NOTHING IS FETCHED (owner-approved; pwa.md): no
-            // blocking round trip per page open. HTML never changes without a version bump → new SW →
-            // new cache → warm-up → controllerchange reload, and a copy fetched beside a hit could only
-            // be the same or the wrong release. EXACT-page match only — '/' (the scope root) also tries
-            // the warm-up's './index.html' key; never map one page to another here (the index default
-            // is OFFLINE-fallback behaviour). A broken Cache Storage must DEGRADE to the network path,
-            // never reject: a rejected navigation renders the browser's own error page, and the splash
-            // never even loads.
+            // ── A HELD PAGE IS SERVED AT ONCE, AND NOTHING IS FETCHED (pwa.md). EXACT-page match only:
+            // '/' also tries './index.html'; never map one page to another here (that is the OFFLINE
+            // fallback). Broken storage DEGRADES to the network: a rejected navigation shows the
+            // browser's own error page, and the splash never loads.
             const cache = await openCache().catch(() => null);
             const cachedDoc = cache
                 ? (await cache.match(event.request, { ignoreSearch: true }).catch(() => null)
@@ -817,9 +755,8 @@ self.addEventListener("fetch", event => {
             // next open (a preload response cannot be aborted anyway, so consuming it is free).
             try { event.waitUntil(networkPromise.catch(() => null)); } catch (_e) { /* settled */ }
 
-            // Network-first with the 2s cache-fallback race — PROVIDED THERE IS SOMETHING TO FALL BACK
-            // TO (iOS audit B3). With nothing cached, the race would serve "Offline" to an ONLINE member
-            // on a slow connection; so it waits for the network, and only the network's failure is offline.
+            // The 2 s race only when there is something to fall back to: with nothing cached it would
+            // serve "Offline" to an ONLINE member on a slow connection, so it waits for the network.
             const fallbackDoc = await findCachedFallback();
             if (!fallbackDoc) {
                 let response;
@@ -856,9 +793,8 @@ self.addEventListener("fetch", event => {
             // straight through so the BROWSER follows it: treated as a broken-site response, every
             // installed-PWA launch (start_url ./index.html → Firebase 301 → /) took the cache fallback.
             if (response && response.type === 'opaqueredirect') return response;
-            // A 4xx/5xx for a navigation: the cached app if there is one (a notification tap still
-            // opens the app when the site is down) — otherwise the SERVER'S answer, not an "Offline"
-            // page about a device that is online (24-hour review of v24.61).
+            // A 4xx/5xx for a navigation: the cached app if there is one (a tap still opens the app when
+            // the site is down), otherwise the SERVER'S answer, not "Offline" on a device that is online.
             if (event.request.destination === 'document' && response && !response.ok) {
                 console.log(`[SW ${APP_VERSION}] Navigation got ${response.status} — falling back to cache:`, path);
                 return findCachedFallback().then(r => r || response);
@@ -871,13 +807,9 @@ self.addEventListener("fetch", event => {
         event.respondWith((async () => {
             const cache   = await openCache();
             const cached  = await cache.match(event.request);
-            // A CACHED FILE IS SERVED AND LEFT ALONE — do not reintroduce a background refresh. One
-            // that wrote its answer back used the page's cache mode, so on the Pages mirror
-            // (`max-age=600`) it stored the PREVIOUS release's module in the NEW cache, and an OLD
-            // worker wrote new files into the OLD cache: the version-pinned cache held two versions.
-            // A miss is fetched past the HTTP cache (`no-cache`, a 304 when unchanged) and stored.
-            // `new Request(url, …)`, not opts on the existing Request: older Safari ignores a cache
-            // mode passed that way (.claude/rules/pwa.md → SW new Request(url) fetch pattern).
+            // A CACHED FILE IS SERVED AND LEFT ALONE — no background refresh (pwa.md: it put two
+            // releases in one cache). A miss is fetched `no-cache` and stored, through `new Request(url,
+            // …)`, not opts on the existing Request (pwa.md → SW new Request(url) fetch pattern).
             let network = null;
             if (!cached) {
                 network = fetch(new Request(event.request.url, {
@@ -945,14 +877,9 @@ self.addEventListener("message", event => {
 // ============================================
 // PUSH — incoming notifications (every notifying feature)
 // ============================================
-// Payload shape (sent by Cloud Functions via buildPushPayload):
-//   { title, body, url, tag }
-// tag is the feature's stable tag — one per feature, from the table in
-// .claude/rules/notifications.md (the documents, the pay reminder, the account and
-// admin notices…; the list is kept there, not here) — or the SW-local fallback
-// 'update' for a data-less/unparseable push. Using the same tag for repeat
-// notifications of the same type means the new one replaces the old one in the
-// Notification Centre rather than stacking.
+// Payload { title, body, url, tag } from buildPushPayload. tag is one per feature (the table in
+// .claude/rules/notifications.md), or 'update' for a push with no readable data; a repeat of a tag
+// replaces the earlier notification rather than stacking.
 self.addEventListener("push", event => {
     // Neutral defensive fallback for a data-less / unparseable push — we can't know the feature, so
     // do NOT assume a Huddle (it would collide with real Huddle notifications). Well-formed payloads
@@ -968,11 +895,8 @@ self.addEventListener("push", event => {
     event.waitUntil(
         self.registration.showNotification(data.title, {
             body:    data.body,
-            // iOS Notification Centre uses 'icon' when the notification is reviewed
-            // later — without it, iOS shows a generic globe glyph.
-            // Resolve against the SW scope, not the bare origin: on the /roster-app/
-            // GitHub Pages install, origin/icon-192.png 404s (bare origin = a different,
-            // empty site). registration.scope ends in '/'.
+            // Without 'icon' iOS shows a globe. Against the scope, not the origin: on the Pages
+            // mirror the bare origin is a different, empty site. registration.scope ends in '/'.
             icon:    `${self.registration.scope}icon-192.png`,
             // Monochrome white-on-transparent silhouette — Android masks the badge to one colour in
             // the status bar, so the full-colour icon-192 produced a muddy blob (notifications.md).
@@ -984,23 +908,13 @@ self.addEventListener("push", event => {
     );
 });
 
-// When staff tap a notification, bring the correct app page to the front.
-// Huddle → the app root with #huddle (the in-app Huddle viewer opens on the hash).
-// Pay reminder → paycalc.html. Every page a payload may name: SAFE_NOTIFICATION_PAGES, below.
-//
-// iOS-safe order: focus the existing window FIRST, then navigate.
-// Calling navigate() on an unfocused window is silently dropped on iOS.
-// includeUncontrolled is omitted — it can return stale clients on iOS that
-// respond to navigate() but never actually render the new page.
-// The SW's own scope = the app ROOT, NOT the bare origin. On GitHub Pages the app is
-// served from a sub-path (…/roster-app/), so the bare origin is a DIFFERENT, empty site
-// that 404s. Notification taps must always land within scope. (registration.scope ends in '/'.)
+// A tap brings the payload's page to the front. iOS-safe order: focus the window FIRST, then navigate
+// (navigate() on an unfocused window is dropped on iOS). includeUncontrolled is omitted: on iOS it can
+// return stale clients that accept navigate() and never render. A tap lands within scope, never the
+// bare origin (on the Pages mirror, a different, empty site).
 const APP_SCOPE = self.registration.scope;
-// Pages a push payload may open, RELATIVE to APP_SCOPE ('' = the app root). The Cloud
-// Function hardcodes one absolute URL, but installs live on different origins/paths
-// (…/roster-app/ vs myb-roster.web.app), so we take only the page + query + hash from the
-// payload and RE-BASE it onto this install's scope — never trusting the payload's origin
-// or path (a bare-root route fell back to the bare origin on the Pages install: a 404).
+// Pages a push payload may open, RELATIVE to APP_SCOPE ('' = the root): only the page, query and hash
+// are taken and RE-BASED onto this install's scope, never the payload's origin or path.
 // Listing a page is not an access grant: it only decides which in-scope page a payload may open,
 // and each page runs its own gate (operations.html, the admin's reset-request queue, is only ever
 // SENT to the admin's own devices). It matches notifications.md → "Deep link" entry for entry
@@ -1024,12 +938,8 @@ self.addEventListener("notificationclick", event => {
             // Find any open window belonging to this app
             const win = list.find(c => c.url.startsWith(APP_SCOPE));
             if (win) {
-                // Focus first (iOS requirement), then navigate if on a different page.
-                // If focus() rejects (iOS can leave matchAll returning a stale handle
-                // when the PWA is fully backgrounded) fall back to opening a new window.
-                // If focus() resolves to null (Android battery-frozen window: the call
-                // succeeds but the OS didn't hand back a live client handle) also fall
-                // back to openWindow so the app still comes to the foreground.
+                // focus() rejects on a stale iOS handle, and resolves null on a battery-frozen
+                // Android window: either way, open a window instead.
                 return win.focus().then(focusedClient => {
                     if (!focusedClient) return clients.openWindow(targetUrl);
                     // Ask before navigating: a busy page is left alone and asked (sw-register.js).
@@ -1052,7 +962,7 @@ self.addEventListener("notificationclick", event => {
             return focusedClient.navigate(targetUrl)
                 .catch(() => clients.openWindow(targetUrl));
         }
-        return clients.openWindow(targetUrl);   // navigate() unsupported: a fresh window, not a dead tap (v16.23)
+        return clients.openWindow(targetUrl);   // navigate() unsupported: a fresh window, not a dead tap
     }
 });
 
@@ -1069,7 +979,7 @@ function askIfBusy(client, targetUrl) {
     });
 }
 
-// THE SUBSCRIPTION ROTATED UNDER US (iOS audit B4): re-subscribe with the key the OLD one
+// THE SUBSCRIPTION ROTATED UNDER US: re-subscribe with the key the OLD one
 // carried — this file holds no copy of the VAPID key — or take the ready-made `newSubscription`.
 // notif.js re-saves the server record at once when the live endpoint differs from the one it last
 // saved. Full account: .claude/rules/notifications.md → "When the push service rotates a subscription".
