@@ -401,7 +401,7 @@ them as exceptions, and none of them is one.
 > reading. **And the grid agrees**: 2 Jan 2026 has all four CEA slots full (the over-quota pattern),
 > while 2 Jan 2027 is `Closed` in every slot, a day nobody can be over quota on. Read `dT` before asking;
 > put the reading to the owner with that evidence rather than leaving it open. The leave script does
-> not read `dT` yet.
+> not read `dT` yet. **The owner confirmed that reading the same day: 2 January 2026.**
 >
 > **A joiner's START DATE is a date in the same comment** (`STARTED ON 20/09`, `START DATE 19/10`). A
 > mechanical scan for `DD/MM` must drop the START date — the first date after the word — or it lists
