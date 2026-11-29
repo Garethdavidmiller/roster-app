@@ -474,8 +474,10 @@ export function logFields({ file, inLine, added, removed = [], savedBy, appVersi
  * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner, 29 Nov 2026), each day that still holds NOTHING at all
  * for the person: a day anybody has written since — leave booked again, a shift — is theirs, and kept.
  * A removed day comes back as plain leave, as Admin's leave card writes it: the Save only ever removed
- * leave with no `replacedType` and no `leaveYear` (al-leave-compare.js → "App-only leave"), so nothing
- * of the record is lost but who wrote it and when.
+ * leave with no `replacedType`, and with no `leaveYear` other than the sheet's own year
+ * (al-leave-compare.js → "App-only leave"). That one is a next-January day charged to the sheet's year,
+ * so it comes back charged there too: restored on its own year, the Undo would move a day of
+ * allowance into the next. What is lost is who wrote it and when, and its note.
  * @param {{ log: UploadLog, recordsByName: Map<string, any[]>, undoneBy?: string }} a
  * @returns {{ remove: any[], kept: string[], gone: string[], restore: PlannedWrite[] }} `remove`: the rows to
  *   delete, as read; `restore`: the removed days to write back
@@ -492,7 +494,7 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
         if (there) { kept.push(key); continue; }
         restore.push({ kind: 'add', date: day.date, fixedId: manualOverrideId(day.name, day.date), shown: null, replaces: [],
             fields: { memberName: day.name, date: day.date, type: LEAVE, value: 'AL', note: '', source: 'manual',
-                changedBy: undoneBy, replacedType: null, leaveYear: null } });
+                changedBy: undoneBy, replacedType: null, leaveYear: isValidLeaveYear(day.date, log.year) ? log.year : null } });
     }
     for (const key of log.added ?? []) {
         const day = parseDayKey(key);

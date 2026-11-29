@@ -33,6 +33,21 @@ export { _pushOverlayState, _isTopOverlay, _clearOverlayHistory, registerPopInte
 export { trapFocus } from './overlay-focus.js';
 export { watchScrollFade, pinCloseButton } from './overlay-panel-scroll.js';
 
+/** The phone-sheet breakpoint (shared.css → BOTTOM SHEETS ON A PHONE). @type {string} */
+const SHEET_QUERY = 'screen and (max-width: 600px)';
+/**
+ * Re-pin a panel's ✕ whenever the sheet breakpoint flips while it is open; returns the stop.
+ * @param {Element|null|undefined} content
+ * @returns {() => void}
+ */
+function repinOnSheetFlip(content) {
+    if (!content || typeof matchMedia !== 'function') return () => {};
+    const mq = matchMedia(SHEET_QUERY);
+    const on = () => pinCloseButton(content);
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+}
+
 let _lbScrollY = 0;
 // Depth-counted so nesting is safe (the v15.69 history stack made nested overlays a
 // supported case). Once `.lb-open` is applied (position:fixed) window.scrollY reads 0, so a
@@ -220,6 +235,7 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
     let _openSeq = 0;
     /** Retires this open's scroll/resize listeners. Reassigned per open, called on close. */
     let _stopScrollFade = /** @type {() => void} */ (() => {});
+    let _stopRepin = /** @type {() => void} */ (() => {});
     let _stopFocusGuard = /** @type {() => void} */ (() => {});   // this open's guard; retired first thing in a close
     /** Which open's first frame is still wanted. An open notes it and a close moves it on, so a frame
      *  that runs after its open was closed does nothing (the frame in `open()`). Only a close writes
@@ -257,6 +273,9 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
         _pushOverlayState(close);
         overlay.classList.add('visible');
         pinCloseButton(content);   // now it has boxes to measure; still transparent until the frame below
+        // …and again when the phone-sheet breakpoint flips with the panel open (a rotation): the sheet and the
+        // centred dialog place the ✕ differently, and measured once it sat 24px low after portrait → landscape.
+        _stopRepin = repinOnSheetFlip(content);
         _stopScrollFade = watchScrollFade(/** @type {HTMLElement|null} */ (content ?? null));
         _stopFocusGuard = _guardFocus(overlay, content ?? overlay, () => _isTopOverlay(close));   // after the push: already top
         // A TEXT FIELD IS FOCUSED NOW, IN THE TAP (iPhone audit, 7 Nov 2026): iOS raises its keyboard only for
@@ -321,6 +340,7 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
         if (_pendingClose) return _settling ?? Promise.resolve();
         if (!overlay.classList.contains('visible')) return _settling ?? Promise.resolve();
         _stopScrollFade();
+        _stopRepin();
         _stopFocusGuard();
         _frameWanted++;   // an open whose first frame has not run yet must not run it now
         // A caller's onClose must NEVER strand the overlay: if it threw, dismissOverlay below would

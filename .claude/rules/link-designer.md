@@ -17,7 +17,7 @@ The new CEA link what is still open. Most rules exist because something
 shipped wrong once, and the module header beside the code says how: read it before changing a rule.
 
 **The workspace builds and judges proposals. It decides nothing.** S. Silva, the RMT rep, leads the
-December 2026 roster change and makes the final call (`DECISIONS.md` → The new CEA link, Who leads). Nothing
+December 2026 roster change, and which proposal goes forward is decided by a vote (`DECISIONS.md` → The new CEA link, Who leads). Nothing
 on the page, and nothing written here, may suggest that the owner or the admin decides which link
 is used.
 

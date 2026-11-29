@@ -698,6 +698,14 @@ describe('what an Undo may take back', () => {
         assert.deepEqual([u.remove, u.gone], [[], []]);
     });
 
+    test('A REMOVED NEXT-JANUARY DAY COMES BACK CHARGED TO THE SHEET’S YEAR, as it was when the Save removed it', () => {
+        // The Save removes a next-January day only when it is charged to the sheet's year (al-leave-compare.js
+        // → removalVerdict); put back on its own year, the Undo would move a day of allowance into the next.
+        const log = { ...marked([]), year: 2026, removed: [dayKey(CEA.name, NEXT_JAN_WORK), dayKey(CEA.name, WORK)] };
+        const u = planUndo({ log, recordsByName: new Map() });
+        assert.deepEqual(u.restore.map(w => [w.date, w.fields?.leaveYear]), [[NEXT_JAN_WORK, 2026], [WORK, null]]);
+    });
+
     test('a removed day the app could not now record leave on is not put back', () => {
         const sunday = (() => { for (let d = '2026-03-01'; ; d = plus(d, 1)) if (isSunday(d)) return d; })();
         const u = planUndo({ log: { ...marked([]), removed: [dayKey(CEA.name, sunday), 'not a key'] }, recordsByName: new Map() });

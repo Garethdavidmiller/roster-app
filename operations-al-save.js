@@ -467,7 +467,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             }
             if (records) {
                 const res = await undoUpload(log, { recordsByName: records, undoneBy: me });
-                receipt = undoneWords(res);
+                const added = Array.isArray(log.added) && log.added.length > 0, removed = Array.isArray(log.removed) && log.removed.length > 0;
+                receipt = undoneWords({ ...res, did: added && removed ? 'both' : removed ? 'removed' : 'added' });
                 if (res.kept.length) tone = 'err';
             }
         } catch (err) {

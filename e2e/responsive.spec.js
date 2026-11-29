@@ -191,6 +191,21 @@ test('paycalc desktop @1280×720 (short height): result card renders, no horizon
 // arms during a real pointer swipe — so `btn.click()` produces byte-identical label text and the
 // scrollWidth read after it forces the same layout Playwright's click path would have measured.
 // The first click stays a real one so the button's own wiring keeps a browser-driven check.
+for (const [w, h] of [[375, 667], [390, 664]]) {
+    test(`About is read whole on a touch phone at ${w}×${h}: its 44px rows do not tip it into a scroll`, async ({ page }) => {
+        test.skip(!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)), 'the 44px rows are touch-only');
+        await page.setViewportSize({ width: w, height: h });
+        await seedCalendarMember(page);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await page.locator('.title-icon').first().click();
+        const panel = page.locator('#iconLightboxContent');
+        await expect(panel).toBeVisible();
+        await expect.poll(() => panel.evaluate(c => c.scrollHeight - c.clientHeight)).toBeLessThanOrEqual(0);
+        await expect(panel).not.toHaveClass(/\bhas-more\b/);
+    });
+}
+
 test('admin week label fits at 375px for every week across 13 months', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedSession(page, 'G. Miller');

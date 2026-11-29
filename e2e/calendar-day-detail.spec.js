@@ -1151,6 +1151,8 @@ for (const key of ['Enter', 'Space']) {
 test('day detail: a day in the month’s last row stays in view above the sheet, and the page settles back on close', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    // The swipe hint fades after 6s and takes its height with it, moving the grid under a measurement.
+    await page.addInitScript(() => localStorage.setItem('myb_swipe_hint_seen', '1'));
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const last = page.locator('.calendar-day:not(.other-month)').last();
@@ -1173,4 +1175,52 @@ test('day detail: a day in the month’s last row stays in view above the sheet,
     await expect(page.locator('#dayDetailLightbox')).toBeHidden();
     await expect.poll(async () => (await last.boundingBox())?.y, 'the page did not settle back where it was').toBe(before?.y);
     await expect(last).not.toHaveClass(/\bdd-open-day\b/);
+});
+
+test('day detail: the ✕ is placed afresh when the phone turns with the panel open', async ({ page }) => {
+    // Sheet and centred dialog place the ✕ differently; pinned once at open, it sat 24px low after a turn.
+    await page.setViewportSize(PHONE);
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await page.goto('/');
+    const offset = () => page.evaluate(() => {
+        const c = /** @type {Element} */ (document.querySelector('#dayDetailContent')).getBoundingClientRect();
+        const x = /** @type {Element} */ (document.querySelector('#dayDetailClose')).getBoundingClientRect();
+        return [Math.round(x.top - c.top), Math.round(c.right - x.right)];
+    });
+    const open = async () => {
+        await page.locator('.calendar-day:not(.other-month)').nth(9).click();
+        await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    };
+    // Where a panel opened at the turned width puts it…
+    await page.setViewportSize({ width: 900, height: 700 });
+    await open();
+    const fresh = await offset();
+    await page.locator('#dayDetailClose').click();
+    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+    // …is where the panel opened on the phone ends up after the turn. Polled: WebKit reports the
+    // breakpoint change a frame after the resize returns.
+    await page.setViewportSize(PHONE);
+    await open();
+    await page.setViewportSize({ width: 900, height: 700 });
+    await expect.poll(offset, 'where a panel opened at this width puts it').toEqual(fresh);
+});
+
+test('day detail: the ring follows the day when the grid is redrawn behind the open sheet', async ({ page }) => {
+    // A month read landing while the sheet is up replaces every cell; the ring was on the old one.
+    await page.setViewportSize(PHONE);
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await page.goto('/');
+    const day = page.locator('.calendar-day:not(.other-month)').nth(9);
+    await day.click();
+    await expect(page.locator('#dayDetailLightbox')).toBeVisible();
+    const iso = await day.getAttribute('data-detail-day');
+    await page.evaluate(() => {   // the grid rebuilt as a draw rebuilds it: new cells for the same days
+        const grid = /** @type {HTMLElement} */ (document.getElementById('calendarDisplay'));
+        const fresh = /** @type {HTMLElement[]} */ ([...grid.children].map(c => c.cloneNode(true)));
+        for (const c of fresh) c.querySelectorAll('.dd-open-day').forEach(x => x.classList.remove('dd-open-day'));
+        grid.replaceChildren(...fresh);
+    });
+    await expect(page.locator(`#calendarDisplay .calendar-day[data-detail-day="${iso}"]`)).toHaveClass(/\bdd-open-day\b/);
+    await page.locator('#dayDetailClose').click();
+    await expect(page.locator('#calendarDisplay .dd-open-day')).toHaveCount(0);
 });

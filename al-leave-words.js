@@ -390,6 +390,8 @@ export const SAVE_WORDS = Object.freeze({
     undoing: 'Undoing the Save…',
     undoStopped: 'The Undo stopped part way. Press Undo again to finish it: what it has already taken back counts as taken back.',
     undoNothing: 'Nothing was taken back: every day it added has changed since.',
+    undoNothingRemoved: 'Nothing was put back: every day it removed has changed since.',
+    undoNothingEither: 'Nothing was undone: every day it added or removed has changed since.',
     undoAllGone: 'There was nothing left to take back: every day it added is already gone.',
     undoNothingLeft: 'Nothing was taken back: each day it added has changed since, or is already gone.',
     notStarted: 'The Save couldn’t start, so nothing was saved. Reload the page, then check again and save.',
@@ -521,14 +523,16 @@ const keyWords = key => { const [name, date] = key.split('|'); return `${name}, 
 
 /**
  * What an Undo did.
- * @param {{ removed: string[], kept: string[], gone: string[], restored?: string[] }} r
+ * @param {{ removed: string[], kept: string[], gone: string[], restored?: string[], did?: 'added'|'removed'|'both' }} r
+ *   `did`: what the Save itself did, so an Undo that changed nothing names the right days
  * @returns {string[]}
  */
-export function undoneWords({ removed, kept, gone, restored = [] }) {
+export function undoneWords({ removed, kept, gone, restored = [], did = 'added' }) {
     /** @type {string[]} */ const out = [];
     if (removed.length) out.push(`Took back ${removed.length} ${plural(removed.length, 'day', 'days')} of leave.`);
     if (restored.length) out.push(`Put back ${restored.length} ${plural(restored.length, 'day', 'days')} of leave the Save had removed.`);
-    if (!removed.length && !restored.length) out.push(!gone.length ? SAVE_WORDS.undoNothing : !kept.length ? SAVE_WORDS.undoAllGone : SAVE_WORDS.undoNothingLeft);
+    if (!removed.length && !restored.length) out.push(!gone.length ? { added: SAVE_WORDS.undoNothing, removed: SAVE_WORDS.undoNothingRemoved, both: SAVE_WORDS.undoNothingEither }[did]
+        : !kept.length ? SAVE_WORDS.undoAllGone : SAVE_WORDS.undoNothingLeft);
     if (kept.length) out.push(`${kept.length} ${plural(kept.length, 'day was', 'days were')} kept, because ${plural(kept.length, 'it has', 'they have')} changed since: ${kept.map(keyWords).join('; ')}.`);
     if (gone.length && (removed.length || restored.length || kept.length)) out.push(`${gone.length} ${plural(gone.length, 'day was', 'days were')} already gone.`);
     return out;

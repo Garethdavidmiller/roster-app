@@ -429,7 +429,26 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   let _focusedCell = null;
   /** The day the panel is about, ringed on the grid while a phone sheet is up (index.css, `.dd-open-day`). @type {any} */
   let _openCell = null;
+  /** Re-rings the open day when a read redraws the grid behind the sheet (the ring was on the old cell). @type {MutationObserver|null} */
+  let _ringWatch = null;
+  function keepRingOnRebuiltDay() {
+    _ringWatch?.disconnect();
+    const grid = document.getElementById('calendarDisplay');
+    if (!grid || typeof MutationObserver !== 'function') return;
+    _ringWatch = new MutationObserver(() => {
+      if (!_openCell || _openCell.isConnected) return;
+      const day = _openCell.dataset?.detailDay;
+      const next = [...grid.querySelectorAll('.calendar-day:not(.other-month)')]
+        .find(c => /** @type {HTMLElement} */ (c).dataset.detailDay === day);
+      if (!next) return;
+      _openCell = next;
+      next.classList.add('dd-open-day');
+    });
+    _ringWatch.observe(grid, { childList: true, subtree: true });
+  }
   function refocusRebuiltDay() {
+    _ringWatch?.disconnect();
+    _ringWatch = null;
     _openCell?.classList?.remove('dd-open-day');
     _openCell = null;
     const was = _focusedCell;
@@ -697,6 +716,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     _openCell?.classList?.remove('dd-open-day');
     _openCell = cell;
     cell.classList?.add('dd-open-day');
+    keepRingOnRebuiltDay();
     detailLb.open();
   }
 

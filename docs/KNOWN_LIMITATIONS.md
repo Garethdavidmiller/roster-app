@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: November 2026 — v27.40 · Updated every 0.10 version*
+*Last updated: November 2026 — v27.50 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -40,6 +40,16 @@ left, each for a decision rather than a default:
 - **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `CONFIG.LINKS_SELECTOR_OPEN`),
   and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL (`STARTS` in `links-selector-core.js`): when the day
   is set, change it and `newlink-config.js` → `STARTS` together (`links-selector-core.test.mjs` holds the month).
+
+## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
+
+Since the dropdowns became bottom sheets (v27.43) a list with a search box is a fixed 85svh sheet
+(`shared.css`, `.lb-sheet.picker-sheet-overlay--search`), so the box sits lower than the old pinned-top
+panel put it: its bottom edge moved from 151px to 215px down at 375×553 (an iPhone SE in Safari). With
+the keyboard up, about one or two matches show while typing instead of three or four. It was MEASURED
+with an assumed keyboard height, not seen on a phone. The list no longer slides under the keyboard,
+which was the 7 Nov iPhone fix, and that still holds. The option, not taken without the owner: while
+the box has focus on a phone, grow the sheet to nearly full height so the box rises above the keyboard.
 
 ## The Pages mirror costs every cold load 21% more bytes (measured 5 Sep 2026)
 

@@ -828,8 +828,8 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
                 const ctl = /** @type {Element} */ (r.lastElementChild).getBoundingClientRect();
                 return { share: infoEl.offsetWidth / (r.clientWidth - 24), stacked: ctl.top >= info.bottom - 1 };
             });
-        // The Year to Date pair's longer example, "e.g. 2,500.00", whole in its box (the pair stacks when narrow).
-        const tax = /** @type {HTMLInputElement} */ (document.getElementById('ytdTax'));
+        // The Year to Date pair's longer example, "e.g. 18,000.00", whole in its box (the pair stacks when narrow).
+        const tax = /** @type {HTMLInputElement} */ (document.getElementById('ytdPay'));
         const ts = getComputedStyle(tax);
         // The font from its longhands: a browser may serialise the `font` shorthand as '' when a field sets
         // tabular figures, and the probe then measures the example in the default face (33px wide of the truth in CI).
@@ -847,7 +847,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         if (zoom !== 1) await page.evaluate(z => { document.documentElement.style.zoom = String(z); }, zoom);
         const m = await measure();
         expect(m.faceRoom, `${label}: the widest payslip name fits the picker whole`).toBeGreaterThanOrEqual(0);
-        expect(m.ytdRoom, `${label}: "e.g. 2,500.00" fits its Year to Date box`).toBeGreaterThanOrEqual(0);
+        expect(m.ytdRoom, `${label}: "e.g. 18,000.00" fits its Year to Date box`).toBeGreaterThanOrEqual(0);
         expect(m.rows.length, `${label}: premise — hours rows on screen`).toBeGreaterThan(3);
         for (const r of m.rows) {
             expect(r.stacked, `${label}: the boxes sit under the words`).toBe(true);
