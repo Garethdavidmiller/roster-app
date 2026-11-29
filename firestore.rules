@@ -1125,7 +1125,8 @@ service cloud.firestore {
       }
       function logFields() {
         return ['year', 'fileDigest', 'workbookSha256', 'clerksLastSaved', 'lastSavedByClerk',
-                'savedAt', 'savedBy', 'appVersion', 'inLine', 'added', 'writesMarked', 'removed', 'fromAbsence'];
+                'savedAt', 'savedBy', 'appVersion', 'inLine', 'added', 'writesMarked', 'removed', 'fromAbsence',
+                'removedReplaced'];
       }
       allow read, delete: if isAdminSession();
       allow create: if isAdminSession() &&
@@ -1180,7 +1181,16 @@ service cloud.firestore {
         // by the release after.
         (!('fromAbsence' in request.resource.data) || (
           request.resource.data.fromAbsence is list &&
-          request.resource.data.fromAbsence.size() <= request.resource.data.added.size()));
+          request.resource.data.fromAbsence.size() <= request.resource.data.added.size())) &&
+        // `removedReplaced` (owner, 29 Nov 2026): the days among `removed` whose leave had been recorded
+        // over a swapped or changed day, each as "Name|YYYY-MM-DD|<the type it replaced>", so the Undo can
+        // put the leave back WITH what it replaced — without it a day restored over a swap would cost
+        // nothing. OPTIONAL, a list, and never longer than `removed`. Backend-first: accepted here, written
+        // by the release after.
+        (!('removedReplaced' in request.resource.data) || (
+          request.resource.data.removedReplaced is list &&
+          'removed' in request.resource.data &&
+          request.resource.data.removedReplaced.size() <= request.resource.data.removed.size()));
       allow update: if isAdminSession() &&
         !('undoneAt' in resource.data) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['undoneAt', 'undoneBy', 'undone', 'restored']) &&
