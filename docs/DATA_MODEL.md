@@ -307,6 +307,9 @@ removedReplaced   Optional list of "Name|YYYY-MM-DD|<type>" — the days among `
                   over a swapped or changed day, with the type it replaced (owner, 29 Nov 2026), so the undo puts
                   the leave back with it. Never longer than removed. Accepted by the rules from v27.56; written
                   by the Save from the release after
+fromShift         Optional list of "Name|YYYY-MM-DD|<value>" — the days among `added` where the Save wrote leave over a
+                  SHIFT the admin answered was leave, with the shift's value (owner, 29 Nov 2026), so the undo puts
+                  the shift back. Never longer than added. Accepted by the rules from v27.56
 undoneAt          Firestore server timestamp — set once, by an undo; absent until then
 undoneBy          the admin's own name, set with undoneAt
 undone            list of "Name|YYYY-MM-DD" — what the undo took back: every added day gone by its end, whether

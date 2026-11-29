@@ -481,9 +481,9 @@ describe('the upload log', () => {
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: ['x|2026-01-05'], added: [], savedBy: ADMIN, appVersion: '26.12' })));
         // Exact: every field the rules accept is written on every log, `removed` and `fromAbsence` as `[]` when
         // there are none. (A field the rules accept a release ahead of the Save — backend-first, CLAUDE.md →
-        // Workflows — is excepted here for that release only; `fromAbsence` was, in v27.53.) `removedReplaced`:
-        // v27.56 accepts it, the next release writes it and empties this list (owner, 29 Nov 2026).
-        const ACCEPTED_AHEAD = ['removedReplaced'];
+        // Workflows — is excepted here for that release only; `fromAbsence` was, in v27.53.) `removedReplaced`
+        // and `fromShift`: v27.56 accepts them, the next releases write them and empty this list (owner, 29 Nov 2026).
+        const ACCEPTED_AHEAD = ['removedReplaced', 'fromShift'];
         assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.filter(k => !ACCEPTED_AHEAD.includes(k)).sort());
     });
 

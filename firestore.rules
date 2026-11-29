@@ -1126,7 +1126,7 @@ service cloud.firestore {
       function logFields() {
         return ['year', 'fileDigest', 'workbookSha256', 'clerksLastSaved', 'lastSavedByClerk',
                 'savedAt', 'savedBy', 'appVersion', 'inLine', 'added', 'writesMarked', 'removed', 'fromAbsence',
-                'removedReplaced'];
+                'removedReplaced', 'fromShift'];
       }
       allow read, delete: if isAdminSession();
       allow create: if isAdminSession() &&
@@ -1190,7 +1190,13 @@ service cloud.firestore {
         (!('removedReplaced' in request.resource.data) || (
           request.resource.data.removedReplaced is list &&
           'removed' in request.resource.data &&
-          request.resource.data.removedReplaced.size() <= request.resource.data.removed.size()));
+          request.resource.data.removedReplaced.size() <= request.resource.data.removed.size())) &&
+        // `fromShift` (owner, 29 Nov 2026): the days among `added` where the Save wrote leave over a SHIFT the
+        // admin answered was leave, each as "Name|YYYY-MM-DD|<the shift's value>", so the Undo can put the
+        // shift back, times and all. OPTIONAL, a list, never longer than `added`. Backend-first.
+        (!('fromShift' in request.resource.data) || (
+          request.resource.data.fromShift is list &&
+          request.resource.data.fromShift.size() <= request.resource.data.added.size()));
       allow update: if isAdminSession() &&
         !('undoneAt' in resource.data) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['undoneAt', 'undoneBy', 'undone', 'restored']) &&

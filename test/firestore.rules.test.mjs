@@ -1828,6 +1828,22 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         await refused(updateDoc(ref, { ...UNDO(), removedReplaced: [] }), 'an undo that wrote removedReplaced');
     });
 
+    // owner, 29 Nov 2026: a sheet leave day the app holds as a SHIFT can be answered "leave"; the log keeps the shift so
+    // the Undo can put it back. Backend-first, like `fromAbsence`.
+    test('fromShift: an optional list of added days that replaced a shift, never more than were added, only at creation', async () => {
+        const db = loggingAdminDb();
+        const added = ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'];
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift: ['C. Specimen|2026-08-03|06:20-14:20'] }));
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift: [] }));
+        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift: [...added, 'C. Specimen|2026-08-05|06:20-14:20'] }), 'fromShift past added');
+        for (const fromShift of ['C. Specimen|2026-08-03|06:20-14:20', null, 3, { a: 1 }]) {
+            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), added, fromShift }), `fromShift ${JSON.stringify(fromShift)} was accepted`);
+        }
+        const ref = doc(collection(db, 'alUploads'));
+        await assertSucceeds(setDoc(ref, { ...LOG(), added }));
+        await refused(updateDoc(ref, { ...UNDO(), fromShift: [] }), 'an undo that wrote fromShift');
+    });
+
     test('restored: only by the undo, a list, never more than the Save removed — and never on a log that removed nothing', async () => {
         const db = loggingAdminDb();
         const ref = doc(collection(db, 'alUploads'));
