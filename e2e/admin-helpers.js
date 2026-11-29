@@ -38,7 +38,7 @@ export async function openAdminOnDecember(page) {
         /** @type {HTMLInputElement} */ (el).value = '2026-12-07';       // Monday
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Dec 2026');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Dec(?: 2026)?$/);
 }
 
 /** Open Admin on this week (Thu 27 Aug 2026) with the clock fixed at midday UTC, so the local date

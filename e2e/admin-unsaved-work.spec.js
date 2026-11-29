@@ -310,9 +310,9 @@ test('admin: staged rows kept when the page was hidden are offered on the next l
     const offer = page.locator('.dialog-overlay.visible');
     await expect(offer).toContainText(`Restore your unsaved changes from ${clock}?`);
     // The page opened on this week, not December: Restore takes the grid to the week the rows are for.
-    await expect(page.locator('#weekNavLabel')).toContainText('Aug 2026');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Aug(?: 2026)?$/);
     await offer.getByRole('button', { name: 'Restore' }).click();
-    await expect(page.locator('#weekNavLabel')).toContainText('Dec 2026');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Dec(?: 2026)?$/);
     await expect(page.locator(`.day-row[data-date="${date}"] .type-pill-btn[data-type="sick"]`)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#saveBtn'), 'back as UNSAVED work, for the member to check and save').toBeEnabled();
     await expect(page.locator('#formFeedback')).toContainText('Your unsaved changes are back — check them, then select Save changes.');
@@ -354,7 +354,7 @@ for (const [label, colleagueSavedSince] of /** @type {[string, boolean][]} */ ([
         const offer = page.locator('.dialog-overlay.visible');
         await expect(offer).toContainText('Restore your unsaved changes from');
         await offer.getByRole('button', { name: 'Restore' }).click();
-        await expect(page.locator('#weekNavLabel')).toContainText('Dec 2026');
+        await expect(page.locator('#weekNavLabel')).toContainText(/Dec(?: 2026)?$/);
         const sick = page.locator('.day-row[data-date="2026-12-08"] .type-pill-btn[data-type="sick"]');
         if (colleagueSavedSince) {
             await expect(page.locator('#formFeedback')).toContainText(/Your unsaved changes were not put back: .*8 Dec.* has changed since\./);
@@ -375,7 +375,7 @@ test('admin: Discard deletes the kept rows, changes nothing, and the next load a
     await expect(offer).toContainText(`Restore your unsaved changes from ${clock}?`);
     await offer.getByRole('button', { name: 'Discard' }).click();
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);
-    await expect(page.locator('#weekNavLabel'), 'nothing moved').toContainText('Aug 2026');
+    await expect(page.locator('#weekNavLabel'), 'nothing moved').toContainText(/Aug(?: 2026)?$/);
     await expect(page.locator('#saveBtn'), 'nothing staged').toBeDisabled();
     expect(await page.evaluate((k) => localStorage.getItem(k), ADMIN_DRAFT)).toBeNull();
     await page.reload();
