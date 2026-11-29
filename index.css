@@ -1395,9 +1395,9 @@
             font-variant-numeric: tabular-nums;   /* the times line up down a section */
         }
         @media (min-width: 768px) {
-            /* The same 640px cluster as the tabs and the week row, so the card does not run the width
+            /* The same 720px cluster as the tabs and the week row (640px cut a long surname short), so the card does not run the width
                of a desktop grid with its names 1000px from their times. */
-            .tv-onwith { width: calc(100% - 12px); max-width: 640px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+            .tv-onwith { width: calc(100% - 12px); max-width: 720px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
             /* Two columns of roles, each one unbroken: one column put the names 600px from their shifts. */
             .tv-onwith-roles { column-count: 2; column-gap: 24px; }
             .tv-onwith-group { break-inside: avoid; }
@@ -1564,7 +1564,7 @@
            take the same cap, so the ↩ and the ? stay in line with the arrows beneath them; a gutter on
            both sides reads as deliberate. AFTER both base rules on purpose, so it wins on order. */
         @media (min-width: 768px) {
-            .grade-tabs-row, .team-week-row { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
+            .grade-tabs-row, .team-week-row { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; }
         }
         .team-week-center {
             display: flex;

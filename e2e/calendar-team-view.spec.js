@@ -201,7 +201,7 @@ for (const width of [768, 1024, 1280, 1440]) {
                      centred: Math.abs((row.left + row.right) / 2 - (card.left + card.right) / 2) < 2,
                      helpRight: Math.round(r('#teamHelpBtn').right), nextRight: Math.round(r('#tvNextWeek').right) };
         });
-        expect(geo.rowW, 'the week row is capped').toBeLessThanOrEqual(640);
+        expect(geo.rowW, 'the week row is capped').toBeLessThanOrEqual(720);
         expect(geo.rowW, 'the cap is narrower than the card, or it is not a cluster').toBeLessThan(geo.cardW);
         expect(geo.tabsW, 'both rows take the same cap').toBe(geo.rowW);
         expect(geo.centred, 'the cluster is centred in the card').toBe(true);
