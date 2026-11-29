@@ -307,9 +307,10 @@ a token.
 - **Sentence case, not capitals.** No label, heading or badge is set in `text-transform: uppercase`;
   its words are sentence case at the source ("Taken", "Tax code"). A short form keeps its capitals (RDW,
   AL, CEA, HPP, NI, FIP), as does a name (Change a Shift, Year to Date, Taxable Pay, a card's title). The
-  positive `letter-spacing` went with the capitals; a title's negative tracking stays. **Kept in capitals
-  while the owner decides: the SHIFT BADGES** — `.shift-badge` (shared.css, index.css), the day panel's
-  `.ddc-badge`, Saved Changes' `.list-type-pill` and the Staff Guide's `.sb`. `#taxCode` too: a value.
+  positive `letter-spacing` went with the capitals; a title's negative tracking stays. **The SHIFT BADGES
+  stay in capitals** (owner, 29 Nov 2026: "keep it as is") — `.shift-badge` (shared.css, index.css), the day
+  panel's `.ddc-badge`, Saved Changes' `.list-type-pill` and the Staff Guide's `.sb`: codes read at a glance,
+  and RDW and AL cannot change, so sentence case would mix "Late" with "RDW". `#taxCode` too: a value.
 - **Three weights: 400, 600, 700** — reading, a quiet label or status, a title or label to scan. 800/900
   became 700, 300 became 400, each 500 went to 400 (running text) or 600 (a label).
 - **Equal-width figures are NOT set on `body`** (measured, for the owner to decide): Inter's `tnum` widens
