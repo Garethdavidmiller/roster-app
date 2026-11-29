@@ -811,7 +811,13 @@ jobs:
   # against the account's 20 at a time: the short ones are done within two minutes, so the last few
   # shards start that much late, which costs less than one Link Designer job running whole.
   #
-  # THE COST, STATED: fifteen jobs (eleven until 25 Nov 2026) pay the ~1m18s setup instead of two, so total runner minutes go up
+  # DESKTOP SAFARI RUNS NIGHTLY, NOT HERE (owner, 29 Nov 2026). Staff use Safari on iPhones; the station PCs run
+  # Windows. The seven desktop jobs (`webkit` in five, `webkit-links` in two) moved to webkit-nightly.yml, which
+  # runs them on main every night: here they took seven of the account's twenty slots, so other jobs queued 2 to 5
+  # minutes on every run. A fault only a Mac's Safari shows is now found the next morning, not before merging.
+  # workflow-hygiene.test.mjs holds the two lists, together, to playwright.webkit.mjs's projects.
+  #
+  # THE COST, STATED: eight jobs (fifteen until 29 Nov 2026) pay the ~1m18s setup instead of two, so total runner minutes go up
   # while wall clock comes down. That is the trade being made deliberately — the scarce thing here
   # is a person waiting on a merge, not runner minutes.
   webkit:
@@ -824,13 +830,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: webkit, shard: 1, shards: 5, weights: '290:316:365:305:423' }
-          - { project: webkit, shard: 2, shards: 5, weights: '290:316:365:305:423' }
-          - { project: webkit, shard: 3, shards: 5, weights: '290:316:365:305:423' }
-          - { project: webkit, shard: 4, shards: 5, weights: '290:316:365:305:423' }
-          - { project: webkit, shard: 5, shards: 5, weights: '290:316:365:305:423' }
-          - { project: webkit-links, shard: 1, shards: 2, weights: '127:84' }
-          - { project: webkit-links, shard: 2, shards: 2, weights: '127:84' }
           - { project: mobile-safari, shard: 1, shards: 6, weights: '166:402:399:134:280:317' }
           - { project: mobile-safari, shard: 2, shards: 6, weights: '166:402:399:134:280:317' }
           - { project: mobile-safari, shard: 3, shards: 6, weights: '166:402:399:134:280:317' }
@@ -900,7 +899,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          # Shard in the name too: fifteen jobs upload here, and a colliding artifact name fails the
+          # Shard in the name too: eight jobs upload here, and a colliding artifact name fails the
           # upload of whichever lands second — losing the report for the half that broke.
           name: playwright-report-webkit-${{ matrix.project }}-shard${{ matrix.shard }}
           path: playwright-report/

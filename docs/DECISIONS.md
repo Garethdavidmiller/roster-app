@@ -426,6 +426,13 @@ shown that yet.
   cost: three shards per project, the same list in both workflows, 5 to 8 minutes a job on the first
   run against 16 to 18. `fullyParallel` came with it, so a shard is a count of tests, not of files.
 
+- **Desktop Safari runs nightly, not on every push** (owner, 29 Nov 2026). Staff use Safari on iPhones and
+  the station PCs run Windows, so desktop Safari is the browser least used. Its seven jobs took seven of the
+  account's twenty runner slots on every push, and other jobs queued 2 to 5 minutes behind them; they run on
+  main every night instead (`webkit-nightly.yml`), with the same cut. **The cost:** a fault only a Mac's
+  Safari shows is found the next morning, not before the merge. The iPhone's Safari jobs stay on every push.
+  `workflow-hygiene.test.mjs` holds both lists, together, to `playwright.webkit.mjs`'s projects.
+
 - **A few Safari tests gate the release** (owner, 17 Nov 2026). Supersedes "WebKit stays OUT of the
   deploy gate" (owner, 8 Sep 2026), which kept every WebKit test out of the release: a full WebKit run
   then took 13.2 minutes against a deploy of about eleven and a half, so gating on it would have

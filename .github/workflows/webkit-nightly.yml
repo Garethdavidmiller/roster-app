@@ -1,0 +1,88 @@
+name: Desktop Safari (nightly)
+
+# ── WHY THIS EXISTS (owner, 29 Nov 2026) ───────────────────────────────────────────────────────
+#
+# Staff use Safari on iPhones, and the station PCs run Windows, so desktop Safari is the browser the
+# app's users run least. Its seven jobs used to run on every push in e2e.yml, where they took seven of
+# the account's twenty runner slots and left other jobs queueing 2 to 5 minutes on every run. They run
+# here instead, once a night on main, with the same steps and the same cut as before. The iPhone's
+# Safari jobs stay in e2e.yml, on every push.
+#
+# What that trades: a fault only a Mac's Safari shows is found the next morning rather than before the
+# merge. A failed scheduled run is emailed by GitHub to the account that last changed this file's
+# schedule. workflow-hygiene.test.mjs holds this list and e2e.yml's, together, to playwright.webkit.mjs's
+# projects, so no Safari project can drop out of both.
+
+on:
+  schedule:
+    # 02:37 UTC: off the hour, and clear of the Monday jobs (04:23 to 06:12).
+    - cron: '37 2 * * *'
+  workflow_dispatch:
+
+# Nothing at the top: the job asks for what it uses.
+permissions: {}
+
+jobs:
+  webkit:
+    name: webkit (${{ matrix.project }}, ${{ matrix.shard }}/${{ matrix.shards }})
+    # ubuntu-24.04, not -latest: the visual baselines are drawn on 24.04 (e2e.yml's smoke job says why)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # The cut e2e.yml's webkit job used (its comments have the measurements).
+        include:
+          - { project: webkit, shard: 1, shards: 5, weights: '290:316:365:305:423' }
+          - { project: webkit, shard: 2, shards: 5, weights: '290:316:365:305:423' }
+          - { project: webkit, shard: 3, shards: 5, weights: '290:316:365:305:423' }
+          - { project: webkit, shard: 4, shards: 5, weights: '290:316:365:305:423' }
+          - { project: webkit, shard: 5, shards: 5, weights: '290:316:365:305:423' }
+          - { project: webkit-links, shard: 1, shards: 2, weights: '127:84' }
+          - { project: webkit-links, shard: 2, shards: 2, weights: '127:84' }
+    # The test step carries the budget; this is the backstop against a hung runner (e2e.yml's webkit job).
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Restore Playwright WebKit from the cache
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-webkit-${{ hashFiles('node_modules/@playwright/test/package.json') }}
+      - name: Install Playwright WebKit
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install webkit
+      - name: Install WebKit's system libraries
+        timeout-minutes: 8
+        uses: ./.github/actions/install-browser-deps
+        with:
+          browser: webkit
+
+      - name: Run the smoke suite under desktop WebKit
+        timeout-minutes: 25
+        run: npm run test:webkit -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
+        env:
+          CI: true
+          PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-webkit-${{ matrix.project }}-shard${{ matrix.shard }}
+          path: playwright-report/
+          retention-days: 7

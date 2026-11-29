@@ -81,7 +81,7 @@ const CAPS = {
     'docs/BRASS_PLAN.md':                    14_000,
     'docs/CALENDAR_DATA.md':                 16_000,
     'docs/DATA_MODEL.md':                    59_000,
-    'docs/DECISIONS.md':                    144_000,
+    'docs/DECISIONS.md':                    145_000,   // 29 Nov 2026: a new decision, desktop Safari nightly
     'docs/FILE_INDEX.md':                   121_000,   // 29 Nov 2026: 1 new module (sheet-drag.js) and its two tests
     'docs/GUIDE_SOURCES.md':                127_000,
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,

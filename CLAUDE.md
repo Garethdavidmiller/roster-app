@@ -394,7 +394,7 @@ Every collection's fields, meanings, access summary and retention: **`docs/DATA_
   - **The ~5 station PCs: a Windows login each**, so nothing in a browser there is shared (owner;
     DECISIONS.md → "Shared office PCs").
   - **Every release passes the Chromium suite and a few Safari tests on the deploy** (owner, 17 Nov
-    2026); the whole WebKit suite runs on branches only, so weigh a branch WebKit failure seriously.
+    2026); iPhone WebKit runs on branches, desktop nightly: weigh a branch WebKit failure seriously.
 - **Print CSS** — any new shift type, cell class, or badge needs `@media print` rules.
 - **No `alert()`** — `console.error()` for developer errors. No visible error text for recoverable failures.
 - **Code quality** — pure functions where possible, JSDoc on all functions, meaningful variable names, error handling on all async operations.

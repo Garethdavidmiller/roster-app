@@ -1166,34 +1166,54 @@ describe('no workflow grants id-token at the workflow level', () => {
 // and 3 of 3 and a third of the iPhone tests never run, while both jobs go green; leave a project
 // out and none of its tests run at all. The list is held to playwright.webkit.mjs's projects, and
 // each project's shards to 1 to N of N.
-describe('the WebKit lane runs every project, and every shard of each', () => {
-    const e2e = readFileSync(join(WF_DIR, 'e2e.yml'), 'utf8');
-    const body = e2e.slice(e2e.search(/^jobs:/m));
+//
+// Since 29 Nov 2026 (owner) the lane is TWO lists: the iPhone's projects in e2e.yml, on every push, and
+// desktop Safari's in webkit-nightly.yml, every night. Together they must name exactly the config's
+// projects, each in one list only, so a project can drop out of neither without this failing.
+/** The webkit job's block in a workflow file, and its matrix entries. @param {string} file */
+function webkitJob(file) {
+    const src = readFileSync(join(WF_DIR, file), 'utf8');
+    const body = src.slice(src.search(/^jobs:/m));
     const start = body.search(/^ {2}webkit:[ \t]*$/m);
     const rest = body.slice(start + 1);
     const next = rest.search(/^ {2}[A-Za-z_][\w-]*:[ \t]*$/m);
     const job = next === -1 ? rest : rest.slice(0, next);
-    const entries = parseShardEntries(job);
+    return { file, start, job, entries: parseShardEntries(job) };
+}
+describe('the WebKit lane runs every project, and every shard of each', () => {
+    const lanes = [webkitJob('e2e.yml'), webkitJob('webkit-nightly.yml')];
+    const entries = lanes.flatMap(l => l.entries);
 
     const cfg = readFileSync('playwright.webkit.mjs', 'utf8');
     const projectsBlock = cfg.slice(cfg.search(/^\s*projects:\s*\[/m));
     const configProjects = [...projectsBlock.slice(0, projectsBlock.search(/^\s*\],?\s*$/m))
         .matchAll(/name:\s*'([^']+)'/g)].map(m => m[1]);
 
-    weightTests('e2e.yml webkit', entries);
+    for (const l of lanes) weightTests(`${l.file} webkit`, l.entries);
 
-    test('both lists actually parsed', () => {
-        assert.ok(start !== -1, 'no webkit job in e2e.yml');
-        assert.ok(entries.length >= 2,
-            `expected the webkit job's "- { project: …, shard: …, shards: … }" entries, parsed ${entries.length}`);
+    test('every list actually parsed', () => {
+        for (const l of lanes) {
+            assert.ok(l.start !== -1, `no webkit job in ${l.file}`);
+            assert.ok(l.entries.length >= 2,
+                `expected ${l.file}'s webkit job's "- { project: …, shard: …, shards: … }" entries, parsed ${l.entries.length}`);
+        }
         assert.ok(configProjects.length >= 2, `expected playwright.webkit.mjs's projects, parsed ${configProjects.length}`);
     });
 
-    test('the list names exactly the config\'s projects', () => {
+    test('the lists together name exactly the config\'s projects, each project in one list only', () => {
         const listed = [...new Set(entries.map(e => e.project))].sort();
         assert.deepEqual(listed, [...configProjects].sort(),
-            `e2e.yml's webkit job runs ${listed.join(', ')}; playwright.webkit.mjs defines ${configProjects.join(', ')}. `
-            + 'A project in the config but not the list never runs in CI.');
+            `the webkit jobs run ${listed.join(', ')}; playwright.webkit.mjs defines ${configProjects.join(', ')}. `
+            + 'A project in the config but in neither list never runs in CI.');
+        const both = configProjects.filter(p => lanes.every(l => l.entries.some(e => e.project === p)));
+        assert.deepEqual(both, [], `${both.join(', ')} run in both lists: decide which one each belongs to`);
+    });
+
+    test('the iPhone runs on every push; desktop Safari runs nightly (owner, 29 Nov 2026)', () => {
+        const where = (/** @type {string} */ p) => lanes.find(l => l.entries.some(e => e.project === p))?.file;
+        for (const p of configProjects.filter(n => n.startsWith('mobile-safari'))) {
+            assert.equal(where(p), 'e2e.yml', `${p} is the iPhone, which staff use: it must run on every push, in e2e.yml`);
+        }
     });
 
     test('each project runs shards 1 to N of N, once each', () => {
@@ -1209,7 +1229,7 @@ describe('the WebKit lane runs every project, and every shard of each', () => {
         }
     });
 
-    test('each job runs its own shard, and a failure never cancels another', () => {
+    for (const { file, job } of lanes) test(`${file}: each job runs its own shard, and a failure never cancels another`, () => {
         assert.match(job, /--project=\$\{\{ matrix\.project \}\} --shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ matrix\.shards \}\}/,
             'the command must read the shard count from the entry, or it disagrees with the number of jobs');
         assert.match(job, /^\s+fail-fast:\s*false\s*$/m,

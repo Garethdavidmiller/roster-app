@@ -83,7 +83,8 @@ export default defineConfig({
     // Explicit reporter prevents Playwright 1.50+ from auto-adding the GitHub Actions
     // reporter when GITHUB_ACTIONS=true — that auto-reporter has its own exit-code
     // accounting that can return 1 even when all tests pass.
-    reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+    // …and `e2e/flaky-reporter.mjs` names any test that passed only on its retry, where it will be seen.
+    reporter: process.env.CI ? [['list'], ['html', { open: 'never' }], ['./e2e/flaky-reporter.mjs']] : 'list',
 
     use: {
         // 127.0.0.1, not "localhost": on CI runners "localhost" can resolve to IPv6

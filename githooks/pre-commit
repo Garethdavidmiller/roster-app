@@ -531,3 +531,23 @@ NODEEOF
 else
   not_checked "The documentation 0.10-checkpoint"
 fi
+
+# ── NO DOCUMENT OR STYLESHEET GROWS PAST ITS CAP, AS STAGED (29 Nov 2026) ────────────────────────
+# doc-size-ratchet.test.mjs and stylesheet-ratchet.test.mjs ran only in CI, so a commit three lines or
+# 75 characters over a cap was found ten minutes after the push (twice on 29 Nov 2026). They need only
+# Node, so they run here on the commit itself: the staged documents, stylesheets and the two tests are
+# copied out of the index and measured there, never the working copy, which may hold unstaged edits.
+if [[ -n "$HAVE_NODE" ]] && grep -qE '\.(md|css)$' <<< "$STAGED_FILES"; then
+  SIZE_TREE="$HOOK_TMP/sizes/"
+  git ls-files -z -- 'docs/*.md' '.claude/rules/*.md' '.claude/skills/*/SKILL.md' README.md '*.css' \
+      test/doc-size-ratchet.test.mjs test/stylesheet-ratchet.test.mjs \
+    | xargs -0 -r git checkout-index --prefix="$SIZE_TREE" --
+  if ! SIZE_OUT=$(node --test "${SIZE_TREE}test/doc-size-ratchet.test.mjs" "${SIZE_TREE}test/stylesheet-ratchet.test.mjs" 2>&1); then
+    echo ""
+    echo "  size caps: a document or stylesheet in this commit is over its cap (as staged)."
+    grep -E "characters against a cap|lines, over its|not capped|cap must come down|no cap|is gone" <<< "$SIZE_OUT" \
+      | grep -vE "^ *#|^ *(not )?ok |^ *[0-9]+: '|^ *[+-] " | sed 's/^ */    /' | sort -u
+    echo "  Take out what has become history first; raise a cap only with its reason beside it."
+    exit 1
+  fi
+fi
