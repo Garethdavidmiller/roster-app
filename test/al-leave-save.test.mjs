@@ -209,12 +209,13 @@ function resaveInAdmin(m, date) {
     const { uploadId: _mark, createdAt: _was, ...fields } = server.get(key);
     serverWrite(key, land(buildOverrideWrite(/** @type {any} */ ({ ...fields, changedBy: ADMIN }), SERVER_TS)));
 }
-/** Read a member as the card does, compare them with their sheet days, and plan them.
- *  @param {any} m @param {string[]} dates @param {{ confirmed?: boolean, answers?: Map<string, string> }} [o] */
-async function planFor(m, dates, { confirmed = true, answers = new Map() } = {}) {
+/** Read a member as the card does, compare them with their sheet days, and plan them. `clerksLastSaved`
+ *  is when the clerks saved the copy: none, as before removal, removes nothing.
+ *  @param {any} m @param {string[]} dates @param {{ confirmed?: boolean, answers?: Map<string, string>, clerksLastSaved?: string|null }} [o] */
+async function planFor(m, dates, { confirmed = true, answers = new Map(), clerksLastSaved = null } = {}) {
     const records = (await readMemberRecords([m.name])).get(m.name) ?? [];
     const person = comparePerson({ person: sheetPerson(m), days: dates.map(d => leave(m, d)), member: m, records, year: YEAR,
-        todayStr: '2026-11-14', firstDate: '2026-01-01', lastDate: '2027-01-31' });
+        todayStr: '2026-11-14', firstDate: '2026-01-01', lastDate: '2027-01-31', clerksLastSaved });
     const leaveYears = new Map(dates.map(d => [d, YEAR]));
     return planPerson({ person, records, answers, confirmed, leaveYears, changedBy: ADMIN });
 }
@@ -472,11 +473,7 @@ describe('the upload log', () => {
         const block = rules.slice(rules.indexOf('match /alUploads/'));
         const listed = /function logFields\(\)\s*\{\s*return\s*\[([^\]]+)\]/.exec(block)?.[1];
         assert.ok(listed, 'logFields() is still in the rules block');
-        // BACKEND-FIRST (CLAUDE.md → Workflows): a field the rules accept ahead of the release that writes it
-        // is named here, and leaves this list in that release. `removed` (owner, 29 Nov 2026: the workbook
-        // is the highest authority) is accepted from v27.46 and written by the release after it.
-        const AHEAD_OF_THE_WRITER = ['removed'];
-        const allowed = [...listed.matchAll(/'([^']+)'/g)].map(m => m[1]).filter(f => !AHEAD_OF_THE_WRITER.includes(f));
+        const allowed = [...listed.matchAll(/'([^']+)'/g)].map(m => m[1]);
         const id = newUploadLogId();
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: ['x|2026-01-05'], added: [], savedBy: ADMIN, appVersion: '26.12' })));
         assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.sort());
@@ -652,5 +649,80 @@ describe('Undo', () => {
         txFails = null;
         const res = await undoUpload(log, { recordsByName: records, undoneBy: ADMIN });
         assert.equal(res.logged, 'written');
+    });
+});
+
+
+describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is the highest authority)', () => {
+    // After every stamp the fake server's clock gives, so each seeded record is older than the copy.
+    const CLERKS = '2031-01-01T00:00:00Z';
+    /** Seed CEA's leave on WORK twice — the manual record and a past week's roster-upload copy — and plan
+     *  a sheet that has only WORK2. */
+    async function seededAndPlanned() {
+        seed(CEA, WORK, manualOverrideId(CEA.name, WORK));
+        seed(CEA, WORK, 'roster-week-copy', { source: 'roster_import' });
+        return planFor(CEA, [WORK2], { clerksLastSaved: CLERKS });
+    }
+
+    test('every leave record of the day is deleted, in the person’s one checked transaction, beside what is added', async () => {
+        const a = await seededAndPlanned();
+        assert.deepEqual(a.removing, [WORK]);
+        const out = await saveLeavePlans([a], { uploadId: SAVE_ID });
+        assert.equal(out.stopped, null);
+        assert.deepEqual([...out.saved].map(([n, d]) => [n, [...d].sort()]), [[CEA.name, [WORK, WORK2].sort()]]);
+        assert.equal(commits.length, 1);
+        assert.deepEqual(commits[0].slice().sort(), [`delete overrides/${manualOverrideId(CEA.name, WORK)}`,
+            'delete overrides/roster-week-copy', `set overrides/${manualOverrideId(CEA.name, WORK2)}`].sort());
+        assert.equal(atFixed(CEA, WORK), undefined);
+        assert.equal(server.has('overrides/roster-week-copy'), false, 'no copy underneath surfaces as leave once the first goes');
+        assert.equal(atFixed(CEA, WORK2).uploadId, SAVE_ID);
+    });
+
+    test('a copy changed after the check is refused by its date, and nothing of that person is written — as for an add', async () => {
+        const a = await seededAndPlanned();
+        seed(CEA, WORK, 'roster-week-copy', { source: 'roster_import', note: 'changed since' });
+        const out = await saveLeavePlans([a], { uploadId: SAVE_ID });
+        assert.deepEqual([...out.refused], [[CEA.name, [WORK]]]);
+        assert.equal(atFixed(CEA, WORK)?.type, 'annual_leave', 'nothing of a refused day is deleted');
+        assert.equal(server.get('overrides/roster-week-copy').note, 'changed since');
+        assert.deepEqual([...out.saved], [], 'the person’s part is one transaction: refused whole, WORK2 included');
+        assert.equal(atFixed(CEA, WORK2), undefined);
+    });
+
+    test('logged as removed, and its Undo puts the day back as plain leave — by whoever undoes it — and records it', async () => {
+        const a = await seededAndPlanned();
+        const id = newUploadLogId();
+        await saveLeavePlans([a], { uploadId: id });
+        const reread = await readMemberRecords([CEA.name]);
+        const lists = logLists({ after: [compareWith(CEA, [WORK2], reread.get(CEA.name) ?? [])], plans: [a], recordsByName: reread,
+            savedBy: ADMIN, uploadId: id });
+        assert.deepEqual([lists.added, lists.removed], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)]]);
+        await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, ...lists, savedBy: ADMIN, appVersion: '27.47' })));
+        assert.deepEqual(server.get(`alUploads/${id}`).removed, [dayKey(CEA.name, WORK)]);
+        const [log] = await readUploadLogs(YEAR);
+        const res = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: 'F. Example' });
+        assert.deepEqual([res.removed, res.restored, res.kept], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)], []]);
+        assert.equal(atFixed(CEA, WORK2), undefined, 'what the Save added is taken back');
+        const back = atFixed(CEA, WORK);
+        assert.deepEqual({ ...back, createdAt: undefined }, { memberName: CEA.name, date: WORK, type: 'annual_leave', value: 'AL', note: '',
+            source: 'manual', changedBy: 'F. Example', createdAt: undefined }, 'as Admin’s leave card writes it, with no Save’s mark');
+        assert.equal(server.has('overrides/roster-week-copy'), false, 'one record comes back, not every copy');
+        const after = server.get(`alUploads/${id}`);
+        assert.deepEqual([after.undone, after.restored], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)]]);
+    });
+
+    test('a removed day somebody has written since is theirs: the Undo keeps it and puts nothing over it', async () => {
+        const a = await seededAndPlanned();
+        const id = newUploadLogId();
+        await saveLeavePlans([a], { uploadId: id });
+        await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: [dayKey(CEA.name, WORK2)], added: [dayKey(CEA.name, WORK2)],
+            removed: [dayKey(CEA.name, WORK)], savedBy: ADMIN, appVersion: '27.47' })));
+        const [log] = await readUploadLogs(YEAR);
+        const records = await readMemberRecords([CEA.name]);
+        colleague(CEA, WORK)();   // after the Undo read: met by the check on the write itself
+        const res = await undoUpload(log, { recordsByName: records, undoneBy: ADMIN });
+        assert.deepEqual([res.restored, res.kept], [[], [dayKey(CEA.name, WORK)]]);
+        assert.equal(atFixed(CEA, WORK).type, 'shift');
+        assert.deepEqual(server.get(`alUploads/${id}`).restored, []);
     });
 });

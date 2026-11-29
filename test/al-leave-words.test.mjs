@@ -16,12 +16,12 @@ import assert from 'node:assert/strict';
 import {
     dayLabel, sheetWords, patternWords, drawnWords, appWords, figuresLine, personNotes,
     chipsFor, totalsEntries, reasonWords, ageWords, CARD_WORDS, checkedWords, overallWords, oldWords,
-    unplacedWords, appOnlyWords, moreDaysWords, notComparedWords, beyondHeadWords,
+    unplacedWords, appOnlyWords, moreDaysWords, notComparedWords, beyondHeadWords, REMOVAL_WORDS,
     SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords, saveButtonWords, savingWords,
     refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords,
 } from '../al-leave-words.js';
 import { FOUND_IN, NOT_IMPORTED_REASONS } from '../al-leave-file.js';
-import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS } from '../al-leave-compare.js';
+import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS } from '../al-leave-compare.js';
 
 /** A person's comparison, the shape al-leave-compare.js returns, with only what the words read. */
 function person(over = {}) {
@@ -413,7 +413,7 @@ test('the last Save and its Undo, singular and plural', () => {
         'This sheet was last saved here by A. Clerkson, adding 2 days of leave.');
     // A later Save added nothing (al-leave-plan.js → `undoable`): the line never calls this one the last.
     assert.equal(lastSaveWords({ savedAt: new Date('2026-11-14T10:00:00Z'), savedBy: 'A. Clerkson', added: 1, latest: false }),
-        'The last Save here that added leave was on 14 November 2026 by A. Clerkson, adding 1 day of leave. Later Saves added none.');
+        'The last Save here that changed leave was on 14 November 2026 by A. Clerkson, adding 1 day of leave. Later Saves changed none.');
     assert.equal(undoConfirmWords(1), 'This takes back the 1 day of leave the Save added — except any that somebody has changed since.');
     assert.equal(undoConfirmWords(3), 'This takes back the 3 days of leave the Save added — except any that somebody has changed since.');
     assert.deepEqual(undoneWords({ removed: [], kept: ['C. Specimen|2026-03-03'], gone: [] }), [SAVE_WORDS.undoNothing,
@@ -475,4 +475,35 @@ test('the Save’s voice: calm, never "override", never names the admin — the 
         assert.doesNotMatch(s, /\boverride\b/i, s);
         assert.doesNotMatch(s, /\bcoming soon\b/i, s);
     }
+});
+
+test('leave the sheet lacks: every verdict has its own line, and only a removal says the Save removes it', () => {
+    assert.deepEqual(Object.keys(REMOVAL_WORDS).sort(), [...REMOVAL_VERDICTS].sort());
+    for (const v of REMOVAL_VERDICTS) assert.ok(REMOVAL_WORDS[v].length > 20, `${v} says something`);
+    assert.match(REMOVAL_WORDS.remove, /removes it/);
+    for (const v of REMOVAL_VERDICTS.filter(x => x !== 'remove')) assert.doesNotMatch(REMOVAL_WORDS[v], /^The Save removes/, v);
+    // Flagged, not kept: a swapped day and a week not yet worked each say what happens to it instead.
+    assert.match(REMOVAL_WORDS.replaced, /Admin/);
+    assert.match(REMOVAL_WORDS['roster-week'], /once the week has been worked/);
+    assert.match(SAVE_WORDS.intro, /removed/);
+});
+
+test('a Save that removes: its confirmation, its receipt, the last Save and its Undo', () => {
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 0, swap: 0, remove: 1 }), 'Remove 1 day of leave the sheet doesn’t have for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 2, swap: 1, remove: 3 }),
+        'Add 2 days of leave, count 1 booked rest day as swapped, and remove 3 days of leave the sheet doesn’t have for C. Specimen');
+    const none = new Map();
+    assert.deepEqual(receiptWords({ days: 3, people: 2, refused: none, removed: 1 }), ['Saved 3 days for 2 people, 1 of them removed.']);
+    assert.deepEqual(receiptWords({ days: 2, people: 1, refused: none, removed: 2 }), ['Removed 2 days of leave for 1 person.']);
+    assert.equal(lastSaveWords({ savedAt: null, savedBy: 'A. Clerkson', added: 0, removed: 2 }),
+        'This sheet was last saved here by A. Clerkson, removing 2 days.');
+    assert.equal(lastSaveWords({ savedAt: null, savedBy: 'A. Clerkson', added: 1, removed: 1 }),
+        'This sheet was last saved here by A. Clerkson, adding 1 day of leave and removing 1 day.');
+    assert.equal(undoConfirmWords(0, 2), 'This puts back the 2 days of leave the Save removed — except any that somebody has changed since.');
+    assert.equal(undoConfirmWords(1, 1),
+        'This takes back the 1 day of leave the Save added and puts back the 1 day it removed — except any that somebody has changed since.');
+    assert.deepEqual(undoneWords({ removed: [], kept: [], gone: [], restored: ['C. Specimen|2026-03-02'] }),
+        ['Put back 1 day of leave the Save had removed.']);
+    assert.deepEqual(undoneWords({ removed: ['C. Specimen|2026-03-02'], kept: [], gone: [], restored: ['C. Specimen|2026-03-03', 'C. Specimen|2026-03-04'] }),
+        ['Took back 1 day of leave.', 'Put back 2 days of leave the Save had removed.']);
 });

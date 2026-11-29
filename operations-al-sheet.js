@@ -61,7 +61,7 @@ import { confirmDialog } from './overlay.js';
 import { readLeaveFile, describeRefusal, leaveFileAgeDays, LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from './al-leave-file.js';
 import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-compare.js';
 import { dayLabel, sheetWords, appWords, figuresLine, personNotes, chipsFor, totalsEntries, ageWords, CARD_WORDS,
-    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, moreDaysWords, notComparedWords,
+    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, REMOVAL_WORDS, moreDaysWords, notComparedWords,
     beyondHeadWords, SAVE_WORDS } from './al-leave-words.js';
 
 let _checking = false;
@@ -365,7 +365,7 @@ function personBlock(p, file, review) {
     if (differing.length) body.append(dayList(differing, year, review ? (d, li) => review.day(p, d, li) : null));
     if (p.appOnly.length) {
         body.append(el('p', 'al-sheet-subhead', CARD_WORDS.appOnlyHead));
-        body.append(extraList(p.appOnly.map(a => [a.date, appOnlyWords(a.chargedTo)]), 'app-only'));
+        body.append(extraList(p.appOnly.map(a => [a.date, appOnlyWords(a.chargedTo), REMOVAL_WORDS[a.removal] ?? '', a.removal]), 'app-only'));
     }
     if (p.beyond.length) {
         body.append(el('p', 'al-sheet-subhead', beyondHeadWords(year)));
@@ -401,12 +401,19 @@ function dayList(days, year, onDay = null) {
     return ul;
 }
 
-/** Days the sheet does not have, each with what the app says of it. @param {Array<[string, string]>} rows @param {string} kind */
+/**
+ * Days the sheet does not have, each with what the app says of it, and — for leave the app has — whether
+ * a Save removes it (`REMOVAL_WORDS`). The verdict rides as a data attribute so a test can read it.
+ * @param {Array<[string, string, string?, string?]>} rows date, words, the Save's note, the verdict
+ * @param {string} kind
+ */
 function extraList(rows, kind) {
     const ul = el('ul', 'al-sheet-days');
-    for (const [date, words] of rows) {
+    for (const [date, words, note = '', verdict = ''] of rows) {
         const li = el('li', `al-sheet-day al-sheet-day--${kind}`);
         li.append(el('span', 'al-sheet-date', dayLabel(date)), el('span', 'al-sheet-app', words));
+        if (note) li.append(el('span', `al-sheet-removal al-sheet-removal--${verdict === 'remove' ? 'goes' : 'stays'}`, note));
+        if (verdict) li.dataset.removal = verdict;
         ul.append(li);
     }
     return ul;

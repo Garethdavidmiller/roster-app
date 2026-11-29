@@ -46,6 +46,29 @@
  * is not this sheet's to hold, so it is no difference here (review, 15 Nov 2026 — every member who
  * booked January leave in December was put under "Needs a look" by it).
  *
+ * ── APP-ONLY LEAVE: WHETHER A SAVE MAY REMOVE IT (owner, 29 Nov 2026) ───────────────────────────
+ *
+ * "The workbook is the highest authority": a Save removes leave the app holds and the sheet does not —
+ * but only where the sheet COULD have held it, so each app-only day carries a `removal` verdict, the
+ * owner's four answers of 29 Nov 2026 in order, the first that applies:
+ *
+ *   newer        a leave record there was last written AFTER the clerks last saved their copy (or when
+ *                cannot be told): the sheet may simply not have it yet. Kept. `createdAt` is the LAST
+ *                write, not the booking, so this keeps a little more than it must — the safe side.
+ *   replaced     the leave was recorded over something (`replacedType`): a swap is the commonest, and the
+ *                leave record is the only record of it. Flagged, never removed — Admin puts the day back
+ *                as it should be.
+ *   other-year   charged to another year's allowance, or moved to another year on purpose (`leaveYear`):
+ *                that year's sheet is the one to judge it. Kept.
+ *   roster-week  written by the weekly roster upload in a week not yet over: the next upload of that
+ *                week would put it back. Flagged; a week already worked is removed like any other.
+ *   undated      the person's sheet row has over-quota days with no dates, so any app-only day may be one
+ *                of them. Kept, every one of theirs.
+ *   remove       none of the above: a confirmed Save removes it.
+ *
+ * Every leave record on the day goes with a removal (`rows`), so a roster-upload copy under a manual
+ * one cannot surface as leave the moment the manual one goes.
+ *
  * ── "AGREE" MEANS THE FIGURES AGREE ─────────────────────────────────────────────────────────────
  *
  * The first cut filed a person under "Agree" whenever no DAY differed, so two figures that plainly
@@ -66,7 +89,7 @@
  */
 
 import { getBaseShift, parseISODate, isSunday, isOtherStaff } from './roster-data.js';
-import { shouldReplaceOverride, isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay } from './override-utils.js';
+import { shouldReplaceOverride, isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, tsToMillis } from './override-utils.js';
 import { consumesEntitlement, costsWithoutSpareCap, alPosition, entitlementFor, entitlementNote, countedAlDates } from './al-entitlement.js';
 import { projectAlBooking } from './admin-al-projection.js';
 import { isChristmasClosureDate, isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
@@ -81,6 +104,8 @@ export const NEEDS_A_LOOK = Object.freeze(['not-in-app', 'rest-day', 'free-in-ap
     'before-start']);
 /** Every count a person (and the whole file) carries: the day states, then the reasons that are not days. */
 export const COUNT_KEYS = Object.freeze([...DAY_STATES, 'app-only', 'beyond', 'undated', 'figures']);
+/** Why a Save may or may not remove an app-only day, in the order they are asked (header). */
+export const REMOVAL_VERDICTS = Object.freeze(['newer', 'replaced', 'other-year', 'roster-week', 'undated', 'remove']);
 /** Work recorded on a day: never overwritten by an upload, because it is pay evidence (DECISIONS.md → The annual leave uploader). */
 const WORK_TYPES = new Set(['rdw', 'other', 'spare_shift']);
 
@@ -135,7 +160,7 @@ export function winnersByDate(records, name) {
  *             columnE: number, remaining: number, corrected: number, undated: number, joinerReduction: number }|null,
  *             app: { entitlement: number|null, taken: number, booked: number, remaining: number|null, note: string|null },
  *             allowanceDiffers: boolean, carried: number, days: DayComparison[],
- *             appOnly: Array<{ date: string, chargedTo: number|null, source: string|null }>, beyond: string[],
+ *             appOnly: Array<{ date: string, chargedTo: number|null, source: string|null, removal: string, rows: any[] }>, beyond: string[],
  *             counts: Record<string, number>, figuresGap: number, needsALook: boolean, otherRows: number,
  *             otherCarry: number[] }} PersonComparison
  *   `app.note` is the app's own word on its allowance (`entitlementNote`); `figuresGap` is the sheet's
@@ -143,12 +168,45 @@ export function winnersByDate(records, name) {
  */
 
 /**
+ * The Sunday that starts the week holding `todayStr` — a week before it has been worked (header).
+ * @param {string} todayStr @returns {string}
+ */
+function weekStartOf(todayStr) {
+    const d = parseISODate(todayStr);
+    d.setDate(d.getDate() - d.getDay());
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * May a Save remove this app-only day — and if not, why not (header, the order the owner's answers apply).
+ * @param {{ rows: any[], date: string, year: number, clerksMs: number, undated: number, weekStart: string }} a
+ *   `rows`: every leave record of the member's on the day
+ * @returns {string} one of REMOVAL_VERDICTS
+ */
+export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart }) {
+    // Unknown on either side (a record still being written, a copy of unknown age): kept, the safe side.
+    if (!(clerksMs > 0) || rows.some(r => !(tsToMillis(r.createdAt) > 0) || tsToMillis(r.createdAt) >= clerksMs)) return 'newer';
+    if (rows.some(r => r.replacedType != null)) return 'replaced';
+    // A day moved to ANOTHER year on purpose is that year's, whatever it costs; one charged to this year
+    // on purpose (a next-January day) is inside this sheet's dates and is judged like any other. This is
+    // the whole test: a day is charged to another year only through its `leaveYear` (leave-year.js →
+    // `leaveYearOf`), and a next-January day left on its own year never reaches this list (above), so a
+    // `chargedTo` check beside it could never decide anything (mutation check, 29 Nov 2026).
+    if (rows.some(r => r.leaveYear != null && r.leaveYear !== year)) return 'other-year';
+    if (date >= weekStart && rows.some(r => (r.source ?? '') === 'roster_import')) return 'roster-week';
+    if (undated > 0) return 'undated';
+    return 'remove';
+}
+
+/**
  * One person: their sheet days against their records.
  * @param {{ person: any, days: any[], member: any, records: any[], year: number, todayStr: string,
- *           firstDate: string, lastDate: string }} args
+ *           firstDate: string, lastDate: string, clerksLastSaved?: string|null }} args
+ *   `clerksLastSaved`: when the clerks last saved the copy (the file's `source.clerksLastSaved`), which
+ *   decides whether app-only leave may be removed (header); unknown, none may
  * @returns {PersonComparison}
  */
-export function comparePerson({ person, days, member, records, year, todayStr, firstDate, lastDate }) {
+export function comparePerson({ person, days, member, records, year, todayStr, firstDate, lastDate, clerksLastSaved = null }) {
     const winners = winnersByDate(records, member.name);
     const mine = (records || []).filter(r => r && r.memberName === member.name);
     /** @type {DayComparison[]} */ const out = [];
@@ -185,6 +243,10 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
     // 2026 the app never counts leave there either (`isChristmasClosureDate`) — a stored record there
     // was listed while the same leave shown from the pattern was not (review, 14 Nov 2026).
     const appOnly = [];
+    const clerksMs = typeof clerksLastSaved === 'string' ? Date.parse(clerksLastSaved) : NaN;
+    const weekStart = weekStartOf(todayStr);
+    const e0 = person.columnE;
+    const undatedDays = e0 ? e0.lump + e0.unexplained : 0;
     for (const [date, w] of [...winners].sort(([a], [b]) => a.localeCompare(b))) {
         if (w.type !== 'annual_leave' || date < firstDate || date > lastDate || sheetLeave.has(date)) continue;
         const day = parseISODate(date);
@@ -194,8 +256,10 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         if (date > `${year}-12-31` && leaveYearOf({ ...w, date }) !== year) continue;
         // WHICH year's allowance it costs, not only whether: a this-January day moved back costs last
         // year a day, and "costs nothing" would say otherwise (review, 14 Nov 2026).
-        appOnly.push({ date, chargedTo: consumesEntitlement(member, date, winners) ? leaveYearOf({ ...w, date }) : null,
-                       source: w.source ?? null });
+        const chargedTo = consumesEntitlement(member, date, winners) ? leaveYearOf({ ...w, date }) : null;
+        const rows = mine.filter(r => r.date === date && r.type === 'annual_leave');
+        appOnly.push({ date, chargedTo, source: w.source ?? null, rows,
+                       removal: removalVerdict({ rows, date, year, clerksMs, undated: undatedDays, weekStart }) });
     }
     // Leave the app takes from this year's allowance after the sheet's last date — a January day
     // moved back (leave-year.js). The sheet cannot hold it, and `alPosition` counts it, so it is part
@@ -308,7 +372,7 @@ export function compareLeaveFile({ file, members, recordsByName, todayStr }) {
         if (reason) { notChecked.push({ name: person.name, reason }); continue; }
         people.push(comparePerson({ person, days: daysByName.get(person.name) ?? [], member,
             records: recordsByName.get(person.name) ?? [], year: file.year, todayStr,
-            firstDate: file.source.firstDate, lastDate: file.source.lastDate }));
+            firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved }));
     }
     // Needs-a-look first, each group by name — the order the card shows them in.
     people.sort((a, b) => Number(b.needsALook) - Number(a.needsALook) || a.name.localeCompare(b.name));
