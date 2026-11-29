@@ -164,7 +164,7 @@ test('paycalc: a CES promoted into management keeps the CES payslips — and a p
                               ['badge-ot', '1.25×'], ['badge-rdw', '1.25×'], ['badge-box', '3×']]) {
         await expect(page.locator(`#${id}`), `#${id} kept a £ rate on a payslip with none`).toHaveText(mult);
     }
-    await expect(page.locator('#netLabel'), 'the figure slot keeps its plain name').toHaveText('💷 Estimated Take-Home Pay');
+    await expect(page.locator('#netLabel'), 'the figure slot keeps its plain name').toHaveText('💷 Estimated take-home pay');
     await expect(page.locator('#ytdStatusChip'), 'the last payslip\'s Year to Date verdict beside £–').toHaveText('');
     await expect(page.locator('#ytdUptoNote'), 'a note about sharpening an estimate that is not there').toHaveText('');
     for (const sel of ['#summary', '#bdBtn', '#stickyTotal', '#ytdYearSoFar']) {

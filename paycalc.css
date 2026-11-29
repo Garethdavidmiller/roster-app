@@ -166,7 +166,7 @@
     .pm-range      { font-size: var(--type-label); font-weight: 600; color: var(--text-dark); }
     .pm-sub        { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .pm-sub-text   { font-size: var(--type-small); color: var(--text-mid); flex: 1; min-width: 0; }
-    .period-badge { font-size: var(--type-micro); font-weight: 800; background: var(--accent-gold); color: var(--primary-blue); padding: 3px 10px; border-radius: var(--radius-pill); white-space: nowrap; }
+    .period-badge { font-size: var(--type-micro); font-weight: 700; background: var(--accent-gold); color: var(--primary-blue); padding: 3px 10px; border-radius: var(--radius-pill); white-space: nowrap; }
     /* The period band's small print is the small step at every width; the HPP due badge keeps 10px. */
     .pm-sub .period-badge { font-size: var(--type-small); }
 
@@ -245,11 +245,11 @@
       padding: 18px 16px 16px; text-align: center;
     }
     .net-label {
-      font-size: var(--type-micro); font-weight: 700; color: var(--on-navy-muted);
-      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;
+      font-size: var(--type-small); font-weight: 600; color: var(--on-navy-muted);
+      margin-bottom: 4px;
     }
     .net-amount {
-      font-size: 52px; font-weight: 800; color: white; letter-spacing: -2px; line-height: 1;
+      font-size: 52px; font-weight: 700; color: white; letter-spacing: -2px; line-height: 1;
       font-variant-numeric: tabular-nums;
       font-feature-settings: 'tnum' 1;
     }
@@ -332,7 +332,7 @@
     .sum-row.sum-gross .lbl { font-weight: 700; color: var(--text-dark); }
     .sum-row.sum-gross .val { font-size: var(--type-button); }
     .sum-row.sum-ded .val  { color: var(--error-red); }
-    .sum-row.sum-net .lbl  { font-weight: 800; color: var(--primary-blue); font-size: var(--type-button); }
+    .sum-row.sum-net .lbl  { font-weight: 700; color: var(--primary-blue); font-size: var(--type-button); }
     /* Baseline, not centre: the qualifier below turns the label into two lines of unequal size, and
        centring would float the £ figure between them instead of sitting on the headline. */
     .sum-row.sum-net       { align-items: baseline; }
@@ -340,7 +340,7 @@
       display: block; margin-top: 3px;
       font-size: var(--type-small); font-weight: 600; color: var(--text-mid);
     }
-    .sum-row.sum-net .val  { font-weight: 800; color: var(--primary-blue); font-size: var(--type-medium); }
+    .sum-row.sum-net .val  { font-weight: 700; color: var(--primary-blue); font-size: var(--type-medium); }
     .sum-row.sum-bp .val, .sum-row.sum-hpp .val { font-weight: 700; color: var(--success-green); }
     /* A loan's £0 explainer: information, not a deduction — muted, not red, and smaller so the WHY
        fits on a phone. */
@@ -441,10 +441,9 @@
 
     /* Section headings inside cards */
     .sec-hd {
-      /* An uppercase eyebrow, like the field labels (GRADE, TAX CODE…), so a section divider reads
+      /* A small bold eyebrow, like the field labels (Grade, Tax code…), so a section divider reads
          as a different rank from a card title rather than as competing bold text. */
       font-size: var(--type-small); font-weight: 700; color: var(--text-mid);
-      text-transform: uppercase; letter-spacing: .05em;
       padding: 10px 0 5px; border-bottom: 1px solid var(--border-light);
     }
     .sec-hd.first { padding-top: 4px; }
@@ -547,7 +546,7 @@
     .hhmm-field input:not([type="checkbox"]):not([type="radio"])::-webkit-outer-spin-button { -webkit-appearance: none; }
     .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { border-color: var(--primary-blue); outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); background-color: white; }
     .hhmm-field .hhmm-lbl { font-size: var(--type-micro); color: var(--text-light); font-weight: 600; letter-spacing: 0.5px; }
-    .hhmm-sep { font-size: 20px; font-weight: 300; color: var(--text-light); padding-bottom: 14px; flex-shrink: 0; }
+    .hhmm-sep { font-size: 20px; font-weight: 400; color: var(--text-light); padding-bottom: 14px; flex-shrink: 0; }
 
     /* Live decimal-conversion preview, e.g. "= 7h 30m", shown beneath an hours
        field while a decimal is typed so the on-blur split is never silent. */
@@ -622,14 +621,14 @@
     .field:last-child { margin-bottom: 0; }
     .field > label {
       display: block; font-size: var(--type-small); font-weight: 700; color: var(--text-light);
-      text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px;
+      margin-bottom: 6px;
     }
     .field > label .note {
       font-weight: 400; text-transform: none; letter-spacing: 0;
       font-size: var(--type-micro); color: var(--text-faint); margin-left: 4px;
     }
     /* Longer notes sit on their own line — inline they wrapped mid-phrase against the
-       uppercase label (the HPP "enter when payslip arrives" note). */
+       label (the HPP "enter when payslip arrives" note). */
     .field > label .note-block { display: block; margin-left: 0; margin-top: 2px; }
     .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field .fieldpick {
       width: 100%; padding: 9px 14px;
@@ -791,7 +790,7 @@
       box-shadow: var(--shadow-1); margin-bottom: 16px;
       padding: 14px 16px;
     }
-    .setup-banner h2 { font-size: var(--type-button); font-weight: 800; color: var(--primary-blue); margin-bottom: 4px; }
+    .setup-banner h2 { font-size: var(--type-button); font-weight: 700; color: var(--primary-blue); margin-bottom: 4px; }
     .setup-banner p  { font-size: var(--type-label); color: var(--text-mid); line-height: 1.5; }
     /* A second paragraph in the banner — the Restore line (#setupRestore) — takes a gap, or the two
        run together and read as one block. */
@@ -854,7 +853,7 @@
 
     /* Actual HPP badge */
     .actual-badge {
-      font-size: var(--type-micro); font-weight: 800;
+      font-size: var(--type-micro); font-weight: 700;
       background: var(--green-light); color: var(--green); border: 1.5px solid var(--green);
       padding: 2px 8px; border-radius: var(--radius-pill); margin-left: 8px; vertical-align: middle;
     }
@@ -892,11 +891,11 @@
       padding: 16px;
     }
     .hpp-label {
-      font-size: var(--type-micro); font-weight: 700; color: var(--text-faint);
-      text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;
+      font-size: var(--type-small); font-weight: 600; color: var(--text-faint);
+      margin-bottom: 5px;
     }
     .hpp-amount {
-      font-size: 38px; font-weight: 800; color: var(--primary-blue);
+      font-size: 38px; font-weight: 700; color: var(--primary-blue);
       letter-spacing: -1.2px; line-height: 1;
       font-variant-numeric: tabular-nums;
       font-feature-settings: 'tnum' 1;
@@ -1337,8 +1336,7 @@
   }
   /* Sub-eyebrow rank (micro, like .field-eyebrow) — the paired-column label pattern. */
   .decimal-conv-field label {
-    font-size: var(--type-micro); font-weight: 700; color: var(--text-light);
-    text-transform: uppercase; letter-spacing: 0.5px;
+    font-size: var(--type-small); font-weight: 600; color: var(--text-light);
   }
   .decimal-hrs-input {
     width: 100%; padding: 10px 12px; border: var(--field-border);
@@ -1429,7 +1427,7 @@
   /* THE ROW IS THE LABEL for the three money-deciding ticks (pension membership, a postgraduate loan, a
      skipped student-loan deduction): the whole 43px row is the tap target e2e/pages.spec.js credits, not
      the 22px box ("the ROW is the touch target, the box is what you see"). `.field > label` is the
-     uppercase eyebrow rule, which a `label.toggle-row` directly inside a `.field` would otherwise inherit. */
+     eyebrow rule, which a `label.toggle-row` directly inside a `.field` would otherwise inherit. */
   .field > label.toggle-row {
     display: flex; font-size: inherit; font-weight: 400; color: inherit;
     text-transform: none; letter-spacing: 0; margin-bottom: 0; cursor: pointer;
@@ -1703,14 +1701,12 @@
     border-bottom: 1px solid var(--border-light); padding-bottom: 5px;
   }
 
-  /* HPP year headings — the same uppercase eyebrow rank as the hours card's .sec-hd dividers. */
+  /* HPP year headings — the same eyebrow rank as the hours card's .sec-hd dividers. */
   .hpp-section-title {
     font-size: var(--type-small); font-weight: 700; color: var(--text-mid);
-    text-transform: uppercase; letter-spacing: .05em;
   }
   .section-subhead {
     font-size: var(--type-small); font-weight: 700; color: var(--text-mid);
-    text-transform: uppercase; letter-spacing: .05em;
     border-bottom: 1px solid var(--border-light); padding-bottom: 5px; margin-bottom: 10px;
   }
 

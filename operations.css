@@ -269,10 +269,10 @@ body.auth-ready .container { display: grid; }
     margin: 0 0 12px;
 }
 .roster-outcome[hidden] { display: none; }
-.ro-h { margin: 0 0 8px; font-size: var(--type-badge); font-weight: 700; letter-spacing: 0.05em;
-        text-transform: uppercase; color: var(--text-mid); }
+.ro-h { margin: 0 0 8px; font-size: var(--type-badge); font-weight: 700;
+        color: var(--text-mid); }
 .ro-line { display: flex; align-items: flex-start; gap: 9px; font-size: var(--type-label); padding: 3px 0; color: var(--text-dark); }
-.ro-k { flex: 0 0 auto; width: 16px; text-align: center; font-weight: 800; line-height: 1.4; }
+.ro-k { flex: 0 0 auto; width: 16px; text-align: center; font-weight: 700; line-height: 1.4; }
 .ro-up     .ro-k { color: var(--success-green); }
 .ro-clear  .ro-k { color: var(--primary-blue); }
 .ro-choice .ro-k { color: var(--conflict-strong); }
@@ -326,7 +326,7 @@ body.auth-ready .container { display: grid; }
    with no lead sentence is the higher-severity one, and must not end up the quietest. */
 .roster-crosscheck-note {
     font-size: var(--type-small);
-    font-weight: 500;
+    font-weight: 600;
     color: var(--warning-amber);
     background: color-mix(in oklch, var(--warning-amber) 12%, white);
     border: 1px solid color-mix(in oklch, var(--warning-amber) 45%, white);
@@ -640,7 +640,7 @@ body.auth-ready .container { display: grid; }
     flex: 0 0 auto; width: 24px; height: 24px; padding: 0;
     border-radius: var(--radius-xs); border: 2px solid var(--success-green);
     background: var(--success-green); color: white;
-    font-family: inherit; font-size: var(--type-body); font-weight: 900; line-height: 1;
+    font-family: inherit; font-size: var(--type-body); font-weight: 700; line-height: 1;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; transition: background var(--dur-med), border-color var(--dur-med);
 }
@@ -649,8 +649,8 @@ body.auth-ready .container { display: grid; }
 
 /* Per-row action tag: Update · Back to normal · Your choice · Not saved */
 .roster-act {
-    flex: 0 0 auto; font-size: 9.5px; font-weight: 800; letter-spacing: 0.03em;
-    text-transform: uppercase; padding: 3px 7px; border-radius: var(--radius-xs); white-space: nowrap;
+    flex: 0 0 auto; font-size: 9.5px; font-weight: 700;
+    padding: 3px 7px; border-radius: var(--radius-xs); white-space: nowrap;
 }
 .act-update { background: var(--success-green-bg); color: var(--success-green); }
 .act-clear  { background: var(--bg-faint); color: var(--text-mid); }
@@ -676,8 +676,8 @@ body.auth-ready .container { display: grid; }
    roster" onto two lines at ordinary size, so its value sat a line above the label's end. The
    guarded row's "Roster" / "Saved now" share it, so a value starts at the same place on both. */
 .roster-cb-lab, .roster-guard-lab { flex: 0 0 auto; min-width: 7em; white-space: nowrap; }
-.roster-cb-lab { font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em;
-                 text-transform: uppercase; color: var(--conflict-text); }
+.roster-cb-lab { font-size: 10.5px; font-weight: 700;
+                 color: var(--conflict-text); }
 .roster-cv-manual, .roster-cv-pdf { font-size: var(--type-small); font-weight: 600; }
 /* Strikethrough only (the dims note): this is the option the admin may switch TO.
    THE SECOND RULE IS NOT A TIDY-UP: `text-decoration` does not inherit into an atomic inline box,
@@ -780,7 +780,7 @@ body.auth-ready .container { display: grid; }
 }
 .roster-guard-said { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .roster-guard-lab {
-    font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+    font-size: var(--type-small); font-weight: 600;
     color: var(--text-light);
 }
 /* GREYED, not struck: it is what the roster SAID, which stays true; it is just not what will be
@@ -896,14 +896,12 @@ body.auth-ready .container { display: grid; }
 .ops-right-column { display: contents; }
 
 /* Group labels: with every card collapsed, the page was near-identical bars with no hierarchy. The
-   SAME recipe as Settings' `.settings-section-label` — one element, an uppercase signpost on the
+   SAME recipe as Settings' `.settings-section-label` — one element, a small bold signpost on the
    navy canvas, its colour through the on-navy token — and the same ELEMENT, an h2, so a screen
    reader's list of headings names the groups here as it does on Settings. */
 .ops-group-label {
-    font-size: var(--type-micro);
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: .09em;
+    font-size: var(--type-small);
+    font-weight: 600;
     color: var(--on-navy-muted);
     margin: 4px 0 -4px 2px;
 }
@@ -1485,7 +1483,7 @@ body.auth-ready .container { display: grid; }
 /* A caveat wears the page's own warning panel (.auth-gap-line, .roster-crosscheck-note): bold amber
    text on its own read louder than the headline it qualifies. */
 .al-sheet-warn {
-    font-size: var(--type-label); font-weight: 500; color: var(--warning-amber); padding: 8px 10px;
+    font-size: var(--type-label); font-weight: 400; color: var(--warning-amber); padding: 8px 10px;
     background-color: color-mix(in oklch, var(--warning-amber) 12%, white);
     border: 1px solid color-mix(in oklch, var(--warning-amber) 45%, white); border-radius: var(--radius-sm);
 }
@@ -1499,8 +1497,8 @@ body.auth-ready .container { display: grid; }
    The words carry the meaning; the colour only joins them up. */
 .al-sheet-totals li::marker { color: var(--al-sheet-ink, var(--text-mid)); }
 .al-sheet-heading {
-    margin: 6px 0 -4px; font-size: var(--type-small); font-weight: 700;
-    letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-mid);
+    margin: 6px 0 -4px; font-size: var(--type-small); font-weight: 600;
+    color: var(--text-mid);
 }
 .al-sheet-people { display: flex; flex-direction: column; gap: 6px; }
 /* The people who agree, in one closed fold whose head is the group's heading and how many it holds. */
@@ -1658,7 +1656,7 @@ body.auth-ready .container { display: grid; }
        in either card — 28px against 24px, which is close enough to look like a mistake rather than
        a decision, and far enough to see. */
     font-size: var(--type-xl);
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.5px;
     color: var(--primary-blue);
@@ -1870,7 +1868,7 @@ body.auth-ready .container { display: grid; }
     align-items: center;
     min-width: 58px;
     font-size: var(--type-xl);
-    font-weight: 800;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1;
     flex: none;
@@ -1882,8 +1880,6 @@ body.auth-ready .container { display: grid; }
 .speed-verdict-cap {
     font-size: var(--type-micro);
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--text-mid);
     margin-top: 4px;
 }
@@ -2093,13 +2089,13 @@ body.auth-ready .container { display: grid; }
    MUST stay after `.usage-section-label` — same specificity, and that rule's `margin` SHORTHAND
    resets margin-top, so declared earlier this silently does nothing. */
 /* AND THEY ARE NESTED, so they must not look like "By page", their parent's sibling. Subordinated by
-   TREATMENT, not size: an uppercase eyebrow reads as a label under a heading. This class marks a block
+   TREATMENT, not size: a smaller, quieter label reads as one under a heading. This class marks a block
    nested inside "A closer look" and nothing else, so no wrapper is needed to scope it. */
 .speed-dim-label {
     margin-top: 18px;
+    /* The THIRD rank under the section and the moment, so a step below both (e2e: "one step per rank");
+       12px like the app's other small labels would tie it with the moment's heading on a phone. */
     font-size: var(--type-badge);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
     color: var(--text-mid);
 }
 

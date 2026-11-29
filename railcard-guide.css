@@ -107,8 +107,6 @@ body {
     width: 4.2em;
     font-size: 10px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
     color: var(--light);
     padding-top: 2px;
 }
@@ -151,8 +149,6 @@ body {
     display: inline-block;
     font-size: 10px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
     padding: 1px 5px;
     border-radius: 3px;
     white-space: nowrap;
@@ -199,8 +195,6 @@ body {
 .rc-layer-lbl {
     font-size: 10px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
     align-self: start;
     padding-top: 1px;
 }
@@ -266,7 +260,7 @@ div.check {
     border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
     margin-top: 1px;
 }
 .check-item strong { font-weight: 700; }
@@ -417,8 +411,8 @@ div.check {
     padding: calc(10px * var(--qc-scale, 1)) calc(12px * var(--qc-scale, 1));
     margin-bottom: calc(8px * var(--qc-scale, 1));
 }
-.qc-head { font-size: calc(13.5px * var(--qc-scale, 1)); font-weight: 800; color: var(--text); display: flex; align-items: baseline; gap: calc(7px * var(--qc-scale, 1)); }
-.qc-tok { font-weight: 800; font-size: calc(15px * var(--qc-scale, 1)); line-height: 1; }
+.qc-head { font-size: calc(13.5px * var(--qc-scale, 1)); font-weight: 700; color: var(--text); display: flex; align-items: baseline; gap: calc(7px * var(--qc-scale, 1)); }
+.qc-tok { font-weight: 700; font-size: calc(15px * var(--qc-scale, 1)); line-height: 1; }
 .qc-cards { font-size: calc(13px * var(--qc-scale, 1)); color: var(--text); margin: calc(4px * var(--qc-scale, 1)) 0 calc(3px * var(--qc-scale, 1)); }
 .qc-note { font-size: calc(12.5px * var(--qc-scale, 1)); color: var(--mid); line-height: 1.45; }
 /* LARGER TEXT ON A DESKTOP, NOT A NARROWER CARD (owner, Nov 2026). From the guides' desktop line the
@@ -454,7 +448,7 @@ div.check {
     margin-bottom: 14px;
 }
 .myb-panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
-.myb-panel-title { font-weight: 800; font-size: 14px; color: var(--navy); }
+.myb-panel-title { font-weight: 700; font-size: 14px; color: var(--navy); }
 .myb-dir { display: flex; flex-direction: column; gap: 6px; }
 .myb-row {
     display: grid;
@@ -514,7 +508,7 @@ div.check {
     padding: 11px 12px;
     margin: 12px 0;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--text);
 }
 .photo-note .photo-table { margin-top: 8px; font-weight: 400; }
@@ -528,7 +522,7 @@ div.check {
     border-radius: 12px;
     padding: 10px 12px;
 }
-.split-head { font-weight: 800; font-size: 13px; color: var(--navy); margin-bottom: 4px; }
+.split-head { font-weight: 700; font-size: 13px; color: var(--navy); margin-bottom: 4px; }
 .split-half p { font-size: 12.5px; color: var(--mid); line-height: 1.45; margin: 0; }
 @media (min-width: 640px) { .split { grid-template-columns: 1fr 1fr; } }
 

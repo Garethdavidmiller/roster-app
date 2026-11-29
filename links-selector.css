@@ -199,9 +199,7 @@
     color: var(--primary-blue);
     font-size: var(--type-badge);
     font-weight: 700;
-    letter-spacing: 0.4px;
     text-align: left;
-    text-transform: uppercase;
 }
 .cmp-table .cmp-blank { background: var(--bg-faint); color: var(--text-light); }
 /* ONE ROW HEIGHT on a phone, where a time drops under its emoji: a row of rest days or spares would otherwise be half the
@@ -222,7 +220,7 @@ body.selector-compare-active .selector-pay-key { display: none; }
 /* ── 📆 YEAR: the proposal's whole year, a small month at a time (links-selector-render.js → buildSelectorYear) ─────
    Every day a small square in Team Week View's fill for its kind (index.css → .tv-*), its date on it, so the year reads
    as RHYTHM: two months a row on a phone, three on a tablet, four on a wide screen. */
-.yr-title { margin: 0; font-size: var(--type-xl); font-weight: 800; color: var(--primary-blue); }
+.yr-title { margin: 0; font-size: var(--type-xl); font-weight: 700; color: var(--primary-blue); }
 .yr-months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
 @media (min-width: 600px) { .yr-months { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .yr-months { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 20px; } }
@@ -288,7 +286,7 @@ body.selector-year-active .selector-marker-key { display: none; }
     color: var(--text-dark); font-size: var(--type-badge); font-weight: 700; line-height: 1.25; text-align: left;
 }
 .cmp-table .cmp-total-n {
-    color: var(--primary-blue); font-size: var(--type-body); font-weight: 800;
+    color: var(--primary-blue); font-size: var(--type-body); font-weight: 700;
     font-variant-numeric: tabular-nums; text-align: center;
 }
 /* A count of a kind of day sits on that kind's fill (links-selector-render.js → TOTAL_FILL: Team View's .tv-* cell), so a
