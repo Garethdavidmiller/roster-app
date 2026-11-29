@@ -120,7 +120,9 @@ for (const p of PICKERS) {
             const it = await shape(page, p.panel, p.grab);
             expect([it.b, it.l, it.r], 'not on the bottom edge, across the width').toEqual([0, 0, 0]);
             expect([it.top, it.foot, it.edge], 'top corners rounded, bottom square, no bottom border').toEqual(['24px', '0px', '0px']);
-            expect(it.align, 'the overlay does not hold the sheet to the bottom').toBe('flex-end');
+            // Chromium versions differ in how they REPORT the computed value (CI's names it
+            // 'flow-end'); every spelling here means the end of the block axis — the bottom.
+            expect(['flex-end', 'flow-end', 'end'], 'the overlay does not hold the sheet to the bottom').toContain(it.align);
             for (const k of /** @type {const} */ (['b', 'l', 'r', 'top', 'foot', 'edge', 'cap', 'padT', 'padB', 'grab', 'bar', 'dim', 'blur', 'motion'])) {
                 expect(it[k], `${p.name}'s ${k} is not the day sheet's`).toEqual(day[k]);
             }
