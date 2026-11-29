@@ -1662,7 +1662,8 @@ in the loop instead, and the session asks about anything it cannot place.
 1. Build the check first, and decide on the Save after using it — approved the same day; built.
 2. **The name map is carried in the leave file** (`nameMap`), read back by the next session; it is
    never committed, because its exceptions are personal facts.
-3. **The workbook is the authority for ADDING leave — never for removing it.**
+3. **The workbook is the highest authority** (owner, 29 Nov 2026; until then "adding, never
+   removing"): a Save also removes leave the sheet lacks (below).
 4. **The clerks' copy may be 14 days old** (`LEAVE_FILE_MAX_AGE_DAYS`): older, the check still shows,
    because a check cannot do harm, and the Save refuses.
 5. Leavers' past leave is skipped: listed as not compared, never written.
@@ -1673,11 +1674,11 @@ in the loop instead, and the session asks about anything it cannot place.
 
 It has **its own card on Operations** (owner, 14 Nov 2026), separate from the weekly roster upload.
 
-**Removing leave the sheet lacks is not planned** (the owner confirmed it). Every way of deciding it
-is weak: `createdAt` is the last write, not when leave was booked; a person with undated over-quota or
-carried days cannot be judged from dates; removing leave stamped `replacedType: 'shift'` destroys the
-only record of a swap; and a removed day a roster import wrote comes back, ticked, on that week's next
-import. App-only leave is shown, and removed by hand in Admin if it should go.
+**Removing leave the sheet lacks** (owner, 29 Nov 2026, reversing "not planned"): each weakness that
+had ruled it out is now a rule — leave written after the clerks' save, a person with undated over-quota
+days, and another year's leave are kept; leave over a swap, and a roster-upload day in a week not yet
+worked, are flagged. Undo puts a removed day back where it still holds nothing. The verdicts:
+`al-leave-compare.js` → "App-only leave".
 
 **RDW, an Other day or a Spare turn is never overwritten by an upload** — deliberately unlike the
 Admin range card, which writes free leave over them inside a range a person chose. In an upload nobody

@@ -957,8 +957,10 @@ admin anyone's, and a day can never move to a year with no days left. Design: `l
 
 Operations → **Annual leave sheet** (admin only) shows where the clerks' annual-leave workbook and the app
 disagree, person by person, and why. For the people you confirm it **adds the leave the app is missing**,
-and counts leave the app already holds on a rest day you answer *Yes, swapped — uses a leave day* (Step 3). **That is all
-it ever writes**: any other difference is changed in Admin, with Change a Shift. Its design decisions:
+counts leave the app already holds on a rest day you answer *Yes, swapped — uses a leave day*, and — the
+sheet being the highest authority (owner, 29 Nov 2026) — **removes leave the app holds that the sheet
+lacks**, where the sheet could have held it (Step 3). **That is all it ever writes**: any other difference
+is changed in Admin, with Change a Shift. Its design decisions:
 `docs/DECISIONS.md` → The annual leave uploader.
 
 **Step 1, in a Claude session.** Upload the workbook and ask for a **leave file**. The session runs
@@ -1000,7 +1002,7 @@ is a quota grid and the app a leave record, and both can be right (AL_WORKBOOK.m
 | differs | the app shows a shift, an absence or a rest day there instead | which of the two is right |
 | with work recorded | the app shows RDW, an Other day or a Spare turn there | with care: recorded work is pay evidence |
 | before their start date | the sheet has leave before the member's start date in the app, where the app shows and counts nothing | whether the start date in the app is right |
-| only in the app | the app holds leave on a date the sheet does not have; the row says which year's allowance it costs | with the clerks |
+| only in the app | the app holds leave on a date the sheet does not have; the row says which year's allowance it costs, and whether a Save removes it (Step 3) | with the clerks, before confirming a person whose day the Save would remove |
 | after the sheet ends | the app takes leave from this year's allowance on a date after the sheet's last one — a January day moved back | nothing, usually: the sheet will carry the day forward instead (AL_WORKBOOK.md §9) |
 | undated over quota | the sheet deducts days over quota with no date, so they cannot be matched to a day | the dates, with the clerks, if the app is to hold them |
 | allowance differs | the sheet's allowance and the app's disagree; the row gives each side's parts (the sheet's carried-forward and joiner figures, the app's own note) | `proRatedAL` and the joiner rows (AL_WORKBOOK.md §5 and §9); from the 2027 sheet, also a day in lieu for the Boxing Day before, which the app adds and its note names (AL_WORKBOOK.md §10, question 13) |
@@ -1035,9 +1037,16 @@ January's days taken from next year's allowance.
 
 - **A rest day is asked about in Admin's words**: "Was it a swapped working day?" — *Yes, swapped — uses a leave day* or
   *No — rest day, nothing recorded*. Nothing is pre-chosen; an unanswered rest day is not saved.
-- **Confirm the person.** The box says what it does ("Add 2 days of leave for …", or "…, and count 1
-  booked rest day as swapped for …"), beside that person's figures **after** the Save and whatever would
-  still differ. There is no "accept all".
+- **Leave only the app has** carries a line saying whether the Save removes it. It is **kept** when a
+  record of the day was written after the clerks saved this copy (the sheet may not have it yet), when
+  it comes out of another year's allowance, and — every day of theirs — when the person's sheet has
+  over-quota days with no dates. It is **left for you** when it was booked over a swapped or changed day
+  (change it in Admin: removing it would lose the swap) and when the weekly roster put it in a week not
+  yet worked (the next roster upload would put it back). Otherwise the Save removes it, with every leave
+  record of that day.
+- **Confirm the person.** The box says what it does ("Add 2 days of leave for …", "…, count 1 booked rest
+  day as swapped, and remove 1 day of leave the sheet doesn't have for …"), beside that person's figures
+  **after** the Save and whatever would still differ. There is no "accept all".
 - **Press Save.** Each day is written as Admin's leave card writes it and checked as it is written: a day
   changed since the check — including one you booked by hand in Admin — is **refused, by name**, nothing
   of that person is written, and your answers stay. **Offline, nothing is written** and the review stays.
@@ -1054,10 +1063,11 @@ at all when the file is over 14 days old or undated, when a **newer copy has alr
 record of earlier Saves cannot be read, or when you are not signed in as yourself.
 
 **The log and the Undo.** Each Save is recorded (`alUploads`, admin only — DATA_MODEL.md): which copy, who,
-and which days it added; a Save that landed nothing records nothing. If the record cannot be written or
+and which days it added and removed; a Save that landed nothing records nothing. If the record cannot be written or
 read back, the receipt says so and the **next check of the same file** records it. The latest Save of the
-year that added leave has an **Undo**, which takes back only its days nobody has changed since (each
-record carries the Save's mark, removed by any later save of that day), keeping and naming the rest. A
+year that added or removed leave has an **Undo**, which takes back only its days nobody has changed since
+(each record carries the Save's mark, removed by any later save of that day), keeping and naming the
+rest, and **puts back each day it removed** that still holds nothing — as plain leave, written by you. A
 counted swap is never taken back. It works once; an Undo that **stops part way** is finished by pressing
 it again, and one that could not read the records took nothing back and stays on screen. Saves made with
 v26.13 or v26.14 carry no marks, so they show **no Undo** — take their days back in Admin. Records are

@@ -19,6 +19,11 @@
  *                 correction there is a conflict, which is Phase 3; and RDW, an Other day or a Spare
  *                 turn is work and pay evidence, which an upload never overwrites (DECISIONS.md → The annual leave uploader)
  *
+ * And for leave the app holds that the sheet does not (`appOnly`), whose verdict is `remove`
+ * (al-leave-compare.js → "App-only leave"; owner, 29 Nov 2026: "the workbook is the highest authority"):
+ *
+ *   remove        DELETE every leave record of the person's on that day, checked like every other write
+ *
  * Nothing at all is written for a person whose row is not confirmed: their answers wait with them.
  *
  * Two guards that no comparison state stands in for, because a mistake on either is silent:
@@ -112,9 +117,10 @@ export const ANSWERS = Object.freeze(['swapped', 'free']);
 export const LOG_MAX_DAYS = 4000;
 /** The comparison states where the app holds the sheet's day as leave: the days a log calls in line. */
 export const HELD_STATES = Object.freeze(['match', 'carried', 'other-year', 'free-in-app', 'spare-week']);
-/** What a Save writes on a day: leave added, leave added on a rest day answered "swapped", or a
- *  stored day of leave rewritten with the swap recorded. Only the first two are undone by Undo. */
-export const WRITE_KINDS = Object.freeze(['add', 'add-swapped', 'swap']);
+/** What a Save writes on a day: leave added, leave added on a rest day answered "swapped", a stored day
+ *  of leave rewritten with the swap recorded, or leave the sheet lacks removed. Undo takes back the first
+ *  two and puts back the last. */
+export const WRITE_KINDS = Object.freeze(['add', 'add-swapped', 'swap', 'remove']);
 
 const LEAVE = 'annual_leave';
 
@@ -142,14 +148,16 @@ export function writableDate(date) {
 }
 
 /**
- * @typedef {{ kind: 'add'|'add-swapped'|'swap', date: string, fixedId: string, shown: any|null,
+ * @typedef {{ kind: 'add'|'add-swapped'|'swap'|'remove', date: string, fixedId: string, shown: any|null,
  *             replaces: any[], fields: { memberName: string, date: string, type: string, value: string,
- *             note: string, source: string, changedBy: string, replacedType: string|null, leaveYear: number|null } }} PlannedWrite
+ *             note: string, source: string, changedBy: string, replacedType: string|null, leaveYear: number|null }|null }} PlannedWrite
  *   `shown`: the record the check loaded at the fixed id, or else whatever won the day, or null —
- *   what the checked commit requires the day still to hold; `replaces`: the rows deleted with it
+ *   what the checked commit requires the day still to hold; `replaces`: the rows deleted with it;
+ *   `fields`: the record written, null for a 'remove', which writes none
  * @typedef {{ name: string, confirmed: boolean, writes: PlannedWrite[], leftFree: string[],
- *             unanswered: string[], removedSince: string[], questions: string[] }} PersonPlan
- *   `writes` is empty unless `confirmed`; the date lists are the person's, confirmed or not
+ *             unanswered: string[], removedSince: string[], questions: string[], removing: string[] }} PersonPlan
+ *   `writes` is empty unless `confirmed`; the date lists are the person's, confirmed or not —
+ *   `removing` the app-only days a confirmed Save would remove
  */
 
 /**
@@ -180,7 +188,7 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
     const name = person.name;
     const mine = (records || []).filter(r => r && r.memberName === name && typeof r.date === 'string');
     /** @type {PersonPlan} */
-    const plan = { name, confirmed, writes: [], leftFree: [], unanswered: [], removedSince: [], questions: questionsFor(person, protectedKeys) };
+    const plan = { name, confirmed, writes: [], leftFree: [], unanswered: [], removedSince: [], questions: questionsFor(person, protectedKeys), removing: [] };
     for (const d of person.days) {
         if (d.kind !== 'leave' || !writableDate(d.date)) continue;
         const nothingThere = d.state === 'not-in-app' || d.state === 'rest-day';
@@ -195,7 +203,26 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
         }
         if (kind && confirmed) plan.writes.push(writeFor({ kind, name, date: d.date, mine, leaveYear: leaveYears.get(d.date) ?? null, changedBy }));
     }
+    // Leave the sheet lacks, where the comparison says a Save may take it (header).
+    for (const a of person.appOnly ?? []) {
+        if (a.removal !== 'remove') continue;
+        plan.removing.push(a.date);
+        if (confirmed) plan.writes.push(removeFor({ name, date: a.date, mine }));
+    }
     return plan;
+}
+
+/**
+ * One day's removal: every leave record of the person's on it, as the check read them, checked against
+ * what won the day — so a change since refuses it, as it refuses any write.
+ * @param {{ name: string, date: string, mine: any[] }} a @returns {PlannedWrite}
+ */
+function removeFor({ name, date, mine }) {
+    const onDay = mine.filter(r => r.date === date);
+    /** @type {any} */ let winner = null;
+    for (const r of onDay) if (shouldReplaceOverride(winner ?? undefined, r)) winner = r;
+    return { kind: 'remove', date, fixedId: manualOverrideId(name, date), shown: winner,
+        replaces: onDay.filter(r => r.type === LEAVE), fields: null };
 }
 
 /**
@@ -227,11 +254,12 @@ function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
  * How many Firestore writes one planned day costs: its record, and a delete per record it replaces.
  * @param {PlannedWrite} w @returns {number}
  */
-export const writesFor = (w) => 1 + w.replaces.length;
+export const writesFor = (w) => (w.kind === 'remove' ? 0 : 1) + w.replaces.length;
 
 /**
- * What the Save button names: the days it writes and for how many people.
- * @param {PersonPlan[]} plans @returns {{ days: number, people: number, added: number, swapped: number, rewritten: number }}
+ * What the Save button names: the days it changes and for how many people.
+ * @param {PersonPlan[]} plans
+ * @returns {{ days: number, people: number, added: number, swapped: number, rewritten: number, removed: number }}
  */
 export function saveTotals(plans) {
     const writing = plans.filter(p => p.writes.length);
@@ -239,7 +267,8 @@ export function saveTotals(plans) {
     return { days: all.length, people: writing.length,
         added: all.filter(w => w.kind === 'add').length,
         swapped: all.filter(w => w.kind === 'add-swapped').length,
-        rewritten: all.filter(w => w.kind === 'swap').length };
+        rewritten: all.filter(w => w.kind === 'swap').length,
+        removed: all.filter(w => w.kind === 'remove').length };
 }
 
 /**
@@ -254,14 +283,15 @@ export function saveTotals(plans) {
 export function recordsAfter(records, plan, now = new Date()) {
     const gone = new Set(plan.writes.flatMap(w => [w.fixedId, ...w.replaces.map(r => r.id)]));
     return [...(records || []).filter(r => !gone.has(r?.id)),
-        ...plan.writes.map(w => ({ id: w.fixedId, ...w.fields, createdAt: now }))];
+        ...plan.writes.filter(w => w.fields).map(w => ({ id: w.fixedId, ...w.fields, createdAt: now }))];
 }
 
 /**
  * @typedef {{ year: number, fileDigest: string, workbookSha256: string, clerksLastSaved: string,
  *             lastSavedByClerk: boolean|null, savedAt?: any, savedBy: string, appVersion: string,
- *             inLine: string[], added: string[], writesMarked?: true, undoneAt?: any, undoneBy?: string, undone?: string[],
- *             id?: string }} UploadLog
+ *             inLine: string[], added: string[], writesMarked?: true, removed?: string[], undoneAt?: any, undoneBy?: string,
+ *             undone?: string[], restored?: string[], id?: string }} UploadLog
+ *   `removed`: the days this Save took out (absent on a log from before removals); `restored`: what its Undo put back
  *   `writesMarked`: every record of this Save carries its id (header); absent on a log from v26.13
  */
 
@@ -300,7 +330,8 @@ export function judgeUploads({ logs, file }) {
         : a.clerksLastSaved > b.clerksLastSaved ? -1 : 1);
     const ofYear = all.filter(l => l.year === file.year).sort(newerFirst);
     const newest = ofYear[0] ?? null;
-    const lastAdding = ofYear.find(l => Array.isArray(l.added) && l.added.length > 0) ?? null;
+    // A Save that removed leave has an Undo too: it puts those days back (owner, 29 Nov 2026).
+    const lastAdding = ofYear.find(l => changedDays(l) > 0) ?? null;
     const saved = file?.source?.clerksLastSaved;
     const older = !!newest && typeof saved === 'string' && saved < newest.clerksLastSaved;
     const undos = all.filter(l => Array.isArray(l.undone) && l.undone.length)
@@ -318,6 +349,13 @@ export function judgeUploads({ logs, file }) {
     return { newest, undoable: marked ? offered : null, unmarked: marked ? null : offered,
         older, sameFile: ofYear.some(l => l.fileDigest === file?.digest), protectedKeys };
 }
+
+/**
+ * How many days a logged Save added or removed — what its Undo would take back or put back.
+ * @param {{ added?: unknown, removed?: unknown }|null|undefined} l a log, or the lists `logLists` makes for one
+ * @returns {number}
+ */
+export const changedDays = (l) => (Array.isArray(l?.added) ? l.added.length : 0) + (Array.isArray(l?.removed) ? l.removed.length : 0);
 
 /**
  * Why a Save of this file is refused before anything is written, or null when it may go ahead. Each
@@ -347,7 +385,8 @@ export function saveRefusal({ file, todayStr, judged }) {
  * @param {{ after: import('./al-leave-compare.js').PersonComparison[], plans: PersonPlan[],
  *           recordsByName: Map<string, any[]>, savedBy: string, uploadId: string, exclude?: Map<string, string[]> }} a
  *   `uploadId`: the Save's own id, the log's (`landedWrites`); `exclude`: each person's days the Save was refused on
- * @returns {{ inLine: string[], added: string[] }}
+ * @returns {{ inLine: string[], added: string[], removed: string[] }}
+ *   `removed`: the days a removal of this Save left with no leave record of the ones it read
  */
 export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclude }) {
     const inLine = new Set();
@@ -360,7 +399,11 @@ export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclu
     }
     // Only a day that is in line can have been added: the rules hold `added` to no more than `inLine`.
     for (const k of added) inLine.add(k);
-    return { inLine: [...inLine].sort(), added: [...added].sort() };
+    const removed = new Set();
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['remove'], exclude })) {
+        for (const date of dates) removed.add(dayKey(name, date));
+    }
+    return { inLine: [...inLine].sort(), added: [...added].sort(), removed: [...removed].sort() };
 }
 
 /** The kinds of write that create a record, which an Undo may take back; a 'swap' rewrites one. */
@@ -384,7 +427,7 @@ export function landedWrites({ plans, recordsByName, savedBy, uploadId, kinds, e
         const byId = new Map((recordsByName.get(plan.name) ?? []).map(r => [r.id, r]));
         const refused = new Set(exclude?.get(plan.name) ?? []);
         const dates = plan.writes.filter(w => (!kinds || kinds.includes(w.kind)) && !refused.has(w.date)
-            && landedAs(w, byId.get(w.fixedId), plan.name, savedBy, uploadId))
+            && (w.kind === 'remove' ? w.replaces.every(r => !byId.has(r.id)) : landedAs(w, byId.get(w.fixedId), plan.name, savedBy, uploadId)))
             .map(w => w.date);
         if (dates.length) out.set(plan.name, dates);
     }
@@ -394,7 +437,7 @@ export function landedWrites({ plans, recordsByName, savedBy, uploadId, kinds, e
 /** @param {PlannedWrite} w @param {any} r the record read at its fixed id @param {string} name @param {string} savedBy @param {string} uploadId */
 const landedAs = (w, r, name, savedBy, uploadId) => markedBy(r, uploadId) && r.type === LEAVE && r.memberName === name
     && r.date === w.date && r.changedBy === savedBy && (r.source ?? '') === 'manual'
-    && (r.replacedType ?? null) === (w.fields.replacedType ?? null);
+    && (r.replacedType ?? null) === (w.fields?.replacedType ?? null);
 
 /**
  * Does `r` still carry the mark of the Save whose id is `id` (header)? Never with no id to look for:
@@ -406,16 +449,16 @@ const markedBy = (r, id) => typeof id === 'string' && id !== '' && !!r && r.uplo
 /**
  * The upload log's fields, all but the server's `savedAt`. Null when there is nothing in line to
  * record, or more than a log may hold — the rules would refuse it, and the receipt says so instead.
- * @param {{ file: any, inLine: string[], added: string[], savedBy: string, appVersion: string }} a
+ * @param {{ file: any, inLine: string[], added: string[], removed?: string[], savedBy: string, appVersion: string }} a
  * @returns {Omit<UploadLog, 'savedAt'>|null}
  */
-export function logFields({ file, inLine, added, savedBy, appVersion }) {
-    if (!inLine.length || inLine.length > LOG_MAX_DAYS) return null;
+export function logFields({ file, inLine, added, removed = [], savedBy, appVersion }) {
+    if (!inLine.length || inLine.length > LOG_MAX_DAYS || removed.length > LOG_MAX_DAYS) return null;
     const saved = file?.source?.clerksLastSaved;
     if (typeof saved !== 'string') return null;
     return { year: file.year, fileDigest: file.digest, workbookSha256: file.source.sha256, clerksLastSaved: saved,
         lastSavedByClerk: typeof file.source.lastSavedByClerk === 'boolean' ? file.source.lastSavedByClerk : null,
-        savedBy, appVersion, inLine, added, writesMarked: true };
+        savedBy, appVersion, inLine, added, writesMarked: true, removed };
 }
 
 /**
@@ -427,13 +470,30 @@ export function logFields({ file, inLine, added, savedBy, appVersion }) {
  * (header: its Undo is not offered either — this is the second lock behind that one). A rewrite of a
  * stored day ('swap') is never undone: the rules stamp every write afresh, so a "restored" record
  * would be a new one claiming to be the old.
- * @param {{ log: UploadLog, recordsByName: Map<string, any[]> }} a
- * @returns {{ remove: any[], kept: string[], gone: string[] }} `remove`: the rows to delete, as read
+ *
+ * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner, 29 Nov 2026), each day that still holds NOTHING at all
+ * for the person: a day anybody has written since — leave booked again, a shift — is theirs, and kept.
+ * A removed day comes back as plain leave, as Admin's leave card writes it: the Save only ever removed
+ * leave with no `replacedType` and no `leaveYear` (al-leave-compare.js → "App-only leave"), so nothing
+ * of the record is lost but who wrote it and when.
+ * @param {{ log: UploadLog, recordsByName: Map<string, any[]>, undoneBy?: string }} a
+ * @returns {{ remove: any[], kept: string[], gone: string[], restore: PlannedWrite[] }} `remove`: the rows to
+ *   delete, as read; `restore`: the removed days to write back
  */
-export function planUndo({ log, recordsByName }) {
+export function planUndo({ log, recordsByName, undoneBy = '' }) {
     /** @type {any[]} */ const remove = [];
     /** @type {string[]} */ const kept = [];
     /** @type {string[]} */ const gone = [];
+    /** @type {PlannedWrite[]} */ const restore = [];
+    for (const key of log.removed ?? []) {
+        const day = parseDayKey(key);
+        if (!day || !writableDate(day.date)) continue;
+        const there = (recordsByName.get(day.name) ?? []).some(x => x?.date === day.date && x?.memberName === day.name);
+        if (there) { kept.push(key); continue; }
+        restore.push({ kind: 'add', date: day.date, fixedId: manualOverrideId(day.name, day.date), shown: null, replaces: [],
+            fields: { memberName: day.name, date: day.date, type: LEAVE, value: 'AL', note: '', source: 'manual',
+                changedBy: undoneBy, replacedType: null, leaveYear: null } });
+    }
     for (const key of log.added ?? []) {
         const day = parseDayKey(key);
         if (!day) continue;
@@ -443,5 +503,5 @@ export function planUndo({ log, recordsByName }) {
             && r.changedBy === log.savedBy && markedBy(r, log.id);
         if (own) remove.push(r); else kept.push(key);
     }
-    return { remove, kept, gone };
+    return { remove, kept, gone, restore };
 }

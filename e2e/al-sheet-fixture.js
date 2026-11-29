@@ -47,9 +47,9 @@ function findDay(m, from, want, not = []) {
 
 /** A grid day of leave, as Stage 1 writes it. @param {string} name @param {string} date */
 const gridDay = (name, date) => ({ name, date, kind: 'leave', foundIn: 'grid', countedBySheet: true });
-/** An override as Firestore holds it. @param {string} name @param {string} date */
-const alRecord = (name, date) => ({ id: `${name}|${date}`, memberName: name, date, type: 'annual_leave', value: 'AL',
-    note: '', source: 'manual', createdAt: 1_770_000_000_000 });
+/** An override as Firestore holds it, last written at `createdAt` (ms). @param {string} name @param {string} date @param {number} [createdAt] */
+const alRecord = (name, date, createdAt = 1_770_000_000_000) => ({ id: `${name}|${date}`, memberName: name, date, type: 'annual_leave', value: 'AL',
+    note: '', source: 'manual', createdAt });
 
 /**
  * A person whose figures agree with their own grid days, and whose allowance is the app's own — or
@@ -71,7 +71,7 @@ function person(year, m, used, off = 0, lump = 0) {
 /**
  * The file, its text, the records the app holds, and the dates each case landed on.
  * @param {{ savedDaysAgo?: number|null, bAllowanceOff?: number, withLeaver?: boolean, bMissing?: boolean,
- *           bUndatedOnly?: number, today?: Date, year?: number }} [o]
+ *           bUndatedOnly?: number, today?: Date, year?: number, appOnlyRemovable?: boolean }} [o]
  *        how long before today the clerks last saved the sheet (null: the file does not say), how many
  *        days more than the app's figure the sheet allows member B, whether the file holds a member who
  *        has left since it was made, whether B too has a day the app lacks — so a Save can write for
@@ -83,9 +83,13 @@ function person(year, m, used, off = 0, lump = 0) {
  *        `year`: the leave year the file is for — TODAY's year unless a test says (test audit, 24 Nov 2026). It
  *        was a fixed 2026, and a Save refuses a file older than last year (`oldestSaveableYear`), so every
  *        Save journey built on it would have failed from 1 January 2028.
+ *        `appOnlyRemovable`: whether A's leave the sheet lacks was booked BEFORE the clerks saved their
+ *        copy, so a Save removes it (owner, 29 Nov 2026). By default it was booked on the day the file was
+ *        made, after their save — the sheet may not have it yet — so it is kept, and a Save of A adds
+ *        only what the journeys written before removal expect.
  */
 export async function alSheetFixture({ savedDaysAgo = 2, bAllowanceOff = 0, withLeaver = false, bMissing = false, bUndatedOnly = 0,
-    today = new Date(), year = today.getFullYear() } = {}) {
+    today = new Date(), year = today.getFullYear(), appOnlyRemovable = false } = {}) {
     const [A, B] = teamMembers.filter(m => m.role === 'CEA' && m.rosterType === 'main' && !m.startDate
         && leaveRecordability(m, year) === null);
     if (!A || !B) throw new Error('the roster no longer has two recordable main-line CEAs');
@@ -120,6 +124,7 @@ export async function alSheetFixture({ savedDaysAgo = 2, bAllowanceOff = 0, with
     return {
         text: JSON.stringify(file), file, A, B, L, year,
         dates: { match, missing, restDay, appOnly, bMatch, bMissing: bLacks },
-        records: [alRecord(A.name, match), alRecord(A.name, appOnly), ...(bUndatedOnly ? [] : [alRecord(B.name, bMatch)])],
+        records: [alRecord(A.name, match), alRecord(A.name, appOnly, appOnlyRemovable ? undefined : today.getTime()),
+            ...(bUndatedOnly ? [] : [alRecord(B.name, bMatch)])],
     };
 }
