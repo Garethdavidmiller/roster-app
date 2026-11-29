@@ -43,6 +43,8 @@ test('calendar: at 320px the leave panel\'s labels drop their tracking', async (
 // through the month's coloured cells while it was see-through. Read as COMPUTED style, because the change is one
 // selector in shared.css and index.css's own rule, later in the cascade, can quietly put the glass back.
 test('calendar: the leave panel is the opaque navy sheet, the day panel still glass', async ({ page }) => {
+    // Wider than a phone: on a phone both are sheets on one ground (the next test).
+    await page.setViewportSize({ width: 1280, height: 800 });
     await seedMember(page);
     await seedMemberSession(page);
     await page.goto('/');
