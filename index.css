@@ -2630,81 +2630,34 @@
         /* Both at once (an annual-leave day that is also a payday) shares one line and the row's one
            8px gap, so neither button carries spacing of its own. */
 
-        /* ---- The day and leave panels as SHEETS on a phone (owner, 29 Nov 2026: `.dd-sheet`, these two only) ---- */
-        /* 600px and narrower, on screen, each rises from the bottom edge under a grab handle; wider, and on paper,
-           nothing here applies. `--dd-sheet` is how calendar-day-sheet.js asks. THE SLIDE IS A PAIR at class level
-           (lightbox-transform-parity.test.mjs), no spring. While the DAY sheet is up the page rises by `--dd-lift`
-           so the tapped day clears it. THE PAGE IS DIMMED, NOT BLURRED, so that day stays readable; the glass moves
-           onto the day sheet, near-opaque navy so its text keeps AA; the leave sheet keeps its solid navy (shared.css). */
-        .dd-grab { display: none; }
+        /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
+        /* The sheet itself — shape, handle, dim, slide — is shared.css's `.lb-sheet`, one recipe for all five sheets;
+           this query is its breakpoint, asked again (sheet-drag.test.mjs holds the two equal). Here: the day sheet's
+           glass, near-opaque navy so its text keeps AA, and the lift that raises the page by `--dd-lift` so the tapped
+           day clears the sheet (calendar-day-sheet.js); the leave sheet keeps its solid navy (shared.css). */
         @media screen and (max-width: 600px) {
-            #dayDetailLightbox.dd-sheet, #alLightbox.dd-sheet {
-                align-items: flex-end;
-                background: color-mix(in srgb, var(--primary-blue-dark) 55%, transparent);
-                -webkit-backdrop-filter: none;
-                backdrop-filter: none;
-            }
-            .dd-sheet #dayDetailContent, .dd-sheet #alLightboxContent {
-                --dd-sheet: 1;
-                width: 100%;
-                max-height: 85vh;
-                max-height: 85svh;
-                padding-top: 0;
-                padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-                border-bottom: none;
-                border-radius: var(--radius-panel) var(--radius-panel) 0 0;
-            }
-            .dd-sheet #dayDetailContent {
-                --dd-ground: color-mix(in oklch, var(--primary-blue), white 14%);
-                background: color-mix(in srgb, var(--dd-ground) 94%, transparent);
+            .lb-sheet #dayDetailContent {
+                --sheet-ground: color-mix(in oklch, var(--primary-blue), white 14%);
+                --sheet-grab: var(--on-navy-muted);
+                background: color-mix(in srgb, var(--sheet-ground) 94%, transparent);
                 -webkit-backdrop-filter: blur(14px);
                 backdrop-filter: blur(14px);
             }
             /* The leave sheet's top edge, where its gradient is white 13% over the navy: the handle and ✕ take it scrolled. */
-            .dd-sheet #alLightboxContent { --dd-ground: color-mix(in srgb, var(--primary-blue), white 13%); }
-            .lb-overlay.dd-sheet .lb-content { transform: translateY(100%); transition: transform var(--dur-slow) var(--ease-emphasized); }
-            .lb-overlay.dd-sheet.open .lb-content { transform: translateY(var(--dd-drag, 0px)); }
-            .lb-overlay.dd-sheet .lb-content.is-dragging { transition: none; }
-            body:has(> #dayDetailLightbox.dd-sheet.visible) > .container { transition: transform var(--dur-base) var(--ease-emphasized); }
-            body:has(> #dayDetailLightbox.dd-sheet.open) > .container { transform: translateY(calc(-1 * var(--dd-lift, 0px))); }
+            .lb-sheet #alLightboxContent { --sheet-ground: color-mix(in srgb, var(--primary-blue), white 13%); --sheet-grab: var(--on-navy-muted); }
+            body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: transform var(--dur-base) var(--ease-emphasized); }
+            body:has(> #dayDetailLightbox.lb-sheet.open) > .container { transform: translateY(calc(-1 * var(--dd-lift, 0px))); }
             /* The day the sheet is about wears the grid's own "this cell" ring, the focus outline. */
-            body:has(> .dd-sheet.open) .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; z-index: 3; }
-            /* The handle: a 28px strip across the top, drawn as a small bar; sticky, `touch-action: none` for the
-               drag; edge to edge (`--sheet-pad-x`, the panel's side padding), so scrolled no word shows through. */
-            .dd-grab {
-                display: block;
-                position: sticky;
-                top: 0;
-                z-index: 1;
-                align-self: stretch;
-                min-height: 28px;
-                margin-inline: calc(-1 * var(--sheet-pad-x, 24px));
-                padding: 0;
-                border: none;
-                background: none;
-                cursor: grab;
-                touch-action: none;
-            }
-            .dd-grab::before {
-                content: "";
-                display: block;
-                width: 40px;
-                height: 5px;
-                margin: 10px auto 0;
-                border-radius: var(--radius-pill);
-                background: var(--on-navy-muted);
-            }
-            .dd-sheet .lb-content.is-scrolled > .dd-grab { background: var(--dd-ground); }
-            .dd-sheet #dayDetailClose, .dd-sheet #alLightboxClose { top: 23px; --lb-close-disc: var(--dd-ground); }   /* level with the first line under the bar */
+            body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; z-index: 3; }
             /* A thumb's actions (the owner's mock-up): 44px, full width, stacked, so one and two look alike. */
-            .dd-sheet .day-detail-actions { align-self: stretch; }
-            .dd-sheet .day-detail-actions > *, .dd-sheet .al-lb-actions > .al-lb-link { flex: 1 1 100%; min-height: 44px; }
-            .dd-sheet .al-lb-actions { flex-wrap: wrap; }
-            .dd-sheet .al-lb-actions > .al-lb-link { max-width: none; display: flex; align-items: center; justify-content: center; }
+            .lb-sheet .day-detail-actions { align-self: stretch; }
+            .lb-sheet .day-detail-actions > *, .lb-sheet .al-lb-actions > .al-lb-link { flex: 1 1 100%; min-height: 44px; }
+            .lb-sheet .al-lb-actions { flex-wrap: wrap; }
+            .lb-sheet .al-lb-actions > .al-lb-link { max-width: none; display: flex; align-items: center; justify-content: center; }
             .al-lb-link[hidden] { display: none !important; }   /* the `display` above out-specifies `hidden` (a colleague's panel) */
         }
         @media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) {
-            .lb-overlay.dd-sheet .lb-content, body:has(> #dayDetailLightbox.dd-sheet.visible) > .container { transition: none; }
+            body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: none; }
         }
 
         /* ---- Annual Leave lightbox (on a phone a sheet: above) ---- */
@@ -3122,7 +3075,8 @@
         #monthJumpCard {
             background: white;
             border-radius: var(--radius-xl);
-            padding: 24px 28px 20px;
+            --sheet-pad-x: 28px;   /* its side padding, which the phone sheet's handle spans (shared.css, `.lb-sheet`) */
+            padding: 24px var(--sheet-pad-x) 20px;
             min-width: 260px;
             box-shadow: 0 20px 60px rgba(0,0,0,0.4);
             text-align: center;
@@ -3211,6 +3165,16 @@
         @media (hover: hover) and (pointer: fine) {
             #monthJumpConfirm:hover { background: var(--primary-blue-dark); }
             #monthJumpCancel:hover  { background: var(--border-light); }
+        }
+        /* ON A PHONE A SHEET (owner, 29 Nov 2026: "Do the pickers too"), the shared `.lb-sheet`; not the Links
+           Selector's copy, which has no handle. Spaced as the other sheets: 20px sides, the title level with
+           their first line under the handle, and a thumb's controls — the two selects and the two buttons each a
+           row of equal halves, 44px, across the sheet. Halves, not stacked as the day sheet's actions are: two
+           short words read as the pair they are, and Cancel stays first, where the keyboard meets it. */
+        @media screen and (max-width: 600px) {
+            #monthJumpOverlay.lb-sheet #monthJumpCard { --sheet-pad-x: 20px; }
+            #monthJumpOverlay.lb-sheet #monthJumpCard h2 { margin-top: 6px; }
+            #monthJumpOverlay.lb-sheet :is(.month-jump-selects select, .month-jump-actions button) { flex: 1 1 50%; min-width: 0; min-height: 44px; }
         }
 
         /* Make month-year text look tappable */
