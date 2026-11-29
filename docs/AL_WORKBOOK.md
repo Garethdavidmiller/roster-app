@@ -74,7 +74,10 @@ it at all.
 already read — the 14 Nov upload was the 8 Nov one again (SHA-256) — and `docProps/core.xml` →
 `dcterms:modified` gives the clerks' last save, which is the date every figure in it is AS OF (6 Nov
 2026 for that file). Say both in the answer: leave booked after that save can be in the app and not
-in the sheet, and reads as a discrepancy that is not one.
+in the sheet, and reads as a discrepancy that is not one. **Keep the previous upload, or its leave
+file, until the next one is read** [29 Nov 2026]: the 29 Nov upload (saved 27 Nov) arrived in a fresh
+container with neither the earlier workbook nor the answers file, so nothing could be compared
+file-to-file, and every carried answer came back as a question.
 
 ---
 
@@ -391,6 +394,15 @@ them as exceptions, and none of them is one.
 > reading within three days of another date in the same thread that has one reading of its own
 > (`02/01 03/01`) — and otherwise asks.
 >
+> **The thread's own timestamps can settle it** [measured, 29 Nov 2026]. Every threaded comment carries
+> `dT`, when it was written, and the author. The `02/01` above was written on **3 Oct 2025**, three
+> months before January 2026 and fifteen before January 2027; its replies (`21/12 22/12`) were written
+> in Sep 2026. A clerk records leave ahead of it, not a year ahead, so the earlier January is the
+> reading. **And the grid agrees**: 2 Jan 2026 has all four CEA slots full (the over-quota pattern),
+> while 2 Jan 2027 is `Closed` in every slot, a day nobody can be over quota on. Read `dT` before asking;
+> put the reading to the owner with that evidence rather than leaving it open. The leave script does
+> not read `dT` yet. **The owner confirmed that reading the same day: 2 January 2026.**
+>
 > **A joiner's START DATE is a date in the same comment** (`STARTED ON 20/09`, `START DATE 19/10`). A
 > mechanical scan for `DD/MM` must drop the START date — the first date after the word — or it lists
 > the start date as a day of leave. **It must drop nothing else.** An entry that gives another date
@@ -519,6 +531,10 @@ drops people.
 >
 > So the slot column can support a reading, but it cannot make one alone. Why a one-sided slot
 > misleads so often is [unknown].
+>
+> **And it misled on a real tag** [owner, 29 Nov 2026]: the five-Sunday first-name tag has a different
+> member's leave beside two of its Sundays, one side each, and the owner named somebody else. A
+> one-sided neighbour is a suggestion, never an answer.
 > `scripts/make-leave-file.mjs` places a tag by its text or by an answer, and offers the slot column
 > as evidence in the question it asks. **Never file a tag under somebody on the slot column alone.**
 >
@@ -549,6 +565,12 @@ drops people.
 
 **Initials that disagree** — first name vs known-as, or an error: **three rows** carry a different
 initial from the app's with the same surname [measured].
+
+> **Rows 9/18 (CEA) and row 50 (CES) are owner-confirmed the same person as the app's member with that
+> surname [29 Nov 2026]**, initial-only mismatches both. **A fourth, owner-confirmed the same person [29 Nov 2026]:** the Dispatcher at row 71 of the file saved
+> 27 Nov 2026 (§8 defect 10's typed-Used row). The workbook uses the name the member goes by, the app the legal first
+> name. Two of the four are now confirmed, both the same way, so treat an initial-only mismatch as the
+> same person to CONFIRM with the owner, never as two people and never as a match made silently.
 
 > **One of the three is the SAME PERSON — owner-confirmed, 14 Sep 2026.** Only the INITIAL
 > disagrees. A known-as/legal-first-name difference is therefore the likeliest reading for the
@@ -616,6 +638,10 @@ Every one of these is silent, and every one has been seen. [measured]
    the app's own `alPosition` deliberately reports a negative rather than clamping too — but it means
    the grid holds a day more than the allowance. Not investigated; it may be a genuine over-booking
    the clerks allowed, a name in one cell too many, or the Employee of the Month day (§9).
+   **FIVE by the file saved 27 Nov 2026** [measured, 29 Nov 2026]: rows 10, 12, 22, 24 and 27. Two are
+   the 33-against-32 rows above; the other three reach −1 through one column-E day on a full grid
+   (one of them a joiner whose allowance is pro-rated in column D). §10 question 10 still governs how
+   any of them is described.
 3. **A person in the workbook who is not on the app roster**, with real 2026 bookings and a
    matching name on the 2021 sheet. See §10 — a leaver (owner, 14 Nov 2026). [Re-measured 14 Nov
    2026: five CES grid days in one June week, with a Sunday tag beside them. **Corrected the same
@@ -638,6 +664,10 @@ Every one of these is silent, and every one has been seen. [measured]
    **TWICE by the file last saved on 6 Nov 2026** [measured, 14 Nov 2026]: row 57 (CES) is now the
    same — E = 2, and nothing on either route, threaded or legacy. Both rows' totals stand and both
    rows' days are unknown.
+
+   **The file saved 27 Nov 2026 moves it** [measured, 29 Nov 2026]: row 57 no longer appears (its E
+   now carries its dates, or is gone), and **row 31 (BLCEA) is new — E = 3 with no comment**. Row 51
+   is unchanged. The set of rows in this state is not stable between files, so re-sweep every time.
 6. **Carry-forward is used on EXACTLY ONE live row — and finding it exposed a worse bug.**
    [corrected TWICE on 14 Sep 2026] Row 6 carries **c/f = 2**; every other row on
    `New Marylebone Totals` is blank. Twelve more c/f values, up to 13 days, sit on the **2021**
@@ -719,6 +749,15 @@ Every one of these is silent, and every one has been seen. [measured]
 10. **A person with grid bookings and no totals row** [measured, 8 Nov 2026]. One Dispatcher has 22
    days in the Dispatcher block and **no row on `New Marylebone Totals` at all**, so nothing counts
    them and no Remaining exists anywhere in the file. The app has the member.
+   **Still true on the file saved 27 Nov 2026** [measured, 29 Nov 2026]: 22 days, no row, and the
+   leave script imports them as `no-totals-row`.
+
+   **And a DIFFERENT Dispatcher row has its Used TYPED, not counted** [measured, 29 Nov 2026]: row 71's
+   column G holds the number 24 (the row's allowance) instead of a COUNTIF, so Remaining reads 0
+   whatever the grid holds; the grid has 21 days under that row's spelling, so a counted Used leaves 3.
+   It looks exactly like a counted Used in the values view, and only the FORMULA shows it. The script
+   refuses the row by number (`unexpected`), correctly. **First written up as the no-row Dispatcher
+   having gained a row: two people.** Match a row to a defect by its criterion and days.
 11. **A column-E value its comment does not account for** [measured, 8 Nov 2026]. One Dispatcher
    row (67) has E = 5 and a comment naming a single date. Four of the five days are unexplained —
    §0 step 3 applies, and it is a question for the clerks, not a rounding error.
@@ -738,6 +777,13 @@ Every one of these is silent, and every one has been seen. [measured]
    what reads as part of a formula, so it matches no cell. Used is 0, and the allowance (24) belongs
    to nobody. Harmless today, but a row that counts nothing looks exactly like a person who has
    booked nothing. The script leaves it out, with a note.
+13. **One person in two slots of the same block on the same date** [measured, 29 Nov 2026, file saved
+   27 Nov]. Fri 4 Dec 2026 holds one CES member's name in BOTH CES slots (G and H). `COUNTIF` counts
+   each cell, so that row's Used counts one day twice and its Remaining is one day low. The script
+   stops on it (`a person is in the grid twice`). Sweep every block for a name repeated on one row
+   before trusting a Used figure.
+   **Owner's ruling [29 Nov 2026]: the second slot should read `Available`** — one day of leave, not
+   two, and nobody else's day missing. The sheet still counts two until the clerks correct it.
 
 
 ---
@@ -974,6 +1020,13 @@ reconciliation that does not expect it reports ten discrepancies that are this o
    Spare week as 4 days, and the app does from v26.43. If the clerks put the name in all six weekday
    slots, the sheet charges 6 and the two will disagree by 2 for that week; if they book four slots,
    they agree. Read a Spare week in the next file before assuming either.
+   **Measured on the file saved 27 Nov 2026** [29 Nov 2026, against each member's PATTERN, not the
+   published roster]: of 48 Spare weeks (Monday to Saturday all Spare) with any grid booking, **none
+   books all six days**. Fifteen book four or more: **nine book exactly four** (Monday–Thursday, or a
+   run of four) and **six book five, Monday to Friday**. So the clerks charge four or five, never six:
+   the app's cap of four agrees with nine of those weeks and is one day below the sheet in six. Whether
+   the five-day weeks are a rule the clerks apply (five, Monday to Friday) or weeks the published
+   roster changed is the question that remains.
 
 ---
 

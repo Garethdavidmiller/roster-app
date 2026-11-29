@@ -1761,6 +1761,37 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         }
     });
 
+    // Owner, 29 Nov 2026: "the workbook is the highest authority" — a Save also REMOVES leave the app holds
+    // and the sheet does not, and its Undo puts it back. Backend-first: the log may carry `removed`, an undo
+    // `restored`; both optional, so the release live before writes neither and is still accepted.
+    test('removed: an optional list of the days a Save took out, capped like the log', async () => {
+        const db = loggingAdminDb();
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: ['C. Specimen|2026-08-03'] }));
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: [] }));
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: entries(4000) }));
+        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: entries(4001) }), 'removed past the cap');
+        for (const removed of ['C. Specimen|2026-08-03', null, 3, { a: 1 }]) {
+            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed }), `removed ${JSON.stringify(removed)} was accepted`);
+        }
+    });
+
+    test('restored: only by the undo, a list, never more than the Save removed — and never on a log that removed nothing', async () => {
+        const db = loggingAdminDb();
+        const ref = doc(collection(db, 'alUploads'));
+        await assertSucceeds(setDoc(ref, { ...LOG(), removed: ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'] }));
+        await refused(updateDoc(ref, { ...UNDO(), restored: entries(3) }), 'restoring more than was removed');
+        await refused(updateDoc(ref, { ...UNDO(), restored: 'C. Specimen|2026-08-03' }), 'a restored list that is a string');
+        await refused(updateDoc(ref, { ...UNDO(), removed: [] }), 'an undo that rewrote what was removed');
+        await assertSucceeds(updateDoc(ref, { ...UNDO(), restored: ['C. Specimen|2026-08-03'] }));
+        await refused(updateDoc(ref, { ...UNDO(), restored: [] }), 'a second undo');
+        // A log with no `removed` cannot gain a `restored`; its undo still goes without one.
+        const plain = await writtenLog();
+        await refused(updateDoc(doc(db, 'alUploads', plain), { ...UNDO(), restored: [] }), 'restored on a log that removed nothing');
+        await assertSucceeds(updateDoc(doc(db, 'alUploads', plain), UNDO()));
+        // A log may not be born with what an undo restored.
+        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), removed: [], restored: [] }), 'a log born restored');
+    });
+
     test('an undo cannot add writesMarked to a log written without it', async () => {
         const id = await writtenLog();
         await assertFails(updateDoc(doc(loggingAdminDb(), 'alUploads', id), { ...UNDO(), writesMarked: true }));

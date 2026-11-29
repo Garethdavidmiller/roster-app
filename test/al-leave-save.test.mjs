@@ -472,7 +472,11 @@ describe('the upload log', () => {
         const block = rules.slice(rules.indexOf('match /alUploads/'));
         const listed = /function logFields\(\)\s*\{\s*return\s*\[([^\]]+)\]/.exec(block)?.[1];
         assert.ok(listed, 'logFields() is still in the rules block');
-        const allowed = [...listed.matchAll(/'([^']+)'/g)].map(m => m[1]);
+        // BACKEND-FIRST (CLAUDE.md → Workflows): a field the rules accept ahead of the release that writes it
+        // is named here, and leaves this list in that release. `removed` (owner, 29 Nov 2026: the workbook
+        // is the highest authority) is accepted from v27.46 and written by the release after it.
+        const AHEAD_OF_THE_WRITER = ['removed'];
+        const allowed = [...listed.matchAll(/'([^']+)'/g)].map(m => m[1]).filter(f => !AHEAD_OF_THE_WRITER.includes(f));
         const id = newUploadLogId();
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: ['x|2026-01-05'], added: [], savedBy: ADMIN, appVersion: '26.12' })));
         assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.sort());

@@ -128,7 +128,8 @@ export const teamMembers = [
       rosterChanges: [{ from: new Date(2026, 10, 8), rosterType: 'bilingual', currentWeek: 7 },
                       { from: new Date(2026, 10, 22), rosterType: 'main', currentWeek: 10 }] },
 
-    // M. Laurencin — started Mon 5 Oct 2026, the M. Campbell pattern. Phase 1 (to Fri 27 Nov):
+    // M. Laurencin — starts Mon 19 Oct 2026, the clerks' workbook's date (owner, 29 Nov 2026: "change
+    // Laurencin to the date confirmed in the workbook"; 5 Oct until then), the M. Campbell pattern. Phase 1 (to Fri 27 Nov):
     // initial training Monday to Friday, which is `fixedRoster[3]` as the BASE roster — TRAINING WITH
     // NO TIMES (owner, 27 Nov 2026: training 7 hours a day, shown as training with no times, as for
     // M. Campbell). Phase 2 (from Sun 29 Nov): the BILINGUAL link one line ABOVE T. Gherbi, the line
@@ -138,13 +139,12 @@ export const teamMembers = [
     // was edited in place: no day had yet been drawn from it. She is due to join the new 26-line CEA link when
     // it starts; that move is a `rosterChanges` entry ADDED then, never an edit to this one.
     // A CEA contract on a bilingual line, so no `bilingualContract` flag: the CEA allowance.
-    // ⚠️ `proRatedAL` is PROVISIONAL — a day-count of the CEA allowance (88 days of 365, 5 Oct to
-    // 31 Dec), entered on the owner's word ("pro rata it until I upload the updated workbook",
-    // 27 Nov 2026). REPLACE it with the workbook's figure before the year ends, reading
-    // docs/AL_WORKBOOK.md §5 first: for a joiner the `AL allowance` column can hold the full grade
-    // figure. Booked as a dated row in docs/MAINTENANCE_CALENDAR.md, because a comment reminds nobody.
+    // `proRatedAL` is TRANSCRIBED from the clerks' workbook (the copy of 27 Nov 2026, read 29 Nov), the
+    // highest authority on leave (owner, 29 Nov 2026): its `AL allowance` column holds the full 32, and
+    // the next column takes 26 off with the comment `START DATE 19/10` (docs/AL_WORKBOOK.md §5), so 6.
+    // It replaced a provisional day-count of 8, from 5 Oct; the start date below is that comment's.
     { name: 'M. Laurencin',            currentWeek: 3,  rosterType: 'fixed',      role: 'CEA',
-      startDate: new Date(2026, 9, 5), proRatedAL: { 2026: 8 },
+      startDate: new Date(2026, 9, 19), proRatedAL: { 2026: 6 },
       rosterChanges: [{ from: new Date(2026, 10, 29), rosterType: 'bilingual', currentWeek: 5 }] },
 
     // Dispatchers — 10-week rotating cycle, reference week starting 01/02/26
@@ -208,7 +208,8 @@ export const teamMembers = [
     // for a joiner that column can hold the full grade figure. The January carry-back already caps a
     // day moved back by 2026's remaining days. Booked as a dated row in docs/MAINTENANCE_CALENDAR.md,
     // because a comment reminds nobody. It replaces only the Dispatcher BASE: lieu days for bank
-    // holidays worked are still added on top by getALEntitlement (al-contract.js).
+    // holidays worked are still added on top by getALEntitlement (al-contract.js). The copy of
+    // 27 Nov 2026 still has no row for her, so it stays provisional.
     { name: 'J. Bangi',                currentWeek: 3,  rosterType: 'fixed',      role: 'Dispatcher',
       startDate: new Date(2026, 9, 5), proRatedAL: { 2026: 5 },
       rosterChanges: [{ from: new Date(2026, 10, 8), rosterType: 'dispatcher', currentWeek: 3 }] },
