@@ -189,18 +189,31 @@ describe('the Holiday Pay Premium notice comes second, and only to the member it
     test('its words name the page\'s own controls, as the page names them', () => {
         // A member follows the notice by matching its words to the screen, so the labels it quotes
         // are the labels the page wears — a radio renamed, or a card retitled, strands them.
-        const radio = HTML.match(/id="hppModeYtd" value="ytd"> <span class="hpp-mode-text">([^<]+)<\/span>/)?.[1];
+        // Read as WORDS, each label from its own element (29 Nov 2026): the card headings were matched as markup, and
+        // a `&nbsp;` added to keep "Year to Date" on one line broke the check while every word stayed the same.
+        const words = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+        /** A card's heading, found from the card's id: the emoji screen readers skip, and the name. @param {string} id */
+        const heading = (id) => {
+            const at = HTML.indexOf(`id="${id}"`);
+            assert.ok(at > -1, `premise: #${id} is on the page`);
+            const h2 = HTML.slice(at).match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/)?.[1] ?? '';
+            const icon = /<span\b[^>]*aria-hidden="true"[^>]*>([\s\S]*?)<\/span>/;
+            return { emoji: words(h2.match(icon)?.[1] ?? ''), name: words(h2.replace(icon, '')) };
+        };
+        const at = HTML.indexOf('id="hppModeYtd"');
+        const label = at > -1 ? HTML.slice(HTML.lastIndexOf('<label', at), HTML.indexOf('</label>', at)) : '';
+        const radio = words(label.match(/class="hpp-mode-text"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? '');
         assert.ok(radio, 'premise: the rough-estimate radio is on the page');
-        // Read as WORDS: &nbsp; keeps a date, and an emoji with its card's name, on one line on a phone.
-        const WORDS = HPP_MARKUP.replace(/&nbsp;/g, ' ');
-        assert.ok(WORDS.includes(`<strong>${radio}</strong>`), `the notice must quote the radio exactly: "${radio}"`);
-        const ytdCard = HTML.match(/<h2><span aria-hidden="true">📊<\/span> ([^<]+)<\/h2>/)?.[1]?.replace(/&nbsp;/g, ' ');
-        const hppCard = HTML.match(/<h2><span aria-hidden="true">🏖️<\/span> ([^<(]+?)\s*(?:\(HPP\))?<\/h2>/)?.[1];
-        assert.equal(ytdCard, 'Year to Date Figures');
-        assert.equal(hppCard, 'Holiday Pay Premium');
-        assert.ok(WORDS.includes(`<strong>📊 ${ytdCard}</strong>`), 'the Year to Date card, by its header');
-        assert.ok(WORDS.includes(`<strong>🏖️ ${hppCard}</strong>`), 'the premium card, by its header');
-        assert.ok(WORDS.includes('<strong>Taxable Pay</strong>'), 'the payslip line, by its exact name (paycalc.md)');
+        const quoted = [...HPP_MARKUP.matchAll(/<strong\b[^>]*>([\s\S]*?)<\/strong>/g)].map(m => words(m[1]));
+        assert.ok(quoted.includes(radio), `the notice must quote the radio exactly: "${radio}"`);
+        const ytdCard = heading('payslipCard');
+        const hppHead = heading('hppCard');
+        const hppCard = { ...hppHead, name: hppHead.name.replace(/\s*\(HPP\)$/, '') };   // the notice names it without its initials
+        assert.deepEqual(ytdCard, { emoji: '📊', name: 'Year to Date Figures' });
+        assert.deepEqual(hppCard, { emoji: '🏖️', name: 'Holiday Pay Premium' });
+        assert.ok(quoted.includes(`${ytdCard.emoji} ${ytdCard.name}`), 'the Year to Date card, by its header');
+        assert.ok(quoted.includes(`${hppCard.emoji} ${hppCard.name}`), 'the premium card, by its header');
+        assert.ok(quoted.includes('Taxable Pay'), 'the payslip line, by its exact name (paycalc.md)');
         // One title, three places: the dialog's name, its heading and its App Notices entry.
         const title = HPP_MARKUP.match(/<div class="lightbox-app-name">([^<]+)<\/div>/)?.[1];
         assert.ok(title);

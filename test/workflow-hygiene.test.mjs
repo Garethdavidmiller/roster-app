@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, rmSync, realpathSync, writeFileSync, symlinkSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, matchesGlob } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
@@ -898,8 +898,8 @@ describe('the Hosting deploy waits for its whole gate', () => {
 // job on the iPhone's engine: every page opening (e2e/every-page.spec.js) and the signed-in journeys'
 // iPhone half. These hold its wiring. The job is there, and the deploy waits for it: the contracts
 // above read the gate from the file, so a deleted job would pass them. It runs exactly those two sets,
-// and the spec it names exists and is one the iPhone project runs: a renamed file, or one whose name
-// starts with "links", would select nothing. And WebKit runs in NO OTHER gate job: the whole WebKit
+// and the spec it names exists and is one the iPhone project runs: a renamed file, or one outside that
+// project's testMatch, would select nothing. And WebKit runs in NO OTHER gate job: the whole WebKit
 // suite in the gate would make every release wait for its slowest shard, which is a decision of its own
 // (DECISIONS.md → "A few Safari tests gate the release").
 describe('a few Safari tests gate the Hosting release', () => {
@@ -917,10 +917,16 @@ describe('a few Safari tests gate the Hosting release', () => {
         assert.match(jobs.get('safari') ?? '', new RegExp(`^\\s*run: npm run test:webkit -- --project=mobile-safari ${SPEC.replace(/\./g, '\\.')}[ \\t]*$`, 'm'),
             `the safari job no longer runs ${SPEC} on the iPhone project, so a page Safari will not start can be released`);
         assert.ok(existsSync(SPEC), `${SPEC} is gone, so the gate's every-page step finds no tests`);
-        // The iPhone project runs every spec whose name does not start with "link-designer" (playwright.webkit.mjs).
-        assert.match(readFileSync('playwright.webkit.mjs', 'utf8'), /name: 'mobile-safari', testMatch: NOT_LINKS_SPECS\b/,
-            'the mobile-safari project no longer selects its specs by NOT_LINKS_SPECS, so check it still runs ' + SPEC);
-        assert.ok(!/^link-designer/.test(SPEC.split('/').pop() ?? ''), `${SPEC} would fall to the Link Designer projects, and the gate's step would find no tests`);
+        // …and is one the iPhone project RUNS: its own testMatch, read from playwright.webkit.mjs and matched against the
+        // spec's name (29 Nov 2026). This held a copy of the config's prefix ("links", then "link-designer"), which a
+        // rename left checking a name no spec had, and the project line by its key order and its constant's name.
+        const wk = readFileSync('playwright.webkit.mjs', 'utf8');
+        const project = wk.split('\n').find(l => /\bname:\s*'mobile-safari'\s*,/.test(l)) ?? '';
+        const ref = project.match(/\btestMatch:\s*(\w+|'[^']+')/)?.[1] ?? '';
+        const glob = ref.startsWith("'") ? ref.slice(1, -1) : wk.match(new RegExp(`const ${ref}\\s*=\\s*'([^']+)'`))?.[1];
+        assert.ok(project && glob, `premise: the mobile-safari project's testMatch was read as one glob (read: ${ref || 'nothing'})`);
+        assert.ok(matchesGlob(SPEC.split('/').pop() ?? '', glob),
+            `${SPEC} is not a spec the mobile-safari project runs (its testMatch is ${glob}), so the gate's step would find no tests`);
     });
 
     test('and WebKit runs in no other gate job', () => {
