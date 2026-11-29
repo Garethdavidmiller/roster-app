@@ -53,10 +53,8 @@
        shared.css draws no disabled state for it. */
     .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    /* ── HELP BUTTON — the ? circle on this page's cards (paycalc.html and paycalc-lightboxes.js); the
-       other card pages use shared.css's `.btn-card-tips`, the same size. This page is its only user, so it
-       left shared.css for here on 25 Nov 2026 (the stylesheet ratchet's MOVE), ahead of every rule below
-       that refines it, as it was. */
+    /* ── HELP BUTTON — the ? circle on this page's cards (paycalc.html, paycalc-lightboxes.js); other card
+       pages use shared.css's `.btn-card-tips`, the same size. First, ahead of every rule that refines it. */
     .help-btn {
       width: 24px; height: 24px; border-radius: 50%;
       background: var(--bg-faint); border: 1.5px solid var(--border-mid);
@@ -88,11 +86,8 @@
       font-size: var(--type-badge);
       line-height: 1.5;
       color: rgba(255,255,255,0.6);
-      /* CENTRED by default (v18.91 — v18.89 left-aligned all of them). Its one consumer now is the
-         paycalc ABOUT panel, where the note is 2 lines among entirely centred siblings (version,
-         status chip, badge, buttons, and the print caption right below it), so left-aligning it alone
-         left "never shared." hanging flush-left in a centred column. A 3-line welcome-dialog instance
-         once opted out of this below, for the ~2-line rule; the dialog and its rule have since gone. */
+      /* CENTRED by default: its one consumer is the paycalc ABOUT panel, where the 2-line note sits among
+         entirely centred siblings, so left-aligned it left "never shared." hanging flush-left. */
       text-align: center;
       text-wrap: pretty;
     }
@@ -178,11 +173,9 @@
     .pm-sub .period-badge { font-size: var(--type-small); }
 
     /* Save indicator row */
-    /* THE GAP KEEPS RETRY OFF "CLEAR ALL ENTRIES". Under the longest failure ("Couldn't clear this
-       payslip — …") the status wraps and pushes Retry against Clear: measured at 320 and 375px the two
-       touched (0px apart), and each one's touch region reaches 6px sideways (below), so a thumb aimed at
-       Retry could land on the destructive control. 12px is the two overhangs; it applies only when the
-       row is full, so the ordinary status-and-Clear row is unchanged. */
+    /* THE GAP KEEPS RETRY OFF "CLEAR ALL ENTRIES": under the longest failure the status wraps and pushes
+       Retry against Clear (0px apart at 320 and 375px), and each touch region reaches 6px sideways, so a thumb
+       could land on the destructive control. 12px is the two overhangs, and only when the row is full. */
     .save-row {
       display: flex; justify-content: space-between; align-items: center; column-gap: var(--space-3);
       width: 100%; min-height: 20px;
@@ -215,11 +208,9 @@
     }
     .clear-btn:active       { color: var(--error-red); }
     .clear-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    /* THE SMALL TEXT CONTROLS GET THE APP'S INVISIBLE HIT AREA under a thumb — the `.help-btn`
-       pattern (above). Drawn 13–16px tall they fail the tap-target ratchet (e2e/pages.spec.js),
-       and "Clear all entries", destructive, was the smallest control on the page. The region grows
-       vertically (each sits on its own line, ≥24px from the next control) and only a little sideways,
-       so it never reaches a neighbour and the layout does not move. Coarse pointers only. */
+    /* THE SMALL TEXT CONTROLS GET THE APP'S INVISIBLE HIT AREA under a thumb (the `.help-btn` pattern):
+       drawn 13–16px tall they fail the tap-target ratchet (e2e/pages.spec.js). It grows vertically and only
+       a little sideways, never reaching a neighbour, and the layout does not move. Coarse pointers only. */
     @media (pointer: coarse) {
       .clear-btn, .save-retry, .roster-days-toggle, .disclaimer-toggle, .actuals-import-link, .roster-view-link, .guide-footer-link a { position: relative; }
       .clear-btn::after, .save-retry::after, .roster-days-toggle::after, .disclaimer-toggle::after, .actuals-import-link::after, .roster-view-link::after, .guide-footer-link a::after {
@@ -228,13 +219,10 @@
       .roster-view-link::after { inset: -4px -6px -10px; }   /* 4px up: 2px clear of Clear's region (375/800px) */
     }
 
-    /* Desktop column wrappers. Below 1024px <main> is plain block flow, so neither moves anything: .pc-side is
-       display:contents and .pc-work an ordinary block with no padding or border, and their children stack in DOM order
-       exactly as before (measured: pixel-identical at 390px, 800px and on an iPhone). .pc-work is NOT contents because
-       it begins with four notes that load hidden, and after a page hop WebKit then kept a stale style on it, with
-       nothing inherited, so its hidden controls read as the browser's own font (laptop polish, 13 Nov 2026). The
-       ≥1024px block turns each into a flex column: .pc-work (the notes, period band, Hours, Settings) in the two work
-       columns, .pc-side (result + occasional cards) in col 3, sharing ONE grid row. */
+    /* Desktop column wrappers. Below 1024px <main> is plain block flow and neither moves anything (.pc-side is
+       display:contents; measured pixel-identical at 390px, 800px and on an iPhone). .pc-work is NOT contents: it
+       begins with four notes that load hidden, and after a page hop WebKit kept a stale style on it, so its hidden
+       controls read in the browser's own font. At ≥1024px each is a flex column sharing ONE grid row. */
     .pc-side { display: contents; }
 
     /* ── RESULT CARD ── */
@@ -419,10 +407,8 @@
     /* A containing block, so the clip reaches a picker's 1px select (select-sheet-parity contract 12;
        `.collapsible-body`, below, has the measurement). */
     .bd-body { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--dur-slower) var(--ease-standard); }
-    /* A FINITE cap so the open/close can animate (max-height: none cannot), well above the tallest
-       real content: ≤ ~13 back-pay rows (one award year) or the ~20-line result breakdown, ~550–800px.
-       Print unclips it. In `em`, as every cap on this page is (see `.collapsible-body.open`): 1400px at
-       the 14px it is set in, and it grows with the text, which a pixel cap does not. */
+    /* A FINITE cap so the open/close can animate, well above the tallest real content (~550–800px). Print
+       unclips it. In `em`, as every cap here is: 1400px at 14px, growing with the text. */
     .bd-body.open { max-height: 100em; }
     .bd-row {
       display: flex; justify-content: space-between; align-items: center;
@@ -465,10 +451,8 @@
     margin-bottom: 12px; line-height: 1.5;
   }
 
-  /* ── THE ? PANELS ── the shared Tips panel (#tipsLightbox, shared.css → "Tips lightbox content"),
-     raised for this page as the sheet it replaced was. Pay drew its own see-through glass sheet of bullet
-     lists until Nov 2026 — the one `?` in the app the page showed through behind (owner-approved). Its
-     look is the shared one; nothing of it is restated here. */
+  /* ── THE ? PANELS ── the shared Tips panel (#tipsLightbox, shared.css → "Tips lightbox content"), raised
+     for this page as the sheet it replaced was; nothing of its look is restated here. */
   #tipsLightbox { z-index: var(--z-notice); }
 
   /* ── SHOW MORE / HOURS EXTRA ── */
@@ -698,10 +682,8 @@
       content: "🔒"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
       font-size: var(--type-small); opacity: .5; pointer-events: none;
     }
-    /* Not in the pension scheme: the amount is nil BY DECISION, so it reads as a settled value, with
-       the read-only rate's fill and cursor. No lock glyph — the tick box beneath undoes this state,
-       and a lock says nothing on screen can. `:disabled` keeps it out of the Tab order: there is
-       nothing to type. */
+    /* Not in the pension scheme: nil BY DECISION, so it reads as a settled value (the read-only rate's fill
+       and cursor). No lock glyph — the tick beneath undoes it. `:disabled`: nothing to type, no Tab stop. */
     .pfx.is-disabled input:not([type="checkbox"]):not([type="radio"]), #pensionAmt:disabled {
       background: var(--bg-faint); color: var(--text-mid); font-weight: 700;
       cursor: default; border-color: var(--border-light); -webkit-text-fill-color: var(--text-mid);
@@ -724,10 +706,8 @@
     }
     .adj-sign-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .field-hint { font-size: var(--type-small); color: var(--text-light); margin-top: 5px; line-height: 1.45; }
-    /* A hint that LEADS its field, above the label (#slEveryPayslip, review 15 Nov 2026). A hint
-       normally follows its control and has no space below it, so one placed first ran straight into
-       the label beneath and read as the end of the field above. 10px under it and the field gap over
-       it make it the start of its own block. */
+    /* A hint that LEADS its field, above the label (#slEveryPayslip): with no space below, one placed first
+       read as the end of the field above. 10px under it and the field gap over it start its own block. */
     .field-hint.field-hint-lead { margin: 0 0 10px; }
     /* No one-word last lines in the calculator's teaching prose (measured at 390px: "payslip" alone
        under the Year to Date header, "it." closing a back-pay hint). `pretty` rebalances only the
@@ -824,10 +804,8 @@
     }
     .setup-restore-link:focus-visible, .setup-settings-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* THE REFUSAL CARD (paycalc-role-card.js writes its words) is shared.css's `.role-card`, as Admin's is. */
-    /* A BROWSER THAT WILL NOT SAVE: paycalc-app.js sets `body.storage-blocked` from ls.js's
-       `lsAvailable()` (a write that reads back), and the Hours card's "Saved automatically as you
-       type" gives way to the truth, in the calm amber of `.check-near`. The Restore line goes too:
-       a restore needs the same writes. */
+    /* A BROWSER THAT WILL NOT SAVE (`body.storage-blocked`, from ls.js's `lsAvailable()`): "Saved automatically
+       as you type" gives way to the truth in `.check-near` amber, and the Restore line goes too. */
     .hours-save-blocked { display: none; color: var(--warning-amber); font-weight: 600; }
     body.storage-blocked .hours-save-ok { display: none; }
     body.storage-blocked .hours-save-blocked { display: inline; }
@@ -897,10 +875,8 @@
       background: var(--bg-faint); border-radius: var(--radius-md);
       padding: 14px 16px; margin-bottom: 12px; text-align: center;
     }
-    /* A card's PRIMARY figure is raised to a white chip with a hairline and a soft lift, so it reads as
-       the headline result — on both sibling cards alike: the HPP current-year estimate (the prior-year
-       copy in #priorHppSection stays the recessed grey, a settled secondary reference) and the
-       back-pay lump sum (#backPayTotal). */
+    /* A card's PRIMARY figure is a white chip with a hairline and a soft lift — the HPP current-year estimate
+       and the back-pay lump (#backPayTotal); the prior-year copy stays recessed grey, a settled reference. */
     #hppCardBody > .hpp-result,
     #backPayTotal {
       background: white;
@@ -998,10 +974,8 @@
       font-size: var(--type-label); font-weight: 700; color: var(--primary-blue);
       font-variant-numeric: tabular-nums; white-space: nowrap;
     }
-    /* The locked (confirmed-award) rate boxes read as fixed VALUES, as the read-only Settings rate
-       does: a faint fill, bold, and the 🔒. At the field rule's weight plus the class, (0,4,1): at
-       (0,1,1) every declaration but the cursor lost to `.field input:not(…):not(…)`, the trap the
-       `.roster-suggested` note below records. */
+    /* The locked (confirmed-award) rate boxes read as fixed VALUES (faint fill, bold, 🔒), at (0,4,1): at
+       (0,1,1) everything but the cursor lost to `.field input:not(…):not(…)`, the trap noted below. */
     .field input.bp-rate-locked:not([type="checkbox"]):not([type="radio"]) {
       background-color: var(--bg-faint); color: var(--text-dark); font-weight: 700;
       border-color: var(--border-light); cursor: default; padding-right: 32px; }
@@ -1075,12 +1049,9 @@
       #rosterViewLink { grid-column: 1 / -1; } /* span both cols of the period-controls subgrid */
     }
 
-    /* ── Desktop: 1024px — a three-column WORKSPACE in ONE shared grid row: .pc-work (period band,
-       Hours, Settings) across the two wide work columns, .pc-side (the result and the occasional
-       cards) in col 3. One row, so neither column's height can inflate the other's spacing — a
-       sidebar spanning the left items' rows opened a navy void between the period band and Hours.
-       Below 1024px .pc-side is display: contents and .pc-work a plain block (the base rules say why),
-       so nothing here reaches mobile or tablet. Rationale: .claude/rules/paycalc.md → Desktop workspace. */
+    /* ── Desktop: 1024px — a three-column WORKSPACE in ONE shared grid row: .pc-work across the two work columns,
+       .pc-side in col 3, so neither column's height can open a void in the other. Below 1024px nothing here
+       applies (the base rules). Rationale: .claude/rules/paycalc.md → Desktop workspace. */
     @media (min-width: 1024px) {
       /* The 1100px band: two work columns + a ~400px sidebar (1400px ran descriptions unreadably long). */
       .app { max-width: var(--content-max-width); }
@@ -1114,12 +1085,9 @@
          recipe's `margin: auto` centres it, as the sign-in card is centred. */
       #unsupportedGradeBanner  { grid-column: 1 / -1; grid-row: 1; }
 
-      /* Both wrappers share row 1; whichever column is shorter simply ends, so the leftover gap falls
-         at its BOTTOM (the accepted least-prominent spot, as on admin and operations), never mid-page.
-         The notes that head the page — the welcome banner, the two grade notes and the first-visit
-         privacy line — are the work column's first children (paycalc.html says why), so they span
-         the work columns like every card beneath them, a hidden one takes no gap, and the take-home
-         heads column 3 level with whichever block heads the work column. */
+      /* Both wrappers share row 1; the shorter column simply ends, so the gap falls at its BOTTOM, never
+         mid-page. The notes heading the page are the work column's first children (paycalc.html says why):
+         they span the work columns, a hidden one takes no gap, and the take-home heads column 3 level. */
       .pc-work {
         grid-column: 1 / 3; grid-row: 1; align-self: start;
         display: flex; flex-direction: column; gap: 16px;
@@ -1232,12 +1200,10 @@
       .result-net { background: white !important; }
       .net-label, .net-amount, .net-period, .net-unpriced { color: var(--primary-blue) !important; }
       .bd-body { max-height: none !important; overflow: visible !important; }
-      /* The Settings card prints its VALUES, whatever it was doing on screen. A shut `.collapsible-body` is
-         `max-height: 0; overflow: hidden`, padding zero and `visibility: hidden`, so a collapsed card printed "⚙ Your
-         Settings" over a blank — a take-home figure with no grade, rate, tax code, pension or loan to check it against
-         later. Collapsed is the NORMAL state (the card closes 2.5s after a save), and this is the one collapsible body
-         that prints (the other cards are hidden above). Transition off: the delayed visibility would outrank
-         `!important` for 0.3s. */
+      /* The Settings card prints its VALUES, whatever it is doing on screen: a shut `.collapsible-body` printed
+         "⚙ Your Settings" over a blank, a take-home with no grade, rate, tax code or pension behind it. Collapsed
+         is its NORMAL state, and it is the one collapsible body that prints. Transition off: the delayed
+         visibility would outrank `!important` for 0.3s. */
       #settingsBody {
         max-height: none !important; overflow: visible !important;
         visibility: visible !important; transition: none !important;
@@ -1375,13 +1341,10 @@
   .card-toggle-arrow:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 3px; }
   .collapsible-body {
     max-height: 0; overflow: hidden;
-    /* A CONTAINING BLOCK, so the clip reaches what is inside: `overflow: hidden` clips an absolutely-positioned
-       descendant only when it is that descendant's containing block, and a static box is not one. Every enhanced picker
-       keeps its real <select> as a 1px `opacity: 0` value holder at `position: absolute`, so a collapsed card's selects
-       escaped the clip and held the DOCUMENT open beneath it (517px of empty navy below the disclaimer). `position:
-       relative` moves nothing — the box paints no background and positions no child of its own. Pinning the selects to
-       `top/left: 0` instead put the Calendar's member select over ← Prev (caught by e2e/calendar-*.spec.js's overlap
-       guard): the fault is the clip, not where the select sits. */
+    /* A CONTAINING BLOCK, so the clip reaches inside: `overflow: hidden` clips an absolutely-positioned descendant
+       only as its containing block. Every enhanced picker keeps its <select> as a 1px `position: absolute` value
+       holder, and a collapsed card's selects held the DOCUMENT open (517px of empty navy). `position: relative`
+       moves nothing; pinning the selects instead put one over ← Prev — the fault is the clip. */
     position: relative;
     /* SHUT TO THE KEYBOARD TOO (desktop audit, 7 Nov 2026): the clip hid only the eye — 20 of 61 Tab
        stops sat in shut cards, and Space on the unseen pension tick moved the £. Hidden once the close
@@ -1393,11 +1356,9 @@
     padding-top: 0 !important; padding-bottom: 0 !important;
   }
   .collapsible-body.open {
-    /* A finite cap so the open/close can ANIMATE (max-height: none cannot tween). The tallest body,
-       #backPayBody with a full 13-period breakdown, MEASURED ~1404px at default text. In `em`: 1800px
-       at the cards' 14px, growing with the text. As 1800px it clipped Settings at Android's 1.3x text
-       scale — a student loan and a pension opt-out put Save settings out of reach (measured 1916px
-       of content at 360px) — and a narrow card's height grows faster than its text. */
+    /* A finite cap so the open/close can ANIMATE. The tallest body (#backPayBody, 13 periods) measured ~1404px.
+       In `em` — 1800px at 14px, growing with the text: as a pixel cap it clipped Settings at Android's 1.3x
+       text scale, putting Save settings out of reach. */
     max-height: calc(1800em / 14);
     visibility: visible; transition-delay: 0s;
     padding-top: 8px !important; padding-bottom: 16px !important;
@@ -1436,18 +1397,14 @@
     padding: 10px 0; border-top: 1px solid var(--border-light);
   }
   .toggle-row label, .toggle-row-text { font-size: var(--type-body); color: var(--text-mid); cursor: pointer; margin: 0; font-weight: 400; }
-  /* THE ROW IS THE LABEL for the three money-deciding ticks (pension membership, a postgraduate loan, a
-     skipped student-loan deduction): the whole 43px row is the tap target e2e/pages.spec.js credits, not
-     the 22px box ("the ROW is the touch target, the box is what you see"). `.field > label` is the
-     eyebrow rule, which a `label.toggle-row` directly inside a `.field` would otherwise inherit. */
+  /* THE ROW IS THE LABEL for the three money-deciding ticks: the whole 43px row is the tap target
+     e2e/pages.spec.js credits. Off `.field > label`, the eyebrow rule it would otherwise inherit. */
   .field > label.toggle-row {
     display: flex; font-size: inherit; font-weight: 400; color: inherit;
     text-transform: none; letter-spacing: 0; margin-bottom: 0; cursor: pointer;
   }
-  /* A tick that follows a field's own hint sits 14px below it — the rhythm `.field` already keeps
-     between fields. Without this the pension tick's hairline landed flush on the last line of the
-     "Smart RPS CR Scheme" hint above it (measured 0px; the Postgraduate Loan tick, which starts a
-     `.field` of its own, sat 14px clear). */
+  /* A tick after a field's own hint sits 14px below it, `.field`'s rhythm, or the pension tick's hairline
+     lands flush on the "Smart RPS CR Scheme" hint above. */
   .field > .toggle-row:not(:first-child) { margin-top: 14px; }
   /* Same rhythm for the dated opt-out question that the pension tick reveals: it is a nested
      `.field` directly after a hint, so its label sat hard under "…Railways Pension Scheme." */
@@ -1495,10 +1452,8 @@
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum' 1;
   }
-  /* iOS soft keyboard: the bar is PINNED above the keyboard — hidden, the figure was gone for the
-     whole typing session ("the total is slow to update"). The translateY glue is _pinSticky in
-     paycalc-sticky-total.js; this class only swaps the padding, because the safe-area inset is
-     UNDER the keyboard and keeping it made the bar a home-indicator taller than anywhere else. */
+  /* iOS soft keyboard: the bar is PINNED above it (hidden, the figure was gone while typing); the glue is
+     _pinSticky (paycalc-sticky-total.js). This drops the safe-area padding, which sits UNDER the keyboard. */
   #stickyTotal.keyboard-up { padding-bottom: 10px; }
   /* A Tab stop on navy: the light ring, inside the edge the window cuts (the navy one vanished; desktop audit). */
   #stickyTotal:focus-visible { outline: var(--focus-outline-light); outline-offset: -4px; }
@@ -1571,10 +1526,8 @@
   .roster-row-icon  { font-size: var(--type-body); flex-shrink: 0; width: 20px; text-align: center; }
   .roster-row-label { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); min-width: 0; }
   .roster-row-total { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); min-width: 52px; flex-shrink: 0; }
-  /* The meta column is a WRAPPING flex row: too narrow for its text ("3 days" / "Calendar: 8h")
-     and the confidence chip together, the chip drops to its own line WHOLE. No " · " between them —
-     the chip's fill is the separator, and a typed one was left dangling at a line end. Its automatic
-     minimum (its longest word) stands: below that it takes the row's next line, never a 0px column. */
+  /* The meta column is a WRAPPING flex row: too narrow for its text and the chip, the chip drops to its own
+     line WHOLE. No " · " (the fill is the separator); below its longest word it takes the next line, never 0px. */
   .roster-row-meta  { font-size: var(--type-micro); color: var(--text-faint); flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
   .roster-row-meta > span:not(.conf-badge) { white-space: nowrap; }   /* "2 days" whole, never "2 / days" */
   .roster-cat-arrow { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); flex-shrink: 0; }
@@ -1595,10 +1548,8 @@
   /* Text on the "differs" tint: the AA text orange, not the chip FILL (that was 3.04:1). */
   .roster-row--differs .roster-row-total { color: var(--orange-text); }
   .roster-cat-arrow--differs { color: var(--orange-text); }
-  /* The chip WRAPS inside its column (`white-space: normal`, the whole fix): the meta column is
-     ~110px on a phone, and with `nowrap` the longest chip, "Includes an 8h estimate — check", ran
-     off the row and the card with nothing failing — an overflow paints. Pinned by
-     e2e/paycalc-calendar-fill.spec.js ("chip wraps inside its row"), which reads scrollWidth as well as the box. */
+  /* The chip WRAPS inside its ~110px column (`white-space: normal`): with `nowrap` the longest ran off the
+     card, failing nothing. Pinned by e2e/paycalc-calendar-fill.spec.js ("chip wraps inside its row"). */
   .conf-badge { display: inline-block; font-size: var(--type-micro); padding: 1px 5px; border-radius: 3px; font-weight: 600; vertical-align: middle; line-height: 1.6; white-space: normal; }
   .conf-recorded { background: var(--conf-recorded-bg); color: var(--conf-recorded-text); }
   .conf-possible { background: var(--conf-possible-bg); color: var(--conf-possible-text); }
@@ -1607,11 +1558,9 @@
     line-height: 1.45; margin: 0 0 8px;
   }
   .roster-card-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  /* A primary-button family member — the obvious first action on the page: --radius-button, the press,
-     the token ring and --type-button. "Replace with calendar values" fits one line from 360px; at 320px
-     it takes two, balanced, and the button grows rather than clipping (e2e/paycalc-layout.spec.js measures both).
-     FULL WIDTH, as the family's `.btn-action` is (28 Nov 2026): sized to its words it ended short of the card's
-     edge, the one main button on the page that did, and its width jumped as its label changed. */
+  /* A primary-button family member — the obvious first action on the page. "Replace with calendar values" fits
+     one line from 360px and takes two, balanced, at 320px (e2e/paycalc-layout.spec.js). FULL WIDTH, as
+     `.btn-action` is: sized to its words it ended short of the card's edge, and jumped as its label changed. */
   .fill-roster-btn {
     width: 100%; box-sizing: border-box;
     padding: 10px 16px; background: var(--primary-blue); color: white;
@@ -1624,10 +1573,8 @@
   /* Nothing fillable: the button says so and refuses — an enabled no-op reads as a broken control. */
   .fill-roster-btn:disabled { opacity: 0.45; cursor: default; }
 
-  /* ── A DISABLED FIELD MUST LOOK DISABLED ───────────────────────────────────────────────────
-     The HPP "confirmed amount" box is `disabled` until the January payslip exists, and it drew like
-     every editable box — a typeable-looking field beside a sentence saying you cannot type in it.
-     The read-only hourly rate's faint fill and muted ink, so "you cannot edit this" has ONE look.
+  /* ── A DISABLED FIELD MUST LOOK DISABLED: the HPP "confirmed amount" box (`disabled` until the January
+     payslip exists) takes the read-only rate's faint fill and muted ink — ONE look for "you cannot edit this".
      -webkit-text-fill-color because iOS Safari otherwise fades the value past legibility. */
   input:not([type="checkbox"]):not([type="radio"]):disabled, .pfx input:not([type="checkbox"]):not([type="radio"]):disabled {
     background: var(--bg-faint); color: var(--text-mid);
@@ -1675,11 +1622,9 @@
     font-size: var(--type-small); color: var(--primary-blue); text-decoration: none;
   }
   @media (hover: hover) and (pointer: fine) { .roster-view-link:hover { text-decoration: underline; } }
-  /* THE GOLD "FROM YOUR CALENDAR" FILL, and a specificity trap it fell into once: the base
-     `.hhmm-field input:not([type="checkbox"]):not([type="radio"])` rule is (0,3,1), so at (0,2,1)
-     this silently lost — the class stayed on and every suggested field painted plain `--field-bg`.
-     `:not(:focus-visible)` makes it (0,3,1), where source order (this rule is later) wins, AND
-     keeps a focused field on its white "filling in" state. */
+  /* THE GOLD "FROM YOUR CALENDAR" FILL: the base `.hhmm-field input:not(…):not(…)` rule is (0,3,1), so at
+     (0,2,1) this silently lost. `:not(:focus-visible)` makes it (0,3,1), where source order wins, AND keeps a
+     focused field on its white "filling in" state. */
   .hhmm-field input.roster-suggested:not(:focus-visible) {
     background-color: var(--roster-suggested-bg); border-color: var(--accent-gold);
   }
@@ -1749,11 +1694,9 @@
 
   .adj-controls { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
 
-  /* The inline `display:none` left in paycalc.html on conditionally-shown elements stays there:
-     it is the initial state the script flips — and only where the script writes `style.display`. An
-     element the script shows by removing the `hidden` CLASS must start with that class instead:
-     #resultRateNotice carried an inline style its class toggle could never clear, so the pay-award
-     warning on the result card never showed. Everything else presentational lives here. */
+  /* An inline `display:none` in paycalc.html stays only where the script writes `style.display`. An element
+     shown by removing the `hidden` CLASS starts with that class: an inline style its toggle could never clear
+     hid the pay-award warning for good. Everything else presentational lives here. */
   .settings-save-feedback {
     font-size: var(--type-small); color: var(--success-text);
     text-align: center; min-height: 18px; margin-top: 6px;
@@ -1765,11 +1708,9 @@
     cursor: pointer; padding: 4px 0; color: var(--text-faint);
   }
   .pfx--adj { width: 90px; }
-  /* THE ADJUSTMENT BOX WEARS THE FIELD RECIPE. It sits in an `.hours-row`, not a `.field`, so no field rule reached it:
-     it drew as the browser's own 13.33px input, and iOS ZOOMED the page on every focus, as it does for any field under
-     16px (e2e/pages.spec.js opens its closed disclosure to measure it). 44px tall to match the ± beside it. At 16px the
-     90px box is tight, so its £ sits 2px further in and the paddings are trimmed: MEASURED, "999.99" fits whole with
-     2px to spare; a longer figure scrolls inside, as any field's does. The ID out-ranks `.pfx input`'s padding. */
+  /* THE ADJUSTMENT BOX WEARS THE FIELD RECIPE: in an `.hours-row`, no field rule reached it, and iOS zoomed on
+     every focus (under 16px; e2e/pages.spec.js). 44px tall, beside the ±. At 16px the 90px box is tight: its £
+     sits 2px further in and the paddings are trimmed, so "999.99" fits. The ID out-ranks `.pfx input`. */
   .pfx--adj .pfx-sym { left: 10px; }
   #otherAdj {
     text-align: right; min-height: 44px; padding: 9px 6px 9px 22px;
@@ -1789,10 +1730,8 @@
   .actuals-status { font-size: var(--type-small); min-height: 18px; margin: 6px 0; }
 
 
-/* ── Back up your pay data ─────────────────────────────────────────────────────
-   Deliberately plain: this card is a safety net, not a feature to advertise. It
-   reuses .btn-action / .card-explainer so it inherits the app's focus rings and
-   press feedback rather than inventing a look for a card most staff open once. */
+/* ── Back up your pay data ── deliberately plain, a safety net most staff open once: .btn-action and
+   .card-explainer give it the app's focus rings and press feedback. */
 .pt-summary {
     font-size: var(--type-small);
     color: var(--text-mid);
@@ -1859,11 +1798,9 @@
     background-color: white; border-color: var(--primary-blue);
     outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring);
 }
-/* iOS force-zooms a page whose focused field is under 16px, and this one is a TEXTAREA you paste a
-   long blob into — the worst place to have the viewport jump. 12px is deliberate on
-   desktop (it fits more of the backup on screen), so the bump is scoped to coarse pointers, and
-   declared straight after the base rule on purpose: before it, at equal specificity, it would
-   silently lose (as link-designer.css's once did). The cross-page scan in e2e/pages.spec.js measures it. */
+/* iOS force-zooms on a focused field under 16px, and this TEXTAREA takes a pasted blob. 12px stays on desktop
+   (more of the backup on screen), so the bump is coarse-pointer only — and straight after the base rule, as
+   before it, at equal specificity, it would silently lose. e2e/pages.spec.js measures it. */
 @media (pointer: coarse) {
     .pt-paste { font-size: var(--type-medium); }
 }
@@ -1874,11 +1811,9 @@
 .pt-status:empty { display: none; }
 
 /* ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR ────────────────────────────────────────
-   Set on <body> by paycalc-app.js when the signed-in member's role has no grade on record. The two-part selector is
-   deliberate: `.pc-side` carries `display: contents` on mobile and both carry `display: flex` on desktop, so anything
-   at single-class specificity — including the `hidden` attribute's UA rule — loses to them and leaves a fully-rendered
-   calculator behind a banner saying it does not apply. `body.role-unsupported .pc-work` outranks both without needing
-   !important. */
+   `body.role-unsupported` (paycalc-app.js). Two-part selectors: `.pc-side` is `display: contents` on mobile and
+   both are `display: flex` on desktop, so single-class rules (the `hidden` UA rule too) lose and leave a
+   calculator behind the banner saying it does not apply — without !important. */
 body.role-unsupported .pc-work,
 body.role-unsupported .pc-side,
 body.role-unsupported #setupBanner,
@@ -1888,11 +1823,9 @@ body.role-unsupported .guide-footer-link,
 body.role-unsupported .disclaimer { display: none; }
 
 /* ── A PAYSLIP THIS CALCULATOR CANNOT PRICE ────────────────────────────────────────────────────
-   Set on <body> by renderUnpricedPayslip (paycalc-result-headline.js) while the payslip on screen has a day under a
-   role with no confirmed rates. Everything a figure would have fed goes: the rows, the breakdown, the banners, the
-   sticky £ and the notes about a figure (#ytdJanHppHint, #pensionWarn). !important because the two banners carry an
-   inline `display` that paintBanner writes, and that run does not happen for this payslip. The year-so-far card goes
-   too, because the run that would rewrite it for this tax year is skipped. */
+   renderUnpricedPayslip (paycalc-result-headline.js): everything a figure would feed goes — rows, breakdown,
+   banners, the sticky £, the notes, and the year-so-far card, whose rewriting run is skipped. !important: the
+   banners carry paintBanner's inline `display`. */
 body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #payBreakLegend, #summary,
   #bpActiveBanner, #hppActiveBanner, #resultRateNotice, #checkActualWrap, #bdBtn, #bdBody,
   #stickyTotal, #ytdYearSoFar, #ytdJanHppHint, #pensionWarn) { display: none !important; }
@@ -1955,10 +1888,8 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     font-variant-numeric: tabular-nums;
 }
 .actual-cmp th, .actual-cmp td { padding: 4px 6px; text-align: right; }
-/* The table's OUTER cells sit flush, so its row labels share the left edge of the "Total pay" /
-   "Income Tax" fields directly above them and its Difference column the fields' right edge. The
-   6px cell padding is for the gutters BETWEEN columns; on the outside it indented the whole table
-   off the card's one left edge (measured 6px in, both sides). */
+/* The table's OUTER cells sit flush, sharing the card's one left edge with the fields above; the 6px cell
+   padding is for the gutters BETWEEN columns. */
 .actual-cmp tr > :first-child { padding-left: 0; }
 .actual-cmp tr > :last-child  { padding-right: 0; }
 .actual-cmp th[scope="row"] { text-align: left; font-weight: 600; color: var(--text-mid); }

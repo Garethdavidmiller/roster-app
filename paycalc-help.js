@@ -144,9 +144,10 @@ export const HELP_CONTENT = {
       ]},
       { heading: 'On your payslip', items: [
         { icon: '🟢', html: 'The back pay isn’t added to any payslip until you choose. On the payslip it’s due to land, a <strong>green note</strong> appears — tick <strong>“Add this lump sum to this payslip’s take-home estimate”</strong> to include it. Until then that payslip’s take-home estimate leaves the lump out.' },
-        // R3-3: payroll taxes cumulatively, so a lump reaches a higher rate only if the year's pay does;
+        // R3-3: payroll taxes cumulatively, so a lump reaches a higher rate only if the year's pay does (not on a
+        // week 1 / month 1 code, which taxes each payslip alone — the card's notice says only "depends on your tax code");
         // without Year to Date figures this calculator prices the payslip on its own (`computeTax`).
-        { icon: '🧾', html: 'Tax and National Insurance come off the lump like any pay, so you receive less than the figure shown here. Payroll works your tax out over the whole year so far, so the lump only reaches a higher tax rate if your pay for the year does. With Year to Date figures entered from the payslip before it, this calculator does the same; without them it works that payslip out on its own and may show more tax on the lump than payroll takes.' },
+        { icon: '🧾', html: 'Tax and National Insurance come off the lump like any pay, so you receive less than the figure shown here. On most tax codes payroll works your tax out over the whole year so far, so the lump only reaches a higher tax rate if your pay for the year does; on a week 1 or month 1 code (W1, M1 or X) it is taxed with that payslip alone. With Year to Date figures entered from the payslip before it, this calculator does the same; without them it works that payslip out on its own and may show more tax on the lump than payroll takes.' },
         // Moved here from the card's notice (18 Nov 2026), whose markup default it was — every path that
         // shows the notice writes its own words, so the one sentence on matching the payslip never showed.
         { icon: '🧩', html: 'On the payslip itself the back pay may not be one line: it can be spread across several — Basic Pay, Overtime, RDW, the London Allowance and so on — rather than printed as one figure. Added together, those parts should come close to the lump sum worked out here.' },

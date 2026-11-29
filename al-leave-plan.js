@@ -213,8 +213,11 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
 }
 
 /**
- * One day's removal: every leave record of the person's on it, as the check read them, checked against
- * what won the day — so a change since refuses it, as it refuses any write.
+ * One day's removal: every leave record of the person's on it, as the check read them. The checked
+ * commit compares those rows themselves, the ones it deletes, and nothing else on the day — so a change
+ * to any of them since refuses it, and so does one already deleted by somebody else (`mustExistFirst`,
+ * al-leave-save.js). `shown` names what won the day for the plan's own reading; a removal writes no
+ * record, so the commit never asks it.
  * @param {{ name: string, date: string, mine: any[] }} a @returns {PlannedWrite}
  */
 function removeFor({ name, date, mine }) {
@@ -302,7 +305,7 @@ export function recordsAfter(records, plan, now = new Date()) {
  *     is allowed: what its last Save wrote shows as already right, so a Save that stopped half way is
  *     finished by uploading it again.
  *   · `protectedKeys`: every day any log calls in line, less what an undo took back AFTER that log was
- *     written — its own, or a later one's (below).
+ *     written — its own, or a later one's — and less what a LATER Save removed (both below).
  *   · `undoable`: the Save whose Undo is offered, or null (below).
  *
  * ── THE UNDO ON OFFER IS THE LATEST SAVE THAT ADDED LEAVE (review of v26.22) ─────────────────────
@@ -319,6 +322,13 @@ export function recordsAfter(records, plan, now = new Date()) {
  * And the later log still calls the undone days in line, which protected them as "removed in the app
  * since" — so an undo takes a day out of every log written BEFORE it, as it always took it out of its
  * own: the Undo removed the day, not somebody in the app. A log written after the undo keeps its claim.
+ *
+ * THE SAME FOR A LATER SAVE'S REMOVAL. A day a log called in line that a later Save then REMOVED (it
+ * lists the day in `removed`) was taken out by the uploader, because the sheet had lost it — not by
+ * somebody in the app. Protected, a later copy of the sheet that has the day again could never add it
+ * back: it would be shown as "removed in the app since" for good. So such a day leaves every log saved
+ * before that Save — unless that Save's own Undo put it back (`restored`), which withdrew the removal and
+ * leaves the earlier claim standing.
  * @param {{ logs: UploadLog[], file: any }} a
  * @returns {{ newest: UploadLog|null, undoable: UploadLog|null, unmarked: UploadLog|null, older: boolean, sameFile: boolean,
  *             protectedKeys: Set<string> }}
@@ -336,13 +346,19 @@ export function judgeUploads({ logs, file }) {
     const older = !!newest && typeof saved === 'string' && saved < newest.clerksLastSaved;
     const undos = all.filter(l => Array.isArray(l.undone) && l.undone.length)
         .map(u => ({ log: u, at: tsToMillis(u.undoneAt), keys: new Set(u.undone) }));
+    // Each Save's removals that still stand: what its Undo put back is no removal any more (above).
+    const removals = all.filter(l => Array.isArray(l.removed) && l.removed.length)
+        .map(r => ({ at: tsToMillis(r.savedAt), keys: new Set(/** @type {string[]} */ (r.removed)
+            .filter(k => !(Array.isArray(r.restored) && r.restored.includes(k)))) }));
     /** @type {Set<string>} */ const protectedKeys = new Set();
     // Every log given, last year's included (header): its next-January days are this file's first ones.
     for (const l of all) {
         const savedAt = tsToMillis(l.savedAt);
         /** @param {string} k */
         const undoneSince = k => undos.some(u => u.keys.has(k) && (u.log === l || (u.at > 0 && savedAt > 0 && u.at > savedAt)));
-        for (const k of Array.isArray(l.inLine) ? l.inLine : []) if (!undoneSince(k)) protectedKeys.add(k);
+        /** A later Save removed it (above). @param {string} k */
+        const removedLater = k => removals.some(r => r.keys.has(k) && r.at > 0 && savedAt > 0 && r.at > savedAt);
+        for (const k of Array.isArray(l.inLine) ? l.inLine : []) if (!undoneSince(k) && !removedLater(k)) protectedKeys.add(k);
     }
     const offered = lastAdding && !('undoneAt' in lastAdding) ? lastAdding : null;
     const marked = offered?.writesMarked === true;
@@ -471,28 +487,50 @@ export function logFields({ file, inLine, added, removed = [], savedBy, appVersi
  * stored day ('swap') is never undone: the rules stamp every write afresh, so a "restored" record
  * would be a new one claiming to be the old.
  *
- * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner, 29 Nov 2026), each day that still holds NOTHING at all
- * for the person: a day anybody has written since — leave booked again, a shift — is theirs, and kept.
+ * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner, 29 Nov 2026), each day that nobody has written since
+ * (below): a day anybody has written since — leave booked again, a shift — is theirs, and kept.
  * A removed day comes back as plain leave, as Admin's leave card writes it: the Save only ever removed
  * leave with no `replacedType`, and with no `leaveYear` other than the sheet's own year
  * (al-leave-compare.js → "App-only leave"). That one is a next-January day charged to the sheet's year,
  * so it comes back charged there too: restored on its own year, the Undo would move a day of
  * allowance into the next. What is lost is who wrote it and when, and its note.
+ *
+ * "WRITTEN SINCE" MEANS SINCE THE SAVE. The Save removed only the day's leave, so an older record under
+ * it — a roster-upload shift, say — can surface once the leave goes. That record was there before the
+ * Save, and nobody wrote it since: it must not keep the day from coming back. So a record blocks the
+ * restore only when it was stamped after the log's `savedAt`, or when its stamp cannot be read (a record
+ * still being written): the safe side. The restore itself is checked as before, so one sitting at the
+ * fixed id still refuses it.
+ *
+ * A RESTORE CARRIES THE LOG'S OWN MARK (`uploadId`, al-leave-save.js), so an Undo cut short after it put
+ * days back and before it marked the log is finished by pressing it again: a removed day whose record at
+ * the fixed id is that plain leave, still carrying the mark, with nothing written beside it since, is
+ * ALREADY back (`already`). Nothing is written for it, and it counts as put back. Unmarked, it read as
+ * "changed since", the second press kept it, and an Undo of a Save that only removed could never finish.
  * @param {{ log: UploadLog, recordsByName: Map<string, any[]>, undoneBy?: string }} a
- * @returns {{ remove: any[], kept: string[], gone: string[], restore: PlannedWrite[] }} `remove`: the rows to
- *   delete, as read; `restore`: the removed days to write back
+ * @returns {{ remove: any[], kept: string[], gone: string[], restore: PlannedWrite[], already: string[] }} `remove`:
+ *   the rows to delete, as read; `restore`: the removed days to write back; `already`: the removed days an
+ *   earlier press of this Undo put back
  */
 export function planUndo({ log, recordsByName, undoneBy = '' }) {
     /** @type {any[]} */ const remove = [];
     /** @type {string[]} */ const kept = [];
     /** @type {string[]} */ const gone = [];
     /** @type {PlannedWrite[]} */ const restore = [];
+    /** @type {string[]} */ const already = [];
+    const savedAt = tsToMillis(log.savedAt);
+    /** Stamped after the Save, or with no stamp to tell (above). @param {any} r */
+    const writtenSince = r => !(tsToMillis(r?.createdAt) > 0) || !(savedAt > 0) || tsToMillis(r.createdAt) > savedAt;
     for (const key of log.removed ?? []) {
         const day = parseDayKey(key);
         if (!day || !writableDate(day.date)) continue;
-        const there = (recordsByName.get(day.name) ?? []).some(x => x?.date === day.date && x?.memberName === day.name);
-        if (there) { kept.push(key); continue; }
-        restore.push({ kind: 'add', date: day.date, fixedId: manualOverrideId(day.name, day.date), shown: null, replaces: [],
+        const fixedId = manualOverrideId(day.name, day.date);
+        const onDay = (recordsByName.get(day.name) ?? []).filter(x => x?.date === day.date && x?.memberName === day.name);
+        // This Undo's own restore, from a press cut short (above): plain manual leave carrying the log's mark.
+        const back = onDay.find(r => r.id === fixedId && r.type === LEAVE && (r.source ?? '') === 'manual' && markedBy(r, log.id));
+        if (back && onDay.every(r => r === back || !writtenSince(r))) { already.push(key); continue; }
+        if (onDay.some(writtenSince)) { kept.push(key); continue; }
+        restore.push({ kind: 'add', date: day.date, fixedId, shown: null, replaces: [],
             fields: { memberName: day.name, date: day.date, type: LEAVE, value: 'AL', note: '', source: 'manual',
                 changedBy: undoneBy, replacedType: null, leaveYear: isValidLeaveYear(day.date, log.year) ? log.year : null } });
     }
@@ -505,5 +543,5 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
             && r.changedBy === log.savedBy && markedBy(r, log.id);
         if (own) remove.push(r); else kept.push(key);
     }
-    return { remove, kept, gone, restore };
+    return { remove, kept, gone, restore, already };
 }

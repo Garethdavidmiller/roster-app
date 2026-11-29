@@ -100,7 +100,8 @@ const CAPS = {
     'docs/OTHER_DAYS.md':                    11_000,
     'docs/OVERTIME_AVAILABILITY.md':         55_000,
     'docs/OWNER_GUIDE.md':                    8_000,
-    'docs/PAYCALC_REFERENCE.md':             69_000,
+    'docs/PAYCALC_BACKPAY.md':               16_000,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room
+    'docs/PAYCALC_REFERENCE.md':             57_000,   // 29 Nov 2026: lowered, back pay moved to PAYCALC_BACKPAY.md
     'docs/RECOVERY_RUNBOOK.md':              45_000,
     'docs/ROADMAP.md':                       57_000,
     'docs/SECURITY_RELEASE_PLAN.md':         34_000,

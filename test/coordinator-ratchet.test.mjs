@@ -218,7 +218,8 @@ const CAPS = {
     // 1310 → 1290 on 28 Nov 2026, brought DOWN with what left (1,288 to 1,263 measured): the "not saved" line's
     // rules and its words (paycalc-save-line.js, `saveStatusWords`) and the setting write's merge base
     // (`planSettingWrite`, paycalc-form-data.js). The same ~30 lines of room.
-    'paycalc-app.js':          1290,
+    // 1290 → 1250 (29 Nov 2026): reset after a comment trim (1,200 measured), measured + 50, rounded up.
+    'paycalc-app.js':          1250,
     // 1727 → 486 (v21.38): the store, the week editor, the Saved Changes list and the shift-type
     // table all moved out. Re-set to its new size plus the usual room — a cap left at 1800 over a
     // 486-line file is the "quietly generous" case this suite's own last check refuses.
@@ -295,7 +296,8 @@ const CAPS = {
     // without a page — and the refresh lists became one `refreshLeaveViews`. Measured + ~30, as the extraction asked.
     // 1285 → 1210 on 28 Nov 2026, brought DOWN to the file: it stood at 1,181 lines, so the cap had banked 104 lines of
     // headroom nothing needed. Measured + ~30.
-    'admin-app.js':            1210,
+    // 1210 → 1200 (29 Nov 2026): reset after a comment trim (1,150 measured), measured + 50, rounded up.
+    'admin-app.js':            1200,
     // 1500 → 1503 in the second whole-app check (Nov 2026), a RAISE, said so: two RULES grew where rules belong — the rest
     // repair tries the earlier duty of a short turnaround when no swap of the later one works, and the shift balance counts a
     // cover week as its duties — each pinned in link-designer-design.test.mjs. Nothing in it is coordination. At the measured size.
@@ -661,7 +663,8 @@ const CAPS = {
     // admin-week-editor.js for a module of its own. Nothing else in the worker grew.
     // 1083 → 1084 (29 Nov 2026), one generated precache line: `sheet-drag.js`, the phone sheets' one drag, which left
     // calendar-day-sheet.js when the pickers became sheets too. Nothing else in the worker grew.
-    'service-worker.js':       1084,
+    // 1084 → 1050 (29 Nov 2026): reset after a comment trim (994 measured), measured + 50, rounded up.
+    'service-worker.js':       1050,
     // Crossed 900 at v21.62 (measured 910), when the silent re-establishment moved from behind the
     // member card to behind the boot skeleton — the growth is the boot ORDERING and the argument
     // for it, which is this module's one subject: what to show while access is being decided. The

@@ -549,34 +549,9 @@ shown that yet.
   design"); do not plan from it.
 - **GDPR:** staff shift data is personal data. If the governance gate is answered "official", data
   controller status and retention policies need documenting — see that gate.
-- ~~**The Calendar PROVISIONAL FAST PATH stays — KEEP, owner decision, 19 Sep 2026.**~~ **SUPERSEDED
-  26 Sep 2026 — see the next entry; its own reopening condition was met.** v22.97's
-  provisional paint shows a returning member their own cached roster while `accounts:lookup` is
-  still in flight. `readyProvisional` (v23.70) measured how often it actually fires: **1 open in
-  roughly 800 eligible**, and on the strength of that an external review asked whether it could
-  simply be deleted. The answer is no, and the reasoning is recorded here precisely so the low
-  number does not reopen it every time somebody reads the telemetry.
-
-  **Three reasons, and the first is the one that decided it.** `revokeProvisional` (removed 26 Sep 2026) was a SECURITY
-  path — it takes a roster back off screen when an identity does not confirm — so deleting this is
-  not removing an optimisation, it is removing a guard and the branch it protects. The evidence is
-  ONE month, and `LATENCY.md` declined a 4.6–52 ms optimisation for want of evidence; removing a
-  revoke path on thinner evidence than that would be inconsistent in the expensive direction. And
-  the population it serves is small **by construction rather than by accident** — a member on their
-  own device with their own name selected, which is exactly who the app should be fastest for even
-  when that is rare.
-
-  **Deleting is not free either**, which is the half the "can this be deleted?" framing tends to
-  drop: it costs a release, a version, and a fresh regression surface in the access module, where a
-  mistake is worst. Footprint for anyone weighing it again: ~41 references across
-  `calendar-access.js`, `calendar-overrides.js` and `calendar-app.js`, plus the telemetry that
-  measures it.
-
-  **What would reopen it:** evidence that the path is WRONG, not merely rare — a refusal that should
-  have been a grant, or a grant that should have been a refusal. Rarity is settled and is not a
-  reason to ask again.
-- **The provisional paint — RETIRED, owner decision, 26 Sep 2026.** The entry above kept it unless
-  it was shown to be WRONG, and in one week it was, twice: a member-scoped cache read marked the
+- **The provisional paint — RETIRED, owner decision, 26 Sep 2026.** It had been kept (19 Sep 2026)
+  unless it was shown to be WRONG — rarity alone (about 1 open in 800) was not a reason — and in one
+  week it was, twice: a member-scoped cache read marked the
   months known for EVERYONE (a colleague could draw with their leave and absence missing), and the
   one-shot `onGranted` was spent while access was still `none` (the forced set-password step and the
   claim sweep never ran after a Calendar sign-in). And it could not have worked: `getDocsFromCache`
@@ -928,31 +903,11 @@ reason of its own, when its tests are being rewritten anyway. Not tidiness.
 
 ## The 11 November 2026 external review: what was taken up, and what was not (owner, 11 Nov 2026)
 
-An external review of v25.77 found no new confirmed bugs in the checks it ran, and put one thing
-ahead of any further restructuring: checking what a SIGNED-IN member does, on a phone — signed-in
-editing, mobile gestures, the installed app. Signed in, the app had been proven in halves: the pages
-ran against a hand-written Firebase stub, the security rules were tested on their own, and nothing
-but production ran the two together. The review also advised keeping changes to the Calendar's state
-small and testing sequences of events, shrinking the larger controllers gradually rather than
-rewriting them, and keeping the real-payslip check before any pay change. The owner took up three
-pieces of work, each landing on its own:
-
-| | What | Where it lives |
-|---|---|---|
-| 1 | Signed-in journeys through the REAL Firebase SDK, rules and Cloud Functions, on Chrome's and Safari's engines at phone size | `npm run test:signed-in` (#1749); README → The test lanes. Both halves gate the Hosting deploy (below) |
-| 2 | A permanent seeded test of event SEQUENCES for the Calendar's access, reads and redraws | `calendar-sequences.test.mjs` (v25.79): its first run found a fault, fixed in the same release |
-| 3 | A real-Android release checklist beside the iPhone one, and a "sign out, then Back" check on both | `ANDROID_RELEASE_CHECKLIST.md` |
-
-**The next day, the lane's Android Chrome half joined the Hosting deploy gate** (owner, 12 Nov 2026),
-asked for by the external review of v25.87 ("make the signed-in browser journeys a release
-requirement"). The test the maintenance calendar had set for 25 November, every run green and none
-re-run, was already met: 36 `signed-in` jobs, 28 completed and every one green, the other 8 cancelled
-by the Tests workflow's own concurrency, none failed and none re-run. **Its iPhone half stayed out**
-then, because WebKit stayed out of the deploy gate (owner, 8 Sep 2026, above). **It joined on 17 Nov
-2026**, in the gate's `safari` job (above: "A few Safari tests gate the release"). In the gate it runs beside the smoke jobs, so a
-release waits no longer; the cost is one more way for a release to be held. The Rules and Functions
-deploys keep their own suites (`test:rules`, `test:functions`) and do not run it.
-`workflow-hygiene.test.mjs` holds both halves: each job is in the gate, and each runs one engine.
+An external review put one thing ahead of further restructuring: checking what a SIGNED-IN member
+does, on a phone, which had been proven only in halves. What came of it is current practice: the
+signed-in journeys through the REAL Firebase SDK, rules and Cloud Functions (`npm run test:signed-in`,
+both engines, both in the Hosting deploy gate — `workflow-hygiene.test.mjs`), the seeded sequence test
+(`calendar-sequences.test.mjs`), and the Android release checklist beside the iPhone one.
 
 **Weighed and NOT done**, recorded so they are not proposed again as unfinished business:
 
@@ -999,9 +954,8 @@ had, and the payslip that spanned it was right for neither side. The roster now 
 3. **The grade history is published in the staff file**, which is world-readable: "a CEA until
    21 Nov 2026" can already be worked out from the line moves, and a private store would be a second
    copy of the roster to keep in step.
-4. ~~**A member who moves into management keeps the refusal card.** The page prices nobody whose role
-   NOW has no confirmed rates; the payslips worked under the old grade are not offered.~~ **SUPERSEDED
-   16 Nov 2026 (owner, "role at the time"; v26.23).** The page now admits a member who held a priced
+4. **By the role AT THE TIME** (owner, 16 Nov 2026, replacing a refusal card for anybody whose role
+   NOW has none). The page admits a member who held a priced
    grade on any day of the payslips it shows, or today, and refuses each PAYSLIP with a day under a
    role with no rates instead (`.claude/rules/paycalc.md` invariant 13; the header of `pay-audience.js`).
    The same decision dates the leave allowance (`allowanceRole`, `al-contract.js`).
@@ -1185,34 +1139,23 @@ Firestore stand-in that honours a query's range (24 Nov 2026; the browser tests'
 ## The timetable notice goes up now, after the other notices, and first in its final week (owner, 16 Nov 2026)
 
 **Decided (owner, 16 Nov 2026):** the Calendar's notice about the new timetable (`timetable-soon-2026`)
-goes up on 16 November instead of waiting for 6 December, and still ends with Saturday 12 December.
-Until its final week it comes after the notices already running: the install notice where that one is
-this device's (a phone or tablet in a browser), and the New link notice where that one is the member's
-(somebody the New link page lets in). From Sunday 6 December it waits for nobody and goes first. It was
-posted for 6–12 December only (owner, 23 Oct 2026), because the October notice ended six weeks before
-the change; asked whether it could go up now, the owner said yes, in that order.
+runs from 16 November to Saturday 12 December. Until its final week it comes after the notices already
+running — the install notice where that one is this device's, and the New link notice where that one is
+the member's; from Sunday 6 December it waits for nobody and goes first.
 
-**Why the order, and why it changes on the 6th.** One notice a load is the rule the owner set in
-October, and the two notices already running were there first. Waiting for a notice that is never
-coming would hold this one back until both had ended, so it waits only where each is due: a desk or the
-installed app has no install notice, and a member the New link page turns away has no New link notice.
-In the final week the change is days away, the New link notice has ended, and the install notice keeps
-until January. Waiting for it then could keep a phone from hearing about the Sunday until after it. The
-notice was already wired before the install notice for that week (v24.96).
+**Why the order, and why it changes on the 6th.** One notice a load is the owner's rule, and the two
+running notices were there first. It waits only where each is due (a desk has no install notice, a
+member the New link page turns away no New link notice), or it would be held until both had ended. In
+the final week the change is days away and the install notice runs until January: waiting for it then
+could keep a phone from hearing about the Sunday until after it.
 
-**With it, two pieces of polish:** the card is dated the day it went up ("Posted 16 Nov 2026"), its button
-says where it goes ("Open the Trains page →", as the New link notice's does), and its App Notices entry
-keeps "☰ then 🚆 Trains" from breaking across lines.
-
-**What it costs:** a member sees the reminder up to three weeks before the change. The October notice
-ended because six weeks early was too soon to be worth a screen. A member who answers it now is not
-shown it again in the final week; the Saturday evening push still reaches the phones with
+**What it costs:** a member sees the reminder up to three weeks early, and one who answers it then is
+not shown it again in the final week; the Saturday evening push still reaches phones with
 notifications on.
 
-**What holds it:** `calendar-notices.test.mjs` block 8 drives the order on a desk and on a phone, for a
-member the New link page lets in and for one it turns away, across loads; the evening before the final
-week; the final week's first load; and the start and end dates. `e2e/calendar-notices.spec.js` runs the order
-across real reloads, and the final week on a touch screen.
+**What holds it:** `calendar-notices.test.mjs` block 8 (the order on a desk and a phone, for a member
+the New link page lets in and one it turns away, across loads, the final week and the start and end
+dates); `e2e/calendar-notices.spec.js` across real reloads.
 
 ## The Pay page's second notice: estimate last year's Holiday Pay Premium before January (owner, 16 Nov 2026)
 
@@ -1223,21 +1166,16 @@ last 2025/26 payslip. It is the SECOND Pay notice, after the Year to Date notice
 from 16 November 2026 to 8 January 2027.
 
 **What it does, and why each part.**
-- **One load after the Year to Date notice, never the same one.** It reads that notice's flag as it is
-  wired (the Calendar's FOLLOWS rule), and the page opens both through one opener in that order. The Year
-  to Date notice ends by ~26 November, so this is never held behind it for long.
+- **One load after the Year to Date notice, never the same one** (the Calendar's FOLLOWS rule).
 - **Only for the member it is for** (`premiumStillToEstimate`): a 2025/26 payslip — asked of the year's
   LAST pay period, so a member who joined part-way through is included — and no figure of their own for
-  that premium yet. A joiner whose first payslip came in 2026/27, or a member who has already estimated
-  it or typed it in, never sees it — and it is not flagged for them: the flag belongs to the device, so a
-  colleague who signs in on the same phone afterwards still gets it. An hours estimate from part of
+  that premium yet. Anybody else never sees it, and is not flagged for it: the flag belongs to the
+  device, so a colleague who signs in on the same phone afterwards still gets it. An hours estimate from part of
   the year does not count as done: the route the notice teaches may well be the better figure.
 - **Its link opens the payslip, not just the page:** `?payday=2026-03-13#payslipCard`, the existing deep
-  links, land on the 13 Mar 2026 payslip with the Year to Date card open. The second step — choosing
-  "Rough estimate from your Year to Date pay" in the Holiday Pay Premium card — is the member's, named in
-  the notice in the card's own words. Choosing the source for them was considered and left out: a notice
-  writing a member's pay settings is a new kind of coupling, and the card already shows the rough figure
-  beside that option once the Taxable Pay is in.
+  links, land on the 13 Mar 2026 payslip with the Year to Date card open. Choosing the HPP card's
+  source is left to the member, named in the card's own words: a notice writing a member's pay settings
+  would be a new kind of coupling, and the card shows the rough figure beside that option.
 - **It ends on 8 January 2027**, the day before the January payslip's cut-off. From then that payslip can
   be in hand, and the box under "Last year (2025/26)" takes the real figure.
 
@@ -1247,9 +1185,8 @@ So it stays in — 7.69% of it lands in the estimate — and the card says the f
 high", the rule the back-pay lump already follows (owner, 10 Nov 2026): named, never guessed. A box for
 last January's premium would take it out exactly; that is a separate decision, not made here.
 
-**It still goes to a member who filled 2025/26 from the calendar** (owner, 18 Nov 2026: asked and
-kept). A calendar fill is an hours estimate, which the rule above already says does not count as
-done, and the notice's words were corrected on 18 Nov 2026 so that they are true for that member too.
+**It still goes to a member who filled 2025/26 from the calendar** (owner, 18 Nov 2026): a calendar
+fill is an hours estimate, which does not count as done, and the notice's words are true for them too.
 
 ## The guides read at the app's sizes, on screen only — and the rest of the 16 November consistency check (owner, 16 Nov 2026)
 
@@ -1280,35 +1217,14 @@ paper as well as on screen.
 went to one column on screen, because two to a row left each about 120px of text at the new sizes and a
 description ran to nine lines; paper keeps two.
 
-**What the bigger words broke, and the fix.** A larger word raises the narrowest width a block can
-take, and under a larger text size on a phone the Staff Guide ran past the screen: its Shift Types
-table by 17px on a 360px phone at 1.5× and 2px on a 375px one, and its tips' grid on a 320px one (the
-browser suite caught the 375px case; a sweep of all five guides at 320–412px and 1–1.5×, against
-main, found the rest). The table's middle column may now break a long word, which at the default size
-changes nothing at any width, measured; and the tips stack as the badge key above them already did,
-under one rule for both grids. A 320px phone therefore shows the tips in one column at any size, as
-it did the badge key. After the fix the Staff Guide runs past no width in the sweep, where main ran
-21px past a 320px phone at 1.5×; the Rangers guide's pills and FIP's 2px at 320px were there before,
-and v26.26 fixed them too (below).
-
-**The rest of the large-text sweep, fixed in v26.26 (owner, 16 Nov 2026: "Fix all").** The same sweep
-— all five guides at 320–412px under 1, 1.3 and 1.5× text — found two more things running past a
-phone's edge, both older than v26.24:
-- **The Rangers guide's status badges** ("✓ National Rail checked · Aug 2026") were `nowrap`, so a
-  badge wider than the card ran 43px past a 320px phone at 1.5×, 3px past a 360px one and 2px past
-  320px at 1.3×. A badge may now wrap its own words, which it does only when it alone is wider than the
-  column: at the ordinary size every badge is still one line at every width, and the page renders
-  byte-identical to v26.25 at 320, 360, 390, 768 and 1,280px. Three details make the wrapped badge
-  read right: a 1em corner (identical on one line, a rounded rectangle on two — 999px made a bubble),
-  `&nbsp;` keeping a month with its year and the "·" with the word before it, and the key's badges never
-  shrinking — a key row is a flex row, and without that the short "✓ checked" broke onto two lines at
-  the ordinary size.
-- **FIP's "Amsterdam/Rotterdam/Antwerp"** is one 292px word, and the Eurostar box had 260px for it at
-  1.5× on 320px. It takes one `<wbr>`, after "Rotterdam/". Five `<wbr>`s (after every slash) were tried
-  first and re-broke the sentence at the ORDINARY size on a 320px phone, because line-wrapping uses a
-  `<wbr>` wherever it helps, not only where a word cannot fit; with one, every default line is as it was.
-  A `<wbr>` also splits the line into two shaping runs, so the glyphs after it move by a fraction of a
-  pixel — invisible, and below the 6,200px the FIP screenshot baseline covers.
+**What the bigger words broke, and the fix** (v26.24–v26.26, owner: "Fix all"). A larger word raises the
+narrowest width a block can take, so under larger text a sweep of all five guides at 320–412px and 1–1.5×
+found blocks running past a phone's edge. The Staff Guide's Shift Types middle column may now break a long
+word, and its tips stack as the badge key does. The Rangers guide's status badges may wrap their own words
+(only when one alone is wider than the column; a 1em corner, `&nbsp;` keeping a month with its year, and
+the key's badges never shrinking). FIP's "Amsterdam/Rotterdam/Antwerp" takes ONE `<wbr>`, after
+"Rotterdam/": a `<wbr>` after every slash re-broke the sentence at the ORDINARY size, because a `<wbr>` is
+used wherever it helps. At the ordinary size every page is as it was.
 
 After both, the sweep finds nothing past the edge on any guide at any of its 4 widths and 3 sizes.
 
@@ -1634,7 +1550,7 @@ weekday times were stored as Excel serial fractions, which the first parse dropp
 **Not built: an automatic optimiser.** The generator produces a compliant skeleton; which duties fit
 the service is the designers' judgement. The tool checks and shows; it does not decide.
 
-## The annual leave uploader: a session makes the file, the app checks and adds, nothing removes (owner, 14 Nov 2026)
+## The annual leave uploader: a session makes the file, the app checks, adds and removes (owner, 14 Nov 2026; removal 29 Nov 2026)
 
 `AL_UPLOADER_PLAN.md` — the plan of record for Operations → Annual leave sheet — was deleted on
 26 Nov 2026, Phases 0–2 built (v26.11, v26.13). **Its full last text is `git show

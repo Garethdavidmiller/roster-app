@@ -2,9 +2,8 @@
 /**
  * admin-week-editor.js — the seven-day grid, its pills, and everything staged but not yet saved.
  *
- * The week grid, the per-row type pills, and the Save button's read of what is staged: one job — decide
- * what a week SHOULD say — which ends where `executeSave` begins. The bulk bar is admin-bulk-bar.js, and
- * the preview's words beside Save are admin-day-change.js.
+ * The grid, its per-row pills and the Save button's read of what is staged: deciding what a week SHOULD
+ * say, up to `executeSave`. The bulk bar is admin-bulk-bar.js; the preview's words, admin-day-change.js.
  *
  * ── STAGED IS NOT SAVED, AND THE DIFFERENCE IS LOAD-BEARING ─────────────────────────────────────
  *
@@ -15,10 +14,9 @@
  *
  * ── AN UNREAD MEMBER IS NOT A MEMBER WITH NO CHANGES ────────────────────────────────────────────
  *
- * The load is staged per member, so this grid can be asked to draw somebody whose overrides have
- * never been fetched. Painting seven base-roster days would be indistinguishable from a genuinely
- * clear week. It draws a loading state instead — and a distinct FAILED state, because saying
- * "Loading…" over a load that has stopped is the same false claim in the patient direction.
+ * The load is staged per member, so the grid can be asked to draw somebody never fetched: seven
+ * base-roster days would look like a clear week. It draws a loading state, and a distinct FAILED one —
+ * "Loading…" over a stopped load is the same false claim in the patient direction.
  *
  * Permissions, feedback and the dirty-state marker arrive through `initWeekEditor`, which is what
  * keeps this out of a cycle with the coordinator that wires it.
@@ -70,10 +68,8 @@ export function initWeekEditor(deps) {
     _showSuccess      = deps.showSuccess;
     _markChanged      = deps.markChanged;
     buildMemberDateMap = deps.memberDateMap;
-    // DEPS ABOVE EVERY TIME; WIRING ONCE. `initOverrides` can run twice on the in-place login path,
-    // and these attach DELEGATED listeners (`initTimeInputs` two at `document` level): a second attach
-    // double-fires every click — on the two-tap Delete, one tap both arms AND executes. The guard lives
-    // where the listeners are; identity and permissions are re-assigned on every call.
+    // DEPS ABOVE EVERY TIME; WIRING ONCE: `initOverrides` can run twice (the in-place login), and a second
+    // attach of these DELEGATED listeners double-fires every click — one tap both arms AND runs Delete.
     if (_wired) return;
     _wired = true;
     // The bar reads the live deps above through these, so wiring it once is enough.
@@ -82,10 +78,9 @@ export function initWeekEditor(deps) {
     initTimeInputs();
 }
 
-/** True when the week grid holds STAGED (unsaved) work, BOTH directions (the header). It stops a
- *  re-render over in-progress edits — by loadOverrides, and by the page's own writes, which then redraw
- *  only the days they touched (admin-own-write.js) — and feeds admin-app's unsaved-changes guard. The
- *  row test is `isStagedRow` (admin-week-row-state.js), which a kept draft reads its rows with too. */
+/** True when the week grid holds STAGED work, BOTH directions (the header): it stops a re-render over edits
+ *  (loadOverrides; the page's own writes then redraw only their days, admin-own-write.js) and feeds the
+ *  unsaved-changes guard. The row test is `isStagedRow` (admin-week-row-state.js), as a kept draft's is. */
 export function _hasStagedEdits() {
     const weekGrid = document.getElementById('weekGrid');
     if (!weekGrid) return false;
@@ -123,31 +118,23 @@ function getSundayOfWeek(dateStr) {
 /**
  * The week navigator's words — "19–25 Jul 2026", "30 Aug–5 Sep 2026", "27 Dec 2026–2 Jan".
  *
- * A DELIBERATE SHORT HELPER, kept short when every other date with a year went to the full month
- * (owner, 22 Nov 2026 — date-format.js → `formatDayMonthYear` requires a surface that cannot fit the
- * full month to say so by name, here). Re-measured with full months that day, every week 2026–2030,
- * in the real label: at 320px its box is 120px, and the full form ("29 November–5 December 2026",
- * 249px) would ellipsise 260 weeks of 261 on one line — or, allowed to wrap, need THREE lines for 63
- * of them beside 44px arrows. At 375px it would ellipsise 70 weeks, the 📅's own row included. The
- * short form fits every week at 375px on one line, and at 320px takes a second line rather than an
- * ellipsis (owner, 23 Nov 2026 — admin.css `.week-nav-label`; `e2e/responsive.spec.js`). The words are the same week the
- * full form would name: the label is a control between two arrows, not a date to quote.
+ * A DELIBERATE SHORT HELPER, the one surface date-format.js → `formatDayMonthYear` names as unable to fit
+ * the full month (owner, 22 Nov 2026). Measured every week 2026–2030 in the real label: at 320px (a 120px
+ * box) the full form would ellipsise 260 weeks of 261, or need THREE lines beside 44px arrows; at 375px
+ * it ellipsised 70. The short form fits every week at 375px, and takes a second line at 320px rather than
+ * an ellipsis (owner, 23 Nov 2026 — admin.css `.week-nav-label`; `e2e/responsive.spec.js`).
  *
- * Same-month ranges collapse, as `formatTeamWeekLabel` does, and both forms use a tight en-dash: at
- * 375px a few pixels more ellipsise the label and cut the date picker's 📅. The week across New Year
- * names the year it STARTS in, "27 Dec 2026–2 Jan": "27 Dec–2 Jan 2027" put 27 December in 2027. Team
- * View names both years; here both measured 22px over the 375px box, and a January after a December
- * needs no year of its own.
+ * Same-month ranges collapse and the en-dash is tight (a few pixels more cut the 📅 at 375px). Across New
+ * Year it names the year it STARTS in, "27 Dec 2026–2 Jan" ("…2 Jan 2027" put 27 December in 2027; both
+ * years measured 22px over the 375px box).
  *
  * A WEEK IN THIS YEAR NAMES NO YEAR (owner, 29 Nov 2026): "29 Nov–5 Dec" on one line, which is how a
  * colleague says it. A week in any other year keeps its year, and so does the week across New Year.
  * @param {Date} sunday @param {Date} saturday @param {number} [thisYear] the year it is now
  */
 export function shortWeekLabel(sunday, saturday, thisYear = new Date().getFullYear()) {
-    // THE RANGE STAYS WHOLE (owner, 29 Nov 2026: "the date looks messy"): the spaces inside it are no-break and
-    // the dash is held by word joiners, so a label that needs a second line — at 320px, or under a phone's
-    // larger text — puts the YEAR there ("29 Nov–5 Dec" over "2026"), never half a date ("29 Nov–5" over
-    // "Dec 2026"). Across New Year the year belongs to the first date, so there the break is after the dash.
+    // THE RANGE STAYS WHOLE (owner, 29 Nov 2026): no-break spaces and word joiners, so a second line takes the
+    // YEAR ("29 Nov–5 Dec" over "2026"), never half a date; across New Year the break is after the dash.
     const whole = (/** @type {string} */ s) => s.replace(/ /g, '\u00a0');
     const to = '\u2060–\u2060';
     const year = saturday.getFullYear() === thisYear && sunday.getFullYear() === thisYear ? '' : ` ${saturday.getFullYear()}`;
@@ -158,8 +145,7 @@ export function shortWeekLabel(sunday, saturday, thisYear = new Date().getFullYe
 }
 
 /**
- * Updates the week nav label to show the Sun–Sat range containing dateStr,
- * and highlights it when it is the current week.
+ * The week nav label: the Sun–Sat range containing dateStr, highlighted when it is this week.
  * @param {string} dateStr  YYYY-MM-DD
  */
 export function updateWeekNavLabel(dateStr) {
@@ -182,9 +168,8 @@ export function updateWeekNavLabel(dateStr) {
 }
 
 /**
- * Builds a 7-day week grid into container for the week containing dateStr.
- * Reads fieldMember.value and _allOverrides; has no side-effects on other state.
- * Used by renderWeekGrid and by the swipe carousel (adjacent panel pre-build).
+ * Build the 7-day grid into container for dateStr's week (renderWeekGrid, and the swipe carousel's
+ * neighbours). Reads fieldMember.value and _allOverrides; no side-effects on other state.
  * @param {HTMLElement} container
  * @param {string}      dateStr  YYYY-MM-DD
  */
@@ -224,26 +209,18 @@ export function buildWeekGridInto(container, dateStr) {
         const badgeHTML = badges.map(b => `<span class="day-badge" role="img" aria-label="${b.title}">${b.icon}</span>`).join('');
 
         const existing = memberDateMap.get(dateISO);
-        // TWO DAYS THAT TAKE NO CHANGE, refused at the pills as a Sunday is, with the reason in the row
-        // (admin-shift-rules.js → checkDayRules, the backstop at Save): before the member's start date,
-        // which the Calendar never shows, and an Other day or a Spare turn on Christmas Day or Boxing Day
-        // (owner: Jul, 19 Nov and 21 Nov 2026; admin-day-pills.js).
+        // TWO DAYS THAT TAKE NO CHANGE, refused at the pills with the reason in the row (backstop: checkDayRules):
+        // before the start date, and an Other day or Spare turn on 25 or 26 December (owner; admin-day-pills.js).
         const beforeStart = isBeforeMemberStart(member, date);
-        // CHRISTMAS LEAVE — the Base roster column shows it as the Calendar does, AL, and the row says why
-        // (rules: christmas-leave.js). The column used to show the rest day `getBaseShift` makes both
-        // Christmas days, with only this row's note to say the member is on leave; on a phone that note
-        // is hidden until the row is ticked, so the grid read REST beside a Calendar reading AL with
-        // nothing on screen to reconcile them (owner, 18 Nov 2026). Only the badge changes: every rule
-        // below still reads `baseShift`, the closure's rest day — work there is RDW, as the hint says.
-        // Asked of the SAME resolver the Calendar draws with, so neither can describe a day differently.
+        // CHRISTMAS LEAVE — the Base roster column shows AL, as the Calendar does (christmas-leave.js), never
+        // the REST `getBaseShift` makes it, beside a Calendar reading AL (owner, 18 Nov 2026). Only the badge
+        // changes: every rule below reads `baseShift` (work there is RDW). The SAME resolver the Calendar uses.
         const xmasDue   = isChristmasLeaveDay(member, date);
         const xmasShows = xmasDue ? resolveDayShift(existing ?? null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : '';
         const baseShown = xmasDue ? resolveDayShift(null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : baseShift;
         const xmasDay   = date.getDate() === 25 ? 'Christmas Day' : 'Boxing Day';
-        // A Spare saved here before Spare turns were refused is not drawn on the Calendar (override-utils.js,
-        // `isOverrideDisplaySuppressed`), so the row says so beside it rather than "nothing to record"
-        // (review, 20 Nov 2026) — and says how it goes: its pill is on for that one act.
-        // …and an Other day (Training, a Meeting) saved there before they were refused, the same way (owner, 25 Nov 2026).
+        // A Spare or an Other day saved here before they were refused is not drawn on the Calendar
+        // (`isOverrideDisplaySuppressed`), so the row says so, and how it goes: its pill is on for that one act.
         const hiddenKind = !isChristmasOrBoxingDay(dateISO) ? '' : existing?.type === 'spare_shift' ? 'Spare' : existing?.type === 'other' ? 'Other day' : '';
         const christmasNote = hiddenKind
                 ? `${xmasDay}: an old ${hiddenKind} entry is saved here but doesn’t show on the Calendar — select Other to remove it`
@@ -264,8 +241,7 @@ export function buildWeekGridInto(container, dateStr) {
         row.dataset.baseIsRd = isRestShift(baseShift) ? '1' : '';
         row.dataset.alSwapAsk = swapDecisionDates({ dates: [dateISO], memberObj: member, ovByDate: memberDateMap }).length ? '1' : '';
         if (existing) row.dataset.existingId = existing.id;
-        // What the day shows NOW, and what a staged change is resolved against, for the before → after line
-        // beside Save and in the receipt (`stagedDayChanges`): asked of the Calendar's own resolver.
+        // What the day shows NOW, for the before → after line (`stagedDayChanges`), from the Calendar's resolver.
         row.dataset.nowShows = nowShows(existing, baseShift, dateISO, xmasDue);
         row.dataset.baseShift = baseShift;
         row.dataset.xmasDue = xmasDue ? '1' : '';
@@ -316,9 +292,8 @@ export function buildWeekGridInto(container, dateStr) {
 
         container.appendChild(row);
 
-        // What this day cannot take is turned off at its pills, with the reason — the Sunday rule's layer 1,
-        // 25 and 26 December, and before the start date; Other offers Spare alone on an ordinary Sunday
-        // (never on 25 or 26 December, which take no Spare turn or Other day).
+        // What this day cannot take is off at its pills, with the reason — the Sunday rule's layer 1, 25 and 26
+        // December, before the start date; Other offers Spare alone on an ordinary Sunday.
         restrictDayPills(row, { sunday: isSunday(dateISO), beforeStart, christmas: christmasDayName(dateISO) });
 
         const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-cb'));
@@ -350,15 +325,13 @@ export function buildWeekGridInto(container, dateStr) {
                             /** @type {HTMLInputElement} */ (endEl).value   = prefillE;
                         }
                     }
-                    // timesOptional (Other): no focus on the time input, whose keyboard would cover the
-                    // just-revealed flavour and RDW controls for times that are usually unknown.
+                    // timesOptional (Other): no focus on the time input, whose keyboard covers the flavour controls.
                     if (!TYPES[type]?.fixed && !TYPES[type]?.timesOptional) /** @type {HTMLInputElement} */ (startEl).focus();
                 }
                 // Show RD hint when Shift is chosen on a base-rest day
                 const rdHint = /** @type {HTMLElement|null} */ (row.querySelector('.col-rd-hint'));
                 if (rdHint) rdHint.hidden = !(type === 'shift' && row.dataset.baseIsRd === '1' && !already);
-                // AL on a base rest day is asked about — by _activateRow / _deactivateRow, so bulk apply and
-                // the checkbox follow the same rule.
+                // AL on a base rest day is asked about by _activateRow / _deactivateRow, as bulk apply is.
                 _markChanged();
                 updateSaveBtn();
             });
@@ -380,8 +353,7 @@ export function buildWeekGridInto(container, dateStr) {
             });
         }
 
-        // 'input' as well as 'change': the auto-format (admin-time-inputs.js) sets .value on each
-        // keystroke, which on WebKit resets the baseline, so 'change' never fires on leaving.
+        // 'input' as well: the auto-format sets .value per keystroke, so WebKit never fires 'change' on leaving.
         const onTimeEdit = () => { row.classList.remove('prefilled-existing'); _markChanged(); updateSaveBtn(); };
         if (startEl) {
             startEl.addEventListener('input',  onTimeEdit);
@@ -392,8 +364,7 @@ export function buildWeekGridInto(container, dateStr) {
             endEl.addEventListener('change',   onTimeEdit);
         }
 
-        // Other-family sub-controls: flavour is a single-select toggle; the RDW tick marks an
-        // Other rest-day. Both mark the grid changed like any other edit.
+        // Other-family sub-controls (the flavour toggle, the RDW tick) mark the grid changed like any edit.
         row.querySelectorAll('.al-swap-btn').forEach(btnEl => {
             btnEl.addEventListener('click', () => {
                 const answer = /** @type {HTMLElement} */ (btnEl).dataset.swap || '';
@@ -426,19 +397,15 @@ export function buildWeekGridInto(container, dateStr) {
         });
     }
 
-    // The day markers' meaning used to live ONLY in an `aria-label`. Listed here for everybody, and
-    // only the icons THIS week carries, so an ordinary week adds no row. Reasoning: admin.css.
+    // The day markers' meaning, for everybody (not only an `aria-label`): THIS week's icons only. admin.css.
     if (weekBadges.size) {
         container.insertAdjacentHTML('beforeend', `<div class="week-badge-legend">${[...weekBadges].map(([icon, title]) =>
             `<span class="wbl-item"><span class="wbl-icon" aria-hidden="true">${icon}</span>${escapeHtml(title)}</span>`).join('')}</div>`);
     }
 }
 
-/**
- * Re-renders the full week grid for the currently selected member and date — or the state that stands
- * in for it (no member, loading, failed) — and refreshes the bulk bar and the Save button to match, on
- * every branch: a bar left counting the previous week's rows has a Save that does nothing.
- */
+/** Re-render the week grid for the selected member and date (or no member, loading, failed), and the bulk
+ *  bar and Save button on every branch: a bar counting the previous week's rows has a Save that does nothing. */
 export function renderWeekGrid() {
     const fieldMember = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'));
     const fieldDate   = /** @type {HTMLInputElement|null} */ (document.getElementById('fieldDate'));
@@ -512,9 +479,8 @@ let _weekHeld = false;
 /**
  * @param {boolean} on
  * @param {{ grid?: boolean, sending?: null|import('./admin-week-row-state.js').SendingDay[] }} [opts] `grid`: the write is this WEEK's own save, which resets and redraws
- *   every row when it lands — so a change made in the wait (seconds, on an iPhone) was taken and then
- *   thrown away without a word. The grid and the bulk bar are `inert` until it settles. A range booking
- *   leaves them live: it never redraws over staged rows, and asks before it moves the week.
+ *   every row when it lands, so a change made in the wait would be thrown away: the grid and bulk bar are
+ *   `inert` until it settles. A range booking leaves them live (it never redraws over staged rows).
  *   `sending`: what it sends (`sendingEntries`), held until it settles, for `sendingDays`.
  */
 export function setSaveInFlight(on, { grid = false, sending = null } = {}) {
@@ -551,9 +517,7 @@ export function updateSaveBtn() {
     const stagedBar   = document.getElementById('stagedBar');
     const stagedCount = document.getElementById('stagedCount');
     if (stagedBar) {
-        // THE BAR GOING DOES NOT TAKE THE KEYBOARD WITH IT (review, 21 Nov 2026): its Save or Discard
-        // had focus, and hiding it sent focus to <body>. It goes to the receipt when there is one,
-        // else to the week's date button, the control the grid is read from.
+        // THE BAR GOING DOES NOT TAKE THE KEYBOARD WITH IT: focus goes to the receipt, else the week's date button.
         const leaving = total === 0 && !stagedBar.hidden && !!stagedBar.contains?.(globalThis.document?.activeElement ?? null);
         stagedBar.hidden = total === 0;
         if (leaving) {

@@ -25,10 +25,8 @@ body {
 }
 
 .app { max-width: var(--content-max-width); margin: 0 auto; }
-/* The desktop's two columns, ONE definition (the 2 Nov 2026 polish): the content's list-and-lookup
-   columns, the views-and-day row above them and the overview card's two halves all split here, so the
-   page's right-hand edge is one line from top to bottom. They were three splits — the card at half
-   width, the controls at half, the content at 420px — and three edges 110px apart. */
+/* The desktop's two columns, ONE definition: the content's columns, the views-and-day row and the overview
+   card's halves all split here, so the page's right-hand edge is one line (three splits left three edges). */
 .app { --tr-side: 420px; --tr-gap: 24px; }
 /* A desktop's measure for the station box and the lookup's single list: one value, two places. */
 .app { --tr-field-max: 480px; }
@@ -53,10 +51,8 @@ body {
     --page-accent-text: var(--raspberry);
 }
 
-/* ── The overview card ──────────────────────────────────────────────────────
-   No hero on the canvas (v24.72): every other page opens straight onto its cards,
-   and the one page-level figure here — the countdown — is the card's header chip.
-   On a wide screen the totals sit beside the explanation rather than under it. */
+/* ── The overview card ── no hero on the canvas, as on every page; the countdown is the header chip. On a
+   wide screen the totals sit beside the explanation rather than under it. */
 .tr-overview, .tr-ov-main, .tr-ov-side { display: grid; gap: 8px; align-content: start; }
 .tr-overview { gap: 12px; }
 .tr-overview p { margin: 0; }
@@ -74,11 +70,9 @@ body {
 /* The card's notes are one voice: the Christmas note took `.tr-note`'s 12px beside the lead's 13px,
    and the card read in three sizes (the 2 Nov 2026 polish). The data note is the one left in the body. */
 .tr-overview .tr-note { font-size: var(--type-label); }
-/* The Christmas line sits between the header and the fold (v25.20), so a card that opens folded — every
-   visit after the first — still shows it. It carries the body's inset itself, and an open body beneath
-   it gives up its top padding: one 12px step down to the lead, not two. On a wide screen it keeps the
-   lead's measure, so the two read as one block of text. Find a train's answer repeats the line INSIDE
-   its body, where that inset put it 16px in from every other line (28 Nov 2026). */
+/* The Christmas line sits between the header and the fold, so a folded card still shows it. It carries the
+   body's inset, an open body beneath gives up its top padding (one 12px step, not two), and on a wide screen
+   it keeps the lead's measure. Find a train's answer repeats it INSIDE its body, so there it takes no inset. */
 .tr-festive { margin: 0; padding: var(--space-3) var(--space-4); }
 .tr-festive:not([hidden]) + .card-collapsible-body.open { padding-top: 0; }
 @media (min-width: 1024px) { .tr-festive { max-width: calc(60ch + 2 * var(--space-4)); } }
@@ -86,11 +80,9 @@ body {
 /* "…is not part of this answer" opens the answer too: the note's own 12px top margin doubled the gap above it and left
    none under it, so it ran straight into the date (29 Nov 2026 polish). The Christmas line's spacing, for the same place. */
 .tr-find-result > .tr-unread { margin: 0 0 10px; }
-/* The three days' totals: a small table under one label (the polish of 2 Nov 2026 — as one run-on line
-   they wrapped mid-sequence on a phone). A ROW a day — the day, its two counts, its change — in the
-   card's sunken surface, as a figure recessed into a card is. Three cells side by side were tried first
-   and measured: "Weekdays" and its "+13" need 96px and a third of a phone gives 85–91, so the change
-   covered the name or dropped beneath it. Rows fit any phone, and read in the order they are written. */
+/* The three days' totals: a small table under one label (one run-on line wrapped mid-sequence). A ROW a day,
+   on the sunken surface. Not three cells side by side: "Weekdays" and its "+13" need 96px, a third of a phone
+   gives 85–91. */
 .tr-totals { margin: 4px 0 0; }
 .tr-totals-h { margin: 0 0 6px; }
 .tr-totals-days {
@@ -119,10 +111,9 @@ body {
    column of them lines up on both edges (polish review, 26 Nov 2026: "91 → 94" sat 11px left of "144 → 158"). */
 .tr-total .tr-delta { justify-self: end; margin-left: 0; min-width: 3.2em; text-align: center; }
 .tr-total-was { display: inline-block; min-width: 3ch; text-align: end; }
-/* On a desktop the box takes its column's width (desktop audit, Nov 2026): held to a phone's 340px it
-   stopped 64px short of the right-hand edge every block beneath it shares. Its change chips then sat at the far
-   edge, about 200px from the figures they belong to (Trains review, 22 Nov 2026), so there the rows share one
-   grid (after the rules above, so it wins): each chip follows the widest figure, the chips line up, and the spare width is left after them. */
+/* On a desktop the box takes its column's width, the right-hand edge every block shares; its rows share one grid
+   (after the rules above, so it wins), so each chip follows the widest figure, the chips line up, and the spare
+   width is left after them rather than ~200px between a chip and its figure. */
 @media (min-width: 1024px) {
     .tr-totals-days { max-width: none; }
     @supports (grid-template-columns: subgrid) {
@@ -133,19 +124,12 @@ body {
 }
 
 /* ── Day and direction ──────────────────────────────────────────────────────
-   THE CONTROLS ARE BUTTONS THAT LOOK LIKE BUTTONS (owner, 2 Nov 2026: the translucent tabs "lack pop"
-   and did not fit the rest of the app). Until then they were Overtime's `.ot-tab` recipe — translucent
-   on the navy with muted grey type, the chosen one the card surface — so on a phone the two choices at
-   the top of the page read as dark gaps with faint words in them, and only the chosen tab looked
-   pressable. Now:
-   · the VIEW tabs are white raised tiles with navy type at full strength — the app's buttons, Layer 2 —
-     and the chosen view is Trains' own raspberry (its header badge, its drawer pill);
+   THE CONTROLS ARE BUTTONS THAT LOOK LIKE BUTTONS (owner, 2 Nov 2026: translucent tabs "lack pop"):
+   · the VIEW tabs are white raised tiles with full-strength navy type — the app's buttons, Layer 2;
    · the DAY is one white track of three quieter segments — a qualifier, drawn differently so the six
-     never read as one six-button grid — and its chosen day is the same raspberry.
-   EVERY chosen control on this page is that raspberry, flat (v25.16; shared.css → "CHOSEN = THE PAGE'S
-   COLOUR"). Until then the view was raspberry and the day navy, both with a gold underline, so the
-   two rows answering the one question "which?" disagreed about it (owner, with a screenshot). The gold
-   underline went too: it was a second signal on a choice the fill already makes. */
+     never read as one six-button grid.
+   EVERY chosen control on this page is Trains' raspberry, flat (shared.css → "CHOSEN = THE PAGE'S COLOUR"):
+   two rows answering one question "which?" must not disagree, and a gold underline was a second signal. */
 .tr-controls {
     display: flex;
     flex-direction: column;
@@ -217,10 +201,8 @@ body {
     .tr-controls { display: grid; grid-template-columns: minmax(0, 1fr) var(--tr-side); column-gap: var(--tr-gap); }
     .tr-tab-icon { display: inline; margin: 0 6px 0 0; }
 }
-/* The day row carries its label (v24.92): "Day", the app's small group label — without it three
-   pills under three pills read as a second row of views. It sits INSIDE the track, its first word (the
-   2 Nov 2026 polish): beside it on the navy it pushed the track 40px in from the left edge the tabs
-   and every card share, the one block on the page that did not line up. */
+/* The day row carries its label, "Day", or three pills under three read as a second row of views — INSIDE the
+   track, its first word, as beside it the track sat 40px in from the edge the tabs and cards share. */
 .tr-day-row { display: flex; }
 .tr-day-row > .tr-tabs { flex: 1; }
 .tr-seg-label {
@@ -231,10 +213,8 @@ body {
     font-size: var(--type-small);
     font-weight: 600;
 }
-/* A tab strip INSIDE a card (direction, Now / From 13 Dec) sits on the card surface: white raised
-tabs with navy type, the chosen one the page's raspberry like every other choice here (v25.16). It was
-the Pay Calculator's outlined tabs until 2 Nov 2026 (the unchosen one the least pressable-looking thing
-on the card), and a sunken track before v24.93: git log has the history. */
+/* A tab strip INSIDE a card (direction, Now / From 13 Dec) sits on the card surface: white raised tabs with
+navy type, the chosen one the page's raspberry like every other choice here. */
 .tr-tabs--in-card { margin: 12px 0; }
 @media (min-width: 1024px) { .tr-tabs--in-card { max-width: var(--tr-side); } }
 .tr-tabs--in-card[hidden] { display: none !important; }
@@ -305,10 +285,9 @@ on the card), and a sunken track before v24.93: git log has the history. */
     line-height: 1.4;
     white-space: nowrap;
 }
-/* Amber, not the warning red: --al-warning sits 3° of hue from --error-red, so "New times" and
-   "No longer runs" were the same pink with different text (v24.83). "Will run to …" is news that is neither good nor
-   bad, so it is the app's informational pale blue with navy words — not the page's raspberry, which on this page
-   means "you chose this" (Trains review, 22 Nov 2026). */
+/* Amber, not the warning red: --al-warning sits 3° of hue from --error-red, so "New times" and "No longer runs"
+   were one pink. "Will run to …" is neither good nor bad news: the informational pale blue with navy words —
+   not the raspberry, which here means "you chose this". */
 .tr-chip--moved    { background: var(--orange-light); color: var(--orange-text); }
 .tr-chip--new      { background: var(--success-green-bg); color: var(--success-text); }
 .tr-chip--gone     { background: var(--error-bg); color: var(--error-text); }
@@ -325,11 +304,9 @@ on the card), and a sunken track before v24.93: git log has the history. */
 .tr-delta--up   { background: var(--success-green-bg); color: var(--success-text); }
 .tr-delta--down { background: var(--error-bg); color: var(--error-text); }
 
-/* ── A route: a tile ────────────────────────────────────────────────────────
-   The app's row-in-a-card: a bordered tile on the card surface, the way Overtime's
-   days and Admin's week rows sit — name and one line of detail on the left, the
-   count in the app's header-chip style on the right. Opening one keeps the list
-   inside its own tile, so it reads as that destination's and nobody else's. */
+/* ── A route: a tile ── the app's row-in-a-card, as Overtime's days and Admin's week rows sit: name and one
+   line of detail on the left, the count in the header-chip style on the right. Opened, the list stays inside
+   its own tile, so it reads as that destination's alone. */
 .tr-route {
     background: var(--surface);
     border: 1px solid var(--border-light);
@@ -390,10 +367,8 @@ on the card), and a sunken track before v24.93: git log has the history. */
     vertical-align: top;
     border-bottom: 1px solid var(--border-light);
 }
-/* Column heads are the app's eyebrow — the metrics of .field-eyebrow, which Admin's week-grid header
-and the Link Designer grid's heads already wear (v24.93; these were 12px sentence case, the one table recipe
-the Pay Calculator's comparison table also uses — the eyebrow is the commoner of the two; sentence case
-from 29 Nov 2026). */
+/* Column heads are the app's eyebrow — .field-eyebrow's metrics, as Admin's week-grid header and the Link
+Designer grid's heads wear. */
 .tr-trains thead th, .tr-st-table thead th, .tr-last thead th, .tr-near-head {
     color: var(--text-light);
     font-size: var(--type-micro);
@@ -401,12 +376,10 @@ from 29 Nov 2026). */
     white-space: nowrap;
 }
 .tr-trains td:first-child, .tr-trains td:nth-child(2) { width: 28%; font-weight: 600; }
-/* Every word in the train table may wrap — its chips here, its small print below (.tr-days). Held to
-   one line, either made the table's narrowest width wider than a phone's card, and the card clips:
-   the "What changes" column, the one a member opened the card for, was cut off at the right edge in
-   451 of 648 station views at 375px (346 already on v24.82; the longer chips made it worse). The PAGE
-   never scrolled, which is why the sideways-scroll test passed (v24.83). A chip that wraps is a
-   rounded box, not a capsule, so its corners stay clear of its words. */
+/* Every word in the train table may wrap — its chips here, its small print below (.tr-days). Held to one
+   line, the table's narrowest width passed a phone's card and the card clipped the "What changes" column
+   (451 of 648 station views at 375px) while the PAGE never scrolled, so the sideways test passed. A chip
+   that wraps is a rounded box, not a capsule, so its corners stay clear of its words. */
 .tr-trains .tr-chip { white-space: normal; border-radius: var(--radius-sm); }
 /* "No change" is the absence of news: plain quiet text, so the chips that remain are the changes. */
 .tr-chip--same { padding-inline: 0; background: none; color: var(--text-light); font-weight: 600; }
@@ -441,11 +414,9 @@ from 29 Nov 2026). */
     cursor: pointer;
 }
 .tr-head:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-/* ONE CHIP COLUMN FOR THE WHOLE LIST (laptop polish, 13 Nov 2026). Each row was a grid of its own, so its `auto` chip
-   column was as wide as its own chip: "New route" pushed its sentence 10px right of the "+6 a day" rows below it
-   (css-tokens.md → "`auto` in two grids is two different widths"). As a subgrid through the <li> to the button, the
-   column is as wide as the widest chip in the list, and each chip keeps its own width. From 520px only — below that
-   the chip has a line of its own (the block after this one). */
+/* ONE CHIP COLUMN FOR THE WHOLE LIST: each row's own `auto` column was as wide as its own chip (css-tokens.md →
+   "`auto` in two grids is two different widths"). A subgrid through the <li> to the button makes it the widest
+   chip's width. From 520px only — below that the chip has a line of its own (the next block). */
 @media (min-width: 520px) {
     @supports (grid-template-columns: subgrid) {
         .tr-heads { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 8px; }
@@ -482,10 +453,9 @@ from 29 Nov 2026). */
     .tr-head:hover { border-color: var(--primary-blue); }
     .tr-head:hover .tr-head-go { color: var(--primary-blue); }
 }
-/* "Show N more" and "Show the N that stay the same" are the Pay Calculator's reveal-more button
-(.show-more-btn): full width, a dashed outline and a chevron — the app's one way of saying "there is
-more of this list". Until v24.93 they were underlined text links, which no other page uses for a
-button. The chevron is drawn here so the button's text stays its label alone. */
+/* "Show N more" and "Show the N that stay the same" are the Pay Calculator's reveal-more button (.show-more-btn):
+full width, dashed, a chevron — the app's one "there is more of this list". The chevron is drawn here, so the
+text stays its label alone. */
 .tr-more {
     display: flex;
     align-items: center;
@@ -575,10 +545,8 @@ v24.93 they were sunken capsules at 13px, a recipe no other page has. */
 /* Density is a pointer decision, not a width one (css-tokens.md): on a mouse the pills take Admin's
 and Overtime's desktop height, and grow back to a thumb's on a touch screen of any width. */
 @media (min-width: 1024px) and (pointer: fine) { .tr-pick { min-height: 36px; padding: 5px 8px; } }
-/* The answer, as the app's accented row — Overtime's saved day, Admin's "Recording for" strip: the
-card surface, a hairline, and a LEFT EDGE in the answer's colour. The words stay dark; the edge
-carries the tone, so "no longer runs" is not a slab of red type above a table (v24.93; it was a
-tinted box with the whole sentence in the tone's colour). */
+/* The answer, as the app's accented row (Overtime's saved day, Admin's "Recording for"): the card surface, a
+hairline and a LEFT EDGE in the answer's colour; the words stay dark, so "no longer runs" is no slab of red type. */
 .tr-verdict {
     margin: 0 0 12px;
     padding: 10px 12px 10px 13px;
@@ -608,10 +576,8 @@ tinted box with the whole sentence in the tone's colour). */
         column-gap: var(--tr-gap);
         align-items: start;
     }
-    /* Placed in reading order, no row numbers: across the card, what it says before it answers (the line once
-       both timetables have ended, trains-render.js) and the answer; then the figures with their notes, one block,
-       beside the train list. Each note had a row-3 cell of its own, so two notes — the times' and leaf fall's —
-       were drawn on top of each other (whole-app check, Nov 2026). */
+    /* Placed in reading order, no row numbers: what it says before it answers, and the answer; then the figures
+       with their notes as one block beside the train list (two notes in one row-3 cell were drawn on top of each other). */
     #trStation > .tr-lead, #trStation > .tr-sub, #trStation > .tr-verdict { grid-column: 1 / -1; }
     #trStation > .tr-st-figures { grid-column: 1; }
     #trStation > .tr-route { grid-column: 2; margin-top: 0; }
@@ -725,11 +691,9 @@ on the answer: the app's ring, not the browser's orange one. */
     font-size: var(--type-badge);
     font-weight: 700;
 }
-/* THE COLUMN HEADS, KEPT IN VIEW (v24.92). A fixed picture of the header row that trains-grid-mirror.js
-   shows while the real one is above the screen and the table is not — 39 rows of dots were read up to
-   600px below the minute and destination that give them meaning. Fixed, not sticky: the card and
-   every ancestor clip their overflow, and a sticky element sticks to the nearest of those, never to
-   the screen. aria-hidden, and no pointer events (below); the real heads stay the controls. */
+/* THE COLUMN HEADS, KEPT IN VIEW: a fixed picture of the header row (trains-grid-mirror.js) while the real one
+   is above the screen and the table is not. Fixed, not sticky: every ancestor clips its overflow, and sticky
+   sticks to the nearest of those. aria-hidden, no pointer events; the real heads stay the controls. */
 .tr-grid-stick {
     position: fixed;
     top: env(safe-area-inset-top, 0px);   /* an installed iPhone's status bar; trains-grid-mirror.js reads this back */
@@ -798,12 +762,10 @@ on the answer: the app's ring, not the browser's orange one. */
 /* Some hours only: half filled. A column is every hour's train at that minute (stoppingGrid), and a
    station only some of them stop at is not a stop "every hour" (v24.83). */
 .tr-dot--some { background: linear-gradient(90deg, var(--primary-blue) 50%, transparent 50%); box-shadow: inset 0 0 0 2px var(--primary-blue); }
-/* WINDOWS HIGH CONTRAST (Trains review, 22 Nov 2026). Every mark above is a background, a gradient or a box-shadow,
-   and a forced-colours theme repaints the first as Canvas and drops the other two — so the grid and its key were
-   BLANK there, station names over empty columns, on the station PC's own operating system. The marks opt out of the
-   forcing and are redrawn in the theme's CanvasText on Canvas: the same four SHAPES, which were already what told them
-   apart (above), so nothing is lost but the colour the reader asked to replace. System colours only, and longhands —
-   native-surface-parity contract 14 reads every forced-colours block; e2e/forced-colors.spec.js counts the ink. */
+/* WINDOWS HIGH CONTRAST: every mark above is a background, gradient or box-shadow, which a forced-colours theme
+   repaints as Canvas or drops — the grid went BLANK on the station PC's own OS. The marks opt out and are redrawn
+   in CanvasText on Canvas: the same four SHAPES, which already told them apart. System colours only, longhands —
+   native-surface-parity contract 14; e2e/forced-colors.spec.js counts the ink. */
 @media (forced-colors: active) {
     .tr-dot { forced-color-adjust: none; background-color: CanvasText; background-image: none; box-shadow: none; }
     .tr-dot--some, .tr-dot--new, .tr-dot--lost {
@@ -904,16 +866,14 @@ size or colour here would win over shared.css at equal specificity (until v24.93
 }
 
 /* ── A phone's larger text ─────────────────────────────────────────────────────
-   Android scales every font and leaves the screen as wide as it was, so no width query can see it.
-   Measured on 18 Nov 2026: at 1.3 times on a 320px phone the Day control ran 23px off the screen and the
-   page scrolled sideways (62px at 1.5 times; 22px on a 360px phone), and the train list's heads and the
-   weekday totals ran past their boxes. So each step below is a container query in em — why em, and why
-   every threshold sits below what a 320px phone measures at 1 times: css-tokens.md → "Larger text". The
-   e2e test "no view of the page runs off a phone's screen with larger text" holds each threshold.
+   Android scales every font and leaves the screen as wide as it was, so no width query can see it: at 1.3
+   times on a 320px phone the Day control ran 23px off the screen (62px at 1.5), and the heads and totals ran
+   past their boxes. So each step is a container query in em (css-tokens.md → "Larger text"), held by the e2e
+   "no view of the page runs off a phone's screen with larger text".
 
    The Day row: "Day" is decoration (the group's aria-label names it), so it goes first; then the segments
-   tighten to 3px a side, because Safari's engine draws their 1.5px borders in full and at 4px the three
-   need 301px of 300 (1.5 times, 320px); where even that cannot fit, they wrap inside their track. */
+   tighten to 3px a side (Safari draws their 1.5px borders in full: at 4px the three need 301px of 300); where
+   even that cannot fit, they wrap inside their track. */
 .tr-day-row { container: tr-day / inline-size; }
 .tr-tabs--seg { flex-wrap: wrap; }
 @container tr-day (max-width: 18.5em) { .tr-seg-label { display: none; } }
@@ -925,11 +885,9 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     .tr-total { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
     .tr-total-day { grid-column: 1 / -1; }
 }
-/* A station's card: its column heads may wrap and its cells give up a little padding. Below 15em — a 320px
-   phone at 1.3 times; 14em until the small print grew from 10px to 11px (Trains review, 22 Nov 2026) — a station's
-   name in the train list's small print may break inside the word, and below
-   12em (1.75 times there) so may one in a figure's label: either reads better than a table cut off at the
-   card's edge. */
+/* A station's card: its column heads may wrap and its cells give up a little padding. Below 15em (a 320px
+   phone at 1.3 times) a station's name in the small print may break inside the word, and below 12em so may
+   a figure's label: either reads better than a table cut off at the card's edge. */
 #trStation { container: tr-station / inline-size; }
 @container tr-station (max-width: 17em) {
     .tr-trains thead th, .tr-st-table thead th { white-space: normal; }
@@ -968,11 +926,9 @@ size or colour here would win over shared.css at equal specificity (until v24.93
     .tr-jump, .tr-find-eg, .tr-jr-others, .tr-jr-card { display: none; }
     .tr-jr-sched { background: none; border-color: var(--text-dark); color: var(--text-dark); }
     .card { box-shadow: none; border: 1px solid var(--print-muted); }
-    /* An in-card choice (Now / From 13 Dec, Going there / Coming back) prints as the ONE it is: the chosen tab's words
-       are white for its raspberry fill, which paper drops, so the sheet showed the chosen one faint and the other bold
-       (Trains review, 22 Nov 2026). Paper cannot be pressed, so the other tab goes, and the chosen one prints as an
-       outlined label in the body's ink — the card's subtitle names the day; this names the timetable or direction.
-       Written on the groups' ids, never on the chosen state, so no rule here colours a choice (page-identity-parity). */
+    /* An in-card choice (Now / From 13 Dec, Going there / Coming back) prints as the ONE it is: paper drops the
+       chosen tab's raspberry fill under its white words, so the other tab goes and the chosen one prints as an
+       outlined label in the body's ink. On the groups' ids, never the chosen state (page-identity-parity). */
     .tr-tabs--in-card .tr-tab[aria-pressed="false"] { display: none; }
     #trStationDir .tr-tab, #trGridMode .tr-tab {
         flex: 0 0 auto;

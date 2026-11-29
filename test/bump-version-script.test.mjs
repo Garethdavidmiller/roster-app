@@ -164,3 +164,76 @@ test('when the branches cannot be read the bump says so and goes on — CI is th
     assert.match(r.out, /could not be read/);
     assert.deepEqual([r.rd, r.sw], ['25.70', '25.70']);
 });
+
+// ── IT LEAVES .git/config AS IT FOUND IT ───────────────────────────────────────────────────────────
+// The read is a `--filter=blob:none` fetch, and on a FULL clone git records that by marking origin a
+// promisor remote and raising the repository format — so a bump turned the owner's full clone partial
+// for good, and later fetches skipped blobs. `git init` here makes a full clone's config.
+
+const PARTIAL_KEYS = ['remote.origin.promisor', 'remote.origin.partialclonefilter', 'core.repositoryformatversion', 'extensions.partialclone'];
+
+/** Each key's local value, or null when unset. @param {string} dir */
+function partialKeys(dir) {
+    return Object.fromEntries(PARTIAL_KEYS.map(k => {
+        const r = spawnSync('git', ['config', '--local', '--get', k], { cwd: dir, encoding: 'utf8' });
+        return [k, r.status === 0 ? r.stdout.trim() : null];
+    }));
+}
+
+test('a full clone stays a full clone: the read puts back every key the filtered fetch wrote', (t) => {
+    const dir = scratchRepo(t, { here: '25.60', main: '25.60', others: { 'claude/other-session': '25.61' } });
+    const was = partialKeys(dir);
+    assert.equal(was['remote.origin.promisor'], null, 'the scratch checkout starts as a full clone');
+    assert.equal(was['remote.origin.partialclonefilter'], null);
+    const configBefore = git(dir, 'config', '--local', '--list');
+    for (const wanted of ['25.61', '25.62']) {   // a refused bump and a written one
+        const r = bumpIn(dir, wanted);
+        assert.match(r.out, wanted === '25.61' ? /already held by claude\/other-session/ : /Bumping version/,
+            'the branches were really read, so the filtered fetch really ran');
+        assert.deepEqual(partialKeys(dir), was, `after bumping to ${wanted}`);
+        assert.equal(git(dir, 'config', '--local', '--list'), configBefore, 'and nothing else in .git/config moved');
+    }
+});
+
+test('a clone that was ALREADY partial keeps its own settings', (t) => {
+    const dir = scratchRepo(t, { here: '25.60', main: '25.60', others: {} });
+    git(dir, 'config', 'core.repositoryformatversion', '1');
+    git(dir, 'config', 'remote.origin.promisor', 'true');
+    git(dir, 'config', 'remote.origin.partialclonefilter', 'tree:0');
+    const was = partialKeys(dir);
+    const r = bumpIn(dir, '25.61');
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(partialKeys(dir), was);
+});
+
+// ── A BRANCH THAT HAS NO VERSION IS NOT A BRANCH THAT COULD NOT BE READ ───────────────────────────
+// `git show <ref>:roster-data.js` failing used to mean "this branch holds no version", whatever the
+// reason — a timeout or a missing object hid a branch that might hold the very number asked for.
+
+test('a branch with no roster-data.js holds no version, and is not reported as unreadable', (t) => {
+    const dir = scratchRepo(t, { here: '25.60', main: '25.60', others: {} });
+    git(dir, 'checkout', '--quiet', '--orphan', 'docs-only');
+    git(dir, 'rm', '--quiet', '-r', '--cached', '.');
+    writeFileSync(join(dir, 'NOTES.md'), 'no app here\n');
+    git(dir, 'add', 'NOTES.md');
+    git(dir, 'commit', '--quiet', '-m', 'docs');
+    git(dir, 'push', '--quiet', 'origin', 'HEAD:refs/heads/docs-only');
+    git(dir, 'checkout', '--quiet', '-f', 'mine');
+    const r = bumpIn(dir, '25.61');
+    assert.equal(r.status, 0, r.out);
+    assert.doesNotMatch(r.out, /could not be read/, r.out);
+});
+
+test('a branch whose roster-data.js could not be READ is named in a warning, not counted as empty', (t) => {
+    const dir = scratchRepo(t, { here: '25.60', main: '25.60', others: { 'claude/unreachable': '25.66' } });
+    // Take that branch's roster-data.js out of both object stores, so reading it fails the way a
+    // timeout or a blob the remote will not send fails — not with "no such path".
+    const blob = git(dir, 'rev-parse', 'origin/claude/unreachable:roster-data.js').trim();
+    for (const store of [join(dir, '.git', 'objects'), join(dir, '..', 'origin.git', 'objects')]) {
+        rmSync(join(store, blob.slice(0, 2), blob.slice(2)));
+    }
+    const r = bumpIn(dir, '25.61');
+    assert.equal(r.status, 0, 'the header promises it says so and goes on — CI is the backstop');
+    assert.match(r.out, /1 branch\(es\) could not be read, so this number was NOT checked against them:\n\s+claude\/unreachable\n/, r.out);
+    assert.deepEqual([r.rd, r.sw], ['25.61', '25.61']);
+});

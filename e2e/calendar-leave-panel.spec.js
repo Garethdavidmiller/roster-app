@@ -515,6 +515,17 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
     });
 }
 
+// The leave panel is a centred flex column too, where the "more below" fade was drawn 0px wide (the day sheet's test).
+test('leave sheet: on a phone the "more below" fade spans the sheet', async ({ page }) => {
+    await openLeaveAt(page, PHONE);
+    const g = await page.locator('#alLightboxContent').evaluate(el => {
+        el.classList.add('has-more');
+        const cs = getComputedStyle(el);
+        return { w: parseFloat(getComputedStyle(el, '::after').width), inner: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) };
+    });
+    expect(g.w, 'the fade is drawn narrower than the sheet’s content').toBeGreaterThanOrEqual(g.inner - 1);
+});
+
 test('leave sheet: dragging the handle down closes it as the ✕ does — focus back on the AL button, and no Back entry left', async ({ page }) => {
     await page.goto('/railcard-guide.html');                  // where the member came from
     await openLeaveAt(page, PHONE);

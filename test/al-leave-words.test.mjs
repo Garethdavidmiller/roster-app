@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import {
     dayLabel, sheetWords, patternWords, drawnWords, appWords, figuresLine, personNotes,
     chipsFor, totalsEntries, reasonWords, ageWords, CARD_WORDS, checkedWords, overallWords, oldWords,
-    unplacedWords, appOnlyWords, moreDaysWords, notComparedWords, beyondHeadWords, REMOVAL_WORDS,
+    unplacedWords, appOnlyWords, moreDaysWords, notComparedWords, beyondHeadWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY,
     SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords, saveButtonWords, savingWords,
     refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords,
 } from '../al-leave-words.js';
@@ -485,7 +485,14 @@ test('leave the sheet lacks: every verdict has its own line, and only a removal 
     // Flagged, not kept: a swapped day and a week not yet worked each say what happens to it instead.
     assert.match(REMOVAL_WORDS.replaced, /Admin/);
     assert.match(REMOVAL_WORDS['roster-week'], /once the week has been worked/);
+    assert.match(REMOVAL_WORDS['no-totals'], /^Kept: .*no totals row/);
     assert.match(SAVE_WORDS.intro, /removed/);
+});
+
+test('on a card that cannot be saved, the removal line promises no Save — the card says it is a check only', () => {
+    assert.doesNotMatch(REMOVAL_CHECK_ONLY, /^The Save removes|once you confirm/);
+    assert.match(REMOVAL_CHECK_ONLY, /can’t be saved/);
+    assert.doesNotMatch(REMOVAL_CHECK_ONLY, /!|'/, 'calm, with curly apostrophes');
 });
 
 test('a Save that removes: its confirmation, its receipt, the last Save and its Undo', () => {

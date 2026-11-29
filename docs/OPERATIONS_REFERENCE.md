@@ -738,8 +738,11 @@ hourly currency check knows the gated mirror trails Hosting.
    `version`, `unit`, `nodeps`, `functions`, `rules`, `csp`, `signed-in` and every `smoke` entry (three per
    screen size: `smoke (chromium, 1/3)` to `3/3`, and the same for `mobile-chrome`). `signed-in` is one
    check for both phone engines. Leave out `guard` (it decides whether the others run) and `visual` /
-   `visual-webkit` (report-only by design). Whether the `webkit` entries gate merging is your call: the
-   deploy runs a few Safari tests, not that lane (DECISIONS.md → "A few Safari tests gate the release").
+   `visual-webkit` (report-only by design). Whether the iPhone's `webkit (mobile-safari…)` entries gate
+   merging is your call: the deploy runs a few Safari tests, not that lane (DECISIONS.md → "A few Safari
+   tests gate the release"). **Never add the desktop `webkit (webkit, n/5)` or `webkit (webkit-links, n/2)`
+   checks**: they run only nightly on `main` (`webkit-nightly.yml`), never on a pull request, so a required
+   one would never report and would block every merge.
 2. **Require approval for outside contributors — made 10 Nov 2026.** Settings → Actions → General →
    "Approval for running fork pull request workflows from contributors" → **Require approval for all
    external contributors**.

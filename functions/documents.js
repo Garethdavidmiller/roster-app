@@ -11,17 +11,11 @@
  * told, old copies are reclaimed, and a member is handed a link to open one.
  *
  * ── WHY A FACTORY, NOT A PLAIN MODULE ──────────────────────────────────────────────────────────
- * `buildDocumentEndpoints(deps)` takes its shared infrastructure as ARGUMENTS — the secret
- * params, the VAPID public key, STAFF_SITE_URL, readRawBody and the size caps — rather than
- * importing them, for two reasons that are really one reason:
- *   · index.js stays the COMPOSITION ROOT. The static guards read index.js for the VAPID
- *     public key literal (sw-asset-check) precisely because one home for it is the contract;
- *     a shared-constants module would move the literal out from under the guard.
- *   · a Node test can call this factory with a FAKE admin SDK boundary without any emulator —
- *     the same seam push.js's setupWebPush(vapidPrivate, vapidPublic) established.
- * The domain requires its own third-party modules (admin, crypto, the helpers, the push
- * transport) directly: those are not configuration, they are the domain's own tools, and
- * Node's module cache makes the `admin` instance the same one index.js initialised.
+ * `buildDocumentEndpoints(deps)` takes its shared infrastructure (the secrets, the VAPID public key,
+ * STAFF_SITE_URL, readRawBody, the size caps) as ARGUMENTS: index.js stays the COMPOSITION ROOT, where
+ * sw-asset-check reads the VAPID literal, and a Node test can call the factory with a FAKE admin SDK and
+ * no emulator. Its own tools (admin, crypto, the helpers, the push transport) it requires directly;
+ * Node's module cache makes `admin` the instance index.js initialised.
  *
  * Deploy surface: index.js re-exports the returned handlers under the SAME names, so
  * `firebase deploy` sees an unchanged function list. Do not export anything from here
@@ -76,8 +70,8 @@ function buildDocumentEndpoints({
     /**
      * Is the document just written under `date` the one a tap would now open — the LATEST of its
      * kind? Every arrival notice says "Latest …" and every viewer opens the newest `date`, so a
-     * back-filled older document announced as "Latest" sent staff to the newer one they had already
-     * read (functions-core-1). Asked with the viewer's own query, so the two cannot disagree.
+     * back-filled older document announced as "Latest" sends staff to the newer one they had already
+     * read. Asked with the viewer's own query, so the two cannot disagree.
      *
      * A read that FAILS answers true — announce, as before. A missed arrival is the failure nobody
      * sees; a wrongly-announced back-fill is one extra buzz.
@@ -161,19 +155,10 @@ const onHuddleCreated = onDocumentCreated(
 // ============================================================================
 // onCircularCreated / onNewsletterCreated — Firestore triggers
 // ============================================================================
-// Circulars and newsletters are browser-upload-only today, so unlike the Huddle there
-// is no double-send concern — the create trigger is the single notification source.
-// Fires on CREATE only, so re-uploading a correction to the same date (setDoc overwrite
-// = UPDATE) does not re-notify; and a back-filled OLDER date is not announced, because
-// "Latest …" would open the newer one (isLatestOfKind).
-//
-// FUTURE — Power Automate automation: this trigger fires on doc CREATE regardless of
-// WHO writes it (Firestore triggers fire for Admin SDK writes too). So a future
-// ingestCircular/ingestNewsletter Cloud Function only needs to WRITE the Firestore doc —
-// the push is sent automatically here, no notification code to add. Crucially, that
-// future ingest must NOT also fan out push inline (the way ingestHuddle does): doing so
-// would double-notify and force the same `uploadedBy === 'power-automate'` guard the
-// Huddle needs. Keep the trigger as the single source. See .claude/rules/notifications.md.
+// The create trigger is the single notification source for these two. CREATE only, so a correction
+// re-uploaded to the same date (an UPDATE) does not re-notify; a back-filled OLDER date is not announced
+// (isLatestOfKind). It fires for Admin SDK writes too, so a future ingestCircular/ingestNewsletter only
+// WRITES the doc — and must NOT also fan out push inline, as ingestHuddle does, or it double-notifies.
 
 /**
  * Fan out a document-arrival push for a circular/newsletter, to the design language.
@@ -264,10 +249,8 @@ async function sendHuddlePushNotifications(huddleDate, vapidPrivate) {
 // sendPayReminderNotification — scheduled pay cutoff reminder
 // ============================================================================
 /**
- * Runs daily at 08:00 London time. On pay cutoff Saturdays (the Saturday before
- * payday), sends a push notification to the devices of CEA and CES members — the
- * grades the Pay Calculator prices — reminding them to enter their hours in it.
- * This decides WHEN; who it reaches, and why it is targeted, is ./pay-reminder.js.
+ * Runs daily at 08:00 London time; on a pay cut-off Saturday it reminds CEA and CES members to enter
+ * their hours. This decides WHEN; who it reaches, and why, is ./pay-reminder.js.
  *
  * Cutoff date logic mirrors isCutoffDate() in roster-data.js:
  *   - First payday: 13 Feb 2026 (Friday). Cycle: every 28 days.
@@ -293,10 +276,8 @@ const sendPayReminderNotification = onSchedule(
                 return;
             }
 
-            // Anchor the payday at NOON UTC built from the London calendar parts — not local
-            // midnight. sendPayReminder derives the ?payday= deep link via toISOString();
-            // a local-midnight Date only yields the right UTC day because Cloud Run pins TZ=UTC,
-            // and this domain's convention (isPayCutoffDay, pruneOldHuddles) is TZ-independence.
+            // The payday at NOON UTC from the London calendar parts, never local midnight: the ?payday= link
+            // comes from toISOString(), and this domain does not depend on Cloud Run's TZ=UTC.
             const payday = new Date(Date.UTC(year, month, day, 12));
             payday.setUTCDate(payday.getUTCDate() + 6);
             console.log(`[payReminder] Cutoff day — sending pay reminder`);
@@ -358,7 +339,7 @@ const sendTimetableReminder = onSchedule(
 );
 
 // ============================================================================
-// sendErrorLogNotification — the admin's Error Log notification (v26.04)
+// sendErrorLogNotification — the admin's Error Log notification
 // ============================================================================
 /**
  * Every fifteen minutes: when new entries have reached the Error Log, tell the ADMIN's devices, at most
@@ -389,17 +370,12 @@ const sendErrorLogNotification = onSchedule(
     /**
      * POST /getDocumentUrl  — a SHORT-LIVED URL for the latest document of one kind.
      *
-     * ── WHY THIS ENDPOINT EXISTS (v24.16, owner decision 19 Sep 2026) ──────────────────────────
+     * ── WHY THIS ENDPOINT EXISTS (owner decision, 19 Sep 2026) ──────────────────────────────────
      *
-     * The three documents have always been opened through the PERMANENT tokenised download URL in
-     * their Firestore document, which bypasses `storage.rules` and outlives any access change.
-     * `AUTH_AND_SESSIONS.md` → "The document files (E6)" costs four ways out; the owner chose this one, on two facts only they had:
-     * the documents ARRIVE as `.docx`, and a Circular is a designed document that must not be
-     * flattened into HTML. Both of the routes that would have removed Microsoft entirely therefore
-     * cost either fidelity or a manual export on every weekly issue.
-     *
-     * So the Office viewer stays and the URL it is handed becomes short-lived. That bounds the leak
-     * without changing one thing a member sees or one step an admin takes.
+     * The stored PERMANENT tokenised URL bypasses `storage.rules` and outlives any access change; the
+     * four ways out are costed in `AUTH_AND_SESSIONS.md` → "The document files (E6)". The documents
+     * ARRIVE as `.docx` and a Circular must not be flattened into HTML, so the Office viewer stays and
+     * the URL it is handed becomes short-lived — no change a member sees or an admin does.
      *
      * ── FIVE PROPERTIES, EACH LOAD-BEARING ────────────────────────────────────────────────────
      *
@@ -414,7 +390,7 @@ const sendErrorLogNotification = onSchedule(
      *    an hour on a cached token — the same reasoning `setupRosterAuth` records.
      * 4. IT SIGNS THE LATEST, exactly as the viewer opens the latest. Nothing is taken from the
      *    caller about WHICH document, so there is no id to tamper with.
-     * 5. AND THE PATH IS BOUND TO THE KIND (v24.18). Properties 1 and 4 mean the caller cannot
+     * 5. AND THE PATH IS BOUND TO THE KIND. Properties 1 and 4 mean the caller cannot
      *    choose a document; this one means a document cannot choose a FILE outside its own
      *    collection. The signer bypasses `storage.rules` and will sign whatever object it is
      *    handed, so a `circulars` doc carrying `roster/…` would be this server turning one field
@@ -498,26 +474,16 @@ const sendErrorLogNotification = onSchedule(
                 return;
             }
 
-            // ── THE DOOR, NEVER THE PERSON (v24.18, external review of v24.17) ────────────────
-            // This line named the member. Once the client calls this endpoint, that would make
-            // every document open a NAMED server-side access trail — at the exact moment the app
-            // shipped a privacy feature, and in direct contradiction of how it treats the same
-            // question elsewhere: `recordOpen` sends an increment and deliberately keeps who did it
-            // on the device. What is worth knowing here is which door was used and whether signing
-            // works, and both survive without an identity. If named document auditing is ever
-            // WANTED, that is a decision to take deliberately and write down, not to inherit from
-            // a debug log.
+            // ── THE DOOR, NEVER THE PERSON: naming the member would make every document open a NAMED
+            // server-side access trail, where `recordOpen` keeps who opened what on the device. Which door,
+            // and whether signing works, need no identity; named auditing would be a decision, not a log line.
             const door = claims.admin === true ? 'admin' : 'member';
             console.log(`[getDocumentUrl] signed ${kind.kind} for a ${door} `
                 + `(${SIGNED_URL_TTL_MS / 60000} min)`);
-            // ── THE FILE IT SIGNED TRAVELS WITH THE URL (v24.33, external review of v24.32) ──
-            // The client reads "the latest" from Firestore and this endpoint reads it again, so an
-            // upload landing between the two reads left the client holding document A with a url
-            // for document B. `storagePath` is versioned per upload (`<kind>/<date>-<uploadId>`), so
-            // it names the exact FILE — which a date or document id would not, because a same-day
-            // re-upload keeps the id and replaces the file. The client uses the url only when this
-            // matches the document it is holding. It is not new information: the client already
-            // reads the same field from the document it holds.
+            // ── THE FILE IT SIGNED TRAVELS WITH THE URL: an upload between the client's read of "the latest"
+            // and this one would hand document A a url for document B. `storagePath` is versioned per upload
+            // (`<kind>/<date>-<uploadId>`), so it names the exact FILE (a same-day re-upload keeps the doc id);
+            // the client uses the url only when it matches the document it holds.
             res.status(200).json({ url, expiresAt, fileType: data.fileType || null, storagePath: data.storagePath });
             return;
         },

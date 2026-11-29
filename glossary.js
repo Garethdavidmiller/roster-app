@@ -62,7 +62,7 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Pay', term: 'Year to Date', icon: '\ud83d\udcca', line: 'The running totals on your payslip since the tax year began on 6\u00a0April, such as Taxable Pay and Tax\u00a0Paid.' },
     // The Pay Calculator's header (owner, 28 Nov 2026); paycalc-calc.js: January 2027 carries 2025/26's premium.
     { group: 'Pay', term: 'HPP', full: 'Holiday Pay Premium', icon: '\ud83d\udcb7', line: 'Extra pay for the overtime and rest-day pay your annual leave missed, paid each January for the tax year before.' },
-    // The Pay Calculator's back-pay header, word for word.
+    // The Pay Calculator's back-pay header, in the Glossary's plain form (no contractions).
     { group: 'Pay', term: 'Back pay', icon: '\ud83d\udcc8', line: 'When a pay rise is backdated, what you are owed for the months already worked, paid as one lump on one payslip.' },
     // paycalc-help.js: "a supplement paid alongside your hourly pay … paid every payslip anyway, including while you're on leave".
     { group: 'Pay', term: 'London Allowance', icon: '\ud83c\udfd9\ufe0f', line: 'A fixed supplement paid with your hourly pay on every payslip, including while you are on leave.' },

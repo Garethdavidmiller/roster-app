@@ -1286,7 +1286,8 @@ describe('11 · the New link notice: only where the page would let them in, afte
         assert.equal(NL.followsInstall, DONE_KEY_OF(INST));
         // The page's own question, asked of whoever is signed in when it OPENS — never a list of its own.
         assert.match(IIFE, /canOpenNewlink\(getSession\(\)\?\.name\)/);
-        assert.match(SOURCE, /import \{ canOpenNewlink(, canOpenSelector)? \} from '\.\/auth-policy\.js'/);
+        // Whatever else that import line names: it was pinned name for name, and broke when a second notice joined it.
+        assert.match(SOURCE, /import \{[^}]*\bcanOpenNewlink\b[^}]*\} from '\.\/auth-policy\.js'/);
         // LAST of the notices it could share a load with: on a load where anything else is due, that one takes the
         // screen and this one comes back next time. Only the Team View and Links Selector notices are wired after it: the
         // first follows the timetable notice, which waits for this one until it has ended, and the second follows the

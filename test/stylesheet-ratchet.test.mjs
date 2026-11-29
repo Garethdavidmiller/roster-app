@@ -63,7 +63,8 @@ const CAPS = {
     // index.html being its only user; raised by the 59 lines it gained, and shared.css's cap came down.
     // 3609 → 3573 (29 Nov 2026, at 3,572), MOVED out: the phone sheet's recipe (`.lb-sheet` — shape, handle, dim, slide)
     // went to shared.css when the pickers became sheets too, and shared.css's cap went up by the same 36 lines.
-    'index.css':      3573,   // the Calendar: grid, day panel, Team Week View, lock cards, notices
+    // 3573 → 3550 (29 Nov 2026): reset after a comment trim (3,496 measured), measured + 50, rounded up.
+    'index.css':      3550,   // the Calendar: grid, day panel, Team Week View, lock cards, notices
     // 3950 → 3850 (Nov 2026, at 3,781): comments that had become a changelog went back to the reason they
     // left, stale claims were corrected, and the drawer pills' nine colour pairs and the sheet's four ✕
     // colours became one block each.
@@ -97,7 +98,8 @@ const CAPS = {
     // fade drawn in a sheet's ground were paid for by cutting the picker and date-picker comments to their reasons.
     // 3832 → 3875 (29 Nov 2026, at 3,875), MOVED: the status strip Settings and Operations now share (owner: "why are
     // the two messages at the top not consistent") came here from settings.css, which lost 39 lines, and operations.css 18.
-    'shared.css':     3875,   // every page's tokens, controls, overlays, pickers and the drawn checkbox
+    // 3875 → 3850 (29 Nov 2026): reset after a comment trim (3,777 measured), measured + 50, rounded up.
+    'shared.css':     3850,   // every page's tokens, controls, overlays, pickers and the drawn checkbox
     // 3776 → 3786 (27 Nov 2026): the Pages mirror's desktop line, a new surface on every page and the sign-in card.
     // 2700 → 2650 (Nov 2026, at 2,574): the week grid's five-column template and the two blocks that
     // restated the stacked one over it became one rule; dead and inert rules out (css-admin-ops-15).
@@ -118,8 +120,10 @@ const CAPS = {
     // 1950 → 1925 (24 Nov 2026, at 1,890): the refusal card's parts moved to shared.css (`.role-card`), Admin's too.
     // 1925 → 1969 (25 Nov 2026, at 1,941), MOVED, not grown: `.help-btn` and `.lightbox-privacy` came here from
     // shared.css, this page being the only user of both; raised by the 44 lines it gained.
-    'paycalc.css':    1969,
-    'overtime.css':   1900,   // paused since v25.05, kept (owner, 3 Nov 2026); see KNOWN_LIMITATIONS
+    // 1969 → 1950 (29 Nov 2026): reset after a comment trim (1,899 measured), measured + 50, rounded up.
+    'paycalc.css':    1950,
+    // 1900 → 1850 (29 Nov 2026): reset after a comment trim (1,788 measured), measured + 50, rounded up.
+    'overtime.css':   1850,   // paused since v25.05, kept (owner, 3 Nov 2026); see KNOWN_LIMITATIONS
     // NEW on 18 Nov 2026, at 913, a deliberate RAISE: a phone's larger text — container queries in em that keep
     // the Day control, the weekday totals and a station's card on the screen (css-tokens.md → "Larger text"). The
     // surface is this sheet's alone. A dead-rule sweep found nothing to delete first: every class the sheet styles

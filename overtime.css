@@ -15,42 +15,20 @@
 
 /* ── Page shell ─────────────────────────────────────────────────────────────
    `.app` and `.card` are declared PER PAGE in this app, not in shared.css — a
-   convention page-css-parity.test.mjs enforces, and which caught this file
-   borrowing both before it ever rendered.
+   convention page-css-parity.test.mjs enforces.
 
-   THE BAND IS THE APP'S, THE PANELS DECIDE FOR THEMSELVES (v20.72). This page
-   copied settings' 600px desktop band, and inherited its side effect: the
-   burger, brand and badge sat 250px inside where every other page puts them, so
-   arriving here visibly re-laid-out the app's chrome. Fixed by taking
-   `--content-max-width` like admin, operations, paycalc and links.
+   THE BAND IS THE APP'S, THE PANELS DECIDE FOR THEMSELVES. The page takes
+   `--content-max-width` like admin, operations, paycalc and links, so the burger,
+   brand and badge sit where every other page puts them. The two tabs (never
+   co-visible) use the width differently: Everyone is the reviewer's CALL SHEET,
+   wrapping runs of member chips, so width is the point; My availability's form
+   takes the band too and the DAY ROW absorbs the width (`.ot-day` at 1024px), as
+   admin's Change a Shift row goes horizontal at the same breakpoint. A narrow
+   left-aligned column inside the band read as a layout that had failed. */
 
-   That leaves the question the 600px band was hiding, and the two tabs answer it
-   DIFFERENTLY — which is fine, because they are tabs and never co-visible:
-
-   Everyone is the reviewer's CALL SHEET — three named sections per date, each a
-   wrapping run of member chips — so width is the whole point there.
-
-   My availability took a 620px reading column at v20.72, LEFT-ALIGNED inside the
-   1100px band, and that was wrong: it put a 480px navy void down the right of
-   the page and read as a layout that had failed rather than one that had chosen.
-   A narrow column is only legible as deliberate when it is the whole page, which
-   is exactly what the 600px band used to be — so capping the panel kept the old
-   proportion without the thing that justified it.
-
-   The form takes the band too, and the DAY ROW absorbs the width instead (see
-   `.ot-day` at 1024px). That is the app's own answer to this shape: admin's
-   Change-a-Shift row is the same content — a week of days, each with a name, a
-   roster badge and a run of pills — and it goes horizontal at exactly this
-   breakpoint rather than staying a narrow stack. */
-
-/* THE TYPEFACE. `shared.css` declares the `@font-face` and the `--font-sans` token but does NOT
-   apply either — every page's own stylesheet sets its `body` font-family, which is the convention
-   here and is stated in shared.css's own comment. This file had no `body` rule at all, so the
-   Overtime page fell back to the browser default and rendered the whole page in Times New Roman:
-   not just its own content but the shared header, the badge and the nav drawer, because they are
-   all inside this document's body. From that page it looks exactly as though the app has changed
-   typeface, which is how it was reported. Measured, not inferred — every other page resolves to
-   Inter and this one did not. */
+/* THE TYPEFACE. `shared.css` declares the `@font-face` and `--font-sans` but does NOT apply them — every
+   page's own stylesheet sets its `body` font-family. Without this rule the whole page, the shared header and
+   the drawer included, rendered in the browser default (Times New Roman). */
 body {
     font-family: var(--font-sans);
     font-size: var(--type-body);
@@ -93,24 +71,18 @@ body {
     background: var(--surface);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-2);
-    /* `clip` after `hidden`, deliberately (v21.47): both clip children to the rounded corner, but
-       `hidden` also makes the card a scroll container, which silently turns any `position: sticky`
-       inside it into inline layout — measured, not theorised: the submit bar laid out at y=1418 in
-       a 727px viewport. `clip` clips without capturing sticky. A browser too old to parse `clip`
-       keeps `hidden` and the bar degrades to inline, which is exactly the pre-v21.47 page. The
-       same hidden→clip pair already guards admin's `.container` for overflow-x. */
+    /* `clip` after `hidden`: both clip to the rounded corner, but `hidden` makes the card a scroll container,
+       which silently turns any `position: sticky` inside into inline layout (measured: the submit bar at
+       y=1418 in a 727px viewport). A browser too old for `clip` keeps `hidden`, and the bar goes inline. */
     overflow: hidden;
     overflow: clip;
     margin-bottom: 12px;
 }
 
 /* ── Page identity ──────────────────────────────────────────────────────────
-   This file once defined NO colour rule, so the header chip fell back to the
-   shared default — GOLD, the Calendar's colour — and the page wore two identity
-   colours, neither of which was its own; the About badge had the same fall-through
-   until v25.12. Every page now declares its colour once, here in :root: the header badge, the About badge and every chosen control all read it (shared.css :root → "Page identity", v25.14). Declared once, here.
-   `--ot` is the app's overtime colour and predates this page entirely. --ot on its
-   15% tint is 4.68:1. */
+   Declared once, here in :root: the header badge, the About badge and every chosen control read it
+   (shared.css :root → "Page identity"), so the page never falls back to the Calendar's gold. `--ot` is the
+   app's overtime colour; on its 15% tint it is 4.68:1. */
 :root {
     --page-accent:      var(--ot);
     --page-accent-ink:  white;
@@ -123,12 +95,8 @@ body {
    two lines above. Two titles is not emphasis, it is a page that has not decided
    where its name lives. */
 
-/* ── BETA strip: REMOVED at v23.84 (owner decision, 15 Sep 2026) ────────────
-   "Everyone on the beta knows it is a beta." It had already been cut from a gold
-   band to a quiet line; the line was still the first thing on the page, above the
-   member's own name, and the page's one job here is the form. The fact it carried
-   — that submitted availability is real and may be used — is what the card's hint
-   and the ? panel say. */
+/* ── BETA strip: REMOVED (owner decision, 15 Sep 2026): "Everyone on the beta knows it is a beta." What it
+   carried — submitted availability is real and may be used — the card's hint and the ? panel say. */
 
 /* ── Tabs ───────────────────────────────────────────────────────────────── */
 
@@ -188,24 +156,11 @@ body {
    The tabs' light ring (css-tokens.md → "Never leave a Tab stop with no indicator"). */
 .app > [role="tabpanel"]:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 
-/* ── The two touch tiers this page had skipped (v21.15) ──────────────────────
-   v20.77 raised `.ot-mode` from 36px to 44px with the argument that copying
-   admin's pill LOOK and not its SIZE left the one page built entirely out of
-   pills below the standard every other page meets. That argument applies just
-   as well to the two controls it did not touch, and measuring the app on a real
-   coarse pointer says so plainly: every page-specific control on admin is 36px
-   (`.type-pill-btn`, `.btn-bulk-select`, `.btn-bulk-apply`), settings' fields
-   are 42px — and Overtime's tabs and row buttons were 31px, the shortest
-   page-specific controls in the app.
-
-   36px, not 44px, deliberately: these are admin's compact tier, not its primary
-   one. `.ot-tab` is the page's own navigation and `.ot-row-btn` is "Open now" /
-   "View" / "Add N" / "Try again" — the same weight of control as an admin bulk
-   button, and they should match it rather than out-shout the mode pills that
-   are the actual answer-giving controls. The reviewer's own small controls join
-   the tier (whole-app fix, Nov 2026) for the same reason: the grade lens, Refresh,
-   Copy summary and Stop asking / Ask again measured 22–24px on a phone, smaller
-   still than the 31px that started this.
+/* ── The page's compact touch tier ───────────────────────────────────────────
+   `.ot-mode` is 44px, the answer-giving control. The tabs, the row buttons ("Open now" / "View" / "Add N" /
+   "Try again") and the reviewer's small controls (the grade lens, Refresh, Copy summary, Stop asking / Ask
+   again) are 36px — admin's compact tier (`.type-pill-btn`, `.btn-bulk-select`), matching it rather than
+   out-shouting the mode pills; on a phone they measured 22–31px.
 
    Scoped to `pointer: coarse` because it is a TOUCH decision, not a width one
    (css-tokens.md) — a mouse does not need the extra pixels and desktop keeps the
@@ -215,13 +170,10 @@ body {
     .ot-grade, .ot-refresh-btn, .ot-copy-btn, .ot-person-btn { min-height: 36px; }
 }
 
-/* WHOSE answers these are — ADMIN'S BAR, ON THE PAGE (v21.57 · v21.58 · v21.59 · v23.84).
-   The history matters, because it looks like indecision and is not. v21.58 copied admin's navy bar
-   verbatim INTO the light card and the owner called it "very weird"; v21.59's diagnosis was exactly
-   right — that bar earns its navy by sitting on the navy page, and inside a card it is a lozenge —
-   and restyled it as an in-card field. v23.84 keeps the diagnosis and changes the placement: the
-   bar now sits where admin's does, above the card on the canvas, so it takes admin's recipe back
-   without the thing that made it wrong. A member arriving from admin sees the same first line. */
+/* WHOSE answers these are — ADMIN'S BAR, ON THE PAGE. It is not indecision: admin's navy bar copied INTO
+   the light card read as a lozenge ("very weird", owner), because it earns its navy by sitting on the navy
+   page. So it sits where admin's does, above the card on the canvas, with admin's recipe — a member arriving
+   from admin sees the same first line. */
 .member-context-bar {
     display: flex;
     align-items: center;
@@ -383,14 +335,9 @@ body {
 .ot-row-btn--primary:hover { background: var(--primary-blue-dark); }
 
 /* ── The press has landed ────────────────────────────────────────────────────
-   "Open now" fires a Cloud Function call: on 4G, from cold, that is seconds
-   during which the page used to be byte-for-byte identical. A control that
-   shows nothing has not visibly happened, and the reasonable response to a dead
-   control is to press it again — which is precisely what was reported.
-
-   Disabled siblings get the app's own muted-opacity idiom (the nav bell, the
-   reset-request button). The busy one keeps full contrast: it is the one thing
-   on screen the reviewer needs to be able to read. */
+   "Open now" fires a Cloud Function call — seconds on 4G from cold — and a control that shows nothing gets
+   pressed again. Disabled siblings take the app's muted-opacity idiom (the nav bell, the reset-request
+   button); the busy one keeps full contrast, as the one thing the reviewer needs to read. */
 .ot-row-btn:disabled {
     opacity: 0.45;
     cursor: default;
@@ -523,34 +470,19 @@ body {
     .ot-week-row { padding: var(--space-4); }
     .ot-week-actions { flex-direction: row; align-items: center; }
 
-    /* THE ROW STOPS BEING A COLUMN (v23.82). A week row is a title, two deadlines, a count and a
-       state — five short facts written to stack under one another on a 390px phone, which is right
-       there. At 1280 the same stack sat in a 304px ribbon inside a 1068px row with the action
-       pinned at x=996: 692px of nothing, on every row, and a row 122px tall to hold four lines of
-       small text. Measured, not estimated.
+    /* THE ROW STOPS BEING A COLUMN at desktop width: the five short facts (title, two deadlines, a count, a
+       state) stack on a 390px phone, but at 1280 the stack sat in a 304px ribbon with 692px of nothing beside
+       it. The facts run across, nothing reworded and no separator invented (the deadlines and counts already
+       spend the middot); the layout separates them.
 
-       The facts run across instead. Nothing is reworded and no separator is invented — which
-       matters, because both the deadlines ("Tue 14 Jul · 12:00") and the counts ("2 of 3 forms
-       received · 1 no response") already spend the middot, so a middot between the facts would
-       have read as part of them. The layout does the separating.
+       A GRID, NOT A FLEX ROW: with `gap` alone each row sizes to its own content, and the state — what a
+       reviewer scans DOWN for — starts at five x positions. Every `.ot-week-main` is a separate grid, so only
+       DECLARED tracks line them up (as admin's `--wg-base-col` / `--wg-time-col`).
 
-       A GRID, NOT A FLEX ROW, and that distinction is the whole quality of it. Laid out with `gap`
-       alone each row sizes to its own content, so the state — the thing a reviewer scans DOWN the
-       list for — began at five different x positions in five rows: ragged in exactly the way
-       css-tokens.md describes for a value column. Every `.ot-week-main` is a separate grid, so only
-       DECLARED tracks can line them up; the same reasoning, and the same shape, as admin's
-       `--wg-base-col` / `--wg-time-col`, where two grids both saying `auto` meant two widths.
-
-       Both figures are measured against the worst case the data can produce rather than guessed:
-       272px for "Week ending Saturday 19 September 2026" (the longest month name on a two-digit
-       day) and 227px for "44 of 44 forms received · 0 no response" at full depot size. The tokens
-       carry a little over each.
-
-       `minmax(0, …)` on all three, so the tracks give way under a narrow container instead of
-       pushing the row wider than the card — the rule a whole admin page was once shaved by
-       ignoring. And `baseline`, not `center`: the meta runs to two or three lines against a
-       one-line title, and centring would set the title against the middle of a block it
-       introduces. */
+       Measured against the worst case the data can produce: 272px for "Week ending Saturday 19 September
+       2026" and 227px for "44 of 44 forms received · 0 no response"; the tokens carry a little over each.
+       `minmax(0, …)` on all three, so the tracks give way under a narrow container rather than widen the
+       card. `baseline`, not `center`: the meta runs to two or three lines against a one-line title. */
     .ot-week-list {
         --ot-week-title-col: 276px;
         --ot-week-meta-col: 240px;
@@ -598,46 +530,23 @@ body {
 
     .ot-day {
         display: grid;
-        /* 224px, measured — NOT the 240 this shipped with. The widest head the app can produce is
-           the longest day name plus a worked-day badge with its times ("Wed 23 Sep" +
-           "☀️ EARLY 06:20–13:35"), which comes to 219.8px including the 8px gap between them. A
-           fixed track holds its maximum whenever there is room, so the extra 20px was reserved on
-           every row of every week and used by none of them — and the column it was taken from is
-           the one holding seven capsules that do not fit. */
-        /* RE-MEASURED AT v23.85, when the badge changed shape. The 224px above was the widest head
-           the OLD grammar produced — "Wed 23 Sep" + "☀️ EARLY 06:20–13:35", badge and floating
-           time. With the time INSIDE a 110px badge the widest head is 186px ("Wed 23 Sep" + the
-           badge; the night badge adds ~4). A fixed track holds its maximum whenever there is room,
-           so the old figure reserved ~38px on every row for a head that no longer exists — the
-           exact fault the paragraph above was written about. */
+        /* THE WIDEST HEAD IS 186px, MEASURED: the longest day name plus the badge with its times inside it, a
+           110px badge ("Wed 23 Sep" + the badge; the night badge adds ~4). A fixed track holds its maximum
+           whenever there is room, so any excess is reserved on every row and taken from the column holding
+           seven capsules that do not fit. Re-measure when the badge changes shape. */
         grid-template-columns: minmax(160px, 190px) minmax(0, 1fr);
         column-gap: var(--space-4);
         align-items: center;
     }
-    /* COLUMN 2 IS THE DEFAULT, AND THE HEAD IS THE ONE EXCEPTION (v23.82). This was a LIST of
-       every child that belongs beside the day label, with a comment asking the next person to
-       add to it. That list went stale twice.
+    /* COLUMN 2 IS THE DEFAULT, AND THE HEAD IS THE ONE EXCEPTION. A LIST of every child that belongs beside
+       the day label went stale twice: each element added without its line was auto-placed, and not even in
+       the same place twice (the Sunday request moved 240px between two states of one row; nothing errors,
+       nothing clips). A list to edit in a second file whenever the first gains an element is the
+       hand-maintained-list failure CLAUDE.md names, so the rule is inverted: everything goes to column 2, and
+       the head — the only child that is the label — claims column 1. A new element is correct by default.
 
-       `.ot-custom` was missed at v20.74 and pressing "Custom times" put the From/To inputs
-       bottom-left under the day label, in a column built to be 190px wide; v20.75 added the line
-       and wrote the instruction. Then `.ot-longday` (v21.24) and `.ot-release` (v23.81) were each
-       added to the day row without one, and auto-placement took them — which does not even put
-       them in the same place twice. It fills the implicit row left to right, so with the
-       willingness tick present it took column 1 and the Sunday request followed it into column 2;
-       on an unanswered day there is no tick, so the Sunday request took column 1 on its own.
-       Measured at 1280: the tick at x=122 inside a 224px label track, and the request moving
-       240px between two states of the same row. Nothing errors and nothing clips.
-
-       A list that must be edited in a second file every time the first one gains an element is
-       the hand-maintained-list failure CLAUDE.md names as a reason to distrust the arrangement,
-       not a reason to write the instruction more firmly. So the rule is inverted: everything in
-       the row goes to column 2, and the head — the only child that is genuinely the label —
-       claims column 1. A new element is then correct by default.
-
-       The head, the stale note and the custom times keep their base margins (7–8px): the grid has
-       no row gap, so those margins are the only space between the pills and what follows them.
-       Three zero resets of them sat here, ABOVE their base rules at equal specificity, and so
-       never applied — what desktop has always shown is the base margins. */
+       The head, the stale note and the custom times keep their base margins (7–8px), the only space between
+       the pills and what follows them, as the grid has no row gap. */
     .ot-day > *    { grid-column: 2; }
     .ot-day-head   { grid-column: 1; grid-row: 1; }
     .ot-modes      { grid-row: 1; }

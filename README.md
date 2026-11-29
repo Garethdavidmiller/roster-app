@@ -67,6 +67,15 @@ behind them.
 test edits no shared list. A file with no tag, or a lane misspelt, fails `doc-parity.test.mjs`. The
 lane is a choice: one that mocks a module (`mock.module`) needs `unit`, for its flag.
 
+**When a test that reads source text breaks on wording or layout alone, fix the test, not only its
+string.** Test what the app DOES where you can: drive the real module (`notifCardWords` over every
+device, not two literals copied from its source). Where only the source can be read, read it as
+structure: the element by its id, the call's own argument with its braces balanced, one name on an
+import line rather than the whole list. Then prove it still bites with `scripts/mutate.mjs`, and that
+a harmless rewording now passes. **Keep the exact text only where the text IS the contract**: an
+owner-decided sentence, the payslip line names, the wording conventions in `CLAUDE.md` ("Change a
+Shift", "Absent", "Year to Date").
+
 - **`npm test`** — `test:hygiene` + `test:parse` + `test:unit`: every file in `test/` except the
   `test:rules` suites and the `test:functions` suites that need `functions/node_modules`, on a bare
   checkout with nothing installed (above). `roster-parse-helpers` is pure, so it runs in both lanes.
@@ -186,6 +195,9 @@ lane is a choice: one that mocks a module (`mock.module`) needs `unit`, for its 
   --prefix functions` and nothing else; a line only a browser can see is the browser lanes' work and is
   not listed. A STALE entry (its line edited away) does not wait for the schedule: `npm test` runs the
   sweep's `--check-only` (`mutation-sweep-script.test.mjs`), so re-aim the entry in the same commit.
+- **At a later date** — `date-ahead.yml` runs `npm test` and `test:functions` weekly as if at the next New Year
+  and three months on. Locally: `TEST_NOW=2027-01-02T10:00:00Z NODE_OPTIONS=--import=./scripts/shift-clock.mjs
+  npm test` (the Node clock only; its header lists what it does not move).
 - **`npm run test:offline`** — `e2e/offline.spec.js` under `playwright.offline.mjs`: the service
   worker's offline-first paths with the network cut. Not in `npm test` or any gate; it runs weekly,
   non-blocking, in `offline.yml`.

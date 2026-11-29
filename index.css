@@ -75,11 +75,10 @@
             top: 50%;
             transform: translate(-50%, -50%);
             pointer-events: none;
-            /* NEVER OVER THE BURGER. Centred and as wide as its words, but never wider than the room the
-               burger leaves on BOTH sides: Android's text size grows the words, not the viewport, and the
-               logo once covered half the ☰. Where the cap binds the words take a second line. The reach
-               is the header's side padding, the burger's 12px padding and 4px air, and its 22px glyph in
-               this title's em. `max-content`, because `left: 50%` leaves an auto width only half the header. */
+            /* NEVER OVER THE BURGER: as wide as its words, never wider than the room the burger leaves on
+               BOTH sides (Android's text size grows the words, not the viewport); past the cap they wrap. The
+               reach is the side padding, the burger's 12px padding, 4px air and its 22px glyph in this em.
+               `max-content`, because `left: 50%` leaves an auto width only half the header. */
             width: max-content;
             max-width: calc(100% - 2 * (var(--hdr-pad-x) + 16px + 1.25em));
             text-align: center;
@@ -137,11 +136,9 @@
 
         .calendar-day.today.today-pulse {
             animation: todayPulse 0.5s ease-out forwards;
-            /* --accent-gold's own oklch with a VARIABLE alpha (@property-driven): a restated copy, because
-               forwarding the token takes `color-mix()` with a calc() percentage, not verified on the oldest
-               Safari the app supports. calendar-controls-parity.test.mjs fails the day the two differ. No
-               "fallback" declaration before it: where the var() fails this computes to `none`, never to
-               an earlier line. */
+            /* --accent-gold's own oklch with a VARIABLE alpha (@property-driven), restated: forwarding the
+               token takes `color-mix()` with a calc() percentage, unverified on the oldest Safari supported.
+               calendar-controls-parity.test.mjs fails if the two differ. No fallback line before it. */
             box-shadow: 0 3px 10px oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha)), 0 0 0 1px var(--primary-blue);
         }
 
@@ -187,14 +184,11 @@
             align-items: center;
             flex-shrink: 0;
         }
-        /* THE QUICK-ACTION ROW MAY WRAP. At 360px the five buttons outgrew the row and
-           `justify-content: center` pushed them off BOTH edges. An item that cannot shrink never reaches
-           a wrap point, so the BUTTONS keep `flex-shrink: 0` (it stops Android stretching them) and this
-           GROUP may shrink, and so wrap. Wrapping is the net, not the everyday state; the e2e device
-           (393px) sits above the 384px where the row first fits, so 360px is measured on purpose.
-           The `.controls` prefix on every modifier is load-bearing: the breakpoint rules for
-           `.controls button` and `.control-group` come LATER at equal specificity, and bare rules here
-           lost to them twice (the row rendered 3px wider on the very width this rule exists to fit). */
+        /* THE QUICK-ACTION ROW MAY WRAP: at 360px the five buttons outgrew it and centring pushed them off BOTH
+           edges. The BUTTONS keep `flex-shrink: 0` (no Android stretch) and this GROUP shrinks, so it wraps — the
+           net, not the everyday state (the row fits from 384px; 360px is measured on purpose). The `.controls`
+           prefix is load-bearing: the later breakpoint rules for `.controls button` and `.control-group` have
+           equal specificity, and bare rules here lost to them twice. */
         .controls .control-group--actions {
             /* One declaration of the row's gap, read by the pair below too, so the two cannot drift. */
             --qa-gap: 6px;
@@ -204,13 +198,10 @@
             min-width: 0;
             flex-shrink: 1;
         }
-        /* THE WRAP MUST NOT ORPHAN A BUTTON (4 + 1 left a lone "💷 Pay" reading as a mistake). The pair
-           makes Admin + Pay ONE unbreakable item, so every case breaks 3 + 2 — the app's own distinction:
-           📍 · Team · AL act on this page, Admin and Pay leave it. Tighter padding only moves the
-           threshold, a scroll strip hides a primary action, an equal grid sizes 📍 like "📝 Admin", and
-           two rows everywhere cost 44px of calendar on phones with room.
-           The pair IS a control group: the base rule gives it its row and its refusal to shrink (its
-           buttons refuse too, so a shrinkable wrapper would let them overflow it). */
+        /* THE WRAP MUST NOT ORPHAN A BUTTON (a lone "💷 Pay" read as a mistake): Admin + Pay are ONE unbreakable
+           item, so every case breaks 3 + 2 — 📍 · Team · AL act on this page, Admin and Pay leave it. Tighter
+           padding, a scroll strip, an equal grid and two rows everywhere were each worse. The pair IS a control
+           group: the base rule gives it its row and its refusal to shrink, as its buttons refuse too. */
         .controls .control-group--pair {
             --cg-gap: var(--qa-gap);
             flex-wrap: nowrap;
@@ -247,11 +238,9 @@
             flex-shrink: 1;
             min-width: 0;
         }
-        /* THE SELECT MUST FOLLOW THE GROUP, or it overflows the shrunken group over both arrows.
-           `align-self: stretch` and NOT `max-width: 100%`: a percentage against a shrink-to-fit parent
-           is the cyclic case Chromium resolves as `none`, which threw the 200px cap away
-           (calendar-controls-parity 3). One width whichever member it shows: select-sheet.js sizes the
-           trigger to the widest option (owner) — e2e "the name picker does not change width". */
+        /* THE SELECT MUST FOLLOW THE GROUP, or it overflows both arrows. `align-self: stretch`, NOT `max-width:
+           100%` (a percentage against a shrink-to-fit parent resolves as `none` — calendar-controls-parity 3). One
+           width whoever it shows: select-sheet.js sizes the trigger to the widest option (owner; e2e). */
         .controls .control-group--stacked select,
         .controls .control-group--stacked .fieldpick { align-self: stretch; }
 
@@ -377,18 +366,13 @@
         body.team-view-active #swipeHint { display: none !important; }
 
         /* ── The one-off prompt strips: install · notifications ──────────────────────────────────
-           The calendar's only dismissable OFFERS, sharing one treatment so the two can never look
-           like different kinds of thing (`install-prompt.js` says why only one is ever on screen).
-           The action is gold on navy, `.notice-cta`'s on-navy primary: a navy fill was the EXACT
-           colour of the canvas, so "Enable" shipped as bold text in an invisible box. The strip is a
-           RAISED SURFACE, not bare text on the canvas: the canvas carries chrome (the swipe hint),
-           cards carry content, and an offer you can act on is content — the on-navy third rung. */
+           The calendar's only dismissable OFFERS, one treatment so the two never look like different things
+           (`install-prompt.js`: only one is ever on screen). The action is gold on navy (`.notice-cta`): a navy
+           fill was the canvas's own colour. A RAISED SURFACE, the on-navy third rung: an offer is content. */
         .top-prompt {
-            /* ── The one flag JS reads off this rule ──────────────────────────────────────────────
-               These strips are MOBILE-ONLY, and `install-prompt.js` must know it BEFORE it calls
-               `preventDefault()` on `beforeinstallprompt`, or a desktop member gets no offer from us AND
-               none from Chrome. A custom property is one declaration both sides read (a `matchMedia`
-               would write the breakpoint down twice, in two languages). */
+            /* ── The one flag JS reads off this rule: these strips are MOBILE-ONLY, and `install-prompt.js`
+               must know before `preventDefault()` on `beforeinstallprompt`, or a desktop gets no offer at all.
+               One custom property both sides read, not the breakpoint written twice. */
             --prompt-available: 1;
             display: flex; align-items: center; justify-content: space-between;
             gap: 10px; padding: 10px 8px 10px 14px; margin-bottom: 16px;
@@ -515,18 +499,14 @@
             padding-bottom: 10px;
             border-bottom: 1px solid var(--border-light);
             gap: 0 4px;
-            /* ONE LINE BY CONSTRUCTION, WRAP AS THE LAST RESORT (owner): the note is `--type-small` with
-               no separator dot, the gap 4px (6px until 26 Nov 2026: the heading's own 6px padding already
-               parts it from the note, and a month crossing the cycle missed the line by a pixel), and under text scaling (`html[data-text-scale]`) both scale
-               from a smaller base so they still share the line. Beyond that the note drops beneath the
-               heading, whole; the heading itself never splits. */
+            /* ONE LINE BY CONSTRUCTION, WRAP AS THE LAST RESORT (owner): `--type-small`, no separator dot, a 4px
+               gap (the heading's 6px padding already parts them), and under text scaling both scale from a smaller
+               base so they share the line. Beyond that the note drops beneath, whole; the heading never splits. */
             flex-wrap: wrap;
         }
-        /* 21px so that, once the phone scales it back up, the heading still shares its line: at
-           "Large" (1.15×) it lands near the original 24px — held against the member's preference,
-           deliberately, for THIS two-word title only. Do not extend the pattern to any other text;
-           a surface that will not fit gets a second line. KNOWN_LIMITATIONS.md → "Under large
-           text the month heading is HELD". */
+        /* 21px so that, scaled back up at "Large" (1.15×), the heading still shares its line — held against
+           the member's preference for THIS two-word title only. Do not extend the pattern: a surface that will
+           not fit gets a second line. KNOWN_LIMITATIONS.md → "Under large text the month heading is HELD". */
         html[data-text-scale] .month-year { font-size: 21px; }
         html[data-text-scale] .week-info  { font-size: var(--type-badge); }
 
@@ -846,12 +826,10 @@
         /* ── Desktop (≥1024px) ─────────────────────────────────────────────── */
         @media (min-width: 1024px) {
 
-            /* ── ONE SCREEN WHEN IT FITS, A SCROLLING PAGE WHEN IT DOES NOT ────────────────────
-               ⚠️ THE DECISIVE LINES ARE THE `flex: 1 0 auto` ON THE CHAIN (`.container`,
-               `#calendarDisplay`, `.calendar-container`) — measured. `min-height: 0` lets each box
-               shrink below its content, leaving the last week unreachable on a short window. The body
-               keeps `min-height` (not `height`), so the chain still fills the screen when there is room.
-               Do not put `min-height: 0` back on any of them; e2e/responsive.spec.js measures reachability. */
+            /* ── ONE SCREEN WHEN IT FITS, A SCROLLING PAGE WHEN IT DOES NOT. ⚠️ The decisive lines are the
+               `flex: 1 0 auto` on the chain (`.container`, `#calendarDisplay`, `.calendar-container`): `min-height:
+               0` lets a box shrink below its content and the last week becomes unreachable. Do not put it back;
+               e2e/responsive.spec.js measures reachability. The body keeps `min-height`, not `height`. */
             body {
                 overflow-x: hidden;
                 /* No gradient: the flat navy of every other page (a ramp here alone changed colour on a hop). */
@@ -968,14 +946,10 @@
                 bottom: 6px !important;
             }
 
-            /* Legend: wider spacing on desktop — and a BALANCED wrap (owner-approved). A flex row wraps
-               greedily, so a busy month's overflow at 1024px was the last two keys alone on line 2.
-               Flex has no balance; an inline formatting context does, so the keys become atomic
-               inline boxes in a centred block with `text-wrap: balance`. Their margins stand in for
-               the gaps, and the padding is cut to absorb the outer ones. `font-size: 0` removes the
-               source whitespace between keys, which would add a space to every gap — each key sets
-               its own size, so nothing inherits the zero. The rows stay `display: contents`, so the
-               keys still pool across them. */
+            /* Legend: wider spacing on desktop, and a BALANCED wrap (owner-approved) — flex wraps greedily, so
+               the last two keys sat alone on line 2. The keys become atomic inline boxes in a centred block with
+               `text-wrap: balance`, margins for gaps; `font-size: 0` drops the source whitespace (each key sets
+               its own size). The rows stay `display: contents`, so the keys pool across them. */
             .legend {
                 display: block;
                 text-align: center;
@@ -996,14 +970,10 @@
             .swipe-hint   { display: none !important; }
         }
 
-        /* SHORT DESKTOP WINDOWS: THE DESKTOP'S CELL, TIGHTER, SO THE MONTH FITS A LAPTOP WINDOW. Every row is
-           `1fr`, so the TALLEST CELL IN THE MONTH sets them all, and the row floor here never applies. 820px:
-           a laptop window runs ~590–790px tall (Windows at 125–150%, the taskbar showing); a desktop's ~950.
-           ⚠️ THE CELL KEEPS THE DESKTOP'S SHAPE — date, badge beneath, time beneath (owner, 13 Nov 2026):
-           a one-line badge-and-time cell stacked again at some widths, so one month drew two kinds of cell
-           and the stacked one set every row. Only the spacing tightens: every
-           line states its `line-height`, so the cell's 62px does not rest on the font's own (Chromium; WebKit
-           in CI). Measured: e2e "the whole month fits a laptop window". */
+        /* SHORT DESKTOP WINDOWS: the desktop's cell, tighter, so the month fits a laptop window (~590–790px
+           tall at 125–150%). Every row is `1fr`, so the TALLEST cell sets them all. ⚠️ THE CELL KEEPS THE DESKTOP'S
+           SHAPE — date, badge, time beneath (owner, 13 Nov 2026): one stacked variant set every row. Every line
+           states its `line-height`, so the 62px does not rest on the font's. e2e "the whole month fits a laptop window". */
         @media screen and (min-width: 1024px) and (max-height: 820px) {
             .controls { padding-top: 6px; padding-bottom: 6px; }
             .calendar-container { padding-top: 8px; padding-bottom: 10px; }
@@ -1117,11 +1087,9 @@
             .controls select, .controls .fieldpick {
                 padding: 10px 30px 10px 10px;
                 font-size: var(--type-medium); /* Must stay 16px — iOS Safari zooms viewport if select < 16px */
-                /* PINNED, BECAUSE `normal` IS NOT DETERMINISTIC ON A NATIVE SELECT: it measured 17px on
-                   most loads and 20px on some, moving the whole grid 3px. 20px is the safe direction
-                   (Inter's ascent+descent at 16px is ~19.4px) and lands the select on the 44px touch floor.
-                   UNITLESS, NOT `20px`: a px line-height does not scale with Android's text size and
-                   would clip the member's name at "Largest". 1.25 × 16px is the same 20px. */
+                /* PINNED: `normal` measured 17px or 20px on a native select, moving the grid 3px. 20px is the safe
+                   direction and lands the select on the 44px floor. UNITLESS (1.25 × 16px): a px line-height
+                   does not scale with Android's text size and clipped the name at "Largest". */
                 line-height: 1.25;
             }
 
@@ -1467,11 +1435,9 @@
             color: var(--text-mid);
         }
         .tv-onwith-list { list-style: none; margin: 0; padding: 0; }
-        /* ONE LINE A COLLEAGUE, three tracks: the name takes what is left (and ellipses, as the grid's name
-           column does), the shift a fixed floor so every chip starts at one x, the stretch together a fixed
-           column at the right edge. In `em`, so larger text widens them with the words. Each row is its own
-           grid, so nothing here may be `auto`: two `auto`s are two widths (css-tokens.md). Measured at 320px: the
-           name keeps 96px (the grid's name column has 88), a shift and "15:00–23:00" fit beside it. */
+        /* ONE LINE A COLLEAGUE, three tracks: the name takes what is left (and ellipses), the shift a fixed floor
+           so every chip starts at one x, the stretch a fixed right column — in `em`, so larger text widens them.
+           Each row is its own grid, so nothing may be `auto` (css-tokens.md). At 320px the name keeps 96px. */
         .tv-onwith-row {
             display: grid;
             grid-template-columns: minmax(0, 1fr) minmax(7.4em, max-content) 5.8em;
@@ -1589,20 +1555,16 @@
             font-weight: 700;
             color: var(--primary-blue);
             text-align: center;
-            /* The arrows' height exactly — their --type-label (13px) text at line-height 1, 6px of
-               padding and a 2px border each side — written in the LABEL's own em so it still tracks
-               them under OS text scaling: 13/16 of this 16px label is the arrows' 13px, and both
-               scale together, while the 16px of padding and border does not scale on either. A
-               centred flex line box, so a wrapped label grows downward, not upward. */
+            /* The arrows' height exactly (13px text, line-height 1, 6px padding, 2px border each side), in the
+               LABEL's em so both scale together under OS text scaling while the 16px of padding and border does
+               not. A centred flex line box, so a wrapped label grows downward. */
             display: flex;
             align-items: center;
             min-height: calc(0.8125em + 16px);
         }
-        /* THE AFFORDANCE (external review). On a phone there is no hover underline, so the label read
-           as ordinary text and the week jump went undiscovered. A chevron, the mark every picker
-           trigger wears (`.fieldpick`), because what opens is a picker. Small and low-contrast on
-           purpose: the label must keep reading as THE WEEK, not as a third control beside the arrows.
-           In `em`, so it tracks the label under OS text scaling, like the min-height above. */
+        /* THE AFFORDANCE: a phone has no hover underline, so the week jump went undiscovered. A chevron, the
+           mark every picker trigger wears (`.fieldpick`) — small and low-contrast, so the label still reads as THE
+           WEEK, not a third control. In `em`, tracking the label under OS text scaling. */
         .team-week-text::after {
             content: '';
             flex: none;
@@ -1668,12 +1630,10 @@
             overscroll-behavior-x: contain;
             flex: 1;
         }
-        /* THE DATE ROW STAYS UP WHILE THE NAMES SCROLL: `overflow-x: auto` makes this box the header's scroll
-           container, so uncapped the sticky `thead` left with the page. ON A PHONE THE BOX TAKES WHAT THE CARD HAS
-           LEFT, never a height worked out beside it: a basis of `0` makes it the leftover BY CONSTRUCTION. THE
-           FLOOR keeps half a screen (sideways, larger text); scroll chains to the page, so every row stays
-           reachable. THE CEILING is for an engine that sized the chain from the table. Measured in Chromium and
-           WebKit: e2e/calendar-team-view.spec.js → "the Team View table fills its card". */
+        /* THE DATE ROW STAYS UP WHILE THE NAMES SCROLL: `overflow-x: auto` makes this box the sticky `thead`'s
+           scroll container. ON A PHONE THE BOX TAKES WHAT THE CARD HAS LEFT (a basis of `0`, the leftover by
+           construction); THE FLOOR keeps half a screen and scroll chains to the page; THE CEILING is for an engine
+           that sized the chain from the table. e2e/calendar-team-view.spec.js → "the Team View table fills its card". */
         @media (max-width: 1023px) {
             .team-table-wrap {
                 flex: 1 1 0;
@@ -2171,10 +2131,8 @@
                 position: static;
             }
             .team-table thead .tv-today-col { background: var(--accent-gold) !important; }
-            /* ONE LANDSCAPE SHEET FOR A WHOLE GRADE (print audit, 18 Nov 2026). At the screen's 5px the
-               CEA week ran 25 rows to a sheet that holds 24, and the last colleague printed alone on a
-               second page. 2px fits about 30 rows under the masthead — room for the grade to grow — and
-               the times still read at the screen's size. `e2e/print.spec.js` counts the sheets. */
+            /* ONE LANDSCAPE SHEET FOR A WHOLE GRADE: at 5px the CEA week ran 25 rows to a 24-row sheet; 2px fits
+               about 30 under the masthead, times at the screen's size. `e2e/print.spec.js` counts the sheets. */
             .tv-cell { white-space: normal; padding-top: 2px; padding-bottom: 2px; }
             .team-table tbody th.tv-name-col { padding-top: 2px; padding-bottom: 2px; }
             .team-table th.tv-name-col { position: static; }
@@ -2191,10 +2149,8 @@
         }
 
         /* ============================================
-           iOS SPLASH SCREEN
-           Shown at launch to prevent a white flash, and removed at once — no fade
-           (owner, 8 Nov 2026) — a frame after the calendar or the lock card has
-           rendered, by calendar-app.js.
+           iOS SPLASH SCREEN — no white flash at launch; removed at once, no fade (owner, 8 Nov 2026), a frame
+           after the calendar or the lock card has rendered (calendar-app.js).
            ============================================ */
         #splash {
             position: fixed;
@@ -2266,9 +2222,7 @@
         }
 
         /* ---- About panel: Tips / keyboard shortcuts section (index.html's #calendarTips / #teamViewTips) ----
-           The Calendar's About panel is the only one with a Tips section, so these left shared.css for here on
-           25 Nov 2026 (the stylesheet ratchet's MOVE); the look is unchanged. shared.css still owns the generic
-           `.touch-only` and its `[hidden]` rule. */
+           Only the Calendar's About has one, so these live here; shared.css owns `.touch-only` and its `[hidden]`. */
         .lightbox-tips {
             margin-top: 16px;
             padding-top: 14px;
@@ -2333,7 +2287,8 @@
             background: rgba(255,255,255,0.08);
             border: 1px solid rgba(255,255,255,0.15);
             border-radius: var(--radius-panel);
-            padding: 30px 24px 26px;
+            --sheet-pad-x: 24px;   /* the side padding below, named for the sheet's handle (shared.css) */
+            padding: 30px var(--sheet-pad-x) 26px;
             width: min(320px, 90vw);
             /* CAPPED, SO A TALL PANEL SCROLLS INSIDE ITSELF: centred and uncapped, a busy day on a phone on its
                side ran off both ends, its ✕ out of reach. SIZE only (the note above). */
@@ -2633,11 +2588,9 @@
            8px gap, so neither button carries spacing of its own. */
 
         /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
-        /* The sheet itself — shape, handle, dim, slide — is shared.css's `.lb-sheet`, one recipe for all five sheets;
-           this query is its breakpoint, asked again (sheet-drag.test.mjs holds the two equal). Here: ONE GROUND for the
-           day and leave sheets (owner, 29 Nov 2026: "we must be consistent") — near-opaque navy glass, so its text keeps
-           AA — and the lift that raises the page by `--dd-lift` so the tapped day clears the sheet
-           (calendar-day-sheet.js). Wider, the leave panel is the solid navy sheet again (shared.css, 25 Nov 2026). */
+        /* The sheet itself is shared.css's `.lb-sheet`; this query is its breakpoint, asked again (sheet-drag.test.mjs
+           holds the two equal). Here: ONE GROUND for the day and leave sheets (owner, 29 Nov 2026) — near-opaque navy
+           glass, so text keeps AA — and the `--dd-lift` that raises the tapped day clear (calendar-day-sheet.js). */
         @media screen and (max-width: 600px) {
             .lb-sheet :is(#dayDetailContent, #alLightboxContent) {
                 --sheet-ground: color-mix(in oklch, var(--primary-blue), white 14%);
@@ -2737,10 +2690,8 @@
             flex-direction: column;
             align-items: center;
             flex: 1;
-            /* min-content, not 0 (polish pass): four equal quarters stay equal wherever they fit,
-               and where they do not — 320px, or a phone's text scaling — the ENTITLEMENT cell keeps
-               the width of its own label instead of spilling it over the divider (measured 2px over
-               at 320). */
+            /* min-content, not 0: four equal quarters stay equal where they fit, and at 320px or under text
+               scaling the ENTITLEMENT cell keeps its own label's width instead of spilling over the divider. */
             min-width: min-content;
             padding: 12px 6px;
             gap: 4px;
@@ -2869,10 +2820,8 @@
             font-size: var(--type-button);
             line-height: 1.55;
             color: var(--text-dark);
-            /* A long unbroken string in a Word Huddle (a pasted link, a row of dashes) breaks inside
-               the line rather than widening it: the body scrolls vertically, and a line too long for
-               it dragged the whole plan sideways (review, 22 Nov 2026). The table cells below keep
-               `break-word`, which they restate: `anywhere` there crushes a column (their comment). */
+            /* A long unbroken string in a Word Huddle (a link, a row of dashes) breaks inside the line rather
+               than dragging the plan sideways. The table cells below keep `break-word` (their comment says why). */
             overflow-wrap: anywhere;
         }
         /* On a laptop the Huddle sits in every page's band, not 1504px across (laptop polish, 13 Nov 2026);
@@ -2930,18 +2879,14 @@
             border: 1px solid var(--border-mid);
             padding: 5px 7px;
             vertical-align: top;
-            /* `break-word`, NOT `anywhere` (the reported defect): `anywhere` counts in a column's
-               MIN-CONTENT width, so a column could be crushed to nothing — "Call Sign" rendered as
-               `Cal / l / Sig / n`. Overflowing is what the scroller above is FOR; `break-word` keeps
-               each column as wide as its longest word and still breaks a genuinely unbreakable token
-               (one URL cannot push the table to an absurd width). */
+            /* `break-word`, NOT `anywhere`: `anywhere` counts in a column's MIN-CONTENT width, and "Call Sign"
+               rendered as `Cal / l / Sig / n`. Overflow is the scroller's job; `break-word` keeps each column its
+               longest word wide and still breaks a genuinely unbreakable token. */
             overflow-wrap: break-word;
         }
-        /* The row's identity stays put while the times scroll: the first cell is the job ("Station
-           Manager"), without which a scrolled row is times belonging to nobody. Inert when it fits.
-           SELECTED BY CLASS, never by `:first-child`, which stops being column 1 once a cell above
-           spans down (the real Huddle's Gate line spans three rows, and the rows under it were
-           pinned over it). `wrapTables` marks only true column-1 cells — huddle-table-grid.js. */
+        /* The row's identity stays put while the times scroll: the first cell is the job. SELECTED BY CLASS,
+           never `:first-child`, which stops being column 1 once a cell above spans down (the Huddle's Gate line
+           spans three rows). `wrapTables` marks only true column-1 cells — huddle-table-grid.js. */
         #huddleViewerBody .huddle-shift-col {
             position: sticky;
             left: 0;
@@ -3001,11 +2946,8 @@
         }
 
         /* ---- Circular / Newsletter viewer (#docViewer) ---- */
-        /* .lb-content is structural only — the card theme (background/padding/width)
-           lives here in the ID, per the lightbox convention. Reached from a
-           #circular/#newsletter notification tap, the drawer's hand-over when no tab came
-           back, or a tap carried across a sign-in; it shows an Open button for the
-           document, PDF or Word. */
+        /* .lb-content is structural only — the card theme lives here in the ID, per the lightbox convention.
+           Reached from a #circular/#newsletter tap, the drawer's hand-over, or a tap carried across a sign-in. */
         #docViewerContent {
             background: white;
             width: min(420px, 88vw);
@@ -3164,11 +3106,9 @@
             #monthJumpConfirm:hover { background: var(--primary-blue-dark); }
             #monthJumpCancel:hover  { background: var(--border-light); }
         }
-        /* ON A PHONE A SHEET (owner, 29 Nov 2026: "Do the pickers too"), the shared `.lb-sheet`, here and in the
-           Links Selector's copy. Spaced as the other sheets: 20px sides, the title level with
-           their first line under the handle, and a thumb's controls — the two selects and the two buttons each a
-           row of equal halves, 44px, across the sheet. Halves, not stacked as the day sheet's actions are: two
-           short words read as the pair they are, and Cancel stays first, where the keyboard meets it. */
+        /* ON A PHONE A SHEET (owner, 29 Nov 2026), the shared `.lb-sheet`, here and in the Links Selector's copy:
+           20px sides, the title level with the other sheets' first line, and the two selects and two buttons each a
+           row of equal 44px halves — a pair, not stacked, with Cancel first, where the keyboard meets it. */
         @media screen and (max-width: 600px) {
             #monthJumpOverlay.lb-sheet #monthJumpCard { --sheet-pad-x: 20px; }
             #monthJumpOverlay.lb-sheet #monthJumpCard h2 { margin-top: 6px; }
@@ -3271,12 +3211,9 @@
         /* It PRINTS, like the stale note below: a sheet printed from the copy is the copy, and the label
            is what stops it being read as the live roster (CALENDAR_DATA.md 17). */
 
-        /* ---- A month drawn from this device's cache, outside the first load (whole-app review) ----
-           calendar-renderer.js. `stale` is the grid "labelled as possibly out of date, with a retry"
-           (calendar-data-state.js), and for months the first load did not cover nothing labelled it.
-           The snapshot note's pill in the sync chip's ERROR tint — this read failed, it is not still
-           running. Where the chip is on screen it already says this, so the note steps back: one
-           message at a time, as above. */
+        /* ---- A month drawn from this device's cache, outside the first load ----
+           calendar-renderer.js: `stale` (calendar-data-state.js). The note's pill wears the sync chip's ERROR tint —
+           this read failed — and steps back where the chip already says so: one message at a time. */
         .calendar-stale-note {
             display: flex;
             flex-wrap: wrap;
@@ -3375,13 +3312,9 @@
         }
 
         /* ---- Withheld month grid ---------------------------------------------------------------
-           Shown in place of the calendar grid while this month's annual leave / absences / shift
-           changes are unknown, and after a read for them has failed. It deliberately borrows the
-           first-run prompt's shape rather than the `.calendar-fetching` shimmer: the shimmer leaves
-           the shift times legible underneath, which reads as "loading, here is your roster" when the
-           truthful message is "this is not your roster yet".
-           It sits BELOW `.calendar-header`, which is kept in every state (it holds the month label
-           and is the sync chip's mount point). */
+           In place of the grid while this month's leave, absences and shift changes are unknown, or their read
+           failed. Not the `.calendar-fetching` shimmer, which leaves shift times legible ("here is your roster")
+           when the truth is "this is not your roster yet". BELOW `.calendar-header`, kept in every state. */
         .calendar-pending {
             text-align: center;
             max-width: 420px;
@@ -3516,12 +3449,9 @@
         @media print { .cal-snapshot { display: none !important; } }
 
         /* ── THE DAILY HUDDLE IS NOT A PRINTABLE DOCUMENT (owner decision, 7 Sep 2026) ───────
-           `#huddleViewer` is fixed over a scrolling body, so printing silently clipped the day plan to
-           one viewport. The notice appears ONLY while the viewer is open (the Calendar underneath is
-           otherwise the app's primary printable artefact). `:has()` DEGRADES SAFELY: unsupported, the
-           reader gets the calendar. A body-state class was DECLINED: a third piece of open/closed state
-           in a hand-rolled lifecycle that has shipped bugs from exactly that (`calendar-huddle-viewer.js`).
-           A PDF Huddle prints from the browser's own viewer; this rule is about what the APP prints. */
+           `#huddleViewer` is fixed over a scrolling body, so printing clipped the plan to one viewport. The notice
+           shows ONLY while the viewer is open; `:has()` degrades to printing the calendar. A body-state class was
+           DECLINED (a third open/closed state in a hand-rolled lifecycle). A PDF Huddle prints from its own viewer. */
         @media print {
             #huddleViewer { display: none !important; }
 
@@ -3546,25 +3476,19 @@
            off the button, where every card in this family leaves 14–24px. */
         #calLockWhy { margin: 0 0 18px; }
 
-        /* The lock card is not part of a printed roster, and a printed page cannot be unlocked. Nor does
-           a locked page head its sheet with a member (18 Nov 2026): "Team Member: <the name last chosen on
-           this device>" stood over a page with no calendar on it. `calendar-unlocked` is the grant's
-           (calendar-access.js), so this holds before the first grant and after a re-lock, and on an
-           engine that prints without `beforeprint`, where the header's stamp is never redone. */
+        /* The lock card is not part of a printed roster, nor does a locked page head its sheet with the member
+           last chosen on this device. `calendar-unlocked` is the grant's (calendar-access.js), so this holds before
+           the first grant, after a re-lock, and on an engine that prints without `beforeprint`. */
         @media print {
             .cal-lock { display: none !important; }
             body:not(.calendar-unlocked) .header::after { content: none; }
         }
 
         /* ── The workspace gate has to BEAT the author display rules ─────────────────────────────
-           `hidden` is a UA `display: none`, and any author `display` rule beats it — `.controls`
-           is `display: flex`, so `nav.controls[hidden]` rendered in full. This is the same trap
-           `.win-editor[hidden]` hit on the links page. These six are the Calendar workspace, hidden by
-           `calendar-access.js` before the access decision and on a re-lock — after which the workspace is
-           built (only the grid is emptied, calendar-app.js) and this is the only layer
-           (e2e/calendar-access.spec.js → "a re-lock takes the offer strips…").
-           `!important`: three of them (#installPrompt, #notifPrompt, #swipeHint) carry an inline
-           `display`, which beats any rule without it. */
+           `hidden` is a UA `display: none` that any author `display` beats (`nav.controls[hidden]` rendered).
+           These six are the workspace, hidden by `calendar-access.js` before the access decision and on a
+           re-lock, where this is the only layer (e2e/calendar-access.spec.js). `!important`: three carry an
+           inline `display`. */
         #calendarControls[hidden],
         #installPrompt[hidden],
         #notifPrompt[hidden],

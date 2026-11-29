@@ -537,7 +537,9 @@ fi
 # 75 characters over a cap was found ten minutes after the push (twice on 29 Nov 2026). They need only
 # Node, so they run here on the commit itself: the staged documents, stylesheets and the two tests are
 # copied out of the index and measured there, never the working copy, which may hold unstaged edits.
-if [[ -n "$HAVE_NODE" ]] && grep -qE '\.(md|css)$' <<< "$STAGED_FILES"; then
+# A commit that touches only a cap — lowering one in either test — is measured too: a cap brought below
+# what its file already holds fails the moment it lands, not ten minutes later in CI.
+if [[ -n "$HAVE_NODE" ]] && grep -qE '\.(md|css)$|^test/(doc-size|stylesheet)-ratchet\.test\.mjs$' <<< "$STAGED_FILES"; then
   SIZE_TREE="$HOOK_TMP/sizes/"
   git ls-files -z -- 'docs/*.md' '.claude/rules/*.md' '.claude/skills/*/SKILL.md' README.md '*.css' \
       test/doc-size-ratchet.test.mjs test/stylesheet-ratchet.test.mjs \

@@ -42,12 +42,26 @@ const SUM_BASE = {
     usingCumulative: false, tax: 300, ni: 150, slLines: '', net: 1550,
 };
 
+/**
+ * The take-home row as a reader sees it: its label's words (the qualifier sub-line apart, tags gone) and its figure.
+ * Read as words, not markup (29 Nov 2026): a span added to keep "take-home" on one line changed nothing on screen and
+ * broke a check that matched the row's markup. The label stays exact — it is the summary's own wording.
+ * @param {string} html  @returns {{ label: string, val: string|undefined }}
+ */
+function netRow(html) {
+    const line = html.split('\n').find(l => /<div class="[^"]*\bsum-net\b/.test(l)) ?? '';
+    const val = line.match(/<span class="val">([^<]*)<\/span>/)?.[1];
+    const label = line.replace(/<span class="val">[\s\S]*$/, '').replace(/<span class="sum-net-sub">[^<]*<\/span>/g, '')
+        .replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+    return { label, val };
+}
+
 test('buildSummaryRows: plain period → Total pay, tax, NI, take-home; no Regular/pension rows', () => {
     const html = buildSummaryRows(SUM_BASE);
     assert.ok(html.includes('<span class="lbl">Total pay</span><span class="val">£2,000.00</span>'));
     assert.ok(html.includes('Income Tax'));
     assert.ok(html.includes('National Insurance'));
-    assert.ok(html.includes('Estimated <span class="lbl-keep">take-home</span> pay</span><span class="val">£1,550.00</span>'));
+    assert.deepEqual(netRow(html), { label: 'Estimated take-home pay', val: '£1,550.00' });
     assert.ok(!html.includes('Regular pay'), 'no Regular pay row without bp/hpp');
     assert.ok(!html.includes('Pension contribution'), 'no pension row when pension = 0');
 });
@@ -92,7 +106,7 @@ test('buildSummaryRows: the take-home qualifier is a sub-line, never appended to
     const html = buildSummaryRows({ ...SUM_BASE, _bpThisPeriod: 500, grossWithBp: 2500 });
     assert.ok(html.includes('<span class="sum-net-sub">includes back pay</span>'),
         'the qualifier must be its own element the stylesheet can size and colour');
-    assert.ok(!/Estimated take-home pay \(/.test(html.replace(/<[^>]+>/g, '')),
+    assert.equal(netRow(html).label, 'Estimated take-home pay',
         'nothing may follow "Estimated take-home pay" on the headline itself');
 });
 

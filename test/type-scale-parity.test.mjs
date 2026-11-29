@@ -167,3 +167,26 @@ test('no text-entry field is under 16px without a coarse-pointer override', () =
         'second route, put it BELOW the rule it must beat; this repo has broken that three times:\n  ' +
         offenders.join('\n  '));
 });
+
+// ── SENTENCE CASE AND THREE WEIGHTS (css-tokens.md → "Sentence case, three weights", owner 29 Nov 2026) ──
+// The rule was written and applied across every stylesheet with nothing to hold it: a new `font-weight: 500`
+// or an uppercase label would have passed CI. Every declaration in every stylesheet at the root is read; the
+// variable font's own range in `@font-face` is not a weight anything is set in.
+test('every stylesheet sets text in 400, 600 or 700, and capitals only on the shift badges and the tax code', () => {
+    const WEIGHTS = /^(400|600|700|normal|bold|inherit)$/;
+    // The owner's exceptions, by selector: codes read at a glance, and a value (the rule's own list).
+    const CAPITALS = /\.shift-badge\b|\.ddc-badge\b|\.list-type-pill\b|\.sb\b|#taxCode\b/;
+    const bad = [];
+    for (const f of readdirSync(new URL('.', REPO_ROOT_URL)).filter(n => n.endsWith('.css')).sort()) {
+        const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            const selector = m[1].trim();
+            if (selector.startsWith('@font-face')) continue;
+            for (const w of m[2].matchAll(/(?:^|;)\s*font-weight\s*:\s*([^;!]+)/g)) {
+                if (!WEIGHTS.test(w[1].trim())) bad.push(`${f}: ${selector} → font-weight: ${w[1].trim()}`);
+            }
+            if (/(?:^|;)\s*text-transform\s*:\s*uppercase/.test(m[2]) && !CAPITALS.test(selector)) bad.push(`${f}: ${selector} → text-transform: uppercase`);
+        }
+    }
+    assert.deepEqual(bad, [], `outside the three weights, or in capitals off the owner's list (css-tokens.md):\n${bad.join('\n')}`);
+});

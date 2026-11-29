@@ -50,7 +50,8 @@
  *
  * "The workbook is the highest authority": a Save removes leave the app holds and the sheet does not —
  * but only where the sheet COULD have held it, so each app-only day carries a `removal` verdict, the
- * owner's four answers of 29 Nov 2026 in order, the first that applies:
+ * owner's four answers of 29 Nov 2026 and the sheet's own two gaps (`no-totals`, `undated`), in order,
+ * the first that applies:
  *
  *   newer        a leave record there was last written AFTER the clerks last saved their copy (or when
  *                cannot be told): the sheet may simply not have it yet. Kept. `createdAt` is the LAST
@@ -62,6 +63,9 @@
  *                that year's sheet is the one to judge it. Kept.
  *   roster-week  written by the weekly roster upload in a week not yet over: the next upload of that
  *                week would put it back. Flagged; a week already worked is removed like any other.
+ *   no-totals    the person has grid days but no totals row (no column E: AL_WORKBOOK.md §8 defect 10), so
+ *                the sheet has nowhere to record leave over the depot quota for them, and any app-only day
+ *                may be such a day. Kept, every one of theirs.
  *   undated      the person's sheet row has over-quota days with no dates, so any app-only day may be one
  *                of them. Kept, every one of theirs.
  *   remove       none of the above: a confirmed Save removes it.
@@ -105,7 +109,7 @@ export const NEEDS_A_LOOK = Object.freeze(['not-in-app', 'rest-day', 'free-in-ap
 /** Every count a person (and the whole file) carries: the day states, then the reasons that are not days. */
 export const COUNT_KEYS = Object.freeze([...DAY_STATES, 'app-only', 'beyond', 'undated', 'figures']);
 /** Why a Save may or may not remove an app-only day, in the order they are asked (header). */
-export const REMOVAL_VERDICTS = Object.freeze(['newer', 'replaced', 'other-year', 'roster-week', 'undated', 'remove']);
+export const REMOVAL_VERDICTS = Object.freeze(['newer', 'replaced', 'other-year', 'roster-week', 'no-totals', 'undated', 'remove']);
 /** Work recorded on a day: never overwritten by an upload, because it is pay evidence (DECISIONS.md → The annual leave uploader). */
 const WORK_TYPES = new Set(['rdw', 'other', 'spare_shift']);
 
@@ -179,11 +183,11 @@ function weekStartOf(todayStr) {
 
 /**
  * May a Save remove this app-only day — and if not, why not (header, the order the owner's answers apply).
- * @param {{ rows: any[], date: string, year: number, clerksMs: number, undated: number, weekStart: string }} a
- *   `rows`: every leave record of the member's on the day
+ * @param {{ rows: any[], date: string, year: number, clerksMs: number, undated: number, weekStart: string, noTotals?: boolean }} a
+ *   `rows`: every leave record of the member's on the day; `noTotals`: the person has no totals row (header)
  * @returns {string} one of REMOVAL_VERDICTS
  */
-export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart }) {
+export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart, noTotals = false }) {
     // Unknown on either side (a record still being written, a copy of unknown age): kept, the safe side.
     if (!(clerksMs > 0) || rows.some(r => !(tsToMillis(r.createdAt) > 0) || tsToMillis(r.createdAt) >= clerksMs)) return 'newer';
     if (rows.some(r => r.replacedType != null)) return 'replaced';
@@ -194,6 +198,9 @@ export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart 
     // `chargedTo` check beside it could never decide anything (mutation check, 29 Nov 2026).
     if (rows.some(r => r.leaveYear != null && r.leaveYear !== year)) return 'other-year';
     if (date >= weekStart && rows.some(r => (r.source ?? '') === 'roster_import')) return 'roster-week';
+    // No totals row, so no column E: the sheet cannot hold their over-quota leave, and cannot be the
+    // authority on a day it had nowhere to put (header; AL_WORKBOOK.md §8 defect 10).
+    if (noTotals) return 'no-totals';
     if (undated > 0) return 'undated';
     return 'remove';
 }
@@ -259,7 +266,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         const chargedTo = consumesEntitlement(member, date, winners) ? leaveYearOf({ ...w, date }) : null;
         const rows = mine.filter(r => r.date === date && r.type === 'annual_leave');
         appOnly.push({ date, chargedTo, source: w.source ?? null, rows,
-                       removal: removalVerdict({ rows, date, year, clerksMs, undated: undatedDays, weekStart }) });
+                       removal: removalVerdict({ rows, date, year, clerksMs, undated: undatedDays, weekStart, noTotals: !e0 }) });
     }
     // Leave the app takes from this year's allowance after the sheet's last date — a January day
     // moved back (leave-year.js). The sheet cannot hold it, and `alPosition` counts it, so it is part

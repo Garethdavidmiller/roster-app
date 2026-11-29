@@ -82,20 +82,21 @@ passes). Staff stay on the previous release meanwhile.
 
 ### The `webkit` job is intermittently red, and only a few of its tests gate a release
 
-The whole WebKit lane runs in branch CI only; it is not in `deploy-hosting.yml`, because every release
-would wait for its slowest shard and a WebKit-only flake would keep staff on a stale version. Since
-17 Nov 2026 the deploy's `safari` job runs every page opening and the signed-in journeys' iPhone half
-instead (DECISIONS.md → "A few Safari tests gate the release"). Merging with `webkit` red and the rest
-green is designed behaviour unless the merge ruleset requires it (OPERATIONS_REFERENCE.md → "The Pages
-mirror", step 1).
+The iPhone's Safari jobs (`webkit (mobile-safari…)`) run in branch CI (`e2e.yml`); desktop Safari runs
+only nightly on `main` (`webkit-nightly.yml`, since 29 Nov 2026), so a fault only a Mac shows is found
+the next morning. Neither is in `deploy-hosting.yml`, because every release would wait for its slowest
+shard and a WebKit-only flake would keep staff on a stale version. Since 17 Nov 2026 the deploy's
+`safari` job runs every page opening and the signed-in journeys' iPhone half instead (DECISIONS.md → "A
+few Safari tests gate the release"). Merging with `webkit` red and the rest green is designed behaviour
+unless the merge ruleset requires it (OPERATIONS_REFERENCE.md → "The Pages mirror", step 1).
 
 - **Measured flake** (Aug 2026): one test failing 1 run in 6 locally, and no overlap between the
   failing sets of two CI runs on one commit — covered by one retry in CI (`playwright.webkit.mjs`).
 - **How to read red:** an engine difference fails both attempts, so **a red `webkit` means something**.
   Different failing names between runs ⇒ flake; the same test failing again ⇒ investigate.
-- **A known repeat offender** (28 Nov 2026): Trains' "a redraw that changes nothing writes nothing" fails about
-  4 runs in 6 locally on unchanged `main`, and passes on CI's retry. It is a timing test, not a product fault;
-  give it one run that logs before trusting either answer.
+- **A pass on retry is named** (29 Nov 2026): `e2e/flaky-reporter.mjs` lists each test that passed only on its
+  retry on the run's summary and as a warning, so a repeat offender is seen (Trains' "a redraw that changes
+  nothing writes nothing" was one, now fixed).
 - **A pass on retry can still be a real bug** (14 Nov 2026): the day panel's focus test failed about one
   run in five, and the cause was the app — a lightbox closed before its first frame ran that frame
   afterwards (`createLightbox`, `overlay.js`). Before calling a test a flake, give it one run that logs.

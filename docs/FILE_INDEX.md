@@ -382,6 +382,7 @@ roster-app/
 │   ├── RECOVERY_RUNBOOK.md      ← the "break glass" backup, rollback and disaster-recovery runbook, and the deploy identity (Workload Identity Federation)
 │   ├── LINK_DESIGNER_REFERENCE.md ← the Link Designer in full: how each part works and the measurements behind its rules. The invariants are `.claude/rules/link-designer.md`
 │   ├── PAYCALC_REFERENCE.md ← the Pay Calculator in full: the pay FIGURES (their one home), the payroll mechanics, state and layout. The invariants are `.claude/rules/paycalc.md`
+│   ├── PAYCALC_BACKPAY.md ← how a pay award reaches the Pay Calculator: the back-pay card, the mid-year rate step, the back-pay assembly. The figures stay in PAYCALC_REFERENCE.md
 │   ├── BRASS_PLAN.md ← modelling BRASS (the RPS pension top-up) in the pay calculator; nothing ships until its owner questions are answered
 │   ├── OVERTIME_AVAILABILITY.md ← the design record for Overtime Availability, holding only what no module header owns
 │   ├── OTHER_DAYS.md            ← the "Other" day family: the numbered design decisions cited from code, and the Phase B checklist
@@ -613,6 +614,7 @@ roster-app/
 │   ├── run-tests-script.test.mjs ← `scripts/run-tests.mjs`, run on scratch suites. Part of test:hygiene
 │   ├── bump-version-script.test.mjs ← `scripts/bump-version.mjs`, run on a scratch copy and in a scratch repository with a remote. Part of test:hygiene
 │   ├── version-claims.test.mjs ← `scripts/version-claims.mjs`'s rule. Part of test:hygiene
+│   ├── shift-clock.test.mjs ← `scripts/shift-clock.mjs`, run in a child Node at a fixed `TEST_NOW`. Part of test:unit
 │   ├── refresh-visual-script.test.mjs ← `scripts/refresh-visual-baselines.mjs`, run in a scratch repository. Part of test:hygiene
 │   ├── audit-deps-script.test.mjs ← `scripts/audit-functions-deps.sh`, run with a fake `npm`. Part of test:hygiene
 │   ├── server-identity.test.mjs ← a Playwright run never tests another checkout's server. Part of test:hygiene
@@ -766,6 +768,7 @@ roster-app/
 │   ├── visual-baselines/   ← committed baseline PNGs for visual.spec.js
 │   ├── dev-server.mjs ← which static server a Playwright run talks to, and when reusing one is safe. Its header
 │   ├── server-identity.mjs ← that `globalSetup`: a reused server must prove it is this checkout's, or the run stops
+│   ├── flaky-reporter.mjs ← names each test that passed only on its CI retry, on the run's summary
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`, in a file that imports nothing (its header says why)
 │   ├── helpers.js          ← shared spec helpers
 │   └── fixtures.js         ← hermetic Firebase: local stubs for the SDK; `writeBatch` RECORDS its payloads so a spec asserts what was written
@@ -792,6 +795,7 @@ roster-app/
 │   ├── audit-functions-deps.sh ← the Cloud Functions' production-dependency audit, for the deploy gate and the weekly monitor. Its header
 │   ├── signed-in.mjs             ← `npm run test:signed-in`: a throwaway Firebase project, the emulators and the accounts, then Playwright. Writes nothing into the checkout
 │   ├── test-lanes.mjs            ← which lane each Node suite runs in, read from its own `// @lane` line; `run-tests.mjs --lane` and `test-nodeps.mjs` ask it
+│   ├── shift-clock.mjs           ← with `TEST_NOW`, Node runs as if at a later date (`date-ahead.yml`); what it does not move: its header
 │   ├── test-nodeps.mjs           ← `npm run test:nodeps` — every suite that needs nothing installed; its exclusions are the `functions` and `rules` lanes
 │   ├── hosting-upload-check.mjs  ← refuses to publish anything to Hosting that git does not track (run by deploy-hosting.yml)
 │   ├── make-leave-file.mjs       ← STAGE 1 of the leave uploader, run in a session on the clerks' workbook (DECISIONS.md → The annual leave uploader). Never run on a real workbook in CI

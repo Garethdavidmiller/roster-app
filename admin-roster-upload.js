@@ -18,10 +18,8 @@ import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, 
 import { normaliseCellValue, shiftValueToOverrideType, isZeroLengthRange } from './roster-cell-rules.js';
 import { computeCellStates, guardedRowHtml, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome, outcomeHtml, carryReviewAnswers, personSummary } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
-// RE-EXPORTED, not re-implemented: the first three moved to roster-cell-rules.js (v22.17/v22.18),
-// computeCellStates to roster-review-states.js (v23.52), and several call sites (and their tests)
-// name this module. The alternative was a rename sweep across three test files for no behavioural
-// gain.
+// RE-EXPORTED, not re-implemented (roster-cell-rules.js, roster-review-states.js): call sites and tests
+// still name this module.
 export { normaliseCellValue, shiftValueToOverrideType, isZeroLengthRange, computeCellStates };
 import { setStatus } from './status-text.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE, UNCONFIRMED_LINE, signedOutLine } from './claim-retry.js';
@@ -44,13 +42,10 @@ const PARSE_WAIT_LINE = `Reading the PDF — this takes about ${PARSE_EXPECTED_M
 
 /**
  * The words after "Couldn't read the roster: " for a read that failed BEFORE the server answered.
- * SAFARI CALLS EVERY NETWORK FAILURE "Load failed" (7 Nov 2026, iPhone audit), and all of them were
- * answered "the PDF may be large", so a phone that lost its signal, or was put down mid-read, sent the
- * admin to shrink a PDF that was fine. It is a DROPPED CONNECTION when the device is offline, when the
- * screen was left during the read, or when a "Load failed" comes before the read could have finished;
- * only a late one, or this page's own timeout while online, is a slow read.
- * Exported for admin-roster-upload.test.mjs (25 Nov 2026): it was sliced out of this file's source and
- * run through `new Function`, a test that broke on any rename or reflow and checked a copy.
+ * SAFARI CALLS EVERY NETWORK FAILURE "Load failed", so "the PDF may be large" sent the admin to shrink a
+ * PDF that was fine. It is a DROPPED CONNECTION when the device is offline, the screen was left during the
+ * read, or the "Load failed" came before the read could have finished; only a late one, or this page's own
+ * timeout while online, is a slow read. Exported for admin-roster-upload.test.mjs.
  * @param {any} err @param {{ online: boolean, elapsedMs: number, wasHidden: boolean }} seen
  * @returns {string|null}  null for anything that is not a failure in transit
  */
@@ -68,11 +63,9 @@ export function parseFailureLine(err, { online, elapsedMs, wasHidden }) {
 }
 
 /**
- * The words after "Couldn't read the roster: " for a refusal with no words of its own (whole-app
- * fix, Nov 2026). Every refusal `parseRosterPDF` writes is JSON with a sentence for the admin; a body
- * that is not JSON comes from the platform in front of it — a gateway answering a parse that ran past
- * the function's 120-second limit (the case PARSE_ABORT_MS waits for). All of them read "Unexpected
- * error — please try again or contact support", and there is no support: the reader is the admin.
+ * The words after "Couldn't read the roster: " for a refusal with no words of its own: `parseRosterPDF`'s
+ * own are JSON with a sentence; a non-JSON body is the platform in front of it (a gateway answering a parse
+ * past the 120-second limit). Never "contact support": the reader is the admin.
  * @param {number} status @returns {string}
  */
 export function statusFailureLine(status) {
@@ -83,14 +76,8 @@ export function statusFailureLine(status) {
 }
 
 /**
- * Badge HTML (+ raw time for worked shifts) for one shift value in the review table.
- * Pure and stateless, so it lives at module scope and is reused across renders
- * rather than being re-created inside renderReviewTable on every parse.
- * A worked shift on a Sunday renders as RDW — Sundays are uncontracted, so any
- * Sunday shift is by definition overtime.
- *
- * Exported for tests (v18.85) — it is pure, so its badge/time/unreadable branches are worth
- * pinning directly rather than only through the DOM-heavy review table that calls it.
+ * Badge HTML (+ raw time for worked shifts) for one shift value in the review table — pure, exported
+ * for tests. A worked shift on a Sunday renders as RDW: Sundays are uncontracted, so it is overtime.
  * @param {string} shiftStr
  * @param {string|null} date       ISO date — detects a Sunday worked shift
  * @returns {string} HTML
@@ -124,12 +111,9 @@ export function shiftDisplay(shiftStr, date = null) {
 }
 
 /**
- * Render a stored MANUAL override value for the review table, restoring the 💼 RDW badge when the
- * override's type is 'rdw'. A stored rdw override's value is the bare time ("14:30-22:00") — the
- * RDW-ness lives in `type`, not the value — so shiftDisplay(value) alone showed an ordinary
- * Early/Late badge, and the admin couldn't tell a saved RDW from a normal shift when resolving a
- * CONFLICT or reviewing a REMOVE_IMPORT. Re-encode as "RDW|<time>" so shiftDisplay picks the badge (v16.19).
- * Exported for tests (v18.85) — pure, like shiftDisplay which it delegates to.
+ * Render a stored MANUAL override value for the review table, restoring the 💼 RDW badge: a stored rdw
+ * override's value is the bare time (the RDW-ness is in `type`), so it is re-encoded "RDW|<time>" for
+ * shiftDisplay — or a CONFLICT shows a saved RDW as a normal shift. Pure, exported for tests.
  * @param {{manualValue: string|null, manualType?: string|null}} s
  * @returns {string} HTML
  */
@@ -141,21 +125,16 @@ export function manualShiftDisplay(s) {
     return shiftDisplay(/** @type {string} */ (v));
 }
 
-// THE SAVE MOVED to roster-import-save.js (v25.92), where a part that deletes is checked against the
-// records this review loaded. Re-exported under its old name for the suites that drive it.
+// THE SAVE is roster-import-save.js's, re-exported under its old name for the suites that drive it.
 export { saveRosterWrites as _saveOverrideBatches } from './roster-import-save.js';
 
 /**
  * Fetch all override documents for a specific set of dates from Firestore.
  * We only fetch dates in the roster week — no need to load the full cache.
  *
- * FAIL CLOSED (v16.25): a getDocs failure must NOT resolve to "no existing overrides". The whole
- * point of this read is to know about manual AL/absence/shift changes and prior imports before the
- * review table classifies rows — returning [] let the review mark rows safe while BLIND to that
- * data, so Save could silently overwrite/duplicate manual changes (the prior Tier-1 bug). On error
- * this throws a tagged `conflictReadFailed` error; the parse handler stops, shows a clear message,
- * and never renders an applyable review. Hoisted to module scope + exported for regression testing;
- * uses only module-scope Firebase imports (db/query/collection/where/getDocs/COLLECTIONS), no closure state.
+ * FAIL CLOSED: a getDocs failure must NOT resolve to "no existing overrides" — the review would mark rows
+ * safe while BLIND to manual changes and prior imports, and Save overwrite them. It throws a tagged
+ * `conflictReadFailed`; the parse handler stops, says so, and never renders an applyable review.
  *
  * @param {string[]} dates - Array of YYYY-MM-DD strings (the 7 days of the week)
  * @returns {Promise<Array<any>>} Array of override objects { id, memberName, date, value, source, ... }
@@ -164,12 +143,10 @@ export async function fetchOverridesForWeek(dates) {
     try {
         const q    = query(collection(db, COLLECTIONS.overrides), where('date', 'in', dates));
         const snap = await getDocs(q);
-        // AN OFFLINE-CACHE ANSWER IS NOT AN ANSWER (Oct 2026 review). With persistent caching,
-        // getDocs does not throw while Firestore is offline — it answers from the device, which may
-        // know nothing about this week. Treated as complete, every prior import and manual change
-        // went unseen. The same refusal admin-override-store.js applies to its own reads.
+        // AN OFFLINE-CACHE ANSWER IS NOT AN ANSWER: offline, getDocs answers from the device, which may know
+        // nothing of this week (the refusal admin-override-store.js applies to its own reads).
         if (/** @type {any} */ (snap).metadata?.fromCache) throw Object.assign(new Error('served from the offline cache'), { code: 'cached-read' });
-        // A record this device saved but has not sent yet is its own copy (override-compare.js, v25.96).
+        // A record this device saved but has not sent yet is its own copy (override-compare.js).
         return snap.docs.map(/** @param {any} d */ d => overrideFromSnapshot(d));
     } catch (err) {
         console.error('[RosterUpload] Could not fetch existing overrides:', err);
@@ -188,9 +165,8 @@ export async function fetchOverridesForWeek(dates) {
  * @param {boolean}  opts.currentIsAdmin - Whether the user has admin rights
  * @param {string}   opts.parseUrl       - Cloud Function URL for parseRosterPDF
  * @param {Function} opts.getIdToken     - Async function returning the current user's Firebase ID token
- * @param {Function} [opts.loadOverrides] - IGNORED (whole-app fix, Nov 2026): Operations has no Saved
- *   Changes list to refresh, so the call did nothing, and its import pulled twelve Admin modules onto
- *   the page. Accepted only until operations-app.js stops passing it.
+ * @param {Function} [opts.loadOverrides] - IGNORED (Operations has no Saved Changes list to refresh);
+ *   accepted only until operations-app.js stops passing it.
  */
 export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdToken }) {
     if (!currentIsAdmin) return;
@@ -328,12 +304,9 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             parseFeedback.className   = 'huddle-feedback huddle-feedback--working';
 
             const idToken = await getIdToken();
-            // iOS Safari aborts uncontrolled fetches at around 60s — explicit
-            // AbortController gives us a known window and a typed AbortError. ABOVE the server's own
-            // limit, never below (fetch-timeout.js → "Choosing a budget"): parseRosterPDF may run for
-            // 120s, and this gave up at 90 — a slow parse that was about to succeed was reported as a
-            // failure, and the admin started again from the upload (test audit, 7 Nov 2026).
-            // admin-roster-upload.test.mjs pins this against the function's timeoutSeconds.
+            // iOS Safari aborts uncontrolled fetches at ~60s: an explicit AbortController gives a known window
+            // and a typed AbortError — ABOVE the server's 120s limit, never below (fetch-timeout.js → "Choosing
+            // a budget"), or a parse about to succeed is reported as failed. Pinned by admin-roster-upload.test.mjs.
             const abortCtrl  = new AbortController();
             const abortTimer = setTimeout(() => abortCtrl.abort(), PARSE_ABORT_MS);
             readStartedAt  = Date.now();
@@ -472,11 +445,9 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
         } catch (err) {
             console.error('[RosterUpload] Apply failed:', err);
             const _applyErr = /** @type {any} */ (err);
-            // A DAY CHANGED SINCE THE READ (v25.92): the refused part wrote nothing, so the week is read
-            // again and the review redrawn — the changed days now show as they are. No second read of the
-            // PDF. A failed re-read closes it. Every OTHER row keeps the admin's answers, Skip all included
-            // (v25.94, `carryReviewAnswers`): reset to their defaults, a second Save wrote rows the admin
-            // had unticked, while the message named only the changed days.
+            // A DAY CHANGED SINCE THE READ: the refused part wrote nothing, so the week is read again and the
+            // review redrawn (no second read of the PDF; a failed re-read closes it). Every OTHER row keeps the
+            // admin's answers, Skip all included (`carryReviewAnswers` — roster-import.md says why).
             if (_applyErr?.code === IMPORT_CHANGED_CODE) {
                 try {
                     const skipped = [...changeList.querySelectorAll('.roster-person-section.section-skipped')]

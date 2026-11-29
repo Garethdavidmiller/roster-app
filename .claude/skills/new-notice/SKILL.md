@@ -63,7 +63,7 @@ there is none to inherit. `.notice-actions` is omitted entirely on a notice with
 | Operations page | `🔧 Ops` | `notice-badge--ops` (orange) — short, like the page badge: a notice lightbox is a narrow box on a phone, so the section pill wants the abbreviation. The nav-drawer pill spells it in full, because a drawer row has the width. |
 | Calendar page | `📅 Calendar` | `notice-badge--calendar` (gold) |
 | Trains page | `🚆 Trains` | `notice-badge--trains` (raspberry, white type — the Trains pill's colour) |
-| New CEA Link page | `🔁 New CEA Link` | `notice-badge--newlink` (teal `--al`, white type — the New CEA Link pill's colour; renamed from "New link" in v27.15) |
+| New CEA Link page | `🔁 New CEA Link` | `notice-badge--newlink` (teal `--al`, white type — the New CEA Link pill's colour) |
 | General / no specific page | `📣 General` | (no modifier — neutral white tint) |
 
 ## JS pattern — close-only notice (no CTA)
@@ -114,7 +114,7 @@ The user reads the notice and closes it. `archiveNotice()` fires in `onClose` be
 > door has no session yet when notices are wired, so it would skip them on that load —
 > `_openWhenAudienceAllows` is the gate there (see Audience, below).
 
-The user may navigate away before closing. `archiveNotice()` fires in `onOpen` to guarantee the record is written regardless of which path the user takes. A snooze mechanism prevents re-showing before the user has had time to act.
+The user may navigate away before closing, so `archiveNotice()` fires in `onOpen`. A snooze stops a re-show before the user has had time to act.
 
 ```javascript
 (function () {
@@ -177,11 +177,9 @@ Notices on **`index.html`** live in `calendar-notices.js` and open only for a **
 Calendar access being granted says nothing about **whose** it is, and a notice may ask the reader
 about their own data.
 
-**The staff PIN is retired** (23 Nov 2026), so nobody reads the Calendar signed out, and the
-`'signed-out'` and `'everyone'` audiences went with it. Every notice is `'members'`; do not bring the
-others back. A refused notice is left
-**unflagged** — not marked seen — so it arrives when that device is next signed in (a leftover PIN
-session is signed out on its next load, so it never sees one).
+Nobody reads the Calendar signed out (the staff PIN is retired), so every notice is `'members'`; do
+not bring the `'signed-out'` or `'everyone'` audiences back. A refused notice is left **unflagged** —
+not marked seen — so it arrives when that device is next signed in.
 
 Notices on other pages need no audience either: those pages already require a session.
 
@@ -211,7 +209,7 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
 
 - **After a notice only some members get:** `const FOLLOWS_PAY = '<its DONE_KEY>'`, read at wiring
   time beside `FOLLOWS` (through `followedDone`, with its end in `FOLLOWED_ENDS`), and `alsoWhen` accepts it OR the member not being that notice's reader
-  (`payCalcIsTheirs`, now module-level). Waiting on a flag a member can never set would hold the
+  (`payCalcIsTheirs`). Waiting on a flag a member can never set would hold the
   notice back until that one expires. The test matrix reads `FOLLOWS_PAY` like `FOLLOWS`.
 - **Copy that depends on the device:** put every variant in the markup, `hidden`, and choose in
   `onOpen` — not at the gate, if what decides it can change in the 1500ms between them. A test
@@ -237,7 +235,7 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
 
 | Rule | Value |
 |------|-------|
-| Audience (index.html) | `'members'` — the only audience since the staff PIN was retired (see above) |
+| Audience (index.html) | `'members'`, the only audience (see above) |
 | `archiveNotice()` timing | `onClose` for close-only notices · `onOpen` for notices with a navigation CTA |
 | Snooze on close (×, backdrop, Escape, "Not now") | 7 days — snooze pattern only; the live notices are one-offs |
 | Snooze on CTA navigation | 1 day — snooze pattern only |
@@ -248,8 +246,8 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
 | A day count crosses the clocks | `isNoticeExpired` counts days from the posting day's LOCAL midnight in milliseconds, so a run across the October clock change ends at **23:00 the day before** (90 days from 22 Oct ends at 23:00 on 19 Jan). Write the Expiry column that way, and use a last DAY with `isNoticeExpired(day, 1)` where the hour matters |
 | Words in App Notices | The record is listed for 180 days — longer than most runs — so its words must stay TRUE after the run ends: "runs from Sunday 13 December", never "starts on Sunday"; never "nothing is decided yet". A record already archived is corrected with `reviseArchivedNotice` (calendar-notices.js does it on every load) |
 | Storage that keeps nothing | No notice is wired where `lsAvailable()` (ls.js) is false: the flag would never stick, and a one-time notice would open on every load |
-| Expiry on new device — short (28 days) | Default. Use for time-bound prompts that lose urgency quickly: feature launches, one-off nudges (e.g. beta notice). `if (isNoticeExpired(NOTICE_DATE)) { lsSet(DONE_KEY, '1'); return; }` — placed after the done/snooze checks. Import `isNoticeExpired` (and `archiveNotice`) from `notice-archive.js`. |
-| Expiry on new device — long (90 days) | Use for tax-year or seasonal notices that stay relevant for months: YTD entry reminders, pay rate change notices. `if (isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }` — same placement as short. |
+| Expiry on new device — short (28 days) | Default. For time-bound prompts: feature launches, one-off nudges. `if (isNoticeExpired(NOTICE_DATE)) { lsSet(DONE_KEY, '1'); return; }` — placed after the done/snooze checks. Import `isNoticeExpired` (and `archiveNotice`) from `notice-archive.js`. |
+| Expiry on new device — long (90 days) | For tax-year or seasonal notices relevant for months. `if (isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }` — same placement as short. |
 | Archive expiry | `archiveNotice()` prunes entries whose `archivedAt` timestamp is older than **180 days** on every write. It lives in `localStorage`, so it is per-device and does **not** sync; an entry without `archivedAt` is stamped with the current time, not dropped. |
 | Show delay | 1500ms when notice competes with page render; 0 when it is the first thing shown |
 | Opening it | **Always `openNoticeIfClear(lb)`, never `lb.open()`** — a notice must never open stacked with another overlay. Not opening leaves it unflagged, so it returns next load. |
@@ -275,60 +273,54 @@ Keep this table current. `CLAUDE.md` keeps the rules that apply to every notice 
 
 | ID | Page | Title | Badge | Posted | Expiry | Status | Dismiss mechanism |
 |----|------|-------|-------|--------|--------|--------|-------------------|
-| `ytd_2627` | `paycalc.html` | Enter your Year to Date figures | 💷 Pay | **RE-POSTED 28 Aug 2026** (first run 6 Apr) | 90 days | ✅ live until 23:00 on 25 Nov 2026 (90 days across the clock change) — run 2, on a NEW key (`myb_pc_ytd_notice_2_shown`); it opens LAST on the page. **Then it simply expires (owner, 13 Nov 2026)** — no re-post, no replacement (Lessons, below) | One-time; `NOTICE_YTD_KEY` set on close |
-| `hpp_2526` | `paycalc.html` | Estimate your January Holiday Pay Premium | 💷 Pay | 16 Nov 2026 | ends 8 Jan 2027 (`LAST_DAY` — the eve of the January payslip's cut-off) | ✅ live 16 Nov 2026 – 8 Jan 2027 — SECOND on the page: the load after `ytd_2627` (`NOTICE_YTD_KEY`, read as it is wired) — or that notice's END, so it never waits on code that has been deleted — through the one opener `showPayNotice`. Only for a member with a 2025/26 payslip and no figure of their own for that year's premium (`premiumStillToEstimate`, paycalc-hpp.js); a 'none' or 'done' keeps it shut UNFLAGGED — the flag is the device's, so the next member signed in on that phone still gets it. Never over a card a link opened (any `#…`). A START date (`STARTS`). Its link opens the 13 Mar 2026 payslip at `#payslipCard` | One-time; `NOTICE_HPP_KEY` (`myb_pc_hpp_notice_2526_shown`) set on any answer, its link included; archived as it opens |
+| `ytd_2627` | `paycalc.html` | Enter your Year to Date figures | 💷 Pay | **RE-POSTED 28 Aug 2026** (first run 6 Apr) | 90 days | ⛔ INERT since 23:00 on 25 Nov 2026 (90 days across the clock change; marked seen unshown on any device that had not dismissed it) — run 2, on a NEW key (`myb_pc_ytd_notice_2_shown`). **It has expired as planned (owner, 13 Nov 2026)**; remove it at the cleanup after 180 days from posting (24 Feb 2027) — no re-post, no replacement (Lessons, below) | One-time; `NOTICE_YTD_KEY` set on close |
+| `hpp_2526` | `paycalc.html` | Estimate your January Holiday Pay Premium | 💷 Pay | 16 Nov 2026 | ends 8 Jan 2027 (`LAST_DAY` — the eve of the January payslip's cut-off) | ✅ live 16 Nov 2026 – 8 Jan 2027 — SECOND on the page: the load after `ytd_2627` (`NOTICE_YTD_KEY`, read as it is wired) — or that notice's END, so it never waits on code that has been deleted — through the one opener `showPayNotice`. Only for a member with a 2025/26 payslip and no figure of their own for that premium (`premiumStillToEstimate`); a 'none' or 'done' keeps it shut UNFLAGGED, as the flag is the device's. Never over a card a link opened (any `#…`). A START date (`STARTS`). Its link opens the 13 Mar 2026 payslip at `#payslipCard` | One-time; `NOTICE_HPP_KEY` (`myb_pc_hpp_notice_2526_shown`) set on any answer, its link included; archived as it opens |
 | `links-workspace-2026` | `link-designer.html` | Link Designer | 📐 Link Designer | 2 Aug 2026 | **none** | ✅ permanent ORIENTATION, reopened from the About panel (`#linksHowBtn`). **Not a candidate for the 180-day removal** — it is no longer a notice (Lessons, below) | One-time on first visit; `myb_links_welcome_seen` set on close. The button ignores the flag |
-| `install-app-2026` | `index.html` | Put the roster on your home screen | 📣 General | 22 Oct 2026 | 90 days (to 23:00 on 19 Jan 2027) | ✅ live — `'members'`, on a phone or tablet in a browser only (`installRoute`, install-prompt.js). It followed the two October notices (below), retired since; their ends stay in `FOLLOWED_ENDS`, so it waits for neither. On the Pages mirror it sends staff to myb-roster.web.app, never installing there. Answering it retires the install strip | One-time; `myb_notice_install_app_2026_done` set on any dismissal, its button and link included |
-| `timetable-soon-2026` | `index.html` | The new timetable starts on Sunday 13 December (App Notices keeps "The new timetable from Sunday 13 December") | 🚆 Trains | 16 Nov 2026 (brought forward from 6 Dec, owner, 16 Nov 2026) | ends 12 Dec 2026 | ✅ live 16 Nov – 12 Dec — `'members'`. Until 6 Dec it comes after the install notice where that one is the device's (`FOLLOWS_INSTALL`) and the New link notice where that one is the member's (`FOLLOWS_NEWLINK` — the vote notice's key since 26 Nov, `canOpenNewlink`); from Sunday 6 Dec (`FINAL_WEEK`) it waits for nobody and goes FIRST, wired before the install notice. A START date (`STARTS`): an early device is left unflagged. A push goes out on the Saturday evening too | One-time; `myb_notice_timetable_soon_2026_done` set on any dismissal, its link included |
-| `newlink-vote-2026` | `index.html` | Voting on the new link starts soon (App Notices keeps "Before the vote on the new link") | 🔁 New link | 26 Nov 2026 | ends 5 Dec 2026 (`LAST_DAY`) | ✅ live 26 Nov – 5 Dec — `'members'`, only where the New link page would let them in (`canOpenNewlink`, asked at open time); after the install notice where that one is the device's (`FOLLOWS_INSTALL`); wired LAST. It REPLACED `newlink-2026` (9 Nov) on the owner's word, on a NEW key, so a member who closed that one still gets this. Says a vote decides, and nothing about how it is run (not settled, owner 26 Nov 2026). The timetable notice waits for it until 6 Dec | One-time; `myb_notice_newlink_vote_2026_done` set on any dismissal, its link included |
-| `move-to-main-2026` | `index.html` | Move to the app’s main address | 📣 General | 26 Nov 2026 | ends 31 Dec 2026 (`LAST_DAY`) | ✅ live 26 Nov – 31 Dec — `'members'`, ONLY on the GitHub Pages mirror (`onPagesMirror`, re-exported by install-prompt.js), on every device there: desk, phone browser and installed app. After the timetable notice (`FOLLOWS`, its end in `FOLLOWED_ENDS`) and the install notice where that one is the device's (`FOLLOWS_INSTALL`). Says to reinstall from myb-roster.web.app, turn notifications on there and OFF on the mirror (or each one arrives twice — owner, 26 Nov 2026; re-measured: 507px at 360x740 and 375x667, Chromium), and move Pay figures with 💾 Move Your Pay Data. **The stragglers get a re-post on a NEW key** (owner, 26 Nov 2026: "encourage a few more, then mop up the stragglers so I can close the GitHub Pages version") | One-time; `myb_notice_move_to_main_2026_done` set on any dismissal, its link included |
-| `team-view-2026` | `index.html` | See who you’re on duty with | 📅 Calendar | 27 Nov 2026 | 90 days (to the end of 24 Feb 2027) | ✅ live — `'members'` on the roster (an Other Staff login has no line, so it is never offered there; refused UNFLAGGED). Last in the queue but for the Links Selector notice, which follows it: after the timetable notice (`FOLLOWS`, which itself waits for the install and New link notices until 6 Dec) and the install notice where that one is the device's (`FOLLOWS_INSTALL`), wired after every other notice but that one. Its button, "Open Team Week View", presses the page's own 👥 Team — never when Team View is already showing. Measured at 447px at 360x740 and 375x667, both engines | One-time; `myb_notice_team_view_2026_done` set on any dismissal, its button included; archived as it opens |
-| `links-selector-2026` | `index.html` | See the proposals as a calendar | 🗓️ Links Selector (`notice-badge--selector`, sky blue — the first) | 28 Nov 2026 | ends 11 Dec 2026 (`LAST_DAY` — two weeks, owner) | ✅ live 28 Nov – 11 Dec — `'members'`, only where the Links Selector would let them in (`canOpenSelector`, asked at open time). LAST in the queue: after the Team View notice (`FOLLOWS`, so after the timetable and vote notices too) and the install notice where that one is the device's (`FOLLOWS_INSTALL`), wired after every other notice. Everyone the page admits is on the roster, so Team View's notice is always theirs (block 17 holds that). Says what the page is, how to use it in one line, "a proposal, not your roster", and the drawer route. Measured to fit 360x740 and 375x667 (Chromium), its button on one line | One-time; `myb_notice_links_selector_2026_done` set on any dismissal, its link included; archived as it opens |
+| `install-app-2026` | `index.html` | Put the roster on your home screen | 📣 General | 22 Oct 2026 | 90 days (to 23:00 on 19 Jan 2027) | ✅ live — `'members'`, on a phone or tablet in a browser only (`installRoute`, install-prompt.js). On the Pages mirror it sends staff to myb-roster.web.app. Answering it retires the install strip | One-time; `myb_notice_install_app_2026_done` set on any dismissal, its button and link included |
+| `timetable-soon-2026` | `index.html` | The new timetable starts on Sunday 13 December (App Notices keeps "The new timetable from Sunday 13 December") | 🚆 Trains | 16 Nov 2026 | ends 12 Dec 2026 | ✅ live 16 Nov – 12 Dec — `'members'`. Until 6 Dec it comes after the install notice where that one is the device's (`FOLLOWS_INSTALL`) and the New link notice where that one is the member's (`FOLLOWS_NEWLINK` — the vote notice's key since 26 Nov, `canOpenNewlink`); from Sunday 6 Dec (`FINAL_WEEK`) it waits for nobody and goes FIRST, wired before the install notice. A START date (`STARTS`): an early device is left unflagged. A push goes out on the Saturday evening too | One-time; `myb_notice_timetable_soon_2026_done` set on any dismissal, its link included |
+| `newlink-vote-2026` | `index.html` | Voting on the new link starts soon (App Notices keeps "Before the vote on the new link") | 🔁 New link | 26 Nov 2026 | ends 5 Dec 2026 (`LAST_DAY`) | ✅ live 26 Nov – 5 Dec — `'members'`, only where the New link page would let them in (`canOpenNewlink`, asked at open time); after the install notice where that one is the device's (`FOLLOWS_INSTALL`); wired LAST. It REPLACED `newlink-2026` on a NEW key (owner), so a member who closed that one still gets this. Says a vote decides, nothing about how it is run (not settled). The timetable notice waits for it until 6 Dec | One-time; `myb_notice_newlink_vote_2026_done` set on any dismissal, its link included |
+| `move-to-main-2026` | `index.html` | Move to the app’s main address | 📣 General | 26 Nov 2026 | ends 31 Dec 2026 (`LAST_DAY`) | ✅ live 26 Nov – 31 Dec — `'members'`, ONLY on the GitHub Pages mirror (`onPagesMirror`, re-exported by install-prompt.js), on every device there: desk, phone browser and installed app. After the timetable notice (`FOLLOWS`, its end in `FOLLOWED_ENDS`) and the install notice where that one is the device's (`FOLLOWS_INSTALL`). Says to reinstall from myb-roster.web.app, turn notifications on there and OFF on the mirror (or each arrives twice; 507px at 360x740 and 375x667), and move Pay figures with 💾 Move Your Pay Data. **The stragglers get a re-post on a NEW key** (owner, 26 Nov 2026) | One-time; `myb_notice_move_to_main_2026_done` set on any dismissal, its link included |
+| `team-view-2026` | `index.html` | See who you’re on duty with | 📅 Calendar | 27 Nov 2026 | 90 days (to the end of 24 Feb 2027) | ✅ live — `'members'` on the roster (an Other Staff login has no line, so it is never offered there; refused UNFLAGGED). Last in the queue but for the Links Selector notice, which follows it: after the timetable notice (`FOLLOWS`, which itself waits for the install and New link notices until 6 Dec) and the install notice where that one is the device's (`FOLLOWS_INSTALL`), wired after every other notice but that one. Its button presses the page's own 👥 Team, never when Team View is showing. Measured at 447px at 360x740 and 375x667, both engines | One-time; `myb_notice_team_view_2026_done` set on any dismissal, its button included; archived as it opens |
+| `links-selector-2026` | `index.html` | See the proposals as a calendar | 🗓️ Links Selector (`notice-badge--selector`, sky blue — the first) | 28 Nov 2026 | ends 11 Dec 2026 (`LAST_DAY` — two weeks, owner) | ✅ live 28 Nov – 11 Dec — `'members'`, only where the Links Selector would let them in (`canOpenSelector`, asked at open time). LAST in the queue: after the Team View notice (`FOLLOWS`, so after the timetable and vote notices too) and the install notice where that one is the device's (`FOLLOWS_INSTALL`), wired after every other notice. Everyone the page admits is on the roster, so Team View's notice is always theirs (block 17). Says what the page is, how to use it, "a proposal, not your roster", and the drawer route. Measured to fit 360x740 and 375x667 (Chromium), its button on one line | One-time; `myb_notice_links_selector_2026_done` set on any dismissal, its link included; archived as it opens |
 
 Retired or replaced, and what still refers to them: `newlink-2026` (replaced by `newlink-vote-2026`,
 owner, 26 Nov 2026) — its archived record is still corrected on every load, and nothing follows its
 key. `timetable-2026` and `ytd-figures-2026` (the October pair, ended 31 Oct 2026, `OCTOBER_LAST_DAY`)
 — their code is gone, but both `FOLLOWED_ENDS` entries stay while `install-app-2026` follows them.
-With them went the axe scan of the green `notice-badge--pay` badge on the Calendar's glass (no live
-Calendar notice carries it); the Trains badge's scan and the audience proof in the Calendar's access
-spec run on `timetable-soon-2026`'s final week. The rest is git history.
+The Trains badge's axe scan and the Calendar's audience proof run on `timetable-soon-2026`'s final
+week. The rest is git history.
 
 ## Lessons from past notices
 
-Each lesson cost something once; the stories are in git.
+Each cost something once; git has the stories.
 
 ### A notice brought back needs a NEW storage key
 
-Re-dating alone reaches nobody: the expiry branch flags a device silently, so everyone who arrived
+Re-dating reaches nobody: the expiry branch flags a device silently, so everyone who arrived
 after the first run's window is already marked "shown" for a notice they never saw — and reusing a
 replaced notice's key hides the replacement from everyone who closed the original. Retire the old
-key; do not delete it. (`ytd_2627` run 2, `myb_pc_ytd_notice_2_shown`; `links-beta-2026` →
-`myb_links_welcome_seen`.) A notice brought back also decides where it opens in the page's queue —
-`ytd_2627` run 2 opens LAST, behind the data-ownership prompt and the forced set-password overlay.
+key; do not delete it. (`ytd_2627` run 2, `myb_pc_ytd_notice_2_shown`.) A notice brought back also decides where it opens
+in the page's queue.
 
 ### Expiring is right for an announcement, and may be wrong for a seasonal prompt
 
-A notice goes INERT the moment `isNoticeExpired` fires, while the removal rule waits 180 days — which
-is why the Status column must say so. An inert seasonal prompt means a **new starter or a new device
+A notice goes INERT the moment `isNoticeExpired` fires (the Status column says so). An inert seasonal prompt means a **new starter or a new device
 later in the season gets no prompt at all**. Decide that rather than inherit it: a seasonal prompt
-wants to key off the member's own data, which is not the one-time notice pattern. (`ytd_2627`
-expires, owner, 13 Nov 2026: the Year to Date line under the take-home figure is that seasonal
-prompt now.)
+wants to key off the member's own data, which is not the one-time notice pattern. (`ytd_2627`'s
+seasonal prompt is now the Year to Date line under the take-home figure.)
 
 ### Orientation is not an announcement
 
 What a FIRST-TIME user needs must not expire, or from the expiry date every newcomer is flagged seen
 and shown nothing. `links-workspace-2026` is permanent orientation: its announcement half is archived
-once, and `#linksHowBtn` reopens the rest — a ROW IN THE ABOUT PANEL, beside 🔧 Operations and 🐛
-Report a bug, because that is where this app keeps a page's own links. A standalone help control on
-the page read as foreign wherever it was put. It is not a candidate for the 180-day removal.
+once, and `#linksHowBtn` reopens the rest — a ROW IN THE ABOUT PANEL, where this app keeps a page's own links (a standalone help control read
+as foreign wherever it was put). It is not a candidate for the 180-day removal.
 
 ### When a notice's ask becomes a control on the same screen, the notice is arguing with the app
 
 A notice that re-offers a choice the reader declined a moment earlier, or points elsewhere for
 something now on the page underneath it, is WRONG rather than old — retire it early, whatever its
-expiry (`sign-in-2026`, owner decision). Check what its tests carried first: it was the only notice
-the accessibility suite scanned, and that scan had to move.
+expiry (`sign-in-2026`, owner decision). Check what its tests carried first (an axe scan can ride on one).
 
 ### A queue of notices: one per load, each with a way back
 
@@ -340,9 +332,8 @@ counts that other notice as seen, so the reader is not asked twice.
 ### A notice must fit the smallest phone without scrolling — measure it before it ships
 
 A notice card stops at 80% of the screen (`.notice-lb-content`, `max-height: 80dvh`) and scrolls
-inside itself past that. A three-paragraph draft (`hpp_2526`) did so at 360x740 and 375x667 — "Not
-now" under the card's fade, the button broken onto two lines — with every test passing and the card
-fine at 390. **Two paragraphs (the news, then the route) and a button of about 25 characters** is the
+inside itself past that. A three-paragraph draft did so at 360x740 and 375x667, with every test passing and
+the card fine at 390. **Two paragraphs (the news, then the route) and a button of about 25 characters** is the
 rhythm of the notices beside it. Three habits:
 - **Measure the card at 360x740 and 375x667, both engines, before shipping** — `scrollHeight` against
   `clientHeight`, never a screenshot alone: a card caught mid-animation is scaled, and a picture of it

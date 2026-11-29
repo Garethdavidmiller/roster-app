@@ -343,7 +343,6 @@ describe('settings — the ? panel says who the pay reminder is for', () => {
 // calendar-notif-prompt.test.mjs) — and a page that cannot know, the guide, says who it is for.
 describe('the pay reminder is promised only to the grades it is sent to, everywhere', () => {
     const settings = readFileSync('settings.html', 'utf8');
-    const card = readFileSync('notif-card-core.js', 'utf8');
     const guide = readFileSync('staff-guide.html', 'utf8').replace(/\s+/g, ' ');
     const server = readFileSync('functions/pay-reminder.js', 'utf8');
     const grades = [...(/PAY_REMINDER_GRADES\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/.exec(server)?.[1] ?? '').matchAll(/'(\w+)'/g)].map(m => m[1].toUpperCase());
@@ -351,17 +350,50 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
     test('premise: the server still sends it to some grades and not all', () => {
         assert.deepEqual(grades, ['CEA', 'CES']);
     });
+    // Held as STRUCTURE, not as the sentence (29 Nov 2026): the subtitle's wording moved three times in a
+    // fortnight and each move broke an exact match that guarded none of it. What is guarded is that the
+    // words naming the pay reminder sit inside an element that starts hidden, and that nothing outside
+    // it names the reminder — so rewording the subtitle passes, and promising the reminder to all fails.
     test('Settings: the subtitle\'s and the list\'s pay pieces start hidden — the page shows them to those it is sent to', () => {
-        assert.match(settings, /<span class="hint">For this device only: a notification for each new Daily Huddle, Weekly Retail Circular and Marylebone Newsletter<span id="notifHintPay" hidden>, and the pay reminder<\/span><\/span>/);
-        assert.match(settings, /<span class="notif-kind" id="notifKindPay" hidden>Pay reminder ·<\/span>/);
+        const piece = (/** @type {string} */ id) => new RegExp(`<span\\b[^>]*\\bid="${id}"[^>]*>([^<]*)</span>`).exec(settings);
+        for (const id of ['notifHintPay', 'notifKindPay']) {
+            const m = piece(id);
+            assert.ok(m, `settings.html: no #${id} — the page has nothing to show to those the reminder is sent to`);
+            assert.match(m[0], /^<span\b[^>]*\shidden[\s>]/, `#${id} must start hidden: notif-card.js shows it to those it is sent to`);
+            assert.match(m[1], /pay reminder/i, `#${id} is the pay piece, so it names the reminder`);
+        }
+        const hint = [...settings.matchAll(/<span class="hint">((?:[^<]|<span\b[^>]*>[^<]*<\/span>)*)<\/span>/g)]
+            .map(m => m[1]).find(h => h.includes('id="notifHintPay"'));
+        assert.ok(hint, 'premise: the Notifications card\'s subtitle, which holds #notifHintPay, was found');
+        const shownToAll = hint.replace(/<span\b[^>]*\shidden[^>]*>[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '');
+        assert.doesNotMatch(shownToAll, /\bpay\b/i, `the subtitle promises the pay reminder to everybody: "${shownToAll}"`);
     });
     // Since 22 Nov 2026 the status lines name no kind at all: they point at the list above them, which is
     // the member's own (the pay reminder shown only to those it is sent to, the timetable change only
-    // while one is due). A line that named the pay reminder would promise it to everybody again.
+    // while one is due). A line that named the pay reminder would promise it to everybody again. Driven
+    // through the real `notifCardWords` for every device it can meet (29 Nov 2026), rather than read as
+    // two exact literals from its source — which broke on every rewording and could not see a new state.
     test('Settings: the status lines promise nothing the member\'s own list does not', () => {
-        assert.doesNotMatch(card, /pay cut-off|pay reminder/i, 'a status line names the pay reminder, which only some members are sent');
-        assert.match(card, /'Notifications are on for this device — you’ll get each one listed above\.'/);
-        assert.match(card, /'Select “Turn on notifications” to get the ones listed above\.'/);
+        const { notifCardWords, STILL_ASKING_LINE, ENABLE_FAILED_LINE, MIRROR_OFF_LINE } = NOTIF_CARD_CORE;
+        const kinds = [...settings.matchAll(/<span class="notif-kind"[^>]*>([^<]+?)(?: ·)?<\/span>/g)].map(m => m[1].trim());
+        assert.ok(kinds.length >= 6 && kinds.includes('Pay reminder'), `premise: the card's list was read (${kinds.join(', ')})`);
+        /** @type {string[]} */ const lines = [STILL_ASKING_LINE, ENABLE_FAILED_LINE, MIRROR_OFF_LINE];
+        let pointsAtList = 0;
+        for (const state of /** @type {const} */ (['on', 'off-default', 'off-lapsed', 'denied', 'unsupported']))
+            for (const offByChoice of [false, true]) for (const onMirror of [false, true]) for (const installed of [false, true])
+                for (const [ios, android] of [[true, false], [false, true], [false, false]]) {
+                    const w = /** @type {any} */ (notifCardWords({ supported: state !== 'unsupported', state, offByChoice, ios, android,
+                        installed, onMirror, appLabel: 'Home Label' }));
+                    const said = [w.status, w.steps?.text, w.steps?.lead, w.steps?.route, w.steps?.tail, w.link?.text, w.link?.tail]
+                        .filter(Boolean).join(' ');
+                    lines.push(said);
+                    if (/listed above/.test(said)) pointsAtList++;
+                }
+        for (const said of lines) {
+            assert.doesNotMatch(said, /pay cut-off|pay reminder/i, `a status line names the pay reminder, which only some members are sent: ${said}`);
+            for (const k of kinds) assert.ok(!said.toLowerCase().includes(k.toLowerCase()), `a status line names "${k}" instead of pointing at the list: ${said}`);
+        }
+        assert.ok(pointsAtList > 0, 'premise: the on and off lines point at the list above, rather than naming its kinds');
     });
     test('the Staff Guide, which cannot know who reads it, says whom the reminder is for', () => {
         const line = /<strong>Notifications<\/strong>[^<]*(?:<[^>]+>[^<]*)*?Settings/.exec(guide)?.[0] ?? '';

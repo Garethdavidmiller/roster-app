@@ -1026,6 +1026,18 @@ test('day detail: on a phone the panel is a sheet on the bottom edge, full width
     await expect(page.getByRole('dialog', { name: /^Day details/ })).toBeVisible();
 });
 
+// THE "MORE BELOW" FADE SPANS THE SHEET: the day panel is a centred flex column, where the fade (an empty
+// `::after`) shrank to its content and was drawn 0px wide — a scrolling sheet then looked as if it ended at the fold.
+test('day detail: on a phone the sheet’s "more below" fade spans the sheet', async ({ page }) => {
+    await openDayAt(page, 14, PHONE);
+    const g = await page.locator('#dayDetailContent').evaluate(el => {
+        el.classList.add('has-more');
+        const fade = getComputedStyle(el, '::after');
+        return { w: parseFloat(fade.width), inner: el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight) };
+    });
+    expect(g.w, 'the fade is drawn narrower than the sheet’s content').toBeGreaterThanOrEqual(g.inner - 1);
+});
+
 for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }]) {
     test(`day detail: at ${size.width}px the panel is centred as before, with no handle`, async ({ page }) => {
         await openDayAt(page, 14, size);

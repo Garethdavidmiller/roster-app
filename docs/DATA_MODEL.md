@@ -85,7 +85,8 @@ uploadId     Optional — on leave written by a Save on Operations → Annual le
              change. Judging by who wrote a record and when cannot: the same admin changing a day in
              another tab while the Save ran leaves a record exactly like the Save's. Every other save
              replaces the whole record and never writes the field, so a record still carrying the id
-             is the Save's own write and nothing since. The rules allow it to the admin only, on
+             is the Save's own write and nothing since — or that Save's Undo putting back a day the
+             Save removed, so a second press after one cut short knows it. The rules allow it to the admin only, on
              manual annual leave only, in the shape of a Firestore auto-id; `buildOverrideWrite`
              writes it from its own third argument alone, never from the fields it is given, so a save
              that copies a record it read cannot carry the mark forward. Absent on records written
@@ -295,7 +296,8 @@ writesMarked      Optional, and only ever `true` — every leave record this Sav
                   nothing back for it (al-leave-plan.js header)
 removed           Optional list of "Name|YYYY-MM-DD" — the days this Save REMOVED: leave the app held that the
                   clerks' sheet did not (owner, 29 Nov 2026: "the workbook is the highest authority"). At most
-                  4,000. Absent on a log written before removals, and on one that removed nothing
+                  4,000. Absent on a log written before removals; every Save since writes it, `[]` when it
+                  removed nothing
 undoneAt          Firestore server timestamp — set once, by an undo; absent until then
 undoneBy          the admin's own name, set with undoneAt
 undone            list of "Name|YYYY-MM-DD" — what the undo took back: every added day gone by its end, whether

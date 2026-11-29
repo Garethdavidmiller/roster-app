@@ -496,7 +496,7 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
         .map((/** @type {any} */ a) => [a.date, a.removal]);
 
     test('the verdicts, in the order the header gives them', () => {
-        assert.deepEqual([...REMOVAL_VERDICTS], ['newer', 'replaced', 'other-year', 'roster-week', 'undated', 'remove']);
+        assert.deepEqual([...REMOVAL_VERDICTS], ['newer', 'replaced', 'other-year', 'roster-week', 'no-totals', 'undated', 'remove']);
         assert.ok(THIS_WEEK >= '2026-11-08' && THIS_WEEK < '2026-11-15', `the case needs a day in TODAY’s week, found ${THIS_WEEK}`);
     });
 
@@ -538,6 +538,14 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
         assert.deepEqual(verdicts([AL(CEA, PAST)], { sheet: { unexplained: 2 } }), [[PAST, 'undated']]);
     });
 
+    test('no-totals: a person with grid days and no totals row keeps every app-only day (AL_WORKBOOK.md §8 defect 10)', () => {
+        // No row, so no column E: the sheet has nowhere to record their leave over the depot quota.
+        assert.deepEqual(verdicts([AL(CEA, PAST), AL(CEA, PAST2)], { person: noRowPerson(CEA) }),
+            [[PAST, 'no-totals'], [PAST2, 'no-totals']].sort());
+        // Still after the roster upload's week, whose next upload would put the day back whatever the sheet says.
+        assert.deepEqual(verdicts([AL(CEA, LATER, { source: 'roster_import' })], { person: noRowPerson(CEA) }), [[LATER, 'roster-week']]);
+    });
+
     test('a removal carries EVERY leave record of the day, and nothing else of it', () => {
         const res = compare(CEA, [], [AL(CEA, PAST, { id: 'manual' }), AL(CEA, PAST, { source: 'roster_import', id: 'week' }),
             AL(CEA, PAST2, { id: 'other day' })], { clerksLastSaved: SAVED });
@@ -551,7 +559,8 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
         assert.equal(removalVerdict({ ...base, rows: [{ ...old, createdAt: AFTER }] }), 'newer');
         assert.equal(removalVerdict({ ...base, rows: [old] }), 'replaced');
         assert.equal(removalVerdict({ ...base, rows: [{ ...old, replacedType: null }] }), 'other-year');
-        assert.equal(removalVerdict({ ...base, date: '2026-11-20', rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'roster-week');
+        assert.equal(removalVerdict({ ...base, date: '2026-11-20', noTotals: true, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'roster-week');
+        assert.equal(removalVerdict({ ...base, noTotals: true, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'no-totals');
         assert.equal(removalVerdict({ ...base, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'undated');
         assert.equal(removalVerdict({ ...base, undated: 0, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'remove');
     });
