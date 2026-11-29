@@ -26,6 +26,7 @@ import { escapeHtml, teamMembers } from './roster-data.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { planAlDelete } from './admin-al-week-save.js';
 import { TYPES, rowValueText } from './admin-shift-types.js';
+import { keepWholeHtml } from './admin-period-dates.js';
 import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor } from './admin-override-store.js';
 import { setStatus } from './status-text.js';
@@ -211,7 +212,7 @@ export function renderTable() {
             <input type="checkbox" class="row-select" data-id="${eid}" aria-label="Select ${ename} ${eday}">
             <div class="oc-body">
                 <div class="oc-head"><span class="oc-date">${escapeHtml(formatDisplay(o.date))}</span><span class="oc-member">${ename}</span></div>
-                <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${o.source === 'roster_import' ? '<span class="source-pill">PDF upload</span>' : ''}${rowValueText(etype, o.value) ? `<span class="oc-value">${escapeHtml(rowValueText(etype, o.value))}</span>` : ''}</div>
+                <div class="oc-detail"><span class="list-type-pill lpill-${etype}">${typeMeta ? typeMeta.label : etype}</span>${o.source === 'roster_import' ? '<span class="source-pill">PDF upload</span>' : ''}${rowValueText(etype, o.value) ? `<span class="oc-value">${keepWholeHtml(rowValueText(etype, o.value))}</span>` : ''}</div>
             </div>
             <div class="oc-actions">
                 <button type="button" class="btn-edit" data-member="${ename}" data-date="${edate}" aria-label="Edit ${ename} ${eday}">✎</button>

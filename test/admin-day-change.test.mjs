@@ -147,6 +147,14 @@ test('the preview says a rest day answered "free" is left alone, in the receipt\
         /You're about to remove <strong>1 change<\/strong> for/);
 });
 
+// A DAY'S DATE AND ITS HOURS ARE EACH ONE PIECE ON A LINE (polish, 29 Nov 2026): at 320px the preview read
+// "28 November 2026: RDW 13:30–" / "21:00 → Rest day".
+test('the preview keeps each day\'s date and pair of times whole, and says the same words', () => {
+    const { html } = gridPreviewHtml({ saveCount: 1, delCount: 0, memberName: 'Q. Example',
+        changes: new Map([['2026-11-28', 'RDW 13:30–21:00 → Rest day']]) });
+    assert.match(html, /<li><span class="keep-whole">28 November 2026<\/span>: RDW <span class="keep-whole">13:30–21:00<\/span> → Rest day<\/li>/);
+});
+
 // ── CHRISTMAS LEAVE IS NOT A REST DAY ─────────────────────────────────────────────────────────────
 // An absence on 25 or 26 December for a member due at work is written and hidden under the Christmas leave the
 // Calendar draws there; the line once read "Annual leave; … doesn't show an absence on a rest day".

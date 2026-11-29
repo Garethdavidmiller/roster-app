@@ -5,7 +5,9 @@
  * Owns: the four pure answers the Recorded-dates lists are built from — step a date (`addDays`),
  *   decide whether a day between two bookings breaks the run (`isRestGap`), and put a date
  *   (`fmtPeriodDate`) or a range (`fmtPeriodRange`) into the words a manager reads — and, since
- *   v25.90, name the days a refused save found changed (`namedDays`), in the same words.
+ *   v25.90, name the days a refused save found changed (`namedDays`), in the same words — and keep a
+ *   date, a pair of times or a name on one line where the page writes them (`keepWholeParts`,
+ *   `keepWholeHtml`, 29 Nov 2026).
  * Does NOT own: the list, its year selector, the merge, or any DOM. Those are
  *   `admin-booked-periods.js`, which already takes all four as injected handles.
  * Edit here for: what counts as a gap, or how a period is worded.
@@ -37,7 +39,7 @@
  * that misreads the record.
  */
 
-import { DAY_NAMES, MONTH_ABB, getBaseShift, formatISO, isSunday, parseISODate, isWorkedShift } from './roster-data.js';
+import { DAY_NAMES, MONTH_ABB, getBaseShift, formatISO, isSunday, parseISODate, isWorkedShift, escapeHtml } from './roster-data.js';
 import { isRestShift } from './override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
 import { formatDayMonthYear, formatWeekdayDate } from './date-format.js';
@@ -109,4 +111,40 @@ export function namedDays(dates) {
     if (!named.length) return 'a day in this save';
     if (named.length > 3) return `${named[0]}, ${named[1]} and ${named.length - 2} other days`;
     return named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+}
+
+// ── A DATE, A PAIR OF TIMES OR A NAME IS NEVER SPLIT ACROSS TWO LINES (polish, 29 Nov 2026) ─────────
+// A browser may break a line after an en dash and at every space, so at 320px, or with a phone's larger
+// text, the lines this page writes read "RDW 13:30–" / "21:00", "4 December 2026 – 6" / "December 2026"
+// and "for D." / "Minto". Each such run goes in a `.keep-whole` span (`white-space: nowrap`, admin.css),
+// so a line breaks only BETWEEN them. The words do not change: `textContent` reads the same sentence.
+const WHOLE = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?: \d{4})?|\d\d:\d\d[–-]\d\d:\d\d/;
+
+/**
+ * `text` cut into [piece, keptWhole] runs — for a line built as nodes from data, where no markup is assembled.
+ * @param {string} text @param {string[]} [names] @returns {Array<[string, boolean]>}
+ */
+export function keepWholeParts(text, names = []) {
+    const named = names.filter(Boolean).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp([...named, WHOLE.source].join('|'), 'g');
+    /** @type {Array<[string, boolean]>} */ const out = [];
+    let at = 0;
+    for (const m of text.matchAll(re)) {
+        const i = /** @type {number} */ (m.index);
+        if (i > at) out.push([text.slice(at, i), false]);
+        out.push([m[0], true]);
+        at = i + m[0].length;
+    }
+    if (at < text.length) out.push([text.slice(at), false]);
+    return out;
+}
+
+/**
+ * `text` as escaped HTML with each date and each pair of clock times kept on one line — and each of
+ * `names` (a member's name) too, wherever it appears.
+ * @param {string} text @param {string[]} [names] @returns {string}
+ */
+export function keepWholeHtml(text, names = []) {
+    return keepWholeParts(text, names)
+        .map(([s, whole]) => whole ? `<span class="keep-whole">${escapeHtml(s)}</span>` : escapeHtml(s)).join('');
 }

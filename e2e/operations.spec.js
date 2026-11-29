@@ -2851,6 +2851,18 @@ test('operations: a read with no duplicate list, as an older Function sends, nam
 // Asserted on computed style rather than by screenshot: --text-mid (L45%) and --success-green
 // (L48.5%) differ in HUE at near-equal luminance, and pixelmatch's delta is luminance-dominated, so
 // the visual baseline provably cannot see this swap (verified in v19.34).
+// The review's "Week ending …" heading sat flush under "Read roster", reading as the button's caption (polish,
+// 29 Nov 2026): the review is a step of its own, so it starts a step down.
+test('operations: the roster review starts a clear step under the Read roster button', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await openRosterReview(page);
+    const gap = await page.evaluate(() => Math.round(
+        /** @type {HTMLElement} */ (document.getElementById('rosterReviewLabel')).getBoundingClientRect().top
+        - /** @type {HTMLElement} */ (document.getElementById('rosterParseBtn')).getBoundingClientRect().bottom));
+    expect(gap, 'the gap between Read roster and the review heading').toBeGreaterThanOrEqual(14);
+});
+
 test('operations: the review table Skip button is not the success colour', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
@@ -3119,6 +3131,25 @@ test('operations: no account-status name is truncated at phone width', async ({ 
         .filter(el => el.scrollWidth > el.clientWidth + 1)
         .map(el => el.textContent));
     expect(clipped, 'account names clipped at 375px — the row cannot be identified').toEqual([]);
+});
+
+// …AND THE EMAIL FORM'S SAVE IS ITS FIELD'S WIDTH (polish, 29 Nov 2026). At 320px Save, wrapped under the
+// address field, sat as a 56px stub at the left of the line.
+test('operations: at 320px the work-email Save under its field is the field\'s width', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 2000 });
+    await seedSession(page);
+    await seedMember(page);
+    await page.goto('/operations.html');
+    await expect(page.locator('#accountStatusCard')).toBeVisible({ timeout: 10000 });
+    await page.evaluate(() => /** @type {HTMLElement|null} */ (
+        document.querySelector('#accountStatusCard .card-header-toggle'))?.click());
+    await expect(page.locator('.acct-name').first()).toBeVisible();
+    await page.locator('.acct-row .email-set-btn').first().click();
+    const form = page.locator('.email-set-form').first();
+    await expect(form).toBeVisible();
+    const [input, save] = await Promise.all([form.locator('.email-set-input').boundingBox(), form.locator('.email-set-save').boundingBox()]);
+    expect(save?.y, 'premise: at 320px Save wraps under the address').toBeGreaterThan((input?.y ?? 0) + 10);
+    expect(Math.abs((save?.width ?? 0) - (input?.width ?? 0)), `Save ${save?.width}px under a ${input?.width}px field`).toBeLessThanOrEqual(1);
 });
 
 /**

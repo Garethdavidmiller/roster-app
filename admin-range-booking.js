@@ -32,7 +32,7 @@ import { teamMembers } from './roster-data.js';
 import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate, isSaveInFlight, setSaveInFlight,
          hasOverrideAuthorityFor } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
-import { fmtPeriodDate } from './admin-period-dates.js';
+import { fmtPeriodDate, keepWholeHtml, keepWholeParts } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
 import { rangeSundayCorrections, yearShiftWords, sundayShiftWords } from './admin-al-projection.js';
@@ -228,7 +228,8 @@ export function createRangeBookingSection(cfg) {
 
         const fromDisp = formatDisplay(dates[0]);
         const toDisp   = formatDisplay(dates[dates.length - 1]);
-        const rangeStr = dates.length === 1 ? fromDisp : `${fromDisp} – ${toDisp}`;
+        // HTML, each date kept on one line (keepWholeHtml): "4 December 2026 – 6" / "December 2026" at 320px.
+        const rangeStr = keepWholeHtml(dates.length === 1 ? fromDisp : `${fromDisp} – ${toDisp}`);
 
         const p = _plan(member, dates);
         const n = p.sundays.length;
@@ -326,7 +327,18 @@ export function createRangeBookingSection(cfg) {
             const wrap = doc.createElement('div');
             wrap.className = 'save-receipt';
             const ul = doc.createElement('ul');
-            for (const l of lines) { const li = doc.createElement('li'); li.textContent = l; ul.appendChild(li); }
+            for (const l of lines) {
+                const li = doc.createElement('li');
+                // Each date and pair of times kept on one line (keepWholeParts); the words read the same.
+                for (const [s, whole] of keepWholeParts(l)) {
+                    if (!whole) { li.appendChild(doc.createTextNode(s)); continue; }
+                    const span = doc.createElement('span');
+                    span.className = 'keep-whole';
+                    span.textContent = s;
+                    li.appendChild(span);
+                }
+                ul.appendChild(li);
+            }
             wrap.appendChild(ul);
             feedbackEl.appendChild(wrap);
         }

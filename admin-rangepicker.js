@@ -149,10 +149,28 @@ export function buildRangePicker(prefix, opts = {}) {
         return formatWeekdayDate(parseISODate(iso));
     }
 
+    /**
+     * A chip's words: on a narrow chip "Sun" / "13 Dec", never "Sun 13" / "Dec" (polish, 29 Nov 2026) — the day
+     * and month are one span (`.rp-chip-date`, nowrap), inside one wrapper, so the flex chip lays out one item.
+     * @param {HTMLElement} chip @param {string} iso @param {string} empty
+     */
+    function setChip(chip, iso, empty) {
+        if (!iso) { chip.textContent = empty; return; }
+        const words = fmt(iso), at = words.indexOf(' ');
+        const text = document.createElement('span'), day = document.createElement('span'), date = document.createElement('span');
+        day.textContent = words.slice(0, at + 1);
+        date.className = 'rp-chip-date';
+        date.textContent = words.slice(at + 1);
+        text.appendChild(day);
+        text.appendChild(date);
+        chip.textContent = '';
+        chip.appendChild(text);
+    }
+
     function updateChips() {
-        chipFrom.textContent = fromISO ? fmt(fromISO) : 'Choose start';
+        setChip(chipFrom, fromISO, 'Choose start');
         chipFrom.classList.toggle('rp-chip-set', !!fromISO);
-        chipTo.textContent   = toISO   ? fmt(toISO)   : 'Choose end';
+        setChip(chipTo, toISO, 'Choose end');
         chipTo.classList.toggle('rp-chip-set', !!toISO);
         clearBtn.classList.toggle('visible', !!(fromISO || toISO));
     }

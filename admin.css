@@ -225,8 +225,14 @@
         .al-banner-stat .stat-breakdown { font-size: var(--type-micro); line-height: 1.25; text-align: center; color: var(--text-mid); }
         /* FOUR STATS ON ONE ROW STOP FITTING BELOW ~356px: "2026 ALLOWANCE" will not shrink, and the card
            CUTS the surplus. So 2×2 there — an ellipsis, a mid-word break or a smaller micro-label all
-           lose information — and the dividers go with the single row. 359px keeps every working width. */
-        @media (max-width: 359px) {
+           lose information — and the dividers go with the single row. 359px keeps every working width.
+           ASKED OF THE BANNER, IN em (polish, 29 Nov 2026; css-tokens.md → "Larger text: ask the box"): a
+           359px width query never saw a phone's larger text, where four columns squeezed "2026 allowance
+           22 + 5 for bank holidays worked" into five lines and left the 🏖️ adrift beside them. A 359px
+           window gives the banner 277px of content, 21.31em of its 13px text, and a 360px one 21.38em —
+           so the threshold sits between them, and every default-size width answers as before. */
+        .al-banner { container: al-banner / inline-size; }
+        @container al-banner (width < 21.35em) {
             .al-banner-numbers { flex-wrap: wrap; row-gap: 6px; }
             .al-banner-stat    { flex: 1 1 45%; }
             .al-banner-divider { display: none; }
@@ -308,6 +314,11 @@
             color: var(--text-dark);
             cursor: default;
             opacity: 1;
+            /* …and no chevron (polish, 29 Nov 2026): the chevron says "this opens a picker", and the
+               member's own name opens nothing (css-tokens.md → "The picker chevrons are tokens"). The
+               room it kept goes too, so the name sits at the field's centre. */
+            background-image: none;
+            padding-right: 8px;
         }
 
         /* ---- Week navigation ---- */
@@ -1085,7 +1096,11 @@
            pair kept whole. The emoji stays at the top of a preview that grows to more than one line. */
         .grid-preview:has(.grid-preview-days) { align-items: flex-start; }
         .grid-preview-days { list-style: none; margin: 4px 0 0; padding: 0; color: var(--text-dark); font-variant-numeric: tabular-nums; }
-        .grid-preview-days li { overflow-wrap: anywhere; }
+        .grid-preview-days li { overflow-wrap: anywhere; text-wrap: pretty; }   /* pretty: no "Rest" / "day" orphan */
+        /* A date, a pair of times or a member's name is never split across two lines (polish, 29 Nov 2026):
+           "RDW 13:30–" / "21:00" and "for D." / "Minto" at 320px. The page's lines wrap them in this span
+           (`keepWholeHtml`, admin-period-dates.js) — the previews, the receipts and Saved Changes. */
+        .keep-whole { white-space: nowrap; }
 
         /* ---- Feedback ---- */
         .feedback {
@@ -1470,6 +1485,10 @@
             font-weight: 600;
             background: white;
         }
+        /* "Sun" / "13 Dec" on a narrow chip, never "Sun 13" / "Dec" — and the pair stays one height when only
+           one of them takes two lines (the arrow and ✕ between them stay centred). */
+        .rp-chip-date { white-space: nowrap; }
+        .rp-chip { align-self: stretch; }
         .rp-sep { color: var(--text-light); font-size: var(--type-medium); flex-shrink: 0; }
         .rp-clear {
             display: none; flex-shrink: 0;
@@ -1883,6 +1902,9 @@
             padding: 5px 0;
         }
         .swapday-date { font-weight: 700; min-width: 7.5em; }
+        /* The answers take the rest of the row (polish, 29 Nov 2026): sized to their own bases they stopped
+           short of it at 768px, and "Yes, swapped — uses a leave" / "day" wrapped beside a blank gutter. */
+        .swapday-row > .swapday-opts { flex: 1 1 auto; }
         /* Its two answer buttons share the week grid's recipe: `.al-swap-btn, .swapday-opt`, above. */
 
         /* WHICH YEAR'S ALLOWANCE (v25.18) — a panel on the AL card, drawn by admin-leave-year.js.
@@ -2023,11 +2045,17 @@
                Without restoring it here, iOS renders the box noticeably short
                (29px tall vs 35px for other inputs) — Android tolerates this better
                due to looser Roboto font metrics. */
+            /* …AND THE PAIR SHARES ONE LINE AT 320px (polish, 29 Nov 2026). Two 105px boxes beside the
+               "Time" label need 258px, and a 320px phone's row gives 242 — so the finish dropped under the
+               start, its dash left dangling: "13:30 –" / "21:00". A wrapping flex line places items by
+               their BASIS, so the basis is what yields: half the row less ~4.5em for the label, the dash
+               and the gaps, never over 105px (so 375px and wider are unchanged), never under the 4.4em a
+               time needs — below that, at a phone's largest text, the pair still wraps rather than clip. */
             .col-time input.time-input {
-                flex: 0 0 105px;
+                flex: 0 1 min(105px, calc((100% - 4.5em) / 2));
                 width: 105px;
                 max-width: 105px;
-                min-width: 0;
+                min-width: 4.4em;
                 padding: 7px 8px;
             }
 

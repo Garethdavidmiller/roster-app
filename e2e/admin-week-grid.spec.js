@@ -9,7 +9,7 @@
  */
 import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, clickInView } from './helpers.js';
+import { seedSession, clickInView, isTouchProject } from './helpers.js';
 import { SUNDAY_FORBIDDEN_TYPES, isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, parseISODate, CONFIG } from '../roster-data.js';
 import { formatDisplay } from '../admin-period-dates.js';
@@ -910,6 +910,34 @@ test('admin: selecting a pill with hours causes no horizontal blowout (touch lay
     });
     expect(m.max, `widest element ${m.worst} at ${m.max}px vs viewport ${m.innerW}px`)
         .toBeLessThanOrEqual(m.innerW + 2);
+});
+
+// A DAY'S TWO TIME BOXES SHARE ONE LINE ON A 320px PHONE (polish, 29 Nov 2026). On touch each box was 105px,
+// and with the "Time" label, the dash and the gaps the pair needed 258px of a row that gives 242 — so the
+// finish dropped under the start and the dash dangled: "13:30 –" / "21:00". A mouse's 90px boxes always fitted,
+// which is why only the touch project can see it. At 375px the boxes keep their full 105px.
+test('admin: a day\'s start and finish share one line on a 320px phone, and keep 105px at 375px', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'the touch boxes are the wide ones');
+    await seedSession(page);
+    const boxes = async () => {
+        const row = page.locator('.week-panel .day-row:not([data-spare-only="1"])').filter({ has: page.locator('.pill-shift:not([disabled])') }).first();
+        if (!(await row.locator('.day-cb').isChecked())) await row.locator('.day-cb').check();
+        await row.locator('.pill-shift').click();
+        const ins = row.locator('.col-time input.time-input');
+        await expect(ins).toHaveCount(2);
+        await expect(ins.first()).toBeVisible();
+        return ins.evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), width: Math.round(r.width) }; }));
+    };
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    const [start, end] = await boxes();
+    expect(end.top, `the finish box is on the start box's line at 320px (${start.top} vs ${end.top})`).toBe(start.top);
+    expect(start.width, 'each box still holds a time').toBeGreaterThanOrEqual(64);
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.waitForTimeout(100);
+    const wide = await page.locator('.week-panel .day-row.active .col-time input.time-input').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().width)));
+    expect(wide.slice(0, 2), 'at 375px the boxes are their full 105px, as before').toEqual([105, 105]);
 });
 
 // The Other submenu opens only on demand, so the all-pages tap-target gate (which scans pages as they

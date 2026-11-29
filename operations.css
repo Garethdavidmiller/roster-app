@@ -1062,6 +1062,13 @@ body.auth-ready .container { display: grid; }
 @media (hover: hover) and (pointer: fine) {
     .email-set-save:hover { background: var(--primary-blue-dark); }
 }
+/* A SAVE UNDER ITS FIELD MATCHES THE FIELD (polish, 29 Nov 2026; css-tokens.md → "A button under a field
+   matches the field"). The address keeps 200px, so on a narrow phone Save wraps beneath it — where it sat as a
+   56px stub at the left, 28px tall on a thumb's screen. Asked of the form: under 280px (the field's 200, the
+   gap and Save's own width, with room for larger text) the two cannot share a line, so Save takes the line's
+   width; on touch it takes the compact 36px floor every lone control on this card has (the end of this file). */
+.email-set-form { container: email-set / inline-size; }
+@container email-set (width < 280px) { .email-set-save { flex: 1 1 100%; } }
 .email-set-save:disabled { opacity: 0.6; cursor: not-allowed; }
 .email-set-save:active:not(:disabled) { transform: scale(var(--press-scale)); }
 .email-set-error {
@@ -1292,7 +1299,9 @@ body.auth-ready .container { display: grid; }
 /* ---- Roster review ---- */
 /* The review section starts hidden; JS adds .visible to show it */
 #rosterReviewSection           { display: none; }
-#rosterReviewSection.visible   { display: block; }
+/* …a step down from the form above it (polish, 29 Nov 2026): with the read's status line empty, "Week ending …"
+   sat flush under "Read roster", reading as the button's caption rather than the review's heading. */
+#rosterReviewSection.visible   { display: block; margin-top: 16px; }
 
 /* ---- Error Log card ---- */
 /* Discrete cards (matches the admin day-card / roster-review row treatment): flat --surface
@@ -1562,6 +1571,8 @@ body.auth-ready .container { display: grid; }
 
 .al-sheet-person-body { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px 32px; }
 .al-sheet-explain, .al-sheet-names { font-size: var(--type-label); color: var(--text-dark); }
+/* A colleague's name is one piece on a line: "J." / "Davies" broke across two (polish, 29 Nov 2026). */
+.al-sheet-whole { white-space: nowrap; }
 .al-sheet-subhead { font-size: var(--type-small); font-weight: 700; color: var(--text-mid); }
 .al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 /* A day: its date with what the sheet says after it, as ONE run of text, then what the app has. Inline,
@@ -2168,5 +2179,6 @@ body.auth-ready .container { display: grid; }
 @media (pointer: coarse) {
     .btn-acct-reset::after, .email-set-btn::after { content: ''; position: absolute; inset: -6.5px -2px; }
     .btn-rr-clear { min-height: 36px; }
+    .email-set-save { min-height: 36px; }
     .speed-toggle-btn { min-height: 36px; }
 }

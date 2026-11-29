@@ -150,7 +150,7 @@ export function initSickSection({
                 ...leftAloneWords(kept, memberOvByDate),
                 ...(absence?.lieuLost.length ? [lieuGoesWords(absence.lieuLost, 'absent')] : [])];
             const restNote = alsoNote(parts);
-            return `🪑 <strong>${label}</strong> for ${esc(member)}: ${rangeStr}${restNote}`;
+            return `🪑 <strong>${label}</strong> for <span class="keep-whole">${esc(member)}</span>: ${rangeStr}${restNote}`;
         },
         // …and the receipt names each of those days again, with what to do about it.
         leftAloneLines: (projection, ovByDate) => (projection?.leftAlone ?? []).map((/** @type {string} */ d) => leftAloneLine(d, ovByDate?.get(d))),
