@@ -1125,7 +1125,7 @@ service cloud.firestore {
       }
       function logFields() {
         return ['year', 'fileDigest', 'workbookSha256', 'clerksLastSaved', 'lastSavedByClerk',
-                'savedAt', 'savedBy', 'appVersion', 'inLine', 'added', 'writesMarked', 'removed'];
+                'savedAt', 'savedBy', 'appVersion', 'inLine', 'added', 'writesMarked', 'removed', 'fromAbsence'];
       }
       allow read, delete: if isAdminSession();
       allow create: if isAdminSession() &&
@@ -1173,7 +1173,14 @@ service cloud.firestore {
         // string has a size too), with the log's own cap.
         (!('removed' in request.resource.data) || (
           request.resource.data.removed is list &&
-          request.resource.data.removed.size() <= 4000));
+          request.resource.data.removed.size() <= 4000)) &&
+        // `fromAbsence` (owner, 29 Nov 2026): the days among `added` where the Save wrote leave over an
+        // ABSENCE the admin answered was leave, so the Undo can put the absence back rather than leave
+        // the day empty. OPTIONAL, and a subset of `added` in size. Backend-first: accepted here, written
+        // by the release after.
+        (!('fromAbsence' in request.resource.data) || (
+          request.resource.data.fromAbsence is list &&
+          request.resource.data.fromAbsence.size() <= request.resource.data.added.size()));
       allow update: if isAdminSession() &&
         !('undoneAt' in resource.data) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['undoneAt', 'undoneBy', 'undone', 'restored']) &&
