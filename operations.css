@@ -2172,7 +2172,9 @@ body.auth-ready .container { display: grid; }
 }
 
 /* The attention strip spans both desktop columns — it indexes cards on each side, so it must not
-   sit inside either. (Same breakpoint as the column grid above.) */
+   sit inside either. (Same breakpoint as the column grid above.) The grid's 12px gap spaces it from the
+   cards, so the shared strip's own 14px under it goes: with both it sat 26px above the first card. */
+.container > .attn-strip { margin-bottom: 0; }
 @media (min-width: 1024px) {
     body.auth-ready .container > .attn-strip { grid-column: 1 / -1; }
 }

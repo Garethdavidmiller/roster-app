@@ -31,6 +31,10 @@ import { numVal } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade } from './paycalc-backpay-state.js';
 
 import { setStatus } from './status-text.js';
+
+/** The notice's tax line once a payslip is chosen, in each tense (both of the card's paths write it). */
+const LUMP_TAX_PAST = 'ℹ️ The lump sum was taxed in full on that payslip.';
+const LUMP_TAX_DUE = 'ℹ️ Tax and National Insurance come off the lump sum like any pay, so less than this reaches your bank. How much tax it costs depends on your tax code and your pay for the year so far.';
 /**
  * The pay award OFFERED for a tax year whose award is accepted but not yet on a payslip
  * (`ty.rateUnconfirmed`), as a percentage, KEYED BY THAT YEAR'S LABEL. It pre-fills the back-pay
@@ -593,9 +597,7 @@ export function calcBackPay() {
     noticeEl.style.display = 'block';
     if (bpP) {
       // The story strip + hero already name the payslip — the notice carries only the tax fact.
-      noticeEl.innerHTML = bpP.payday < new Date()
-        ? 'ℹ️ The lump sum was taxed in full on that payslip.'
-        : 'ℹ️ Tax and National Insurance come off the lump sum like any pay, so less than this reaches your bank. How much tax it costs depends on your tax code and your pay for the year so far.';
+      noticeEl.innerHTML = bpP.payday < new Date() ? LUMP_TAX_PAST : LUMP_TAX_DUE;
     } else {
       setStatus(noticeEl, '⚠️ Select which payslip carried this lump sum above.');
     }
@@ -735,9 +737,7 @@ export function calcBackPay() {
     if (bpP) {
       // The story strip + hero already name the payslip — the notice carries only the tax fact, in
       // the past tense for a payday already gone.
-      noticeEl.innerHTML = bpP.payday < new Date()
-        ? 'ℹ️ The lump sum was taxed in full on that payslip.'
-        : 'ℹ️ Tax and National Insurance come off the lump sum like any pay, so less than this reaches your bank. How much tax it costs depends on your tax code and your pay for the year so far.';
+      noticeEl.innerHTML = bpP.payday < new Date() ? LUMP_TAX_PAST : LUMP_TAX_DUE;
     } else {
       setStatus(noticeEl, '⚠️ Choose the payslip the lump sum lands on, above, to see how it is taxed.');
     }

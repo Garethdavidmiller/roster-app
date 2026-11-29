@@ -230,5 +230,10 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
             `the sheet queries are not where this test looks: ${JSON.stringify(queries)}`);
         const own = queries.find(q => q.f === 'shared.css')?.width;
         for (const q of queries) assert.equal(q.width, own, `${q.f} @media ${q.head} styles a sheet at a width other than shared.css's ${own}px`);
+        // …and overlay.js asks it too: its SHEET_QUERY re-places the ✕ when a turn crosses the line, so a width of its
+        // own would leave a turn between the two with the ✕ where the other shape put it.
+        const js = /SHEET_QUERY\s*=\s*'([^']+)'/.exec(read('overlay.js'))?.[1] ?? '';
+        assert.equal(/max-width:\s*(\d+)px/.exec(js)?.[1] ?? `none (read: ${js || 'nothing'})`, own,
+            `overlay.js's SHEET_QUERY ('${js}') is not shared.css's ${own}px sheet query`);
     });
 });

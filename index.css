@@ -2287,7 +2287,8 @@
             background: rgba(255,255,255,0.08);
             border: 1px solid rgba(255,255,255,0.15);
             border-radius: var(--radius-panel);
-            padding: 30px 24px 26px;
+            --sheet-pad-x: 24px;   /* the side padding below, named for the sheet's handle (shared.css) */
+            padding: 30px var(--sheet-pad-x) 26px;
             width: min(320px, 90vw);
             /* CAPPED, SO A TALL PANEL SCROLLS INSIDE ITSELF: centred and uncapped, a busy day on a phone on its
                side ran off both ends, its ✕ out of reach. SIZE only (the note above). */

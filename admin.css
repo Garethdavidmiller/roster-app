@@ -1478,6 +1478,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            align-self: stretch;   /* the pair stays one height when only one chip takes two lines (below) */
         }
         .rp-chip.rp-chip-set {
             border-color: var(--primary-blue);
@@ -1488,7 +1489,6 @@
         /* "Sun" / "13 Dec" on a narrow chip, never "Sun 13" / "Dec" — and the pair stays one height when only
            one of them takes two lines (the arrow and ✕ between them stay centred). */
         .rp-chip-date { white-space: nowrap; }
-        .rp-chip { align-self: stretch; }
         .rp-sep { color: var(--text-light); font-size: var(--type-medium); flex-shrink: 0; }
         .rp-clear {
             display: none; flex-shrink: 0;

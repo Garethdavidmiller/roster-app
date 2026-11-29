@@ -283,9 +283,6 @@ test('admin week label at 320px: every week of a year whole, on at most two line
     expect(weeks.some(w => w.lines === 2), 'premise: at 320px some weeks need the second line').toBe(true);
 });
 
-// The week across New Year names the year it STARTS in (18 Nov 2026): "27 Dec–2 Jan 2027" put
-// 27 December in 2027. A fixed date, because the walk above starts from today and a year whose
-// 1 January is a Sunday has no week that spans the two.
 test('admin week label: a week in this year names no year, and sits on one line at 320px', async ({ page }) => {
     // Owner, 29 Nov 2026: "29 Nov–5 Dec", as a colleague says it. A week in another year keeps its year.
     await page.setViewportSize({ width: 320, height: 760 });
@@ -302,6 +299,9 @@ test('admin week label: a week in this year names no year, and sits on one line 
     await expect.poll(words).toBe('28 Feb–6 Mar 2027');
 });
 
+// The week across New Year names the year it STARTS in (18 Nov 2026): "27 Dec–2 Jan 2027" put
+// 27 December in 2027. A fixed date, because the walk above starts from today and a year whose
+// 1 January is a Sunday has no week that spans the two.
 test('admin week label across New Year names the year it starts in, and still fits at 375px', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedSession(page, 'G. Miller');

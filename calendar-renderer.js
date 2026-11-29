@@ -341,7 +341,7 @@ function buildGridPlaceholder(display, onRetry) {
     panel.innerHTML = failed
         ? '<div class="calendar-pending-emoji" aria-hidden="true">⚠️</div>'
           + '<h2>Couldn’t check this month</h2>'
-          + '<p>Annual leave, absences and shift changes couldn\'t be loaded, so this month isn\'t '
+          + '<p>Annual leave, absences and shift changes couldn’t be loaded, so this month isn’t '
           + 'shown: without them it could show the wrong shifts. If it keeps happening, check the signal, or tell the admin.</p>'
         : '<div class="calendar-pending-emoji" aria-hidden="true">⏳</div>'
           + '<h2>Checking this month</h2>'

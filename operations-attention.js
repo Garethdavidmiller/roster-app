@@ -10,7 +10,7 @@
  *    the same load the card paints from — a parallel query set here could disagree with the card
  *    it points at, and an index that contradicts its target is worse than none.
  *  - IT IS QUIET WHEN CLEAN, AND ONLY WHEN IT KNOWS. Once EVERY item has reported a definite zero, one
- *    quiet line says nothing needs attention (owner, 27 Nov 2026: the admin should not have to open
+ *    green band says nothing needs attention (owner, 27 Nov 2026: the admin should not have to open
  *    the cards to learn there is no job). Until every item has answered — a card still loading, one
  *    that failed and reports nothing, a withdrawn count — the strip is absent, exactly as before: it
  *    only ever claims what it has been told, and a failed load is never a reassuring zero (`allClear`). ONE exception, the
@@ -166,7 +166,7 @@ const UNCHECKED = 'couldn’t check';
 
 /**
  * Wire the strip. Renders into `container`, kept `hidden` until an item exists or every item has reported zero
- * (`allClear`), when it shows the one quiet line, `ALL_CLEAR_LINE`.
+ * (`allClear`), when it shows the one all-clear line, `ALL_CLEAR_LINE`, on the green band.
  *
  * @param {{container: HTMLElement|null, onJump?: (hash: string) => void}} cfg
  * @returns {{report: (id: string, count: number, extra?: {truncated?: boolean}) => void, withdraw: (id: string) => void, unchecked: (id: string) => void}}
@@ -196,7 +196,7 @@ export function createAttentionStrip({ container, onJump }) {
     // is never moved, because moving a node drops its focus as surely as removing it.
     /** @type {HTMLUListElement|null} */ let list = null;
     /** @type {HTMLHeadingElement|null} */ let head = null;
-    /** The quiet line shown once every item has answered with nothing to do. @type {HTMLParagraphElement|null} */
+    /** The all-clear line shown once every item has answered with nothing to do. @type {HTMLParagraphElement|null} */
     let clearLine = null;
     /** @type {Map<string, { li: HTMLLIElement, a: HTMLAnchorElement, count: HTMLSpanElement }>} */
     const shown = new Map();
@@ -228,7 +228,7 @@ export function createAttentionStrip({ container, onJump }) {
         if (!list) {
             // The strip's line, in its amber tone (the shared status strip, as Settings' summary).
             head = document.createElement('h2');
-            head.className = 'status-strip-line attn-head';
+            head.className = 'status-strip-line';
             const glyph = document.createElement('span');
             glyph.setAttribute('aria-hidden', 'true');
             glyph.textContent = '⚠';

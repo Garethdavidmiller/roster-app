@@ -1103,6 +1103,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     .lb-sheet .lb-content.has-more { -webkit-mask-image: none; mask-image: none; }
     .lb-sheet .lb-content.has-more::after {
         content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
+        align-self: stretch;   /* a centred flex column (the Calendar's day and leave panels) drew it 0px wide */
         background: linear-gradient(to bottom, transparent, var(--sheet-ground));
     }
     /* A list with a search box keeps one height while it filters, so the box never slides towards the keyboard. */
