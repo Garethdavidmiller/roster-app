@@ -611,7 +611,8 @@ roster-app/
 │   ├── mutate-script.test.mjs ← `scripts/mutate.mjs`, run. Part of test:hygiene
 │   ├── mutation-sweep-script.test.mjs ← `scripts/mutation-sweep.mjs`, run on scratch manifests, and the real manifest's `--check-only`: a stale entry fails here. Part of test:hygiene
 │   ├── run-tests-script.test.mjs ← `scripts/run-tests.mjs`, run on scratch suites. Part of test:hygiene
-│   ├── bump-version-script.test.mjs ← `scripts/bump-version.mjs`, run on a scratch copy. Part of test:hygiene
+│   ├── bump-version-script.test.mjs ← `scripts/bump-version.mjs`, run on a scratch copy and in a scratch repository with a remote. Part of test:hygiene
+│   ├── version-claims.test.mjs ← `scripts/version-claims.mjs`'s rule. Part of test:hygiene
 │   ├── refresh-visual-script.test.mjs ← `scripts/refresh-visual-baselines.mjs`, run in a scratch repository. Part of test:hygiene
 │   ├── audit-deps-script.test.mjs ← `scripts/audit-functions-deps.sh`, run with a fake `npm`. Part of test:hygiene
 │   ├── server-identity.test.mjs ← a Playwright run never tests another checkout's server. Part of test:hygiene
@@ -781,7 +782,8 @@ roster-app/
 ├── scripts/
 │   ├── app-pages.mjs             ← THE ONE LIST OF THE APP'S PAGES for the tests and tools; page-contract-parity.test.mjs checks the app's own lists against it
 │   ├── run-tests.mjs             ← every `node --test` script runs through this, because a `describe` that throws while being built **exits 0**
-│   ├── bump-version.mjs          ← `npm run bump <version>` — writes `APP_VERSION` in both runtime locations
+│   ├── bump-version.mjs          ← `npm run bump <version>` — writes `APP_VERSION` in both runtime locations, refusing a number another branch holds
+│   ├── version-claims.mjs        ← the rule the bump uses: which numbers other branches hold, and the next free one (pure)
 │   ├── generate-roster-members.mjs ← `npm run generate:roster-members` — rebuilds functions/roster-members.json
 │   ├── generate-guide-index.mjs    ← `npm run generate:guide-index` — rebuilds guide-index.js from the guide pages
 │   ├── generate-ai-map.mjs         ← `npm run generate:ai-map` — rewrites the `- **Exports:**` line of every docs/AI_MAP.md entry from the module itself

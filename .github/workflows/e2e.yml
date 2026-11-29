@@ -170,6 +170,16 @@ jobs:
   # GitHub re-runs on push, not when the base advances, so a stale-green PR can still merge on a
   # version somebody has since taken. Requiring branches to be up to date before merging closes that,
   # and it is a repository setting rather than something this file can do.
+  #
+  # ── NOR MAY TWO OPEN PULL REQUESTS (owner, 29 Nov 2026) ───────────────────────────────────────
+  #
+  # Comparing with main alone let two OPEN pull requests hold one number: both pass until the first
+  # merges. On 29 Nov 2026 two sessions each bumped to 27.47, and only a by-hand check caught it. So
+  # the job also reads every other open pull request's `roster-data.js`, and fails while an EARLIER
+  # one (a lower number) holds this branch's version: the first to claim a number keeps it, and the
+  # later one bumps again. Before it, `npm run bump` refuses a number any branch holds
+  # (scripts/version-claims.mjs), so this is the backstop for a branch pushed without a bump. It needs
+  # `pull-requests: read`, and nothing here installs anything that could reach the token.
   version:
     needs: guard
     if: ${{ !cancelled() && needs.guard.outputs.skip != 'true' }}
@@ -177,6 +187,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -193,6 +204,11 @@ jobs:
           filter: blob:none
 
       - name: A runtime change must claim a version main has not
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HERE_PR: ${{ github.event.pull_request.number }}
+          HERE_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           set -uo pipefail
           git fetch --no-tags --quiet origin main
@@ -285,6 +301,36 @@ jobs:
             exit 1
           fi
           echo "v$OURS is above v$MAIN."
+
+          # ── …AND NO EARLIER OPEN PULL REQUEST HOLDS IT (29 Nov 2026; the header above) ─────────
+          # A push run has no pull-request number of its own, so it is found from the list; a branch
+          # with no pull request yet is later than every open one. A list that cannot be read is not
+          # "no clash": the job fails, and a re-run asks again.
+          if ! OPEN=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate \
+              --jq '.[] | "\(.number) \(.head.sha) \(.head.ref)"'); then
+            echo "::error::The open pull requests could not be listed, so v$OURS could not be checked against them. Re-run this job."
+            exit 1
+          fi
+          MINE="${HERE_PR:-}"
+          if [ -z "$MINE" ]; then
+            MINE=$(awk -v ref="$HERE_REF" '$3 == ref { print $1; exit }' <<<"$OPEN")
+          fi
+          while read -r NUM SHA REF; do
+            [ -n "$NUM" ] || continue
+            [ "$REF" = "$HERE_REF" ] && continue
+            if ! gh api -H "Accept: application/vnd.github.raw" "repos/$REPO/contents/roster-data.js?ref=$SHA" > "$RUNNER_TEMP/pr-$NUM.js"; then
+              echo "::error::Pull request #$NUM's version could not be read, so v$OURS could not be checked against it. Re-run this job."
+              exit 1
+            fi
+            THEIRS=$(grep -m1 -oE "APP_VERSION = .[0-9]+[.][0-9]+." "$RUNNER_TEMP/pr-$NUM.js" | grep -oE "[0-9]+[.][0-9]+" || true)
+            [ "$THEIRS" = "$OURS" ] || continue
+            if [ -z "$MINE" ] || [ "$NUM" -lt "$MINE" ]; then
+              echo "::error::Pull request #$NUM, opened earlier, already holds v$OURS. Run npm run bump to take the next free number: two releases on one version ship the same service worker, and no device updates."
+              exit 1
+            fi
+            echo "Pull request #$NUM also holds v$OURS, but it was opened later: it is the one that must move."
+          done <<<"$OPEN"
+          echo "No earlier open pull request holds v$OURS."
 
   unit:
     needs: guard

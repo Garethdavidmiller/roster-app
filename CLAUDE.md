@@ -82,12 +82,12 @@ commit`, ask: did this touch anything a user can see or experience?**
 The rules; the incident behind each is DECISIONS.md → "Version bumping and merging — the incidents
 behind the rules".
 
-- **Bump against `main`, NOT the branch you started from** — re-check `git show
-  origin/main:roster-data.js | grep APP_VERSION` immediately before merging. Two branches on one number
-  merge without conflict and ship a byte-identical `service-worker.js`, so no device updates.
+- **Bump against `main`, NOT the branch you started from** — re-check main's `APP_VERSION` just before
+  merging. Two branches on one number ship a byte-identical `service-worker.js`, and no device updates;
+  `npm run bump` and CI each refuse a number another branch holds.
 - **A gap in the version space is the rule working** — never reuse a number to close it up.
 - **The increment is exactly 0.01 per change — never 0.10**, and never a value ≤ `main`'s: the version
-  names the SW cache. The "every 0.10" rule below is only when to re-stamp the docs.
+  names the SW cache. The "every 0.10" rule below is only when to re-stamp docs.
 - **"CI is green" means the run that COMPLETED included the `version` job, and no run FAILED** — one of
   each PR's two runs is cancelled by design. A red `version` job on a release that shipped fine is
   probably the two-runs trap (`e2e.yml`).
