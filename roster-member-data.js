@@ -128,7 +128,8 @@ export const teamMembers = [
       rosterChanges: [{ from: new Date(2026, 10, 8), rosterType: 'bilingual', currentWeek: 7 },
                       { from: new Date(2026, 10, 22), rosterType: 'main', currentWeek: 10 }] },
 
-    // M. Laurencin — started Mon 5 Oct 2026, the M. Campbell pattern. Phase 1 (to Fri 27 Nov):
+    // M. Laurencin — starts Mon 19 Oct 2026, the clerks' workbook's date (owner, 29 Nov 2026: "change
+    // Laurencin to the date confirmed in the workbook"; 5 Oct until then), the M. Campbell pattern. Phase 1 (to Fri 27 Nov):
     // initial training Monday to Friday, which is `fixedRoster[3]` as the BASE roster — TRAINING WITH
     // NO TIMES (owner, 27 Nov 2026: training 7 hours a day, shown as training with no times, as for
     // M. Campbell). Phase 2 (from Sun 29 Nov): the BILINGUAL link one line ABOVE T. Gherbi, the line
@@ -141,10 +142,9 @@ export const teamMembers = [
     // `proRatedAL` is TRANSCRIBED from the clerks' workbook (the copy of 27 Nov 2026, read 29 Nov), the
     // highest authority on leave (owner, 29 Nov 2026): its `AL allowance` column holds the full 32, and
     // the next column takes 26 off with the comment `START DATE 19/10` (docs/AL_WORKBOOK.md §5), so 6.
-    // It replaced a provisional day-count of 8, from 5 Oct. The two start dates differ: the app's is the
-    // day she started here (her roster runs from it), the workbook's the one the clerks pro-rate from.
+    // It replaced a provisional day-count of 8, from 5 Oct; the start date below is that comment's.
     { name: 'M. Laurencin',            currentWeek: 3,  rosterType: 'fixed',      role: 'CEA',
-      startDate: new Date(2026, 9, 5), proRatedAL: { 2026: 6 },
+      startDate: new Date(2026, 9, 19), proRatedAL: { 2026: 6 },
       rosterChanges: [{ from: new Date(2026, 10, 29), rosterType: 'bilingual', currentWeek: 5 }] },
 
     // Dispatchers — 10-week rotating cycle, reference week starting 01/02/26
