@@ -1,0 +1,74 @@
+name: Tests at a later date (weekly)
+
+# ── WHY THIS EXISTS (owner, 29 Nov 2026) ───────────────────────────────────────────────────────
+#
+# Date-dependent code and tests break on a day nobody is watching: on 29 Nov 2026 a sweep found a test that would
+# have failed from 1 January 2027 and another from 2028, and dated limits sit in the code (the pay-period table's
+# last payslip, CONFIG.MAX_YEAR). This runs the unit and Functions tests every week as if it were two later dates,
+# with scripts/shift-clock.mjs moving the Node clock:
+#   · the next New Year (2 January, 10:00 UTC), so a year change is found weeks ahead;
+#   · three months from today, so a dated limit coming up is found while there is time to extend it.
+# A failure here is a date the code or a test is not ready for. GitHub emails a failed scheduled run to the account
+# that last changed this file's schedule. The browser lanes are not run this way: only the Node clock moves.
+
+on:
+  schedule:
+    # Sundays 05:47 UTC: off the hour, and clear of the Monday jobs (04:23 to 06:12).
+    - cron: '47 5 * * 0'
+  workflow_dispatch:
+
+# Nothing at the top: the job asks for what it uses.
+permissions: {}
+
+jobs:
+  ahead:
+    name: tests at ${{ matrix.when }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        when: [next-new-year, in-three-months]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install function dependencies
+        run: npm ci
+        working-directory: functions
+
+      - name: Work out the date
+        id: date
+        env:
+          WHEN: ${{ matrix.when }}
+        run: |
+          if [ "$WHEN" = "next-new-year" ]; then
+            echo "now=$(( $(date -u +%Y) + 1 ))-01-02T10:00:00Z" >> "$GITHUB_OUTPUT"
+          else
+            echo "now=$(date -u -d '+3 months' +%Y-%m-%dT10:00:00Z)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Unit and hygiene tests at that date
+        run: npm test
+        env:
+          TEST_NOW: ${{ steps.date.outputs.now }}
+          NODE_OPTIONS: --import ${{ github.workspace }}/scripts/shift-clock.mjs
+
+      - name: Functions tests at that date
+        if: ${{ !cancelled() }}
+        run: npm run test:functions
+        env:
+          TEST_NOW: ${{ steps.date.outputs.now }}
+          NODE_OPTIONS: --import ${{ github.workspace }}/scripts/shift-clock.mjs
