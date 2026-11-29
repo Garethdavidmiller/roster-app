@@ -240,7 +240,9 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         _previewLines = new Map([['2026-12-01', '06:20–14:20 → Annual leave']]);
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _previewLines = new Map(); }
         const html = byId.get('gridPreview').innerHTML;
-        assert.match(html, /<ul class="grid-preview-days"><li>[^<]*06:20–14:20 → Annual leave<\/li><\/ul>/);
+        // Each date and pair of times in its `.keep-whole` span (admin-period-dates.js, 29 Nov 2026), so read the words.
+        assert.match(html, /<ul class="grid-preview-days"><li>.*<\/li><\/ul>/);
+        assert.match(html.replace(/<\/?span[^>]*>/g, ''), /<li>1 December 2026: 06:20–14:20 → Annual leave<\/li>/);
         const PHRASING = new Set(['span', 'strong', 'em', 'b', 'i', 'a', 'label']);
         const open = [];
         for (const [, close, tag] of html.matchAll(/<(\/?)([a-z]+)[^>]*>/g)) {
