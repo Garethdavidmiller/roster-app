@@ -16,13 +16,14 @@ invariants, the payroll and design decisions that are not changed without the ow
 own line names, and the real-payslip regression net. **The pay figures — grade rates, London
 Allowance, pension steps, award dates — and the mechanics behind each card are in
 `docs/PAYCALC_REFERENCE.md`, which is now their one home**; open it before changing a figure or a
-card's behaviour. Unverified pay claims are `VAL-PAY-*` rows in `VALIDATION_REGISTER.md`, cited by ID.
+card's behaviour. How an award reaches the back-pay card and the mid-year rate step is in
+`docs/PAYCALC_BACKPAY.md`. Unverified pay claims are `VAL-PAY-*` rows in `VALIDATION_REGISTER.md`, cited by ID.
 
 ## Invariants
 
 If you are about to change how a figure reaches the screen, one of these is probably the thing you
-are about to break. Each states WHAT must hold; the WHY is in `docs/PAYCALC_REFERENCE.md` or the
-module header.
+are about to break. Each states WHAT must hold; the WHY is in `docs/PAYCALC_REFERENCE.md`, `docs/PAYCALC_BACKPAY.md` or
+the module header.
 
 | # | Invariant | Where it lives |
 |---|---|---|
@@ -55,7 +56,7 @@ accrual and the 28 Aug 2026 award step were settled against a real payslip and a
 |---|---|
 | a rate, the London Allowance, a pension step, an award | → Current rates — the pay figures · When the NEXT award is announced · The tax year rollover |
 | the Holiday Pay Premium card | → The Holiday Pay Premium — the amount source · Members with `startDate` |
-| the back-pay card, the mid-year rate step | → Back pay · THE FIRST PERIOD IS A FRACTION · The mid-year rate step in the main calculator · The back-pay assembly — three rules |
+| the back-pay card, the mid-year rate step | **in `docs/PAYCALC_BACKPAY.md`** → Back pay · THE FIRST PERIOD IS A FRACTION · One award per tax year · The mid-year rate step in the main calculator · The back-pay assembly — three rules |
 | the pension opt-out | → Not in the pension scheme — a TIMELINE, not a flag |
 | grades, the refusal card, a promotion | → Grades — who is priced, and at which grade |
 | the roster-assist, Fill from calendar | → The roster-assist hint bar · Paydays, cut-offs and the roster-assist |
@@ -115,8 +116,8 @@ section.
 **Back pay.**
 - **Always backdated to 1 April; the paid-in month is EXCLUDED** (Gareth, Jul 2026). `_backdatedFromPNum`
   is the single source. **Do not re-add a "backdated from" field** — it always resolved to 1 April.
-- **The first period of an award window is a fraction** (invariant 14) — the measured case is the
-  reference's "THE FIRST PERIOD IS A FRACTION".
+- **The first period of an award window is a fraction** (invariant 14) — the measured case is
+  `docs/PAYCALC_BACKPAY.md` → "THE FIRST PERIOD IS A FRACTION".
 - **The estimate is automatic; joining the take-home is OPT-IN, off by default** (owner, Jul 2026).
   `takeHomeInputs` gates it on the tick and on the paid-in payslip being the one on screen; the
   rendered £ is pinned beside the banner sentence, because only a browser sees the two disagree.

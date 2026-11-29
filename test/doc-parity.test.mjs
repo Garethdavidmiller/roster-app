@@ -183,7 +183,7 @@ test('a doc that says "`symbol` in `file.js`" is right about the file', () => {
     // The two area REFERENCE docs joined 26 Nov 2026, the day they were split out of link-designer.md and
     // paycalc.md: the routing claims moved with the text, and this guard follows them, for the reason above.
     for (const doc of ['./CLAUDE.md', './docs/AI_MAP.md', './docs/FILE_INDEX.md',
-        './docs/LINK_DESIGNER_REFERENCE.md', './docs/PAYCALC_REFERENCE.md',
+        './docs/LINK_DESIGNER_REFERENCE.md', './docs/PAYCALC_REFERENCE.md', './docs/PAYCALC_BACKPAY.md',
         ...readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(f => f.endsWith('.md')).sort()
             .map(f => `./.claude/rules/${f}`)]) {
         for (const m of read(doc).matchAll(/`([A-Za-z_$][\w$]*)`\s*(?:\([^)]*\)\s*)?(?:[a-z]+\s+){0,3}in\s+`([\w.-]+\.(?:js|mjs))`/g))
@@ -482,6 +482,8 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/AI_MAP.md', './docs/ROADMAP.md', './do
     // The REFERENCE halves of the two largest rule files joined 26 Nov 2026, on the day they were split
     // out: every line in them was under this guard yesterday as part of link-designer.md and paycalc.md.
     './docs/LINK_DESIGNER_REFERENCE.md', './docs/PAYCALC_REFERENCE.md',
+    // PAYCALC_BACKPAY.md joined 29 Nov 2026, the day its sections were split out of PAYCALC_REFERENCE.md.
+    './docs/PAYCALC_BACKPAY.md',
     // EVERY `.claude/rules/*.md`, READ FROM THE FOLDER (24 Nov 2026). The list was written out by hand, and
     // grew by whoever remembered — "a list that grew by whoever remembered" is the line above. Read from the
     // folder, a new rule file (operations.md, that day) is under this guard the moment it exists.

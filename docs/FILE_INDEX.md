@@ -382,6 +382,7 @@ roster-app/
 │   ├── RECOVERY_RUNBOOK.md      ← the "break glass" backup, rollback and disaster-recovery runbook, and the deploy identity (Workload Identity Federation)
 │   ├── LINK_DESIGNER_REFERENCE.md ← the Link Designer in full: how each part works and the measurements behind its rules. The invariants are `.claude/rules/link-designer.md`
 │   ├── PAYCALC_REFERENCE.md ← the Pay Calculator in full: the pay FIGURES (their one home), the payroll mechanics, state and layout. The invariants are `.claude/rules/paycalc.md`
+│   ├── PAYCALC_BACKPAY.md ← how a pay award reaches the Pay Calculator: the back-pay card, the mid-year rate step, the back-pay assembly. The figures stay in PAYCALC_REFERENCE.md
 │   ├── BRASS_PLAN.md ← modelling BRASS (the RPS pension top-up) in the pay calculator; nothing ships until its owner questions are answered
 │   ├── OVERTIME_AVAILABILITY.md ← the design record for Overtime Availability, holding only what no module header owns
 │   ├── OTHER_DAYS.md            ← the "Other" day family: the numbered design decisions cited from code, and the Phase B checklist
