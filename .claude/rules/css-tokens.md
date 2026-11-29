@@ -114,7 +114,8 @@ App Notices and Coming Soon panels and the Calendar's leave panel share one opaq
 (`.notice-lb-content, #iconLightboxContent, #navNoticesContent, #navComingSoonContent,
 #alLightboxContent` in shared.css — a panel that wants it joins the selector list, never copies it).
 The leave panel joined on the owner's word (25 Nov 2026): it is a year's figures, not a look at
-something on screen. Day detail stays see-through:
+something on screen. On a phone, as a sheet, it takes the day sheet's ground (owner, 29 Nov 2026: "we must be
+consistent"; index.css). Day detail stays see-through:
 it looks at the day still on screen. See-through, a notice's or About's contrast would depend on the page underneath (App
 Notices' section labels measured 3.0–3.4:1 over Admin's light cards).
 
@@ -237,8 +238,8 @@ drag in `sheet-drag.js`, never a copy. At 600px and narrower: the bottom edge, f
 top, a pointer-only handle (`aria-hidden`, `tabindex="-1"`) beside the one accessible close, the page dimmed not
 blurred, safe-area padding, a height cap with inner scroll, a slide (none under reduced motion). A drag ends in
 the lightbox's OWN close, so a picker dragged away picks nothing. Each keeps its own surface and names its
-`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. Not the Links Selector's month picker
-(no handle). Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
+`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. The Links Selector's day panel and
+month picker are the same sheets (its dropdowns already were). Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
 
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 

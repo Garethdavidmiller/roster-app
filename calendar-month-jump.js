@@ -18,7 +18,7 @@
  * ON A PHONE A BOTTOM SHEET (owner, 29 Nov 2026: "Do the pickers too"), as the day and leave panels are: the
  * markup's `lb-sheet` shapes it (shared.css) and its handle, `#monthJumpGrab`, closes it by a press or a drag
  * down through the picker's own close (sheet-drag.js) — so a month dragged away is a Cancel, never a Go. The
- * Links Selector's copy of the markup has no handle, and stays the centred dialog it was.
+ * Links Selector's copy of the markup is the same sheet, with the same handle.
  */
 
 import { CONFIG, MONTH_NAMES } from './roster-data.js';
@@ -79,7 +79,7 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         },
     });
 
-    // The phone sheet's handle: a press or a drag down is a Cancel (header). No handle (the Links Selector), nothing.
+    // The phone sheet's handle: a press or a drag down is a Cancel (header). No handle, nothing.
     wireSheetDrag({ handle: document.getElementById('monthJumpGrab'), panel: card, close: picker.close });
 
     // Delegated click: any .month-year element (rebuilt on each render)

@@ -243,12 +243,24 @@ test('admin week label at 320px: every week of a year whole, on at most two line
         for (let i = 0; i < 52; i++) {
             const range = document.createRange();
             range.selectNodeContents(el);
-            const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top))).size;
-            out.push({ text: el.textContent, cut: el.scrollWidth > el.clientWidth, lines });
+            const rects = [...range.getClientRects()];
+            const tops = [...new Set(rects.map(r => Math.round(r.top)))];
+            // The second line's text: what the browser put under the first. A date must never be split across them.
+            const second = tops.length < 2 ? '' : (() => {
+                const node = /** @type {Text} */ (el.firstChild); const r = document.createRange();
+                for (let i = 0; i < node.length; i++) { r.setStart(node, i); r.setEnd(node, i + 1);
+                    if (Math.round(r.getBoundingClientRect().top) === tops[1]) return (node.data.slice(i)); }
+                return '';
+            })();
+            out.push({ text: el.textContent, cut: el.scrollWidth > el.clientWidth, lines: tops.length, second });
             btn.click();
         }
         return out;
     });
+    // Two lines put the YEAR on the second (the range stays whole on the first), or, across New Year, the
+    // whole second date. Never half a date.
+    const split = weeks.filter(w => w.lines === 2 && !/^(\d{4}|\d{1,2}\s[A-Z][a-z]{2})$/.test(w.second.trim())).map(w => `${w.text} → second line "${w.second}"`);
+    expect(split, `week labels split inside a date at 320px:\n${split.join('\n')}`).toEqual([]);
     const bad = weeks.filter(w => w.cut || w.lines > 2).map(w => `${w.text} (${w.cut ? 'cut off' : `${w.lines} lines`})`);
     expect(bad, `week labels cut off, or over two lines, at 320px:\n${bad.join('\n')}`).toEqual([]);
     expect(weeks.some(w => w.lines === 2), 'premise: at 320px some weeks need the second line').toBe(true);

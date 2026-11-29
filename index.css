@@ -2632,19 +2632,18 @@
 
         /* ---- The day and leave panels as SHEETS on a phone: what is theirs alone (owner, 29 Nov 2026) ---- */
         /* The sheet itself — shape, handle, dim, slide — is shared.css's `.lb-sheet`, one recipe for all five sheets;
-           this query is its breakpoint, asked again (sheet-drag.test.mjs holds the two equal). Here: the day sheet's
-           glass, near-opaque navy so its text keeps AA, and the lift that raises the page by `--dd-lift` so the tapped
-           day clears the sheet (calendar-day-sheet.js); the leave sheet keeps its solid navy (shared.css). */
+           this query is its breakpoint, asked again (sheet-drag.test.mjs holds the two equal). Here: ONE GROUND for the
+           day and leave sheets (owner, 29 Nov 2026: "we must be consistent") — near-opaque navy glass, so its text keeps
+           AA — and the lift that raises the page by `--dd-lift` so the tapped day clears the sheet
+           (calendar-day-sheet.js). Wider, the leave panel is the solid navy sheet again (shared.css, 25 Nov 2026). */
         @media screen and (max-width: 600px) {
-            .lb-sheet #dayDetailContent {
+            .lb-sheet :is(#dayDetailContent, #alLightboxContent) {
                 --sheet-ground: color-mix(in oklch, var(--primary-blue), white 14%);
                 --sheet-grab: var(--on-navy-muted);
                 background: color-mix(in srgb, var(--sheet-ground) 94%, transparent);
                 -webkit-backdrop-filter: blur(14px);
                 backdrop-filter: blur(14px);
             }
-            /* The leave sheet's top edge, where its gradient is white 13% over the navy: the handle and ✕ take it scrolled. */
-            .lb-sheet #alLightboxContent { --sheet-ground: color-mix(in srgb, var(--primary-blue), white 13%); --sheet-grab: var(--on-navy-muted); }
             body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: transform var(--dur-base) var(--ease-emphasized); }
             body:has(> #dayDetailLightbox.lb-sheet.open) > .container { transform: translateY(calc(-1 * var(--dd-lift, 0px))); }
             /* The day the sheet is about wears the grid's own "this cell" ring, the focus outline. */
@@ -3166,8 +3165,8 @@
             #monthJumpConfirm:hover { background: var(--primary-blue-dark); }
             #monthJumpCancel:hover  { background: var(--border-light); }
         }
-        /* ON A PHONE A SHEET (owner, 29 Nov 2026: "Do the pickers too"), the shared `.lb-sheet`; not the Links
-           Selector's copy, which has no handle. Spaced as the other sheets: 20px sides, the title level with
+        /* ON A PHONE A SHEET (owner, 29 Nov 2026: "Do the pickers too"), the shared `.lb-sheet`, here and in the
+           Links Selector's copy. Spaced as the other sheets: 20px sides, the title level with
            their first line under the handle, and a thumb's controls — the two selects and the two buttons each a
            row of equal halves, 44px, across the sheet. Halves, not stacked as the day sheet's actions are: two
            short words read as the pair they are, and Cancel stays first, where the keyboard meets it. */

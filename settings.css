@@ -246,48 +246,9 @@ body {
 
    Tone is carried by a `data-tone` attribute rather than a class per state, so the JS sets one
    value and cannot leave two tones on the element at once. */
-/* `display: flex` out-specifies the UA's `[hidden] { display: none }`, so without the companion
-   below the strip renders as an empty box on first paint while the code believes it is hidden —
-   the trap page-visibility-parity.test.mjs exists for, and which caught this one. */
-.settings-summary[hidden] { display: none !important; }
-.settings-summary {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0 0 14px;
-    padding: 11px 14px;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-light);
-    background: var(--bg-faint);
-    font-size: var(--type-small);
-    line-height: 1.45;
-}
-.settings-summary-line { font-weight: 700; color: var(--text-dark); }
-/* THE CARD CHIPS WEAR THE STRIP'S COLOURS (v25.14). Each card header's status chip ("✓ Saved",
-   "Not saved", "On") carries `data-tone` = the card's state (settings-app.js → reportSetting), and
-   is coloured by the SAME declarations as the strip rather than a copy of them, so the strip and a
-   chip can never say one thing in two colours. The mapping is the strip's own: `ok` is the green of
-   "all set"; `action` and `blocked` are the amber of "to finish", because the strip lists both as
-   things to finish; `error`, `unknown` and `n/a` stay neutral, for the reason under these rules. */
-.settings-summary[data-tone="all-set"],
-.card-year-chip[data-tone="ok"] {
-    background: var(--success-green-bg);
-    border-color: var(--success-green-border);
-}
-.settings-summary[data-tone="all-set"] .settings-summary-line,
-.card-year-chip[data-tone="ok"] { color: var(--success-text); }
-.settings-summary[data-tone="todo"],
-.card-year-chip[data-tone="action"],
-.card-year-chip[data-tone="blocked"] {
-    background: var(--gold-wash-bg);
-    border-color: var(--gold-wash-border);
-}
-.settings-summary[data-tone="todo"] .settings-summary-line,
-.card-year-chip[data-tone="action"],
-.card-year-chip[data-tone="blocked"] { color: var(--warning-amber); }
-/* `checking` and `error` keep the neutral shell — neither is news, and colouring a transient
-   "still reading" state amber makes every page load start with a warning. A chip reading
-   "Couldn't check" is the same case: nothing was learnt, so it is not coloured as a finding. */
+/* The strip's shell, its line and its two tones are the shared STATUS STRIP (shared.css), which the
+   Operations page's "Needs attention" strip wears too (owner, 29 Nov 2026), so the two pages answer
+   "is anything outstanding?" in one look. What is the Settings strip's own is below: its to-do list. */
 .settings-summary-items {
     margin: 0;
     padding-left: 18px;

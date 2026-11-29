@@ -2880,7 +2880,7 @@ test('operations: the review table Skip button is not the success colour', async
 // serves queries from the shared array — both of its queries see the same rows, so an exact
 // on-screen error count is the stub's artefact, not the app's: assert presence, not arithmetic).
 
-test('operations: a clean page says, in one quiet line, that nothing needs attention', async ({ page }) => {
+test('operations: a clean page says, in one green line, that nothing needs attention', async ({ page }) => {
     // EVERY CARD THAT FEEDS THE STRIP HAS ANSWERED BEFORE ITS ABSENCE IS READ (test audit, 7 Nov
     // 2026). This asserted "hidden" as soon as the Account status card was on screen — which is
     // before any of the strip's three sources has loaded, so it passed against a page whose cards
@@ -2900,9 +2900,18 @@ test('operations: a clean page says, in one quiet line, that nothing needs atten
     await expect(page.locator('#resetRequestsContent'), 'the reset requests answered').toContainText('No outstanding requests');
     await expect(page.locator('#errorLogContent'), 'the error log answered').toContainText('No errors recorded');
     await expect(page.locator('#authSetupGaps'), 'the account audit answered').toContainText('Everyone on the roster has a login');
-    // Every item answered with nothing to do: ONE quiet line says so, and nothing to tap (owner, 27 Nov 2026).
+    // Every item answered with nothing to do: ONE line says so, and nothing to tap (owner, 27 Nov 2026) —
+    // on the shared status strip's green, as Settings says "You're all set" (owner, 29 Nov 2026).
     await expect(page.locator('#attentionStrip')).toHaveText('✓ Nothing needs your attention');
     await expect(page.locator('#attentionStrip a')).toHaveCount(0);
+    await expect(page.locator('#attentionStrip')).toHaveAttribute('data-tone', 'all-set');
+    const green = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = 'var(--success-green-bg)';
+        document.body.append(probe);
+        const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c;
+    });
+    await expect(page.locator('#attentionStrip'), 'not the green Settings\' summary wears').toHaveCSS('background-color', green);
 });
 
 test('operations: outstanding resets and errors surface in the strip, and an item opens its card', async ({ page }) => {
@@ -2922,6 +2931,7 @@ test('operations: outstanding resets and errors surface in the strip, and an ite
     const strip = page.locator('#attentionStrip');
     await expect(strip).toBeVisible();
     await expect(strip).toContainText('Needs attention');
+    await expect(strip, 'something to do is the status strip\'s amber, as on Settings').toHaveAttribute('data-tone', 'todo');
     // The full sentence is the ACCESSIBLE NAME; the visible pill is the card-header echo.
     await expect(strip.getByRole('link', { name: 'Password resets: 2 waiting' })).toBeVisible();
     await expect(strip.locator('a[href="#reset-requests"] .attn-count')).toHaveText('2');

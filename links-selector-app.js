@@ -36,6 +36,8 @@ import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker } from './sw-register.js';
 import { markPageReady, clearLoginStart } from './perf-reporter.js';
 import { enhanceSelect } from './select-sheet.js';
+import { wireSheetDrag } from './sheet-drag.js';
+import { liftDayAboveSheet } from './calendar-day-sheet.js';
 import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive } from './calendar-swipe.js';
 import { rovingCellFor } from './calendar-renderer.js';
 import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from './calendar-keyboard.js';
@@ -216,9 +218,15 @@ function runSelector(member) {
     el('selectorStartBtn').setAttribute('aria-label', `${formatDayMonth(start)}: go to the week the new link starts`);
 
     // ── the day panel ───────────────────────────────────────────────────────────────────────────
+    // On a phone a bottom sheet, as the Calendar's is (owner, 29 Nov 2026): the same handle and drag, the tapped
+    // day ringed and kept in view above it (calendar-day-sheet.js), the ring taken off as it closes.
+    /** @type {HTMLElement|null} */
+    let openCell = null;
     const dayLb = createLightbox({
         overlay: el('dayDetailLightbox'), content: el('dayDetailContent'), closeBtn: el('dayDetailClose'),
+        onClose() { openCell?.classList.remove('dd-open-day'); openCell = null; },
     });
+    wireSheetDrag({ handle: el('dayDetailGrab'), panel: el('dayDetailContent'), close: dayLb.close });
     /** @param {HTMLElement} cell */
     function openDayDetail(cell) {
         const d = cell.dataset;
@@ -257,6 +265,10 @@ function runSelector(member) {
             return chip;
         }));
         extras.hidden = !markers.length;
+        liftDayAboveSheet(cell, el('dayDetailLightbox'), el('dayDetailContent'));
+        openCell?.classList.remove('dd-open-day');
+        openCell = cell;
+        cell.classList.add('dd-open-day');
         dayLb.open();
     }
 

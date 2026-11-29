@@ -1795,8 +1795,52 @@ button.lightbox-bug-link {
     max-height: var(--modal-max-h);
 }
 
+/* ── THE STATUS STRIP (owner, 29 Nov 2026: "why are the two messages at the top not consistent") ──
+   A page's one-line answer at the top to "is anything outstanding here?" — Settings' summary and
+   Operations' "Needs attention" strip, which grew apart: one a green band, the other bare text on the
+   navy. One shell, one line, two tones set by `data-tone` (the JS sets one value, so it cannot leave two
+   tones on): `all-set` green, `todo` amber; with no tone, a neutral band (still checking). Each page keeps
+   what goes UNDER the line — Settings its to-do links, Operations its card pills.
+   `display: flex` out-specifies the UA's `[hidden] { display: none }`, so the companion below keeps a
+   hidden strip hidden (page-visibility-parity.test.mjs). */
+.status-strip[hidden] { display: none !important; }
+.status-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 14px;
+    padding: 11px 14px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-light);
+    background: var(--bg-faint);
+    font-size: var(--type-small);
+    line-height: 1.45;
+}
+.status-strip-line { margin: 0; font-size: inherit; font-weight: 700; color: var(--text-dark); }
+/* Settings' card-header chips ("✓ Saved", "Not saved") are coloured by the SAME declarations as the
+   strip, never a copy, so the strip and a chip cannot say one thing in two colours: `ok` is "all set"
+   green; `action` and `blocked` are "to finish" amber; `error`, `unknown` and `n/a` stay neutral —
+   nothing was learnt, so nothing is coloured as a finding. */
+.status-strip[data-tone="all-set"],
+.card-year-chip[data-tone="ok"] {
+    background: var(--success-green-bg);
+    border-color: var(--success-green-border);
+}
+.status-strip[data-tone="all-set"] .status-strip-line,
+.card-year-chip[data-tone="ok"] { color: var(--success-text); }
+.status-strip[data-tone="todo"],
+.card-year-chip[data-tone="action"],
+.card-year-chip[data-tone="blocked"] {
+    background: var(--gold-wash-bg);
+    border-color: var(--gold-wash-border);
+}
+.status-strip[data-tone="todo"] .status-strip-line,
+.card-year-chip[data-tone="action"],
+.card-year-chip[data-tone="blocked"] { color: var(--warning-amber); }
+
 /* THE OPAQUE NAVY SHEET — notices, About, App Notices and coming-soon (see-through labels failed AA), and the
-   leave panel (owner, 25 Nov 2026). One rule, so they cannot drift (point 1 above); a panel joins this list. */
+   leave panel (owner, 25 Nov 2026), which as a phone sheet wears the day sheet's ground instead (index.css).
+   One rule, so they cannot drift (point 1 above); a panel joins this list. */
 .notice-lb-content,
 #iconLightboxContent,
 #navNoticesContent,
