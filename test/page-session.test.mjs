@@ -18,6 +18,45 @@ import { readFileSync } from 'node:fs';
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
+/**
+ * The wiring tests below read a call site from source. They read it as STRUCTURE — the call's own
+ * argument, its braces balanced and its whitespace gone, and one option of it — rather than as a regex
+ * over the line (29 Nov 2026): `[^}]*` stopped at the first object literal in the call, and a reflowed
+ * or reordered call broke a check whose rule had not moved.
+ * @param {string} src  @param {string} fn  @returns {string} the first `fn(...)` call's argument text, whitespace removed
+ */
+function callArgs(src, fn) {
+    const at = src.search(new RegExp(`\\b${fn}\\(\\{`));
+    assert.ok(at > -1, `premise: ${fn}({ … }) was found`);
+    let i = src.indexOf('(', at), depth = 0;
+    const from = i + 1;
+    for (; i < src.length; i++) {
+        if ('({['.includes(src[i])) depth++;
+        else if (')}]'.includes(src[i]) && --depth === 0) break;
+    }
+    return src.slice(from, i).replace(/\s+/g, '');
+}
+/** @param {string} args  an object-literal argument from `callArgs`  @param {string} key
+ *  @returns {string} the value of `key` at the object's top level, or '' when the call does not pass it */
+function optionOf(args, key) {
+    let depth = 0;
+    for (let i = 0; i < args.length; i++) {
+        const c = args[i];
+        if ('({['.includes(c)) depth++;
+        else if (')}]'.includes(c)) depth--;
+        else if (depth === 1 && args.startsWith(`${key}:`, i) && /[{,]/.test(args[i - 1])) {
+            let j = i + key.length + 1, d = 0;
+            for (; j < args.length; j++) {
+                if ('({['.includes(args[j])) d++;
+                else if (')}]'.includes(args[j])) { if (d === 0) break; d--; }
+                else if (args[j] === ',' && d === 0) break;
+            }
+            return args.slice(i + key.length + 1, j);
+        }
+    }
+    return '';
+}
+
 /** Everything the module did, in order. @type {string[]} */
 let log = [];
 /** @type {{ name?: string }|null} */ let session = { name: 'A. Member' };
@@ -291,10 +330,12 @@ describe('guardNamedSession', () => {
         // handed it), so the call site has one thing to pass.
         const { readFileSync } = await import('node:fs');
         const src = readFileSync(new URL('./trains-app.js', REPO_ROOT_URL), 'utf8');
-        assert.match(src, /startPage\(\{[^}]*about: \{ \.\.\.SIGN_IN_ABOUT, footnote: SHARED_SCREEN \}/, 'the cards Trains opens do not say what the page is, or end on the shared-screen line');
+        const about = optionOf(callArgs(src, 'startPage'), 'about');
+        assert.ok(/^\{.*\.\.\.SIGN_IN_ABOUT\b/.test(about) && /\bfootnote:SHARED_SCREEN\b/.test(about),
+            `the cards Trains opens do not say what the page is, or end on the shared-screen line (about: ${about})`);
         const start = readFileSync(new URL('./page-start.js', REPO_ROOT_URL), 'utf8');
-        assert.match(start, /initLoginOverlay\(\{[^}]*about: spec\.about/, 'premise: the start-up\'s card at load carries the page\'s explanation');
-        assert.match(start, /guardNamedSession\(\{[^}]*about: spec\.about/, 'the card a lost session gets does not say what the page is');
+        assert.match(optionOf(callArgs(start, 'initLoginOverlay'), 'about'), /^spec\.about\b/, 'premise: the start-up\'s card at load carries the page\'s explanation');
+        assert.match(optionOf(callArgs(start, 'guardNamedSession'), 'about'), /^spec\.about\b/, 'the card a lost session gets does not say what the page is');
     });
 
     // EVERY PAGE GETS THE SHARED CARD (external review of v26.67). Admin and Overtime passed a card of their own,
@@ -327,11 +368,11 @@ describe('guardNamedSession', () => {
         // as `about` and `beforeSignIn` — and nothing else, so no page can pass a card of its own.
         const { readFileSync } = await import('node:fs');
         for (const [file, wants] of /** @type {Array<[string, RegExp]>} */ ([
-            ['admin-app.js', /startPage\(\{[^}]*about: ADMIN_SIGN_IN_ABOUT/],
-            ['overtime-app.js', /beforeSignInAgain: \(\) => review\.standDown\(\{ clear: true \}\)/],
+            ['admin-app.js', /\babout:ADMIN_SIGN_IN_ABOUT\b/],
+            ['overtime-app.js', /\bbeforeSignInAgain:\(\)=>review\.standDown\(\{clear:true\}\)/],
         ])) {
             const src = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8');
-            assert.match(src, wants, `${file} no longer passes what its card needs to the start-up`);
+            assert.match(callArgs(src, 'startPage'), wants, `${file} no longer passes what its card needs to the start-up`);
             assert.doesNotMatch(src, /guardNamedSession\(/, `${file} guards its session by hand again`);
         }
         const start = readFileSync(new URL('./page-start.js', REPO_ROOT_URL), 'utf8');

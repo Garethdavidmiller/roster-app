@@ -534,7 +534,12 @@ describe('the words on screen', () => {
         const month = new Date(CHANGE_DATE + 'T12:00:00').toLocaleDateString('en-GB', { month: 'long' });
         assert.equal(partialStopsNote(), `Where ${month}’s trains stop is not published yet, so each train is compared by where it ends. Through stations fill in when it is.`);
         const html = readFileSync(new URL('./trains.html', REPO_ROOT_URL), 'utf8');
-        assert.match(html, /<p class="card-explainer tr-note" id="trPartial" hidden><\/p>/, 'the note types its own words in the markup');
+        // The element by its id, whatever its classes (a restyle once broke an exact match of the tag): it starts
+        // hidden and EMPTY, so the only words it can show are the ones partialStopsNote() types from the date.
+        const note = /<(\w+)\b([^>]*\bid="trPartial"[^>]*)>([\s\S]*?)<\/\1>/.exec(html);
+        assert.ok(note, 'premise: trains.html has the #trPartial note');
+        assert.match(note[2], /(^|\s)hidden(\s|=|$)/, 'the note starts hidden');
+        assert.equal(note[3].trim(), '', 'the note types its own words in the markup');
     });
 
     test('a headline is escaped and opens its station', () => {

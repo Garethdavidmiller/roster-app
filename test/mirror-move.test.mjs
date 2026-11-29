@@ -75,7 +75,8 @@ test('wired where every page starts, and on the sign-in card', () => {
     assert.match(read('login-overlay.js'), /mirrorCardLine\(document\)/);
     // The mirror is asked ONE way, notif.js's `onPagesMirror`, and the words come from this file's subject.
     const dom = read('mirror-move.js');
-    assert.match(dom, /import \{ onPagesMirror, isStandalonePWA \} from '\.\/notif\.js';/);
+    // The rule is the SOURCE of onPagesMirror, not the import line's whole list (29 Nov 2026).
+    assert.match(dom, /import \{[^}]*\bonPagesMirror\b[^}]*\} from '\.\/notif\.js';/);
     assert.match(dom, /from '\.\/mirror-move-words\.js';/);
     assert.doesNotMatch(dom, /github\\\.io/, 'no second copy of the mirror test');
 });

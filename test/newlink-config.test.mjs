@@ -202,8 +202,15 @@ test('once a design is chosen, the Calendar no longer tells anyone the choice is
     // The notice's words are fixed text the Calendar cannot work out for itself — it may not import this file
     // (newlink-boundary.test.mjs) — so the one line that decides the page is held to them here. The first notice said
     // "Nothing is decided yet"; the vote notice that replaced it (26 Nov 2026) says the choice "will be decided by a vote".
-    const notice = readFileSync(new URL('./calendar-notices.js', REPO_ROOT_URL), 'utf8') + readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
-    const says = /Nothing is decided yet|will be decided by a vote/.test(notice);
+    // Read as the WORDS a member sees (29 Nov 2026): the notice's own element, comments and tags gone, and a FAMILY of
+    // "still to come" phrasings rather than one sentence — the first version read two whole files, comments included, for
+    // one exact phrase each, and broke when the notice was reworded although nothing had been decided.
+    const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const start = html.indexOf('<div id="newlinkNoticeLb"');
+    const end = start < 0 ? -1 : html.slice(start + 1).search(/<div id="[^"]+" class="lb-overlay"/);
+    const notice = start < 0 ? '' : html.slice(start, end < 0 ? undefined : start + 1 + end)
+        .replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ');
+    const says = /\bnothing is decided\b|\b(?:will|is still to|still to|to) be (?:decided|chosen)\b|\bvot(?:e|ing)\b/i.test(notice);
     if (CHOSEN === null) assert.ok(says, 'premise: while nothing is chosen the notice says so — if it has been retired, this test can go with it');
     else assert.ok(!says, `CHOSEN is ${CHOSEN}, but the Calendar's New link notice still says the choice is to come: reword or retire it (/new-notice)`);
 });
