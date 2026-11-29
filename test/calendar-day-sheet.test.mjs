@@ -1,8 +1,9 @@
 // @ts-check
 // @lane unit
 /**
- * calendar-day-sheet.test.mjs — the day panel's phone sheet: when a drag closes it, how far the page rises to
- * keep the tapped day above it, and the handle's wiring through a recording stand-in for the DOM.
+ * calendar-day-sheet.test.mjs — the Calendar's phone sheets (the day and leave panels): when a drag closes one, how
+ * far the page rises to keep the tapped day above it, the handle's wiring through a recording stand-in for the DOM,
+ * and that every sheet the markup declares is shaped, has its handle and is wired.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-day-sheet.test.mjs
  *
  * The geometry a browser draws (the sheet on the bottom edge, the day above it, Back after a drag) is
@@ -11,6 +12,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { dragOutcome, liftFor, wireSheetDrag, liftDayAboveSheet, SHEET_CLOSE_FRACTION, SHEET_GAP_PX } from '../calendar-day-sheet.js';
 
 describe('dragOutcome — a released drag closes the sheet or snaps it back', () => {
@@ -159,6 +161,28 @@ describe('wireSheetDrag — the handle', () => {
     });
 });
 
+// ONE DRAG, TWO SHEETS (owner, 29 Nov 2026: the leave panel joined the day panel). Each call keeps its own gesture, so
+// with both panels wired a drag on one never moves, measures or closes the other — the module's "one call a panel".
+describe('wireSheetDrag — two sheets wired at once', () => {
+    test('a drag on one sheet moves and closes that sheet only, measured by its own height', () => {
+        const day = fakes({ height: 400 }), leave = fakes({ height: 800 });
+        /** @type {string[]} */ const closed = [];
+        wireSheetDrag({ handle: day.handle, panel: day.panel, close: () => { closed.push('day'); } });
+        wireSheetDrag({ handle: leave.handle, panel: leave.panel, close: () => { closed.push('leave'); } });
+        // 150px slowly: past a quarter of the day sheet (100), short of a quarter of the leave sheet (200).
+        drag(leave, { to: 150, steps: 5, ms: 60, hold: 200 });
+        assert.deepEqual(closed, [], 'the leave sheet closed short of a quarter of ITS height');
+        assert.ok(!('--dd-drag' in day.props) && !day.classes.has('is-dragging'), 'the day sheet moved with the other');
+        drag(day, { to: 150, steps: 5, ms: 60, hold: 200 });
+        assert.deepEqual(closed, ['day']);
+        leave.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        day.fire('pointermove', { clientY: 400, timeStamp: 50 });   // the same pointer id, on the other handle
+        assert.ok(!('--dd-drag' in day.props), 'a finger down on one sheet dragged the other');
+        leave.fire('pointerup', { clientY: 100, timeStamp: 60 });
+        assert.deepEqual(closed, ['day']);
+    });
+});
+
 describe('liftDayAboveSheet — written on every open', () => {
     /** @param {boolean} sheet */
     function page(sheet) {
@@ -184,4 +208,29 @@ describe('liftDayAboveSheet — written on every open', () => {
         liftDayAboveSheet(p.cell, p.overlay, p.panel);
         assert.ok(!('--dd-lift' in p.props));
     });
+});
+
+// EVERY SHEET IS WHOLE (29 Nov 2026, the leave panel the second). A sheet is three parts in three files: the overlay's
+// `.dd-sheet` (index.html), its panel named in the rule that gives it `--dd-sheet: 1` (index.css), and its handle wired
+// to the drag (calendar-al-lightbox.js). Missing the second, it slides up unshaped and `isSheet` says no, so its drag is
+// dead; missing the third, the handle is a bar that does nothing. Read from the files, so a third sheet is held too.
+describe('every `.dd-sheet` on the Calendar is shaped, has its handle, and is wired', () => {
+    const root = new URL('../', import.meta.url);
+    const html = readFileSync(new URL('index.html', root), 'utf8');
+    const css = readFileSync(new URL('index.css', root), 'utf8');
+    const js = readFileSync(new URL('calendar-al-lightbox.js', root), 'utf8');
+    const sheets = [...html.matchAll(/<div id="(\w+)" class="lb-overlay dd-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content">([\s\S]*?)<\/div>/g)]
+        .map(m => ({ overlay: m[1], panel: m[2], head: m[3] }));
+    test('premise: the day and leave panels are the sheets', () => {
+        assert.deepEqual(sheets.map(s => s.overlay), ['alLightbox', 'dayDetailLightbox']);
+    });
+    const shape = /([^{}]+)\{[^{}]*--dd-sheet:\s*1;/.exec(css)?.[1] ?? '';
+    for (const s of sheets) {
+        test(`${s.overlay}: shaped as a sheet, a pointer-only handle beside its ✕, and the handle wired to the drag`, () => {
+            assert.ok(shape.split(',').some(sel => sel.trim() === `.dd-sheet #${s.panel}`), `#${s.panel} is not in the rule that makes a panel a sheet`);
+            const grab = /<button id="(\w+)" class="dd-grab" type="button" tabindex="-1" aria-hidden="true"><\/button>/.exec(s.head)?.[1];
+            assert.ok(grab, `#${s.panel} has no pointer-only handle (aria-hidden, tabindex -1) at its top`);
+            assert.match(js, new RegExp(`wireSheetDrag\\(\\{ handle: document\\.getElementById\\('${grab}'\\)`), `#${grab} is never handed to wireSheetDrag`);
+        });
+    }
 });

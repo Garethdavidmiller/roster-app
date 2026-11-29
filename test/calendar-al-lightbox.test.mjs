@@ -443,6 +443,35 @@ describe('a panel\'s ways out', () => {
     });
 });
 
+// ── ON A PHONE BOTH PANELS ARE SHEETS, AND EACH HANDLE CLOSES ITS OWN (owner, 29 Nov 2026) ─────────────────
+// The drag is calendar-day-sheet.test.mjs's and the browser's is e2e/calendar-leave-panel.spec.js's; this is the
+// wiring: each panel's handle reaches the real `wireSheetDrag` with ITS panel and ITS lightbox's close, so a drag
+// leaves Back, focus and the scroll lock as that panel's ✕ does. A handle wired to the other panel's close would
+// close the wrong dialog and leave this one's history entry behind.
+describe('each sheet\'s handle closes its own panel, through its own lightbox', () => {
+    /** Lay a panel out as a phone sheet for the drag: a height, a style, and the stylesheet's `--dd-sheet: 1`. */
+    const asSheet = (/** @type {string} */ id) => Object.assign(byId(id), { offsetHeight: 400, style: { setProperty() {}, removeProperty() {} } });
+    const pointer = (/** @type {number} */ y, /** @type {number} */ t) => ({ isPrimary: true, pointerId: 7, pointerType: 'touch', button: 0, clientY: y, timeStamp: t, preventDefault() {} });
+    for (const [grab, panel, overlay] of [['alLightboxGrab', 'alLightboxContent', 'alLightbox'], ['dayDetailGrab', 'dayDetailContent', 'dayDetailLightbox']]) {
+        test(`${overlay}: a tap on the handle, and a drag down it, each close ${overlay} once`, () => {
+            const was = globalThis.getComputedStyle;
+            globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: (/** @type {string} */ k) => (k === '--dd-sheet' ? '1' : '') }));
+            try {
+                asSheet(panel);
+                closes = [];
+                byId(grab).fire('click', { detail: 1 });
+                assert.deepEqual(closes, [overlay], 'a tap on the handle');
+                closes = [];
+                byId(grab).fire('pointerdown', pointer(100, 0));
+                byId(grab).fire('pointermove', pointer(300, 400));
+                byId(grab).fire('pointerup', pointer(300, 800));
+                byId(grab).fire('click', { detail: 1 });   // the click that ends a drag is not a second close
+                assert.deepEqual(closes, [overlay], 'a drag past a quarter of the sheet');
+            } finally { globalThis.getComputedStyle = was; }
+        });
+    }
+});
+
 // ── ON A COLLEAGUE'S CALENDAR, NOTHING ADDRESSED TO THE READER (mutation sweep, 25 Nov 2026) ──────
 // "View recorded leave", "Leave dates" and "Pay estimate" each open the SIGNED-IN member's own page, so
 // both panels offer them only while the calendar on screen is the reader's (`personalActionsAllowed`).

@@ -1,25 +1,31 @@
 // @ts-check
 /**
- * calendar-day-sheet.js — the day panel as a BOTTOM SHEET on a phone (owner, 29 Nov 2026: "Do the day
- * panel only for now"): the drag on its handle that closes it, and the tapped day kept in view above it.
+ * calendar-day-sheet.js — the Calendar's panels as BOTTOM SHEETS on a phone (owner, 29 Nov 2026): the day
+ * panel ("Do the day panel only for now") and then the leave panel ("Do the annual leave panel"). The drag on
+ * a sheet's handle that closes it, and, for the day panel alone, the tapped day kept in view above it.
  *
- * Owns: whether the panel is a sheet NOW (`isSheet`), the drag (`wireSheetDrag`), and the lift that keeps the
+ * Owns: whether a panel is a sheet NOW (`isSheet`), the drag (`wireSheetDrag`), and the lift that keeps the
  * tapped day clear of the sheet (`liftDayAboveSheet`), with the two decisions they make as pure functions
  * (`dragOutcome`, `liftFor`) for calendar-day-sheet.test.mjs.
- * Does NOT own: the sheet's SHAPE and its slide (index.css, "The day panel as a SHEET on a phone"), the panel's content
- * (calendar-al-lightbox.js) or its lifecycle (`createLightbox`, overlay.js), which it never bypasses.
+ * Does NOT own: the sheets' SHAPE and slide (index.css, "The day and leave panels as SHEETS on a phone"), the
+ * panels' content (calendar-al-lightbox.js) or their lifecycle (`createLightbox`, overlay.js), never bypassed.
  *
- * WHETHER IT IS A SHEET IS THE STYLESHEET'S ANSWER. The phone query in index.css sets `--dd-sheet: 1` on the
- * panel, and this module reads that rather than a width of its own: one breakpoint, written once, so the
- * drag and the lift cannot act on a centred panel the CSS has not made a sheet.
+ * ONE DRAG FOR EVERY SHEET. `wireSheetDrag` takes the panel's own parts — its handle, its `.lb-content` and
+ * its lightbox's close — and keeps no state outside the call, so each panel is one call with its own
+ * elements (calendar-al-lightbox.js makes two) and the two sheets cannot come to feel different. A new sheet
+ * is a `.dd-sheet` overlay, a `.dd-grab` handle and one more call, never a copy of this file.
+ *
+ * WHETHER IT IS A SHEET IS THE STYLESHEET'S ANSWER. The phone query in index.css sets `--dd-sheet: 1` on each
+ * sheet's panel, and this module reads that rather than a width of its own: one breakpoint, written once, so
+ * the drag and the lift cannot act on a centred panel the CSS has not made a sheet.
  *
  * A DRAG ENDS IN THE LIGHTBOX'S OWN CLOSE, never a hand-rolled hide: the close is what takes the Back entry
- * off, gives focus back to the day and unlocks the page, so a panel dragged away leaves the history exactly
- * as the ✕ does. The drag only moves the panel (`--dd-drag`, which the open rule's transform reads) and
- * decides; while a finger is down the panel wears `.is-dragging`, which takes its transition away so it
- * follows the finger, and giving it back on release is what animates the snap or the slide away. Pointer
- * Events, so a finger, a mouse and a pen are one handler (CLAUDE.md); the handle is outside
- * `#calendarDisplay`, so the month swipe (calendar-swipe.js) never sees the gesture.
+ * off, gives focus back (to the day, or the AL button) and unlocks the page, so a panel dragged away leaves
+ * the history exactly as the ✕ does. The drag only moves the panel (`--dd-drag`, which the open rule's
+ * transform reads) and decides; while a finger is down the panel wears `.is-dragging`, which takes its
+ * transition away so it follows the finger, and giving it back on release is what animates the snap or the
+ * slide away. Pointer Events, so a finger, a mouse and a pen are one handler (CLAUDE.md); the handle is
+ * outside `#calendarDisplay`, so the month swipe (calendar-swipe.js) never sees the gesture.
  *
  * THE HANDLE IS FOR A POINTER ONLY; THE ✕ IS THE CLOSE (owner, 29 Nov 2026). Named "Close" beside the ✕, a
  * screen reader heard two closes in one dialog, and Tab stopped on both. So the handle is `aria-hidden` and
@@ -27,16 +33,17 @@
  * (`preventDefault` on `pointerdown`), so focus never lands on a control the accessibility tree does not
  * have. A tap on it still closes, and a drag still drags; the ✕ answers Enter, Space and Escape as before.
  *
- * THE TAPPED DAY STAYS ABOVE THE SHEET. A sheet rises over the last weeks of the month, which is where a
- * day near the end of it is. So before the open the sheet's height is measured (the overlay shown for one
- * synchronous read, invisible, nothing painted between) and the page's `.container` is given the lift that
- * clears the day, `--dd-lift`; index.css raises the page by it while the sheet is up and settles it back as
- * the sheet leaves. A TRANSFORM, NOT A SCROLL, for two reasons measured on a 375×812 phone: the Calendar
- * there scrolls only 58px, against the 238px a last-row day needs; and `createLightbox` fixes the body at
- * the scroll it finds and restores that scroll on close (overlay.js, `lockBodyScroll`), so a scroll made for
- * the sheet would have to live inside the lock. The transform leaves the lock alone and the page returns to
- * exactly where it was. A day already clear of the sheet lifts nothing, and no lift takes the day's own top
- * off the screen.
+ * THE TAPPED DAY STAYS ABOVE THE SHEET — the day panel's alone: the leave panel opens from a button, so it
+ * lifts nothing, and index.css keys the lift to `#dayDetailLightbox`. A sheet rises over the last weeks of
+ * the month, which is where a day near the end of it is. So before the open the sheet's height is measured
+ * (the overlay shown for one synchronous read, invisible, nothing painted between) and the page's
+ * `.container` is given the lift that clears the day, `--dd-lift`; index.css raises the page by it while
+ * the sheet is up and settles it back as the sheet leaves. A TRANSFORM, NOT A SCROLL, for two reasons
+ * measured on a 375×812 phone: the Calendar there scrolls only 58px, against the 238px a last-row day needs;
+ * and `createLightbox` fixes the body at the scroll it finds and restores that scroll on close (overlay.js,
+ * `lockBodyScroll`), so a scroll made for the sheet would have to live inside the lock. The transform leaves
+ * the lock alone and the page returns to exactly where it was. A day already clear of the sheet lifts
+ * nothing, and no lift takes the day's own top off the screen.
  */
 
 /** Past this fraction of the sheet's height, a release closes it. */
