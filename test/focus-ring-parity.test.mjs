@@ -229,7 +229,8 @@ const BASE_OUTLINE_DECORATIONS = {
     '.ddm-chip': 'the day panel\'s marker chip: a <span> (calendar-al-lightbox.js); its outline is a whisper of gold',
     '.dm-avatar': 'the Link Designer masthead\'s initials badge: an aria-hidden <span> (link-designer.html)',
     '.cell-diff .shift-cell-btn': 'a compare-mode cell that differs: a <span> since v22.60 (link-designer-compare.js), never pressed',
-    '.pdf-viewer-page': 'the PDF viewer\'s page: a <div role="group"> holding a canvas (pdf-viewer.js), no tabindex; its hairline edges a dark page on the navy ground',
+    'body:has(> .dd-sheet.open) .calendar-day.dd-open-day': 'the day a phone sheet is about, under the open modal (29 Nov 2026): no Tab reaches it while the sheet is up, and its ring IS `.calendar-day:focus-visible`\'s',
+    '.pdf-viewer-page':'the PDF viewer\'s page: a <div role="group"> holding a canvas (pdf-viewer.js), no tabindex; its hairline edges a dark page on the navy ground',
 };
 
 /**

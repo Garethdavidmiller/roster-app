@@ -1664,18 +1664,12 @@
             overscroll-behavior-x: contain;
             flex: 1;
         }
-        /* THE DATE ROW STAYS UP WHILE THE NAMES SCROLL. `overflow-x: auto` makes this box the header's
-           scroll container (both axes), so uncapped the sticky `thead` left with the page.
-
-           ON A PHONE THE BOX TAKES WHAT THE CARD HAS LEFT, never a height worked out beside it (a sum
-           left an empty band wherever it was wrong). A basis of `0` makes the box the card's leftover BY
-           CONSTRUCTION; `flex: 1` alone would not (its 0% basis counts as `content` in an auto column).
-           THE FLOOR: sideways, or with larger text or a strip, the leftover can be two rows. There the
-           box keeps half a screen and the page scrolls by the rest; scroll chains to the page at either
-           end, so every row stays reachable. THE CEILING never binds while the flex chain bounds the box,
-           which always leaves the header, controls and the card's own rows their room. It is there for
-           an engine that ever sized the chain from the table, so the date row would still stay up.
-           Measured in Chromium and WebKit: e2e/calendar-team-view.spec.js → "the Team View table fills its card". */
+        /* THE DATE ROW STAYS UP WHILE THE NAMES SCROLL: `overflow-x: auto` makes this box the header's scroll
+           container, so uncapped the sticky `thead` left with the page. ON A PHONE THE BOX TAKES WHAT THE CARD HAS
+           LEFT, never a height worked out beside it: a basis of `0` makes it the leftover BY CONSTRUCTION. THE
+           FLOOR keeps half a screen (sideways, larger text); scroll chains to the page, so every row stays
+           reachable. THE CEILING is for an engine that sized the chain from the table. Measured in Chromium and
+           WebKit: e2e/calendar-team-view.spec.js → "the Team View table fills its card". */
         @media (max-width: 1023px) {
             .team-table-wrap {
                 flex: 1 1 0;
@@ -1788,13 +1782,15 @@
             flex-wrap: wrap;
             gap: 5px 12px;
         }
-        /* The colour key, in the shared white Tips panel (calendar-tips.js, owner 25 Nov 2026). */
+        /* The colour key, in the shared white Tips panel (calendar-tips.js, owner 25 Nov 2026). A long entry WRAPS
+           inside the panel (it ran off its right edge at 375px under `nowrap`), its swatch on the first line. */
         .team-info-key-item {
             display: flex;
-            align-items: center;
+            align-items: flex-start;
             gap: 5px;
-            white-space: nowrap;
+            min-width: 0;
         }
+        .team-info-key-item > .tv-key-dot { margin-top: 0.3em; }
         .tv-key-dot {
             width: 10px;
             height: 10px;
@@ -2638,16 +2634,27 @@
         /* 600px and narrower, on screen, it rises from the bottom edge under a grab handle; wider, and on paper,
            nothing here applies. `--dd-sheet` is how calendar-day-sheet.js asks. THE SLIDE IS A PAIR at class level
            (lightbox-transform-parity.test.mjs), no spring (an overshoot lifts it off the edge). While it is up the
-           page rises by `--dd-lift` so the tapped day clears it. The Link Selector's copy has no `.dd-sheet`. */
+           page rises by `--dd-lift` so the tapped day clears it. The Link Selector's copy has no `.dd-sheet`.
+           THE PAGE IS DIMMED, NOT BLURRED, so the lifted day stays readable; the glass moves onto the sheet, whose
+           own ground is near-opaque navy so its text keeps AA whatever is behind it. */
         .dd-grab { display: none; }
         @media screen and (max-width: 600px) {
-            #dayDetailLightbox.dd-sheet { align-items: flex-end; }
+            #dayDetailLightbox.dd-sheet {
+                align-items: flex-end;
+                background: color-mix(in srgb, var(--primary-blue-dark) 55%, transparent);
+                -webkit-backdrop-filter: none;
+                backdrop-filter: none;
+            }
             .dd-sheet #dayDetailContent {
                 --dd-sheet: 1;
                 width: 100%;
                 max-height: 85vh;
                 max-height: 85svh;
                 padding: 0 24px calc(24px + env(safe-area-inset-bottom, 0px));
+                --dd-ground: color-mix(in oklch, var(--primary-blue), white 14%);
+                background: color-mix(in srgb, var(--dd-ground) 94%, transparent);
+                -webkit-backdrop-filter: blur(14px);
+                backdrop-filter: blur(14px);
                 border-bottom: none;
                 border-radius: var(--radius-panel) var(--radius-panel) 0 0;
             }
@@ -2656,14 +2663,18 @@
             .lb-overlay.dd-sheet .lb-content.is-dragging { transition: none; }
             body:has(> .dd-sheet.visible) > .container { transition: transform var(--dur-base) var(--ease-emphasized); }
             body:has(> .dd-sheet.open) > .container { transform: translateY(calc(-1 * var(--dd-lift, 0px))); }
-            /* The handle: a strip across the top, drawn as a small bar; sticky, and `touch-action: none` for the drag. */
+            /* The day the sheet is about wears the grid's own "this cell" ring, the focus outline. */
+            body:has(> .dd-sheet.open) .calendar-day.dd-open-day { outline: var(--focus-outline); outline-offset: 2px; z-index: 3; }
+            /* The handle: a 28px strip across the top, drawn as a small bar; sticky, `touch-action: none` for the
+               drag. The ✕ sits level with the date line below it, not with the bar. */
             .dd-grab {
                 display: block;
                 position: sticky;
                 top: 0;
                 z-index: 1;
                 align-self: stretch;
-                min-height: 32px;
+                min-height: 28px;
+                margin-inline: -24px;   /* edge to edge: scrolled, it takes the ground, so no word shows through */
                 padding: 0;
                 border: none;
                 background: none;
@@ -2675,11 +2686,16 @@
                 display: block;
                 width: 40px;
                 height: 5px;
-                margin: 12px auto 0;
+                margin: 10px auto 0;
                 border-radius: var(--radius-pill);
                 background: var(--on-navy-muted);
             }
-            .dd-grab:focus-visible { outline: var(--focus-outline-gold); outline-offset: -4px; border-radius: var(--radius-sm); }
+            .dd-sheet #dayDetailContent.is-scrolled > .dd-grab { background: var(--dd-ground); }
+            .dd-sheet #dayDetailClose { top: 23px; --lb-close-disc: var(--dd-ground); }
+            /* A thumb's actions, as the approved mock-up drew them: 44px, full width, one under another, so one
+               action and two look alike (side by side, "Who’s on with me" broke onto a second line at 375px). */
+            .dd-sheet .day-detail-actions { align-self: stretch; }
+            .dd-sheet .day-detail-actions > * { flex: 1 1 100%; min-height: 44px; }
         }
         @media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) {
             .lb-overlay.dd-sheet .lb-content, body:has(> .dd-sheet.visible) > .container { transition: none; }
@@ -3259,15 +3275,9 @@
         @media (prefers-reduced-motion: reduce) {
             .sync-chip { animation: none; }
         }
-        /* ONE MESSAGE AT A TIME (owner-approved). While the month is WITHHELD the panel below the
-           header already says what the chip says ("Checking this month", or "Couldn't check this
-           month" with its own Try again), so the chip steps back. Two cases keep it, deliberately:
-             · a PAINTED grid (a cached month refreshing, or a failed refresh over it) — no panel, so
-               the chip is the only thing saying a sync is running or has failed;
-             · a FAILED panel with NO Try again (the initial fetch still holds its claim, the timeout
-               path) — the chip is the only retry on screen.
-           CSS, not a branch in calendar-initial-fetch.js: the header and the panel are rebuilt by
-           every render in either order, so a selector on the result is right after every transition.
+        /* ONE MESSAGE AT A TIME (owner-approved): while the month is WITHHELD the panel says what the chip says,
+           so the chip steps back — except over a PAINTED grid (no panel) and a FAILED panel with no Try again,
+           where it is the only signal or retry. CSS, not a branch: header and panel rebuild in either order.
            `e2e/calendar-*.spec.js` pins both halves. */
         .calendar-container:has(> .calendar-pending:not(.calendar-pending--failed)) .sync-chip,
         .calendar-container:has(> .calendar-pending .calendar-pending-retry) .sync-chip,
@@ -3456,16 +3466,9 @@
         .tv-pending { line-height: 1.5; }
         .tv-retry { margin-top: 10px; display: block; margin-inline: auto; }
 
-        /* ── The lock slot's cards (built on the login panel recipe) ─────────────────────────────
-           The PANEL itself lives in shared.css, joined to `#loginCard`/`#pwForceContent` — same
-           moment, same shape, one recipe. Everything here is the small set of genuine DELTAS.
-           (The staff PIN's own card, its field and its neutral message tint went with the PIN,
-           23 Nov 2026.)
-
-           Shown INSTEAD of the calendar workspace, never over it: while this is on screen the
-           calendar has not been built, so there is nothing underneath to obscure. It is a card in
-           the PAGE, not the fixed full-screen overlay the login uses, because the nav drawer must
-           stay reachable — locking the building to reach the noticeboard would be absurd. */
+        /* ── The lock slot's cards — the PANEL is shared.css's (`#loginCard`'s recipe); these are its DELTAS.
+           Shown INSTEAD of the calendar workspace, never over it, and a card in the PAGE, not a fixed overlay,
+           because the nav drawer must stay reachable. */
         .cal-lock {
             display: flex;
             justify-content: center;
@@ -3474,16 +3477,9 @@
             padding: 8px 0 48px;
         }
 
-        /* ── The boot skeleton ────────────────────────────────────────────────────────────────
-           Shown only while the access decision is outstanding, and only after 400ms. The splash is
-           already down by then, so without it the page is a navy field with a header on it.
-
-           SHAPE ONLY — no dates, no times, nothing from the roster module — because at this moment
-           the browser may turn out to have no access at all.
-
-           The measurements below are the REAL grid's, read off a rendered calendar at 390px (2px
-           gap, 70px rows, 6px corners) rather than picked to look right. That is the point:
-           when the real grid replaces this, nothing on the page moves. */
+        /* ── The boot skeleton: shown only while the access decision is outstanding, after 400ms. SHAPE ONLY —
+           nothing from the roster, as the browser may have no access. Its measurements are the REAL grid's at
+           390px (2px gap, 70px rows, 6px corners), so nothing moves when the grid replaces it. */
         .cal-boot {
             padding: 8px 0 24px;
             /* Scoped token, the same pattern the nav drawer uses for its on-navy fills. The real

@@ -440,9 +440,9 @@
     <div id="dayDetailLightbox" class="lb-overlay dd-sheet" role="dialog" aria-label="Day details" aria-modal="true">
         <div id="dayDetailContent" class="lb-content">
             <button id="dayDetailClose" class="lb-close" type="button" aria-label="Close">✕</button>
-            <!-- The sheet's grab handle: drawn only on the sheet. A real button, so a press, Enter or Space
-                 closes it as the ✕ does, and a drag down closes it too (calendar-day-sheet.js). -->
-            <button id="dayDetailGrab" class="dd-grab" type="button" aria-label="Close"></button>
+            <!-- The sheet's grab handle, drawn only on the sheet: a POINTER control (a tap or a drag down closes
+                 it), hidden from the keyboard and screen readers, for whom the ✕ is THE close (calendar-day-sheet.js). -->
+            <button id="dayDetailGrab" class="dd-grab" type="button" tabindex="-1" aria-hidden="true"></button>
             <!-- ONE HEADING BLOCK, not two lines that happen to be adjacent (v22.91). The panel's
                  outer flex gap is the rhythm BETWEEN zones, so while the week was a sibling of the
                  date it sat 9px from the date it belongs to and 8px from the shift it does not —

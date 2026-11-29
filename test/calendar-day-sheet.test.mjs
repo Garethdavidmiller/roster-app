@@ -68,8 +68,10 @@ function fakes({ sheet = true, height = 400 } = {}) {
         style: { setProperty: (/** @type {string} */ k, /** @type {string} */ v) => { props[k] = v; }, removeProperty: (/** @type {string} */ k) => { delete props[k]; } },
     });
     globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: (/** @type {string} */ k) => (k === '--dd-sheet' && sheet ? ' 1' : '') }));
-    const fire = (/** @type {string} */ t, /** @type {any} */ e) => { for (const fn of on[t] || []) fn({ isPrimary: true, pointerId: 1, pointerType: 'touch', button: 0, detail: 1, ...e }); };
-    return { handle, panel, classes, props, fire };
+    /** Every event a handler refused the default of. @type {string[]} */
+    const prevented = [];
+    const fire = (/** @type {string} */ t, /** @type {any} */ e) => { for (const fn of on[t] || []) fn({ isPrimary: true, pointerId: 1, pointerType: 'touch', button: 0, detail: 1, preventDefault: () => prevented.push(t), ...e }); };
+    return { handle, panel, classes, props, fire, prevented };
 }
 /** Play a drag: down at y=100, moves of `step` px every `ms`, then a release `hold` ms after the last. */
 function drag(/** @type {ReturnType<typeof fakes>} */ f, { to, steps = 5, ms = 40, hold = 0 }) {
@@ -131,14 +133,20 @@ describe('wireSheetDrag — the handle', () => {
         assert.equal(closes, 0);
         assert.ok(!f.classes.has('is-dragging'));
     });
-    test('a press closes it — a tap, and Enter or Space (a click with no pointer) even straight after a drag', () => {
+    test('a press takes no focus: the handle is not in the accessibility tree, so focus must not land on it', () => {
+        const f = fakes();
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => {} });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        assert.deepEqual(f.prevented, ['pointerdown']);
+    });
+    test('a tap closes it, and a click with no pointer behind it is never taken for the end of a drag', () => {
         const f = fakes(); let closes = 0;
         wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
         f.fire('click', { detail: 1 });
         assert.equal(closes, 1, 'a tap');
         drag(f, { to: 40, steps: 5, ms: 60, hold: 200 });   // snapped back; its click swallowed
         f.fire('click', { detail: 0 });
-        assert.equal(closes, 2, 'a key press is always a press');
+        assert.equal(closes, 2, 'a click no pointer made is always a press');
     });
     test('a centred panel is not dragged', () => {
         const f = fakes({ sheet: false }); let closes = 0;

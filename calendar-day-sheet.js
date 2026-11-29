@@ -21,6 +21,12 @@
  * Events, so a finger, a mouse and a pen are one handler (CLAUDE.md); the handle is outside
  * `#calendarDisplay`, so the month swipe (calendar-swipe.js) never sees the gesture.
  *
+ * THE HANDLE IS FOR A POINTER ONLY; THE ✕ IS THE CLOSE (owner, 29 Nov 2026). Named "Close" beside the ✕, a
+ * screen reader heard two closes in one dialog, and Tab stopped on both. So the handle is `aria-hidden` and
+ * `tabindex="-1"` (index.html): never announced, never a Tab stop, and its press takes no focus
+ * (`preventDefault` on `pointerdown`), so focus never lands on a control the accessibility tree does not
+ * have. A tap on it still closes, and a drag still drags; the ✕ answers Enter, Space and Escape as before.
+ *
  * THE TAPPED DAY STAYS ABOVE THE SHEET. A sheet rises over the last weeks of the month, which is where a
  * day near the end of it is. So before the open the sheet's height is measured (the overlay shown for one
  * synchronous read, invisible, nothing painted between) and the page's `.container` is given the lift that
@@ -105,8 +111,8 @@ export function liftDayAboveSheet(cell, overlay, panel) {
 
 /**
  * Wire the sheet's handle: a drag down that follows the finger and closes past a quarter of the sheet or on
- * a flick, a snap back otherwise, and a press (a tap, Enter or Space) that closes. A drag never also counts
- * as a press: the click that ends it is swallowed unless a keyboard made it.
+ * a flick, a snap back otherwise, and a tap that closes. A drag never also counts as a tap: the click that
+ * ends it is swallowed (one with no pointer behind it, `detail` 0, is never swallowed).
  * @param {{ handle: HTMLElement|null, panel: HTMLElement|null, close: () => unknown }} parts
  */
 export function wireSheetDrag({ handle, panel, close }) {
@@ -119,6 +125,7 @@ export function wireSheetDrag({ handle, panel, close }) {
     handle.addEventListener('pointerdown', (e) => {
         swallowClick = false;
         if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || !isSheet(panel)) return;
+        e.preventDefault();   // no focus on a handle the accessibility tree does not have (header)
         pointer = e.pointerId;
         startY = e.clientY;
         dy = 0;

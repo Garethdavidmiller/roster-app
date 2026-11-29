@@ -421,7 +421,11 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // day in the new grid takes it, or the grid's own entry cell.
   /** @type {HTMLElement|null} */
   let _focusedCell = null;
+  /** The day the panel is about, ringed on the grid while a phone sheet is up (index.css, `.dd-open-day`). @type {any} */
+  let _openCell = null;
   function refocusRebuiltDay() {
+    _openCell?.classList?.remove('dd-open-day');
+    _openCell = null;
     const was = _focusedCell;
     _focusedCell = null;
     if (!was || was.isConnected) return;   // still in the page: the lightbox's own return does it
@@ -684,6 +688,9 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     }
     // On a phone the tapped day stays in view above the sheet (calendar-day-sheet.js), measured before the open.
     liftDayAboveSheet(cell, /** @type {HTMLElement} */ (dayLb), dayPanel);
+    _openCell?.classList?.remove('dd-open-day');
+    _openCell = cell;
+    cell.classList?.add('dd-open-day');
     detailLb.open();
   }
 
