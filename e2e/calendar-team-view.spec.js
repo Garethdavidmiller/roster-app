@@ -632,7 +632,9 @@ for (const width of [320, 375, 414]) {
         const over = await page.locator('#tipsLightboxContent').evaluate(panel => {
             const edge = panel.getBoundingClientRect().left + panel.clientLeft + panel.clientWidth;   // inside the border, by the scrollbar
             return [...panel.querySelectorAll('*')]
-                .filter(el => el.getClientRects().length && !el.closest('.lb-close'))
+                // The sticky title strip is full-bleed BY DESIGN (negative margins to the panel's padding edge), so beside a
+                // classic scrollbar it reaches under it; its contents are still checked, it alone is not.
+                .filter(el => el.getClientRects().length && !el.closest('.lb-close') && !el.matches('.tips-lb-top'))
                 .filter(el => el.getBoundingClientRect().right > edge + 1)
                 .map(el => `${el.className || el.tagName}: ${(el.textContent || '').trim().slice(0, 40)}`);
         });
