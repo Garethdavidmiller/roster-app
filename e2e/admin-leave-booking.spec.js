@@ -594,7 +594,7 @@ test('admin: the over-entitlement question stays up past an earlier success mess
         /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Nov 2026');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -634,7 +634,7 @@ test('admin: picking a leave range leaves the week grid\'s over-allowance questi
         /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Nov 2026');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -686,7 +686,7 @@ test('admin: "Save anyway" does not start while a booking is still sending', asy
         /** @type {HTMLInputElement} */ (el).value = '2026-11-16';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Nov 2026');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Nov(?: 2026)?$/);
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();

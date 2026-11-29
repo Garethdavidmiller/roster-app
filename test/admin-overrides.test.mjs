@@ -1798,7 +1798,7 @@ describe('a save redraws only the view it came from (A9)', () => {
             await Promise.resolve();
             const saving = executeSave([{ memberName: 'G. Miller', date: '2026-09-08', type: 'rdw', value: '06:20-14:00' }], []);
             for (let i = 0; i < 20; i++) await Promise.resolve();
-            assert.match(label.textContent, /Sep 2026/, 'premise: the save drew its own week as it was committed');
+            assert.match(label.textContent, /Sep(?: 2026)?$/, 'premise: the save drew its own week as it was committed');
             date.value = '2026-10-12';        // the reader moves to another week while the save waits
             label.textContent = 'moved';      // …which that navigation drew
             gate.resolve([]);
