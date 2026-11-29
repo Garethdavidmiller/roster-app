@@ -1667,7 +1667,12 @@ test.describe('trains — Back, the station card and the boxes, wired', () => {
     test('a redraw that changes nothing writes nothing: the station card is the same nodes, and "Train by train" stays open', async ({ page }) => {
         await open(page);
         await fromList(page);
+        // The page learns the list is open from its `toggle` event, which the browser fires a task AFTER the click:
+        // redrawn before it, the card was written closed and then open again, and this test failed on a busy machine
+        // (2 runs in 3). A tab only comes back into view long after, so wait for it as the page does.
+        const toggled = page.evaluate(() => new Promise(r => document.getElementById('trStation')?.addEventListener('toggle', r, { capture: true, once: true })));
         await page.locator('#trStation .tr-route-sum').click();
+        await toggled;
         await expect(page.locator('#trStation .tr-route')).toHaveAttribute('open', '');
         // What the tab coming back into view does (trains-app.js): the whole page is drawn again. The first draw after
         // the list was opened writes it as open (`showTrains`); the one after that has nothing new to write.
