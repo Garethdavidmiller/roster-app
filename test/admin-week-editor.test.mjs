@@ -1118,3 +1118,22 @@ describe('prefillRow draws a row as its saved record', () => {
         assert.deepEqual([x.startEl.value, x.endEl.value], ['', '']);
     });
 });
+
+// ── THE WEEK LABEL NAMES A YEAR ONLY WHEN IT IS NOT THIS ONE (owner, 29 Nov 2026) ─────────────────
+describe('the week label', async () => {
+    const { shortWeekLabel } = await import('../admin-week-editor.js');
+    /** The label as read: no-break spaces and word joiners as plain text. @param {string} s */
+    const read = s => s.replace(/\u00a0/g, ' ').replace(/\u2060/g, '');
+    const week = (/** @type {string} */ sun) => { const a = new Date(`${sun}T12:00:00`); const b = new Date(a); b.setDate(a.getDate() + 6); return [a, b]; };
+
+    test('a week in this year names no year; any other year keeps it', () => {
+        assert.equal(read(shortWeekLabel(...week('2026-11-29'), 2026)), '29 Nov–5 Dec');
+        assert.equal(read(shortWeekLabel(...week('2026-11-08'), 2026)), '8–14 Nov');
+        assert.equal(read(shortWeekLabel(...week('2026-11-29'), 2027)), '29 Nov–5 Dec 2026');
+        assert.equal(read(shortWeekLabel(...week('2027-01-03'), 2026)), '3–9 Jan 2027');
+    });
+
+    test('the week across New Year keeps the year it starts in, whatever year it is now', () => {
+        for (const now of [2026, 2027]) assert.equal(read(shortWeekLabel(...week('2026-12-27'), now)), '27 Dec 2026–2 Jan');
+    });
+});

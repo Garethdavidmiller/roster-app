@@ -247,6 +247,8 @@ test('admin week label fits at 375px for every week across 13 months', async ({ 
 // edited. Every week of a year: never cut off, and never more than two lines at the normal text size.
 test('admin week label at 320px: every week of a year whole, on at most two lines', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 760 });
+    // Walked from a year that is not this one, so every label carries its year: the longest each week can be.
+    await page.clock.setFixedTime(new Date('2025-06-01T10:00:00Z'));
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html?date=2026-01-04');
     await expect(page.locator('#weekNavLabel')).toBeVisible();
@@ -284,6 +286,22 @@ test('admin week label at 320px: every week of a year whole, on at most two line
 // The week across New Year names the year it STARTS in (18 Nov 2026): "27 Dec–2 Jan 2027" put
 // 27 December in 2027. A fixed date, because the walk above starts from today and a year whose
 // 1 January is a Sunday has no week that spans the two.
+test('admin week label: a week in this year names no year, and sits on one line at 320px', async ({ page }) => {
+    // Owner, 29 Nov 2026: "29 Nov–5 Dec", as a colleague says it. A week in another year keeps its year.
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.clock.setFixedTime(new Date('2026-11-30T10:00:00Z'));
+    await seedSession(page, 'G. Miller');
+    await page.goto('/admin.html?date=2026-11-30');
+    const label = page.locator('#weekNavLabel');
+    // Read as text: the label holds its range together with word joiners round the dash.
+    const words = () => label.evaluate(el => (el.textContent ?? '').replace(/\u2060/g, '').replace(/\u00a0/g, ' '));
+    await expect.poll(words).toBe('29 Nov–5 Dec');
+    expect(await label.evaluate(el => { const r = document.createRange(); r.selectNodeContents(el);
+        return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size; }), 'one line at 320px').toBe(1);
+    await page.goto('/admin.html?date=2027-03-01');
+    await expect.poll(words).toBe('28 Feb–6 Mar 2027');
+});
+
 test('admin week label across New Year names the year it starts in, and still fits at 375px', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedSession(page, 'G. Miller');

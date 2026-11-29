@@ -138,19 +138,23 @@ function getSundayOfWeek(dateStr) {
  * names the year it STARTS in, "27 Dec 2026–2 Jan": "27 Dec–2 Jan 2027" put 27 December in 2027. Team
  * View names both years; here both measured 22px over the 375px box, and a January after a December
  * needs no year of its own.
- * @param {Date} sunday @param {Date} saturday
+ *
+ * A WEEK IN THIS YEAR NAMES NO YEAR (owner, 29 Nov 2026): "29 Nov–5 Dec" on one line, which is how a
+ * colleague says it. A week in any other year keeps its year, and so does the week across New Year.
+ * @param {Date} sunday @param {Date} saturday @param {number} [thisYear] the year it is now
  */
-function shortWeekLabel(sunday, saturday) {
+export function shortWeekLabel(sunday, saturday, thisYear = new Date().getFullYear()) {
     // THE RANGE STAYS WHOLE (owner, 29 Nov 2026: "the date looks messy"): the spaces inside it are no-break and
     // the dash is held by word joiners, so a label that needs a second line — at 320px, or under a phone's
     // larger text — puts the YEAR there ("29 Nov–5 Dec" over "2026"), never half a date ("29 Nov–5" over
     // "Dec 2026"). Across New Year the year belongs to the first date, so there the break is after the dash.
     const whole = (/** @type {string} */ s) => s.replace(/ /g, '\u00a0');
     const to = '\u2060–\u2060';
-    if (sunday.getMonth() === saturday.getMonth()) return `${sunday.getDate()}${to}${whole(formatDayMonth(saturday))} ${saturday.getFullYear()}`;
+    const year = saturday.getFullYear() === thisYear && sunday.getFullYear() === thisYear ? '' : ` ${saturday.getFullYear()}`;
+    if (sunday.getMonth() === saturday.getMonth()) return `${sunday.getDate()}${to}${whole(formatDayMonth(saturday))}${year}`;
     return sunday.getFullYear() !== saturday.getFullYear()
         ? `${whole(`${formatDayMonth(sunday)} ${sunday.getFullYear()}`)}–${whole(formatDayMonth(saturday))}`
-        : `${whole(formatDayMonth(sunday))}${to}${whole(formatDayMonth(saturday))} ${saturday.getFullYear()}`;
+        : `${whole(formatDayMonth(sunday))}${to}${whole(formatDayMonth(saturday))}${year}`;
 }
 
 /**

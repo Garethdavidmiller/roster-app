@@ -53,7 +53,7 @@ test('admin: saving reports the DAYS it changed, not just how many', async ({ pa
     });
     // Fail LOUDLY if that did not land where it should, rather than through whatever the save does
     // about it — a wrong week would make every assertion below meaningless.
-    await expect(page.locator('#weekNavLabel')).toContainText('Jan 2027');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
 
     // Stage several days through the real bulk path, then save.
     await page.locator('#bulkSelMonFri').click();
@@ -89,7 +89,7 @@ test('admin: a staged day says before → after beside Save, and the receipt say
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';       // Monday, a worked day (the test above)
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Jan 2027');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
     const name = await page.locator('#fieldMember').inputValue();
     const base = getBaseShift(/** @type {any} */ (teamMembers.find(m => m.name === name)), new Date(2027, 0, 11));
     expect(base, 'premise: Monday is a worked shift').toMatch(/^\d{2}:\d{2}-\d{2}:\d{2}$/);
@@ -130,7 +130,7 @@ async function openMillerJanuaryWeek(page, docs) {
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Jan 2027');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
     await waitForReadsToLand(page, 'G. Miller\'s records never answered');
 }
 
@@ -259,7 +259,7 @@ test('admin: a save that is waiting for the server says so, and the notice clear
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Jan 2027');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -318,7 +318,7 @@ test('admin: a slow save says "Waiting for signal" only when the browser reports
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Jan 2027');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -361,7 +361,7 @@ test('admin: a change tapped while a save is still sending is refused, not taken
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Jan 2027');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
     // Monday and Tuesday are both rostered working days on this line, so leave asks nothing. A row's
     // pills show once it is ticked, so each is ticked first, as a person does.
     const box  = (/** @type {string} */ d) => page.locator(`.day-row[data-date="${d}"] .day-cb`);
@@ -427,7 +427,7 @@ test('admin: a save whose sign-in is revoked mid-save stops waiting and offers t
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Jan 2027');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
@@ -457,7 +457,7 @@ test('admin: after a save left unconfirmed by a sign-out, the next save is refus
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Jan 2027');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
     await page.locator('#bulkSelMonFri').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();

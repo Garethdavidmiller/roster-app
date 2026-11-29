@@ -383,7 +383,7 @@ test('admin: All 7 → Absent → Apply stages only the working days, and names 
         /** @type {HTMLInputElement} */ (el).value = '2027-01-11';
         el.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await expect(page.locator('#weekNavLabel')).toContainText('Jan 2027');
+    await expect(page.locator('#weekNavLabel')).toContainText(/Jan(?: 2027)?$/);
     for (const d of ['2027-01-13', '2027-01-14']) {
         await expect(page.locator(`.day-row[data-date="${d}"]`), `premise: ${d} is a rest day on this line`).toHaveAttribute('data-base-is-rd', '1');
         await page.locator(`.day-row[data-date="${d}"] .day-cb`).click();
