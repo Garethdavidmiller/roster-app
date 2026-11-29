@@ -108,6 +108,33 @@ describe('lightbox panels keep the shared entry animation', () => {
         assert.equal(caught('#dayDetailContent { width: 340px; }'), 0);
     });
 
+    // A PANEL MOVED AT REST BY A CLASS RULE COMES WITH ITS `.open` PARTNER (29 Nov 2026). The day panel's phone
+    // sheet (shared.css, `.lb-sheet`) rests below the screen and slides up — a transform, legitimately, because
+    // it is written at CLASS level as a pair. The id scan above cannot see a class-level rule, so a rest rule
+    // left without its partner (or a partner too weak to beat the shared `scale(1)`, three classes) would
+    // freeze the sheet off screen exactly as the five fossils froze at 85%. This holds every such rule to it.
+    test('a class rule that moves a panel at rest has an `.open` partner strong enough to bring it back', () => {
+        /** @type {{ sel: string, file: string }[]} */
+        const rules = [];
+        for (const f of SHEETS) {
+            for (const m of strip(readFileSync(f, 'utf8')).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+                if (!/transform\s*:/.test(m[2])) continue;
+                const head = (m[1].split(';').pop() ?? '').trim().replace(/\s+/g, ' ');
+                for (const sel of head.split(',').map(x => x.trim()).filter(x => /\.lb-content\b/.test(x))) rules.push({ sel, file: f });
+            }
+        }
+        const classes = (/** @type {string} */ sel) => (sel.match(/\.[A-Za-z][\w-]*/g) ?? []).length;
+        const SHARED = new Set(['.lb-content', '.lb-overlay.open .lb-content']);
+        const atRest = rules.filter(r => !SHARED.has(r.sel) && !/\.open\b/.test(r.sel));
+        assert.ok(atRest.some(r => r.sel === '.lb-overlay.lb-sheet .lb-content'),
+            'the day panel\'s sheet rule is not where this test looks — the scan reads nothing it guards');
+        for (const r of atRest) {
+            const partner = rules.find(p => /\.open\b/.test(p.sel) && p.sel.replace(/\.open\b/, '') === r.sel);
+            assert.ok(partner, `${r.file} ${r.sel} moves a panel at rest with no \`.open\` partner: it never comes back`);
+            assert.ok(classes(partner.sel) > 3, `${partner.file} ${partner.sel} does not out-specify the shared \`.lb-overlay.open .lb-content\``);
+        }
+    });
+
     test('the shared rule the guard depends on is still there', () => {
         // If shared.css stops driving the animation this way, the rule above is guarding nothing —
         // and would keep passing, which is the failure mode a parity test has to rule out.

@@ -1320,8 +1320,8 @@ test('operations account status: every row button\'s name holds its visible word
     await expect(page.locator('.acct-row').nth(0).locator('.btn-acct-reset')).toHaveText('Resetting…');
     expect(await nameMismatches(page), 'a reset under way: Resetting…').toEqual([]);
     await resetOn(1);
-    await expect(page.locator('.acct-row').nth(1).locator('.btn-acct-reset')).toHaveText('Retry');
-    expect(await nameMismatches(page), 'a reset that failed: Retry').toEqual([]);
+    await expect(page.locator('.acct-row').nth(1).locator('.btn-acct-reset')).toHaveText('Try again');
+    expect(await nameMismatches(page), 'a reset that failed: Try again').toEqual([]);
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();   // the 500's own sentence, shown since the sign-in audit (Nov 2026)
     await resetOn(2);
     await expect(page.locator('.acct-row').nth(2).locator('.btn-acct-reset')).toHaveText('Reset ✓');
@@ -1744,7 +1744,7 @@ test('operations error log: a Resolve, and Resolve all shown, waiting on the ser
 // ── A REFUSED RESET SAYS WHY, AND OFFERS NO RETRY (whole-app review, Oct 2026) ──────────────────
 // A 404 "run Set up accounts first", a 409 "linked to the shared PIN" or a 403 all became a bare
 // "Retry" that could never succeed, with the server's sentence only in the console.
-test('operations: a refused reset names the server\'s reason and offers no Retry', async ({ page }) => {
+test('operations: a refused reset names the server\'s reason and offers no Try again', async ({ page }) => {
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
         w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
@@ -1791,8 +1791,8 @@ test('operations: a refusal that is an HTML page is not shown as the reason', as
 // A RESET THE SERVER COULD NOT RECORD CHANGED NOTHING, AND SAYS SO (whole-app fix, Nov 2026). A device
 // the reset signs out is kept out only by the SAVED resetAt (AUTH_AND_SESSIONS 23), so the server now
 // stamps it FIRST and answers 503 when it cannot — before the password changes (functions-core-2). The
-// page used to show only "Retry"; the sentence that says nothing was changed is shown beside it.
-test('operations: a reset the server could not record says nothing changed, and offers Retry', async ({ page }) => {
+// page used to show only "Retry"; the sentence that says nothing was changed is shown beside "Try again".
+test('operations: a reset the server could not record says nothing changed, and offers Try again', async ({ page }) => {
     await page.addInitScript(() => {
         /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
     });
@@ -1810,7 +1810,7 @@ test('operations: a reset the server could not record says nothing changed, and 
     const dialog = page.locator('.lb-overlay.open');
     await expect(dialog).toContainText('The reset didn’t go through');
     await expect(dialog).toContainText('nothing was changed');
-    await expect(row.locator('.btn-acct-reset')).toHaveText(/Retry/);
+    await expect(row.locator('.btn-acct-reset')).toHaveText('Try again');
 });
 
 // AN ACCOUNT TAKEN BACK WAITS ON SET UP ACCOUNTS (v24.57). It holds no claim yet, so the dialog leads
@@ -1927,15 +1927,15 @@ test('operations: the lost-phone box is the dialog\'s first stop — Space ticks
 for (const [label, answer, title, says, never] of /** @type {Array<[string, any, string, string[], RegExp]>} */ ([
     ['a lost-phone reset says what it did, and that nobody told them',
         { ...LANDED, notified: false, lostDevice: true, pushReleased: 2 }, 'Password reset — tell them yourself',
-        ['WAS reset to their surname', 'signed out on every device, the lost phone included', 'notifications are now off on every device',
+        ['was reset to their surname', 'signed out on every device, the lost phone included', 'notifications are now off on every device',
             'No reset notice was sent. Tell', 'their surname signs in to their account — on the lost phone too'],
         /No reset notice reached|COULDN’T/],
     ['a lost-phone reset whose notifications could not be switched off says so, and to reset again with the box ticked',
         { ...LANDED, notified: false, lostDevice: true, pushReleaseFailed: true }, 'Password reset — notifications still on',
-        ['COULDN’T be switched off', 'Reset again with the box ticked', 'No reset notice was sent'], /notifications are now off/],
+        ['couldn’t be switched off', 'Reset again with the box ticked', 'No reset notice was sent'], /notifications are now off/],
     ['a ticked box an older server ignored says the lost-phone step did not run',
         LANDED, 'Password reset — the lost-phone step didn’t run',
-        ['WAS reset to their surname', 'The lost-phone step DIDN’T run', 'the usual reset notice went to their devices', 'Reset again with the box ticked'],
+        ['was reset to their surname', 'The lost-phone step didn’t run', 'the usual reset notice went to their devices', 'Reset again with the box ticked'],
         /No reset notice was sent/],
 ])) {
     test(`operations: ${label}`, async ({ page }) => {
@@ -1950,7 +1950,7 @@ for (const [label, answer, title, says, never] of /** @type {Array<[string, any,
     });
 }
 
-// A SIGN-OUT THAT FAILED NO LONGER HIDES THAT NOBODY TOLD THEM (sign-in audit E2). "They have NOT been told" was shown
+// A SIGN-OUT THAT FAILED NO LONGER HIDES THAT NOBODY TOLD THEM (sign-in audit E2). "They have not been told" was shown
 // only when the sign-out had worked, so the admin of a member with no notifications heard nothing about telling them;
 // and the failed sign-out itself is not the open door it read as — the password change ends those sign-ins within the
 // hour, so the line says so and offers the reset that ends them now.
@@ -1960,7 +1960,7 @@ test('operations: a reset whose sign-out failed still says nobody told them, and
     const dialog = page.locator('.lb-overlay.open');
     await expect(dialog.locator('.dialog-title')).toHaveText('Password reset — not signed out yet');
     await expect(dialog).toContainText('when it next renews, within the hour — reset again to sign them out now');
-    await expect(dialog).toContainText(`No reset notice reached ${name}’s devices, so they have NOT been told. Let them know their password is now their surname.`);
+    await expect(dialog).toContainText(`No reset notice reached ${name}’s devices, so they have not been told. Let them know their password is now their surname.`);
     await expect(dialog, 'they are not signed out yet, so nothing may say they are').not.toContainText('and they are signed out');
 });
 
@@ -1972,7 +1972,7 @@ test('operations: a reset\'s report has one button, OK — and closing it return
     await row.locator('.btn-acct-reset').focus();
     await page.keyboard.press('Enter');
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();       // the question: Reset
-    const report = page.locator('.lb-overlay.open').filter({ hasText: 'they have NOT been told' });
+    const report = page.locator('.lb-overlay.open').filter({ hasText: 'they have not been told' });
     await expect(report).toBeVisible();
     await expect(report.locator('.dialog-btn-cancel'), 'nothing to cancel: the reset has happened').toHaveCount(0);
     await expect(report.locator('.dialog-btn-confirm')).toHaveText('OK');
@@ -2013,10 +2013,10 @@ for (const [what, o, shown] of /** @type {Array<[string, any, boolean]>} */ ([
     ['nothing, when the answer is a web page', { status: 500, body: '<!DOCTYPE html><title>Error 500</title><p>Server Error' }, false],
     ['nothing, when its sentence is markup', { status: 500, answer: { error: '<p>Internal Server Error</p>' } }, false],
 ])) {
-    test(`operations: a reset the server answered 500 shows ${what}, beside Retry`, async ({ page }) => {
+    test(`operations: a reset the server answered 500 shows ${what}, beside Try again`, async ({ page }) => {
         const { row } = await openForReset(page, o);
         await pressReset(page, row);
-        await expect(row.locator('.btn-acct-reset')).toHaveText('Retry');
+        await expect(row.locator('.btn-acct-reset')).toHaveText('Try again');
         if (shown) {
             const dialog = page.locator('.lb-overlay.open');
             await expect(dialog.locator('.dialog-title')).toHaveText('The reset ran into a problem');
@@ -2065,10 +2065,10 @@ test('operations: a reset whose server never answers is not reported as a failur
     await expect(dialog).toContainText('Couldn’t confirm the reset');
     await expect(dialog).toContainText(String(name));
     await expect(dialog).toContainText('may still have gone through');
-    // …and the button does not describe an outcome nobody knows. "Retry" is the failure
+    // …and the button does not describe an outcome nobody knows. "Try again" is the failure
     // affordance and belongs only to a request that provably did not land.
     await expect(row.locator('.btn-acct-reset')).toHaveText('Reset');
-    await expect(row.locator('.btn-acct-reset')).not.toHaveText('Retry');
+    await expect(row.locator('.btn-acct-reset')).not.toHaveText('Try again');
 });
 
 // A date with its year is written with the month IN FULL (owner, 22 Nov 2026 — date-format.js).
@@ -2880,7 +2880,7 @@ test('operations: the review table Skip button is not the success colour', async
 // serves queries from the shared array — both of its queries see the same rows, so an exact
 // on-screen error count is the stub's artefact, not the app's: assert presence, not arithmetic).
 
-test('operations: a clean page says, in one quiet line, that nothing needs attention', async ({ page }) => {
+test('operations: a clean page says, in one green line, that nothing needs attention', async ({ page }) => {
     // EVERY CARD THAT FEEDS THE STRIP HAS ANSWERED BEFORE ITS ABSENCE IS READ (test audit, 7 Nov
     // 2026). This asserted "hidden" as soon as the Account status card was on screen — which is
     // before any of the strip's three sources has loaded, so it passed against a page whose cards
@@ -2900,9 +2900,18 @@ test('operations: a clean page says, in one quiet line, that nothing needs atten
     await expect(page.locator('#resetRequestsContent'), 'the reset requests answered').toContainText('No outstanding requests');
     await expect(page.locator('#errorLogContent'), 'the error log answered').toContainText('No errors recorded');
     await expect(page.locator('#authSetupGaps'), 'the account audit answered').toContainText('Everyone on the roster has a login');
-    // Every item answered with nothing to do: ONE quiet line says so, and nothing to tap (owner, 27 Nov 2026).
+    // Every item answered with nothing to do: ONE line says so, and nothing to tap (owner, 27 Nov 2026) —
+    // on the shared status strip's green, as Settings says "You're all set" (owner, 29 Nov 2026).
     await expect(page.locator('#attentionStrip')).toHaveText('✓ Nothing needs your attention');
     await expect(page.locator('#attentionStrip a')).toHaveCount(0);
+    await expect(page.locator('#attentionStrip')).toHaveAttribute('data-tone', 'all-set');
+    const green = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.backgroundColor = 'var(--success-green-bg)';
+        document.body.append(probe);
+        const c = getComputedStyle(probe).backgroundColor; probe.remove(); return c;
+    });
+    await expect(page.locator('#attentionStrip'), 'not the green Settings\' summary wears').toHaveCSS('background-color', green);
 });
 
 test('operations: outstanding resets and errors surface in the strip, and an item opens its card', async ({ page }) => {
@@ -2922,6 +2931,7 @@ test('operations: outstanding resets and errors surface in the strip, and an ite
     const strip = page.locator('#attentionStrip');
     await expect(strip).toBeVisible();
     await expect(strip).toContainText('Needs attention');
+    await expect(strip, 'something to do is the status strip\'s amber, as on Settings').toHaveAttribute('data-tone', 'todo');
     // The full sentence is the ACCESSIBLE NAME; the visible pill is the card-header echo.
     await expect(strip.getByRole('link', { name: 'Password resets: 2 waiting' })).toBeVisible();
     await expect(strip.locator('a[href="#reset-requests"] .attn-count')).toHaveText('2');
@@ -5575,7 +5585,7 @@ test('operations annual leave sheet: unsaved answers ask before Clear, and befor
     expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'a declined sign-out keeps the session').not.toBeNull();
     const a = personRow(page, fx.A.name);
     await expect(a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) }).getByRole('radio', { name: SAVE_WORDS.swapped })).toBeChecked();
-    // Unticked, the "Swapped — counts" answer is still something a Save would write.
+    // Unticked, the "Yes, swapped — uses a leave day" answer is still something a Save would write.
     await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 2, swap: 0 }) }).uncheck();
     expect(await armed(), 'an answer is still on screen').toBe(true);
     // Clear, answered "Clear", takes the answers with it: nothing is left to warn about.
@@ -5696,7 +5706,7 @@ test('operations annual leave sheet: a Save that landed nothing records nothing,
     await expect(page.locator('.al-sheet-last'), 'the earlier Save keeps its Undo').toContainText('adding 1 day of leave');
 });
 
-test('operations annual leave sheet: a rest day answered "Rest day — free" is named on the receipt, and leaves nothing unsaved', async ({ page }) => {
+test('operations annual leave sheet: a rest day answered "No — rest day, nothing recorded" is named on the receipt, and leaves nothing unsaved', async ({ page }) => {
     // A Save may not do nothing silently (.claude/rules/admin.md), and a free answer writes nothing — so
     // after the Save, every way off the page asked about "unsaved changes" that a Save would never make.
     const fx = await alSheetFixture();

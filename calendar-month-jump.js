@@ -14,12 +14,18 @@
  * selector"). That page draws the Calendar's month and heading, and keeps its own month: it hands in `month` — what is
  * shown, how to move it, and the years it may reach — and the picker reads and writes that instead of calendar-state.js.
  * Without `month` the Calendar's behaviour is unchanged, its own state and CONFIG's years.
+ *
+ * ON A PHONE A BOTTOM SHEET (owner, 29 Nov 2026: "Do the pickers too"), as the day and leave panels are: the
+ * markup's `lb-sheet` shapes it (shared.css) and its handle, `#monthJumpGrab`, closes it by a press or a drag
+ * down through the picker's own close (sheet-drag.js) — so a month dragged away is a Cancel, never a Go. The
+ * Links Selector's copy of the markup is the same sheet, with the same handle.
  */
 
 import { CONFIG, MONTH_NAMES } from './roster-data.js';
 import { createLightbox } from './overlay.js';
 import { onCalendarAccess } from './calendar-access-state.js';
 import { getDisplayMonth, getDisplayYear, setDisplayMonth, setDisplayYear } from './calendar-state.js';
+import { wireSheetDrag } from './sheet-drag.js';
 
 /**
  * @typedef {{ get: () => { year: number, month: number }, set: (year: number, month: number) => void,
@@ -72,6 +78,9 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
             selYear.value  = String(shown.year);
         },
     });
+
+    // The phone sheet's handle: a press or a drag down is a Cancel (header). No handle, nothing.
+    wireSheetDrag({ handle: document.getElementById('monthJumpGrab'), panel: card, close: picker.close });
 
     // Delegated click: any .month-year element (rebuilt on each render)
     (/** @type {HTMLElement} */ (document.getElementById('calendarDisplay'))).addEventListener('click', e => {

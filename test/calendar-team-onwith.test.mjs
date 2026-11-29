@@ -99,6 +99,11 @@ describe('the card', () => {
         assert.deepEqual(rolesInOrder('Manager'), TEAM_GRADES, 'a role with no tab moved the tabs\' order');
     });
 
+    test('the title leads with the 👥 the day panel\'s button and the Team button wear, hidden from a screen reader', () => {
+        // The region's name is the title's words ("On with … Wednesday 16 September", e2e), so the emoji is not read.
+        assert.match(card(), /<h2 class="tv-onwith-title" id="tvOnWithTitle" tabindex="-1"><span aria-hidden="true">👥<\/span> On with /);
+    });
+
     test('a role with nobody on at the same time says so, calmly', () => {
         assert.match(section(card(), 'Dispatcher').html, /<p class="tv-onwith-none">Nobody on at the same time<\/p>/);
     });
@@ -187,6 +192,19 @@ describe('the card', () => {
         assert.match(html, /Checking who is on/);
         assert.doesNotMatch(html, /tv-onwith-row/);
         assert.deepEqual(months, ['2026-10', '2026-11'], 'the card did not say which months it reads');
+        assert.match(html, /<p class="tv-onwith-note" role="status">/, 'a check under way is a status, not an alert');
+        assert.doesNotMatch(html, /tvOnWithRetry/, 'nothing has failed yet, so there is nothing to try again');
+    });
+
+    test('a month only the card reads that could not be read offers the card\'s own Try again, as an alert', () => {
+        // 30 November: the day after is 1 December, outside the week's months, so the grid's Try again
+        // is not on screen. Without its own the card was a dead end (28 Nov 2026).
+        noteKnowledge(['2026-11'], 'error');
+        const { html, months } = build(me.name, '2026-11-30');
+        assert.match(html, /Couldn’t check who is on/);
+        assert.match(html, /<p class="tv-onwith-note" role="alert">/, 'a failure is announced, as the grid\'s is');
+        assert.match(html, /<button type="button" class="tv-retry" id="tvOnWithRetry">Try again<\/button>/);
+        assert.deepEqual(months, ['2026-10', '2026-11'], 'Try again needs the months the card reads');
     });
 
     test('no card for nobody, and a note when the member has no shift with times', () => {

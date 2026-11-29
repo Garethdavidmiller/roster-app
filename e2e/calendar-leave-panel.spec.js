@@ -43,6 +43,8 @@ test('calendar: at 320px the leave panel\'s labels drop their tracking', async (
 // through the month's coloured cells while it was see-through. Read as COMPUTED style, because the change is one
 // selector in shared.css and index.css's own rule, later in the cascade, can quietly put the glass back.
 test('calendar: the leave panel is the opaque navy sheet, the day panel still glass', async ({ page }) => {
+    // Wider than a phone: on a phone both are sheets on one ground (the next test).
+    await page.setViewportSize({ width: 1280, height: 800 });
     await seedMember(page);
     await seedMemberSession(page);
     await page.goto('/');
@@ -61,6 +63,30 @@ test('calendar: the leave panel is the opaque navy sheet, the day panel still gl
     await expect(page.locator('#dayDetailContent')).toBeVisible();
     expect(await page.locator('#dayDetailContent').evaluate(el => getComputedStyle(el).backgroundColor),
         'the day panel looks at the day behind it, so it stays see-through').not.toBe(navy);
+});
+
+// …BUT ON A PHONE THE TWO SHEETS SHARE ONE GROUND (owner, 29 Nov 2026: "we must be consistent"): rising from the same
+// edge under the same handle, the leave sheet takes the day sheet's near-opaque navy glass rather than its own gradient.
+test('calendar: on a phone the leave sheet and the day sheet wear one ground', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedMember(page);
+    await seedMemberSession(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const ground = (/** @type {string} */ sel) => page.locator(sel).evaluate(el => {
+        const cs = getComputedStyle(el);
+        return { color: cs.backgroundColor, image: cs.backgroundImage, blur: cs.backdropFilter, grab: cs.getPropertyValue('--sheet-grab').trim() };
+    });
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLightboxContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const leave = await ground('#alLightboxContent');
+    await page.locator('#alLightboxClose').click();
+    await expect(page.locator('#alLightbox')).toBeHidden();
+    await page.locator('.calendar-day:not(.other-month)').nth(10).click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const day = await ground('#dayDetailContent');
+    expect(leave.image, 'the leave sheet kept its own gradient').toBe('none');
+    expect(leave).toEqual(day);
 });
 
 // ── CHRISTMAS LEAVE (v25.37, owner 5 Nov 2026) ──────────────────────────────────────────────────
@@ -98,7 +124,7 @@ test('christmas: leave after a worked Boxing Day, past the year\'s allowance, sp
     await expect(page.locator('#alLbEntitlement')).toHaveText('33');
     await expect(page.locator('#alLbRemaining')).toHaveText('0');
     await expect(page.locator('#alLbBreakdown'))
-        .toHaveText('Entitlement 33: includes 1 day in lieu for working Boxing Day 2026, taken on leave after it that December');
+        .toHaveText('Allowance 33: includes 1 day in lieu for working Boxing Day 2026, taken on leave after it that December');
     await page.locator('#alLbNextYear').click();
     await expect(page.locator('#alLbYear')).toHaveText('2027');
     await expect(page.locator('#alLbEntitlement'), 'spent in December 2026, so not in 2027 as well').toHaveText('32');
@@ -126,13 +152,13 @@ test('christmas: a day due at work is leave never counted, and a worked Boxing D
     await expect(line).toBeVisible();   // the text alone is no proof: a hidden line still holds it
     await expect(line).toHaveText('Christmas Day: due at work, so this is annual leave. It does not come off the allowance.');
     // The pair names the turn the member was ROSTERED — never "Rest day", which `getBaseShift` makes the day.
-    await expect(page.locator('#dayDetailChangeSaid')).toHaveText(/^Base roster Late shift 14:00-22:30, changed to /);
+    await expect(page.locator('#dayDetailChangeSaid')).toHaveText(/^Usual roster Late shift 14:00-22:30, changed to /);
     await page.locator('#dayDetailClose').click();
 
     await expect(cell('Saturday 26 December 2026')).toHaveAttribute('data-detail-shift-value', 'RDW');
     await cell('Saturday 26 December 2026').click();
     await expect(line).toBeVisible();
-    await expect(line).toHaveText('Worked Boxing Day when due at work: one day of annual leave in lieu, to take from 27 December. If leave later this December runs past the 2026 allowance, it covers that; otherwise it is added to the 2027 allowance.');
+    await expect(line).toHaveText('Boxing Day worked when due at work: one extra day of annual leave, in place of this one, can be taken from 27 December. If leave later in December 2026 runs past that year’s allowance, it covers that; otherwise it is added to the 2027 allowance.');
     await page.locator('#dayDetailClose').click();
     // An ordinary day says nothing about Christmas — absent means HIDDEN, not an empty line.
     await cell('Thursday 24 December 2026').click();
@@ -153,7 +179,7 @@ test('christmas: a day due at work is leave never counted, and a worked Boxing D
     await expect(page.locator('#alLbEntitlement')).toHaveText('33');
     await expect(page.locator('#alLbRemaining')).toHaveText('33');
     await expect(page.locator('#alLbBreakdown')).toBeVisible();
-    await expect(page.locator('#alLbBreakdown')).toHaveText('Entitlement 33: includes 1 day in lieu for working Boxing Day 2026');
+    await expect(page.locator('#alLbBreakdown')).toHaveText('Allowance 33: includes 1 day in lieu for working Boxing Day 2026');
     // A FULL-WIDTH LINE UNDER THE FIGURES (lightbox review, 22 Nov 2026), not a caption in the quarter-width
     // Entitlement cell, where a long note stretched all four figures to its height.
     const fit = await page.evaluate(() => {
@@ -390,4 +416,204 @@ test('calendar: the leave panel names whose leave it is, and follows the member 
     // The name and the figures belong to the same person: the colleague's March leave, not the
     // signed-in member's none.
     await expect(page.locator('#alLbTaken')).not.toHaveText(/^(0|…|—)$/);
+});
+
+// ── ON A PHONE THE LEAVE PANEL IS A BOTTOM SHEET (owner, 29 Nov 2026: "Do the annual leave panel") ─────────
+//
+// Exactly the day panel's sheet (e2e/calendar-day-detail.spec.js): 600px and narrower it rises from the bottom
+// edge under the same handle, which closes it by a press or a drag down through the lightbox's own close; wider it
+// is centred as before. One drag serves both (calendar-day-sheet.js, `wireSheetDrag`); the shape is index.css's.
+// What differs is pinned too: it keeps its own solid navy (above), and it lifts no page, being opened from a button.
+
+/** Open the leave panel at a size, and wait for it to finish rising. @param {import('@playwright/test').Page} page
+ *  @param {{ width: number, height: number }} size */
+async function openLeaveAt(page, size) {
+    await page.setViewportSize(size);
+    await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLightboxContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+}
+const PHONE = { width: 375, height: 812 };
+/** Press the handle and drag it down by `fraction` of the sheet's height — slowly when asked, as a fast short
+ *  drag is a flick. The finger is left down. @param {import('@playwright/test').Page} page @param {number} fraction */
+async function dragHandle(page, fraction, { slow = false } = {}) {
+    const grab = await page.locator('#alLightboxGrab').boundingBox();
+    const sheet = await page.locator('#alLightboxContent').boundingBox();
+    if (!grab || !sheet) throw new Error('the sheet has no box');
+    const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) {
+        await page.mouse.move(x, y + (sheet.height * fraction * i) / 8);
+        if (slow) await page.waitForTimeout(40);   // paces the gesture; nothing waits on it
+    }
+    if (slow) await page.waitForTimeout(150);
+    return sheet;
+}
+
+test('leave sheet: on a phone the panel is a sheet on the bottom edge, full width, shaped as the day panel’s', async ({ page }) => {
+    await openLeaveAt(page, PHONE);
+    /** The geometry both sheets must share, read off whichever is open. @param {string[]} sel  panel, ✕, handle */
+    const shape = (sel) => page.evaluate(([p, c, g]) => {
+        const q = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
+        const el = q(p), r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        const x = q(c).getBoundingClientRect(), h = q(g).getBoundingClientRect(), bar = getComputedStyle(q(g), '::before');
+        const veil = getComputedStyle(/** @type {Element} */ (el.parentElement));
+        return { b: Math.round(r.bottom - innerHeight), l: r.left, r: r.right - innerWidth, top: cs.borderTopLeftRadius,
+            foot: cs.borderBottomLeftRadius, edge: cs.borderBottomWidth, cap: cs.maxHeight, padT: cs.paddingTop, padB: cs.paddingBottom,
+            closeTop: x.top - r.top, closeRight: r.right - x.right, grab: [h.top - r.top, h.left - r.left, r.right - h.right, h.height],
+            bar: [bar.width, bar.height, bar.marginTop, bar.backgroundColor], dim: veil.backgroundColor, blur: veil.backdropFilter };
+    }, sel);
+    const leave = await shape(['#alLightboxContent', '#alLightboxClose', '#alLightboxGrab']);
+    expect([leave.b, leave.l, leave.r], 'the sheet is not on the bottom edge, across the width').toEqual([0, 0, 0]);
+    expect([leave.top, leave.foot, leave.edge], 'top corners rounded, bottom square, no bottom border').toEqual(['24px', '0px', '0px']);
+    expect(leave.blur, 'the page is dimmed, not blurred').toBe('none');
+    await expect(page.locator('#alLightboxGrab')).toBeVisible();
+    await expect(page.locator('#alLightboxClose')).toHaveAccessibleName('Close');
+    await expect(page.getByRole('dialog', { name: /^Annual Leave balance/ })).toBeVisible();
+    // …and in every particular the day panel's sheet: the handle, the ✕ beside it, the cap, the padding, the dim.
+    await page.locator('#alLightboxClose').click();
+    await expect(page.locator('#alLightbox')).toBeHidden();
+    await page.locator('.calendar-day:not(.other-month)').nth(1).click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const day = await shape(['#dayDetailContent', '#dayDetailClose', '#dayDetailGrab']);
+    for (const k of /** @type {const} */ (['b', 'l', 'r', 'top', 'foot', 'edge', 'cap', 'padT', 'padB', 'closeTop', 'closeRight', 'grab', 'bar', 'dim', 'blur'])) {
+        expect(leave[k], `the leave sheet's ${k} is not the day sheet's`).toEqual(day[k]);
+    }
+});
+
+for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }]) {
+    test(`leave sheet: at ${size.width}px the panel is centred as before, with no handle`, async ({ page }) => {
+        await openLeaveAt(page, size);
+        const g = await page.locator('#alLightboxContent').evaluate(el => {
+            const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+            return { cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, w: r.width, vw: innerWidth, vh: innerHeight,
+                foot: cs.borderBottomLeftRadius, edge: cs.borderBottomWidth, pad: cs.padding };
+        });
+        expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
+        expect(Math.abs(g.cy - g.vh / 2), 'not centred down').toBeLessThanOrEqual(1);
+        expect(g.w).toBe(340);
+        expect([g.foot, g.edge, g.pad]).toEqual(['24px', '1px', '32px 20px 28px']);
+        await expect(page.locator('#alLightbox'), 'the centred panel keeps today’s blurred backdrop').toHaveCSS('backdrop-filter', 'blur(6px)');
+        await expect(page.locator('#alLightboxGrab')).toBeHidden();
+        // The two links stay a row of equal halves, sized to their words.
+        const [a, b] = await page.locator('.al-lb-link').evaluateAll(els => els.map(e => e.getBoundingClientRect()));
+        expect(a.top, 'the links are not side by side').toBe(b.top);
+        expect(a.height).toBeLessThan(44);
+    });
+}
+
+test('leave sheet: dragging the handle down closes it as the ✕ does — focus back on the AL button, and no Back entry left', async ({ page }) => {
+    await page.goto('/railcard-guide.html');                  // where the member came from
+    await openLeaveAt(page, PHONE);
+    const sheet = await dragHandle(page, 0.4);
+    // Mid-drag the sheet follows the finger: 40% of its height down, off the bottom edge.
+    const mid = await page.locator('#alLightboxContent').evaluate(el => el.getBoundingClientRect().top);
+    expect(Math.abs(mid - (sheet.y + sheet.height * 0.4)), 'the sheet does not follow the finger').toBeLessThanOrEqual(2);
+    await page.mouse.up();
+    await expect(page.locator('#alLightbox')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id), 'focus did not come back to the AL button').toBe('alBtn');
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), 'the panel’s Back entry was left behind').toBeNull();
+    await expect.poll(() => page.evaluate(() => document.body.classList.contains('lb-open')), 'the page is still locked').toBe(false);
+    await page.goBack();
+    await expect(page, 'one Back leaves the Calendar: nothing was orphaned').toHaveURL(/\/railcard-guide\.html$/);
+});
+
+test('leave sheet: a short, slow drag of the handle snaps it back, and it stays open', async ({ page }) => {
+    await openLeaveAt(page, PHONE);
+    await dragHandle(page, 0.1, { slow: true });
+    await page.mouse.up();
+    await expect(page.locator('#alLightbox')).toHaveClass(/\bopen\b/);
+    await expect(page.locator('#alLightboxContent'), 'the sheet did not snap back').toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    await page.waitForTimeout(300);   // the press that ended the drag was not taken for a tap on the handle
+    await expect(page.locator('#alLightbox')).toHaveClass(/\bopen\b/);
+    await page.locator('#alLightboxClose').click();
+    await expect(page.locator('#alLightbox')).toBeHidden();
+});
+
+test('leave sheet: Tab never reaches the handle and a screen reader is never told of it — a tap on it still closes', async ({ page }) => {
+    await openLeaveAt(page, PHONE);
+    const grab = page.locator('#alLightboxGrab');
+    await expect(grab).toHaveAttribute('aria-hidden', 'true');
+    await expect(grab).toHaveAttribute('tabindex', '-1');
+    expect(await page.locator('#alLightboxContent').ariaSnapshot(), 'the handle is in the accessibility tree').not.toMatch(/button "Close"[\s\S]*button "Close"/);
+    /** @type {string[]} */ const stops = [];
+    for (let i = 0; i < 10; i++) {
+        await page.keyboard.press('Tab');
+        stops.push(await page.evaluate(() => document.activeElement?.id || document.activeElement?.className || ''));
+    }
+    expect(stops, 'Tab stopped on the handle').not.toContain('alLightboxGrab');
+    expect(stops, 'the ✕ is no longer a Tab stop').toContain('alLightboxClose');
+    await grab.click();
+    await expect(page.locator('#alLightbox')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+});
+
+for (const key of ['Enter', 'Space']) {
+    test(`leave sheet: ${key} on the ✕ closes it`, async ({ page }) => {
+        await openLeaveAt(page, PHONE);
+        await page.locator('#alLightboxClose').focus();
+        await page.keyboard.press(key);
+        await expect(page.locator('#alLightbox')).toBeHidden();
+        await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+    });
+}
+
+// The day sheet's thumb rule, on this sheet's two links: 44px, full width, one under the other — and on a colleague's
+// calendar, where "Leave dates" is `hidden`, the sheet's `display` must not bring it back (page-visibility-parity).
+test('leave sheet: the links are 44px, full width and stacked, and a hidden one stays hidden', async ({ page }) => {
+    await openLeaveAt(page, PHONE);
+    const g = await page.evaluate(() => {
+        const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
+        const row = box(/** @type {Element} */ (document.querySelector('.al-lb-actions')));
+        return { row: [row.left, row.right], links: [...document.querySelectorAll('.al-lb-link')].map(e => { const r = box(e); return [r.left, r.right, r.height, r.top, r.bottom]; }) };
+    });
+    expect(g.links).toHaveLength(2);
+    for (const [l, r, h] of g.links) {
+        expect([l, r], 'a link is not full width').toEqual(g.row);
+        expect(h).toBeGreaterThanOrEqual(44);
+    }
+    expect(g.links[1][3], 'the two are not one under the other').toBeGreaterThanOrEqual(g.links[0][4]);
+    await page.locator('#alLightboxClose').click();
+    // A colleague chosen by SHAPE, as above (payroll-anonymity.test.mjs).
+    const colleague = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.managerOnly && m.name !== 'G. Miller')?.name);
+    await page.evaluate((name) => {
+        const sel = /** @type {HTMLSelectElement} */ (document.getElementById('teamMemberSelect'));
+        const opt = [...sel.options].find(o => o.textContent?.trim() === name);
+        if (!opt) throw new Error(`${name} is not in the member picker`);
+        sel.value = opt.value;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }, colleague);
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLbWho')).toHaveText(colleague);
+    await expect(page.locator('#alLbViewLink'), 'a colleague’s panel offers no "Leave dates"').toBeHidden();
+    await expect(page.locator('.al-lb-link').first()).toBeVisible();
+});
+
+// NO LIFT: the page rises only for the day sheet, which is about a day on it. The lift the last day panel left on the
+// page (`--dd-lift` stays on `.container` until the next one) must not move the Calendar under the leave sheet.
+test('leave sheet: the page behind it is not lifted, even after a day sheet lifted it', async ({ page }) => {
+    await openLeaveAt(page, PHONE);
+    await page.locator('#alLightboxClose').click();
+    await expect(page.locator('#alLightbox')).toBeHidden();
+    const last = page.locator('.calendar-day:not(.other-month)').last();
+    await last.scrollIntoViewIfNeeded();
+    await last.click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const lifted = () => page.locator('body > .container').evaluate(el => getComputedStyle(el).transform);
+    await expect.poll(lifted, 'premise: the day sheet lifts the page').not.toBe('none');
+    await page.locator('#dayDetailClose').click();
+    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLightboxContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    expect(await lifted(), 'the page rose under the leave sheet').toBe('none');
+});
+
+test('leave sheet: under reduced motion it appears and goes without sliding', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openLeaveAt(page, PHONE);
+    await expect(page.locator('#alLightboxContent')).toHaveCSS('transition-duration', '0s');
 });

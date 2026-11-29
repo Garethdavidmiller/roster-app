@@ -24,6 +24,11 @@
  * stack — the compact "one line, opens on tap" affordance is why a native input was
  * ever defensible here, so the replacement keeps it.
  *
+ * ON A PHONE THE CALENDAR RISES FROM THE BOTTOM EDGE (owner, 29 Nov 2026: "Do the pickers too"), shaped and
+ * slid by shared.css's `.lb-sheet` as the Calendar's day panel is, under a pointer-only handle whose drag
+ * closes it through the lightbox's own close (sheet-drag.js) — a dismissal, so no date is written. Wider, the
+ * centred dialog it always was.
+ *
  * DOM access is confined to functions (module import is side-effect-free) so the pure
  * `monthCells` helper is unit-testable in Node — see date-picker.test.mjs.
  */
@@ -31,6 +36,7 @@
 import { DAY_NAMES, MONTH_NAMES, formatISO, parseISODate } from './roster-data.js';
 import { formatWeekdayDate } from './date-format.js';
 import { createLightbox } from './overlay.js';
+import { wireSheetDrag } from './sheet-drag.js';
 
 /**
  * Pure: the day cells of a month as a flat grid, Monday-first by default. Leading blanks
@@ -154,7 +160,7 @@ function _ensurePicker() {
 
     // ── One shared overlay for every field ──────────────────────────────────────
     const overlay = document.createElement('div');
-    overlay.className = 'lb-overlay dp-overlay';
+    overlay.className = 'lb-overlay dp-overlay lb-sheet';
     overlay.id = 'datePickerLightbox';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
@@ -164,6 +170,7 @@ function _ensurePicker() {
     overlay.innerHTML = `
         <div class="lb-content dp-content">
             <button class="lb-close dp-close" type="button" aria-label="Close">✕</button>
+            <button class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
             <div class="dp-title" id="dpTitle">Choose a date</div>
             <div class="dp-nav">
                 <button class="dp-nav-btn" id="dpPrev" type="button" aria-label="Previous month">‹</button>
@@ -345,6 +352,9 @@ function _ensurePicker() {
         initialFocus: () => /** @type {HTMLElement} */ (
             gridEl.querySelector('.dp-day:not([tabindex="-1"])') || closeBtn),
     });
+
+    // The phone sheet's handle (header): a press or a drag down is a dismissal, through the lightbox's own close.
+    wireSheetDrag({ handle: /** @type {HTMLElement} */ (overlay.querySelector('.lb-sheet-grab')), panel: content, close: () => lb.close() });
 
     _picker = {
         open: (/** @type {HTMLInputElement} */ input, /** @type {string} */ title = '', week = false) => {

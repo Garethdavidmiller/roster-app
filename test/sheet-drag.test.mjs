@@ -1,0 +1,234 @@
+// @ts-check
+// @lane unit
+/**
+ * sheet-drag.test.mjs — the app's phone sheets (the Calendar's day, leave and month panels, the dropdown lists and
+ * the date picker): when a drag closes one, the handle's wiring through a recording stand-in for the DOM, and that
+ * every sheet the app declares — in markup or built by a module — is shaped, has its handle and is wired.
+ * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/sheet-drag.test.mjs
+ *
+ * The geometry a browser draws (the sheet on the bottom edge, focus and Back after a drag) is the e2e specs'
+ * (calendar-day-detail, calendar-leave-panel, picker-sheets); this file pins the decisions, which a browser test
+ * reaches only at the few drags it can make. The day panel's lift is calendar-day-sheet.test.mjs's.
+ */
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dragOutcome, wireSheetDrag, isSheet, SHEET_CLOSE_FRACTION } from '../sheet-drag.js';
+
+describe('dragOutcome — a released drag closes the sheet or snaps it back', () => {
+    test('past a quarter of the sheet closes it, at any speed', () => {
+        assert.equal(dragOutcome({ dy: 100, height: 400, velocity: 0 }), 'close');
+        assert.equal(dragOutcome({ dy: 160, height: 400, velocity: 0 }), 'close');
+    });
+    test('short of a quarter, slowly, snaps back', () => {
+        assert.equal(dragOutcome({ dy: 99, height: 400, velocity: 0.1 }), 'snap');
+        assert.equal(dragOutcome({ dy: 40, height: 400, velocity: 0 }), 'snap');
+    });
+    test('a fast downward flick closes it however short — but a tap’s jitter is no flick', () => {
+        assert.equal(dragOutcome({ dy: 30, height: 400, velocity: 0.8 }), 'close');
+        assert.equal(dragOutcome({ dy: 5, height: 400, velocity: 3 }), 'snap');
+    });
+    test('no travel, or an upward one, never closes', () => {
+        assert.equal(dragOutcome({ dy: 0, height: 400, velocity: 2 }), 'snap');
+        assert.equal(dragOutcome({ dy: -200, height: 400, velocity: -2 }), 'snap');
+        assert.equal(dragOutcome({ dy: 50, height: 0, velocity: 0 }), 'snap', 'an unmeasured sheet is no reason to close');
+    });
+    test('the threshold is the quarter the owner was shown', () => assert.equal(SHEET_CLOSE_FRACTION, 0.25));
+});
+
+describe('isSheet — the stylesheet’s answer, never a width', () => {
+    test('a panel is a sheet only while the phone query gives it `--lb-sheet: 1`', () => {
+        globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: (/** @type {string} */ k) => (k === '--lb-sheet' ? ' 1' : '') }));
+        assert.equal(isSheet(/** @type {any} */ ({})), true);
+        globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: () => '' }));
+        assert.equal(isSheet(/** @type {any} */ ({})), false);
+        assert.equal(isSheet(null), false);
+    });
+});
+
+/** A recording stand-in for the handle and the panel: listeners kept, so a test can play a gesture. */
+function fakes({ sheet = true, height = 400 } = {}) {
+    /** @type {Record<string, Function[]>} */ const on = {};
+    const classes = new Set();
+    /** @type {Record<string, string>} */ const props = {};
+    const handle = /** @type {any} */ ({
+        addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (on[t] ||= []).push(fn); },
+        setPointerCapture() {},
+    });
+    const panel = /** @type {any} */ ({
+        offsetHeight: height,
+        classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c) },
+        style: { setProperty: (/** @type {string} */ k, /** @type {string} */ v) => { props[k] = v; }, removeProperty: (/** @type {string} */ k) => { delete props[k]; } },
+    });
+    globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: (/** @type {string} */ k) => (k === '--lb-sheet' && sheet ? ' 1' : '') }));
+    /** Every event a handler refused the default of. @type {string[]} */
+    const prevented = [];
+    const fire = (/** @type {string} */ t, /** @type {any} */ e) => { for (const fn of on[t] || []) fn({ isPrimary: true, pointerId: 1, pointerType: 'touch', button: 0, detail: 1, preventDefault: () => prevented.push(t), ...e }); };
+    return { handle, panel, classes, props, fire, prevented };
+}
+/** Play a drag: down at y=100, moves of `step` px every `ms`, then a release `hold` ms after the last. */
+function drag(/** @type {ReturnType<typeof fakes>} */ f, { to, steps = 5, ms = 40, hold = 0 }) {
+    let t = 0;
+    f.fire('pointerdown', { clientY: 100, timeStamp: t });
+    for (let i = 1; i <= steps; i++) { t += ms; f.fire('pointermove', { clientY: 100 + (to * i) / steps, timeStamp: t }); }
+    t += hold;
+    f.fire('pointerup', { clientY: 100 + to, timeStamp: t });
+    f.fire('click', {});
+}
+
+describe('wireSheetDrag — the handle', () => {
+    test('a drag down past a quarter closes through the lightbox’s own close, once, and leaves nothing behind', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        assert.ok(f.classes.has('is-dragging'), 'the sheet follows the finger with no transition');
+        f.fire('pointermove', { clientY: 260, timeStamp: 400 });
+        assert.equal(f.props['--sheet-drag'], '160px', 'the sheet follows the finger down');
+        f.fire('pointerup', { clientY: 260, timeStamp: 900 });
+        f.fire('click', {});
+        assert.equal(closes, 1, 'closed by the drag — and the click that ends a drag is not a second close');
+        assert.ok(!f.classes.has('is-dragging') && !('--sheet-drag' in f.props), 'the slide away is the stylesheet’s, from where the finger left it');
+    });
+    test('a short slow drag snaps back, and its ending click does not close', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        drag(f, { to: 40, steps: 5, ms: 60, hold: 200 });
+        assert.equal(closes, 0);
+        assert.ok(!('--sheet-drag' in f.props), 'snapped back');
+    });
+    test('a short fast flick closes', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        drag(f, { to: 60, steps: 3, ms: 10 });
+        assert.equal(closes, 1);
+    });
+    test('a finger held still before letting go is no flick', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        drag(f, { to: 60, steps: 3, ms: 10, hold: 300 });
+        assert.equal(closes, 0);
+    });
+    test('upward does nothing', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('pointerdown', { clientY: 300, timeStamp: 0 });
+        f.fire('pointermove', { clientY: 100, timeStamp: 50 });
+        assert.equal(f.props['--sheet-drag'], '0px');
+        f.fire('pointerup', { clientY: 100, timeStamp: 60 });
+        assert.equal(closes, 0);
+    });
+    test('a cancelled gesture snaps back, however far it went', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        f.fire('pointermove', { clientY: 380, timeStamp: 500 });
+        f.fire('pointercancel', { clientY: 380, timeStamp: 510 });
+        assert.equal(closes, 0);
+        assert.ok(!f.classes.has('is-dragging'));
+    });
+    test('a press takes no focus: the handle is not in the accessibility tree, so focus must not land on it', () => {
+        const f = fakes();
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => {} });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        assert.deepEqual(f.prevented, ['pointerdown']);
+    });
+    test('a tap closes it, and a click with no pointer behind it is never taken for the end of a drag', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('click', { detail: 1 });
+        assert.equal(closes, 1, 'a tap');
+        drag(f, { to: 40, steps: 5, ms: 60, hold: 200 });   // snapped back; its click swallowed
+        f.fire('click', { detail: 0 });
+        assert.equal(closes, 2, 'a click no pointer made is always a press');
+    });
+    test('a centred panel is not dragged', () => {
+        const f = fakes({ sheet: false }); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        f.fire('pointermove', { clientY: 400, timeStamp: 500 });
+        f.fire('pointerup', { clientY: 400, timeStamp: 600 });
+        assert.equal(closes, 0);
+        assert.ok(!('--sheet-drag' in f.props));
+    });
+    test('a panel with no handle in its markup is left alone', () => {
+        assert.doesNotThrow(() => wireSheetDrag({ handle: null, panel: /** @type {any} */ ({}), close: () => {} }));
+    });
+});
+
+// ONE DRAG, MANY SHEETS. Each call keeps its own gesture, so with two panels wired a drag on one never moves,
+// measures or closes the other — the module's "one call a panel".
+describe('wireSheetDrag — two sheets wired at once', () => {
+    test('a drag on one sheet moves and closes that sheet only, measured by its own height', () => {
+        const day = fakes({ height: 400 }), leave = fakes({ height: 800 });
+        /** @type {string[]} */ const closed = [];
+        wireSheetDrag({ handle: day.handle, panel: day.panel, close: () => { closed.push('day'); } });
+        wireSheetDrag({ handle: leave.handle, panel: leave.panel, close: () => { closed.push('leave'); } });
+        // 150px slowly: past a quarter of the day sheet (100), short of a quarter of the leave sheet (200).
+        drag(leave, { to: 150, steps: 5, ms: 60, hold: 200 });
+        assert.deepEqual(closed, [], 'the leave sheet closed short of a quarter of ITS height');
+        assert.ok(!('--sheet-drag' in day.props) && !day.classes.has('is-dragging'), 'the day sheet moved with the other');
+        drag(day, { to: 150, steps: 5, ms: 60, hold: 200 });
+        assert.deepEqual(closed, ['day']);
+        leave.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        day.fire('pointermove', { clientY: 400, timeStamp: 50 });   // the same pointer id, on the other handle
+        assert.ok(!('--sheet-drag' in day.props), 'a finger down on one sheet dragged the other');
+        leave.fire('pointerup', { clientY: 100, timeStamp: 60 });
+        assert.deepEqual(closed, ['day']);
+    });
+});
+
+// EVERY SHEET IS WHOLE. A sheet is three parts: the overlay's `.lb-sheet`, a pointer-only `.lb-sheet-grab` in its
+// panel, and that handle wired to the drag. Missing the second, the handle is never drawn and there is nothing to
+// drag; missing the third, the handle is a bar that does nothing. The shape itself (`--lb-sheet: 1` on every
+// `.lb-sheet` panel) is one rule in shared.css, below, so no sheet can be left out of it. Read from the files, so a
+// sixth sheet is held too.
+describe('every sheet is shaped, has its handle, and is wired', () => {
+    const root = new URL('../', import.meta.url);
+    const read = (/** @type {string} */ f) => readFileSync(new URL(f, root), 'utf8');
+    const html = read('index.html');
+    /** The Calendar's sheets in its markup: the overlay, its panel's opening, and the module that wires them. */
+    const marked = [...html.matchAll(/<div id="(\w+)" class="lb-overlay lb-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content">([\s\S]*?)<\/div>/g)]
+        .map(m => ({ overlay: m[1], panel: m[2], head: m[3] }));
+    const WIRER = /** @type {Record<string, string>} */ ({ alLightbox: 'calendar-al-lightbox.js', dayDetailLightbox: 'calendar-al-lightbox.js', monthJumpOverlay: 'calendar-month-jump.js' });
+    test('premise: the day, leave and month panels are the Calendar’s marked-up sheets', () => {
+        assert.deepEqual(marked.map(s => s.overlay).sort(), ['alLightbox', 'dayDetailLightbox', 'monthJumpOverlay']);
+    });
+    for (const s of marked) {
+        test(`${s.overlay}: a pointer-only handle at its top, wired to the drag`, () => {
+            const grab = /<button id="(\w+)" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"><\/button>/.exec(s.head)?.[1];
+            assert.ok(grab, `#${s.panel} has no pointer-only handle (aria-hidden, tabindex -1) at its top`);
+            assert.match(read(WIRER[s.overlay]), new RegExp(`wireSheetDrag\\(\\{ handle: document\\.getElementById\\('${grab}'\\)`), `#${grab} is never handed to wireSheetDrag`);
+        });
+    }
+    // The two built in JS: that the module builds a sheet and wires its handle. Their gestures, end to end, are
+    // e2e/picker-sheets.spec.js's (a drag away is a dismissal, focus home, no Back entry left).
+    for (const f of ['select-sheet.js', 'date-picker.js']) {
+        test(`${f}: builds an \`.lb-sheet\` overlay and hands its handle to wireSheetDrag`, () => {
+            const js = read(f);
+            assert.match(js, /lb-overlay [\w-]+ lb-sheet|lb-overlay lb-sheet/, `${f} no longer builds its overlay as an .lb-sheet`);
+            assert.match(js, /wireSheetDrag\(\{ handle:/, `${f} never wires its handle`);
+        });
+    }
+    test('one rule in shared.css shapes every `.lb-sheet` panel, and every sheet query is the same width', () => {
+        const strip = (/** @type {string} */ s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
+        const shared = strip(read('shared.css'));
+        assert.match(shared, /\.lb-sheet > \.lb-content[^{]*\{[^}]*--lb-sheet:\s*1;/, 'shared.css no longer marks every sheet panel `--lb-sheet: 1`');
+        // The breakpoint: shared.css's query is the definition; a page that adds sheet rules of its own (index.css,
+        // the day and leave panels' differences) must ask the same question, or a sheet half-forms between the two.
+        /** Every `@media` block, whole (braces matched), that styles a sheet: its file and its width, or none. */
+        const queries = [];
+        for (const f of ['shared.css', 'index.css']) {
+            const css = strip(read(f));
+            for (const m of css.matchAll(/@media([^{]*)\{/g)) {
+                let depth = 1, i = /** @type {number} */ (m.index) + m[0].length;
+                for (; i < css.length && depth; i++) depth += css[i] === '{' ? 1 : css[i] === '}' ? -1 : 0;
+                if (!/\.lb-sheet\b/.test(css.slice(/** @type {number} */ (m.index), i))) continue;
+                queries.push({ f, width: /max-width:\s*(\d+)px/.exec(m[1])?.[1] ?? 'none', head: m[1].trim() });
+            }
+        }
+        assert.ok(queries.filter(q => q.f === 'shared.css').length >= 1 && queries.filter(q => q.f === 'index.css').length >= 2,
+            `the sheet queries are not where this test looks: ${JSON.stringify(queries)}`);
+        const own = queries.find(q => q.f === 'shared.css')?.width;
+        for (const q of queries) assert.equal(q.width, own, `${q.f} @media ${q.head} styles a sheet at a width other than shared.css's ${own}px`);
+    });
+});

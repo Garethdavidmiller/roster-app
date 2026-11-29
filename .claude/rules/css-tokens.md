@@ -114,7 +114,8 @@ App Notices and Coming Soon panels and the Calendar's leave panel share one opaq
 (`.notice-lb-content, #iconLightboxContent, #navNoticesContent, #navComingSoonContent,
 #alLightboxContent` in shared.css — a panel that wants it joins the selector list, never copies it).
 The leave panel joined on the owner's word (25 Nov 2026): it is a year's figures, not a look at
-something on screen. Day detail stays see-through:
+something on screen. On a phone, as a sheet, it takes the day sheet's ground (owner, 29 Nov 2026: "we must be
+consistent"; index.css). Day detail stays see-through:
 it looks at the day still on screen. See-through, a notice's or About's contrast would depend on the page underneath (App
 Notices' section labels measured 3.0–3.4:1 over Admin's light cards).
 
@@ -228,6 +229,17 @@ shared.css → "THE ✕ STAYS"): do not restate a panel's padding in CSS for it,
 **Out of scope, deliberately:** the nav drawer (`min(260px, 72vw)` — a side panel, not a centred
 modal) and the Calendar's page-local overlays in `index.css` — the glass day detail, the solid leave
 panel, and the white Circular/Newsletter viewer (`min(420px, 88vw)`) — which size themselves.
+
+**Five overlays are BOTTOM SHEETS on a phone; every other stays centred** (owner, 29 Nov 2026: the day panel,
+then the leave panel, then "Do the pickers too"). The Calendar's day, leave and month panels, the dropdown lists
+(`select-sheet.js`) and the date picker wear `.lb-sheet` — ONE recipe in `shared.css` ("BOTTOM SHEETS ON A
+PHONE"), whose `@media` is the breakpoint (index.css's sheet rules ask the same, `sheet-drag.test.mjs`), and ONE
+drag in `sheet-drag.js`, never a copy. At 600px and narrower: the bottom edge, full width, `--radius-panel` on
+top, a pointer-only handle (`aria-hidden`, `tabindex="-1"`) beside the one accessible close, the page dimmed not
+blurred, safe-area padding, a height cap with inner scroll, a slide (none under reduced motion). A drag ends in
+the lightbox's OWN close, so a picker dragged away picks nothing. Each keeps its own surface and names its
+`--sheet-ground` and `--sheet-grab`. Wider, each is the dialog it was. The Links Selector's day panel and
+month picker are the same sheets (its dropdowns already were). Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet, field by field).
 
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 
@@ -574,7 +586,8 @@ phone gives a row 21.4em at the normal size and 16.5em at 1.3 times: the query a
 text size, where a width query sees neither the text nor the box. Set each threshold BELOW what a 320px
 phone measures at 1 times, and the normal-size page cannot change (prove it by screenshot). The first
 use, with the measurements, is `trains.css` → "A phone's larger text"; the second is every card header
-(`shared.css` → "LARGER TEXT: A CHIP NEVER SITS ON ITS TITLE", 18em); the tests ask in both engines,
+(`shared.css` → "LARGER TEXT: A CHIP NEVER SITS ON ITS TITLE", 18em), whose next step, 18–30em, gives a
+header's hint a full-width row of its own under a chip (→ "A CHIP SHARES THE TITLE'S ROW"); the tests ask in both engines,
 because Safari's engine draws a 1.5px border at full width and Chromium's test browser rounds it to
 1px. `text-scale.js` stays the Calendar's answer — it stamps a tier on `<html>` — and is not a pattern
 to copy: a container query needs no probe and no script.

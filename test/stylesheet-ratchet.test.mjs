@@ -61,7 +61,9 @@ const CAPS = {
     // 3550 → 3609 (25 Nov 2026, at 3,453), MOVED, not grown: the About panel's Tips section (`.lightbox-tips`,
     // `.lightbox-tip` and its keyboard-only and touch-only rows, `.lightbox-tip-key`) came here from shared.css,
     // index.html being its only user; raised by the 59 lines it gained, and shared.css's cap came down.
-    'index.css':      3609,   // the Calendar: grid, day panel, Team Week View, lock cards, notices
+    // 3609 → 3573 (29 Nov 2026, at 3,572), MOVED out: the phone sheet's recipe (`.lb-sheet` — shape, handle, dim, slide)
+    // went to shared.css when the pickers became sheets too, and shared.css's cap went up by the same 36 lines.
+    'index.css':      3573,   // the Calendar: grid, day panel, Team Week View, lock cards, notices
     // 3950 → 3850 (Nov 2026, at 3,781): comments that had become a changelog went back to the reason they
     // left, stale claims were corrected, and the drawer pills' nine colour pairs and the sheet's four ✕
     // colours became one block each.
@@ -90,7 +92,12 @@ const CAPS = {
     // when the app's name would be cut (`fitHeaderBadge`), a rule on every sub-page's header, so it can live nowhere else.
     // 3793 → 3796 (28 Nov 2026, at 3,796), a RAISE of three lines: the Links Selector notice's sky-blue badge, its App
     // Notices section colour and that colour's on-navy token — a notice and the drawer's archive, so nowhere else.
-    'shared.css':     3796,   // every page's tokens, controls, overlays, pickers and the drawn checkbox
+    // 3796 → 3832 (29 Nov 2026, at 3,829), MOVED, not grown: the phone sheet's recipe came here from index.css (36
+    // lines; that cap came down by them) for the five sheets on every page; the pickers' own sheet rules and the
+    // fade drawn in a sheet's ground were paid for by cutting the picker and date-picker comments to their reasons.
+    // 3832 → 3875 (29 Nov 2026, at 3,875), MOVED: the status strip Settings and Operations now share (owner: "why are
+    // the two messages at the top not consistent") came here from settings.css, which lost 39 lines, and operations.css 18.
+    'shared.css':     3875,   // every page's tokens, controls, overlays, pickers and the drawn checkbox
     // 3776 → 3786 (27 Nov 2026): the Pages mirror's desktop line, a new surface on every page and the sign-in card.
     // 2700 → 2650 (Nov 2026, at 2,574): the week grid's five-column template and the two blocks that
     // restated the stacked one over it became one rule; dead and inert rules out (css-admin-ops-15).

@@ -17,7 +17,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseJourney, findStation, journey, journeyDate, journeyDateAt, dayWord, timetableOn, departures, viaMatters, dayKindOf, isoDate, addDays } from '../trains-journey.js';
-import { renderJourney, renderNoStation } from '../trains-render.js';
+import { renderJourney, renderNoStation, timeHint, holidayOf, DAY_WORDS, NO_TRAINS_CHRISTMAS } from '../trains-render.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
 
 const dates = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };
@@ -150,7 +150,7 @@ describe('journey — the first train there, then the next', () => {
         assert.equal(j.next.timetable.side, 'dec', 'the morning after is the new timetable\'s');
         assert.equal(j.next.trains[0].dep, departures(TIMETABLES.dec.SU.dep, 'BCF', day(12, 13), '03:00')[0].dep);
         const html = words(renderJourney(j, { crs: 'BCF', stations: STATIONS, asked: 'time', now: day(12, 12) }));
-        assert.match(html, /^Saturday 12 December · Timetable until Saturday 12 December Scheduled No more trains to Beaconsfield today after 00:30\. First train tomorrow Sunday 13 December · Timetable from Sunday 13 December Scheduled Christmas and New Year times are not on this page\. [^]*? 07:42 to /);
+        assert.match(html, /^Saturday 12 December Timetable until Saturday 12 December Scheduled No more trains to Beaconsfield today after 00:30\. First train tomorrow Sunday 13 December Timetable from Sunday 13 December Scheduled Christmas and New Year times are not on this page\. [^]*? 07:42 to /);
         // Asked from the clock, the sentence names no minute, so it does not change (and is not read out) each minute.
         assert.match(words(renderJourney(j, { crs: 'BCF', stations: STATIONS, asked: 'now', now: day(12, 12) })), /No more trains to Beaconsfield today\. First train tomorrow/);
         // On another day than today, the day is named.
@@ -166,7 +166,7 @@ describe('journey — the first train there, then the next', () => {
     test('the whole day, when no time is given on another day', () => {
         const j = ask('AYS', null, day(11, 28));
         assert.equal(j.trains[0].dep, departures(TIMETABLES.now.SO.dep, 'AYS', day(11, 28), '03:00')[0].dep);
-        assert.match(words(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'day', now: day(11, 20) })), /^Saturday 28 November · .* First train to Aylesbury \d\d:\d\d/);
+        assert.match(words(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'day', now: day(11, 20) })), /^Saturday 28 November .* First train to Aylesbury \d\d:\d\d/);
     });
 
     test('the date asked: today while the day chosen is today\'s kind, else the next of that kind', () => {
@@ -183,6 +183,9 @@ describe('renderJourney and renderNoStation — the words', () => {
     test('the answer names its date, its timetable and "Scheduled", and the stops are on tap', () => {
         const html = renderJourney(ask('AYS', '17:15', day(11, 27)), { crs: 'AYS', stations: STATIONS, asked: 'time', now: day(11, 27), others: ['AVP'] });
         assert.match(html, /^<p class="tr-jr-meta"><span>Friday 27 November<\/span>.*Timetable until Saturday 12 December.*<span class="tr-jr-sched">Scheduled<\/span><\/p>/);
+        // The gap parts the three, not a "·": a wrap left the dot dangling at a line's end (trains.css → .tr-jr-meta).
+        assert.equal(html.match(/^<p class="tr-jr-meta">.*?<\/p>/)?.[0], '<p class="tr-jr-meta"><span>Friday 27 November</span>'
+            + '<span>Timetable until Saturday 12 December</span><span class="tr-jr-sched">Scheduled</span></p>');
         assert.match(html, /<details class="tr-jr-stops"><summary>Where it stops<span class="sr-only">, the 17:30<\/span><\/summary><ol class="tr-jr-stoplist"><li><span class="tr-near-time">17:30<\/span> London Marylebone<\/li>/);
         assert.match(html, /<li class="tr-jr-here"><span class="tr-near-time">18:21<\/span> <strong>Aylesbury<\/strong>/);
         assert.match(html, /data-station="AYS"[^]*All trains to and from Aylesbury/);
@@ -248,7 +251,7 @@ describe('dayWord and renderJourney — "today" and "tomorrow" are the calendar\
         assert.equal(isoDate(j.date), '2026-11-30', 'premise: the railway day is still Monday\'s');
         assert.deepEqual(j.trains, []);
         const html = words(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'now', now }));
-        assert.match(html, /No more trains to Aylesbury tonight\. First train today Tuesday 1 December · Timetable until Saturday 12 December Scheduled 06:35 to /);
+        assert.match(html, /No more trains to Aylesbury tonight\. First train today Tuesday 1 December Timetable until Saturday 12 December Scheduled 06:35 to /);
         assert.doesNotMatch(html, /tomorrow/);
     });
 
@@ -298,7 +301,65 @@ describe('parseJourney and findStation — the gaps', () => {
         assert.equal(findStation('west ruislop', STATIONS).crs, null, 'only a full name: a slip is not taken for a station');
         const j = ask('AYS', null, day(11, 27));
         const html = words(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'day', now: day(11, 27), unused: 'tomorrow' }));
-        assert.match(html, /^This box reads a station and a time, so “tomorrow” is not part of this answer\. For another day, press Weekdays, Saturdays or Sundays\. Friday 27 November/);
+        assert.ok(html.startsWith('This box reads a station and a time, so “tomorrow” is not part of this answer. For another day, press Weekdays, Saturdays or Sundays. '
+            + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. For any other date, check the journey planner . Friday 27 November'), html);
         assert.doesNotMatch(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'day', now: day(11, 27) }), /This box reads/);
+    });
+
+    test('the day sentences only for words that name a day; the route sentence only where each train says its route', () => {
+        const unread = (/** @type {string} */ crs, /** @type {string} */ unused) => {
+            const html = words(renderJourney(ask(crs, '17:15', day(11, 27)), { crs, stations: STATIONS, asked: 'time', now: day(11, 27), unused }));
+            return html.slice(0, html.indexOf('Friday 27 November'));
+        };
+        assert.equal(unread('AYS', 'via Amersham'), 'This box reads a station and a time, so “via Amersham” is not part of this answer. '
+            + 'This answer takes trains by either route, and each one says which it takes. ');
+        assert.equal(unread('GER', 'via Amersham'), 'This box reads a station and a time, so “via Amersham” is not part of this answer. ',
+            'Gerrards Cross\'s trains say no route, so the sentence would not be true');
+        assert.equal(unread('AYS', 'please hurry'), 'This box reads a station and a time, so “please hurry” is not part of this answer. ');
+        assert.match(unread('AYS', 'on Saturday'), /For another day, press/);
+        for (const w of ['tomorrow', 'Monday', 'sat', 'weekend', 'Sundays', 'thurs']) assert.match(w, DAY_WORDS, w);
+        for (const w of ['via Amersham', 'Sunbury', 'satnav', 'monument']) assert.doesNotMatch(w, DAY_WORDS, w);
+    });
+});
+
+describe('renderJourney — 25 and 26 December are an ordinary day\'s trains, never "Scheduled"', () => {
+    const html = (/** @type {Date} */ d) => renderJourney(ask('AYS', '08:00', d), { crs: 'AYS', stations: STATIONS, asked: 'time', now: d });
+    test('Christmas Day: no Chiltern train runs, so none is offered — only the sentence and the planner for Boxing Day', () => {
+        const h = html(day(12, 25));
+        assert.doesNotMatch(h, /Scheduled/);
+        assert.doesNotMatch(h, /tr-jr-first|08:27|an ordinary Friday/);
+        assert.match(words(h), /^Friday 25 December Timetable from Sunday 13 December No Chiltern trains run on Christmas Day\. For Boxing Day’s trains, check the journey planner \./);
+        assert.match(h, /check <a href="https:\/\/www\.nationalrail\.co\.uk\/journey-planner\/"/);
+        assert.equal(NO_TRAINS_CHRISTMAS, 'No Chiltern trains run on Christmas Day.');
+    });
+    test('Boxing Day the same, as an ordinary Saturday; Christmas Eve and 27 December keep "Scheduled"', () => {
+        assert.match(words(html(day(12, 26))), /Boxing Day’s trains are not on this page — these are an ordinary Saturday’s\./);
+        assert.doesNotMatch(html(day(12, 26)), /Scheduled/);
+        for (const d of [day(12, 24), day(12, 27)]) {
+            assert.match(html(d), /<span class="tr-jr-sched">Scheduled<\/span>/, isoDate(d));
+            assert.doesNotMatch(html(d), /trains are not on this page —/, isoDate(d));
+        }
+        assert.equal(holidayOf(day(12, 25)), 'Christmas Day');
+        assert.equal(holidayOf(day(1, 25, 2027)), null);
+    });
+    test('a question late on Christmas Eve says no train runs the next day, and offers none', () => {
+        // A station with no train left after 23:00 on Christmas Eve, so the answer is about the next day.
+        const crs = Object.keys(STATIONS).find(c => { const j = ask(c, '23:00', day(12, 24)); return !j.trains.length && j.next?.trains.length; });
+        assert.ok(crs, 'premise: some station has no train after 23:00');
+        const h = renderJourney(ask(/** @type {string} */ (crs), '23:00', day(12, 24)), { crs: /** @type {string} */ (crs), stations: STATIONS, asked: 'time', now: day(12, 24) });
+        assert.match(words(h), /No Chiltern trains run on Christmas Day\. For Boxing Day’s trains, check the journey planner/);
+        assert.doesNotMatch(h, /First train tomorrow|tr-jr-first/);
+        assert.equal((h.match(/class="tr-jr-sched"/g) ?? []).length, 1, 'Christmas Eve\'s own line keeps "Scheduled"');
+    });
+});
+
+describe('timeHint — a time the box cannot read', () => {
+    test('a bare hour says why, and the ways to write it; anything else, the example', () => {
+        const w = (/** @type {string} */ t) => words(timeHint(t));
+        assert.equal(w('9'), '“9” is not a time this box reads — add the minutes or am/pm: 09:00, 9am or 9pm.');
+        assert.equal(w('12'), '“12” is not a time this box reads — add the minutes or am/pm: 12:00, 12am or 12pm.');
+        assert.equal(w('17'), '“17” is not a time this box reads — add the minutes: 17:00.');
+        for (const t of ['25:00', '0', '24', '99', '5.7', '']) assert.equal(w(t), 'Type a time like 17:15, 1715 or 5.15pm.', t);
+        assert.equal(parseJourney('Gerrards Cross for 9').timeText, '9', 'the station\'s time, as the box passes it');
     });
 });

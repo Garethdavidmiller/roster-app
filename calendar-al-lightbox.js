@@ -30,6 +30,8 @@ import { christmasLeaveDates, christmasLeaveLine, boxingDayForAllowance, CHRISTM
 import { carryLine } from './leave-year.js';
 import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
+import { wireSheetDrag } from './sheet-drag.js';
+import { liftDayAboveSheet } from './calendar-day-sheet.js';
 
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox.
@@ -75,12 +77,17 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   const firstLeaveYear = (member) => Math.max(CONFIG.MIN_YEAR,
     member?.startDate instanceof Date ? member.startDate.getFullYear() : CONFIG.MIN_YEAR);
 
+  const alPanel = /** @type {HTMLElement|null} */ (document.getElementById('alLightboxContent'));
   const alLb = createLightbox({
     overlay:  /** @type {any} */ (lb),
-    content:  /** @type {HTMLElement} */ (document.getElementById('alLightboxContent')),
+    content:  /** @type {HTMLElement} */ (alPanel),
     closeBtn: /** @type {HTMLElement} */ (document.getElementById('alLightboxClose')),
     onOpen:   () => { alYear = getDisplayYear(); loadALStats(); },
   });
+  // On a phone this panel is a bottom sheet too (owner, 29 Nov 2026: "Do the annual leave panel"), with the day
+  // panel's handle: the same drag, closing through the lightbox's own close (sheet-drag.js). No lift:
+  // it is opened from a button, not from a day.
+  wireSheetDrag({ handle: document.getElementById('alLightboxGrab'), panel: alPanel, close: alLb.close });
   // ITS TWO LINKS LEAVE THROUGH `followLinkOutOf` (overlay.js), as a notice's link does (lightbox review,
   // 22 Nov 2026). "Record leave" and "Leave dates" are plain links to Admin, and followed from inside the
   // open panel Admin was stacked on top of the panel's own history entry: one Back came back to that
@@ -163,10 +170,10 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     if (remLblEl) remLblEl.textContent = face.label;
     remEl.className      = 'al-lb-val' + (face.tone === 'none' ? ' empty' : face.tone === 'low' ? ' low' : '');
     // A footnote under the figures since 22 Nov 2026, not a caption inside the Entitlement cell, so it
-    // names the figure it explains: "Entitlement 33: includes 1 day in lieu for working Boxing Day 2026".
+    // names the figure it explains: "Allowance 33: includes 1 day in lieu for working Boxing Day 2026".
     if (breakdownEl) {
       const note = s.breakdown ?? '';
-      breakdownEl.textContent = note ? `Entitlement ${s.entitlement}: ${note.charAt(0).toLowerCase()}${note.slice(1)}` : '';
+      breakdownEl.textContent = note ? `Allowance ${s.entitlement}: ${note.charAt(0).toLowerCase()}${note.slice(1)}` : '';
       breakdownEl.hidden = s.breakdown == null;
     }
     if (carryEl) {
@@ -368,6 +375,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   const glyphEl  = /** @type {HTMLElement} */ (document.getElementById('dayDetailShiftGlyph'));
   const wordsEl  = /** @type {HTMLElement} */ (document.getElementById('dayDetailShiftWords'));
   const timeEl   = /** @type {HTMLElement} */ (document.getElementById('dayDetailShiftTime'));
+  const kindNoteEl = document.getElementById('dayDetailKindNote');
   const leaveYrEl = document.getElementById('dayDetailLeaveYear');
   const xmasEl    = document.getElementById('dayDetailChristmas');
   const cutoffEl  = document.getElementById('dayDetailCutoff');
@@ -419,7 +427,11 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // day in the new grid takes it, or the grid's own entry cell.
   /** @type {HTMLElement|null} */
   let _focusedCell = null;
+  /** The day the panel is about, ringed on the grid while a phone sheet is up (index.css, `.dd-open-day`). @type {any} */
+  let _openCell = null;
   function refocusRebuiltDay() {
+    _openCell?.classList?.remove('dd-open-day');
+    _openCell = null;
     const was = _focusedCell;
     _focusedCell = null;
     if (!was || was.isConnected) return;   // still in the page: the lightbox's own return does it
@@ -430,12 +442,16 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     cell.focus({ preventScroll: true });
   }
 
+  const dayPanel = /** @type {HTMLElement|null} */ (document.getElementById('dayDetailContent'));
   const detailLb = dayLb ? createLightbox({
     overlay:  /** @type {any} */ (dayLb),
-    content:  /** @type {HTMLElement} */ (document.getElementById('dayDetailContent')),
+    content:  /** @type {HTMLElement} */ (dayPanel),
     closeBtn: /** @type {HTMLElement} */ (document.getElementById('dayDetailClose')),
     onClose:  refocusRebuiltDay,
   }) : null;
+  // On a phone the panel is a bottom sheet (owner, 29 Nov 2026): its handle closes it by a press or a drag
+  // down, always through the lightbox's own close (sheet-drag.js says why).
+  if (detailLb) wireSheetDrag({ handle: document.getElementById('dayDetailGrab'), panel: dayPanel, close: detailLb.close });
   // "Leave dates" leaves through `followLinkOutOf`, for the leave panel's reason (above).
   if (detailLb) document.getElementById('dayDetailContent')?.addEventListener('click', (e) => { followLinkOutOf(detailLb, e); });
 
@@ -474,6 +490,11 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // turn and a plain Rest day were the same grey card with different words.
     // A January leave day moved back to last year's allowance says so (v25.18, leave-year.js). The
     // renderer writes the year only for such a day; anything else here is ignored, not shown.
+    // What a Spare, Rest Day Working or Other day means — the renderer's sentence (`shiftExplanation`).
+    if (kindNoteEl) {
+      kindNoteEl.textContent = d.detailKindNote || '';
+      kindNoteEl.hidden = !d.detailKindNote;
+    }
     if (leaveYrEl) {
       const from = /^\d{4}$/.test(d.detailLeaveYear || '') ? d.detailLeaveYear : '';
       leaveYrEl.textContent = from ? `From the ${from} allowance` : '';
@@ -494,8 +515,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       // year's allowance cannot cover uses it, and otherwise it is in the next year's (boxingDayLieuYear,
       // al-entitlement.js). A Dispatcher's bank-holiday Boxing Day is counted in its own year, as before.
       const lieuLine = !lieu ? ''
-        : !boxingYear || lieu === boxingYear ? `Worked Boxing Day when due at work: one day of annual leave in lieu is added to the ${lieu} allowance.`
-        : `Worked Boxing Day when due at work: one day of annual leave in lieu, to take from 27 December. If leave later this December runs past the ${boxingYear} allowance, it covers that; otherwise it is added to the ${lieu} allowance.`;
+        : !boxingYear || lieu === boxingYear ? `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, is added to the ${lieu} allowance.`
+        : `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, can be taken from 27 December. If leave later in December ${boxingYear} runs past that year’s allowance, it covers that; otherwise it is added to the ${lieu} allowance.`;
       xmasEl.textContent = day ? `${day}: due at work, so this is annual leave. It does not come off the allowance.`
         : kept ? `${kept}: annual leave recorded here does not come off the allowance.`
         : lieuLine;
@@ -557,7 +578,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
         if (fromEl) fromEl.textContent = fromChristmas ? 'Changed from Christmas leave' : FROM_BASE;
         if (saidEl) {
           const now = d.detailNowSaid || d.detailShift || '';
-          saidEl.textContent = (fromChristmas ? `Changed from Christmas leave to ${now}` : `Base roster ${d.detailBase}, changed to ${now}`).trim()
+          saidEl.textContent = (fromChristmas ? `Changed from Christmas leave to ${now}` : `Usual roster ${d.detailBase}, changed to ${now}`).trim()
             + (d.detailBy ? `. ${d.detailBy}` : '');
         }
         changeEl.hidden = false;
@@ -671,6 +692,11 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
         teamBtn.onclick = null;
       }
     }
+    // On a phone the tapped day stays in view above the sheet (calendar-day-sheet.js), measured before the open.
+    liftDayAboveSheet(cell, /** @type {HTMLElement} */ (dayLb), dayPanel);
+    _openCell?.classList?.remove('dd-open-day');
+    _openCell = cell;
+    cell.classList?.add('dd-open-day');
     detailLb.open();
   }
 

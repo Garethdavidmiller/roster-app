@@ -141,7 +141,11 @@ test('the drafted words promise nothing the page does not do, and name no recomm
     assert.equal(CONTACT_ROLE, 'the RMT rep');
     assert.match(words, /Sara Silva, the RMT rep, is leading the change\./);
     assert.doesNotMatch(words, /\badmin\b|G\. Miller|managers decide/i, 'nothing gives the impression that the admin, or the managers, choose among the three');
-    assert.doesNotMatch(words, /final call|\bdecides?\b|decided by|goes to the managers/i, 'and no more: how the choice is made is left deliberately vague');
+    // A vote decides it (owner, 28 Nov 2026, as the Calendar's notice says), and HOW the vote is run is not settled, so
+    // nothing is said about that: the one "decided by" is the vote's.
+    assert.match(words, /Which of the three proposals goes forward will be decided by a vote\./);
+    assert.doesNotMatch(words.replace('decided by a vote', ''), /final call|\bdecides?\b|decided by|goes to the managers/i, 'and no more');
+    assert.doesNotMatch(words, /ballot|online|in person|polling|how to vote/i, 'nothing about how the vote is run');
     assert.match(words, /does not collect/, 'and that the page itself collects nothing');
     // Every other state of the page is held to the same two patterns in newlink-render.test.mjs ("S. SILVA LEADS").
 });

@@ -180,6 +180,21 @@ test('calendar: a removed saved member falls back to the calendar + stale banner
     await expect(page.locator('#errorBanner')).toContainText('Choose a name from the list below.');
 });
 
+// TEAM VIEW HIDES THE PICKER (28 Nov 2026): a page that opens in Team View has no list "below", so the line
+// says how to reach it — back in 📅 Month — as the leave panel's first-run hint already did.
+test('calendar: the removed-member line opened in Team View says to go back to 📅 Month for the list', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_roster_selected_member', 'Z. Nonexistent');
+        localStorage.setItem('myb_team_view', '1');
+    });
+    await page.goto('/');
+    await expect(page.locator('.team-week-text')).toBeVisible();
+    await expect(page.locator('body')).toHaveClass(/team-view-active/);
+    await expect(page.locator('#errorBanner')).toContainText('"Z. Nonexistent" is no longer in the roster');
+    await expect(page.locator('#errorBanner')).toContainText('Select 📅 Month, then choose a name from the list.');
+    await expect(page.locator('#errorBanner')).not.toContainText('list below');
+});
+
 // THE SIGNED-IN MEMBER'S OWN NAME (18 Nov 2026): a row hidden after a move into management, say, while the
 // member is still signed in with it saved. The line is said to them, not about them in quotes. An invented
 // name stands in for theirs: it is on no roster, which is how a hidden row looks to the picker.
@@ -307,36 +322,45 @@ const settledBox = (/** @type {import('@playwright/test').Locator} */ loc) => lo
     return { top: r.top, bottom: r.bottom, viewport: window.innerHeight };
 });
 
-test('picker: a sheet with a search box sits at the top and stays there as the list shrinks', async ({ page }) => {
-    // Centred, every keystroke that shortened the list re-centred the panel, sliding the box and its
-    // matches DOWN — towards the iPhone keyboard, which covers the bottom of the page without resizing
-    // it. Measured on the real name sheet, before and after a filter.
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
-    await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
-    await page.locator('#teamMemberSelectTrigger').click();
-    const box = page.locator('.picker-search-input');
-    await expect(box).toBeVisible();
-    const panel = page.locator('.picker-sheet');
-    const before = await settledBox(panel);
-    expect(before.top, 'the sheet with a search box opened centred, not at the top').toBeLessThanOrEqual(24);
+// Centred, every keystroke that shortened the list re-centred the panel, sliding the box and its matches DOWN —
+// towards the iPhone keyboard, which covers the bottom of the page without resizing it. Wider than a phone the sheet
+// with a box sits at the TOP; on a phone (600px and narrower) it is a bottom sheet (owner, 29 Nov 2026) and keeps ONE
+// height while it filters, so neither edge moves (this test pinned the top position at 390px until the pickers became
+// sheets: the position changed, the rule — nothing moves as you type — did not). Measured on the real name sheet.
+for (const [label, size] of /** @type {const} */ ([['wider than a phone', { width: 768, height: 1024 }], ['on a phone', { width: 390, height: 844 }]])) {
+    test(`picker: ${label}, a sheet with a search box stays where it opened as the list shrinks`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await page.goto('/');
+        await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
+        await page.locator('#teamMemberSelectTrigger').click();
+        const box = page.locator('.picker-search-input');
+        await expect(box).toBeVisible();
+        const panel = page.locator('.picker-sheet');
+        const before = await settledBox(panel);
+        const phone = size.width <= 600;
+        if (phone) expect(Math.round(before.bottom), 'the phone sheet is not on the bottom edge').toBe(before.viewport);
+        else expect(before.top, 'the sheet with a search box opened centred, not at the top').toBeLessThanOrEqual(24);
+        const boxTop = await box.evaluate(el => el.getBoundingClientRect().top);
+        expect(boxTop, 'the search box sits in the lower half, where a keyboard would cover it').toBeLessThan(before.viewport / 2);
 
-    const name = await page.evaluate(() => {
-        const sel = /** @type {any} */ (document.getElementById('teamMemberSelect'));
-        return Array.from(sel.options).map((/** @type {any} */ o) => o.text.trim()).find(t => t.includes('.')) || '';
+        const name = await page.evaluate(() => {
+            const sel = /** @type {any} */ (document.getElementById('teamMemberSelect'));
+            return Array.from(sel.options).map((/** @type {any} */ o) => o.text.trim()).find(t => t.includes('.')) || '';
+        });
+        await box.fill(name.split('.').pop().trim().slice(0, 4));
+        const after = await settledBox(panel);
+        expect(Math.abs(after.top - before.top), 'the panel moved as the list shrank').toBeLessThanOrEqual(1);
+        if (phone) expect(Math.abs(after.bottom - before.bottom), 'the phone sheet changed height as the list shrank').toBeLessThanOrEqual(1);
+        else expect(after.bottom, 'premise: the filter shortened the panel').toBeLessThan(before.bottom);
+
+        // The keyboard's Search key puts the keyboard away: the box lets go, focus stays in the sheet.
+        await box.press('Enter');
+        await expect(box).not.toBeFocused();
+        expect(await page.evaluate(() => !!document.activeElement?.closest('.picker-sheet')),
+            'Enter dropped focus out of the sheet').toBe(true);
+        await expect(page.locator('.picker-sheet-overlay')).toHaveClass(/open/);   // still open, still filtered
     });
-    await box.fill(name.split('.').pop().trim().slice(0, 4));
-    const after = await settledBox(panel);
-    expect(Math.abs(after.top - before.top), 'the panel moved as the list shrank').toBeLessThanOrEqual(1);
-    expect(after.bottom, 'premise: the filter shortened the panel').toBeLessThan(before.bottom);
-
-    // The keyboard's Search key puts the keyboard away: the box lets go, focus stays in the sheet.
-    await box.press('Enter');
-    await expect(box).not.toBeFocused();
-    expect(await page.evaluate(() => !!document.activeElement?.closest('.picker-sheet')),
-        'Enter dropped focus out of the sheet').toBe(true);
-    await expect(page.locator('.picker-sheet-overlay')).toHaveClass(/open/);   // still open, still filtered
-});
+}
 
 test('guide search: while searching, the results sit under the box — and the drawer comes back', async ({ page }) => {
     // ~500px of page pills and Latest sat above the box, so at 390×844 its results began below the

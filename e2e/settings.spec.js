@@ -111,10 +111,10 @@ test('settings: an iPhone in a browser is told to install, not that it is all se
     await expect(page.locator('#installSteps')).toContainText('Add to Home Screen');
     await expect(page.locator('#installBtn')).toBeHidden();
 
-    // Notifications are not available HERE, and will be once installed (22 Nov 2026: "After install",
+    // Notifications are not available HERE, and will be once installed (22 Nov 2026: "After install", "Home Screen first" from 28 Nov 2026 —
     // not "Not available", which is kept for a device that truly cannot). The list it shows is the
     // installed app's, so the card promises nothing this browser tab can receive.
-    await expect(page.locator('#notifStatusChip')).toHaveText('After install');
+    await expect(page.locator('#notifStatusChip')).toHaveText('Home Screen first');
     await expect(page.locator('#notifKindsLead')).toHaveText('In the Home Screen app, you’ll get:');
 
     // …and POINTS at the Install card rather than restating its steps (polish round 2). The pointer
@@ -190,7 +190,7 @@ test('settings: an iPhone on the Pages mirror is sent to the main address to ins
     const notif = page.locator('#notifStatusMsg');
     await expect(notif).toContainText(heading);
     await expect(notif).not.toContainText(/web\.app|Add to Home Screen|Share/);
-    await expect(page.locator('#notifStatusChip')).toHaveText('After install');
+    await expect(page.locator('#notifStatusChip')).toHaveText('Home Screen first');
 });
 
 test('settings: a saved work email says so before it offers to remove it', async ({ page }) => {
@@ -764,27 +764,19 @@ test('settings: a saved email does not push the card\'s own chevron off it (v23.
     });
     expect(m.over, 'the chevron must stay inside its own card').toBeLessThanOrEqual(0);
     expect(m.hittable, 'and it must be the thing under its own centre').toBe(true);
-    // Teeth: removing `overflow-wrap: anywhere` from `.card-header .hint` fails both of the above.
-    // Removing `min-width: 0` does NOT — the wrap shrinks min-content by itself, so it is the half
-    // that fixes this. That is recorded in shared.css beside the rule rather than papered over.
+    // Teeth, until 28 Nov 2026: removing `overflow-wrap: anywhere` from `.card-header .hint` failed both of the
+    // above. Since then a header showing a chip gives its hint a row of its own (shared.css → "A CHIP SHARES THE
+    // TITLE'S ROW"), so at 320px the address no longer sits beside the cluster at all, and the wrap is the guard
+    // for a hint longer than the row; the two assertions stay as the outcome that matters.
 
-    // The other half of the fix, and it is not cosmetic: the collapsed card's job is to answer
-    // "which address is saved?" without being opened, so freeing the chevron by letting the hint
-    // be clipped mid-token would trade one defect for another. It WRAPS.
-    // Measured against the hint's OWN one-line height rather than a `line-height` computation:
-    // `.card-header .hint` sets none, so that resolves to `normal` and parses to NaN — which is
-    // how the first cut of this assertion failed against a fix that was working.
-    const wrapped = await page.evaluate(() => {
+    // The other half, and it is not cosmetic: the collapsed card's job is to answer "which address is saved?"
+    // without being opened, so the address is never clipped mid-token — it fits its row, or it WRAPS.
+    const shown = await page.evaluate(() => {
         const h = /** @type {HTMLElement} */ (document.getElementById('contactHint'));
-        const tall = h.getBoundingClientRect().height;
-        const was = h.textContent;
-        h.textContent = 'x';
-        const one = h.getBoundingClientRect().height;
-        h.textContent = was;
-        return { tall: Math.round(tall), one: Math.round(one) };
+        const card = /** @type {HTMLElement} */ (document.getElementById('contactCard')).getBoundingClientRect();
+        return { clipped: h.scrollWidth > h.clientWidth + 1, inside: h.getBoundingClientRect().right <= card.right };
     });
-    expect(wrapped.tall, `the address wraps rather than being cut off (${JSON.stringify(wrapped)})`)
-        .toBeGreaterThan(wrapped.one);
+    expect(shown, 'the whole address is on the card').toEqual({ clipped: false, inside: true });
 });
 
 test('settings: the pay data card counts what is actually on the device', async ({ page }) => {
@@ -1462,8 +1454,8 @@ test('settings: the blocked steps are inside the same live region as the status 
 // settings, as an iPhone's is; a browser tab keeps the address bar's site icon — described, not named a padlock, since
 // Chrome drew it as two sliders from 2023 (18 Nov 2026).
 for (const [where, installed, says] of /** @type {const} */ ([
-    ['the home screen app', true, 'On Android: open your phone’s Settings → Apps, find this app by its home screen name, and turn on Notifications.'],
-    ['a browser tab', false, 'On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow.'],
+    ['the home screen app', true, 'On Android: open your phone’s Settings → Apps, find MYB Roster (the name under its icon), and turn on Notifications. Then come back to this page — it updates by itself.'],
+    ['a browser tab', false, 'On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow. Then come back to this page — it updates by itself.'],
 ])) {
     test(`settings: blocked on Android, ${where} is told the route that exists there`, async ({ page }) => {
         await settingsWithPush(page, /** @type {string} */ (aMemberOf('CEA')), { permission: 'denied', installed });

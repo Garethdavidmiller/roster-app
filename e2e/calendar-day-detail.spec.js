@@ -69,6 +69,8 @@ test('day detail: names the roster it was changed from, and opens at full size',
     await expect(change).toBeVisible();
     await expect(change.locator('.ddc-badge.badge-spare')).toBeVisible();
     await expect(change.locator('.ddc-badge.badge-early')).toBeVisible();
+    // An Early shift says what it is in its name: no sentence under it (the Spare it replaced is the pair's).
+    await expect(page.locator('#dayDetailKindNote')).toBeHidden();
     // A TIMED pill shows its TIME, not its kind. Without that a time tweak — early to early —
     // draws two identical pills either side of an arrow and reads as "nothing changed".
     const pills = await change.locator('.ddc-badge').allTextContents();
@@ -77,7 +79,7 @@ test('day detail: names the roster it was changed from, and opens at full size',
     // one fact, and the arrow is not a word. Visually hidden TEXT, not an aria-label: a label on a
     // plain <div> names nothing, so a screen reader may skip it and read the fragments (17 Nov 2026).
     // Asserted on the accessibility tree itself, which is what a screen reader is given.
-    await expect(change.locator('#dayDetailChangeSaid')).toHaveText(/^Base roster Spare day, changed to /);
+    await expect(change.locator('#dayDetailChangeSaid')).toHaveText(/^Usual roster Spare day, changed to /);
     const said = (await change.locator('#dayDetailChangeSaid').textContent()) ?? '';
     expect(await change.ariaSnapshot(), 'the block is read as its parts as well as, or instead of, its one sentence')
         .toBe(`- text: ${said}`);
@@ -100,12 +102,12 @@ test('day detail: names the roster it was changed from, and opens at full size',
         .toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
 });
 
-// THE CHANGE'S CAPTION READS ON THE GLASS (whole-app review, 10 Nov 2026). "Changed from base roster" is
+// THE CHANGE'S CAPTION READS ON THE GLASS (whole-app review, 10 Nov 2026). "Changed from the usual roster" is
 // 10px white on the panel's see-through glass, and at 55% it measured 4.3–4.4:1 over the light calendar
 // card: under the 4.5:1 its size needs, the one caption the Oct 2026 contrast pass left behind. axe rates
 // text on a see-through sheet as incomplete, so this reads the ground the browser painted BESIDE the
 // caption and composites the caption's own colour on it, as the browser does.
-test('day detail: the "Changed from base roster" caption clears 4.5:1 on the glass over the calendar', async ({ page }) => {
+test('day detail: the "Changed from the usual roster" caption clears 4.5:1 on the glass over the calendar', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     await seedMember(page);
@@ -263,6 +265,8 @@ test('day detail: the date clears the close button at every phone width', async 
     // that stops reading as a number.
     await expect(page.locator('#dayDetailShiftGlyph')).toHaveText('💼');
     await expect(page.locator('#dayDetailShiftTime')).toHaveText('09:00-17:00');
+    // What Rest Day Working means, in one sentence under the shift (28 Nov 2026; `shiftExplanation`).
+    await expect(page.locator('#dayDetailKindNote')).toHaveText('A rest day worked as extra, paid as overtime.');
     const timeLines = await page.locator('#dayDetailShiftTime')
         .evaluate(el => el.getClientRects().length);
     expect(timeLines, 'the shift time was broken across two lines').toBe(1);
@@ -979,3 +983,194 @@ for (const [width, height] of [[667, 375], [874, 402]]) {
         await expect(page.locator('#alLightbox')).not.toHaveClass(/open/);
     });
 }
+
+// ── ON A PHONE THE DAY PANEL IS A BOTTOM SHEET (owner, 29 Nov 2026: "Do the day panel only for now") ─────
+//
+// 600px and narrower it rises from the bottom edge, full width, under a grab handle that closes it by a press or
+// a drag down; wider it is centred, as before. The shape is index.css's, the drag and the lift that keeps the
+// tapped day above the sheet are calendar-day-sheet.js's, whose decisions calendar-day-sheet.test.mjs pins. What
+// only a browser can show is here: where the sheet sits, that a drag ends in the lightbox's own close (so Back,
+// focus and the scroll lock come out as the ✕ leaves them), and that the day the member tapped is not under it.
+
+/** Open the day panel on the nth day of September 2026 at a size, and wait for it to finish rising.
+ *  @param {import('@playwright/test').Page} page @param {number} nth @param {{ width: number, height: number }} size */
+async function openDayAt(page, nth, size) {
+    await page.setViewportSize(size);
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const cell = nth < 0 ? page.locator('.calendar-day:not(.other-month)').last() : page.locator('.calendar-day:not(.other-month)').nth(nth);
+    await cell.click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    return cell;
+}
+const PHONE = { width: 375, height: 812 };
+
+test('day detail: on a phone the panel is a sheet on the bottom edge, full width, its handle and ✕ both there', async ({ page }) => {
+    await openDayAt(page, 14, PHONE);
+    const g = await page.locator('#dayDetailContent').evaluate(el => {
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        return { l: r.left, r: r.right, b: r.bottom, vw: innerWidth, vh: innerHeight, top: cs.borderTopLeftRadius,
+            foot: cs.borderBottomLeftRadius, edge: cs.borderBottomWidth };
+    });
+    expect(Math.abs(g.b - g.vh), `the sheet's bottom edge (${g.b}) is not the screen's (${g.vh})`).toBeLessThanOrEqual(1);
+    expect([g.l, g.r], 'the sheet does not span the width').toEqual([0, g.vw]);
+    expect([g.top, g.foot, g.edge], 'top corners rounded, bottom square, no bottom border').toEqual(['24px', '0px', '0px']);
+    // The page is DIMMED, not blurred, so the day above the sheet stays readable; the glass is the sheet's own.
+    await expect(page.locator('#dayDetailLightbox')).toHaveCSS('backdrop-filter', 'none');
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('backdrop-filter', 'blur(14px)');
+    // The handle and, beside it, the ✕ — the one close a keyboard and a screen reader are given.
+    await expect(page.locator('#dayDetailGrab')).toBeVisible();
+    await expect(page.locator('#dayDetailClose')).toBeVisible();
+    await expect(page.locator('#dayDetailClose')).toHaveAccessibleName('Close');
+    await expect(page.getByRole('dialog', { name: /^Day details/ })).toBeVisible();
+});
+
+for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }]) {
+    test(`day detail: at ${size.width}px the panel is centred as before, with no handle`, async ({ page }) => {
+        await openDayAt(page, 14, size);
+        const g = await page.locator('#dayDetailContent').evaluate(el => {
+            const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+            return { cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2, w: r.width, vw: innerWidth, vh: innerHeight,
+                foot: cs.borderBottomLeftRadius, edge: cs.borderBottomWidth };
+        });
+        expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
+        expect(Math.abs(g.cy - g.vh / 2), 'not centred down').toBeLessThanOrEqual(1);
+        expect(g.w).toBe(320);
+        expect([g.foot, g.edge]).toEqual(['24px', '1px']);
+        await expect(page.locator('#dayDetailLightbox'), 'the centred panel keeps today’s blurred backdrop').toHaveCSS('backdrop-filter', 'blur(6px)');
+        await expect(page.locator('#dayDetailGrab')).toBeHidden();
+    });
+}
+
+test('day detail: dragging the sheet’s handle down closes it as the ✕ does — focus back on the day, and no Back entry left', async ({ page }) => {
+    await page.goto('/railcard-guide.html');                  // where the member came from
+    const cell = await openDayAt(page, 14, PHONE);
+    const day = await cell.getAttribute('data-detail-day');
+    const grab = await page.locator('#dayDetailGrab').boundingBox();
+    const sheet = await page.locator('#dayDetailContent').boundingBox();
+    if (!grab || !sheet) throw new Error('the sheet has no box');
+    const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(x, y + (sheet.height * 0.4 * i) / 8);
+    // Mid-drag the sheet follows the finger: 40% of its height down, off the bottom edge.
+    const mid = await page.locator('#dayDetailContent').evaluate(el => el.getBoundingClientRect().top);
+    expect(Math.abs(mid - (sheet.y + sheet.height * 0.4)), 'the sheet does not follow the finger').toBeLessThanOrEqual(2);
+    await page.mouse.up();
+    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.dataset?.detailDay ?? null),
+        'focus did not come back to the day').toBe(day);
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null),
+        'the panel’s Back entry was left behind').toBeNull();
+    await expect.poll(() => page.evaluate(() => document.body.classList.contains('lb-open')), 'the page is still locked').toBe(false);
+    await page.goBack();
+    await expect(page, 'one Back leaves the Calendar: nothing was orphaned').toHaveURL(/\/railcard-guide\.html$/);
+});
+
+test('day detail: a short, slow drag of the handle snaps the sheet back, and it stays open', async ({ page }) => {
+    await openDayAt(page, 14, PHONE);
+    const grab = await page.locator('#dayDetailGrab').boundingBox();
+    const sheet = await page.locator('#dayDetailContent').boundingBox();
+    if (!grab || !sheet) throw new Error('the sheet has no box');
+    const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    // Slow on purpose: a fast short drag is a flick, which closes. The pauses pace the gesture; nothing waits on them.
+    for (let i = 1; i <= 4; i++) { await page.mouse.move(x, y + (sheet.height * 0.1 * i) / 4); await page.waitForTimeout(40); }
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
+    await expect(page.locator('#dayDetailContent'), 'the sheet did not snap back').toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    // And the press that ended the drag was not taken for a tap on the handle.
+    await page.waitForTimeout(300);
+    await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
+    await page.locator('#dayDetailClose').click();
+    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+});
+
+// A THUMB'S ACTIONS (owner's mock-up, 29 Nov 2026): on the sheet every action is 44px tall and full width, one
+// under another, so one action and two look alike — side by side, "Who’s on with me" broke onto a second line.
+test('day detail: on the sheet the actions are 44px, full width and stacked, two as one', async ({ page }) => {
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        // 25 September 2026 is a payday, and worked: Pay estimate and Who’s on with me both.
+        w.__E2E.docs = [{ id: 'p', memberName: 'G. Miller', date: '2026-09-25', type: 'shift', value: '07:00-16:00', note: '' }];
+    });
+    await page.setViewportSize(PHONE);
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('.calendar-day:not(.other-month)[data-detail-iso="2026-09-25"]').click();
+    await expect(page.locator('#dayDetailPayBtn')).toBeVisible();
+    await expect(page.locator('#dayDetailTeamBtn')).toBeVisible();
+    const g = await page.evaluate(() => {
+        const box = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
+        const row = box('.day-detail-actions'), pay = box('#dayDetailPayBtn'), team = box('#dayDetailTeamBtn');
+        return { row: [row.left, row.right], pay: [pay.left, pay.right, pay.height, pay.bottom], team: [team.left, team.right, team.height, team.top],
+            lines: /** @type {Element} */ (document.querySelector('#dayDetailTeamLabel')).getClientRects().length };
+    });
+    expect([g.pay[0], g.pay[1]], 'Pay estimate is not full width').toEqual(g.row);
+    expect([g.team[0], g.team[1]], 'Who’s on with me is not full width').toEqual(g.row);
+    expect(g.pay[2]).toBeGreaterThanOrEqual(44);
+    expect(g.team[2]).toBeGreaterThanOrEqual(44);
+    expect(g.team[3], 'the two are not one under the other').toBeGreaterThanOrEqual(g.pay[3]);
+    expect(g.lines, 'a label broke over two lines').toBe(1);
+});
+
+// THE ✕ IS THE CLOSE; THE HANDLE IS FOR A POINTER (owner, 29 Nov 2026). Two controls named "Close" in one dialog
+// were two Tab stops and two announcements, so the handle is out of the accessibility tree and the tab order.
+test('day detail: on the sheet, Tab never reaches the handle and a screen reader is never told of it — a tap on it still closes', async ({ page }) => {
+    await openDayAt(page, 14, PHONE);
+    const grab = page.locator('#dayDetailGrab');
+    await expect(grab).toHaveAttribute('aria-hidden', 'true');
+    await expect(grab).toHaveAttribute('tabindex', '-1');
+    expect(await page.locator('#dayDetailContent').ariaSnapshot(), 'the handle is in the accessibility tree').not.toMatch(/button "Close"[\s\S]*button "Close"/);
+    /** @type {string[]} */ const stops = [];
+    for (let i = 0; i < 8; i++) {
+        await page.keyboard.press('Tab');
+        stops.push(await page.evaluate(() => document.activeElement?.id || document.activeElement?.className || ''));
+    }
+    expect(stops, 'Tab stopped on the handle').not.toContain('dayDetailGrab');
+    expect(stops, 'the ✕ is no longer a Tab stop').toContain('dayDetailClose');
+    await grab.click();
+    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+});
+
+for (const key of ['Enter', 'Space']) {
+    test(`day detail: on the sheet, ${key} on the ✕ closes it`, async ({ page }) => {
+        await openDayAt(page, 14, PHONE);
+        await page.locator('#dayDetailClose').focus();
+        await page.keyboard.press(key);
+        await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+        await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
+    });
+}
+
+test('day detail: a day in the month’s last row stays in view above the sheet, and the page settles back on close', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    const last = page.locator('.calendar-day:not(.other-month)').last();
+    await last.scrollIntoViewIfNeeded();                     // where the click would put it
+    const before = await last.boundingBox();
+    const sheetTopIfUnmoved = PHONE.height - 200;
+    expect(before && before.y + before.height > sheetTopIfUnmoved, 'premise: the last row sits where a sheet covers it').toBe(true);
+    await last.click();
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    const clear = () => page.evaluate(() => {
+        const cells = document.querySelectorAll('.calendar-day:not(.other-month)');
+        const c = cells[cells.length - 1].getBoundingClientRect();
+        const s = /** @type {Element} */ (document.querySelector('#dayDetailContent')).getBoundingClientRect();
+        return c.top >= 0 && c.bottom <= s.top;
+    });
+    await expect.poll(clear, 'the tapped day is under the sheet').toBe(true);
+    // …and it wears the grid's own "this cell" ring, the focus outline, while the sheet is about it.
+    await expect(last).toHaveCSS('outline-style', 'solid');
+    await page.locator('#dayDetailClose').click();
+    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+    await expect.poll(async () => (await last.boundingBox())?.y, 'the page did not settle back where it was').toBe(before?.y);
+    await expect(last).not.toHaveClass(/\bdd-open-day\b/);
+});

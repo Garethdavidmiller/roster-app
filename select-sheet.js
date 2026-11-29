@@ -44,11 +44,19 @@
  * reasons — including why it is deliberately not `guide-search.js`, and why it never takes focus —
  * are in the block above `SEARCH_FROM`, beside the code.
  *
+ * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner, 29 Nov 2026: "Do the pickers too"), shaped and
+ * slid by shared.css's `.lb-sheet` as the Calendar's day panel is, under a pointer-only handle whose drag
+ * closes it through the lightbox's own close (sheet-drag.js) — a dismissal, so nothing is picked. The handle
+ * sits in `.picker-top`, so it stays with the title and the ✕ while a long list scrolls. Wider, the
+ * centred dialog it always was.
+ *
  * `createLightbox` is INJECTED rather than imported, for the reason link-designer-design-header.js
  * injects it: `overlay.js` touches `window` at import, and a module that cannot load in Node
  * cannot have its readers unit-tested. The first caller to supply it wins and it is remembered,
  * so the second and third enhanced select on a page need not repeat themselves.
  */
+
+import { wireSheetDrag } from './sheet-drag.js';
 
 /** @type {((opts: any) => { open: () => void, close: () => (Promise<void>|void) })|null} */
 let _createLightbox = null;
@@ -260,7 +268,7 @@ function ensureSheet() {
     if (_sheet) return _sheet;
     if (!_createLightbox) return null;   // no factory, no sheet — the trigger simply does nothing
     const overlay = document.createElement('div');
-    overlay.className = 'lb-overlay picker-sheet-overlay';
+    overlay.className = 'lb-overlay picker-sheet-overlay lb-sheet';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', 'Choose an option');
@@ -309,11 +317,18 @@ function ensureSheet() {
     // a row far down the list (`centreRow`) still says what it is for and how to close it.
     const top = document.createElement('div');
     top.className = 'picker-top';
-    top.append(close, head, search);
+    // The phone sheet's handle (header): for a pointer only, so out of the tab order and the accessibility tree.
+    const grab = document.createElement('button');
+    grab.type = 'button';
+    grab.className = 'lb-sheet-grab';
+    grab.tabIndex = -1;
+    grab.setAttribute('aria-hidden', 'true');
+    top.append(grab, close, head, search);
     content.append(top, list);
     overlay.appendChild(content);
     document.body.appendChild(overlay);
     const lb = _createLightbox({ overlay, content, closeBtn: close });
+    wireSheetDrag({ handle: grab, panel: content, close: () => lb.close() });
     _sheet = { overlay, lb, title, sub, list, search, input, panel: content };
     return _sheet;
 }
