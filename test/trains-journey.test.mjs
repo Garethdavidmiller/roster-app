@@ -11,7 +11,9 @@
  *   - the time filter: a train that leaves before the time asked is never the answer;
  *   - the timetable switch: a date from 13 December is answered from the new timetable, and the day after the
  *     last train of the old one from the new one too;
- *   - the alternatives: the next two trains, in the order they leave, after the first.
+ *   - the alternatives: the next two trains, in the order they leave, after the first;
+ *   - leave by, arrive by, or either (external review, v27.70): "departing before 17:15" leaves by 17:15, "get to London at
+ *     9am" arrives by 09:00, and a bare "before 17:15" is answered as arriving by with both readings offered as chips.
  */
 
 import { test, describe } from 'node:test';
@@ -774,5 +776,129 @@ describe('londonNow — the clock is London\'s, whatever the device is set to', 
         }
         inZone('Europe/Paris', () => { assert.equal(hm(londonNow(at.uk)), 'Sun Mar 28 2027 03:30'); assert.equal(hm(londonNow(at.us)), 'Sun Mar 14 2027 02:30'); });
         inZone('Europe/London', () => { assert.equal(hm(londonNow(at.uk)), 'Sun Mar 28 2027 02:30'); assert.equal(hm(londonNow(at.us)), 'Sun Mar 14 2027 02:30'); });
+    });
+});
+
+// ── Leave by, arrive by, or either (external review, v27.70) ─────────────────────────────────────────────────────────
+// "Marylebone to Aylesbury departing before 17:15" was answered with the 16:11, the last to ARRIVE by 17:15 — the passenger
+// wanted to LEAVE by 17:15, on the 17:11; "get to London at 9am from Aylesbury" was a guess, answered with the 09:18 leaving
+// Aylesbury after 09:00, when the 07:58 gets there at 09:00; and a bare "Aylesbury before 17:15" chose one reading silently.
+
+describe('"leaving before", "departing by": a deadline to LEAVE by', () => {
+    const read = (/** @type {string} */ t) => { const q = parseQuestion(t); return `${q.place} | ${q.time} | ${q.dir} | ${q.cue}`; };
+    test('read as leaving by, either way, and wherever the London end is named', () => {
+        for (const t of ['Marylebone to Aylesbury departing before 17:15', 'Aylesbury leaving before 17:15', 'Aylesbury, leaving by 17:15',
+            'Aylesbury depart until 17:15', 'Aylesbury, leave by 5.15pm', 'leaving before 17:15 to Aylesbury', 'leaving Marylebone before 17:15 to Aylesbury',
+            'Aylesbury departs till 17:15']) {
+            assert.equal(read(t), 'Aylesbury | 17:15 | out | leaveBy', t);
+            assert.equal(parseQuestion(t).either, '', `${t}: nothing left to choose`);
+        }
+        for (const t of ['from Aylesbury leaving before 9am', 'leaving Aylesbury before 9am', 'leaving Aylesbury by 9am', 'Aylesbury to London leaving before 9am']) {
+            assert.equal(read(t), 'Aylesbury | 09:00 | in | leaveBy', t);
+        }
+        // An arrival word still wins over the place it opens: "leaving London arriving Aylesbury by 9am" is an arrival.
+        assert.equal(read('leaving London arriving Aylesbury by 9am'), 'Aylesbury | 09:00 | out | by');
+        assert.equal(read('Aylesbury arriving before 17:15'), 'Aylesbury | 17:15 | out | by');
+        // Leaving AT a time is still the time it leaves, as it always was.
+        assert.equal(read('Aylesbury, leaving 17:15'), 'Aylesbury | 17:15 | out | after');
+        assert.equal(read('leaving Aylesbury at 17:15'), 'Aylesbury | 17:15 | in | guess');
+    });
+    test('the reviewer\'s question on Monday 30 November: the 17:11, then the 16:41 and the 16:11 — never the 16:11 alone', async (t) => {
+        for (const typed of ['Marylebone to Aylesbury departing before 17:15', 'Aylesbury leaving before 17:15']) {
+            const { text } = await onPage(t, typed, '2026-11-30T12:00:00Z');
+            assert.match(text, /^Monday 30 November .* Last train to Aylesbury leaving by 17:15 17:11 to Aylesbury , via Amersham Gets there at 18:09 .*Earlier trains 16:41 to Aylesbury Vale Parkway .* 16:11 to /, typed);
+            assert.doesNotMatch(text, /arriving by|Answering for|Leave by 17:15 or arrive/, typed);
+        }
+    });
+    test('coming back: "from Aylesbury leaving before 9am" is the last train to leave Aylesbury by 09:00', async (t) => {
+        const { text } = await onPage(t, 'from Aylesbury leaving before 9am', '2026-11-30T05:00:00Z');
+        assert.match(text, /Last train from Aylesbury to London Marylebone leaving by 09:00 08:44 from Aylesbury to London Marylebone .* Gets to London Marylebone at 09:49 .*Earlier trains 08:14 .* 07:58 /);
+    });
+    test('trains still to leave only; none left by the time, the next to leave; a time gone today, tomorrow\'s', async (t) => {
+        const later = await onPage(t, 'Aylesbury leaving by 17:15', '2026-11-30T16:50:00Z');
+        assert.match(later.text, /Last train to Aylesbury leaving by 17:15 17:11 /);
+        for (const gone of ['16:41', '16:11']) assert.ok(!later.text.includes(gone), `the ${gone} has gone: ${later.text}`);
+        assert.equal(later.follows, true, 'redrawn as the minute turns, as a deadline to arrive by is');
+        const none = await onPage(t, 'Aylesbury leaving by 17:15', '2026-11-30T17:12:00Z');
+        assert.match(none.text, /No more trains to Aylesbury leave by 17:15 today\. Next train to Aylesbury 17:30 to /);
+        const passed = await onPage(t, 'Aylesbury leaving by 09:00', '2026-11-30T17:40:00Z');
+        assert.match(passed.text, /^09:00 has passed today, so this answer is for tomorrow\. .* Tuesday 1 December .* Last train to Aylesbury leaving by 09:00 /);
+    });
+    test('every quarter hour, every deadline: each train offered leaves from now and by the time; the first is the last that does', () => {
+        const mon = day(11, 30);
+        for (const dir of /** @type {const} */ (['out', 'in'])) {
+            const all = legs(TIMETABLES.now.SX[dir === 'out' ? 'dep' : 'arr'], 'AYS', mon, dir);
+            for (let n = 4 * 60; n < 24 * 60; n += 15) {
+                const now = `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+                for (let m = n; m < 24 * 60; m += 30) {
+                    const at = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+                    const j = journey({ crs: 'AYS', at, date: mon, timetables: TIMETABLES, dates, dir, leaveBy: true, leaving: now });
+                    assert.equal(j.leaveBy, true);
+                    assert.equal(j.by, false, 'never read as arriving by');
+                    const ok = (/** @type {{ dep: string|null }} */ x) => serviceMinutes(/** @type {string} */ (x.dep)) >= serviceMinutes(now)
+                        && serviceMinutes(/** @type {string} */ (x.dep)) <= serviceMinutes(at);
+                    assert.ok(j.trains.every(ok), `${dir} ${now}, leaving by ${at}: one offered has gone or leaves late`);
+                    const latest = all.filter(ok).map(x => serviceMinutes(/** @type {string} */ (x.dep))).sort((a, b) => b - a)[0];
+                    assert.equal(j.trains.length ? serviceMinutes(/** @type {string} */ (j.trains[0].dep)) : undefined, latest, `${dir} ${now}, by ${at}`);
+                }
+            }
+        }
+    });
+    test('a chip writes it back as leaving by', () => {
+        assert.equal(questionText('Aylesbury', parseQuestion('aylsbury leaving before 17:15')), 'Aylesbury, leaving by 17:15');
+        assert.equal(read(questionText('Aylesbury', parseQuestion('from aylsbury departing by 9am'))), 'Aylesbury | 09:00 | in | leaveBy');
+    });
+});
+
+describe('"get to London at 9am", "be in London by 9am": a deadline to ARRIVE by', () => {
+    const read = (/** @type {string} */ t) => { const q = parseQuestion(t); return `${q.place} | ${q.time} | ${q.dir} | ${q.cue}`; };
+    test('read as arriving by, with no reading to choose', () => {
+        for (const t of ['get to London at 9am from Aylesbury', 'get to Marylebone for 9am from Aylesbury', 'be in London by 9am from Aylesbury',
+            'be at Marylebone for 9am from Aylesbury', 'from Aylesbury, get into London at 9am', 'Aylesbury get to Marylebone by 9am', 'Aylesbury, be in London before 9am']) {
+            assert.equal(read(t), 'Aylesbury | 09:00 | in | by', t);
+            assert.equal(parseQuestion(t).either, '', t);
+        }
+        for (const t of ['get to Aylesbury at 17:15', 'be in Aylesbury for 17:15', 'be at Aylesbury 17:15', 'get to Aylesbury before 17:15']) {
+            assert.equal(read(t), 'Aylesbury | 17:15 | out | by', t);
+        }
+    });
+    test('the reviewer\'s question: the 07:58 from Aylesbury, arriving 09:00 on 30 November and 08:56 on 14 December — never the 09:18', async (t) => {
+        const nov = await onPage(t, 'get to London at 9am from Aylesbury', '2026-11-30T05:00:00Z');
+        assert.match(nov.text, /Last train from Aylesbury to London Marylebone arriving by 09:00 07:58 from Aylesbury to London Marylebone , via Amersham Arrives at London Marylebone at 09:00/);
+        assert.doesNotMatch(nov.text, /09:18|Answering for/);
+        const dec = await onPage(t, 'get to Marylebone for 9am from Aylesbury', '2026-12-14T05:00:00Z');
+        assert.match(dec.text, /Last train from Aylesbury to London Marylebone arriving by 09:00 07:58 from Aylesbury to London Marylebone , via Amersham Arrives at London Marylebone at 08:56/);
+    });
+});
+
+describe('a bare "before", "until" or "till": answered as arriving by, with leaving by offered', () => {
+    test('the word is kept; "by", "no later than" and a word that says which are not offered a choice', () => {
+        for (const [t, w] of [['Aylesbury before 17:15', 'before'], ['Aylesbury until 17:15', 'until'], ['Aylesbury till 17:15', 'till'], ['from Aylesbury before 9am', 'before']]) {
+            const q = parseQuestion(t);
+            assert.deepEqual([q.cue, q.either], ['by', w], t);
+        }
+        for (const t of ['Aylesbury by 17:15', 'Aylesbury no later than 17:15', 'Aylesbury, arriving before 17:15', 'Aylesbury leaving before 17:15', 'Aylesbury, after 17:15']) {
+            assert.equal(parseQuestion(t).either, '', t);
+        }
+        // A station chip keeps the question as it was asked, so the choice is still offered.
+        assert.equal(questionText('Aylesbury', parseQuestion('aylsbury before 17:15')), 'Aylesbury, before 17:15');
+    });
+    test('the answer says how it was taken, and offers both readings as chips that ask again', async (t) => {
+        const { html, text } = await onPage(t, 'Aylesbury before 17:15', '2026-11-30T12:00:00Z');
+        assert.match(text, /^Answering for trains arriving at Aylesbury by 17:15\. Leave by 17:15 or arrive by 17:15\? Leave by 17:15 Arrive by 17:15 Monday 30 November .* Last train to Aylesbury arriving by 17:15 16:11 /);
+        const asks = [...html.matchAll(/data-ask="([^"]+)"/g)].map(m => m[1]);
+        assert.deepEqual(asks, ['Aylesbury, leaving by 17:15', 'Aylesbury, arriving by 17:15']);
+        // Each chip's question, asked, is that reading — and asks nothing more.
+        const leave = await onPage(t, asks[0], '2026-11-30T12:00:00Z');
+        assert.match(leave.text, /^Monday 30 November .* Last train to Aylesbury leaving by 17:15 17:11 /);
+        const arrive = await onPage(t, asks[1], '2026-11-30T12:00:00Z');
+        assert.match(arrive.text, /^Monday 30 November .* Last train to Aylesbury arriving by 17:15 16:11 /);
+        for (const a of [leave, arrive]) assert.ok(!a.html.includes('data-ask'), a.text);
+        // Coming back, the chips keep the way.
+        const back = await onPage(t, 'from Aylesbury till 9am', '2026-11-30T05:00:00Z');
+        assert.match(back.text, /^Answering for trains arriving at London Marylebone by 09:00\. Leave by 09:00 or arrive by 09:00\?/);
+        assert.deepEqual([...back.html.matchAll(/data-ask="([^"]+)"/g)].map(m => m[1]), ['from Aylesbury, leaving by 09:00', 'from Aylesbury, arriving by 09:00']);
+        // "By" alone is arriving by, as people say it: no choice.
+        assert.ok(!(await onPage(t, 'Aylesbury by 17:15', '2026-11-30T12:00:00Z')).html.includes('data-ask'));
     });
 });

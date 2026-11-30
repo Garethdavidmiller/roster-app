@@ -250,6 +250,8 @@ navy type, the chosen one the page's raspberry like every other choice here. */
 }
 .tr-find-eg { margin-top: 8px; }
 .tr-jump .tr-picks, .tr-jr-others { margin-bottom: 0; }
+/* "Leave by 17:15 or arrive by 17:15?" sits under the line that opens the answer, so it takes none of its gap above. */
+.tr-find-result > .tr-jr-ways { margin-top: 0; }
 /* The date, the timetable and "Scheduled" (the plan, not live running): a quiet-status chip, the 600 tier. The gap
    parts them, not a "·", which a wrap left dangling at a line's end (28 Nov 2026). */
 .tr-jr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-small); }
