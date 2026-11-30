@@ -65,10 +65,6 @@
  *   newer        a leave record there was last written AFTER the clerks last saved their copy (or when
  *                cannot be told): the sheet may simply not have it yet. Kept. `createdAt` is the LAST
  *                write, not the booking, so this keeps a little more than it must — the safe side.
- *   replaced     the leave was recorded over something (`replacedType`): a swap is the commonest, and the
- *                leave record is the only record of it. ASKED, never removed unasked (owner, 29 Nov 2026):
- *                the card asks "remove this leave?" per day, and only "remove" takes it, logged with what
- *                it replaced so an Undo puts it back whole (al-leave-plan.js → `planPerson`, `planUndo`).
  *   other-year   charged to another year's allowance, or moved to another year on purpose (`leaveYear`):
  *                that year's sheet is the one to judge it. Kept.
  *   roster-week  written by the weekly roster upload in a week not yet over: the next upload of that
@@ -78,6 +74,10 @@
  *                may be such a day. Kept, every one of theirs.
  *   undated      the person's sheet row has over-quota days with no dates, so any app-only day may be one
  *                of them. Kept, every one of theirs.
+ *   replaced     the leave was recorded over something (`replacedType`): a swap is the commonest, and the
+ *                leave record is the only record of it. ASKED, never removed unasked (owner, 29 Nov 2026):
+ *                the card asks "remove this leave?" per day, and only "remove" takes it, logged with what
+ *                it replaced so an Undo puts it back whole (al-leave-plan.js → `planPerson`, `planUndo`).
  *   remove       none of the above: a confirmed Save removes it.
  *
  * So `newer`, `other-year`, `no-totals` and `undated` keep a day whatever is answered, `roster-week`
@@ -122,7 +122,7 @@ export const NEEDS_A_LOOK = Object.freeze(['not-in-app', 'rest-day', 'free-in-ap
 /** Every count a person (and the whole file) carries: the day states, then the reasons that are not days. */
 export const COUNT_KEYS = Object.freeze([...DAY_STATES, 'app-only', 'beyond', 'undated', 'figures']);
 /** Why a Save may or may not remove an app-only day, in the order they are asked (header). */
-export const REMOVAL_VERDICTS = Object.freeze(['newer', 'replaced', 'other-year', 'roster-week', 'no-totals', 'undated', 'remove']);
+export const REMOVAL_VERDICTS = Object.freeze(['newer', 'other-year', 'roster-week', 'no-totals', 'undated', 'replaced', 'remove']);
 /** Work recorded on a day: never overwritten by an upload, because it is pay evidence (DECISIONS.md → The annual leave uploader). */
 const WORK_TYPES = new Set(['rdw', 'other', 'spare_shift']);
 /** A timed shift's value, "HH:MM-HH:MM" — the only shift a Save may write leave over (header). */
@@ -208,7 +208,6 @@ function weekStartOf(todayStr) {
 export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart, noTotals = false }) {
     // Unknown on either side (a record still being written, a copy of unknown age): kept, the safe side.
     if (!(clerksMs > 0) || rows.some(r => !(tsToMillis(r.createdAt) > 0) || tsToMillis(r.createdAt) >= clerksMs)) return 'newer';
-    if (rows.some(r => r.replacedType != null)) return 'replaced';
     // A day moved to ANOTHER year on purpose is that year's, whatever it costs; one charged to this year
     // on purpose (a next-January day) is inside this sheet's dates and is judged like any other. This is
     // the whole test: a day is charged to another year only through its `leaveYear` (leave-year.js →
@@ -220,6 +219,10 @@ export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart,
     // authority on a day it had nowhere to put (header; AL_WORKBOOK.md §8 defect 10).
     if (noTotals) return 'no-totals';
     if (undated > 0) return 'undated';
+    // LAST of the reasons, because it is the only one an answer can override: ahead of the four that keep a
+    // day whatever is answered, it would offer to remove leave the sheet could never have held (review,
+    // 30 Nov 2026 — it was second while it, too, only kept).
+    if (rows.some(r => r.replacedType != null)) return 'replaced';
     return 'remove';
 }
 
