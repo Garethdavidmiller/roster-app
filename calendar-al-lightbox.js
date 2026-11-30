@@ -30,7 +30,7 @@ import { christmasLeaveDates, christmasLeaveLine, boxingDayForAllowance, CHRISTM
 import { carryLine } from './leave-year.js';
 import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
-import { loadAllowanceFigures } from './al-allowance-read.js';
+import { readAllowances, allowanceState, allowanceHeld, allowanceSheetLine, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 import { wireSheetDrag } from './sheet-drag.js';
 import { liftDayAboveSheet } from './calendar-day-sheet.js';
 
@@ -125,9 +125,6 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // The markup's own words are the could-not-load answer, kept to put back after another line. A
   // status, so a check failing while the panel is open is spoken (the month grid's label is one too).
   const LOAD_FAILED = alErrorEl?.textContent ?? '';
-  /** The allowance drawn is the app's own, the clerks' leave sheet's not yet read (`loadALStats`). */
-  const SHEET_CHECKING = 'Checking the allowance on the clerks’ leave sheet…';
-  const SHEET_UNCHECKED = 'Couldn’t check the allowance on the clerks’ leave sheet';
   alErrorEl?.setAttribute('role', 'status');
   /** The line under the figures, for when they are not a confirmed balance — or there are none.
    *  @param {string|null} text */
@@ -202,10 +199,24 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // Generation token: a slow load for member A resolving after the user switched to member B (and
   // reopened) must not overwrite B's figures with A's. Each call takes the next gen; a stale one bails.
   let _alLoadGen = 0;
+  /** What the open panel drew without a checked allowance: whose, the figure, and which load drew it.
+   *  @type {{ scope: { name: string }, entitlement: number, gen: number }|null} */
+  let _drawnUnchecked = null;
+  // ANY read of that member's figures settling says how it ended — this open's, or an earlier open's still out
+  // (al-allowance-state.js keeps both): landed, the panel is drawn again as a confirmed balance; failed, its line
+  // says so, naming a figure an earlier read landed as last checked.
+  onAllowanceSettled((key) => {
+    const drawn = _drawnUnchecked;
+    if (!drawn || scopeKey(drawn.scope) !== key || drawn.gen !== _alLoadGen || !lb?.classList.contains('open')) return;
+    const known = allowanceState(drawn.scope);
+    if (known === 'loaded') { _drawnUnchecked = null; loadALStats({ figuresHeld: true }); return; }
+    noteLine(allowanceSheetLine({ state: known, held: allowanceHeld(drawn.scope), entitlement: drawn.entitlement }));
+  });
   /** @param {{ figuresHeld?: boolean }} [opts] `figuresHeld`: the member's stored allowances have just been read
    *  (a late answer redrawing the panel), so they are not read again */
   async function loadALStats({ figuresHeld = false } = {}) {
     const myGen   = ++_alLoadGen;
+    _drawnUnchecked = null;
     // A FIRST RUN IS NOBODY'S LEAVE (10 Nov 2026): the selector falls back to a default member nobody
     // picked, which the grid, the print header and the usage counter already refuse to show as anyone's.
     const firstRun = isFirstRun();
@@ -272,18 +283,11 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // so the saved copy keeps the clerks' figure it had. A late answer redraws: landed, as a confirmed
     // balance; failed, saying so. It is in the balance the panel saves below, so the saved copy carries it
     // too. Every year of theirs at once: the Boxing Day chain asks the years before this one
-    // (al-entitlement.js → `boxingDayLieuYear`).
-    let drawnUnchecked = false;
-    /** @type {'loaded'|'failed'|null} how a slow read ended, should it end before the records are drawn */
-    let lateState = null;
-    const figures = figuresHeld ? Promise.resolve(/** @type {'loaded'} */ ('loaded')) : loadAllowanceFigures({ name: member.name }, {
-      onLate: (state) => {
-        lateState = state;
-        if (myGen !== _alLoadGen || !lb?.classList.contains('open')) return;
-        if (state === 'loaded') loadALStats({ figuresHeld: true });
-        else if (drawnUnchecked) noteLine(SHEET_UNCHECKED);
-      },
-    });
+    // (al-entitlement.js → `boxingDayLieuYear`). What is known of them — loaded, checking, stale (a figure an
+    // earlier open read, which this one could not refresh) or unchecked — is kept by al-allowance-state.js,
+    // the account Admin's banner keeps too, and so are the words for each.
+    const scope = { name: member.name };
+    const figures = figuresHeld ? Promise.resolve(/** @type {'loaded'} */ ('loaded')) : readAllowances(scope);
 
     try {
       /** @type {any[]} */
@@ -316,8 +320,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       // rule the Calendar's month fetch and Admin's store reads already follow: refuse it, so the
       // catch keeps the memo already on screen, or shows "couldn't load" where there is none.
       if (/** @type {any} */ (snap).metadata?.fromCache) throw new Error('AL load served from the offline cache');
-      const raced = await figures;
-      const figuresRead = raced === 'slow' ? (lateState ?? 'slow') : raced;
+      await figures;
+      const figuresKnown = allowanceState(scope);
       if (myGen !== _alLoadGen) return;
       snap.forEach(/** @param {any} d */ d => {
         const data = d.data();
@@ -357,16 +361,16 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       // year now reads "(pro-rated)" instead of nothing, and a Boxing Day in lieu is named as one
       // rather than being folded into "BH lieu" (in 2026 Boxing Day is no bank holiday at all).
       // A held figure this open could not refresh is the sheet's as last checked, not its figure now (al-entitlement.js).
-      const breakdown = entitlementNote({ member, year, overrides: memberOverrides, sheetLastChecked: figuresRead !== 'loaded' });
+      const breakdown = entitlementNote({ member, year, overrides: memberOverrides, sheetLastChecked: figuresKnown !== 'loaded' });
       // CHRISTMAS LEAVE (v25.37, owner 5 Nov 2026) — shown on the calendar and listed here, because
       // the figures above leave it out: it is never counted (al-entitlement.js).
       const christmas = christmasLeaveLine(christmasLeaveDates({ member, year, overrides: memberOverrides }));
       const fresh = { taken, booked, entitlement, breakdown, carry, christmas };
       renderALStats(fresh);
       // THE CODE'S FIGURE IS NOT A CONFIRMED BALANCE (header above): unchecked, it is said, and not saved.
-      if (figuresRead !== 'loaded') {
-        drawnUnchecked = true;
-        noteLine(figuresRead === 'slow' ? SHEET_CHECKING : SHEET_UNCHECKED);
+      if (figuresKnown !== 'loaded') {
+        _drawnUnchecked = { scope, entitlement, gen: myGen };
+        noteLine(allowanceSheetLine({ state: figuresKnown, held: allowanceHeld(scope), entitlement }));
         return;
       }
       noteLine(null);   // confirmed: no longer a saved copy

@@ -116,6 +116,11 @@ const passes = (row, c) => {
 const allowanceRows = [];
 /** When set, the allowances read fails with it, as offline or a refused read does. @type {any} */
 let allowanceFails = null;
+/** Each read of the allowances taken from here waits for the test to settle it — a slow read, held by hand.
+ *  @type {Array<{ promise: Promise<any>, resolve: (v: any) => void, reject: (e: any) => void }>} */
+const allowanceHeldReads = [];
+/** The allowances' answer, as the server gives it. */
+const allowanceSnap = () => ({ metadata: { fromCache: false }, forEach: (/** @type {any} */ fn) => allowanceRows.forEach(r => fn({ id: `${r.year}_${r.memberName}`, data: () => r })) });
 mock.module('../firebase-client.js', { namedExports: {
     db: {}, COLLECTIONS: { overrides: 'overrides', alAllowances: 'alAllowances' },
     collection: (/** @type {any} */ _db, /** @type {string} */ path) => ({ path }),
@@ -124,7 +129,8 @@ mock.module('../firebase-client.js', { namedExports: {
     // The member's stored allowances (al-allowance-read.js) are read beside their records, and answered at once
     // from `allowanceRows`, apart from `reads`, which the tests below settle by hand, one record read at a time.
     getDocs: (/** @type {{ path?: string, clauses?: Clause[] }} */ q) => (q?.path === 'alAllowances'
-        ? allowanceFails ? Promise.reject(allowanceFails) : Promise.resolve({ metadata: { fromCache: false }, forEach: (/** @type {any} */ fn) => allowanceRows.forEach(r => fn({ id: `${r.year}_${r.memberName}`, data: () => r })) })
+        ? allowanceHeldReads.length ? /** @type {any} */ (allowanceHeldReads.shift()).promise
+            : allowanceFails ? Promise.reject(allowanceFails) : Promise.resolve(allowanceSnap())
         : new Promise((resolve, reject) => { reads.push({ resolve, reject, clauses: q?.clauses ?? [] }); })),
 } });
 
@@ -166,7 +172,10 @@ const { setCalendarAccess, onCalendarAccess } = accessState;
 const { clearSnapshot, saveLeaveBalance, readLeaveBalance } = await import('../calendar-snapshot.js');
 const { CALENDAR_SNAPSHOT } = await import('../storage-keys.js');
 const { alPosition } = await import('../al-entitlement.js');
-const { clearAllowanceFigures } = await import('../al-allowance-figures.js');
+const { clearAllowanceFigures: clearFiguresOnly } = await import('../al-allowance-figures.js');
+const { resetAllowanceKnowledge } = await import('../al-allowance-state.js');
+/** The figures and what the page knows of them go together: both are the page's for the visit. */
+const clearAllowanceFigures = () => { clearFiguresOnly(); resetAllowanceKnowledge(); };
 const { getPaydaysAndCutoffs, formatISO, CONFIG } = await import('../roster-data.js');
 const { initCalendarLightboxes } = await import('../calendar-al-lightbox.js');
 
@@ -623,6 +632,61 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
         }
     });
 
+    // One account of what is known (al-allowance-state.js), not one per open: an earlier open's read still out is
+    // the panel's to hear. Each open used to listen to its OWN read only, so reopening while one was slow, with
+    // the new read failing at once, left "Checking…" up for good once the first landed.
+    test('reopened while an earlier read is still out: that read landing confirms the panel the reopen drew', async () => {
+        allowanceRows.push({ memberName: PERSON.name, year: THIS_YEAR, allowance: 30, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' });
+        /** @type {any} */ let release = null;
+        allowanceHeldReads.push({ promise: new Promise((resolve) => { release = resolve; }), resolve: () => {}, reject: () => {} });
+        byId('alLightbox').classList.add('open');   // as the real lightbox marks itself while it is up
+        try {
+            openLeavePanel();                 // the first open's allowances read is held out
+            allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });
+            openLeavePanel();                 // the reopen's fails at once
+            allowanceFails = null;
+            await answer([]);                 // the first open's records: superseded, drawn by nobody
+            await answer([]);                 // the reopen's records
+            const note = byId('alLbError');
+            assert.equal(note.textContent, 'Checking the allowance on the clerks’ leave sheet…',
+                'premise: a read is still out, so the figure is being checked, not given up on');
+            release(allowanceSnap());         // the first open's read lands
+            await settle();
+            await answer([]);                 // the redraw reads the records again
+            assert.equal(byId('alLbEntitlement').textContent, '30');
+            assert.equal(note.hidden, true, 'confirmed — the line no longer says it is still checking');
+        } finally {
+            byId('alLightbox').classList.remove('open');
+            allowanceHeldReads.length = 0;
+            allowanceRows.length = 0;
+            clearAllowanceFigures();
+        }
+    });
+
+    test('a figure an earlier open read, with a refresh still out: "checking again", never as if nothing were held', async () => {
+        allowanceRows.push({ memberName: PERSON.name, year: THIS_YEAR, allowance: 30, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' });
+        /** @type {any} */ let release = null;
+        try {
+            openLeavePanel();
+            await answer([]);                 // read and confirmed: the 30 is held for the visit
+            allowanceHeldReads.push({ promise: new Promise((resolve) => { release = resolve; }), resolve: () => {}, reject: () => {} });
+            openLeavePanel();                 // a refresh held out…
+            allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });
+            openLeavePanel();                 // …and the reopen's failing at once
+            allowanceFails = null;
+            await answer([]);
+            await answer([]);
+            assert.equal(byId('alLbError').textContent, 'Checking the allowance on the clerks’ leave sheet again…');
+            assert.equal(byId('alLbEntitlement').textContent, '30', 'the figure held meanwhile is the last known');
+        } finally {
+            release?.(allowanceSnap());
+            await settle();
+            allowanceHeldReads.length = 0;
+            allowanceRows.length = 0;
+            clearAllowanceFigures();
+        }
+    });
+
     // External review of v27.70 (Admin's latch): the panel asks per open, so a refresh that fails after an earlier
     // open read the clerks' 30 keeps the 30 — held for the visit — but never as the sheet's figure NOW.
     test('a figure read on an earlier open, then a failed read: kept, said to be as last checked, and not saved', async () => {
@@ -640,7 +704,8 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
                 'never the plain words, which claim the sheet’s figure now');
             const note = byId('alLbError');
             assert.equal(note.hidden, false);
-            assert.equal(note.textContent, 'Couldn’t check the allowance on the clerks’ leave sheet');
+            assert.equal(note.textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days',
+                'the line names the figure as last checked, as Admin’s banner does (al-allowance-state.js)');
         } finally {
             allowanceFails = null;
             allowanceRows.length = 0;

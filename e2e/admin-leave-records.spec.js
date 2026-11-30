@@ -1025,7 +1025,7 @@ test('admin: offline, a stored allowance that cannot be read leaves the code’s
     await openAdminOnAllowance(page, { docsByQuery: { alAllowances: [storedFor(who.name)] }, failGetDocsByQuery: { alAllowances: true } });
     await expect(page.locator('#alBannerEntitlement')).toHaveText(String(entitlementFor(who, 2026, [])));
     await expect(page.locator('#alBannerBreakdown')).toBeHidden();
-    await expect(page.locator('#alBannerUnchecked')).toHaveText('Couldn’t check the clerks’ leave sheet');
+    await expect(page.locator('#alBannerUnchecked')).toHaveText('Couldn’t check the allowance on the clerks’ leave sheet');
     await expect(page.locator('#overrideTableBody'), 'the records still load').not.toContainText('Couldn’t load');
 });
 

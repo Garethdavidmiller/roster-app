@@ -1,0 +1,162 @@
+// @lane unit
+// @ts-check
+/**
+ * al-allowance-state.test.mjs — what a page knows of the clerks' allowance figures, kept one way
+ * (al-allowance-state.js), for Admin's leave banner and the Calendar's leave panel alike.
+ *
+ * The surfaces' own suites drive it through the real pages (admin-override-store.test.mjs,
+ * calendar-al-lightbox.test.mjs). Here the account itself is driven with a stand-in read, settled by hand, so
+ * every ORDER of events can be set up: a read that lands late, two reads out at once, one member's read beside
+ * another's. Those orders are where the two copies this replaced disagreed.
+ */
+import { test, describe, mock } from 'node:test';
+import assert from 'node:assert/strict';
+
+// The module reads through al-allowance-read.js, which needs Firestore; every read here is the stand-in below.
+mock.module('../firebase-client.js', { namedExports: {
+    db: {}, COLLECTIONS: { alAllowances: 'alAllowances' },
+    collection: () => ({}), query: () => ({}), where: () => ({}), getDocs: () => new Promise(() => {}),
+} });
+const { createAllowanceKnowledge, allowanceSheetLine, scopeKey } = await import('../al-allowance-state.js');
+
+/** A stand-in for `loadAllowanceFigures`: each read waits until the test settles it, in time or late. */
+function standInLoad() {
+    /** @type {Array<{ scope: any, inTime: (how: 'loaded'|'failed'|'slow') => void, late: (how: 'loaded'|'failed') => void }>} */
+    const reads = [];
+    /** @param {any} scope @param {{ onLate?: (how: 'loaded'|'failed') => void }} [opts] */
+    const load = (scope, { onLate } = {}) => new Promise(resolve => {
+        reads.push({ scope, inTime: resolve, late: (how) => onLate?.(how) });
+    });
+    return { load: /** @type {any} */ (load), reads };
+}
+const tick = () => new Promise(r => setImmediate(r));
+const A = { name: 'A. One' };
+const B = { name: 'B. Two' };
+
+describe('the four states', () => {
+    test('unchecked before any read, checking while one is out, loaded when it lands', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        assert.equal(known.state(A), 'unchecked');
+        const read = known.read(A);
+        assert.equal(known.state(A), 'checking');
+        assert.equal(known.held(A), false);
+        reads[0].inTime('loaded');
+        assert.equal(await read, 'loaded');
+        assert.equal(known.state(A), 'loaded', 'asked straight after the read resolves, the state agrees with it');
+        assert.equal(known.held(A), true);
+    });
+
+    test('a failure with nothing landed is unchecked; after one landed it is STALE — the figure held, never as current', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        const first = known.read(A); reads[0].inTime('failed'); await first;
+        assert.equal(known.state(A), 'unchecked');
+        const second = known.read(A); reads[1].inTime('loaded'); await second;
+        assert.equal(known.state(A), 'loaded');
+        const third = known.read(A);
+        assert.equal(known.state(A), 'loaded', 'the latest SETTLED read decides: a refresh still out does not unsay it');
+        reads[2].inTime('failed'); await third;
+        assert.equal(known.state(A), 'stale', 'loaded never latches on the first read that landed');
+        assert.equal(known.held(A), true, 'the figure the earlier read landed is still held');
+        const fourth = known.read(A);
+        assert.equal(known.state(A), 'checking', 'a stale figure with a read out is being checked again');
+        reads[3].inTime('loaded'); await fourth;
+        assert.equal(known.state(A), 'loaded');
+    });
+
+    test('a slow read is checking until it settles late, and the account is kept before the caller hears', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        /** @type {string[]} */ const heard = [];
+        const read = known.read(A, { onLate: (how) => heard.push(`${how}:${known.state(A)}`) });
+        reads[0].inTime('slow');
+        assert.equal(await read, 'slow');
+        assert.equal(known.state(A), 'checking', 'slow is not an answer: the read is still out');
+        reads[0].late('loaded');
+        assert.deepEqual(heard, ['loaded:loaded'], 'the late answer is in the account before onLate runs');
+    });
+
+    test('each scope keeps its own account: one member landing says nothing about another', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        const a = known.read(A); reads[0].inTime('loaded'); await a;
+        assert.equal(known.state(A), 'loaded');
+        assert.equal(known.state(B), 'unchecked');
+        assert.equal(known.held(B), false);
+        assert.equal(known.state({ years: [2026, 2027] }), 'unchecked');
+        assert.notEqual(scopeKey(A), scopeKey(B));
+        assert.notEqual(scopeKey({ name: '2026' }), scopeKey({ years: [2026] }), 'a name never shares a key with a year');
+    });
+
+    test('reset forgets everything known', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        const a = known.read(A); reads[0].inTime('loaded'); await a;
+        known.reset();
+        assert.equal(known.state(A), 'unchecked');
+        assert.equal(known.held(A), false);
+    });
+});
+
+describe('waiting for a read still out (a save asks this)', () => {
+    test('resolves at once unless checking', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        assert.equal(await known.whenKnown(A, 10), 'unchecked');
+        const a = known.read(A); reads[0].inTime('loaded'); await a;
+        assert.equal(await known.whenKnown(A, 10), 'loaded');
+    });
+
+    test('two reads out: one failing does not end the wait while the other is still out', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        known.read(A); known.read(A);
+        reads[0].inTime('slow'); reads[1].inTime('slow');
+        await tick();
+        let answer = '';
+        const waiting = known.whenKnown(A, 5000).then(s => { answer = s; });
+        reads[0].late('failed');
+        await tick();
+        assert.equal(answer, '', 'still waiting for the second');
+        reads[1].late('loaded');
+        await waiting;
+        assert.equal(answer, 'loaded');
+    });
+
+    test('the wait is bounded, and answers checking when nothing settles', async () => {
+        const { load } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        known.read(A);
+        assert.equal(await known.whenKnown(A, 20), 'checking');
+    });
+});
+
+describe('the settled announcement', () => {
+    test('every settled read is announced with its scope\'s key, landed or failed, and a throwing listener stops none', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        /** @type {string[]} */ const keys = [];
+        const quiet = mock.method(console, 'error', () => {});
+        try {
+            known.onSettled(() => { throw new Error('a listener that fails'); });
+            known.onSettled((key) => keys.push(key));
+            const a = known.read(A); reads[0].inTime('failed'); await a;
+            const b = known.read(B); reads[1].inTime('slow'); await b;
+            reads[1].late('loaded');
+            assert.deepEqual(keys, [scopeKey(A), scopeKey(B)]);
+        } finally { quiet.mock.restore(); }
+    });
+});
+
+describe('the words, one line per state (shared by Admin\'s banner and the Calendar\'s leave panel)', () => {
+    const line = (/** @type {any} */ state, /** @type {boolean} */ held, entitlement = 30) => allowanceSheetLine({ state, held, entitlement });
+    test('every state', () => {
+        assert.equal(line('loaded', true), null, 'a figure the latest read landed needs no line');
+        assert.equal(line('checking', false), 'Checking the allowance on the clerks’ leave sheet…');
+        assert.equal(line('checking', true), 'Checking the allowance on the clerks’ leave sheet again…');
+        assert.equal(line('stale', true), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
+        assert.equal(line('stale', true, 1), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 1 day');
+        assert.equal(line('unchecked', false), 'Couldn’t check the allowance on the clerks’ leave sheet');
+    });
+});

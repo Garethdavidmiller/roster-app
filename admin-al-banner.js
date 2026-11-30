@@ -8,7 +8,7 @@
  * Moved out of admin-app.js verbatim (30 Nov 2026), where it was `updateALBanner` inside `init()`, so the
  * coordinator keeps its room for wiring. It still decides nothing: the figures are `alPosition`'s and
  * `balanceFace`'s (al-entitlement.js), the year `alFigureYear`'s, and the line about the clerks' sheet
- * `allowanceSheetLine`'s (admin-override-store.js). Every page handle and every reader that touches
+ * `allowanceSheetLine`'s (al-allowance-state.js). Every page handle and every reader that touches
  * Firebase is handed in, as admin-booked-periods.js is, so this module imports no Firebase.
  *
  * WHAT CALLS IT: `refreshLeaveViews` in admin-app.js, which redraws every view of the member's leave
@@ -108,7 +108,7 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
             breakdownEl.hidden = !note;
         }
         // …and whether it is the clerks' figure at all: unread, it is the app's own, said so; a refresh that failed
-        // keeps the last known figure, said to be as last checked (admin-override-store.js → `allowanceSheetLine`).
+        // keeps the last known figure, said to be as last checked (al-allowance-state.js → `allowanceSheetLine`).
         const figuresEl = doc.getElementById('alBannerUnchecked');
         if (figuresEl) {
             const line = allowance.sheetLine({ state: allowance.state(), held: allowance.held(), entitlement });
