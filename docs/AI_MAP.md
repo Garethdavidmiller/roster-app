@@ -57,7 +57,7 @@ below, and run `npm run generate:ai-map`.
 | Daily Huddle viewer — the `#huddle` hash, the subscription, the two render paths, the per-table scroll boxes (wrapTables) | `calendar-huddle-viewer.js` |
 | Which Huddle cells are physically in column 1 (`firstColumnMask`), for the sticky job column | `huddle-table-grid.js` |
 | Circular/Newsletter in-app viewer (#circular/#newsletter notification deep link) | `calendar-doc-viewer.js` |
-| Team Week View, and which week it opens on | `calendar-team-view.js` |
+| Team Week View, and which week it opens on | `calendar-team-view.js` · `calendar-team-week.js` |
 | "Who’s on with me": the overlap card, and the overlap arithmetic | `calendar-team-onwith.js` · `team-overlap.js` |
 | Override priority, member start, rest shifts, the shared display ladder (`resolveEffectiveShift`), the Sunday rule, the training value grammar and its pay resolver | `override-utils.js` (the grammar and its pay resolver: `other-day.js`, re-exported) |
 | Body scroll lock, overlay history, focus trap, the lightbox lifecycle, the in-app dialogs, card collapse | `overlay.js` (the Back stack: `overlay-history.js`; the Tab trap: `overlay-focus.js`; the scroll fade and pinned ✕: `overlay-panel-scroll.js`) |
@@ -252,7 +252,13 @@ below, and run `npm run generate:ai-map`.
 - **Exports:** `initDocViewer`
 
 ### `calendar-team-view.js`
-- **Exports:** `weekStartForMonth` · `weekAfterDateChange` · `initTeamView`
+- **Exports:** `initTeamView`
+
+### `calendar-team-week.js`
+- **Exports:** `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `formatTeamWeekLabel`
+
+### `calendar-team-chrome.js`
+- **Exports:** `applyTeamViewChrome`
 
 ### `calendar-team-onwith.js`
 - **Exports:** `dayOf` · `cardDate` · `isPastDay` · `ONWITH_WEEKS_AHEAD` · `lastOfferedDay` · `onWithOffered` · `colleaguesOf` · `rolesInOrder` · `noOverlapWords` · `buildOnWithCard`
@@ -531,7 +537,7 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 ### `admin-al-year.js`
 - **Exports:** `alFigureYear`
 
-### `trains-app.js` / `trains-boot.js` / `trains-cards.js` / `trains-change.js` / `trains-stations.js` / `trains-weekdays.js` / `trains-verdict.js` / `trains-headlines.js` / `trains-render.js` / `trains-data.js` / `trains-tips.js` / `trains-grid-mirror.js` / `trains-status.js` / `trains-journey.js`
+### `trains-app.js` / `trains-boot.js` / `trains-cards.js` / `trains-change.js` / `trains-stations.js` / `trains-weekdays.js` / `trains-verdict.js` / `trains-headlines.js` / `trains-render.js` / `trains-data.js` / `trains-tips.js` / `trains-grid-mirror.js` / `trains-status.js` / `trains-journey.js` / `trains-render-journey.js`
 - **Exports of `trains-app.js`:** `init`
 - **Exports of `trains-boot.js`:** none
 - **Exports of `trains-cards.js`:** `DEC_STOPS_KNOWN` · `phase` · `LAST_STATION_KEY` · `renderOverview` · `renderChanges` · `renderJump` · `renderPattern` · `renderStationPicks` · `renderLast` · `renderStationCard` · `amPmPending` · `renderLookup` · `lookupFollowsClock` · `chooseJourneyStation` · `askJourney` · `setText` · `el`
@@ -540,12 +546,13 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 - **Exports of `trains-weekdays.js`:** `WEEKDAYS` · `REAL_DAY` · `runsOn` · `daysCode` · `aRealDay` · `onWeekday` · `weekdayGroups` · `weekdayWords`
 - **Exports of `trains-verdict.js`:** `EDGE_SHIFT_MIN` · `JOURNEY_SHIFT_MIN` · `verdictFor` · `balanceFacts` · `hourChanged` · `rateWords` · `sameRegularity` · `hourWords` · `hourNote` · `minutesWords` · `andList`
 - **Exports of `trains-headlines.js`:** `headlineChanges`
-- **Exports of `trains-render.js`:** `DAY_NAMES` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `SIGN_IN_ABOUT` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `holidayOf` · `NO_TRAINS_CHRISTMAS` · `DAY_WORDS` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `renderJourney` · `renderNoStation` · `renderLastTrains`
+- **Exports of `trains-render.js`:** `DAY_NAMES` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `SIGN_IN_ABOUT` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`
 - **Exports of `trains-data.js`:** `CHANGE_DATE` · `FURTHER_CHANGES_UNTIL` · `DEC_VALID_UNTIL` · `LEAF_FALL` · `STATIONS` · `STATION_ORDER` · `TIMETABLES`
 - **Exports of `trains-tips.js`:** `CARD_TIPS` · `tipsOn`
 - **Exports of `trains-grid-mirror.js`:** `syncGridMirror`
 - **Exports of `trains-status.js`:** `sayLookup` · `lookupLine` · `announce` · `statusLine` · `matchesLine`
 - **Exports of `trains-journey.js`:** `parseQuestion` · `parseJourney` · `questionText` · `findStation` · `dayKindOf` · `isoDate` · `addDays` · `journeyDate` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `departures` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
+- **Exports of `trains-render-journey.js`:** `holidayOf` · `NO_TRAINS_CHRISTMAS` · `DAY_WORDS` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `renderJourney` · `renderNoStation`
 
 ### `overflow-hint.js`
 - **Exports:** `watchOverflowHint`

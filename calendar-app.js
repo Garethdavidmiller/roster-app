@@ -774,7 +774,7 @@ try {
                     if (printHint) printHint.textContent = inTeam ? 'Prints in A4 landscape — select landscape in your print settings if needed' : 'Prints the current month’s calendar';
                 },
                 // Just print. The paper is decided by which VIEW is open, not by which control
-                // reached the printer — `calendar-team-view.js`'s `applyTeamPrintPage` installs the
+                // reached the printer — `calendar-team-chrome.js`'s `applyTeamPrintPage` installs the
                 // landscape @page while team view is active and removes it on the way out, so Ctrl+P,
                 // File → Print and AirPrint print the same as this button.
                 printFn() { window.print(); },

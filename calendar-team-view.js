@@ -3,9 +3,10 @@
  * calendar-team-view.js — Team Week View for index.html.
  *
  * Owns: team view state (mode, current week, grade), grid render, which months the
- *   shown week needs, toggle, chrome updates, ARIA week announcement.
+ *   shown week needs, toggle, ARIA week announcement.
  * Does NOT own: personal calendar rendering, override cache population,
- *   overlay history management (all passed as deps).
+ *   overlay history management (all passed as deps); the week's arithmetic and label
+ *   (calendar-team-week.js); the chrome around the grid (calendar-team-chrome.js).
  * Edit here for: team grid layout, grade tab logic, week navigation, cell display, the "On with" card.
  *
  * THE "ON WITH" CARD (owner, 27 Nov 2026): the day panel's "Who’s on with me" opens this view on the date's
@@ -15,9 +16,11 @@
  * Do not edit here for: personal calendar, override cache management, nav structure.
  */
 
-import { CONFIG, teamMembers, DAY_NAMES, MONTH_ABB, MONTH_NAMES, TEAM_GRADES, getBaseShift, escapeHtml, formatISO,
+import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, getBaseShift, escapeHtml, formatISO,
          SHIFT_TIME_REGEX, getShiftKind, SHIFT_KIND_LABELS, isSunday, parseISODate } from './roster-data.js';
 import { buildOnWithCard, dayOf, onWithOffered } from './calendar-team-onwith.js';
+import { getSunday, weekStartForMonth, weekAfterDateChange, getTeamWeekDates, formatTeamWeekLabel } from './calendar-team-week.js';
+import { applyTeamViewChrome } from './calendar-team-chrome.js';
 import { lsGet, lsSet } from './ls.js';
 import { TEAM_VIEW } from './storage-keys.js';
 import { lazyImport } from './sw-register.js';
@@ -28,70 +31,6 @@ import { worstKnowledge, decideDisplay, forget as forgetOverrideKnowledge } from
 
 // Warn at most once per session per unknown shift type — avoids console spam on every render.
 const _unknownShiftWarned = new Set();
-
-/** The Sunday that starts `date`'s week, at LOCAL midnight.
- *  Module scope since v23.65 so `weekStartForMonth` can use it; it closes over nothing.
- *  @param {any} date @returns {Date} */
-function getSunday(date) {
-    const d = new Date(date);
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - d.getDay()); // getDay() 0=Sun, so subtract to reach Sunday
-    return d;
-}
-
-/**
- * WHICH WEEK the team grid opens on when the reader switches into it (v23.65).
- *
- * It was always today's, whatever month the calendar was showing — so somebody looking at December
- * tapped Team View and was returned to this week, with no indication that the surface had moved
- * them three months. Reported by the owner; not a decision anybody had made, just how the module
- * was first written.
- *
- * The rule has two cases and the FIRST is the one that keeps the app honest:
- *   · the displayed month CONTAINS today — open on today's week. Anything else would move a reader
- *     who had not gone anywhere, which is the same complaint in the other direction, and it is
- *     what every reader on the current month (nearly all of them, nearly all the time) sees.
- *   · any other month — open on the week containing the 1st. That week is exactly the calendar
- *     grid's own first row, leading days from the previous month included, so the two surfaces
- *     agree about where a month starts rather than each having a private answer.
- *
- * `today` is a PARAMETER, not `new Date()` read inside: the branch is a comparison against the
- * clock, and a rule about the clock that reads it for itself cannot be tested at the boundary.
- *
- * @param {{month: number, year: number}|null|undefined} displayed the calendar's current month
- * @param {Date} today
- * @returns {Date} the local-midnight Sunday the grid should open on
- */
-export function weekStartForMonth(displayed, today) {
-    // No displayed month is the pre-v23.65 answer, and deliberately so: a caller that cannot say
-    // which month it is on has not asked for a different one.
-    if (!displayed || typeof displayed.month !== 'number' || typeof displayed.year !== 'number') {
-        return getSunday(today);
-    }
-    if (displayed.month === today.getMonth() && displayed.year === today.getFullYear()) {
-        return getSunday(today);
-    }
-    return getSunday(new Date(displayed.year, displayed.month, 1));
-}
-
-/**
- * WHICH WEEK the team grid shows once the date has turned, or the page is back after a long absence
- * (16 Nov 2026) — the month grid's rule (`watchLocalDate`, calendar-state.js) applied to a week.
- *
- * A grid on the week that held the old today was showing "now", so it moves to the week holding the
- * new one: a phone resumed on Sunday morning showed last week, with no today in it, until somebody
- * pressed a button, and a reload opened on this week — two answers for one question. A week the reader
- * browsed to stays — unless they were away for longer than BROWSED_MONTH_KEPT_MS, when it returns to
- * this week as the month does. Inside one week the date turning moves nothing: the Sunday is the same.
- *
- * Pure, and handed the dates rather than reading the clock, so the boundary is testable.
- * @param {Date} shown  the Sunday the grid is on
- * @param {{ was: Date, now: Date, away: boolean }} change  what `watchLocalDate` saw
- * @returns {Date} the Sunday to show
- */
-export function weekAfterDateChange(shown, { was, now, away }) {
-    return away || shown.getTime() === getSunday(was).getTime() ? getSunday(now) : shown;
-}
 
 /**
  * Initialises the Team Week View.
@@ -180,7 +119,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
 
     // ── HELPERS ───────────────────────────────────────────────────────────────
 
-    // `getSunday` is at module scope — see its comment there.
+    // `getSunday`, the week's dates and its label are calendar-team-week.js's.
 
     /**
      * THE SWIPE HINT IS FOR A TABLE THAT SCROLLS: shown only while the week is wider than its box
@@ -193,15 +132,6 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     function watchHintFit(wrap, hint) {
         _hintFit?.disconnect();
         _hintFit = watchOverflowHint(wrap, hint);
-    }
-
-    /** Returns an array of 7 Date objects Sun–Sat starting from `sunday`. */
-    function getTeamWeekDates(/** @type {any} */ sunday) {
-        return Array.from({ length: 7 }, (_, i) => {
-            const d = new Date(sunday);
-            d.setDate(d.getDate() + i);
-            return d;
-        });
     }
 
     /**
@@ -265,52 +195,6 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         }
         if (!_unknownShiftWarned.has(shift)) { _unknownShiftWarned.add(shift); console.warn('[Team view] Unrecognised shift type:', shift); }
         return { text: escapeHtml(shift), cls: '', label: shift };
-    }
-
-    /**
-     * The week this grid is showing — "12–18 Jul 2026", or "28 Jun–4 Jul 2026" across a month
-     * boundary — short enough to stay on ONE line beside the two arrows.
-     *
-     * SHORT MONTHS, matching the Admin week grid (v22.84). The full-month form measured 245px
-     * against a centre column of 167–237px, so it wrapped to two lines at 320, 360 and 390 at the
-     * default size and at 412 under any text scaling — stranding "2026" alone on the second line,
-     * flush against "← Prev". Reported from a 412px phone. `MONTH_ABB` is the same table
-     * `admin-week-editor.js` already uses for exactly this row, and its header records the same
-     * defect arriving there first; this is that fix applied to the surface that still had it, not
-     * a new abbreviation invented here.
-     *
-     * NO SPACES ROUND THE DASH in the cross-month form (v22.85) — "30 Aug–5 Sep 2026", exactly as
-     * `admin-week-editor.js` writes the same week and as the same-month form here has always done.
-     * The two spaces were 11px at 20px text, and 11px was the difference between one line and two
-     * at 412px under Android's "Large" setting for the longest label the year produces. Measured.
-     *
-     * The abbreviation is a WIDTH decision, so it belongs only to the surface that has a width:
-     * the screen-reader announcement (`announceTeamWeek`) passes `MONTH_NAMES` and keeps saying
-     * "July" — a spoken "Jul" would be a regression bought for a column it does not sit in.
-     *
-     * STILL SHORT AFTER "A DATE WITH ITS YEAR IS WRITTEN IN FULL" (owner, 22 Nov 2026), and named as
-     * the deliberate short helper that rule asks for (date-format.js → `formatDayMonthYear`). Every
-     * week 2026–2030 was re-measured in the real label with full months that day: at 320px the
-     * centre column is 161px, and the full form took two lines for 158 weeks of 261 (the short form:
-     * 47) and THREE for every week across New Year; at 412px under 1.5× text, three lines for 52
-     * weeks; at 320px under 1.5×, "September" alone is wider than the column and the label ran over
-     * both arrows. The short form never needs a third line at the default size. This is the WEEK
-     * between two arrows; the day panel and the print sheet are where a date is read to keep.
-     *
-     * ACROSS NEW YEAR, BOTH YEARS (18 Nov 2026). The one week a year that starts in December and ends in
-     * January read "27 Dec–2 Jan 2027", which puts 27 December in 2027. It is the longest label, and
-     * may take two lines on a narrow phone at a large text size — once a year, and a wrapped label
-     * grows downward (index.css, `.team-week-text`).
-     *
-     * @param {Date} sunday  the week's Sunday
-     * @param {readonly string[]} [months]  month table — `MONTH_ABB` (default) or `MONTH_NAMES`
-     */
-    function formatTeamWeekLabel(/** @type {any} */ sunday, months = MONTH_ABB) {
-        const dates = getTeamWeekDates(sunday);
-        const s = dates[0], e = dates[6];
-        if (s.getMonth() === e.getMonth()) return `${s.getDate()}–${e.getDate()} ${months[e.getMonth()]} ${e.getFullYear()}`;
-        const startYear = s.getFullYear() === e.getFullYear() ? '' : ` ${s.getFullYear()}`;
-        return `${s.getDate()} ${months[s.getMonth()]}${startYear}–${e.getDate()} ${months[e.getMonth()]} ${e.getFullYear()}`;
     }
 
     // ── RENDER ────────────────────────────────────────────────────────────────
@@ -719,7 +603,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         teamViewMode = !teamViewMode;
         lsSet(TEAM_VIEW, teamViewMode ? '1' : '');
 
-        applyTeamViewChrome();
+        applyTeamViewChrome(teamViewMode);
 
         if (teamViewMode) {
             _pushOverlayState(toggleTeamView); // Back returns to calendar
@@ -732,65 +616,6 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             watchHintFit(null, null);             // the week's box is about to go: stop watching it
             renderCalendar();
         }
-    }
-
-    /**
-     * The landscape paper rule, owned by the MODE (v23.20).
-     *
-     * It used to be installed by the About lightbox's own print button, which meant the paper the
-     * roster landed on depended on WHICH ROUTE you printed by: the button gave A4 landscape, while
-     * Ctrl+P, the browser's File → Print and AirPrint all fell through to the stylesheet's portrait
-     * — measured, by rendering the same page both ways (297×210 against 210×297). (The `p` key does
-     * not print here: `calendar-app.js` stops Team View's keys before it.) A seven-column grid of
-     * shift times is a landscape document whichever control the reader happened to use.
-     *
-     * Owning it here also retires the leak it used to guard against. The rule is present exactly
-     * while team view is, so it cannot linger into a later portrait calendar print; the old
-     * "clear a leaked @page from a PRIOR print first" dance existed only because an `afterprint`
-     * that iOS may never fire was the thing removing it.
-     */
-    /** @param {boolean} on */
-    function applyTeamPrintPage(on) {
-        const ID = 'tvPrintPage';
-        const existing = document.getElementById(ID);
-        if (!on) { existing?.remove(); return; }
-        if (existing) return;
-        const st = document.createElement('style');
-        st.id = ID;
-        st.textContent = '@page { size: A4 landscape; margin: 1cm; }';
-        document.head.appendChild(st);
-    }
-
-    /** Applies/removes all non-content DOM changes for team view mode. */
-    function applyTeamViewChrome() {
-        applyTeamPrintPage(teamViewMode);
-        const teamBtn = document.getElementById('teamViewBtn');
-        const legend  = document.querySelector('.legend');
-        if (teamBtn) {
-            // AN ACTION IN BOTH VIEWS, NOT A TOGGLE (desktop audit, Nov 2026). In Team view it names
-            // the view it goes BACK to, so it is neither chosen nor pressed: it wore the chosen gold
-            // and announced "pressed" while saying "Month". No `.active`, no `aria-pressed`.
-            // innerHTML, not textContent (v22.87): the icon is a span the compact form hides, and a
-            // plain string here would put the raw emoji back the moment the view toggled. Static
-            // markup, no data — nothing here comes from a user or a document.
-            teamBtn.innerHTML = teamViewMode
-                ? '<span class="btn-ico" aria-hidden="true">📅</span> Month'
-                : '<span class="btn-ico" aria-hidden="true">👥</span> Team';
-            // Each name carries the word the button shows (WCAG 2.5.3 Label in Name — a voice user
-            // says "Month"), as #prevMonth's "Prev month" does; "monthly" is not the word "Month".
-            teamBtn.setAttribute('aria-label', teamViewMode
-                ? 'Switch back to the month view'
-                : 'Switch to Team Week View');
-        }
-        // The month's Prev · name · Next row is hidden by `body.team-view-active` in index.css, and
-        // only there: below 1024px it goes, on a desktop its slot is kept so the toggle does not move
-        // under the pointer. One rule per width, which an inline style here could not express.
-        if (legend)  /** @type {HTMLElement} */ (legend).style.display = teamViewMode ? 'none' : '';
-        // The same #calendarDisplay region holds a 7-day team table in team view — keep its
-        // accessible name honest for screen-reader users instead of always saying "calendar".
-        const display = document.getElementById('calendarDisplay');
-        if (display) display.setAttribute('aria-label', teamViewMode ? 'Team week roster' : 'Monthly roster calendar');
-        document.body.classList.toggle('team-view-active', teamViewMode);
     }
 
     // ── ARIA / ACCESSIBILITY ──────────────────────────────────────────────────
@@ -817,7 +642,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     /** Restores team view on page load when the user was previously in it. */
     function restoreTeamView() {
         teamViewMode = true;
-        applyTeamViewChrome();
+        applyTeamViewChrome(teamViewMode);
         // Push the same Back-handler the toggle path uses (v16.16). Without it, a user who
         // relaunches the PWA into team view has no history entry for hardware Back to consume,
         // so Back exits the app instead of returning to the month calendar — inconsistent with
@@ -865,7 +690,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         if (!teamViewMode) {
             teamViewMode = true;
             lsSet(TEAM_VIEW, '1');
-            applyTeamViewChrome();
+            applyTeamViewChrome(teamViewMode);
             _pushOverlayState(toggleTeamView); // Back returns to calendar, as from the Team button
             renderTeamView(openingGrade());
         } else {

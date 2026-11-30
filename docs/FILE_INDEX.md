@@ -100,7 +100,9 @@ roster-app/
 ├── usage-stats.js          ← pure usage maths behind the Usage card
 ├── perf-reporter.js        ← the shared anonymous latency recorder behind the App Speed card; only time somebody spent waiting is counted. See also perf-reporter.test.mjs.
 ├── perf-stats.js           ← pure latency maths behind the App Speed card
-├── calendar-team-view.js        ← Team Week View; its overrides come from the SHARED month fetch, with no Firestore read of its own. See also CALENDAR_DATA.md, team-week-start.test.mjs, calendar-team-view.spec.js.
+├── calendar-team-view.js        ← Team Week View; its overrides come from the SHARED month fetch, with no Firestore read of its own. See also CALENDAR_DATA.md, calendar-team-view.spec.js.
+├── calendar-team-week.js        ← PURE: Team View's week — the Sunday it opens on and moves to, its dates, its label. Tested by team-week-start.test.mjs
+├── calendar-team-chrome.js      ← what changes around the grid as Team View opens or closes: the Team button, the legend, the landscape page
 ├── calendar-team-onwith.js      ← Team View's "On with" card: the colleagues whose duties overlap a member's shift, by role, today onwards, above the week grid. See also team-overlap.js, calendar-team-onwith.test.mjs, calendar-team-view.spec.js.
 ├── team-overlap.js              ← PURE: which shifts overlap and for how long, across midnight and the days either side. Tested by team-overlap.test.mjs
 ├── calendar-tips.js             ← CARD_TIPS for Team Week View's `?`, in the shared Tips panel (tips-lightbox.js). See also tips-content.test.mjs.
@@ -278,6 +280,7 @@ roster-app/
 ├── trains-boot.js          ← 2-line bootstrap for trains.html (CSP blocks inline module scripts)
 ├── trains-change.js        ← PURE: which December train is "the same train", the time lookup and the page's words by date. Its header. Tested by trains-change.test.mjs
 ├── trains-render.js        ← the Trains page's HTML as strings. Pure; escapes every name. Tested by trains-stations.test.mjs
+├── trains-render-journey.js ← Find a train's answer as HTML strings. Pure; escapes every name. Tested by trains-journey.test.mjs
 ├── trains-grid-mirror.js   ← the Trains grid's column heads kept in view (a fixed, aria-hidden mirror). Proven by e2e/trains.spec.js
 ├── trains-status.js       ← what a screen reader is told on trains.html: one short line per press. Proven by e2e/trains.spec.js
 ├── overflow-hint.js        ← a "swipe the table" line shown only while its table really scrolls sideways

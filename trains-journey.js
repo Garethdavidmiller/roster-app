@@ -34,7 +34,7 @@
  * leaving by 17:15", the last train that LEAVES by then (`leaveBy`); and "from Aylesbury, after 17:15", a train
  * COMING BACK to Marylebone (`dir: 'in'`), from the books' trains to London (`arr`), whose time at the station is
  * when it leaves there. A time no word explains is read the first way, and a bare "before 17:15" the second, and
- * the answer says so (trains-render.js → `renderJourney`). Where the books cannot answer the question
+ * the answer says so (trains-render-journey.js → `renderJourney`). Where the books cannot answer the question
  * asked, the answer says that (`missing`) — it never answers a different question in its place. A deadline today offers
  * only trains still to leave (`journey` → `leaving`), and one already gone today is tomorrow's (`journeyDateAt`).
  *
@@ -149,7 +149,7 @@ const namedTime = (t) => NAMED_TIMES[t.toLowerCase().replace(/[^a-z]/g, '')];
  *     London at 9am from Aylesbury" was a guess, answered with the 09:18, the first to leave Aylesbury after 09:00;
  *   - "after", "from" or "leaving" before the time make it the time the train leaves, as the box always read it. Any
  *     other time — "Aylesbury 17:15", "Aylesbury at 17:15" — is read the same way as a GUESS (`cue: 'guess'`), and the
- *     answer says what it took the question to mean (trains-render.js → `renderJourney`), so a wrong reading shows.
+ *     answer says what it took the question to mean (trains-render-journey.js → `renderJourney`), so a wrong reading shows.
  * "From" straight before the TIME is still a time ("Chalfont and Latimer, from 0800"): only opening a place is it where
  * the train comes from.
  * @param {string} text
@@ -181,7 +181,7 @@ export function parseQuestion(text) {
             : after === 'to' ? ['from', at] : ORIGIN.has(after) ? ['to', at] : null;
         const rest = span ? [...tokens.slice(0, span[1]), ...tokens.slice(end)] : tokens;
         // Only while another station is left: "Marylebone" alone, or "to Marylebone 17:15", stays the place, and the box
-        // says it is where every train here starts or ends (trains-render.js → `renderNoStation`).
+        // says it is where every train here starts or ends (trains-render-journey.js → `renderNoStation`).
         if (span && rest.some(t => !JOINERS.has(lc(t)) && !/\d/.test(t) && !namedTime(t))) {
             london = span[0];
             arriveLondon = span[0] === 'to' && (ARRIVE_CUES.has(before) || gets);
@@ -285,7 +285,7 @@ const nameWords = (s) => s.toLowerCase().replace(/&/g, ' and ').replace(/['’.]
  *
  * A STATION'S FULL NAME, THEN WORDS THE BOX DOES NOT READ — "Aylesbury tomorrow", "Aylesbury, after 17:15 via
  * Amersham" — is that station, and the words after it are `unused`, so the answer can say it has not used them
- * (trains-render.js → `renderJourney`). Only a name typed in FULL, or a code: "west ruislop" is not taken for
+ * (trains-render-journey.js → `renderJourney`). Only a name typed in FULL, or a code: "west ruislop" is not taken for
  * whichever West the search ranks first.
  *
  * When nothing matches, the CLOSEST: the matches of the longest beginning of what was typed, three letters or
@@ -352,7 +352,7 @@ const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getM
  *
  * A DEADLINE THAT HAS PASSED IS THE NEXT ONE, AT ANY HOUR (`by`): no train still to leave today can get there — or
  * leave — by a time already gone, so "Aylesbury by 09:00" asked at 17:40 is tomorrow morning's question, and the answer
- * says it moved (trains-render.js → `renderJourney`, `passed`). A time to leave at keeps today's trains, as the box always
+ * says it moved (trains-render-journey.js → `renderJourney`, `passed`). A time to leave at keeps today's trains, as the box always
  * gave them.
  * @param {Date} now
  * @param {DayKind} kind  the day tab chosen

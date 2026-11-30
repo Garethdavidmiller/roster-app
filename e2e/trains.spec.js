@@ -2102,7 +2102,7 @@ test.describe('trains — Find a train', () => {
     });
 
     // No Chiltern train runs on Christmas Day (owner, 28 Nov 2026): the books' ordinary Friday is never offered for it,
-    // on the overview or in an answer (trains-render.js → `renderJourney`, trains-cards.js → `renderOverview`).
+    // on the overview or in an answer (trains-render-journey.js → `renderJourney`, trains-cards.js → `renderOverview`).
     test('on Christmas Day no train is offered: the overview and the answer say none runs', async ({ page }) => {
         await open(page, '2026-12-25T07:00:00');
         await expect(page.locator('#trFestive')).toContainText('No Chiltern trains run today, Christmas Day.');

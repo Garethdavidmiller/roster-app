@@ -82,7 +82,7 @@ const CAPS = {
     'docs/CALENDAR_DATA.md':                 16_000,
     'docs/DATA_MODEL.md':                    60_700,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    145_000,   // 29 Nov 2026: a new decision, desktop Safari nightly
-    'docs/FILE_INDEX.md':                   122_500,   // 30 Nov 2026: 3 new modules and a test — the premium's reads and its "Last year" block, and the payslip header (split from paycalc-hpp.js / paycalc-app.js)
+    'docs/FILE_INDEX.md':                   123_000,   // 30 Nov 2026: 6 new modules from the size-cap splits (Pay: the premium's reads, last year's block, the payslip header; Trains render journey; Team View week and chrome)
     'docs/GUIDE_SOURCES.md':                127_000,
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             92_000,

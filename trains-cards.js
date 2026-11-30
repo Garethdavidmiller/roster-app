@@ -23,7 +23,8 @@ import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, 
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
-    leadWords, renderFurtherChanges, partialStopsNote, renderJourney, renderNoStation, timeHint, holidayOf } from './trains-render.js';
+    leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
+import { renderJourney, renderNoStation, timeHint, holidayOf } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs. */
 const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
 
@@ -188,7 +189,7 @@ const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinu
 /**
  * THE ONE LOOKUP (owner, Nov 2026: "bring the existing time and station lookups together"). One box takes where
  * the customer is going and, if they say, when — "Aylesbury, after 17:15" — and answers with the first train there
- * (trains-journey.js, trains-render.js → `renderJourney`). A TIME ALONE is answered as it always was, "what happens
+ * (trains-journey.js, trains-render-journey.js → `renderJourney`). A TIME ALONE is answered as it always was, "what happens
  * to the 17:15?", the two timetables side by side for the day chosen (`lookupHtml`).
  *
  * The journey is for a DATE: today's railway day while the day chosen is today's kind, else the next date of the
@@ -288,7 +289,7 @@ export function chooseJourneyStation(crs) {
 
 /**
  * "Leave by 17:15 or arrive by 17:15?": a chip under the answer to a bare "before 17:15" puts that reading of the question
- * in the box (trains-render.js → `renderJourney`, `either`), written by `questionText`, so the box says what it answers.
+ * in the box (trains-render-journey.js → `renderJourney`, `either`), written by `questionText`, so the box says what it answers.
  * @param {string} question
  */
 export function askJourney(question) {

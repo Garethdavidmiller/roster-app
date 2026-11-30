@@ -226,7 +226,7 @@ describe('a first run asks for a name where a name can be chosen', () => {
             'in Team View the hint sent the member to a picker that is not on screen');
         assert.equal(reads.length, 0, 'nobody\'s leave was read');
         // The words name the button that leaves Team View, as Team View labels it.
-        assert.match(readFileSync(new URL('./calendar-team-view.js', REPO_ROOT_URL), 'utf8'),
+        assert.match(readFileSync(new URL('./calendar-team-chrome.js', REPO_ROOT_URL), 'utf8'),
             /'<span class="btn-ico" aria-hidden="true">📅<\/span> Month'/, 'the month view\'s button is no longer "📅 Month"');
     });
 });
