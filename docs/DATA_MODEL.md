@@ -315,6 +315,9 @@ fromShift         Optional list of "Name|YYYY-MM-DD|<value>" — the days among 
                   log by the release after, `[]` when there are none (absent on an older log, whose undo deletes
                   every day it added). The undo treats an entry that does not parse, or whose value is not
                   HH:MM-HH:MM, as no entry
+allowances        Optional list of "Name|YYYY|<old>|<new>" — each allowance the Save set from the sheet (owner,
+                  30 Nov 2026; `alAllowances` below), <old> empty where the app had no stored figure, so the undo
+                  puts the old one back. At most 400. Accepted by the rules from v27.62
 undoneAt          Firestore server timestamp — set once, by an undo; absent until then
 undoneBy          the admin's own name, set with undoneAt
 undone            list of "Name|YYYY-MM-DD" — what the undo took back: every added day gone by its end, whether
@@ -351,6 +354,28 @@ Undo sets the three undo fields once; it records nothing only when every added d
 **Retention:** each Save deletes the logs from before last year (`pruneUploadLogs`), without waiting. A
 log is needed only while its year's sheet can still be uploaded — its own year and the January after.
 Losing one costs only memory: the next upload of that year behaves like the first.
+
+**alAllowances** (a year's leave allowance, from the clerks' sheet) — one document per member per year, id
+`<year>_<memberName>` (owner, 30 Nov 2026)
+```
+memberName        the member, exactly as teamMembers names them
+year              the leave year (2025–2035)
+allowance         the year's allowance in whole days (0–60): the sheet's figure less a joiner's reduction,
+                  BEFORE days carried forward and before a worked Boxing Day's day in lieu, which the app
+                  adds itself (al-entitlement.js → entitlementFor)
+source            'leave_sheet'
+fileDigest        the leave file the figure came from
+setAt             Firestore server timestamp
+setBy             the admin's own name
+```
+**What it is for**: the one place a member's allowance for a year can differ from the code's grade
+figure — a Dispatcher's days in lieu, a joiner's first year, or any allowance the clerks set otherwise.
+Every surface that shows an allowance reads it ahead of `proRatedAL`/`lieuDays` in the member table.
+**Read**: every named member and the admin (as `overrides`, so a colleague's leave panel agrees with
+the member's own). **Write and delete**: the admin alone, `setBy` the writer's own bound name.
+**Written by the leave sheet's Save** (Operations → Annual leave sheet), for the people ticked, where
+the sheet's figure differs; its Undo puts back the figure each log's `allowances` records.
+**Accepted by the rules from v27.62; written by the page from the release after.**
 
 **analytics** — anonymous usage counters; **no member identity is ever stored**
 ```

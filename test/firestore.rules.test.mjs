@@ -1655,6 +1655,53 @@ describe('errorLogNotice (the Error Log notification record)', () => {
 // alUploads — the annual leave uploader's log (v26.11; DATA_MODEL.md → alUploads)
 // ─────────────────────────────────────────────────────────────────────────────
 
+describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () => {
+    // Every person here is INVENTED. The admin is a member identity carrying the admin claim, as the real
+    // admin's token does, because `setBy` must be the writer's own bound name.
+    const ADMIN = 'A. Clerkson';
+    const allowanceAdminDb = () => testEnv.authenticatedContext('uid_alw_admin', memberClaims(ADMIN, { admin: true })).firestore();
+    const NAME = 'D. Example';
+    const FIG = (over = {}) => ({ memberName: NAME, year: 2026, allowance: 24, source: 'leave_sheet',
+        fileDigest: 'sha256:' + 'c3'.repeat(32), setAt: serverTimestamp(), setBy: ADMIN, ...over });
+    /** @param {Promise<any>} pr @param {string} what */
+    async function refused(pr, what) {
+        try { await assertFails(pr); } catch (e) { throw new Error(`${what}: ${e instanceof Error ? e.message : e}`, { cause: e }); }
+    }
+
+    test('the admin sets, changes and removes a figure; every named member reads it; nobody else does either', async () => {
+        const id = `2026_${NAME}`;
+        await assertSucceeds(setDoc(doc(allowanceAdminDb(), 'alAllowances', id), FIG()));
+        await assertSucceeds(setDoc(doc(allowanceAdminDb(), 'alAllowances', id), FIG({ allowance: 25 })));
+        for (const db of [namedDb(NAME), namedDb('E. Colleague', 'uid_col'), managerDb('F. Manager'), allowanceAdminDb()]) {
+            assert.equal((await assertSucceeds(getDoc(doc(db, 'alAllowances', id)))).data()?.allowance, 25);
+        }
+        for (const db of [anonDb(), staffDb(), anonymousSessionDb(), viewerDb()]) await refused(getDoc(doc(db, 'alAllowances', id)), 'an unnamed read');
+        for (const db of [namedDb(NAME), managerDb('F. Manager')]) {
+            await refused(setDoc(doc(db, 'alAllowances', id), FIG({ setBy: NAME })), 'a non-admin write');
+            await refused(deleteDoc(doc(db, 'alAllowances', id)), 'a non-admin delete');
+        }
+        await assertSucceeds(deleteDoc(doc(allowanceAdminDb(), 'alAllowances', id)));
+    });
+
+    test('every field is checked, and the id is the year and the name', async () => {
+        const db = allowanceAdminDb();
+        const at = (/** @type {any} */ over, /** @type {string} */ id = `2026_${NAME}`) => setDoc(doc(db, 'alAllowances', id), FIG(over));
+        await refused(at({}, `2027_${NAME}`), 'an id naming another year');
+        await refused(at({}, '2026_E. Somebody'), 'an id naming another member');
+        for (const [over, what] of /** @type {const} */ ([
+            [{ allowance: -1 }, 'a negative allowance'], [{ allowance: 61 }, 'an allowance past 60'], [{ allowance: 24.5 }, 'a fraction'],
+            [{ allowance: '24' }, 'a string allowance'], [{ year: 2024 }, 'a year before 2025'], [{ source: 'manual' }, 'another source'],
+            [{ setBy: 'E. Colleague' }, 'somebody else named as the setter'], [{ setAt: new Date() }, 'a client clock'],
+            [{ fileDigest: 'x'.repeat(101) }, 'a digest past 100'], [{ extra: 1 }, 'a field not in the shape'],
+        ])) {
+            const id = over.year ? `${over.year}_${NAME}` : `2026_${NAME}`;
+            await refused(at(over, id), what);
+        }
+        // An admin token that is no member identity cannot name itself, so it cannot write either.
+        await refused(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG()), 'an admin with no bound name');
+    });
+});
+
 describe('alUploads (the annual leave uploader\'s log)', () => {
     // A log names colleagues against their leave days, so every person here is INVENTED, the admin
     // included. `savedBy` must be the writer's own bound name (`memberName()`), so the admin is a
@@ -1830,6 +1877,21 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
 
     // owner, 29 Nov 2026: a sheet leave day the app holds as a SHIFT can be answered "leave"; the log keeps the shift so
     // the Undo can put it back. Backend-first, like `fromAbsence`.
+    // owner, 30 Nov 2026: the Save will set allowances from the sheet; the log keeps each old and new
+    // figure so the Undo can put the old one back. Backend-first.
+    test('allowances: an optional list of at most 400, only at creation', async () => {
+        const db = loggingAdminDb();
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances: ['B. Example|2026||24', 'C. Specimen|2026|22|24'] }));
+        await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances: [] }));
+        await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances: entries(401) }), 'allowances past 400');
+        for (const allowances of ['B. Example|2026||24', null, 3, { a: 1 }]) {
+            await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), allowances }), `allowances ${JSON.stringify(allowances)} was accepted`);
+        }
+        const ref = doc(collection(db, 'alUploads'));
+        await assertSucceeds(setDoc(ref, LOG()));
+        await refused(updateDoc(ref, { ...UNDO(), allowances: [] }), 'an undo that wrote allowances');
+    });
+
     test('fromShift: an optional list of added days that replaced a shift, never more than were added, only at creation', async () => {
         const db = loggingAdminDb();
         const added = ['C. Specimen|2026-08-03', 'C. Specimen|2026-08-04'];
