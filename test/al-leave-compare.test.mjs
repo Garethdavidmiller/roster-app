@@ -523,7 +523,7 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
         .map((/** @type {any} */ a) => [a.date, a.removal]);
 
     test('the verdicts, in the order the header gives them', () => {
-        assert.deepEqual([...REMOVAL_VERDICTS], ['newer', 'replaced', 'other-year', 'roster-week', 'no-totals', 'undated', 'remove']);
+        assert.deepEqual([...REMOVAL_VERDICTS], ['newer', 'other-year', 'roster-week', 'no-totals', 'undated', 'replaced', 'remove']);
         assert.ok(THIS_WEEK >= '2026-11-08' && THIS_WEEK < '2026-11-15', `the case needs a day in TODAY’s week, found ${THIS_WEEK}`);
     });
 
@@ -540,8 +540,16 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
             [[PAST, 'newer']]);
     });
 
-    test('replaced: leave over a swapped or changed day is flagged, never removed — even an old one', () => {
+    test('replaced: leave over a swapped or changed day is asked about — even an old one', () => {
         assert.deepEqual(verdicts([AL(CEA, PAST, { replacedType: 'shift' })]), [[PAST, 'replaced']]);
+    });
+
+    // Review, 30 Nov 2026: `replaced` is the one verdict an answer can override, so a reason that keeps a day
+    // whatever is answered must win over it — through the comparison, not only `removalVerdict` alone.
+    test('replaced never overrides a reason that keeps the day: another year, a roster week not yet worked', () => {
+        const jan = find(CEA, `${YEAR}-01-02`, timed);
+        assert.deepEqual(verdicts([AL(CEA, jan, { leaveYear: YEAR - 1, replacedType: 'shift' })]), [[jan, 'other-year']]);
+        assert.deepEqual(verdicts([AL(CEA, THIS_WEEK, { source: 'roster_import', replacedType: 'shift' })]), [[THIS_WEEK, 'roster-week']]);
     });
 
     test('other-year: leave another year’s sheet should judge is kept; one charged to THIS year on purpose is not', () => {
@@ -583,12 +591,15 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
     test('removalVerdict: the first answer that applies wins', () => {
         const base = { date: PAST, year: YEAR, clerksMs: Date.parse(SAVED), undated: 1, weekStart: '2026-11-08' };
         const old = { createdAt: { seconds: 1 }, source: 'roster_import', replacedType: 'shift', leaveYear: YEAR - 1 };
+        // `old` carries every reason at once, so each line takes one away and the next reason answers.
         assert.equal(removalVerdict({ ...base, rows: [{ ...old, createdAt: AFTER }] }), 'newer');
-        assert.equal(removalVerdict({ ...base, rows: [old] }), 'replaced');
-        assert.equal(removalVerdict({ ...base, rows: [{ ...old, replacedType: null }] }), 'other-year');
-        assert.equal(removalVerdict({ ...base, date: '2026-11-20', noTotals: true, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'roster-week');
-        assert.equal(removalVerdict({ ...base, noTotals: true, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'no-totals');
-        assert.equal(removalVerdict({ ...base, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'undated');
+        assert.equal(removalVerdict({ ...base, rows: [old] }), 'other-year');
+        assert.equal(removalVerdict({ ...base, date: '2026-11-20', noTotals: true, rows: [{ ...old, leaveYear: null }] }), 'roster-week');
+        assert.equal(removalVerdict({ ...base, noTotals: true, rows: [{ ...old, leaveYear: null }] }), 'no-totals');
+        assert.equal(removalVerdict({ ...base, rows: [{ ...old, leaveYear: null }] }), 'undated');
+        // The one verdict an answer can override comes after every one that keeps a day whatever is answered
+        // (review, 30 Nov 2026): second, it offered to remove leave the sheet could never have held.
+        assert.equal(removalVerdict({ ...base, undated: 0, rows: [{ ...old, leaveYear: null }] }), 'replaced');
         assert.equal(removalVerdict({ ...base, undated: 0, rows: [{ ...old, replacedType: null, leaveYear: null }] }), 'remove');
     });
 });

@@ -183,8 +183,10 @@ describe('the hook checks the commit, and says when it could not', () => {
         assert.equal((code.match(/git diff --cached --name/g) || []).length, 1,
             'more than one step lists the staged files for itself — that is how lint and export drift '
             + 'came to disagree with the module check about which files a commit holds');
-        assert.match(code, /git diff --cached --name-status -M --diff-filter=ACMR -z/,
-            'the staged list must keep renames (R) and survive a name with a space');
+        assert.match(code, /git diff --cached --name-status -M --diff-filter=ACMRD -z/,
+            'the staged list must keep renames (R), see deletions (D) and survive a name with a space');
+        assert.match(code, /if \[\[ "\$_status" == D\* \]\]; then STAGED_DELETED\+="\$_path"\$'\\n'; continue; fi/,
+            'a deleted path goes to STAGED_DELETED, never to the list every other step reads');
         assert.match(code, /case "\$_f" in \*\.js\|\*\.mjs\) ;;/,
             'the ESLint selection must take .mjs as well as .js (tests, scripts and runner configs)');
         assert.doesNotMatch(code, /grep -v '[^']*functions\//,

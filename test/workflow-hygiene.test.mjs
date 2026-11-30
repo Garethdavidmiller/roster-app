@@ -2088,27 +2088,27 @@ describe('the version guard exempts only what cannot go stale', () => {
             assert.match(bumped.out, /v25\.65 is above v25\.64/);
         });
 
-        test('an EARLIER open pull request on the same version refuses this one; a LATER one does not (29 Nov 2026)', () => {
+        // Review, 30 Nov 2026: by NUMBER, an older pull request pushed onto a newer one's number passed while
+        // the newer stayed green, and both merged on one version. Any other holder refuses, older or newer.
+        test('ANY other open pull request on the same version refuses this one, older or newer (29–30 Nov 2026)', () => {
             const change = { 'index.html': '<p>two</p>\n' };
-            const earlier = verdict(change, { bump: '25.65', herePr: '20', prs: [{ num: 19, ref: 'other', version: '25.65' }] });
-            assert.equal(earlier.status, 1, earlier.out);
-            assert.match(earlier.out, /::error::Pull request #19, opened earlier, already holds v25\.65/);
-            const later = verdict(change, { bump: '25.65', herePr: '20', prs: [{ num: 21, ref: 'other', version: '25.65' }] });
-            assert.equal(later.status, 0, later.out);
-            assert.match(later.out, /#21 also holds v25\.65, but it was opened later/);
+            for (const num of [19, 21]) {
+                const r = verdict(change, { bump: '25.65', herePr: '20', prs: [{ num, ref: 'other', version: '25.65' }] });
+                assert.equal(r.status, 1, r.out);
+                assert.match(r.out, new RegExp(`::error::Pull request #${num} already holds v25\\.65`));
+            }
             const elsewhere = verdict(change, { bump: '25.65', herePr: '20', prs: [{ num: 19, ref: 'other', version: '25.66' }] });
             assert.equal(elsewhere.status, 0, elsewhere.out);
-            assert.match(elsewhere.out, /No earlier open pull request holds v25\.65/);
+            assert.match(elsewhere.out, /No other open pull request holds v25\.65/);
         });
 
-        test('a push run finds its own pull request in the list; a branch with none is later than every open one', () => {
+        test('a push run skips its own pull request by branch; a branch with none is refused by any holder', () => {
             const change = { 'index.html': '<p>two</p>\n' };
-            const mineInList = verdict(change, { bump: '25.65', prs: [{ num: 20, ref: 'feature', version: '25.65' }, { num: 21, ref: 'other', version: '25.65' }] });
-            assert.equal(mineInList.status, 0, `its own entry, and a later holder, must not refuse it:\n${mineInList.out}`);
-            assert.doesNotMatch(mineInList.out, /#20 also holds/, 'its own entry is skipped, not mistaken for another claimant');
+            const mineInList = verdict(change, { bump: '25.65', prs: [{ num: 20, ref: 'feature', version: '25.65' }, { num: 21, ref: 'other', version: '25.66' }] });
+            assert.equal(mineInList.status, 0, `its own entry must not refuse it:\n${mineInList.out}`);
             const noPr = verdict(change, { bump: '25.65', prs: [{ num: 21, ref: 'other', version: '25.65' }] });
             assert.equal(noPr.status, 1, noPr.out);
-            assert.match(noPr.out, /#21, opened earlier, already holds/);
+            assert.match(noPr.out, /#21 already holds/);
         });
 
         test('a list of pull requests that cannot be read is a failure, never "no clash"', () => {

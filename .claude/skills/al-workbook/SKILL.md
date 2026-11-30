@@ -37,6 +37,9 @@ ever worked for that is reading first.
    not something to resolve by picking the likelier reading.
 4. **Point out what you noticed** even when it was not asked — a duplicate row, a figure that moved,
    a person in one system and not the other. §8 is a list of defects found exactly this way.
+   **Every new copy: compare each Dispatcher row's allowance with the app.** A Dispatcher's days in
+   lieu are the clerks' count, transcribed by hand into `lieuDays` (§9), so nothing else updates them.
+   Offer the edit, less a worked 26 December, which the app adds itself.
 5. **Write the learnings back, in this session, before you finish.** Anything naming a person goes
    in `docs/AL_WORKBOOK.local.md`; a GENERAL rule goes in `docs/AL_WORKBOOK.md`, where everyone
    gets it. **Never put a name beside a leave figure in a committed file** —

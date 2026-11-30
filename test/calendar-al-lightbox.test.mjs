@@ -555,6 +555,19 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
             'the December day was carried out of this year too');
     });
 
+    // Review, 30 Nov 2026: a Dispatcher's allowance is 22 plus the days in lieu the clerks credit (`lieuDays`,
+    // v27.55), and nothing drew it through the panel — the figure and its footnote were pinned only in units.
+    test('a Dispatcher the clerks credit days in lieu to: the figure and the line that explains it', async () => {
+        const who = { name: 'D. Spatcher', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { [THIS_YEAR]: 2 } };
+        shown = who;
+        openLeavePanel();
+        await answer([]);
+        assert.equal(byId('alLbEntitlement').textContent, '24');
+        const line = byId('alLbBreakdown');
+        assert.equal(line.hidden, false, 'the line that explains the 24 is shown');
+        assert.equal(line.textContent, 'Allowance 24: 22 + 2 days in lieu for bank holidays worked');
+    });
+
     test('the day in lieu for working last Boxing Day is in this year\'s allowance', async () => {
         // The first year a Boxing Day earns one (from 2026) whose allowance the calendar can show, and an
         // invented member whose pattern had them at work that day.

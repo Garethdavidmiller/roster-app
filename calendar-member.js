@@ -13,6 +13,7 @@ import { CONFIG, teamMembers, isOtherStaff, fixedRoster } from './roster-data.js
 import { getSession } from './session.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { SELECTED_MEMBER } from './storage-keys.js';
+import { allowanceRole } from './al-contract.js';
 
 // Set when getSelectedMemberIndex() finds a saved name that is no longer in the roster.
 // Consumed by renderCalendar() via takeStaleMemberName() to show a one-time banner.
@@ -255,15 +256,19 @@ export function validateTeamMembers() {
                 errors.push(`${who}: proRatedAL must map a year to a whole number of days`);
             }
         }
-        // `lieuDays` is a Dispatcher's days in lieu as the clerks credit them (al-contract.js); only a Dispatcher's
-        // allowance reads it, so on anybody else it would be a figure nothing shows — refused rather than ignored.
+        // `lieuDays` is a Dispatcher's days in lieu as the clerks credit them (al-contract.js); only a year whose
+        // allowance is a Dispatcher's reads it (`allowanceRole`), so a year of anybody else's would be a figure
+        // nothing shows — refused rather than ignored. Asked per YEAR (review, 30 Nov 2026): "ever a Dispatcher"
+        // let a former Dispatcher's later year through, where it was silently dropped.
         if (member.lieuDays !== undefined) {
-            const entries = member.lieuDays && typeof member.lieuDays === 'object' ? Object.entries(member.lieuDays) : null;
+            const entries = member.lieuDays && !Array.isArray(member.lieuDays) && typeof member.lieuDays === 'object' ? Object.entries(member.lieuDays) : null;
             if (!entries || entries.some(([y, n]) => !/^\d{4}$/.test(y) || !Number.isInteger(n) || n < 0)) {
                 errors.push(`${who}: lieuDays must map a year to a whole number of days`);
             }
-            if (member.role !== 'Dispatcher' && !(member.roleHistory ?? []).some((/** @type {any} */ h) => h?.role === 'Dispatcher')) {
-                errors.push(`${who}: lieuDays is read only for a Dispatcher`);
+            for (const [y] of entries ?? []) {
+                if (/^\d{4}$/.test(y) && allowanceRole(member, Number(y)) !== 'Dispatcher') {
+                    errors.push(`${who}: lieuDays ${y} is read only for a year whose allowance is a Dispatcher's`);
+                }
             }
         }
         // `rosterChanges` and `roleHistory` share a shape: dated entries, ascending, each naming something known.
