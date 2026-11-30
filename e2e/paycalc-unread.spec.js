@@ -582,8 +582,10 @@ test('paycalc: moving from a payslip that could not be read to one that can stam
 // ── A REFUSED WRITE WHILE UNREAD LEAVES THE UNREAD LINE AND ITS TRY AGAIN ──────────────────────────
 // An answer to "Changed in another tab" given after the page went unread is refused by the write gate.
 // Its "Not saved — try again" took the place of Try again, and its Retry (a save) returns at once
-// while unread: nothing on the page could end the state.
-test('paycalc: a merge answer refused because the page went unread keeps Try again, and Try again works', async ({ page }) => {
+// while unread: nothing on the page could end the state. And Try again, a fresh load, then painted the
+// form from storage: the 3 the member typed and chose to keep was gone without a word. It is held, and
+// put back and saved once the load has read (paycalc-app.js → `_answer`, `_reapplyHeld`).
+test('paycalc: a merge answer refused because the page went unread keeps Try again, and Try again keeps the member\'s figures', async ({ page }) => {
     const jan = 'myb_pc_gmiller_p60', inc = 'myb_pc_gmiller_hpp_inc_2025_26';
     await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1' }, [],
         { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
@@ -608,9 +610,11 @@ test('paycalc: a merge answer refused because the page went unread keeps Try aga
     expect(JSON.parse((await held(page, [jan]))[0] ?? 'null')?.sunH, 'nothing written while unread').toBe(5);
     await expect(page.locator('#saveStatus'), 'the unread line stays').toHaveText(HPP_UNREAD);
     await expect(page.locator('#saveRetryBtn')).toHaveText('Try again');
+    await expect(page.locator('#sunH'), 'the typed figure is still on screen').toHaveValue('3');
     await page.locator('#saveRetryBtn').click();
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
-    await expect(page.locator('#sunH'), 'what is stored, read afresh').toHaveValue('5');
+    await expect(page.locator('#sunH'), 'the figure the member chose to keep, not the stored one').toHaveValue('3');
+    await expect.poll(async () => JSON.parse((await held(page, [jan]))[0] ?? 'null')?.sunH, 'and saved once the page has read').toBe(3);
 });
 
 // ── THE GRADE PROMPT (paycalc-grade-setting.js → answerGradePrompt) ─────────────────────────────────
