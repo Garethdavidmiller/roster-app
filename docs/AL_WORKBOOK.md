@@ -522,7 +522,9 @@ drops people.
 > as evidence in the question it asks. **Never file a tag under somebody on the slot column alone.**
 >
 > Two more spellings that break an exact match: the in-sheet double spelling above, and one cell
-> that reads **`N/A <I> <Surname> NA`** with the state repeated. **Match loosely, then confirm by
+> that reads **`N/A <I> <Surname> NA`** with the state repeated. **And the order can turn round**
+> [measured, 30 Nov 2026]: on the 27 Nov copy one member's November tags read **`<I> <Surname> N/A`**,
+> the state LAST, while their earlier tags put it first. **Match loosely, then confirm by
 > slot column.**
 >
 > **Still the same eight in the 6 Nov file** [measured, 14 Nov 2026]: the same three first names,
@@ -1061,3 +1063,4 @@ belongs above instead, where every reader gets it, and it goes in without a name
 | Date | General learning (no names) |
 |---|---|
 | 29 Nov 2026 | A Dispatcher's allowance on the sheet includes the days in lieu the clerks credit; the app now reads that figure (`lieuDays`) instead of counting bank holidays worked (§9, §10 question 4; owner). |
+| 30 Nov 2026 | A Sunday tag can put the state last (`<I> <Surname> N/A`) as well as first (§7). |
