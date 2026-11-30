@@ -486,11 +486,19 @@ The Rangers & Rovers guide's stylesheet: the ranger and rover area passes staff 
 ### `admin-al.js`
 - **Exports:** `triggerConfirmedALSave` · `initALSection`
 
+### `al-allowance-figures.js`
+The allowances stored from the clerks' sheet that this page has read; `getALEntitlement` asks it.
+- **Exports:** `ALLOWANCE_YEARS` · `ALLOWANCE_MAX` · `allowanceDocId` · `allowanceRow` · `storedAllowance` · `setAllowanceFigures` · `withStoredAllowance` · `allowanceEntry` · `parseAllowanceEntry` · `undoAllowanceStep` · `clearAllowanceFigures`
+
+### `al-allowance-read.js`
+Reads the stored allowances in for the Calendar and Admin; failed or slow, the code's figures stand.
+- **Exports:** `ADMIN_YEARS` · `ALLOWANCES_CACHED` · `readAllowanceRows` · `loadAllowanceFigures`
+
 ### `al-contract.js`
-- **Exports:** `allowanceRole` · `dispatcherBaseAL` · `dispatcherLieuDays` · `getALEntitlement`
+- **Exports:** `allowanceRole` · `dispatcherBaseAL` · `dispatcherLieuDays` · `gradeAllowance` · `getALEntitlement`
 
 ### `al-entitlement.js`
-- **Exports:** `entitlementFor` · `boxingDayLieuYear` · `lowersAllowance` · `consumesEntitlement` · `SPARE_WEEK_MAX_DAYS` · `spareUnderneath` · `rosteredSpareDay` · `spareWeekDays` · `costsWithoutSpareCap` · `countedAlDates` · `alPosition` · `balanceFace` · `leaveYearChoices` · `dispatcherBreakdown` · `entitlementNote` · `winningEntriesOfType` · `isWorkingDate`
+- **Exports:** `entitlementFor` · `boxingDayLieuYear` · `boxingDayLieuIn` · `lowersAllowance` · `consumesEntitlement` · `SPARE_WEEK_MAX_DAYS` · `spareUnderneath` · `rosteredSpareDay` · `spareWeekDays` · `costsWithoutSpareCap` · `countedAlDates` · `alPosition` · `balanceFace` · `leaveYearChoices` · `dispatcherBreakdown` · `entitlementNote` · `winningEntriesOfType` · `isWorkingDate`
 
 ### `al-leave-file.js`
 - **Exports:** `LEAVE_FILE_FORMAT` · `LEAVE_FILE_VERSION` · `LEAVE_FILE_MAX_AGE_DAYS` · `LEAVE_FILE_MAX_BYTES` · `GRADES` · `FOUND_IN` · `NOT_IMPORTED_REASONS` · `canonicalJson` · `leaveFileDigest` · `sealLeaveFile` · `isRealIsoDate` · `isSundayIso` · `isChristmasIso` · `leaveFileAgeDays` · `londonDayOf` · `usedRow` · `personSums` · `readLeaveFile` · `validateLeaveFile` · `describeRefusal`
@@ -499,13 +507,13 @@ The Rangers & Rovers guide's stylesheet: the ranger and rover area passes staff 
 - **Exports:** `DAY_STATES` · `NEEDS_A_LOOK` · `COUNT_KEYS` · `REMOVAL_VERDICTS` · `TIMED_SHIFT` · `leaveRecordability` · `winnersByDate` · `removalVerdict` · `comparePerson` · `compareLeaveFile`
 
 ### `al-leave-plan.js`
-- **Exports:** `oldestSaveableYear` · `ANSWERS` · `ABSENCE_ANSWERS` · `SHIFT_ANSWERS` · `REPLACED_ANSWERS` · `ANSWERS_BY_KIND` · `LOG_MAX_DAYS` · `HELD_STATES` · `WRITE_KINDS` · `dayKey` · `parseDayKey` · `writableDate` · `removableDate` · `questionsFor` · `questionKinds` · `carryAnswers` · `isReplacedQuestion` · `isAbsenceQuestion` · `isShiftQuestion` · `planPerson` · `writesFor` · `saveTotals` · `recordsAfter` · `judgeUploads` · `changedDays` · `saveRefusal` · `logLists` · `landedWrites` · `logFields` · `planUndo`
+- **Exports:** `oldestSaveableYear` · `ANSWERS` · `ABSENCE_ANSWERS` · `SHIFT_ANSWERS` · `REPLACED_ANSWERS` · `ANSWERS_BY_KIND` · `LOG_MAX_DAYS` · `LOG_MAX_ALLOWANCES` · `HELD_STATES` · `WRITE_KINDS` · `dayKey` · `parseDayKey` · `writableDate` · `removableDate` · `questionsFor` · `questionKinds` · `carryAnswers` · `isReplacedQuestion` · `isAbsenceQuestion` · `isShiftQuestion` · `planPerson` · `writesFor` · `saveTotals` · `recordsAfter` · `judgeUploads` · `changedDays` · `saveRefusal` · `logLists` · `landedAllowances` · `landedWrites` · `logFields` · `planUndo`
 
 ### `al-leave-save.js`
 - **Exports:** `CACHED_READ` · `readMemberRecords` · `readUploadLogs` · `STORE_UNLOADED` · `LOG_UNREAD` · `preloadSaveStore` · `saveLeavePlans` · `newUploadLogId` · `writeUploadLog` · `pruneUploadLogs` · `undoUpload`
 
 ### `al-leave-words.js`
-- **Exports:** `dayLabel` · `sheetWords` · `patternWords` · `drawnWords` · `appWords` · `figuresLine` · `personNotes` · `chipsFor` · `totalsEntries` · `reasonWords` · `CARD_WORDS` · `REMOVAL_WORDS` · `REMOVAL_CHECK_ONLY` · `ASKED_CHECK_ONLY` · `SWAP_CHECK_ONLY` · `NEWER_NOT_ASKED` · `REPLACED_CHECK_ONLY` · `beyondHeadWords` · `checkedWords` · `overallWords` · `oldWords` · `unplacedWords` · `appOnlyWords` · `moreDaysWords` · `notComparedWords` · `ageWords` · `SAVE_WORDS` · `questionWords` · `absenceQuestionWords` · `shiftQuestionWords` · `replacedQuestionWords` · `confirmWords` · `afterWords` · `stillDiffersWords` · `unansweredWords` · `saveButtonWords` · `answeredNoWords` · `savingWords` · `refusalWords` · `receiptWords` · `leftFreeWords` · `keptAbsenceWords` · `keptShiftWords` · `keptReplacedWords` · `lastSaveWords` · `undoConfirmWords` · `undoneWords`
+- **Exports:** `dayLabel` · `sheetWords` · `patternWords` · `drawnWords` · `appWords` · `figuresLine` · `personNotes` · `chipsFor` · `totalsEntries` · `reasonWords` · `CARD_WORDS` · `REMOVAL_WORDS` · `REMOVAL_CHECK_ONLY` · `ASKED_CHECK_ONLY` · `SWAP_CHECK_ONLY` · `NEWER_NOT_ASKED` · `REPLACED_CHECK_ONLY` · `beyondHeadWords` · `checkedWords` · `overallWords` · `oldWords` · `unplacedWords` · `appOnlyWords` · `moreDaysWords` · `notComparedWords` · `ageWords` · `SAVE_WORDS` · `questionWords` · `absenceQuestionWords` · `shiftQuestionWords` · `replacedQuestionWords` · `confirmWords` · `afterWords` · `stillDiffersWords` · `unansweredWords` · `saveButtonWords` · `allowanceSetWords` · `answeredNoWords` · `savingWords` · `refusalWords` · `receiptWords` · `leftFreeWords` · `keptAbsenceWords` · `keptShiftWords` · `keptReplacedWords` · `lastSaveWords` · `undoConfirmWords` · `undoneWords`
 
 ### `christmas-leave.js`
 - **Exports:** `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasLeaveLine`
@@ -873,7 +881,7 @@ The Rangers & Rovers guide's stylesheet: the ranger and rover area passes staff 
 - **Exports:** `LOST_PHONE` · `resetQuestion` · `resetFailure` · `resetOutcome`
 
 ### `operations-al-sheet.js`
-- **Exports:** `alSheetBusy` · `alSheetUnsaved` · `initAlSheetCard`
+- **Exports:** `sheetAllowanceYears` · `alSheetBusy` · `alSheetUnsaved` · `initAlSheetCard`
 
 ### `operations-al-save.js`
 - **Exports:** `alSaveWorking` · `alSaveUnsaved` · `forgetReview` · `finishPendingLog` · `createReview`

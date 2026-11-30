@@ -22,6 +22,14 @@
  * admin-override-store.js, is the same rule). A record this device saved but has not sent is read as
  * its own copy (`overrideFromSnapshot`).
  *
+ * ── THE STORED ALLOWANCES ARE READ WITH THE RECORDS (owner, 30 Nov 2026) ────────────────────────
+ *
+ * The app's allowance for the sheet's year may be one stored from an earlier sheet (`alAllowances`,
+ * al-contract.js), and the Boxing Day chain asks the years before it, so every year's figures up to the
+ * sheet's are read first (`readAllowanceRows`) and held for the comparison (al-allowance-figures.js). The
+ * rule is the records': a failed read, or one answered from this device's cache, stops the whole check,
+ * because a comparison on the code's figures would offer to set an allowance already set.
+ *
  * ── THE ANSWER ON SCREEN IS ALWAYS FOR THE INPUT ON SCREEN ──────────────────────────────────────
  *
  * Every new input — a file chosen, text typed or pasted, Clear — takes the old answer and status line
@@ -57,6 +65,8 @@
 import { sessionReady, getSession } from './session.js';
 import { teamMembers, formatISO } from './roster-data.js';
 import { readMemberRecords, readUploadLogs, CACHED_READ } from './al-leave-save.js';
+import { readAllowanceRows, ALLOWANCES_CACHED } from './al-allowance-read.js';
+import { setAllowanceFigures, ALLOWANCE_YEARS } from './al-allowance-figures.js';
 import { createReview, finishPendingLog, alSaveUnsaved, forgetReview } from './operations-al-save.js';
 import { warnOnUnload, askBeforeLeavingByDrawer } from './page-session.js';
 import { confirmDialog } from './overlay.js';
@@ -65,7 +75,11 @@ import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-c
 import { dayLabel, sheetWords, appWords, figuresLine, personNotes, chipsFor, totalsEntries, ageWords, CARD_WORDS,
     checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, REPLACED_CHECK_ONLY, ASKED_CHECK_ONLY,
     SWAP_CHECK_ONLY, NEWER_NOT_ASKED, moreDaysWords, notComparedWords,
-    beyondHeadWords, SAVE_WORDS } from './al-leave-words.js';
+    beyondHeadWords, SAVE_WORDS, allowanceSetWords } from './al-leave-words.js';
+
+/** The years whose stored allowances a check of `year`'s sheet reads: every one up to it (header). @param {number} year */
+export const sheetAllowanceYears = year => Array.from({ length: Math.max(0, Math.min(year, ALLOWANCE_YEARS.last) - ALLOWANCE_YEARS.first + 1) },
+    (_, i) => ALLOWANCE_YEARS.first + i);
 
 let _checking = false;
 let _shown = false;
@@ -207,6 +221,19 @@ export function initAlSheetCard(opts = {}) {
                 return;
             }
             if (stale()) return;
+            // The allowances stored from earlier sheets, read as the records are (header).
+            const years = sheetAllowanceYears(file.year);
+            /** @type {any[]} */ let allowanceRows = [];
+            try {
+                if (years.length) allowanceRows = await readAllowanceRows({ years });
+            } catch (err) {
+                const code = /** @type {any} */ (err)?.code;
+                console.error('[AL sheet] reading the stored allowances failed:', code ?? 'unknown');
+                fail(code === ALLOWANCES_CACHED ? CARD_WORDS.offline : CARD_WORDS.readFailed);
+                return;
+            }
+            if (stale()) return;
+            setAllowanceFigures(allowanceRows, { years });
             // The upload logs say whether this copy may be saved at all; unread, the card is a check only.
             /** @type {any[]|null} */ let logs = null;
             const readLogs = async () => {
@@ -221,7 +248,7 @@ export function initAlSheetCard(opts = {}) {
             const comparison = compareLeaveFile({ file, members: teamMembers, recordsByName: records, todayStr });
             // An earlier Save not yet recorded is finished by the NEXT check — not by the one straight
             // after the Save, whose receipt has just said what the record did.
-            const finished = logs && !receipt ? await finishPendingLog({ file, comparison, records }) : null;
+            const finished = logs && !receipt ? await finishPendingLog({ file, comparison, records, allowanceRows }) : null;
             if (finished) logs = await readLogs();
             if (stale()) return;
             clearResult();
@@ -366,6 +393,8 @@ function personBlock(p, file, review) {
 
     const body = el('div', 'al-sheet-person-body');
     for (const note of personNotes(p, year)) body.append(el('p', 'al-sheet-explain', note));
+    // An allowance the Save can set from the sheet, or why it won't (al-leave-compare.js → `allowanceSet`).
+    if (p.allowanceSet) body.append(el('p', 'al-sheet-explain al-sheet-allowance', allowanceSetWords(p.allowanceSet, { checkOnly: !review || !!review.refusal })));
     const differing = p.days.filter(d => NEEDS_A_LOOK.includes(d.state));
     const rest = p.days.filter(d => !NEEDS_A_LOOK.includes(d.state));
     if (differing.length) body.append(dayList(differing, year, review ? (d, li) => review.day(p, d, li) : null,

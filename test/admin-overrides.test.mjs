@@ -131,12 +131,15 @@ async function mockWriteWithClaimRetry(writeFn) {
 mock.module('../firebase-client.js', {
     namedExports: {
         db:              null,
-        collection:      () => null,
-        query:           () => null,
-        where:           (/** @type {string} */ _f, /** @type {string} */ _op, /** @type {string} */ v) => { _memberReads.push(v); return null; },
+        // The stored allowances' read (al-allowance-read.js) rides with every load, and is answered APART:
+        // empty, and never by the counters and the gate below, which are about the override reads.
+        collection:      (/** @type {any} */ _db, /** @type {string} */ path) => (path === 'alAllowances' ? { allowances: true } : null),
+        query:           (/** @type {any} */ c) => (c?.allowances ? c : null),
+        where:           (/** @type {string} */ f, /** @type {string} */ _op, /** @type {string} */ v) => { if (f !== 'year') _memberReads.push(v); return null; },
         orderBy:         () => null,
         limit:           () => null,
-        getDocs:         async () => {
+        getDocs:         async (/** @type {any} */ q) => {
+            if (q?.allowances) return { forEach: () => {}, metadata: { fromCache: false } };
             if (_failNextGetDocs > 0) { _failNextGetDocs--; throw new Error('Firestore unreachable'); }
             if (_getDocsGate) { const g = _getDocsGate; _getDocsGate = null; return g.promise; }
             if (_cachedNextGetDocs > 0) { _cachedNextGetDocs--; return { size: 0, forEach: () => {}, metadata: { fromCache: true } }; }
@@ -232,7 +235,7 @@ mock.module('../firebase-client.js', {
         createUserWithEmailAndPassword: async () => {},
         signInAnonymously:             async () => {},
         signOut:                       async () => {},
-        COLLECTIONS:     { overrides: 'overrides', huddles: 'huddles', circulars: 'circulars', newsletters: 'newsletters', pushSubscriptions: 'pushSubscriptions', staffContact: 'staffContact', clientErrors: 'clientErrors', linkDesigns: 'linkDesigns' },
+        COLLECTIONS:     { overrides: 'overrides', huddles: 'huddles', circulars: 'circulars', newsletters: 'newsletters', pushSubscriptions: 'pushSubscriptions', staffContact: 'staffContact', clientErrors: 'clientErrors', linkDesigns: 'linkDesigns', alAllowances: 'alAllowances' },
     },
 });
 

@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '27.66';
+const APP_VERSION = '27.67';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -128,6 +128,8 @@ const APP_FILES = [
     'admin-week-editor.js',
     'admin-week-row-state.js',
     'admin-week-swipe.js',
+    'al-allowance-figures.js',
+    'al-allowance-read.js',
     'al-contract.js',
     'al-entitlement.js',
     'al-leave-compare.js',

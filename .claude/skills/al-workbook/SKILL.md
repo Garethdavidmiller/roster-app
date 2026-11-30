@@ -37,9 +37,13 @@ ever worked for that is reading first.
    not something to resolve by picking the likelier reading.
 4. **Point out what you noticed** even when it was not asked — a duplicate row, a figure that moved,
    a person in one system and not the other. §8 is a list of defects found exactly this way.
-   **Every new copy: compare each Dispatcher row's allowance with the app.** A Dispatcher's days in
-   lieu are the clerks' count, transcribed by hand into `lieuDays` (§9), so nothing else updates them.
-   Offer the edit, less a worked 26 December, which the app adds itself.
+   **Every new copy: the allowances come in through the uploader** (owner, 30 Nov 2026). Make the
+   leave file and have it checked on Operations → Annual Leave sheet: each person whose allowance
+   differs — a Dispatcher's days in lieu, a joiner's first year, anything else — shows the sheet's
+   figure against the app's, and confirming them sets it (`alAllowances`). Say which differ and why.
+   Typing `lieuDays` or `proRatedAL` into the member table by hand is only the fallback, for a figure
+   the uploader will not set (a year holding a worked Boxing Day's day in lieu, §10 question 13) —
+   and then less a worked 26 December, which the app adds itself.
 5. **Write the learnings back, in this session, before you finish.** Anything naming a person goes
    in `docs/AL_WORKBOOK.local.md`; a GENERAL rule goes in `docs/AL_WORKBOOK.md`, where everyone
    gets it. **Never put a name beside a leave figure in a committed file** —

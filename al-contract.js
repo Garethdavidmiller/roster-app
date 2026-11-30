@@ -3,7 +3,7 @@
  * al-contract.js — a member's CONTRACT leave allowance for a year: the grade that decides it, the
  * figure that grade carries, and a Dispatcher's days in lieu as the roster clerks credit them.
  *
- * Owns: `getALEntitlement`, `allowanceRole`, `dispatcherBaseAL`, `dispatcherLieuDays`.
+ * Owns: `getALEntitlement`, `allowanceRole`, `gradeAllowance`, `dispatcherBaseAL`, `dispatcherLieuDays`.
  * Does NOT own: the WHOLE allowance — `entitlementFor` (al-entitlement.js) adds the day in lieu for a
  *   worked Boxing Day (christmas-leave.js) on top of this, and is the one door every surface reads.
  *   christmas-leave.test.mjs fails if any module but this one and al-entitlement.js names
@@ -48,9 +48,22 @@
  *                roster-data.test.mjs, incl. the line-vs-contract case.
  *   anything else → null: no entitlement on record, never a guessed figure.
  * A joining year's `proRatedAL` replaces the grade's figure — for a Dispatcher, the 22 only.
+ *
+ * ── A FIGURE FROM THE CLERKS' SHEET REPLACES ALL OF THAT (owner, 30 Nov 2026) ───────────────────
+ *
+ * The leave sheet's Save (Operations → Annual Leave sheet) stores a year's allowance where the sheet's
+ * differs from the app's — a Dispatcher's days in lieu, a joiner's first year, any other — in Firestore
+ * `alAllowances`, and every surface loads it (al-allowance-figures.js). Where one is held it REPLACES the
+ * figure above, grade, `proRatedAL` and `lieuDays` alike: it is the sheet's whole contract figure for the
+ * year. Two things it never changes: a year with no figure in the code stays `null` (before the start
+ * date, or a grade with no leave on record), because the Save never sets one there and a stray document
+ * must not invent an allowance; and the Boxing Day's day in lieu, which `entitlementFor` still adds on
+ * top. `lieuDays` and `proRatedAL` stay in the member table as the fallback for a page that could not read
+ * the stored figures (DECISIONS.md → "Allowances from the clerks' sheet").
  */
 
 import { roleOn, rolesInRange } from './roster-roles.js';
+import { storedAllowance } from './al-allowance-figures.js';
 
 /** The grades this app holds a leave figure for. Anything else (Management) has none on record. */
 const GRADES_WITH_LEAVE = Object.freeze(['CEA', 'CES', 'Dispatcher']);
@@ -87,6 +100,20 @@ export function dispatcherBaseAL(member, year) { return member?.proRatedAL?.[yea
 export function dispatcherLieuDays(member, year) { return member?.lieuDays?.[year] ?? 0; }
 
 /**
+ * The GRADE's own figure for `year` — 22 for a Dispatcher, 34 for a CES, 32 or 34 for a CEA by contract —
+ * with no joining year's pro-rating, no days in lieu and no stored figure: what a colleague on the same
+ * grade reads, which a stored figure is said to differ from (al-entitlement.js → `entitlementNote`).
+ * Null where the grade has no leave figure here. @param {any} member @param {number} year @returns {number|null}
+ */
+export function gradeAllowance(member, year) {
+    const role = allowanceRole(member, year);
+    if (role === 'Dispatcher') return 22;
+    if (role === 'CES') return 34;
+    if (role === 'CEA') return member?.bilingualContract === true ? 34 : 32;
+    return null;
+}
+
+/**
  * The CONTRACT annual leave entitlement for a staff member in a given year, by the grade that decides
  * that year (`allowanceRole`). For a Dispatcher it is a 22-day base (a joining year's `proRatedAL`
  * replaces it) plus the days in lieu the roster clerks credit for the year (`dispatcherLieuDays`). A CEA
@@ -105,6 +132,19 @@ export function dispatcherLieuDays(member, year) { return member?.lieuDays?.[yea
  *   one that invents a balance.
  */
 export function getALEntitlement(member, year = new Date().getFullYear()) {
+    const code = codeALEntitlement(member, year);
+    // THE CLERKS' FIGURE, WHERE ONE IS HELD, REPLACES THE CODE'S (header) — but never where the code has
+    // none: a year before the start date, or a grade with no leave on record, stays null.
+    if (code === null) return null;
+    return storedAllowance(member.name, year) ?? code;
+}
+
+/**
+ * The contract figure from the code alone — the member table's grade, `proRatedAL` and `lieuDays` — as
+ * `getALEntitlement` returned it before the stored figures (header).
+ * @param {any} member @param {number} year @returns {number|null}
+ */
+function codeALEntitlement(member, year) {
     if (!member) return null;   // unresolved member — see the null convention below
 
     // NO ALLOWANCE FOR A YEAR BEFORE THE MEMBER JOINED (whole-app review, 10 Nov 2026). Such a year

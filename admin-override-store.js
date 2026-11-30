@@ -34,6 +34,7 @@ import { withOutrankedManualCopies } from './override-utils.js';
 import { sameOverrideRecord, overrideFromSnapshot } from './override-compare.js';
 import { unconfirmedWriteLine, isAccessFailure } from './claim-retry.js';
 import { emptyCoverage, withMember, withAll, hasAuthorityFor, coversEveryone, replaceMemberSlice, mergeCappedRead } from './admin-override-coverage.js';
+import { loadAllowanceFigures, ADMIN_YEARS } from './al-allowance-read.js';
 
 /** @type {any[]} The cache itself. */
 let _allOverrides = [];
@@ -628,6 +629,10 @@ async function _loadOverridesInner(opts) {
     // Nobody selected and not asking for everyone: there is no query to run, and pretending to have
     // loaded would grant authority over a member we never read.
     if (!everyone && !member) { _resolveOverridesReady(); return; }
+    // THE ALLOWANCES FROM THE CLERKS' SHEET (owner, 30 Nov 2026; al-contract.js), every member's — the leave
+    // cards can be pointed at anybody — read beside the records, and waited for only briefly: failed or
+    // slow, the code's figures stand (al-allowance-read.js), and a late answer redraws the banners.
+    const figures = loadAllowanceFigures({ years: [...ADMIN_YEARS] }, { waitMs: 1500, onLate: () => _onAfterLoad() });
     // Shimmer skeleton — three placeholder rows shaped like the cards being fetched.
     // role="status" + visually-hidden text keeps it announced for screen readers.
     if (tableBody) tableBody.innerHTML =
@@ -672,6 +677,7 @@ async function _loadOverridesInner(opts) {
             _loadFailedFor.delete(member);
         }
         settleOnlineRetry(everyone);
+        await figures;   // the banner, the projection and the over-allowance check all read the allowance
         // NEWEST FIRST, WHICHEVER READ FILLED IT (admin-2-3). The member read has no `orderBy`, so it
         // comes in document-id order.
         _allOverrides.sort((a, b) => String(b.date).localeCompare(String(a.date)));

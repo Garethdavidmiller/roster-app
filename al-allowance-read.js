@@ -1,0 +1,69 @@
+// @ts-check
+/**
+ * al-allowance-read.js — reading the allowances stored from the clerks' sheet (Firestore `alAllowances`)
+ * into al-allowance-figures.js, where `getALEntitlement` finds them. The Calendar's leave panel reads a
+ * member's own; Admin reads every member's (`ADMIN_YEARS`), because its leave cards can be pointed at
+ * anybody; the leave sheet on Operations reads a sheet's years through `readAllowanceRows` itself, as part
+ * of its check (operations-al-sheet.js).
+ *
+ * ── FIRESTORE IS AN ENHANCEMENT HERE TOO (CLAUDE.md → Key rules) ────────────────────────────────
+ *
+ * `loadAllowanceFigures` never throws and never holds a surface up for long: it waits at most `waitMs`
+ * and then lets the surface draw with whatever it holds — on a page that has read nothing yet, the
+ * figures in the code (`lieuDays`, `proRatedAL`), exactly as before the stored figures existed. A read
+ * that fails, or is answered from this device's cache (which can be partial or empty: the rule every
+ * Firestore read here follows), changes nothing. One that lands AFTER the wait fills the figures and
+ * calls `onLate`, so the surface can draw again if it is still showing.
+ *
+ * Nothing here is written to storage: the figures live in memory for the visit. The Calendar's saved
+ * copy of a member's own balance stores the computed allowance (calendar-snapshot.js), so a stored figure
+ * reaches it through the balance it saves.
+ */
+import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
+import { setAllowanceFigures, ALLOWANCE_YEARS } from './al-allowance-figures.js';
+
+/** The years Admin reads: every year a stored figure may hold (firestore.rules), one query. */
+export const ADMIN_YEARS = Object.freeze(Array.from({ length: ALLOWANCE_YEARS.last - ALLOWANCE_YEARS.first + 1 },
+    (_, i) => ALLOWANCE_YEARS.first + i));
+/** The code a read answered from this device's cache throws with. */
+export const ALLOWANCES_CACHED = 'allowances/cached';
+
+/**
+ * Read the stored figures — a member's, or a set of years' for everybody. Throws `{ code }` on a failure,
+ * and on an answer from this device's cache (header). Never with a name in it.
+ * @param {{ name?: string, years?: number[] }} scope
+ * @returns {Promise<any[]>}
+ */
+export async function readAllowanceRows(scope) {
+    const ref = collection(db, COLLECTIONS.alAllowances);
+    const snap = await getDocs(scope.name ? query(ref, where('memberName', '==', scope.name))
+        : query(ref, where('year', 'in', [...(scope.years ?? [])])));
+    if (snap?.metadata?.fromCache) throw Object.assign(new Error('allowances read served from the offline cache'), { code: ALLOWANCES_CACHED });
+    /** @type {any[]} */ const rows = [];
+    snap.forEach(/** @param {any} d */ d => rows.push({ ...d.data(), id: d.id }));
+    return rows;
+}
+
+/**
+ * Load the stored figures for `scope` into al-allowance-figures.js, waiting at most `waitMs` (header).
+ * Resolves 'loaded', 'failed' or 'slow'; never rejects.
+ * @param {{ name?: string, years?: number[] }} scope
+ * @param {{ waitMs?: number, onLate?: () => void }} [opts] `onLate`: the figures changed after the wait
+ * @returns {Promise<'loaded'|'failed'|'slow'>}
+ */
+export function loadAllowanceFigures(scope, { waitMs = 3000, onLate } = {}) {
+    if (!scope.name && !scope.years?.length) return Promise.resolve('failed');
+    let waited = false;
+    const read = readAllowanceRows(scope).then(rows => {
+        const changed = setAllowanceFigures(rows, scope.name ? { names: [scope.name] } : { years: scope.years });
+        if (waited && changed) onLate?.();
+        return /** @type {'loaded'} */ ('loaded');
+    }, (/** @type {any} */ err) => {
+        // Silent to the reader: the code's figures stand (header). The code only, never a name.
+        console.warn('[AL] the stored allowances were not read:', err?.code ?? err?.name ?? 'unknown');
+        return /** @type {'failed'} */ ('failed');
+    });
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
+    const slow = new Promise(resolve => { timer = setTimeout(() => { waited = true; resolve('slow'); }, waitMs); });
+    return Promise.race([read, slow]).finally(() => clearTimeout(timer));
+}

@@ -974,7 +974,7 @@ describe('the grade at the time decides a year\'s allowance', () => {
         assert.equal(dispatcherBreakdown({ member: moved, year: 2026, overrides: [] }), null);
         assert.ok(dispatcherBreakdown({ member: moved, year: 2025, overrides: [] }), 'a Dispatcher year splits');
         assert.deepEqual(dispatcherBreakdown({ member: joined, year: 2026, overrides: [] }),
-            { base: 22, lieu: 0, boxingDay: 0, boxingDayYears: [], proRated: false });
+            { base: 22, lieu: 0, boxingDay: 0, boxingDayYears: [], proRated: false, fromSheet: false });
     });
 
     test('a bank-holiday Boxing Day earns a Dispatcher its day in the next year, as anybody’s does (owner, 29 Nov 2026)', () => {

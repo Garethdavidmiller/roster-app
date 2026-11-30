@@ -105,12 +105,30 @@
  * as many moved-back days as the sheet carries are `carried`, not `other-year`, and come off the
  * sheet's allowance before the two allowances are compared.
  *
+ * ── AN ALLOWANCE THAT DIFFERS CAN BE SET FROM THE SHEET (owner, 30 Nov 2026) ───────────────────
+ *
+ * The sheet's CONTRACT figure is its allowance less a joiner's reduction (`sheet.allowance −
+ * sheet.joinerReduction`): days carried forward are the app's per day (above), and a worked Boxing Day's
+ * day in lieu is the app's own addition (al-entitlement.js → `entitlementFor`). So where an allowance
+ * differs, `allowanceSet` sets that figure against the app's contract figure — `entitlementFor` less the
+ * Boxing Day days — and the leave sheet's Save can store it (`alAllowances`, al-contract.js). Stored, the
+ * app's contract figure IS the sheet's, so the same sheet no longer differs on it; what can still differ is
+ * a carry the app has no moved January day for, which a stored figure deliberately leaves out.
+ *
+ * NEVER WHERE THE APP ADDS A BOXING DAY'S DAY ITSELF (`blocked: 'boxing-day'`). Whether the sheet's
+ * allowance column carries that day is still unknown (AL_WORKBOOK.md §10 question 13): if it does, a
+ * stored figure would hold it and `entitlementFor` would add it again. So for such a person the difference
+ * is shown and the figure is not offered — the clerks are asked instead. Nor a figure the rules would
+ * refuse (`blocked: 'range'`).
+ *
  * Pure: no DOM, no Firebase. The records arrive as plain objects, one member's at a time.
  */
 
 import { getBaseShift, parseISODate, isSunday, isOtherStaff } from './roster-data.js';
 import { shouldReplaceOverride, isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, tsToMillis } from './override-utils.js';
-import { consumesEntitlement, costsWithoutSpareCap, alPosition, entitlementFor, entitlementNote, countedAlDates } from './al-entitlement.js';
+import { consumesEntitlement, costsWithoutSpareCap, alPosition, entitlementFor, entitlementNote, countedAlDates, boxingDayLieuIn } from './al-entitlement.js';
+import { allowanceRole, gradeAllowance } from './al-contract.js';
+import { storedAllowance, ALLOWANCE_YEARS, ALLOWANCE_MAX } from './al-allowance-figures.js';
 import { projectAlBooking } from './admin-al-projection.js';
 import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
 import { leaveYearOf } from './leave-year.js';
@@ -193,7 +211,12 @@ export function winnersByDate(records, name) {
  *             allowanceDiffers: boolean, carried: number, days: DayComparison[],
  *             appOnly: Array<{ date: string, chargedTo: number|null, source: string|null, removal: string, rows: any[] }>, beyond: string[],
  *             counts: Record<string, number>, figuresGap: number, needsALook: boolean, otherRows: number,
- *             otherCarry: number[] }} PersonComparison
+ *             otherCarry: number[], allowanceSet: AllowanceSet|null }} PersonComparison
+ * @typedef {{ year: number, sheet: number, app: number, stored: number|null, reason: 'lieu'|'joiner'|'other', lieu: number,
+ *             blocked: null|'boxing-day'|'range' }} AllowanceSet
+ *   where the allowance differs on the contract figure (header): the sheet's (`sheet`), the app's (`app`, the
+ *   Boxing Day's day left out), the figure stored now (`stored`, null for none), why they differ in the sheet's
+ *   own parts — a Dispatcher's `lieu` days over 22, a joiner's reduction, or neither — and why it cannot be set
  *   `app.note` is the app's own word on its allowance (`entitlementNote`); `figuresGap` is the sheet's
  *   corrected figure less the app's, 0 when either is missing
  */
@@ -334,6 +357,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
     // explained by the carry-over above.
     const allowanceDiffers = !!sheet && position.entitlement !== null
         && sheet.carriedForward - carried + sheet.allowance - sheet.joinerReduction !== position.entitlement;
+    const allowanceSet = allowanceDiffers && sheet ? allowanceSetFor({ sheet, member, year, entitlement: /** @type {number} */ (position.entitlement), records: mine }) : null;
 
     /** @type {Record<string, number>} */ const counts = Object.fromEntries(COUNT_KEYS.map(s => [s, 0]));
     for (const d of out) counts[d.state]++;
@@ -356,7 +380,28 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
              // Each other row of theirs that carries a different number of days forward: the row used
              // here may have lost them, and only the clerks can say which is right (review, 15 Nov 2026).
              otherCarry: (person.sheetRows ?? []).filter((/** @type {any} */ r) => r && r !== row && r.printed
-                 && r.printed.carriedForward !== (row?.printed?.carriedForward ?? 0)).map((/** @type {any} */ r) => r.printed.carriedForward) };
+                 && r.printed.carriedForward !== (row?.printed?.carriedForward ?? 0)).map((/** @type {any} */ r) => r.printed.carriedForward),
+             allowanceSet };
+}
+
+/**
+ * The sheet's contract figure set against the app's, for a person whose allowance differs (header) — null
+ * when the contract figures agree, the difference being a carry the app holds no moved day for.
+ * @param {{ sheet: { allowance: number, joinerReduction: number }, member: any, year: number, entitlement: number, records: any[] }} a
+ * @returns {AllowanceSet|null}
+ */
+function allowanceSetFor({ sheet, member, year, entitlement, records }) {
+    const boxing = boxingDayLieuIn(member, year, records);
+    const app = entitlement - boxing;
+    const figure = sheet.allowance - sheet.joinerReduction;
+    if (figure === app) return null;
+    const dispatcher = allowanceRole(member, year) === 'Dispatcher';
+    const base = gradeAllowance(member, year) ?? 0;
+    const reason = sheet.joinerReduction > 0 ? 'joiner' : dispatcher && figure > base ? 'lieu' : 'other';
+    const inRange = Number.isInteger(figure) && figure >= 0 && figure <= ALLOWANCE_MAX
+        && year >= ALLOWANCE_YEARS.first && year <= ALLOWANCE_YEARS.last;
+    return { year, sheet: figure, app, stored: storedAllowance(member.name, year), reason, lieu: reason === 'lieu' ? figure - base : 0,
+        blocked: boxing > 0 ? 'boxing-day' : !inRange ? 'range' : null };
 }
 
 /**

@@ -985,3 +985,43 @@ for (const [line, list] of [['listFeedback', 'Saved Changes'], ['alFeedback', 'R
         expect(ring.got).toBe(ring.want);
     });
 }
+
+// ── AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ─────────────────────────────────────
+// Admin reads every member's stored allowances with its load (al-allowance-read.js), so the banner — and the
+// projection and the over-allowance check behind it, all `entitlementFor` — read the clerks' figure; and a
+// read that fails leaves the code's, silently.
+/** Admin on an invented CEA, with `served` as the stored allowances. @param {import('@playwright/test').Page} page @param {any} more */
+async function openAdminOnAllowance(page, more) {
+    const who = inventedCea();
+    await serveInventedMember(page, who);
+    await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
+    await seedSession(page);
+    await page.addInitScript((extra) => {
+        /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, { authUser: true, docs: [], ...extra });
+    }, more);
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption(who.name);
+    await page.locator('#alToggleHeader').click();
+    return who;
+}
+const storedFor = (/** @type {string} */ name) => ({ id: `2026_${name}`, memberName: name, year: 2026, allowance: 30, source: 'leave_sheet',
+    fileDigest: 'sha256:' + 'a'.repeat(64), setAt: 1_790_000_000_000, setBy: 'C. Admin' });
+
+test('admin: the leave banner reads an allowance stored from the clerks’ sheet, and says where it came from', async ({ page }) => {
+    const who = inventedCea();
+    await openAdminOnAllowance(page, { docsByQuery: { alAllowances: [storedFor(who.name)] } });
+    await expect(page.locator('#alBannerEntitlement')).toHaveText('30');
+    await expect(page.locator('#alBannerRemaining')).toHaveText('30');
+    await expect(page.locator('#alBannerBreakdown')).toHaveText('From the clerks’ leave sheet');
+    const asked = await page.evaluate(() => (/** @type {any} */ (window).__E2E.whereCalls || []).filter((/** @type {any[]} */ w) => w[0] === 'year'));
+    expect(asked.length, 'every member’s figures are read, by year').toBeGreaterThan(0);
+});
+
+test('admin: offline, a stored allowance that cannot be read leaves the code’s figure, silently', async ({ page }) => {
+    const who = inventedCea();
+    await openAdminOnAllowance(page, { docsByQuery: { alAllowances: [storedFor(who.name)] }, failGetDocsByQuery: { alAllowances: true } });
+    await expect(page.locator('#alBannerEntitlement')).toHaveText(String(entitlementFor(who, 2026, [])));
+    await expect(page.locator('#alBannerBreakdown')).toBeHidden();
+    await expect(page.locator('#overrideTableBody'), 'the records still load').not.toContainText('Couldn’t load');
+});

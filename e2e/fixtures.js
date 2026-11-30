@@ -345,8 +345,12 @@ export const getDocs = (/** @type {any} */ ref) => {
       if (now.heldFailWith) j(new Error(String(now.heldFailWith))); else r(v);
     }, 25);
   });
+  // window.__E2E.docsDelayByQuery = { alAllowances: 800 } holds the queries of ONE collection that long, and
+  // answers every other read as before (30 Nov 2026): a page reading two collections at once can then be shown
+  // to wait for the slower. (No backticks in this comment: it lives INSIDE the FIREBASE_STUB template literal.)
+  const delayMs = (ref && ref.queryOf && e2e.docsDelayByQuery && e2e.docsDelayByQuery[ref.queryOf]) || e2e.docsDelayMs;
   const wrap = (v) => settle(e2e.docsHeld ? held(v)
-    : e2e.docsDelayMs ? new Promise(r => setTimeout(() => r(v), e2e.docsDelayMs)) : Promise.resolve(v));
+    : delayMs ? new Promise(r => setTimeout(() => r(v), delayMs)) : Promise.resolve(v));
   // window.__E2E.docsFromCache marks every snapshot as served from the offline cache (Oct 2026) —
   // the shape a surface must REFUSE to present as current. Set it after load to aim it at one read.
   // EVERY snapshot includes the empty one below (Nov 2026): it used to carry no metadata at all, so

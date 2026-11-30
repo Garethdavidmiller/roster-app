@@ -104,7 +104,9 @@ roster-app/
 ├── calendar-team-onwith.js      ← Team View's "On with" card: the colleagues whose duties overlap a member's shift, by role, today onwards, above the week grid. See also team-overlap.js, calendar-team-onwith.test.mjs, calendar-team-view.spec.js.
 ├── team-overlap.js              ← PURE: which shifts overlap and for how long, across midnight and the days either side. Tested by team-overlap.test.mjs
 ├── calendar-tips.js             ← CARD_TIPS for Team Week View's `?`, in the shared Tips panel (tips-lightbox.js). See also tips-content.test.mjs.
-├── al-contract.js ← a member's CONTRACT leave allowance for a year (a Dispatcher's `lieuDays` too); read it through `entitlementFor`. Pure; tested by al-entitlement.test.mjs
+├── al-contract.js ← a member's CONTRACT leave allowance for a year (a Dispatcher's `lieuDays` too; a figure stored from the clerks' sheet replaces it); read it through `entitlementFor`. Pure; tested by al-entitlement.test.mjs
+├── al-allowance-figures.js ← the allowances stored from the clerks' sheet (`alAllowances`) that this page has read, which `getALEntitlement` asks. Pure; tested by al-allowance-figures.test.mjs
+├── al-allowance-read.js ← reads those stored allowances in, never holding a surface up; failed or slow, the code's figures stand. Tested by al-allowance-figures.test.mjs
 ├── al-entitlement.js ← which annual-leave days consume entitlement and where that leaves a member — the ONE answer every surface asks. Its header. Pure; tested by al-entitlement.test.mjs
 ├── al-leave-file.js ← THE LEAVE FILE: the sealed contract between the session that reads the clerks' workbook and the Operations card. Pure; tested by al-leave-file.test.mjs
 ├── al-leave-compare.js ← the leave sheet beside the app, person by person and day by day, judged by the app's own rules; writes nothing. Pure; tested by al-leave-compare.test.mjs. See also operations.spec.js.
@@ -456,6 +458,7 @@ roster-app/
 │   ├── al-leave-compare.test.mjs ← the sheet beside the app over invented people on real patterns. Part of test:hygiene
 │   ├── leave-file-script.test.mjs ← the leave-file session script on a workbook built at test time. Invented people only. Part of test:hygiene
 │   ├── leave-file-privacy.test.mjs ← A LEAVE FILE NEVER ENTERS THE TREE, by any route or name. Part of test:hygiene
+│   ├── al-allowance-figures.test.mjs ← a stored allowance through getALEntitlement, entitlementFor, the notes and the reader, offline included. Part of test:unit
 │   ├── al-leave-plan.test.mjs ← what an Annual Leave sheet Save writes, over invented people and the real comparison. Part of test:hygiene
 │   ├── al-leave-save.test.mjs ← the Save, its log and its Undo on a transaction-faithful fake Firestore. Part of test:unit
 │   ├── al-leave-words.test.mjs ← every sentence the Annual Leave sheet card says, and that every code and state has words of its own. Part of test:hygiene

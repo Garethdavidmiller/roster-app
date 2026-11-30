@@ -66,6 +66,14 @@
  * its days in line and its copy of the workbook protect what comes later — and the Undo on offer
  * passes over it to the latest Save that added leave (`judgeUploads`'s `undoable`, review of v26.22).
  *
+ * ── AN ALLOWANCE RIDES WITH ITS PERSON (owner, 30 Nov 2026) ─────────────────────────────────────
+ *
+ * Where a person's allowance differs from the sheet's on the contract figure (al-leave-compare.js →
+ * `allowanceSet`), setting it is part of their confirmation, never a box of its own: the box counts it
+ * ("set the allowance to 24 (the app has 22)"), the figures after it are drawn as if it were set
+ * (`withStoredAllowance`), the Save button names it, and the receipt, the log and the Undo each say what
+ * was set and put back. A person whose only difference is the allowance has a box for it alone.
+ *
  * ── NOTHING IS KEPT ─────────────────────────────────────────────────────────────────────────────
  *
  * The answers name colleagues against their leave, so they live in this module's memory alone, and the
@@ -73,7 +81,9 @@
  */
 import { planPerson, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, parseDayKey, landedWrites,
     oldestSaveableYear, changedDays, isAbsenceQuestion, isShiftQuestion, isReplacedQuestion, questionKinds, carryAnswers,
-    ANSWERS_BY_KIND } from './al-leave-plan.js';
+    ANSWERS_BY_KIND, landedAllowances } from './al-leave-plan.js';
+import { readAllowanceRows } from './al-allowance-read.js';
+import { withStoredAllowance } from './al-allowance-figures.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
     STORE_UNLOADED, CACHED_READ, LOG_UNREAD } from './al-leave-save.js';
 import { comparePerson } from './al-leave-compare.js';
@@ -94,7 +104,8 @@ import { unconfirmedWriteLine } from './claim-retry.js';
  *             lock: (on: boolean) => void,
  *             recheck: (o: { receipt: string[], tone: 'ok'|'err', records?: Map<string, any[]>|null }) => Promise<void> }} CardHooks
  * @typedef {{ digest: string, id: string, plans: any[], me: string, exclude: Map<string, string[]>, attempted: Map<string, string[]> }} PendingLog
- *   `attempted`: the days the Save sent or tried — only a removal among them can be logged (al-leave-plan.js → `landedWrites`)
+ *   `attempted`: the days the Save sent or tried — only a removal among them can be logged (al-leave-plan.js → `landedWrites`);
+ *   a person whose allowance the Save tried is in it too, with no days of its own (`landedAllowances`)
  */
 
 /** A Save or an Undo is running. */
@@ -133,15 +144,16 @@ function el(tag, cls, text) {
 /**
  * Write the log of every Save of this file that could not be recorded, from this check's fresh read
  * (header). Null when nothing was recorded; otherwise the line to add to the status.
- * @param {{ file: any, comparison: any, records: Map<string, any[]> }} a
+ * @param {{ file: any, comparison: any, records: Map<string, any[]>, allowanceRows?: any[] }} a
+ *   `allowanceRows`: the stored allowances this check read
  * @returns {Promise<string|null>}
  */
-export async function finishPendingLog({ file, comparison, records }) {
+export async function finishPendingLog({ file, comparison, records, allowanceRows = [] }) {
     let recorded = false;
     for (const p of _pending.filter(x => x.digest === file.digest)) {
         const drop = () => { _pending = _pending.filter(x => x !== p); };
-        const mine = { plans: p.plans, recordsByName: records, savedBy: p.me, uploadId: p.id, exclude: p.exclude, attempted: p.attempted };
-        if (!landedWrites(mine).size) { drop(); continue; }
+        const mine = { plans: p.plans, recordsByName: records, savedBy: p.me, uploadId: p.id, exclude: p.exclude, attempted: p.attempted, allowanceRows };
+        if (!landedWrites(mine).size && !landedAllowances(mine).length) { drop(); continue; }
         const lists = logLists({ after: comparison.people, ...mine });
         const fields = logFields({ file, ...lists, savedBy: p.me, appVersion: APP_VERSION });
         if (!fields) { drop(); continue; }
@@ -183,7 +195,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         answers: answers.get(name) ?? new Map(), confirmed: asConfirmed, protectedKeys,
         // The sheet charges every day it lists to its own year; the planner keeps that only for a
         // next-January day, the one place it differs from the date's (leave-year.js).
-        leaveYears: new Map(daysOf(name).map((/** @type {any} */ d) => [d.date, d.leaveYear ?? file.year])), changedBy: me ?? '' });
+        leaveYears: new Map(daysOf(name).map((/** @type {any} */ d) => [d.date, d.leaveYear ?? file.year])), changedBy: me ?? '',
+        fileDigest: file.digest });
     /**
      * What a person's box says, as it stands: its words, the figures after, what would still differ —
      * and the writes themselves. Null when nothing is for the Save. A tick is a decision about this.
@@ -191,22 +204,24 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
      */
     const boxOf = name => {
         const would = planOf(name, true);
-        if (!would.writes.length) return null;
+        if (!would.writes.length && !would.allowance) return null;
         const swap = would.writes.filter(w => w.kind === 'swap').length;
         const remove = would.writes.filter(w => w.kind === 'remove').length;
         const overAbsence = would.writes.filter(w => w.kind === 'add-over-absence').length;
         const overShift = would.writes.filter(w => w.kind === 'add-over-shift').length;
         const overSwap = would.removingReplaced.length;
-        const a = comparePerson({ person: filePeople.get(name), days: daysOf(name), member: teamMembers.find(m => m.name === name),
+        // The figures after it, with the allowance as the Save would set it (header).
+        const after = () => comparePerson({ person: filePeople.get(name), days: daysOf(name), member: teamMembers.find(m => m.name === name),
             records: recordsAfter(records.get(name) ?? [], would), year: file.year, todayStr,
             firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved });
+        const a = would.allowance ? withStoredAllowance(name, would.allowance.year, would.allowance.next, after) : after();
         const left = a.needsALook ? chipsFor(a.counts, a.allowanceDiffers) : [];
-        return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove, overAbsence, overShift, overSwap }), after: afterWords(a),
-            still: left.length ? stillDiffersWords(left) : '' };
+        return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove, overAbsence, overShift, overSwap,
+            allowance: would.allowance }), after: afterWords(a), still: left.length ? stillDiffersWords(left) : '' };
     };
     /** @param {ReturnType<typeof boxOf>} box */
     const boxSays = box => (box ? JSON.stringify([box.words, box.after, box.still,
-        box.would.writes.map(w => [w.kind, w.date, w.fixedId, w.replaces.map(r => r.id)])]) : null);
+        box.would.writes.map(w => [w.kind, w.date, w.fixedId, w.replaces.map(r => r.id)]), box.would.allowance]) : null);
 
     // What this check takes from the memory (header): the answers to the days it still asks the same question
     // of, and each tick whose box says exactly what it said. What it does not ask, it does not keep.
@@ -225,7 +240,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         }
     }
     _memory = { answers, kinds, ticks };
-    const plans = () => [...confirmed].map(n => planOf(n, true)).filter(p => p.writes.length);
+    const plans = () => [...confirmed].map(n => planOf(n, true)).filter(p => p.writes.length || p.allowance);
 
     /**
      * One day's question under its row: a radiogroup of `choices`, its answer kept with the person's others
@@ -378,7 +393,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
 
         /** The Save itself, under the people who need a look — or null when nothing here can be saved. */
         bar() {
-            if (refusal || ![...people.keys()].some(n => planOf(n, true).writes.length || planOf(n, false).questions.length)) return null;
+            if (refusal || ![...people.keys()].some(n => { const w = planOf(n, true); return w.writes.length || w.allowance || w.questions.length; })) return null;
             // The checked commit is loaded now, from the release this page came from (al-leave-save.js).
             void preloadSaveStore();
             const bar = el('div', 'al-sheet-save');
@@ -389,9 +404,9 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             redrawBar = () => {
                 const t = saveTotals(plans());
                 // Nothing left to confirm or answer for anybody: every answer kept its day (header).
-                const settled = [...people.keys()].every(n => { const w = planOf(n, true); return !w.writes.length && !w.unanswered.length; });
+                const settled = [...people.keys()].every(n => { const w = planOf(n, true); return !w.writes.length && !w.allowance && !w.unanswered.length; });
                 button.textContent = saveButtonWords(t, settled);
-                button.disabled = t.days === 0;   // while a Save runs the whole result is inert (operations-al-sheet.js)
+                button.disabled = t.days === 0 && t.allowances === 0;   // while a Save runs the whole result is inert (operations-al-sheet.js)
             };
             redrawBar();
             // runSave catches every failure it expects. A fault past those must not escape as an unhandled
@@ -426,20 +441,27 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                     onProgress: (done, n) => hooks.say([savingWords(done, n)], 'working') });
             } catch (err) {
                 console.error('[AL sheet] the Save failed:', /** @type {any} */ (err)?.code ?? /** @type {any} */ (err)?.name ?? 'unknown');
-                out = { saved: new Map(), refused: new Map(), attempted: new Map(), stopped: 'failed', code: null, partial: true };
+                out = { saved: new Map(), refused: new Map(), attempted: new Map(), stopped: 'failed', code: null, partial: true,
+                    allowancesSet: [], allowancesRefused: [] };
             }
             // Nothing reached the server: nothing to read back or record, and nothing to check again (header).
-            sentNothing = !!out.stopped && !out.saved.size && !out.refused.size && !out.partial;
+            sentNothing = !!out.stopped && !out.saved.size && !out.refused.size && !out.partial
+                && !out.allowancesSet.length && !out.allowancesRefused.length;
             /** @type {string[]} */ const logLines = [];
+            /** The stored allowances as read after the Save, for what landed (al-leave-plan.js → `landedAllowances`). @type {any[]|null} */
+            let allowanceRows = null;
             if (!sentNothing) {
                 try {
                     reread = await readMemberRecords([...people.keys()]);
+                    const years = [...new Set(chosen.flatMap(p => (p.allowance ? [p.allowance.year] : [])))];
+                    allowanceRows = years.length ? await readAllowanceRows({ years }) : [];
                 } catch (err) {
                     console.error('[AL sheet] the records were not read after the Save:', /** @type {any} */ (err)?.code ?? 'unknown');
                     _pending.push({ digest: file.digest, id, plans: chosen, me, exclude: out.refused, attempted: out.attempted });
                     logLines.push(SAVE_WORDS.unreadAfter);
+                    reread = null;
                 }
-                if (reread) logLines.push(...await record(id, chosen, reread, out.refused, out.attempted));
+                if (reread && allowanceRows) logLines.push(...await record(id, chosen, reread, out.refused, out.attempted, allowanceRows));
             }
             // What was saved is what the server holds, once it has been read: a Save whose answer was lost
             // on the way back may have landed whole. Unread, it is what the Save saw confirmed — and where
@@ -447,13 +469,19 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             const saved = reread ? landedWrites({ plans: chosen, recordsByName: reread, savedBy: me, uploadId: id, exclude: out.refused,
                 attempted: out.attempted })
                 : out.saved;
-            const finished = !!reread && chosen.every(p => out.refused.has(p.name) || (saved.get(p.name)?.length ?? 0) === p.writes.length);
+            // The allowances set, as the read shows them — or, unread, as the Save saw them confirmed.
+            const setNames = allowanceRows ? landedAllowances({ plans: chosen, allowanceRows, savedBy: me, attempted: out.attempted })
+                : out.allowancesSet;
+            const finished = !!reread && chosen.every(p => out.refused.has(p.name) || ((saved.get(p.name)?.length ?? 0) === p.writes.length
+                && (!p.allowance || setNames.includes(p.name) || out.allowancesRefused.includes(p.name))));
             const days = [...saved.values()].reduce((n, d) => n + d.length, 0);
             // The removals among them: a removed day is never also an added one, since it is not on the sheet.
             const removes = new Map(chosen.map(p => [p.name, new Set(p.writes.filter(w => w.kind === 'remove').map(w => w.date))]));
             const removed = [...saved].reduce((n, [name, ds]) => n + ds.filter(d => removes.get(name)?.has(d)).length, 0);
-            receipt = receiptWords({ days, people: saved.size, refused: out.refused, unsure: !reread && out.partial,
-                landedFor: new Set(saved.keys()), removed });
+            const allowances = { refused: out.allowancesRefused, set: chosen.flatMap(p => (p.allowance && setNames.includes(p.name)
+                ? [{ name: p.name, year: p.allowance.year, next: p.allowance.next, app: p.allowance.app }] : [])) };
+            receipt = receiptWords({ days, people: new Set([...saved.keys(), ...setNames]).size, refused: out.refused, unsure: !reread && out.partial,
+                landedFor: new Set(saved.keys()), removed, allowances });
             const stopped = finished ? null : out.stopped;   // read back whole, it did not stop part way
             if (stopped === 'offline') receipt.push(saved.size || out.partial ? SAVE_WORDS.lost : SAVE_WORDS.offlineNow);
             else if (stopped === 'unconfirmed') receipt.push(unconfirmedWriteLine({ code: out.code }, 'this Save', 'the Calendar') ?? SAVE_WORDS.failed);
@@ -478,7 +506,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 if (p.keptReplaced.length && saved.get(p.name)?.length) receipt.push(keptReplacedWords(p.name, p.keptReplaced));
             }
             receipt.push(...logLines);
-            if (!out.refused.size && !stopped) tone = 'ok';
+            if (!out.refused.size && !out.allowancesRefused.length && !stopped) tone = 'ok';
         } catch (err) {
             // A fault, not a refusal: every failure the Save expects is caught where it happens. It must
             // not leave "Saving…" on screen and the card locked for good, and what landed is unknown, so
@@ -503,12 +531,13 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
      * then the old logs pruned, without waiting (al-leave-save.js). The lines to add.
      * @param {string} id @param {any[]} chosen @param {Map<string, any[]>} reread @param {Map<string, string[]>} exclude
      * @param {Map<string, string[]>} attempted the days the Save sent or tried (al-leave-save.js)
+     * @param {any[]} allowanceRows the stored allowances as read after the Save
      * @returns {Promise<string[]>}
      */
-    async function record(id, chosen, reread, exclude, attempted) {
+    async function record(id, chosen, reread, exclude, attempted, allowanceRows) {
         const savedBy = /** @type {string} */ (me);
-        const mine = { plans: chosen, recordsByName: reread, savedBy, uploadId: id, exclude, attempted };
-        if (!landedWrites(mine).size) return [];
+        const mine = { plans: chosen, recordsByName: reread, savedBy, uploadId: id, exclude, attempted, allowanceRows };
+        if (!landedWrites(mine).size && !landedAllowances(mine).length) return [];
         const after = [...people.values()].map(p => comparePerson({ person: filePeople.get(p.name), days: daysOf(p.name),
             member: teamMembers.find(m => m.name === p.name), records: reread.get(p.name) ?? [], year: file.year, todayStr,
             firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved }));
@@ -530,7 +559,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     async function runUndo(log) {
         if (_working || !me) return;
         const ok = await confirmDialog({ title: 'Undo this Save?', message: undoConfirmWords(dayCounts(log).added, dayCounts(log).removed,
-            Array.isArray(log.fromAbsence) ? log.fromAbsence.length : 0, Array.isArray(log.fromShift) ? log.fromShift.length : 0),
+            Array.isArray(log.fromAbsence) ? log.fromAbsence.length : 0, Array.isArray(log.fromShift) ? log.fromShift.length : 0,
+            dayCounts(log).allowances),
             confirmLabel: 'Undo the Save', danger: true });
         if (!ok || _working) return;
         _working = true;
@@ -557,10 +587,11 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 const added = Array.isArray(log.added) && log.added.length > 0, removed = Array.isArray(log.removed) && log.removed.length > 0;
                 // Undone already, from another tab or by another admin, since this page's check: it wrote nothing,
                 // so the receipt claims nothing (al-leave-save.js → header).
-                const wrote = res.removed.length + res.restored.length + res.reabsent.length + res.reshifted.length + res.kept.length + res.gone.length;
+                const wrote = res.removed.length + res.restored.length + res.reabsent.length + res.reshifted.length + res.kept.length + res.gone.length
+                    + res.allowancesBack.length + res.allowancesKept.length;
                 receipt = res.logged === 'already' && !wrote ? [SAVE_WORDS.undoAlreadyDone]
-                    : undoneWords({ ...res, did: added && removed ? 'both' : removed ? 'removed' : 'added' });
-                if (res.kept.length) tone = 'err';
+                    : undoneWords({ ...res, did: added && removed ? 'both' : removed ? 'removed' : added ? 'added' : 'allowances' });
+                if (res.kept.length || res.allowancesKept.length) tone = 'err';
             }
         } catch (err) {
             const code = /** @type {any} */ (err)?.code;
@@ -585,9 +616,10 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     return review;
 }
 
-/** How many days a logged Save added and removed. @param {any} log @returns {{ added: number, removed: number }} */
+/** How many days a logged Save added and removed, and allowances it set. @param {any} log @returns {{ added: number, removed: number, allowances: number }} */
 function dayCounts(log) {
-    return { added: Array.isArray(log?.added) ? log.added.length : 0, removed: Array.isArray(log?.removed) ? log.removed.length : 0 };
+    return { added: Array.isArray(log?.added) ? log.added.length : 0, removed: Array.isArray(log?.removed) ? log.removed.length : 0,
+        allowances: Array.isArray(log?.allowances) ? log.allowances.length : 0 };
 }
 
 /** A server stamp as a Date, or null. @param {any} t @returns {Date|null} */

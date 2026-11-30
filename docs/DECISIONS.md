@@ -1143,6 +1143,17 @@ joining year's `proRatedAL`) plus the days in lieu the roster clerks credit, tra
 member's row (`al-contract.js`), because the clerks' figure is the authority (AL_WORKBOOK.md §9, §10 question 4).
 The Boxing Day day in lieu is unchanged and now earned by a Dispatcher exactly as by a CEA or a CES.
 
+## Allowances from the clerks' sheet (owner, 30 Nov 2026)
+
+Allowance figures come in from the clerks' workbook through Operations → Annual Leave sheet, not typed into
+`roster-member-data.js`: where a person's allowance differs on the contract figure (the sheet's less a joiner's
+reduction, without days carried forward), their confirmed Save stores it in `alAllowances`, and every surface
+reads it ahead of the code's (`al-contract.js` header). Not set where the year holds a worked Boxing Day's day in
+lieu, until AL_WORKBOOK.md §10 question 13 says whether the sheet already counts it. **`lieuDays` and `proRatedAL`
+stay** as the fallback for a page that cannot read the stored figures; a later release may retire them once every
+year's figures are stored.
+
+
 ## The timetable notice goes up now, after the other notices, and first in its final week (owner, 16 Nov 2026)
 
 **Decided (owner, 16 Nov 2026):** the Calendar's notice about the new timetable (`timetable-soon-2026`)
