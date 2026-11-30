@@ -228,8 +228,13 @@ export function initBulkBar(deps) {
             const pills   = row.querySelectorAll('.type-pill-btn');
             const startEl = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-start'));
             const endEl   = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-end'));
-            // User-edited — cleared FIRST, so _activateRow sees a staged row (the swap question asks only one).
+            // User-edited — cleared FIRST, so _activateRow sees a staged row (the rest-day warning shows only on one).
             row.classList.remove('prefilled-existing');
+            // …and any acceptance of the rest-day warning goes with it (owner, 30 Nov 2026): the bulk bar may not
+            // accept the warning for a row, so leave applied to a ticked rest day shows it UNACCEPTED, and Save
+            // refuses the day until it is accepted on the row (admin-week-collect.js).
+            delete row.dataset.alSwap;
+            row.querySelectorAll('.al-swap-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
             _activateRow(row, checkbox, pills, startEl, endEl, _bulkActiveType);
             applied++;
             if (typeMeta && !typeMeta.fixed) {

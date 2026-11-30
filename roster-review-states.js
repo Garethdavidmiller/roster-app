@@ -63,10 +63,11 @@ export { RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, s
  *
  * State meanings:
  *   MATCH    — PDF matches base roster, no override → nothing to do
- *   GUARDED  — PDF said something the app's rules refuse to record on that day (leave or an
- *              absence on a base rest day or a rest Sunday; a training or meeting day on ANY
+ *   GUARDED  — PDF said something the app's rules refuse to record on that day (an absence on a
+ *              base rest day, leave or an absence on a rest Sunday or a rest 25/26 December — leave
+ *              on any other base rest day is recorded, owner 30 Nov 2026; a training or meeting day on ANY
  *              Sunday, whatever is saved there — owner, 7 Nov 2026; anything but a rest day before
- *              the member's start date). Writes nothing unless a rest-day
+ *              the member's start date). Writes nothing unless a rest-day absence
  *              row is answered "swapped" (`guardedWrites`) — and it is shown and explained, because
  *              the app decided rather than agreed
  *   DIFF     — PDF differs from base roster, no manual override → propose change
@@ -146,7 +147,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
                     state: nothingToSay ? 'MATCH' : 'GUARDED', guarded: 'before-start',
                     date, christmas, parsedShift, displayShift: parsedShift, baseShift,
                     manualValue: existing?.value ?? null, manualId: existing?.id ?? null,
-                    manualType: existing?.type ?? null, manualReplacedType: existing?.replacedType ?? null,
+                    manualType: existing?.type ?? null, manualReplacedType: existing?.replacedType ?? null, manualSource: existing?.source ?? null,
                     manualLeaveYear: existing?.leaveYear ?? null, otherRecordIds: otherRecordIds(key),
                     chosen: null, drift, rosterBlocked: alignment.blocked,
                 });
@@ -201,6 +202,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
                     otherRecordIds: otherRecordIds(key),
                     manualType:  existing?.type  ?? null,
                     manualReplacedType: existing?.replacedType ?? null,
+                    manualSource: existing?.source ?? null,   // see replacedFromState
                     manualLeaveYear: existing?.leaveYear ?? null,   // see replacedFromState
                     // Whether a MANUAL entry is at stake: a pick replaces whatever is stored, so the
                     // row shows a hand-recorded entry, as a CONFLICT row would.
@@ -327,6 +329,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
                 // RDW's value is the bare time — the RDW-ness lives in `type`.
                 manualType:  existing?.type  ?? null,
                 manualReplacedType: existing?.replacedType ?? null,
+                manualSource: existing?.source ?? null,   // see replacedFromState
                 manualLeaveYear: existing?.leaveYear ?? null,   // see replacedFromState
                 manualId:    existing?.id    ?? null,
                 otherRecordIds: otherRecordIds(key),
@@ -404,9 +407,12 @@ export function guardCopy(guard, asks = false, christmas = false) {
 /**
  * Does this GUARDED row ask "was this a swapped working day?" (owner).
  *
- * The rest-day guard turns leave or an absence on a BASE rest day into nothing — right for a real
- * rest day, wrong for a SWAPPED week, which only the person reading the roster knows. So it is ASKED,
- * as booking leave on a rest day is, and never defaulted: unanswered, or "rest day", writes nothing.
+ * The rest-day guard turns an absence on a BASE rest day into nothing — right for a real rest day,
+ * wrong for a SWAPPED week, which only the person reading the roster knows. So it is ASKED, and never
+ * defaulted: unanswered, or "rest day", writes nothing. ONLY AN ABSENCE, from 30 Nov 2026: ANNUAL
+ * LEAVE the roster prints on a base rest day is recorded as leave that counts, unasked (owner: "that
+ * should be treated as annual leave") — the guard no longer turns it into a rest day
+ * (`normaliseCellValue`), except on 25 and 26 December, which are never asked about.
  * Never on a Sunday (an absence can never be recorded there), never on a read the circuit
  * breaker has refused (nothing on it may be written), and never on Christmas Day or Boxing Day,
  * which the booking flows do not ask about either (al-swapped-days.js; owner, 10 Nov 2026).
@@ -415,7 +421,7 @@ export function guardCopy(guard, asks = false, christmas = false) {
  */
 export function swapQuestionApplies(s) {
     return !!s && s.state === 'GUARDED' && s.guarded === 'rest-day' && !s.rosterBlocked && !s.christmas
-        && (s.parsedShift === 'SICK' || s.parsedShift === 'AL');
+        && s.parsedShift === 'SICK';
 }
 
 /**
@@ -433,13 +439,17 @@ export function guardedWriteValue(s) {
  * and which year's allowance it came out of — or null when nothing is saved there. A write
  * is delete-then-set, so these are the only surviving record of what the day said. ONE builder for
  * every save site: five copies of the object literal are how a field reaches four of them.
+ * `source` goes with them, and only when an earlier UPLOAD wrote the record: a later upload supersedes
+ * it, so the save does not read it as evidence of what the day was (owner, 30 Nov 2026;
+ * `importReplacedType`, roster-import-save.js). A record with no source is a hand-made one.
  * @param {any} s a cell state
- * @returns {{type?: string, replacedType?: string|null, leaveYear?: number}|null}
+ * @returns {{type?: string, replacedType?: string|null, leaveYear?: number, source?: string}|null}
  */
 export function replacedFromState(s) {
     if (!s?.manualId) return null;
     return { type: s.manualType, replacedType: s.manualReplacedType,
-             ...(Number.isInteger(s.manualLeaveYear) ? { leaveYear: s.manualLeaveYear } : {}) };
+             ...(Number.isInteger(s.manualLeaveYear) ? { leaveYear: s.manualLeaveYear } : {}),
+             ...(s.manualSource === 'roster_import' ? { source: 'roster_import' } : {}) };
 }
 
 /**

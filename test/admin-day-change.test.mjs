@@ -108,42 +108,44 @@ test('an absence on a rest day with nothing contracted under it says what the Ca
 });
 
 // ── THE PREVIEW IS THE SAVE'S OWN PLAN ───────────────────────────────────────────────────────────
-// Leave on a rest day answered "No — rest day, nothing recorded" is not written (planAlWeekSave). The preview read the collector
-// alone and promised "Rest day → Annual leave"; it now asks the same planner and says the receipt's words.
-test('the preview says a rest day answered "free" is left alone, in the receipt\'s words, as the save does', async () => {
+// Leave on a rest day is written only once the row's warning is ACCEPTED (owner, 30 Nov 2026), and then it
+// uses a leave day. The preview asks the same collector and planner the save does, so an accepted day is the
+// change it makes, and an unaccepted one — which the save refuses — says what it is waiting for, in the refusal's words.
+test('the preview says an accepted rest day becomes leave, and what an unaccepted one waits for, as the save does', async () => {
     const { previewChanges } = await import('../admin-day-change.js');
-    const { teamMembers, getBaseShift } = await import('../roster-data.js');
-    const { buildSaveReceipt } = await import('../admin-save-receipt.js');
-    const member = /** @type {any} */ (teamMembers.find(m => m.name === 'G. Miller'));
-    const iso = '2027-01-13';   // a Wednesday, a rest day on his pattern (checked below)
-    assert.equal(getBaseShift(member, new Date(2027, 0, 13)), 'RD', 'premise: a weekday rest day');
-    /** A staged AL row, answered `swap` ('no' = "No — rest day, nothing recorded", 'yes' = swapped), as the grid stamps it. */
-    const row = (/** @type {string} */ swap) => /** @type {any} */ ({
-        dataset: { date: iso, type: 'annual_leave', baseIsRd: '1', alSwapAsk: '1', alSwap: swap, nowShows: 'RD', baseShift: 'RD', xmasDue: '' },
-        querySelector: () => null, querySelectorAll: () => [], classList: { contains: () => false },
-    });
-    const g = { querySelector: () => ({ dataset: { nowShows: 'RD', baseShift: 'RD', xmasDue: '' } }), querySelectorAll: () => [] };
-    const { changes: free, leftAlone } = previewChanges([row('no')], member.name, /** @type {any} */ (g), new Map());
-    assert.deepEqual(leftAlone, [iso], 'the day the save leaves alone, which the preview\'s count leaves out');
-    const receipt = buildSaveReceipt({ toSave: [], removed: [], memberName: member.name, formatDate: d => d,
-        describe: () => '', skipped: [iso] });
-    assert.equal(free.get(iso), 'rest day — no leave needed, nothing to record');
-    assert.equal(receipt.lines[0], `${iso} — ${free.get(iso)}`, 'the preview says what the receipt will');
-    // Answered "swapped", the leave is written and costs a day: the line is the change it makes.
-    const swapped = previewChanges([row('yes')], member.name, /** @type {any} */ (g), new Map());
-    assert.equal(swapped.changes.get(iso), 'Rest day → Annual leave');
-    assert.deepEqual(swapped.leftAlone, []);
-    // A day already holding leave is said as kept, as the receipt says it.
-    const held = new Map([[iso, { id: 'x', memberName: member.name, date: iso, type: 'annual_leave', value: 'AL' }]]);
-    assert.match(previewChanges([row('no')], member.name, /** @type {any} */ (g), held).changes.get(iso) ?? '', /^rest day — the leave already recorded here stays/);
-    // THE COUNT IS THE PLAN'S: the one staged day is left alone, so nothing will be recorded — the receipt's
-    // "Nothing to record", said before Save. Read off the staged rows it said "You're about to change 1 day".
-    const { html } = gridPreviewHtml({ saveCount: 1, delCount: 0, memberName: member.name, changes: free, leftAlone: leftAlone.length });
-    assert.match(html, /Nothing will be recorded for <strong>G\. Miller<\/strong>:<ul/);
+    const { teamMembers, getBaseShift, parseISODate } = await import('../roster-data.js');
+    const member = /** @type {any} */ ({ name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });   // invented, the Mon–Fri line
+    const iso = '2026-12-05';   // a Saturday, a rest day on this line (checked below)
+    assert.equal(getBaseShift(member, parseISODate(iso)), 'RD', 'premise: a rest day');
+    teamMembers.push(member);
+    try {
+        /** A staged AL row as the grid stamps it: warned about, and `swap` 'yes' once "Use a leave day" is pressed. */
+        const row = (/** @type {string|undefined} */ swap) => /** @type {any} */ ({
+            dataset: { date: iso, type: 'annual_leave', baseIsRd: '1', alSwapAsk: '1', ...(swap ? { alSwap: swap } : {}), nowShows: 'RD', baseShift: 'RD', xmasDue: '' },
+            querySelector: () => null, querySelectorAll: () => [], classList: { contains: () => false },
+        });
+        const g = { querySelector: () => ({ dataset: { nowShows: 'RD', baseShift: 'RD', xmasDue: '' } }), querySelectorAll: () => [] };
+        const accepted = previewChanges([row('yes')], member.name, /** @type {any} */ (g), new Map());
+        assert.equal(accepted.changes.get(iso), 'Rest day → Annual leave', 'accepted, the leave is written: the line is the change it makes');
+        assert.deepEqual(accepted.leftAlone, []);
+        const open = previewChanges([row(undefined)], member.name, /** @type {any} */ (g), new Map());
+        const waiting = 'A rest day — select “Use a leave day” to record leave on it';
+        assert.equal(open.changes.get(iso), waiting, 'unaccepted, the save refuses the day: the preview says what it waits for');
+        assert.deepEqual(open.leftAlone, [], 'never called left alone: it is refused, and named, at Save');
+        // The retired "no" is not an answer: it is refused like an unaccepted warning, never "left alone".
+        const old = previewChanges([row('no')], member.name, /** @type {any} */ (g), new Map());
+        assert.equal(old.changes.get(iso), waiting);
+        assert.deepEqual(old.leftAlone, []);
+    } finally { teamMembers.splice(teamMembers.indexOf(member), 1); }
+    // THE COUNT IS THE PLAN'S: a day the plan leaves alone (Christmas Day or Boxing Day, now) means nothing will be
+    // recorded — the receipt's "Nothing to record", said before Save. Read off the staged rows it said "You're about to change 1 day".
+    const free = new Map([['2026-12-25', 'Christmas Day, never counted: nothing to record']]);
+    const { html } = gridPreviewHtml({ saveCount: 1, delCount: 0, memberName: 'F. Fixture', changes: free, leftAlone: 1 });
+    assert.match(html, /Nothing will be recorded for <strong>F\. Fixture<\/strong>:<ul/);
     assert.doesNotMatch(html, /about to change/);
-    assert.match(gridPreviewHtml({ saveCount: 2, delCount: 0, memberName: member.name, changes: free, leftAlone: 1 }).html,
+    assert.match(gridPreviewHtml({ saveCount: 2, delCount: 0, memberName: 'F. Fixture', changes: free, leftAlone: 1 }).html,
         /You're about to change <strong>1 day<\/strong> for/);
-    assert.match(gridPreviewHtml({ saveCount: 1, delCount: 1, memberName: member.name, changes: free, leftAlone: 1 }).html,
+    assert.match(gridPreviewHtml({ saveCount: 1, delCount: 1, memberName: 'F. Fixture', changes: free, leftAlone: 1 }).html,
         /You're about to remove <strong>1 change<\/strong> for/);
 });
 

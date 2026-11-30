@@ -1360,12 +1360,17 @@ describe('what may not be recorded on a Sunday', () => {
                 'one rule: an Other day refuses equal times in the same words');
         });
 
-        it('a rest day booked as leave is refused until the swapped-day question is answered, and the answer is returned', () => {
+        // Owner, 30 Nov 2026: the question became a WARNING with one answer, "Use a leave day" (`alSwap` 'yes').
+        it('a rest day booked as leave is refused until its warning is accepted, and the acceptance is returned', () => {
             const asked = makeRow({ date: MONDAY, type: 'annual_leave' });
             asked.dataset.alSwapAsk = '1';
             const r1 = save([asked]);
-            assert.deepEqual([r1.toSave.length, r1.errors.length], [0, 1]);
+            assert.deepEqual([r1.toSave.length, r1.errors], [0, [`${MONDAY}: this is a rest day — select “Use a leave day” to record leave on it`]]);
             assert.ok(asked.classList.contains('row-error'), 'the refused row is marked');
+            // The retired "no" (a draft kept before 30 Nov 2026) is no answer: refused the same way, never written free.
+            asked.dataset.alSwap = 'no';
+            const old = save([asked]);
+            assert.deepEqual([old.toSave.length, old.errors.length, old.swapAnswers.size], [0, 1, 0]);
             asked.dataset.alSwap = 'yes';
             const r2 = save([asked]);
             assert.deepEqual(r2.errors, []);

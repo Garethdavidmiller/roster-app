@@ -130,7 +130,7 @@ Nobody is told in any of these; the later save simply stands.
   saved and refreshes the list. It compares with what the page held when the booking started.
 - **The week grid does not see an import that arrives after its row was drawn**: an import record has
   its own id, so a change staged on that day is saved over it without a warning — except a rest day
-  whose swapped-day question was answered first, which `planAlWeekSave` (`admin-al-week-save.js`) names.
+  whose rest-day warning was accepted first, which `planAlWeekSave` (`admin-al-week-save.js`) names.
 - **Two imports of the same week at the same time** do not see each other (import records take random
   ids, which a transaction cannot look up without a query). Only the admin imports, so it is two tabs
   of one person.
@@ -754,8 +754,8 @@ saves or deletes that day ("Two editors on one day", above).
 ### Deleting an AL doc destroys the swap evidence it carried
 
 Leave written over a swapped-in day is the only record of the swap (`replacedType`). Cancelling that
-leave removes it, and the day reverts to base REST; leave re-booked there is asked about as any rest
-day is (`.claude/rules/admin.md` → "AL on a rest day is ASKED about"). **Who notices:** the manager —
+leave removes it, and the day reverts to base REST; leave re-booked there is skipped by a range and warned
+about in the week grid, as any rest day is (`.claude/rules/admin.md` → "AL on a rest day"). **Who notices:** the manager —
 the calendar now shows Rest on a day the member is contracted to work, and re-recording the shift
 restores both display and evidence. **Decision:** not coded around; the shift's TIME was never kept,
 so it could not be restored anyway. If a cancelled-leave-on-swapped-day case recurs without the

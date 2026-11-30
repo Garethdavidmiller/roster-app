@@ -134,8 +134,17 @@ describe('writing a day the app forbids', () => {
 });
 
 describe('charging leave against a rest day (the v16.19 overpay guard)', () => {
-    test('AL on a base rest day becomes RD — a week-long scrawl must not eat entitlement', () => {
-        assert.equal(normaliseCellValue('AL', 'RD', MON).value, 'RD');
+    // OWNER, 30 Nov 2026: "If an original roster upload has an annual leave on a rest day then that should be
+    // treated as annual leave." The guard no longer turns it into a rest day; the save records it as leave
+    // that counts (roster-import-save.js → importReplacedType).
+    test('AL on a base rest day STAYS AL — the roster\'s leave is leave', () => {
+        const r = normaliseCellValue('AL', 'RD', MON);
+        assert.deepEqual(r, { value: 'AL', display: 'AL', guarded: null });
+    });
+
+    test('…except on 25 and 26 December, which the app\'s Christmas leave decides', () => {
+        const r = normaliseCellValue('AL', 'RD', '2026-12-25');
+        assert.deepEqual(r, { value: 'RD', display: 'RD', guarded: 'rest-day' });
     });
 
     test('an absence on a base rest day becomes RD — the blanket Mon–Fri "OD" case', () => {
@@ -145,7 +154,7 @@ describe('charging leave against a rest day (the v16.19 overpay guard)', () => {
     test('OFF counts as a rest day for this rule, not as a separate kind of day', () => {
         // The roster's bilingual line writes OFF where the others write RD; a guard that read only
         // 'RD' would let every OFF day take leave.
-        assert.equal(normaliseCellValue('AL', 'OFF', MON).value, 'RD');
+        assert.equal(normaliseCellValue('AL', 'OFF', MON).value, 'AL', 'leave is leave on an OFF day too');
         assert.equal(normaliseCellValue('SICK', 'OFF', MON).value, 'RD');
     });
 

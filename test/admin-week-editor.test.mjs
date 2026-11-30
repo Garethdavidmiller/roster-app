@@ -563,23 +563,25 @@ describe('the "Base roster" column says what the day WAS', () => {
         }
     });
 
-    // WHOSE ROSTER: a manager reads "their roster", a member booking for themselves "your roster" — the question
-    // is about the reader's own swap there, and "Did they swap" over their own week reads as somebody else's.
+    // WHOSE ROSTER: a manager reads "their roster", a member booking for themselves "your roster" — the warning
+    // is about the reader's own roster there, and "their base roster" over their own week reads as somebody else's.
+    // The warning has ONE answer, "Use a leave day" (owner, 30 Nov 2026): no "No" button to press.
     test('the rest-day words speak to the reader: "their" for a manager, "your" for a member booking for themselves', () => {
         const rest = (/** @type {any[]} */ rows) => rows.find(r => r.dataset.baseIsRd === '1' && r.dataset.date !== '2026-12-25' && r.dataset.date !== '2026-12-26');
         const mgr = rest(buildWeek('G. Miller', '2027-01-13').slice(1));
-        assert.match(mgr.innerHTML, /This is a rest day on their base roster\. Did they <strong>swap<\/strong> a working day onto it\?/);
-        assert.match(mgr.innerHTML, />Yes, swapped — uses a leave day<\/button><button[^>]*>No — rest day, nothing recorded<\/button>/);
+        assert.match(mgr.innerHTML, /<span class="al-swap-q">This is a rest day on their base roster\. Leave here uses a leave day\.<\/span>/);
+        assert.match(mgr.innerHTML, /<span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">Use a leave day<\/button><\/span>/);
+        assert.doesNotMatch(mgr.innerHTML, /swapped|nothing recorded|data-swap="no"/, 'the retired question is gone');
         assert.match(mgr.innerHTML, /Pay as Rest Day Working \(RDW\)<\/label>/);
         assert.match(mgr.innerHTML, /Always ticked here: it’s a rest day on their base roster, so this day is paid as Rest Day Working/);
         assert.match(mgr.innerHTML, /24-hour clock · up to 12 hours/);
         initWeekEditor({ canPickMember: false, showSuccess: () => {}, markChanged: () => {}, memberDateMap: () => _dateMap });
         try {
             const self = rest(buildWeek('G. Miller', '2027-01-13').slice(1));
-            assert.match(self.innerHTML, /This is a rest day on your base roster\. Did you <strong>swap<\/strong> a working day onto it\?/);
+            assert.match(self.innerHTML, /This is a rest day on your base roster\. Leave here uses a leave day\./);
             assert.match(self.innerHTML, /On your roster this is a rest day — if you worked it, choose <strong>RDW<\/strong>/);
             assert.match(self.innerHTML, /it’s a rest day on your base roster/);
-            assert.doesNotMatch(self.innerHTML, /their roster|Did they/);
+            assert.doesNotMatch(self.innerHTML, /their roster|their base roster/);
         } finally {
             initWeekEditor({ canPickMember: true, showSuccess: () => {}, markChanged: () => { _changed.push(1); }, memberDateMap: () => _dateMap });
         }
@@ -756,7 +758,11 @@ function draftRow({ date = '2026-12-08', type = '', existingId = '', prefilled =
     startEl.removeAttribute = endEl.removeAttribute = () => {};   // _deactivateRow clears aria-invalid
     const checkbox = makeEl('input');
     const swapBox = makeEl(); swapBox.hidden = true;
-    const swapBtns = ['yes', 'no'].map(v => { const b = makeEl('button'); b.dataset.swap = v; return b; });
+    const swapBtns = ['yes'].map(v => { const b = makeEl('button'); b.dataset.swap = v;   // "Use a leave day", the warning's one answer
+        /** @type {Record<string, string>} */ const attrs = {};
+        b.setAttribute = (/** @type {string} */ k, /** @type {string} */ v2) => { attrs[k] = String(v2); };
+        b.getAttribute = (/** @type {string} */ k) => attrs[k] ?? null;
+        return b; });
     const otherOpts = makeEl(); otherOpts.hidden = true;
     const flavours = ['TRG', 'IND', 'SPARE'].map(f => { const b = makeEl('button'); b.dataset.flavour = f; return b; });
     const rdwCb = makeEl('input');
@@ -961,7 +967,7 @@ describe('a week of staged rows, kept and put back', () => {
         const rec = recOf('2026-12-10', { type: 'sick', value: 'SICK' });
         const before = [draftRow({ date: '2026-12-08', type: 'shift', start: '07:15', end: '15:15' }),
             draftRow({ date: '2026-12-09', type: 'annual_leave', alSwapAsk: '1' }), editedOver(rec, { remove: true })];
-        before[1].r.dataset.alSwap = 'no';
+        before[1].r.dataset.alSwap = 'yes';   // the rest-day warning, accepted
         const kept = throughStorage(readWeekDraft(gridOf(before.map(x => x.r))));   // through storage
         const after = [draftRow({ date: '2026-12-08' }), draftRow({ date: '2026-12-09', alSwapAsk: '1' }),
             draftRow({ date: '2026-12-10', existingId: rec.id })];
@@ -969,6 +975,24 @@ describe('a week of staged rows, kept and put back', () => {
         const nowOn = /** @type {Record<string, any>} */ ({ '2026-12-10': rec });
         assert.deepEqual(applyWeekDraft(gridOf(after.map(x => x.r)), kept, d => nowOn[d] ?? null), { put: 3, left: [] });
         assert.deepEqual(throughStorage(readWeekDraft(gridOf(after.map(x => x.r)))), kept);
+    });
+
+    // THE WARNING HAS ONE ANSWER (owner, 30 Nov 2026): a draft kept while the old question stood may hold "no",
+    // which has no button now. Put back, it would be an answer the save reads, so only an acceptance comes back.
+    test('a draft holding the retired "no" answer comes back UNACCEPTED; an acceptance comes back accepted', () => {
+        const one = (/** @type {string} */ swap) => {
+            const fresh = draftRow({ date: '2026-12-09', alSwapAsk: '1' });
+            const { put } = applyWeekDraft(gridOf([fresh.r]), [{ date: '2026-12-09', type: 'annual_leave', swap, was: '' }], () => null);
+            assert.equal(put, 1, 'premise: the row is put back');
+            assert.equal(fresh.swapBox.hidden, false, 'premise: the warning shows on it');
+            return fresh;
+        };
+        const no = one('no');
+        assert.equal(no.r.dataset.alSwap, undefined, 'the old "no" is not an answer any more');
+        assert.notEqual(no.swapBtns[0].getAttribute('aria-pressed'), 'true', 'nor drawn as accepted');
+        const yes = one('yes');
+        assert.equal(yes.r.dataset.alSwap, 'yes');
+        assert.equal(yes.swapBtns[0].getAttribute('aria-pressed'), 'true');
     });
 
     test('a row kept before v26.08, its `was` the old id|type|value, is compared as it was then, for its one day', () => {

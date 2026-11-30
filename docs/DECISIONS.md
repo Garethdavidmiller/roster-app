@@ -1724,3 +1724,40 @@ reads no Firestore and its labels say so. The boundary that matters is unchanged
 (`newlink-boundary.test.mjs`); a proposal page reading a public pattern was never what it guards against.
 
 **What a month adds up to** (owner, 28 Nov 2026): the Links Selector's totals — `links-selector-core.js` → its rules.
+
+## Leave on a rest day: a warning on one day, skipped in a range, counted from the roster (owner, 30 Nov 2026)
+
+From v23.75 (14 Sep 2026) both Admin booking paths ASKED, per rest day, whether the member had swapped a
+working day onto it, and refused to save unanswered; the roster import asked the same in its review. The
+owner replaced the question on all three, the same day setting the fourth rule:
+
+1. **The range card skips rest days, and asks nothing.** "The multi-day annual leave pickers should continue
+   to skip rest days." Every day the old question was asked about is skipped — nothing written — and the
+   preview ("1 rest day not counted, nothing recorded: Sat 5 Dec") and the receipt name each one
+   (`projectAlBooking`'s `skipRestDays`, `admin-al.js`). Sundays and days before the start date are as before.
+2. **The week grid warns, and an accepted warning counts.** "If annual leave is manually selected on a rest day
+   it should give you a warning of that and if you accept the warning it should count." Leave picked on a day
+   the Calendar shows as rest — a base rest day with nothing settling it, or a rest day recorded on the day (a
+   `correction`) — shows "This is a rest day on their base roster. Leave here uses a leave day." with one
+   answer, **Use a leave day**. Accepted, it is written with `replacedType: 'shift'` and counts; unaccepted,
+   Save refuses the day and names it. Leave applied to ticked rest days from the bulk bar shows the warning
+   unaccepted. A rest day holding RDW, an Other day or a Spare turn is settled by its record, as before
+   (`restDayLeaveDates`, `al-swapped-days.js`; `admin-week-collect.js`).
+3. **The roster's leave on a rest day is leave.** "If an original roster upload has an annual leave on a rest
+   day then that should be treated as annual leave. If a later upload then puts it back to being a rest day it
+   should be treated as an error or cancelled." AL printed on a base rest day is no longer turned into a rest
+   day (`normaliseCellValue`, except 25 and 26 December), is a ticked change, and is written with
+   `replacedType: 'shift'`. A later upload printing a rest day there removes the import's leave ("Back to
+   normal", `REMOVE_IMPORT`). An ABSENCE on a rest day keeps its question.
+4. **The later upload wins.** A record an earlier upload wrote is superseded, so it is no evidence of what the
+   day was: the new record's `replacedType` comes from the base roster, and leave the roster prints over an
+   earlier upload's record counts (`importReplacedType`, `roster-import-save.js`). `leaveYear` is carried as
+   before. A hand-made record is still evidence: leave written over one through a conflict's "Use new roster"
+   costs what leave over it always has.
+
+**Unchanged:** what a day COSTS is still read from the record (`consumesEntitlement`, `costsWithoutSpareCap`), so
+leave whose record carries `correction` or `rdw` evidence written by hand stays free; the new rules act at WRITE
+time through `replacedType`, and no record was migrated. The leave sheet uploader keeps its question
+(`al-leave-compare.js` reads `swapDecisionDates`, whose answer did not move). Weighed and not chosen: keeping the
+range's question beside the warning (two answers to one fact), and pre-accepting a bulk-applied rest day (the bulk
+bar would answer a warning nobody read).

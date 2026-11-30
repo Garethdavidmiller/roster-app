@@ -4,9 +4,9 @@
 // The rule this protects is the one the owner set on 14 Sep 2026: ASK ONLY WHEN A DAY IS AFFECTED,
 // and when you ask, require an answer. The "only when affected" half is what this file can test —
 // the "require an answer" half is a save-path property and lives in the e2e.
-import { test } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { swapDecisionDates, replacedTypeForSwap, replacedTypeOnWrite, rangeWriteDates, absenceHiddenDates } from '../al-swapped-days.js';
+import { swapDecisionDates, restDayLeaveDates, replacedTypeForSwap, replacedTypeOnWrite, rangeWriteDates, absenceHiddenDates } from '../al-swapped-days.js';
 import { teamMembers, getBaseShift, getPatternShift, parseISODate, formatISO, CONFIG } from '../roster-data.js';
 import { isRestShift } from '../override-utils.js';
 import { projectAlBooking } from '../admin-al-projection.js';
@@ -241,4 +241,46 @@ test('work that earned a day in lieu is still written: the absence takes the day
     const worked = (/** @type {any} */ who) => new Map([['2026-12-26', { memberName: who.name, date: '2026-12-26', type: 'rdw', value: '06:00-14:00', source: 'manual' }]]);
     assert.deepEqual(absenceWrites(worked(Z), Z, ['2026-12-26']), ['2026-12-26'], 'due at work, so the worked day earned a day in lieu');
     assert.deepEqual(absenceWrites(worked(Q), Q, ['2026-12-26']), [], 'resting by pattern, the same RDW earned nothing: left as it is');
+});
+
+// ── THE WEEK GRID WARNS ABOUT EVERY DAY THE CALENDAR SHOWS AS REST (owner, 30 Nov 2026) ─────────────
+// `restDayLeaveDates` is `swapDecisionDates` plus a rest day RECORDED on the day (a `correction`). The leave
+// sheet still asks `swapDecisionDates`' days, so that function's answer may not move with this one.
+describe('restDayLeaveDates — the days the week grid warns about', () => {
+    const fixedCea = { name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 };   // invented, the Mon–Fri line
+    const MON = '2026-06-15', SAT = '2026-06-13', SUN = '2026-06-14';
+    const correction = (/** @type {string} */ date) => ({ id: `c-${date}`, date, type: 'correction', value: 'RD' });
+
+    test('a base rest day with nothing settling it, as the swap question asked', () => {
+        assert.deepEqual(restDayLeaveDates({ dates: [MON, SAT], memberObj: fixedCea, ovByDate: new Map() }), [SAT]);
+    });
+
+    test('…and a WORKING day a rest day has been recorded on — the Calendar shows it as rest', () => {
+        const ov = new Map([[MON, correction(MON)]]);
+        assert.deepEqual(restDayLeaveDates({ dates: [MON], memberObj: fixedCea, ovByDate: ov }), [MON]);
+        assert.deepEqual(swapDecisionDates({ dates: [MON], memberObj: fixedCea, ovByDate: ov }), [],
+            'the leave sheet\'s question is unchanged: a recorded rest day settles it there');
+    });
+
+    test('…and a base rest day with a rest day recorded on it', () => {
+        assert.deepEqual(restDayLeaveDates({ dates: [SAT], memberObj: fixedCea, ovByDate: new Map([[SAT, correction(SAT)]]) }), [SAT]);
+    });
+
+    test('never a Sunday, a day before the start date, or Christmas Day and Boxing Day — even with a rest day recorded', () => {
+        const starter = { ...fixedCea, startDate: new Date(2026, 5, 16) };
+        assert.deepEqual(restDayLeaveDates({ dates: [SUN], memberObj: fixedCea, ovByDate: new Map([[SUN, correction(SUN)]]) }), []);
+        assert.deepEqual(restDayLeaveDates({ dates: [MON], memberObj: starter, ovByDate: new Map([[MON, correction(MON)]]) }), []);
+        assert.deepEqual(restDayLeaveDates({ dates: ['2026-12-25'], memberObj: fixedCea, ovByDate: new Map([['2026-12-25', correction('2026-12-25')]]) }), []);
+    });
+
+    test('a rest day holding RDW, an Other day or a Spare turn is settled by its record, and not warned about', () => {
+        for (const ov of [{ type: 'rdw', value: '06:00-14:00' }, { type: 'other', value: 'TRG RDW' }, { type: 'spare_shift', value: 'SPARE' }]) {
+            assert.deepEqual(restDayLeaveDates({ dates: [SAT], memberObj: fixedCea, ovByDate: new Map([[SAT, { id: 'x', date: SAT, ...ov }]]) }), [], ov.type);
+        }
+    });
+
+    test('an accepted warning over a recorded rest day writes leave that COUNTS — `correction` becomes `shift`', () => {
+        assert.equal(replacedTypeOnWrite(correction(MON), 'annual_leave', true), 'shift');
+        assert.equal(replacedTypeOnWrite(correction(MON), 'annual_leave', false), 'correction', 'CONTROL: unaccepted, it would be free');
+    });
 });

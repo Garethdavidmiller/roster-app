@@ -2,17 +2,17 @@
 // admin-al.js — Annual Leave Booking section for admin.html
 // Thin wrapper over the shared createRangeBookingSection factory (admin-range-booking.js):
 // it supplies the AL-specific config — the 60-day range cap, the 🏖️ preview with the
-// spare-shift warning, the swapped-day question (al-swapped-days.js), the projection of what
+// spare-shift warning, the rest days it skips and names (owner, 30 Nov 2026), the projection of what
 // the save will write (admin-al-projection.js), and the over-entitlement pre-save check that
 // drives the confirm bar. It owns none of those rules; it brings them to the shared factory.
 // Imports data and Firebase directly; receives admin-app.js-owned DOM handles and shared
 // functions via initALSection(deps) to avoid circular imports.
 
 import { escapeHtml, parseISODate } from './roster-data.js';
+import { fmtPeriodDate } from './admin-period-dates.js';
 import { isBeforeMemberStart } from './override-utils.js';
 import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
-import { swapDecisionDates } from './al-swapped-days.js';
 import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, yearShiftWords, alsoNote } from './admin-al-projection.js';
 import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from './admin-al-spare-note.js';
 import { SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
@@ -125,19 +125,16 @@ export function initALSection({
     /**
      * AL over-entitlement check.
      *
-     * **It projects the admin's CURRENT ANSWERS, not just what is on record** (v23.79). Until the
-     * save runs, a rest day the admin has just declared a swapped working day still reads as REST in
-     * the override map — so the old check filtered it out, and a member with one day left could be
-     * booked two without ever seeing the bar. The write then recorded both, correctly, and left the
-     * balance negative. `projectAlBooking` is the fix: it is the same projection the preview renders
-     * and the same one the save writes.
+     * **It is the projection the preview renders and the save writes** (`projectAlBooking`, v23.79), so
+     * the check cannot count a day the save skips or miss one it writes — the rest days this card skips
+     * (owner, 30 Nov 2026) included.
      *
-     * @param {{ member: string, dates: string[], memberObj: any, swapAnswers: Map<string, boolean> }} ctx
+     * @param {{ member: string, dates: string[], memberObj: any }} ctx
      */
-    function checkEntitlement({ member, dates, memberObj, swapAnswers }) {
+    function checkEntitlement({ member, dates, memberObj }) {
         if (confirmedOverLimit) return false;
         const ovByDate = buildMemberDateMap(member);
-        const { consuming, writes } = projectAlBooking({ member: memberObj, dates, ovByDate, swapAnswers });
+        const { consuming, writes } = projectAlBooking({ member: memberObj, dates, ovByDate, skipRestDays: true });
         // Against the allowance AFTER the save (6 Nov 2026 review): leave over a worked Boxing Day
         // takes back its day in lieu, so the same booking can fit before and not after.
         const overage = projectAlOverage({
@@ -154,10 +151,9 @@ export function initALSection({
     /**
      * The 🏖️ ready-state preview, including the CEA/CES spare-shift warning.
      *
-     * **IT DESCRIBES THE SAVE, NOT THE ROSTER** (v23.79). The counts come from `projection`, which
-     * knows the admin's swap answers; the old version counted working and rest days from the stored
-     * state alone and so could say "1 rest day skipped" about a day it was about to record. Nothing
-     * here may call a date skipped when Save will count it.
+     * **IT DESCRIBES THE SAVE, NOT THE ROSTER** (v23.79). The counts come from `projection`, the one
+     * the save writes; nothing here may call a date skipped when Save will count it. The rest days it
+     * skips are NAMED, not only counted (owner, 30 Nov 2026), so the reader sees which days get nothing.
      *
      * Three states, in the order a reader meets them:
      *   something still to answer → say so, and say nothing about totals that are not settled yet;
@@ -230,8 +226,13 @@ export function initALSection({
             // fix, 10 Nov 2026). The range writer never writes one, so it is skipped all the same.
             const beforeStart = /** @type {string[]} */ (projection.skipped ?? []).filter(d =>
                 isBeforeMemberStart(memberObj, parseISODate(d)) && !projection.christmas.includes(d) && !sundays.includes(d)).length;
-            const rest = c.skipped - (c.christmas ?? 0) - sundays.length - beforeStart;
-            if (rest > 0)          parts.push(`${rest} rest day${rest > 1 ? 's' : ''} not counted`);
+            // NAMED (owner, 30 Nov 2026): the card skips every rest day and asks nothing, so the preview says
+            // which — "Sat 13 Jun", as the range's own chips say it, the WEEKDAY being what tells a rest day.
+            const restDates = /** @type {string[]} */ (projection.skipped ?? []).filter(d => !projection.christmas.includes(d)
+                && !sundays.includes(d) && !isBeforeMemberStart(memberObj, parseISODate(d)));
+            const rest = restDates.length;
+            if (rest > 0)          parts.push(`${rest} rest day${rest > 1 ? 's' : ''} not counted, nothing recorded: `
+                + restDates.map(d => `<span class="keep-whole">${esc(fmtPeriodDate(d))}</span>`).join(', '));
             if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before the start date`);
             if (sundayNote)        parts.push(sundayNote);
             if (c.christmas > 0) {
@@ -273,15 +274,13 @@ export function initALSection({
         successToast:    (n, m, held = 0, free = 0, capFreed = 0, shift = '', lieu = []) => recordedWords(n, m, held, free, capFreed, shift, lieu),
         getCurrentUser, showInChangeAShift, showSuccess,
         beforePreview: () => hideALConfirm?.(),
-        // ASK ABOUT REST DAYS IN THE RANGE, AND REFUSE TO SAVE UNTIL EACH IS ANSWERED (v23.75).
-        // Leave on a rest day costs nothing unless the member was SWAPPED onto it, and only the
-        // person booking knows which. Deliberately AL-ONLY — `admin-sick.js` passes no
-        // `swapQuestion`, so an absence keeps skipping rest days silently: being off sick on a day
-        // you were not due to work is a different question, and not one this answers.
-        swapQuestion: ({ dates, memberObj, ovByDate }) => swapDecisionDates({ dates, memberObj, ovByDate }),
+        // THE RANGE SKIPS EVERY REST DAY, AND ASKS NOTHING (owner, 30 Nov 2026: "The multi-day annual
+        // leave pickers should continue to skip rest days"). The swap question it asked from v23.75 is
+        // gone: nothing is written on such a day, and the preview and the receipt name each one. Leave
+        // on one rest day that should count is the week grid's, behind its warning (admin-week-editor.js).
         // The SAME projection the over-entitlement check and the write use (admin-al-projection.js).
-        project: ({ dates, memberObj, ovByDate, swapAnswers }) =>
-            projectAlBooking({ member: memberObj, dates, ovByDate, swapAnswers }),
+        project: ({ dates, memberObj, ovByDate }) =>
+            projectAlBooking({ member: memberObj, dates, ovByDate, skipRestDays: true }),
         afterDateChange: () => { updateALBanner(); updateALBookedBox(); },
         // The picker crossing into another year is a change of SUBJECT, not of selection: the
         // figures above it describe a year, and the reader is now looking at a different one.

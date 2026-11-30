@@ -195,9 +195,9 @@ test('admin: an absence over a swapped-in shift on a rest day says Absent beside
     expect(written).toMatchObject({ date: '2027-01-13', type: 'sick', value: 'SICK', replacedType: 'shift' });
 });
 
-// LEAVE ON A REST DAY ANSWERED "REST DAY — FREE" IS NOT WRITTEN, and the line beside Save says so in the receipt's
-// words. It read the collector alone and promised "Rest day → Annual leave" over a save that wrote nothing.
-test('admin: leave on a rest day answered free is named as left alone beside Save and in the receipt, and nothing is written', async ({ page }) => {
+// LEAVE ON A REST DAY WAITS FOR ITS WARNING TO BE ACCEPTED (owner, 30 Nov 2026), and the line beside Save says so in
+// the refusal's words — until then nothing is written. Accepted, the line is the change it makes, and it is written.
+test('admin: leave on a rest day is said as waiting beside Save until its warning is accepted, and only then written', async ({ page }) => {
     const miller = /** @type {any} */ (teamMembers.find(m => m.name === 'G. Miller'));
     expect(isRestShift(getBaseShift(miller, new Date(2027, 0, 13))), 'premise: 13 Jan is a rest day').toBe(true);
     await openMillerJanuaryWeek(page, []);
@@ -205,24 +205,20 @@ test('admin: leave on a rest day answered free is named as left alone beside Sav
     const wed = page.locator('.day-row[data-date="2027-01-13"]');
     await wed.locator('.day-cb').click();
     await clickInView(wed.locator('.type-pill-btn[data-type="annual_leave"]'));
-    await clickInView(wed.locator('.al-swap-btn[data-swap="no"]'));   // "No — rest day, nothing recorded"
-    const words = 'rest day — no leave needed, nothing to record';
-    await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal(words)}$`));
-    // The count is the save's plan: nothing is written, so the line says so — the receipt's "Nothing to record".
-    await expect(page.locator('#gridPreview')).toContainText('Nothing will be recorded for G. Miller:');
-    await expect(page.locator('#gridPreview')).not.toContainText('about to change');
-    // …and answered "swapped" instead, the leave is written and costs a day: the line is the change it makes.
-    await clickInView(wed.locator('.al-swap-btn[data-swap="yes"]'));
-    await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal('Rest day → Annual leave')}$`));
-    await clickInView(wed.locator('.al-swap-btn[data-swap="no"]'));
-    await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal(words)}$`));
-
+    const waiting = 'A rest day — select “Use a leave day” to record leave on it';
+    await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal(waiting)}$`));
     await page.locator('#saveBtn').click();
-    const feedback = page.locator('#formFeedback');
-    await expect(feedback).toContainText('Nothing to record for', { timeout: 10000 });
-    await expect(feedback.locator('li')).toHaveText(new RegExp(`13 Jan.* — ${literal(words)}$`));
+    await expect(page.locator('#formFeedback')).toContainText('this is a rest day — select “Use a leave day” to record leave on it');
+    expect(await page.evaluate(() => [...(/** @type {any} */ (window).__E2E.setWrites || []), ...(/** @type {any} */ (window).__E2E.batchWrites || [])]),
+        'an unaccepted warning writes nothing').toEqual([]);
+
+    // Accepted, the leave is written and costs a day: the line is the change it makes.
+    await clickInView(wed.locator('.al-swap-btn'));
+    await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal('Rest day → Annual leave')}$`));
+    await page.locator('#saveBtn').click();
+    await expect(page.locator('#formFeedback')).toContainText('1 change saved for', { timeout: 10000 });
     const writes = await page.evaluate(() => [...(/** @type {any} */ (window).__E2E.setWrites || []), ...(/** @type {any} */ (window).__E2E.batchWrites || [])]);
-    expect(writes, 'the answer said nothing is written there').toEqual([]);
+    expect(writes.filter((/** @type {any} */ w) => w.date === '2027-01-13')).toMatchObject([{ type: 'annual_leave', replacedType: 'shift' }]);
 });
 
 // AN ABSENCE THE CALENDAR HIDES IS NOT REPORTED AS "ABSENT". On a plain rest day the Calendar does not draw an absence
@@ -881,10 +877,11 @@ test('admin: a colleague\'s change on a staged day is still refused after the pa
     expect(await writtenDays(page), "the colleague's RDW was overwritten").toEqual([]);
 });
 
-// AN ANSWER ABOUT A DAY THAT HAS CHANGED SINCE IS NOT APPLIED (review, Nov 2026). A row asked about its rest day
-// and was answered "No — rest day, nothing recorded"; a roster import since put a shift there, arriving in a read while the row sat
-// staged. The planner, reading the fresh records, stopped asking and wrote the leave over the shift — costing a day
-// the answer said was free — and the commit's check, which looks at the day's own id, does not see an import.
+// AN ANSWER ABOUT A DAY THAT HAS CHANGED SINCE IS NOT APPLIED (review, Nov 2026). A row warned about its rest day and
+// the warning was accepted (30 Nov 2026; until then it was answered "No"); a roster import since put a shift there,
+// arriving in a read while the row sat staged. The planner, reading the fresh records, stopped warning — and the
+// acceptance, given about a rest day, would have written leave over the shift as a swap. The commit's check, which
+// looks at the day's own id, does not see an import, so the planner withholds the day and the save says it changed.
 test('admin: a rest-day answer the record has since settled is not applied, and the save says the day changed', async ({ page }) => {
     // An invented member, on whichever week of the line puts a rest day (not a Sunday) in the week of 24 Aug 2026.
     const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -899,7 +896,7 @@ test('admin: a rest-day answer the record has since settled is not applied, and 
     await page.locator('#fieldMember').selectOption(who.name);
     const row = weekRow(page, rest);
     await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
-    await clickInView(row.locator('.al-swap-btn[data-swap="no"]'));   // "No — rest day, nothing recorded": nothing is to be written
+    await clickInView(row.locator('.al-swap-btn'));   // "Use a leave day": the warning, accepted
     await page.evaluate(({ name, date }) => {
         const imported = { id: 'imported-shift', memberName: name, date, type: 'shift', value: '07:00-15:00', note: '', source: 'roster_import' };
         const w = /** @type {any} */ (window);
@@ -913,7 +910,7 @@ test('admin: a rest-day answer the record has since settled is not applied, and 
     await clickInView(page.locator('#saveBtn'));
     await expect(page.locator('#formFeedback')).toContainText(
         `Someone else has changed ${fmtPeriodDate(rest)} since the page loaded, so nothing was saved.`, { timeout: 10000 });
-    expect(await writtenDays(page), 'the answer said nothing is written there').toEqual([]);
+    expect(await writtenDays(page), 'an acceptance given about a rest day is not applied over the shift').toEqual([]);
 });
 
 // …AND A CLEARED CHANGE TAKES THE OVER-ALLOWANCE QUESTION WITH IT. "Save anyway" writes the batch captured

@@ -24,7 +24,8 @@
 
 import { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, formatISO, isSunday,
          DAY_NAMES, MONTH_ABB, escapeHtml, parseISODate, isWorkedShift } from './roster-data.js';
-import { swapDecisionDates } from './al-swapped-days.js';
+import { restDayLeaveDates } from './al-swapped-days.js';
+import { USE_A_LEAVE_DAY, restDayWarning } from './admin-week-collect.js';
 import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay, contractEvidence, isContractedWorkOverride } from './override-utils.js';
 import { formatDisplay } from './admin-period-dates.js';
 import { formatDayMonth } from './date-format.js';
@@ -248,7 +249,9 @@ export function buildWeekGridInto(container, dateStr) {
         row.className   = 'day-row' + (existing ? ' has-override' : '') + (isToday ? ' today' : '');
         row.dataset.date = dateISO;
         row.dataset.baseIsRd = isRestShift(baseShift) ? '1' : '';
-        row.dataset.alSwapAsk = swapDecisionDates({ dates: [dateISO], memberObj: member, ovByDate: memberDateMap }).length ? '1' : '';
+        // LEAVE ON A DAY THE CALENDAR SHOWS AS REST IS WARNED ABOUT (owner, 30 Nov 2026): a base rest day with
+        // nothing settling it, or a rest day recorded on the day. Accepted, it uses a leave day (al-swapped-days.js).
+        row.dataset.alSwapAsk = restDayLeaveDates({ dates: [dateISO], memberObj: member, ovByDate: memberDateMap }).length ? '1' : '';
         if (existing) row.dataset.existingId = existing.id;
         // What the day shows NOW, for the before → after line (`stagedDayChanges`), from the Calendar's resolver.
         row.dataset.nowShows = nowShows(existing, baseShift, dateISO, xmasDue);
@@ -282,10 +285,10 @@ export function buildWeekGridInto(container, dateStr) {
             </div>
             <div class="col-rd-hint" hidden>${xmasDue ? `The station is closed on ${xmasDay} — use <strong>RDW</strong> if this day was worked`
                 : `On ${who.their} roster this is a rest day — if ${who.they} worked it, choose <strong>RDW</strong> (Rest Day Working)`}</div>
-            <!-- Swapped-day question: no pre-pressed state, save refuses until answered (al-swapped-days.js). -->
-            <div class="col-al-swap" role="group" aria-label="Did ${who.they} swap a working day onto this rest day?" hidden>
-                <span class="al-swap-q">This is a rest day on ${who.their} base roster. Did ${who.they} <strong>swap</strong> a working day onto it?</span>
-                <span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">Yes, swapped — uses a leave day</button><button type="button" class="al-swap-btn" data-swap="no" aria-pressed="false">No — rest day, nothing recorded</button></span>
+            <!-- Rest-day warning (owner, 30 Nov 2026): never pre-pressed, and Save refuses the day until it is accepted. -->
+            <div class="col-al-swap" role="group" aria-label="Leave on a rest day" hidden>
+                <span class="al-swap-q">${restDayWarning(existing?.type === 'correction' && !isRestShift(baseShift), who.their)}</span>
+                <span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">${USE_A_LEAVE_DAY}</button></span>
             </div>
             <div class="other-opts" hidden>
                 <span class="other-flavour-group" role="group" aria-label="Type of day">
@@ -375,12 +378,14 @@ export function buildWeekGridInto(container, dateStr) {
         }
 
         // Other-family sub-controls (the flavour toggle, the RDW tick) mark the grid changed like any edit.
+        // The rest-day warning's ONE answer, a toggle: pressed accepts (the leave uses a leave day), pressed
+        // again takes it back, and the day is refused at Save once more. There is no "no" — an unaccepted
+        // warning is the day not saved (owner, 30 Nov 2026).
         row.querySelectorAll('.al-swap-btn').forEach(btnEl => {
             btnEl.addEventListener('click', () => {
-                const answer = /** @type {HTMLElement} */ (btnEl).dataset.swap || '';
-                row.dataset.alSwap = answer;
-                row.querySelectorAll('.al-swap-btn').forEach(b =>
-                    b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.swap === answer)));
+                const accepted = row.dataset.alSwap !== 'yes';
+                if (accepted) row.dataset.alSwap = 'yes'; else delete row.dataset.alSwap;
+                btnEl.setAttribute('aria-pressed', String(accepted));
                 _markChanged();
                 updateSaveBtn();
             });

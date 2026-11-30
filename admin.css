@@ -960,10 +960,11 @@
         .wbl-item { display: inline-flex; align-items: center; gap: 5px; }
         .wbl-icon { font-size: 1.05em; }
 
-        /* The swapped-day question on a week-grid row (v23.75) — the same question the AL card asks,
-           on the other door into the same write. Spans the row like .col-rd-hint above it, and the
-           `[hidden]` rule is load-bearing for exactly the reason that one's is: `display: flex`
-           out-specifies the hidden attribute, so the group would draw on every row. */
+        /* The rest-day warning on a week-grid row (owner, 30 Nov 2026; the swap question from v23.75 to
+           then): leave picked on a day the Calendar shows as rest is saved only once "Use a leave day" is
+           pressed. Spans the row like .col-rd-hint above it, and the `[hidden]` rule is load-bearing for
+           exactly the reason that one's is: `display: flex` out-specifies the hidden attribute, so the
+           group would draw on every row. */
         .col-al-swap {
             grid-column: 1 / -1;
             display: flex;
@@ -978,13 +979,11 @@
             line-height: 1.5;
         }
         .col-al-swap[hidden] { display: none !important; }
-        /* ONE RECIPE FOR BOTH DOORS' ANSWER BUTTONS (28 Nov 2026): this row's question and the AL card's
-           (`.swapday-opt`) were two near-copies with different padding, and stacked on a phone each button
-           was as wide as its own words, so the pair read ragged. Each button now grows from one shared
-           basis: side by side they share the row, stacked they are the same width. */
-        .al-swap-opts, .swapday-opts { display: flex; gap: 6px; flex-wrap: wrap; }
-        .al-swap-opts > *, .swapday-opts > * { flex: 1 1 15em; }
-        .al-swap-btn, .swapday-opt {
+        /* The accept button grows from one basis (28 Nov 2026), so beside the warning it shares the row
+           and on a phone it is the row's width. */
+        .al-swap-opts { display: flex; gap: 6px; flex-wrap: wrap; }
+        .al-swap-opts > * { flex: 1 1 15em; }
+        .al-swap-btn {
             min-height: 44px;         /* the app's touch target, same as every other control here */
             padding: 6px 12px;
             border: 1px solid color-mix(in oklch, var(--al-deep) 38%, transparent);
@@ -997,12 +996,12 @@
             transition: background var(--dur-fast) var(--ease-standard),
                         border-color var(--dur-fast) var(--ease-standard);
         }
-        .al-swap-btn[aria-pressed="true"], .swapday-opt[aria-pressed="true"] {
+        .al-swap-btn[aria-pressed="true"] {
             background: var(--al-deep);
             color: var(--surface);
             border-color: var(--al-deep);
         }
-        .al-swap-btn:active, .swapday-opt:active { scale: var(--press-scale); }
+        .al-swap-btn:active { scale: var(--press-scale); }
 
 
 
@@ -1882,34 +1881,9 @@
         .al-preview.ready { background: var(--al-light); color: var(--al-deep); }
         .al-preview.error { background: var(--error-bg); color: var(--error-text); }
 
-        /* ---- The swapped-day question (v23.75) ----------------------------------------------
-           Sits INSIDE the ready preview, directly above Save, because it is a condition of saving
-           rather than an aside. Two buttons per day and no pre-pressed state: an unanswered day must
-           not be able to look answered, which is why this is a choice between two readings and not a
-           checkbox somebody can leave untouched. Colours come from the AL palette the preview is
-           already painted in, so the block reads as part of it. */
-        .swapday-ask {
-            margin-top: 10px;
-            padding-top: 10px;
-            border-top: 1px solid color-mix(in oklch, var(--al-deep) 22%, transparent);
-        }
-        .swapday-lead { margin: 0 0 8px; font-weight: 600; line-height: 1.45; }
-        .swapday-row {
-            display: flex;
-            flex-wrap: wrap;          /* the two options drop below the date on a narrow phone */
-            align-items: center;
-            gap: 6px 10px;
-            padding: 5px 0;
-        }
-        .swapday-date { font-weight: 700; min-width: 7.5em; }
-        /* The answers take the rest of the row (polish, 29 Nov 2026): sized to their own bases they stopped
-           short of it at 768px, and "Yes, swapped — uses a leave" / "day" wrapped beside a blank gutter. */
-        .swapday-row > .swapday-opts { flex: 1 1 auto; }
-        /* Its two answer buttons share the week grid's recipe: `.al-swap-btn, .swapday-opt`, above. */
-
         /* WHICH YEAR'S ALLOWANCE (v25.18) — a panel on the AL card, drawn by admin-leave-year.js.
            The same box as the Recorded dates list beneath it, so the card reads as one family; the
-           two year buttons are the swapped-day answer's own control, because both are answers about
+           two year buttons are the rest-day warning's accept button's own control, because both are answers about
            annual leave (page-identity-parity.test.mjs → MEANING). `[hidden]` is restated: the
            `display: block` children would otherwise draw an empty bordered box. */
         .al-leaveyear {

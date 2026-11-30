@@ -696,7 +696,8 @@ test('admin: a leave range across a start date asks nothing about the days befor
 });
 
 // …and the preview says what those days are. It counted them among "rest days skipped" — a day before somebody
-// started is not a rest day, and is told apart from the real ones in the same range (Sat 6 answered free, Sun 7).
+// started is not a rest day, and is told apart from the real ones in the same range (Sat 6 and Sun 7, skipped and
+// named since 30 Nov 2026, owner).
 test('admin: the leave preview names the days before the start date as such, not as rest days', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-06-01T09:00:00Z'));
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
@@ -708,9 +709,8 @@ test('admin: the leave preview names the days before the start date as such, not
     await page.locator('#alRpGrid .rp-day[data-iso="2026-06-01"]').click();
     await page.locator('#alRpGrid .rp-day[data-iso="2026-06-07"]').click();
     const preview = page.locator('#alPreview');
-    await clickInView(preview.locator('.swapday-row[data-date="2026-06-06"] .swapday-opt[data-answer="no"]'));
     await expect(preview).toContainText('3 days of Annual Leave');
-    await expect(preview).toContainText('Also: 2 rest days not counted; 2 days skipped before the start date');
+    await expect(preview).toContainText('Also: 2 rest days not counted, nothing recorded: Sat 6 Jun, Sun 7 Jun; 2 days skipped before the start date');
     await expect(preview).toContainText('2 days skipped before the start date');
 });
 

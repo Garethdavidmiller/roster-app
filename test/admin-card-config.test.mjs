@@ -176,18 +176,38 @@ describe('the leave card', () => {
         assert.equal(cfg.overrideValue, 'AL');
     });
 
+    // THE RANGE SKIPS EVERY REST DAY AND ASKS NOTHING (owner, 30 Nov 2026: "The multi-day annual leave
+    // pickers should continue to skip rest days"). The card hands the factory no question, and its own
+    // projection — the one the preview draws and the save writes — skips the rest day and NAMES it.
+    test('asks no rest-day question, skips the rest day, and the preview names it', () => {
+        const cfg = alCfg();
+        assert.equal(cfg.swapQuestion, undefined, 'the swap question is retired on the range card');
+        const fixedCea = /** @type {any} */ ({ name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });
+        const WORK = '2026-12-04', REST = '2026-12-05';   // a working Friday on this line, and the Saturday after
+        assert.ok(!isRestShift(getBaseShift(fixedCea, parseISODate(WORK))) && isRestShift(getBaseShift(fixedCea, parseISODate(REST))));
+        const projection = cfg.project({ member: 'F. Fixture', dates: [WORK, REST], memberObj: fixedCea, ovByDate: new Map() });
+        assert.deepEqual(projection.unanswered, [], 'nothing waits for an answer');
+        assert.deepEqual(projection.writing, [WORK], 'only the working day is written');
+        assert.deepEqual(projection.answeredFree, [REST], 'the rest day is skipped, as the receipt names it');
+        const html = cfg.renderReady({ member: 'F. Fixture', dates: [WORK, REST], memberObj: fixedCea, memberOvByDate: new Map(),
+            rangeStr: '4 – 5 Dec', projection, sundays: [], sundayNote: '' });
+        assert.match(html, /<strong>1 day<\/strong> of Annual Leave/);
+        assert.match(html, /1 rest day not counted, nothing recorded: <span class="keep-whole">Sat 5 Dec<\/span>/);
+    });
+
     test('accepts 60 days in one booking, and refuses 61', () => {
         const { validateRange } = alCfg();
         assert.equal(validateRange(days('2026-01-05', 60)), null);
         assert.match(String(validateRange(days('2026-01-05', 61))), /maximum range is 60 days/);
     });
 
-    // THE CHECK SEES THE ANSWER BEFORE THE WRITE DOES. Until the save runs, a rest day the admin has
-    // just declared swapped still reads as REST everywhere else, so a check built on the stored state
-    // alone lets a member with one day left book two (v23.79). Nothing ran this card's check at all.
+    // THE CHECK PROJECTS THE SAVE (v23.79). From 30 Nov 2026 the card SKIPS every rest day (owner), so
+    // the check must too: counting the rest day would raise the bar over a booking that fits, and a
+    // swap answer handed to it (the retired question's) must not make the day count.
     describe('a member with one day left', () => {
         const fixedCea = /** @type {any} */ ({ name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 });   // invented, on the Mon–Fri line
         const WORK = '2026-12-04', REST = '2026-12-05';      // a working Friday on this line, and the Saturday after
+        const WORK2 = '2026-12-03';                          // the Thursday before, working too
 
         /** Fill the year to one day short of the allowance, on working weekdays early in 2026. */
         function oneDayLeft() {
@@ -204,27 +224,28 @@ describe('the leave card', () => {
 
         test('the premise: a working Friday and a rest Saturday on this line', () => {
             assert.ok(!isRestShift(getBaseShift(fixedCea, parseISODate(WORK))));
+            assert.ok(!isRestShift(getBaseShift(fixedCea, parseISODate(WORK2))));
             assert.ok(isRestShift(getBaseShift(fixedCea, parseISODate(REST))));
         });
 
-        test('booking the working day and a DECLARED-SWAPPED rest day stops at the bar', () => {
+        test('booking the working day and a rest day fits: the rest day is skipped, and saves', () => {
             oneDayLeft();
             /** @type {any[]} */ const confirms = [];
             const cfg = alCfg(confirms);
+            // `swapAnswers` is what the retired question handed the check: it is not read any more.
             const stopped = cfg.preSave({ member: 'F. Fixture', dates: [WORK, REST], memberObj: fixedCea,
                 swapAnswers: new Map([[REST, true]]) });
-            assert.equal(stopped, true, 'two days against one left must not save silently');
-            assert.equal(confirms.length, 1, 'the over-allowance bar is shown');
+            assert.equal(stopped, false, 'the rest day costs nothing: it is not written');
+            assert.equal(confirms.length, 0);
         });
 
-        test('CONTROL: the same booking with the rest day answered free fits, and saves', () => {
+        test('CONTROL: two working days against one left stops at the bar', () => {
             oneDayLeft();
             /** @type {any[]} */ const confirms = [];
             const cfg = alCfg(confirms);
-            const stopped = cfg.preSave({ member: 'F. Fixture', dates: [WORK, REST], memberObj: fixedCea,
-                swapAnswers: new Map([[REST, false]]) });
-            assert.equal(stopped, false);
-            assert.equal(confirms.length, 0);
+            const stopped = cfg.preSave({ member: 'F. Fixture', dates: [WORK2, WORK], memberObj: fixedCea });
+            assert.equal(stopped, true, 'two days against one left must not save silently');
+            assert.equal(confirms.length, 1, 'the over-allowance bar is shown');
         });
     });
 });

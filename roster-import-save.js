@@ -56,9 +56,9 @@
  */
 
 import { db, collection, doc, writeBatch, runTransaction, serverTimestamp, writeWithClaimRetry, whenOwnWritesSentFor, COLLECTIONS } from './firebase-client.js';
-import { buildOverrideWrite, nextLeaveYear, chunkByWrites } from './override-utils.js';
+import { buildOverrideWrite, nextLeaveYear, chunkByWrites, isRestShift, isContractedWorkOverride, contractEvidence } from './override-utils.js';
 import { sameOverrideRecord } from './override-compare.js';
-import { replacedTypeOnWrite } from './al-swapped-days.js';
+import { replacedTypeOnWrite, replacedTypeForSwap } from './al-swapped-days.js';
 import { shiftValueToOverrideType, isZeroLengthRange } from './roster-cell-rules.js';
 import { isRdwEncoded, stripRdw } from './roster-review-states.js';
 import { parseISODate } from './roster-data.js';
@@ -81,6 +81,39 @@ export const UNSENT_SAVES_DETAIL = "this device has earlier changes it hasn't se
  */
 
 /**
+ * The `replacedType` an import record carries: what the day WAS, which decides whether leave on it
+ * costs a day and whether an absence on it shows (`contractEvidence`, override-utils.js). Two owner
+ * rules (30 Nov 2026) on top of what every writer does (`replacedTypeOnWrite`):
+ *
+ *   1. THE LATER UPLOAD WINS. A record an EARLIER UPLOAD wrote (`source: 'roster_import'`) is superseded
+ *      by this one, so it is no evidence of what the day was: the base roster is. Carried, an earlier
+ *      upload's rest day (`correction`) under this upload's leave on a base working day made the leave
+ *      free.
+ *   2. LEAVE THE ROSTER PRINTS COUNTS ("that should be treated as annual leave"): on a base REST day,
+ *      and over an earlier upload's record, annual leave records contracted work (`shift` —
+ *      `replacedTypeForSwap`), unasked. Nobody is left to ask: the sheet is the clerks' record that the
+ *      day was leave.
+ *
+ * A HAND-MADE record that says what the day was — a swapped-in shift, a rest day set by hand, Rest Day
+ * Working, an Other day or a Spare turn on a rest day — is still evidence, and carried as before, so
+ * leave the review writes over it ("Use new roster" on a conflict) costs what leave over it always has:
+ * a day over the swapped-in shift, nothing over the others (owner, 10 Nov 2026; rule 5 of 30 Nov 2026,
+ * "leave whose record carries correction/rdw evidence written by hand stays free"). A hand-made record
+ * that says nothing about the contract (an absence with no chain) is no evidence, and rule 2 applies.
+ *
+ * `leaveYear` is not this: it is carried from the record replaced, whoever wrote it (`nextLeaveYear`).
+ * @param {{ replacedFrom?: any, type: string, swapped?: boolean, baseShift: string }} w
+ * @returns {string|null}
+ */
+export function importReplacedType({ replacedFrom, type, swapped = false, baseShift }) {
+    const superseded = replacedFrom?.source === 'roster_import';
+    const evidence = superseded ? null : (replacedFrom ?? null);
+    const handEvidence = !!evidence && isContractedWorkOverride(contractEvidence(evidence), baseShift) !== null;
+    if (type === 'annual_leave' && !handEvidence && (isRestShift(baseShift) || superseded)) return replacedTypeForSwap(evidence, type);
+    return replacedTypeOnWrite(evidence, type, swapped);
+}
+
+/**
  * One part's operations, built ONCE: the deletes, and each new record on an id minted here.
  * A zero-length worked range is refused before anything — it deletes nothing either (v20.39: the day
  * keeps what it had rather than gaining a shift the maths would read as 24 hours).
@@ -91,7 +124,7 @@ function planChunk(chunk, currentUser) {
     /** @type {Array<{ id: string, memberName: string, date: string }>} */ const deletes = [];
     /** @type {Array<{ ref: any, data: any }>} */ const sets = [];
     const stamp = serverTimestamp();
-    for (const { memberName, date, value, replaceId, deleteOnly, replacedFrom, swapped, alsoDelete } of chunk) {
+    for (const { memberName, date, value, baseShift, replaceId, deleteOnly, replacedFrom, swapped, alsoDelete } of chunk) {
         const drop = () => {
             if (replaceId) deletes.push({ id: replaceId, memberName, date });
             for (const id of alsoDelete ?? []) deletes.push({ id, memberName, date });
@@ -112,10 +145,12 @@ function planChunk(chunk, currentUser) {
         drop();
         // The import deletes the record it replaces like every other write path, so it keeps what that
         // record SAID (v21.56, v25.18): over a swapped-in day the evidence the member was contracted to
-        // work it, over a moved January leave day which year's allowance it comes out of.
+        // work it, over a moved January leave day which year's allowance it comes out of — less what an
+        // earlier upload said, which this one supersedes, and with the roster's leave counting
+        // (`importReplacedType`, owner 30 Nov 2026).
         sets.push({ ref: doc(collection(db, COLLECTIONS.overrides)), data: buildOverrideWrite(
             { memberName, date, type, value: savedValue, note: '', source: 'roster_import', changedBy: currentUser,
-              replacedType: replacedTypeOnWrite(replacedFrom, type, swapped),
+              replacedType: importReplacedType({ replacedFrom, type, swapped, baseShift }),
               leaveYear: nextLeaveYear(replacedFrom, type, date) },
             stamp) });
     }

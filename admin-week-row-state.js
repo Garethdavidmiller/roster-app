@@ -188,13 +188,14 @@ export function _activateRow(row, checkbox, pills, startEl, endEl, type) {
 }
 
 /**
- * The swapped-day question (v23.75) follows the row's state, on EVERY path that changes it — the
- * pill, bulk apply, the checkbox and the bulk tick buttons (review A6). It lived in the pill
- * handler alone, so bulk-applied leave on a rest day was refused at Save with the question still
- * hidden, and an old "Yes, swapped — uses a leave day" survived an untick into the next pick. Shown for staged
- * leave on a day `swapDecisionDates` asks about; hidden AND cleared otherwise, because a stale
- * answer would charge the next pick. A prefilled (saved, untouched) row is not being booked, so it
- * is not asked.
+ * The rest-day warning (owner, 30 Nov 2026; the swapped-day question from v23.75) follows the row's
+ * state, on EVERY path that changes it — the pill, bulk apply, the checkbox and the bulk tick buttons
+ * (review A6). It lived in the pill handler alone, so bulk-applied leave on a rest day was refused at
+ * Save with the question still hidden, and an old answer survived an untick into the next pick. Shown
+ * for staged leave on a day `restDayLeaveDates` warns about; hidden AND cleared otherwise, because a
+ * stale acceptance would charge the next pick. A prefilled (saved, untouched) row is not being booked,
+ * so it is not warned. Bulk apply goes through here too, so leave applied to ticked rest days shows the
+ * warning UNACCEPTED: the bulk bar cannot accept it for them.
  * @param {HTMLElement} row
  */
 export function _syncAlSwap(row) {
@@ -382,7 +383,7 @@ export function isStagedRow(row) {
 /**
  * One row's staged state as data, or null for a row with nothing staged. Everything the save
  * collector reads from a row (`collectWeekRows`, admin-week-collect.js): the type, the times, the Other flavour and RDW tick, and
- * the swapped-day answer.
+ * the rest-day warning's acceptance.
  * @param {HTMLElement} row
  * @returns {RowDraft|null}
  */
@@ -421,7 +422,7 @@ export function applyRowDraft(row, d) {
             .find(b => /** @type {HTMLElement} */ (b).dataset.flavour === d.flavour) ?? null);
         if (!chip || chip.disabled) return false;
     }
-    // Cleared FIRST, as bulk apply does: `_activateRow` asks the swapped-day question only of a row
+    // Cleared FIRST, as bulk apply does: `_activateRow` shows the rest-day warning only on a row
     // that is being booked, and a row still marked as its prefill is not.
     row.classList.remove('prefilled-existing');
     if (d.remove) { _deactivateRow(row, checkbox, pills, startEl, endEl); return true; }
@@ -438,12 +439,12 @@ export function applyRowDraft(row, d) {
         if (cb && !cb.disabled) cb.checked = !!d.rdw;
         _syncOtherSpareMode(row);   // Spare hides the tick and the times; it re-syncs the RDW warning too
     }
-    // Only where the question is asked of this row now: `_activateRow` has just shown or hidden it.
+    // Only where the warning shows on this row now: `_activateRow` has just shown or hidden it. Only an
+    // ACCEPTANCE comes back — a draft kept before 30 Nov 2026 may hold the old "no", which has no button now.
     const asked = !/** @type {HTMLElement|null} */ (row.querySelector('.col-al-swap'))?.hidden;
-    if (asked && (d.swap === 'yes' || d.swap === 'no')) {
-        row.dataset.alSwap = d.swap;
-        row.querySelectorAll('.al-swap-btn').forEach(b =>
-            b.setAttribute('aria-pressed', String(/** @type {HTMLElement} */ (b).dataset.swap === d.swap)));
+    if (asked && d.swap === 'yes') {
+        row.dataset.alSwap = 'yes';
+        row.querySelectorAll('.al-swap-btn').forEach(b => b.setAttribute('aria-pressed', 'true'));
     }
     return true;
 }

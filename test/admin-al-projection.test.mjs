@@ -38,6 +38,33 @@ const SAT = '2026-06-13';   // base rest day
 const SUN = '2026-06-14';   // Sunday — never holds AL
 const NO_OV = new Map();
 
+// ── THE TWO SURFACES' RULES (owner, 30 Nov 2026) ─────────────────────────────────────────────────
+// The range card SKIPS every rest day it would have asked about (`skipRestDays`), and the week grid warns about
+// a rest day RECORDED on the day too (`askRecordedRest`). Off, both answers are as before: the leave sheet reads it.
+describe('projectAlBooking — the range skips rest days, the grid warns about recorded ones', () => {
+    test('skipRestDays: the rest day is skipped as answered "free", nothing waits, and a swap answer is not read', () => {
+        const p = projectAlBooking({ member: fixedCea, dates: [MON, SAT], ovByDate: NO_OV, skipRestDays: true,
+            swapAnswers: new Map([[SAT, true]]) });
+        assert.deepEqual(p.unanswered, []);
+        assert.deepEqual(p.writing, [MON]);
+        assert.deepEqual(p.consuming, [MON]);
+        assert.deepEqual(p.answeredFree, [SAT], 'named by the receipt as a rest day, nothing recorded');
+        assert.deepEqual(p.skipped, [SAT]);
+    });
+
+    test('askRecordedRest: a working day with a rest day recorded on it is asked; accepted, it is written and counts', () => {
+        const setRest = new Map([[MON, { id: 'c', date: MON, type: 'correction', value: 'RD' }]]);
+        const open = projectAlBooking({ member: fixedCea, dates: [MON], ovByDate: setRest, askRecordedRest: true });
+        assert.deepEqual(open.unanswered, [MON]);
+        const yes = projectAlBooking({ member: fixedCea, dates: [MON], ovByDate: setRest, askRecordedRest: true, swapAnswers: new Map([[MON, true]]) });
+        assert.deepEqual([yes.writing, yes.consuming], [[MON], [MON]]);
+        assert.equal(yes.writes[0].swapped, true);
+        // CONTROL: without the option the day is not asked (the leave sheet's answer), and is skipped as not worked.
+        const off = projectAlBooking({ member: fixedCea, dates: [MON], ovByDate: setRest });
+        assert.deepEqual([off.asked, off.unanswered, off.skipped], [[], [], [MON]]);
+    });
+});
+
 describe('projectAlBooking — a declared swap reaches every layer', () => {
     test('an unanswered rest day is neither counted nor skipped', () => {
         const p = projectAlBooking({ member: fixedCea, dates: [MON, SAT], ovByDate: NO_OV });
