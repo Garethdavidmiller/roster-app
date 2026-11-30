@@ -1160,6 +1160,9 @@ safe side: a stored figure may be lower), a save waits briefly for a read still 
 again when the figures land (`allowanceFiguresState`, admin-override-store.js). A Dispatcher joiner's stored figure
 is the clerks' joiner figure, never split into days in lieu (`dispatcherBreakdown`).
 
+**A figure a failed refresh leaves is the sheet's as LAST CHECKED** (review of v27.70): kept on screen, said so, and
+unchecked to a save until a read lands ('stale', admin-override-store.js header).
+
 
 ## The timetable notice goes up now, after the other notices, and first in its final week (owner, 16 Nov 2026)
 

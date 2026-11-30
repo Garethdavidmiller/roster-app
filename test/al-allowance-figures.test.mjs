@@ -168,6 +168,17 @@ describe('the line that explains an allowance', () => {
         hold(JOINER.name, 2026, 11);
         assert.equal(entitlementNote({ member: JOINER, year: 2026, overrides: [] }), 'Pro-rated for starting part way through 2026, from the clerks’ leave sheet');
     });
+
+    // External review of v27.70: a figure the latest read could not refresh is the sheet's as LAST CHECKED.
+    test('a held figure the latest read could not refresh says “when last checked”, never the sheet’s figure now', () => {
+        hold(CEA.name, 2026, 30);
+        assert.equal(entitlementNote({ member: CEA, year: 2026, overrides: [], sheetLastChecked: true }), 'From the clerks’ leave sheet when last checked');
+        hold(JOINER.name, 2026, 11);
+        assert.equal(entitlementNote({ member: JOINER, year: 2026, overrides: [], sheetLastChecked: true }),
+            'Pro-rated for starting part way through 2026, from the clerks’ leave sheet when last checked');
+        // No stored figure: nothing from the sheet is claimed, so there is nothing to qualify.
+        assert.equal(entitlementNote({ member: { ...CEA, name: 'N. Nostored' }, year: 2026, overrides: [], sheetLastChecked: true }), null);
+    });
 });
 
 describe('the figures held', () => {

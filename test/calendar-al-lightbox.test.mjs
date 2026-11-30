@@ -623,6 +623,31 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
         }
     });
 
+    // External review of v27.70 (Admin's latch): the panel asks per open, so a refresh that fails after an earlier
+    // open read the clerks' 30 keeps the 30 — held for the visit — but never as the sheet's figure NOW.
+    test('a figure read on an earlier open, then a failed read: kept, said to be as last checked, and not saved', async () => {
+        allowanceRows.push({ memberName: PERSON.name, year: THIS_YEAR, allowance: 30, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' });
+        try {
+            openLeavePanel();
+            await answer([]);
+            assert.equal(byId('alLbBreakdown').textContent, 'Allowance 30: from the clerks’ leave sheet', 'premise: read and confirmed');
+            allowanceRows[0].allowance = 26;   // the clerks lower it…
+            allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });   // …and the next read fails
+            openLeavePanel();
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '30', 'the last known figure is kept, offline-first');
+            assert.equal(byId('alLbBreakdown').textContent, 'Allowance 30: from the clerks’ leave sheet when last checked',
+                'never the plain words, which claim the sheet’s figure now');
+            const note = byId('alLbError');
+            assert.equal(note.hidden, false);
+            assert.equal(note.textContent, 'Couldn’t check the allowance on the clerks’ leave sheet');
+        } finally {
+            allowanceFails = null;
+            allowanceRows.length = 0;
+            clearAllowanceFigures();
+        }
+    });
+
     test('the day in lieu for working last Boxing Day is in this year\'s allowance', async () => {
         // The first year a Boxing Day earns one (from 2026) whose allowance the calendar can show, and an
         // invented member whose pattern had them at work that day.

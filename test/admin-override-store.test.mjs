@@ -1309,9 +1309,10 @@ describe('the stored allowances ride with every load', () => {
 
     // Review, 30 Nov 2026: a failed or slow figures read left the code's figure standing IN SILENCE, and a save checked
     // against it — so the store says what it knows, and a save can wait for a read still out.
-    test('what the store knows: unchecked after a failure, loaded once a read lands — and a later failure does not take that back', async () => {
+    test('what the store knows: unchecked after a failure, loaded once a read lands, stale once a later one fails, loaded again when one lands', async () => {
         const { store } = await freshStore();
         assert.equal(store.allowanceFiguresState(), 'unchecked', 'nothing read yet');
+        assert.equal(store.allowanceFiguresHeld(), false);
         _handler = async () => [row('a1', 'A. One', '2026-09-01')];
         _allowanceHandler = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
         await store.loadOverrides({ member: 'A. One' });
@@ -1322,7 +1323,122 @@ describe('the stored allowances ride with every load', () => {
         assert.equal(store.allowanceFiguresState(), 'loaded');
         _allowanceHandler = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
         await store.loadOverrides({ member: 'C. Three' });
-        assert.equal(store.allowanceFiguresState(), 'loaded', 'the figures held are still the server’s');
+        assert.equal(store.allowanceFiguresState(), 'stale', 'the figures held are the LAST the server gave, not its answer now');
+        assert.equal(store.allowanceFiguresHeld(), true, 'and the page still holds them');
+        assert.equal(await store.whenAllowanceFigures(10), 'stale', 'nothing out to wait for');
+        _allowanceHandler = async () => [stored];
+        await store.loadOverrides({ member: 'D. Four' });
+        assert.equal(store.allowanceFiguresState(), 'loaded', 'a later read that lands clears it');
+        _allowanceHandler = async () => [];
+    });
+
+    // External review of v27.70: once ANY read had landed, `allowanceFiguresState` answered 'loaded' for the rest of
+    // the visit. Load a figure of 30, lower it to 26 on the server, and fail the next read: the banner went on showing
+    // 30 as the clerks' figure, and the over-allowance check trusted it — no warning, against days the member no
+    // longer has. The reviewer's sequence, through the store and the check it feeds.
+    test('the reviewer’s sequence: 30 loaded, lowered to 26, the refresh fails — the 30 is kept but no longer trusted', async () => {
+        const figures = await import('../al-allowance-figures.js');
+        const { projectAlOverage } = await import('../admin-al-projection.js');
+        const { entitlementFor } = await import('../al-entitlement.js');
+        figures.clearAllowanceFigures();
+        const member = { name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 };
+        const sheet = { memberName: 'F. Fixture', year: 2026, allowance: 30, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' };
+        const { store } = await freshStore();
+        _handler = async () => [];
+        _allowanceHandler = async () => [sheet];
+        await store.loadOverrides({ member: 'F. Fixture' });
+        assert.equal(store.allowanceFiguresState(), 'loaded', 'premise: the 30 landed');
+        assert.equal(entitlementFor(member, 2026, []), 30, 'premise: and it is the allowance');
+        // The clerks lower it to 26; the next read fails while the rest of Admin refreshes.
+        sheet.allowance = 26;
+        _allowanceHandler = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        await store.loadOverrides({ everyone: true });
+        const state = store.allowanceFiguresState();
+        assert.notEqual(state, 'loaded', 'a failed refresh is not a checked figure');
+        assert.equal(state, 'stale');
+        assert.equal(figures.storedAllowance('F. Fixture', 2026), 30, 'the last known figure is kept, offline-first');
+        // A booking that spends a day is checked the way admin-app.js and admin-al.js check it: it must warn.
+        const overage = /** @type {any} */ (projectAlOverage({ member, memberName: 'F. Fixture', overrides: [], consuming: ['2026-06-15'],
+            figuresUnchecked: state !== 'loaded', figuresLastChecked: store.allowanceFiguresHeld() }));
+        assert.ok(overage, 'a booking checked against a figure that could not be refreshed must not pass in silence');
+        assert.equal(overage.unchecked, true);
+        assert.equal(overage.detail, 'By the allowance when last checked: 1 day used of 30 allowed in 2026. The sheet may have changed since.',
+            'and it names the last known figure as that, never as the app’s own');
+        // …and the banner says the same: the 30 kept, as last checked.
+        assert.equal(store.allowanceSheetLine({ state, held: store.allowanceFiguresHeld(), entitlement: 30 }),
+            'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
+        _allowanceHandler = async () => [];
+        figures.clearAllowanceFigures();
+    });
+
+    test('a later read that lands clears stale, and each settle is announced — the over-allowance bar’s re-check', async () => {
+        const { store } = await freshStore();
+        /** @type {string[]} */ const announced = [];
+        store.onAllowanceFiguresSettled(() => { announced.push(store.allowanceFiguresState()); });
+        _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        _allowanceHandler = async () => [stored];
+        await store.loadOverrides({ member: 'A. One' });
+        _allowanceHandler = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        await store.loadOverrides({ member: 'B. Two' });
+        _allowanceHandler = async () => [stored];
+        await store.loadOverrides({ member: 'C. Three' });
+        assert.deepEqual(announced, ['loaded', 'stale', 'loaded']);
+        _allowanceHandler = async () => [];
+    });
+
+    test('two reads out: one failing does not end a save’s wait while the other is still out', async () => {
+        const { store } = await freshStore();
+        _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        const failing = gate(), landing = gate();
+        _allowanceHandler = async () => failing.promise;
+        // Loads run one at a time, but a figures read outlives its load's brief wait (1.5 s): the first is still out.
+        await store.loadOverrides({ member: 'A. One' });
+        assert.equal(store.allowanceFiguresState(), 'checking', 'premise: the first read is still out');
+        _allowanceHandler = async () => landing.promise;
+        const second = store.loadOverrides({ member: 'B. Two' });
+        for (let i = 0; i < 5; i++) await tick();
+        const waiting = store.whenAllowanceFigures(3_000);
+        /** @type {any} */ (failing).release(Promise.reject(Object.assign(new Error('offline'), { code: 'unavailable' })));
+        const early = await Promise.race([waiting, new Promise(r => setTimeout(() => r('still waiting'), 30))]);
+        assert.equal(early, 'still waiting', 'the other read is still out: nothing is known yet');
+        landing.release([stored]);
+        assert.equal(await waiting, 'loaded');
+        await second;
+        _allowanceHandler = async () => [];
+    });
+
+    test('the banner’s line about the sheet, in every state', () => {
+        return freshStore().then(({ store }) => {
+            const line = (/** @type {any} */ state, /** @type {boolean} */ held, entitlement = 30) => store.allowanceSheetLine({ state, held, entitlement });
+            assert.equal(line('loaded', true), null);
+            assert.equal(line('checking', false), 'Checking the clerks’ leave sheet…');
+            assert.equal(line('checking', true), 'Checking the clerks’ leave sheet again…');
+            assert.equal(line('stale', true), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
+            assert.equal(line('stale', true, 1), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 1 day');
+            assert.equal(line('unchecked', false), 'Couldn’t check the clerks’ leave sheet');
+        });
+    });
+
+    test('a save’s wait does not return at once on a stale figure with a read out: it waits for the read', async () => {
+        const { store } = await freshStore();
+        _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        _allowanceHandler = async () => [stored];
+        await store.loadOverrides({ member: 'A. One' });
+        _allowanceHandler = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        await store.loadOverrides({ member: 'B. Two' });
+        assert.equal(store.allowanceFiguresState(), 'stale', 'premise');
+        const figuresGate = gate();
+        _allowanceHandler = async () => figuresGate.promise;
+        const load = store.loadOverrides({ member: 'C. Three' });
+        for (let i = 0; i < 5; i++) await tick();
+        assert.equal(store.allowanceFiguresState(), 'checking', 'a read is out');
+        assert.equal(store.allowanceFiguresHeld(), true, 'with a figure from before');
+        const waiting = store.whenAllowanceFigures(3_000);
+        const first = await Promise.race([waiting, new Promise(r => setTimeout(() => r('still waiting'), 30))]);
+        assert.equal(first, 'still waiting', 'it does not answer at once on the figure from before');
+        figuresGate.release([stored]);
+        assert.equal(await waiting, 'loaded', 'it answered when the read landed');
+        await load;
         _allowanceHandler = async () => [];
     });
 

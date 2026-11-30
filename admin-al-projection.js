@@ -492,9 +492,12 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
  *        have it over. A year whose counted leave RISES, or whose allowance FALLS, returns a warning that says
  *        the sheet could not be checked (`unchecked: true`, `over: 0`) — the safe side. A save that leaves every
  *        year as it was (a shift change, a day re-booked) still raises nothing, and a real overage is said as one.
+ * @param {boolean} [args.figuresLastChecked] with `figuresUnchecked`: the page holds the clerks' figures as an
+ *        earlier read gave them, and the latest could not refresh them (admin-override-store.js → 'stale'; external
+ *        review of v27.70). The entitlement is then that last known figure, not the app's own, and the warning says so.
  * @returns {{over:number, projectedTotal:number, headline:string, detail:string, unchecked?: boolean}|null}
  */
-export function projectAlOverage({ member, memberName, overrides, consuming, exclude = null, after = null, figuresUnchecked = false }) {
+export function projectAlOverage({ member, memberName, overrides, consuming, exclude = null, after = null, figuresUnchecked = false, figuresLastChecked = false }) {
     if (!member || !Array.isArray(consuming)) return null;
     // WHICH YEAR EACH DAY WILL SPEND (v25.18). Its own — unless it is a January day already moved to
     // the year before, which a re-save carries forward (`nextLeaveYear`), so it is charged there.
@@ -555,9 +558,12 @@ export function projectAlOverage({ member, memberName, overrides, consuming, exc
             const projectedTotal = after ? existingALDates.size : existingALDates.size + newALDates.filter(d => !existingALDates.has(d)).length;
             const was = entitlementFor(member, yearStr, overrides);
             if (projectedTotal > before || (was !== null && entitlement < was)) {
+                const used = `${projectedTotal} ${projectedTotal === 1 ? 'day' : 'days'}`;
                 unchecked = { over: 0, projectedTotal, unchecked: true,
                     headline: `${memberName}’s ${yearStr} allowance couldn’t be checked against the clerks’ leave sheet`,
-                    detail: `By the app’s own figure: ${projectedTotal} days used of ${entitlement} allowed in ${yearStr}. The sheet’s figure may be different.` };
+                    detail: figuresLastChecked
+                        ? `By the allowance when last checked: ${used} used of ${entitlement} allowed in ${yearStr}. The sheet may have changed since.`
+                        : `By the app’s own figure: ${used} used of ${entitlement} allowed in ${yearStr}. The sheet’s figure may be different.` };
             }
         }
     }
