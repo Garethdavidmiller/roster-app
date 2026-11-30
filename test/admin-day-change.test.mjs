@@ -26,7 +26,7 @@ test('a staged day says what it shows now and what it becomes, as the Calendar w
         { date: '2026-12-02', type: 'annual_leave', value: 'AL' },
     ]);
     assert.equal(changes.get('2026-12-01'), '06:20–14:20 → 14:30–22:30');
-    assert.equal(changes.get('2026-12-02'), 'Rest day → Annual leave');
+    assert.equal(changes.get('2026-12-02'), 'Rest day → Annual Leave');
 });
 
 test('a change that leaves the day looking the same, or a row the grid did not draw, has no line', () => {
@@ -50,7 +50,7 @@ test('Rest Day Working says its hours, before and after', () => {
         { date: '2026-12-03', type: 'annual_leave', value: 'AL' },
     ], new Map());
     assert.equal(changes.get('2026-12-02'), 'Rest day → RDW 09:00–17:00');
-    assert.equal(changes.get('2026-12-03'), 'RDW 13:30–21:00 → Annual leave');
+    assert.equal(changes.get('2026-12-03'), 'RDW 13:30–21:00 → Annual Leave');
 });
 
 test('a timed shift on a Sunday is drawn as RDW with its hours, and says so', () => {
@@ -126,7 +126,7 @@ test('the preview says an accepted rest day becomes leave, and what an unaccepte
         });
         const g = { querySelector: () => ({ dataset: { nowShows: 'RD', baseShift: 'RD', xmasDue: '' } }), querySelectorAll: () => [] };
         const accepted = previewChanges([row('yes')], member.name, /** @type {any} */ (g), new Map());
-        assert.equal(accepted.changes.get(iso), 'Rest day → Annual leave', 'accepted, the leave is written: the line is the change it makes');
+        assert.equal(accepted.changes.get(iso), 'Rest day → Annual Leave', 'accepted, the leave is written: the line is the change it makes');
         assert.deepEqual(accepted.leftAlone, []);
         const open = previewChanges([row(undefined)], member.name, /** @type {any} */ (g), new Map());
         const waiting = 'A rest day — select “Use a leave day” to record leave on it';
@@ -159,7 +159,7 @@ test('the preview keeps each day\'s date and pair of times whole, and says the s
 
 // ── CHRISTMAS LEAVE IS NOT A REST DAY ─────────────────────────────────────────────────────────────
 // An absence on 25 or 26 December for a member due at work is written and hidden under the Christmas leave the
-// Calendar draws there; the line once read "Annual leave; … doesn't show an absence on a rest day".
+// Calendar draws there; the line once read "Annual Leave; … doesn't show an absence on a rest day".
 test('an absence on Christmas Day or Boxing Day for a member due at work says the Calendar shows Christmas leave', () => {
     const rows = {
         '2026-12-25': { nowShows: nowShows(null, 'RD', '2026-12-25', true), baseShift: 'RD', xmasDue: '1' },

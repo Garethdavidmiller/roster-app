@@ -181,7 +181,7 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
         const isEaster = isEasterSunday(date), isPay = isPayday(date), isCutoff = isCutoffDate(date);
         const markers = dayMarkers({ isToday, isBH, isXmas, isEaster, isPay, isCutoff });
         const extras = markers.map(m => m.label).join(', ');
-        const words = christmasLeave ? 'Annual leave' : shiftWords(shift, NO_MEMBER, false);
+        const words = christmasLeave ? 'Annual Leave' : shiftWords(shift, NO_MEMBER, false);
 
         cell.className = `calendar-day ${getShiftClass(shift)}`;
         cell.setAttribute('role', 'button');
@@ -256,7 +256,7 @@ function tableCell(day, date, cover) {
     const cls = TV_CLASS[/** @type {keyof typeof TV_CLASS} */ (getShiftClass(shift))] ?? '';
     if (shift === 'RD' || shift === 'OFF') return { html: '–', cls, label: 'Rest day' };
     if (shift === 'SPARE') return { html: '📋 Spare', cls, label: cover ? 'Spare, a cover week' : 'Spare day' };
-    if (shift === 'AL') return { html: '🏖️ AL', cls, label: christmasLeave ? CHRISTMAS_LEAVE_WORDS : 'Annual leave' };
+    if (shift === 'AL') return { html: '🏖️ AL', cls, label: christmasLeave ? CHRISTMAS_LEAVE_WORDS : 'Annual Leave' };
     const { emoji } = shiftBadgeParts(shift);
     const words = shiftWords(shift, NO_MEMBER, false);
     const sunday = date.getDay() === 0 && isWorkedShift(shift);

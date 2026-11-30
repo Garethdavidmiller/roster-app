@@ -103,7 +103,7 @@ export const CARD_TIPS = {
         ]}],
     },
     'annual-leave-sheet': {
-        title: 'Annual leave sheet',
+        title: 'Annual Leave sheet',
         sections: [
             { heading: 'What it does', items: [
                 { icon: '📒', html: 'The clerks keep everybody’s annual leave in a workbook of their own. This card sets that sheet beside what the app holds, <strong>person by person and day by day</strong>, and shows each place they differ, and why.' },

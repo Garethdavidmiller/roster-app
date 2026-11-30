@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * al-leave-save.js — the Annual leave sheet's Save, its upload log and its Undo, against Firestore.
+ * al-leave-save.js — the Annual Leave sheet's Save, its upload log and its Undo, against Firestore.
  * Phase 2b of the annual leave uploader (docs/DECISIONS.md → The annual leave uploader). WHAT is written is
  * decided by al-leave-plan.js; this module sends it, checked, and reads back what landed. The card
  * (operations-al-save.js) wires it.

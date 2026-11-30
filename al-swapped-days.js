@@ -3,7 +3,7 @@
 //
 // ── THE PROBLEM THIS EXISTS FOR ────────────────────────────────────────────────────────────────
 //
-// Annual leave on a day the base roster calls REST does not consume entitlement, and that is right:
+// Annual Leave on a day the base roster calls REST does not consume entitlement, and that is right:
 // it stops a stray booking and a declined overtime day from costing somebody a
 // day they never spent. But there is one case where such a day IS real leave — the member SWAPPED
 // working days and then booked the swapped-in day off — and the app's only record of it is

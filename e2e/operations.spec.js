@@ -39,7 +39,7 @@ test('operations: shows the in-place login when not signed in', async ({ page })
 // Operations imported admin-overrides.js for one function, loadOverrides, which returns at once on this
 // page (it has no member picker and no Saved Changes list) — and the import brought a dozen of Admin's
 // modules with it. The roster import's re-read is an explicit no-op here now, and none of them loads.
-// The Annual leave sheet's Save writes through Admin's own checked commit, and loads the store only once
+// The Annual Leave sheet's Save writes through Admin's own checked commit, and loads the store only once
 // a check offers a Save (al-leave-save.js → preloadSaveStore), so a page load loads none of it.
 test('operations: the page loads none of Admin\'s saved-changes modules', async ({ page }) => {
     const loaded = [];
@@ -4829,7 +4829,7 @@ test('operations document links: a check or a run still waiting for its answer h
 // sentence on the right day, each member read once and by name, a cached read stopping the check, a hand
 // edit refused before anything is read, and an update waiting while the answer is on screen.
 /**
- * Operations, signed in as the admin, with the Annual leave sheet card open and these override records
+ * Operations, signed in as the admin, with the Annual Leave sheet card open and these override records
  * served to its reads.
  * @param {import('@playwright/test').Page} page @param {any[]} records @param {Record<string, any>} [more]
  */

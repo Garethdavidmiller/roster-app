@@ -72,7 +72,7 @@ export function isContractedWorkOverride(ov, baseShift) {
 /**
  * The override whose TYPE answers "was the member contracted to work this day?", given the one on it.
  *
- * Annual leave and an absence say nothing about the contract, so what they REPLACED — carried in
+ * Annual Leave and an absence say nothing about the contract, so what they REPLACED — carried in
  * `replacedType` — is the evidence; any other override is its own. This is the unwrapping
  * `nextReplacedType` does when it WRITES, so readers and writer agree.
  * @param {{type?:string, value?:string, replacedType?:string|null}|null|undefined} ov

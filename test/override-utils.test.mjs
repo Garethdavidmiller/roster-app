@@ -1479,7 +1479,7 @@ describe('what may not be recorded on a Sunday', () => {
     });
 
     it('LAYER 1 disables a pill for every forbidden type — it keeps its own copy', () => {
-        // The week-grid pills carry bespoke wording per pill ("Annual leave cannot be recorded on a
+        // The week-grid pills carry bespoke wording per pill ("Annual Leave cannot be recorded on a
         // Sunday…"), which is right — a shared message would be vaguer than any of them. So that
         // layer cannot consume the list directly, and this is what keeps it honest instead: a fifth
         // forbidden type added to the declaration and not to the grid would leave a pill a member

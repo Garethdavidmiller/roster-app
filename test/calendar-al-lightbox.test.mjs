@@ -327,10 +327,10 @@ describe('the day panel', () => {
     const cell = (dataset) => ({ dataset: { detailDay: 'Monday 16 November 2026', ...dataset } });
 
     test('a change is ONE sentence of visually hidden text — not an aria-label on a role-less div', () => {
-        openDayDetail(cell({ detailShiftValue: 'AL', detailShift: 'Annual leave', detailBase: 'Early shift 06:00-14:00',
+        openDayDetail(cell({ detailShiftValue: 'AL', detailShift: 'Annual Leave', detailBase: 'Early shift 06:00-14:00',
             detailBaseShift: '06:00-14:00', detailNowShift: 'AL', detailBy: 'Changed by A. Person' }));
         assert.equal(byId('dayDetailChangeSaid').textContent,
-            'Usual roster Early shift 06:00-14:00, changed to Annual leave. Changed by A. Person');
+            'Usual roster Early shift 06:00-14:00, changed to Annual Leave. Changed by A. Person');
         assert.equal(byId('dayDetailChange').getAttribute('aria-label'), null,
             'a label on a plain <div> names nothing, and a screen reader may skip it');
         const [from] = byId('dayDetailChangePair').children;
@@ -356,7 +356,7 @@ describe('the day panel', () => {
         // The left badge is the Christmas leave there, and the base roster was the very turn on the
         // right: "Changed from base roster 🏖️ AL → 🌙 13:30-21:00" said otherwise (18 Nov 2026).
         assert.equal(CAPTION_BASE, 'Changed from the base roster', 'premise: the markup\'s caption for an ordinary day');
-        openDayDetail(cell({ detailShiftValue: '13:30-21:00', detailShift: 'Late shift 13:30-21:00', detailBase: 'Annual leave',
+        openDayDetail(cell({ detailShiftValue: '13:30-21:00', detailShift: 'Late shift 13:30-21:00', detailBase: 'Annual Leave',
             detailBaseShift: 'AL', detailNowShift: '13:30-21:00', detailFromChristmas: '1', detailBy: 'Last saved by A. Person' }));
         assert.equal(byId('dayDetailChangeFrom').textContent, 'Changed from Christmas leave');
         assert.equal(byId('dayDetailChangeSaid').textContent,
@@ -491,7 +491,7 @@ describe('on a colleague\'s calendar, the panels offer nothing addressed to the 
 
     test('the day panel\'s "Leave dates" and "Pay estimate" are the reader\'s own day only', () => {
         const { paydays } = getPaydaysAndCutoffs(THIS_YEAR);
-        const day = cell({ detailShiftValue: 'AL', detailShift: 'Annual leave', paydayIso: formatISO(paydays[3]) });
+        const day = cell({ detailShiftValue: 'AL', detailShift: 'Annual Leave', paydayIso: formatISO(paydays[3]) });
         openDayDetail(day);
         assert.deepEqual([byId('dayDetailLeaveBtn').hidden, byId('dayDetailPayBtn').hidden], [false, false],
             'premise: the reader\'s own leave on a payday offers both');

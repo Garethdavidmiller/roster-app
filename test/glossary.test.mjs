@@ -84,7 +84,7 @@ describe('the words', () => {
 
 describe('mentionsGlossaryTerm — which panels end with the link', () => {
     test('each word, short form and long', () => {
-        for (const text of ['Shows as RDW 1.25 on your payslip', 'Use Rest Day Working', 'Record AL here', 'Annual leave you have booked',
+        for (const text of ['Shows as RDW 1.25 on your payslip', 'Use Rest Day Working', 'Record AL here', 'Annual Leave you have booked',
             'A Spare week', 'the pay cut-off', 'Pay cut-off dates', 'a day in lieu', 'Your Year to Date figures', 'year to date',
             'Early, Late and RD, a rest day', 'a rest day in the range', 'Record Absent', 'BH 1.25', 'a bank holiday', 'HPP is paid',
             'your Holiday Pay Premium', 'For a CEA or CES', 'A Dispatcher’s Spare days', 'a cover week falls', 'Until the new link starts',

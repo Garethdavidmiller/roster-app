@@ -207,8 +207,8 @@ test('christmas: a day due at work is leave never counted, and a worked Boxing D
     await page.locator('#tvNextWeek').click();
     await expect(page.locator('#tvWeekJump')).toContainText('20');
     const row = page.locator('tr', { has: page.locator('th.tv-name-col', { hasText: 'G. Miller' }) });
-    await expect(row.locator('td.tv-cell').nth(5)).toHaveAttribute('aria-label', 'Annual leave (Christmas, not counted)');
-    await expect(row.locator('td.tv-cell').nth(6)).not.toHaveAttribute('aria-label', /Annual leave/);
+    await expect(row.locator('td.tv-cell').nth(5)).toHaveAttribute('aria-label', 'Annual Leave (Christmas, not counted)');
+    await expect(row.locator('td.tv-cell').nth(6)).not.toHaveAttribute('aria-label', /Annual Leave/);
 });
 
 // ── A CACHE-SERVED LEAVE BALANCE IS REFUSED (Oct 2026 review) ───────────────────────────────────

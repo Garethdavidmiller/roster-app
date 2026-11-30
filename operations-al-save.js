@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * operations-al-save.js — the Annual leave sheet's Save on Operations: the rest-day answers, a
+ * operations-al-save.js — the Annual Leave sheet's Save on Operations: the rest-day answers, a
  * confirmation per person, the "after" figures, the Save button, the receipt and the Undo. Phase 2b of
  * the uploader (docs/DECISIONS.md → The annual leave uploader). The card (operations-al-sheet.js) draws the check
  * and hands each person here; WHAT a Save writes is al-leave-plan.js's, and sending it al-leave-save.js's.

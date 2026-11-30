@@ -78,7 +78,7 @@ export function changeProvenance(source, changedBy) {
 export function shiftWords(shift, member, derivedRdw, alwaysTime = false) {
     if (shift === 'RD' || shift === 'OFF') return 'Rest day';
     if (shift === 'SPARE') return 'Spare day';
-    if (shift === 'AL')    return 'Annual leave';
+    if (shift === 'AL')    return 'Annual Leave';
     if (shift === 'SICK')  return 'Absent';
     if (shift === 'RDW')   return 'Rest Day Working';
     const other = parseOtherValue(shift);
@@ -101,7 +101,7 @@ export function shiftWords(shift, member, derivedRdw, alwaysTime = false) {
  * WHAT THE DAY'S KIND MEANS, in one sentence under the shift (28 Nov 2026) — for the three kinds whose
  * name alone does not say it: a Spare day, Rest Day Working and an Other day. The same quiet line as the
  * pay cut-off's, and neutral, because the panel shows a colleague's day too. Every other kind says what
- * it is in its name ("Rest day", "Annual leave", "Early shift"), so it gets none.
+ * it is in its name ("Rest day", "Annual Leave", "Early shift"), so it gets none.
  * @param {string} shift  the effective value
  * @param {boolean} derivedRdw  an Other day the override ladder derived as rest-day-worked
  * @returns {string}  the sentence, or '' for a kind that needs none
@@ -263,7 +263,7 @@ export function dayCellParts(shift, permanentShift, isWorkedDay, rdwTime = '') {
  * and that works only if those words are in the name, in that order (axe checks it word by word).
  * So the cell's own words come first (weekday, day, badge, time) and the markers and the month
  * after them. Where the badge abbreviates — AL, RDW, Train, Ind, Unknown — the full words follow it,
- * so a screen reader still hears "Annual leave" and not "A L" alone. Where they would only add
+ * so a screen reader still hears "Annual Leave" and not "A L" alone. Where they would only add
  * "shift" or "day" to the badge's word, they are said when no time stands between, and not otherwise.
  * @param {{ weekday: string, day: number, badgeWord: string, timeShown: string, fullWords: string,
  *   markers: string, monthYear: string }} p
@@ -341,7 +341,7 @@ function buildGridPlaceholder(display, onRetry) {
     panel.innerHTML = failed
         ? '<div class="calendar-pending-emoji" aria-hidden="true">⚠️</div>'
           + '<h2>Couldn’t check this month</h2>'
-          + '<p>Annual leave, absences and shift changes couldn’t be loaded, so this month isn’t '
+          + '<p>Annual Leave, absences and shift changes couldn’t be loaded, so this month isn’t '
           + 'shown: without them it could show the wrong shifts. If it keeps happening, check the signal, or tell the admin.</p>'
         : '<div class="calendar-pending-emoji" aria-hidden="true">⏳</div>'
           + '<h2>Checking this month</h2>'
@@ -572,7 +572,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         shift = _effShift;
         // WHAT THE MEMBER WAS ROSTERED, for the panel's "changed from" pair. `getBaseShift` makes
         // both Christmas days a rest day for everybody, so on a day the member was DUE at work the
-        // pair would read "Rest → Annual leave" about somebody rostered an early turn. The pattern is
+        // pair would read "Rest → Annual Leave" about somebody rostered an early turn. The pattern is
         // what they were rostered.
         //
         // …BUT ONCE A RECORD HAS CHANGED THE DAY, WHAT IT CHANGED IS THE LEAVE. Unrecorded, a Christmas
@@ -654,7 +654,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         // kind whatever the time, so the panel is told too, or its glyph and pair would name the time's.
         if (member.permanentShift === 'early' || member.permanentShift === 'late') dayCell.dataset.detailPermanentShift = member.permanentShift;
         // Split so the panel can hold the TIME together across a wrap — see `splitShiftLine`.
-        // Christmas leave heads the panel as plain "Annual leave": the line under it says why, and
+        // Christmas leave heads the panel as plain "Annual Leave": the line under it says why, and
         // the "(Christmas, not counted)" the tooltip and the cell's name need would say it twice.
         const shiftLine = splitShiftLine(christmasNotCounted ? shiftWords(shift, member, false) : ttShift);
         dayCell.dataset.detailShiftWords = shiftLine.words;
@@ -764,7 +764,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
 
 /** The full words for leave on a Christmas day that is never counted — the day cell's name, tooltip and panel. Shared with
  *  the Links Selector (links-selector-render.js), which draws a proposal's Christmas the Calendar's way. */
-export const CHRISTMAS_LEAVE_WORDS = 'Annual leave (Christmas, not counted)';
+export const CHRISTMAS_LEAVE_WORDS = 'Annual Leave (Christmas, not counted)';
 
 /**
  * THE CELL A DRAWN GRID GIVES KEYBOARD FOCUS TO, with the roving tabindex moved onto it.

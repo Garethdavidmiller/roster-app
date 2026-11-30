@@ -239,7 +239,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         if (shift === 'RD' || shift === 'OFF') return { text: '–', cls: 'tv-rest', label: 'Rest day' };
         if (shift === 'SPARE')                 return { text: '📋 Spare', cls: 'tv-spare', label: 'Spare' };
         if (shift === 'AL')                    return { text: '🏖️ AL', cls: 'tv-al',
-                                                        label: isUncountedChristmasLeave(shift, dateStr, christmasLeave) ? 'Annual leave (Christmas, not counted)' : 'Annual leave' };
+                                                        label: isUncountedChristmasLeave(shift, dateStr, christmasLeave) ? 'Annual Leave (Christmas, not counted)' : 'Annual Leave' };
         if (shift === 'SICK')                  return { text: '🪑 Absent', cls: 'tv-sick', label: 'Absent' };
         if (shift === 'RDW') {
             // rdw override → shift 'RDW' + its time in rdwTime (a base 'RDW' never exists, so this

@@ -8,7 +8,7 @@
  *
  * operations-app.js stood at its size cap to the line, and coordinator-ratchet.test.mjs's note for
  * it says the next real feature on the page should extract a card rather than raise the number.
- * The Annual leave sheet card (operations-al-sheet.js) was that feature, so these two configurations
+ * The Annual Leave sheet card (operations-al-sheet.js) was that feature, so these two configurations
  * left the coordinator unchanged (14 Nov 2026). They were already pure configuration over a shared
  * engine, which is why they were the cheapest card to move.
  */

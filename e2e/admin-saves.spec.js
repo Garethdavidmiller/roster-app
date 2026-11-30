@@ -93,7 +93,7 @@ test('admin: a staged day says before → after beside Save, and the receipt say
     const name = await page.locator('#fieldMember').inputValue();
     const base = getBaseShift(/** @type {any} */ (teamMembers.find(m => m.name === name)), new Date(2027, 0, 11));
     expect(base, 'premise: Monday is a worked shift').toMatch(/^\d{2}:\d{2}-\d{2}:\d{2}$/);
-    const words = `${base.replace('-', '–')} → Annual leave`;
+    const words = `${base.replace('-', '–')} → Annual Leave`;
 
     const monday = page.locator('.day-row[data-date="2027-01-11"]');
     await monday.locator('.day-cb').click();                          // a day's type buttons show once it is ticked
@@ -155,7 +155,7 @@ test('admin: Rest Day Working says its hours beside Save and in the receipt', as
     await expect(thu.locator('.type-pill-btn[data-type="rdw"]'), 'premise: Thursday starts with its RDW').toHaveAttribute('aria-pressed', 'true');
     await clickInView(thu.locator('.type-pill-btn[data-type="annual_leave"]'));
 
-    const lines = ['Rest day → RDW 10:00–18:00', 'RDW 13:30–21:00 → Annual leave'];
+    const lines = ['Rest day → RDW 10:00–18:00', 'RDW 13:30–21:00 → Annual Leave'];
     await expect(page.locator('#gridPreview .grid-preview-days li'))
         .toHaveText([new RegExp(`13 Jan.*: ${literal(lines[0])}$`), new RegExp(`14 Jan.*: ${literal(lines[1])}$`)]);
 
@@ -214,7 +214,7 @@ test('admin: leave on a rest day is said as waiting beside Save until its warnin
 
     // Accepted, the leave is written and costs a day: the line is the change it makes.
     await clickInView(wed.locator('.al-swap-btn'));
-    await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal('Rest day → Annual leave')}$`));
+    await expect(page.locator('#gridPreview .grid-preview-days li')).toHaveText(new RegExp(`13 Jan.*: ${literal('Rest day → Annual Leave')}$`));
     await page.locator('#saveBtn').click();
     await expect(page.locator('#formFeedback')).toContainText('1 change saved for', { timeout: 10000 });
     const writes = await page.evaluate(() => [...(/** @type {any} */ (window).__E2E.setWrites || []), ...(/** @type {any} */ (window).__E2E.batchWrites || [])]);

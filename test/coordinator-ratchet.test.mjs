@@ -513,7 +513,7 @@ const CAPS = {
     // 920 → 837 on 13 Nov 2026, a LOWER, to the measured size: the sign-in audit's lost-phone Reset (D1)
     // and its two outcome fixes (E2, the 500's sentence) were RULES — what a reset may claim — so EXTRACT: every word the
     // Reset asks and says left for operations-reset.js, and the doReset that stayed only asks and wires.
-    // 837 → 805 on 14 Nov 2026, a LOWER, to the measured size: the Annual leave sheet card was the next
+    // 837 → 805 on 14 Nov 2026, a LOWER, to the measured size: the Annual Leave sheet card was the next
     // real feature, so it arrived as its own module (operations-al-sheet.js) and the coordinator only
     // wires it; the Circular and Newsletter cards' configuration left for operations-doc-uploads.js.
     // 805 → 750 on 16 Nov 2026 (tidy-up), brought DOWN: changelog comments cut to their reasons (802 measured lines to 691).

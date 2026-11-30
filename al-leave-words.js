@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * al-leave-words.js — every sentence the Annual leave sheet card says (operations-al-sheet.js). Pure:
+ * al-leave-words.js — every sentence the Annual Leave sheet card says (operations-al-sheet.js). Pure:
  * the comparison (al-leave-compare.js) decides each day, and this only says it, so every line can be
  * tested without a browser (al-leave-words.test.mjs).
  *

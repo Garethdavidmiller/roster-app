@@ -22,7 +22,7 @@ that has gone. Improve a written row's words by hand like any other; it is never
 roster-app/
 ├── index.html              ← main PWA app (HTML + CSS only)
 ├── admin.html              ← staff self-service portal: AL booking, absence, override list
-├── operations.html         ← admin-only Operations page: the Needs-attention strip, the document upload cards and links, the Roster upload, the Annual leave sheet, reset requests, account status, Staff Login Accounts, Error Log, Usage and App Speed
+├── operations.html         ← admin-only Operations page: the Needs-attention strip, the document upload cards and links, the Roster upload, the Annual Leave sheet, reset requests, account status, Staff Login Accounts, Error Log, Usage and App Speed
 ├── settings.html          ← the Settings STATUS page: Your account, This device, Your data — cards open by their state; what each state means is settings-status.js
 ├── paycalc.html            ← pay calculator (HTML + CSS only)
 ├── calendar-app.js         ← coordinator for index.html: event wiring, the Prev/Next/Today buttons, the access hooks, notification wiring. See also calendar-loading.spec.js, calendar-redraw.test.mjs.
@@ -108,9 +108,9 @@ roster-app/
 ├── al-entitlement.js ← which annual-leave days consume entitlement and where that leaves a member — the ONE answer every surface asks. Its header. Pure; tested by al-entitlement.test.mjs
 ├── al-leave-file.js ← THE LEAVE FILE: the sealed contract between the session that reads the clerks' workbook and the Operations card. Pure; tested by al-leave-file.test.mjs
 ├── al-leave-compare.js ← the leave sheet beside the app, person by person and day by day, judged by the app's own rules; writes nothing. Pure; tested by al-leave-compare.test.mjs. See also operations.spec.js.
-├── al-leave-plan.js ← what one Save of the Annual leave sheet writes, its upload log and Undo. Pure; tested by al-leave-plan.test.mjs
-├── al-leave-save.js ← the Annual leave sheet's Save against Firestore, the upload log and the Undo. Tested by al-leave-save.test.mjs
-├── al-leave-words.js ← every sentence the Annual leave sheet card says. Pure; tested by al-leave-words.test.mjs
+├── al-leave-plan.js ← what one Save of the Annual Leave sheet writes, its upload log and Undo. Pure; tested by al-leave-plan.test.mjs
+├── al-leave-save.js ← the Annual Leave sheet's Save against Firestore, the upload log and the Undo. Tested by al-leave-save.test.mjs
+├── al-leave-words.js ← every sentence the Annual Leave sheet card says. Pure; tested by al-leave-words.test.mjs
 ├── christmas-leave.js ← Christmas Day and Boxing Day leave and the Boxing Day lieu day, derived, never stored; `resolveDayShift` is what every surface calls. Its header. Pure; tested by christmas-leave.test.mjs. See also CALENDAR_DATA.md, calendar-leave-panel.spec.js, admin-leave-records.spec.js.
 ├── leave-year.js ← WHICH YEAR'S ALLOWANCE a day of leave comes out of (a January day may carry `leaveYear`). Pure; tested by leave-year.test.mjs
 ├── admin-leave-year.js ← the Admin AL card's "Which year's allowance" panel; draws, decides nothing. Tested by admin-leave-year.test.mjs
@@ -151,7 +151,7 @@ roster-app/
 ├── operations-attention.js ← the "Needs attention" strip on operations.html: an index of exceptional card states that runs no reads and owns no navigation. Tested by operations-attention.test.mjs and e2e/operations.spec.js
 ├── operations-reset.js     ← what Account status's Reset asks (incl. the lost-phone box) and every sentence about its answer. Pure; tested by operations-reset.test.mjs and e2e/operations.spec.js
 ├── operations-doc-links.js ← the Document links card (Check, then Replace) and the words of every outcome; the work is functions/doc-link-rotation.js. Tested by operations-doc-links.test.mjs and e2e/operations.spec.js
-├── operations-al-sheet.js ← the Annual leave sheet card: a leave file in, each member's records read whole, every difference drawn as text; nothing kept. Driven by e2e/operations.spec.js
+├── operations-al-sheet.js ← the Annual Leave sheet card: a leave file in, each member's records read whole, every difference drawn as text; nothing kept. Driven by e2e/operations.spec.js
 ├── operations-al-save.js ← that card's Save: per-person confirmations, the receipt and the Undo. Driven by e2e/operations.spec.js
 ├── operations-doc-uploads.js ← the Circular and Newsletter upload cards' configuration; the card itself is doc-upload.js
 ├── operations-tips.js      ← CARD_TIPS for operations.html's `?` panels. Pure data. See also operations.spec.js.
@@ -456,9 +456,9 @@ roster-app/
 │   ├── al-leave-compare.test.mjs ← the sheet beside the app over invented people on real patterns. Part of test:hygiene
 │   ├── leave-file-script.test.mjs ← the leave-file session script on a workbook built at test time. Invented people only. Part of test:hygiene
 │   ├── leave-file-privacy.test.mjs ← A LEAVE FILE NEVER ENTERS THE TREE, by any route or name. Part of test:hygiene
-│   ├── al-leave-plan.test.mjs ← what an Annual leave sheet Save writes, over invented people and the real comparison. Part of test:hygiene
+│   ├── al-leave-plan.test.mjs ← what an Annual Leave sheet Save writes, over invented people and the real comparison. Part of test:hygiene
 │   ├── al-leave-save.test.mjs ← the Save, its log and its Undo on a transaction-faithful fake Firestore. Part of test:unit
-│   ├── al-leave-words.test.mjs ← every sentence the Annual leave sheet card says, and that every code and state has words of its own. Part of test:hygiene
+│   ├── al-leave-words.test.mjs ← every sentence the Annual Leave sheet card says, and that every code and state has words of its own. Part of test:hygiene
 │   ├── al-entitlement.test.mjs ← a wrong AL figure in both directions, and the two answers agreeing. Part of test:hygiene
 │   ├── leave-year.test.mjs ← which year's allowance a day comes out of, and the switch's shipped value. Part of test:hygiene
 │   ├── admin-leave-year.test.mjs ← the Admin leave-year panel's markup and wiring. Part of test:hygiene

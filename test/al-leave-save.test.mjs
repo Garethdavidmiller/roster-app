@@ -1,7 +1,7 @@
 // @ts-check
 // @lane unit
 /**
- * al-leave-save.test.mjs — the Annual leave sheet's Save, its upload log and its Undo (al-leave-save.js;
+ * al-leave-save.test.mjs — the Annual Leave sheet's Save, its upload log and its Undo (al-leave-save.js;
  * al-leave-save.js's header), run against a fake Firestore.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/al-leave-save.test.mjs   (part of `npm run test:unit`)
  *
