@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: November 2026 — v27.60 · Updated every 0.10 version*
+*Last updated: November 2026 — v27.70 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -761,10 +761,11 @@ restores both display and evidence. **Decision:** not coded around; the shift's 
 so it could not be restored anyway. If a cancelled-leave-on-swapped-day case recurs without the
 re-record, store more than the type.
 
-### The Annual Leave sheet card adds missing leave, counts swapped rest days, and nothing else (Phases 1 and 2b, owner, 14 Nov 2026)
+### What the Annual Leave sheet card does not put right (Phases 1 and 2b, owner, 14 Nov 2026; widened to 30 Nov 2026)
 
 Operations → Annual Leave sheet adds the leave the app is missing for each person the admin confirms,
-and counts leave already held on a rest day answered "swapped". Every other difference is fixed by
+counts leave already held on a rest day answered "swapped", removes leave the sheet lacks where it could
+have held it, and sets an allowance that differs from the app's (v27.67). Every other difference is fixed by
 hand in Admin (DECISIONS.md → The annual leave uploader; OPERATIONS_REFERENCE.md → "Checking the clerks' leave sheet").
 What it leaves open — the admin's own look at each person before confirming is the control in each:
 

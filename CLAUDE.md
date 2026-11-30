@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-*Last updated: November 2026 — v27.60 · Updated every 0.10 version*
+*Last updated: November 2026 — v27.70 · Updated every 0.10 version*
 
 # Claude Code Instructions — MYB Roster App
 
@@ -11,7 +11,7 @@
 | GitHub repository | `Garethdavidmiller/roster-app` |
 | Firebase project ID | `myb-roster` |
 | Firebase project region | `europe-west2` (London) |
-| Documentation milestone | `27.60` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, AI_MAP, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
+| Documentation milestone | `27.70` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, AI_MAP, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
 | Hosted URL | Deployed to Firebase Hosting via GitHub Actions on push to `main` |
 | Staff-facing URL | `https://myb-roster.web.app` — canonical, the **primary install + notification target**. The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**; the bare origin 404s) still serves about **half the staff**: installed users are roughly level between the two (owner, 27 Nov 2026 — the gradual changeover is working; it was most staff in Sep 2026). It serves **no redirects and no HTTP headers**, so weigh any change that relies on Firebase Hosting against the mirror, not the canonical URL — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006; the API key note below. |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules; the two that are easy to get wrong are marked: |
@@ -362,8 +362,8 @@ The field reference — every field, `rosterChanges`, the cycles and the fixed p
 spent — that December when leave after it needs it, else the NEXT year (`boxingDayLieuYear`) — and
 `christmas-leave.test.mjs` fails on any other caller. `proRatedAL[year]` takes
 priority for every role **except Dispatcher**, where it scales the BASE only and `lieuDays` is still
-added on top (owner decision): the 22 is an allowance a part-year deserves part of, a lieu day is owed
-because a specific day was worked.
+added on top (owner decision; `al-contract.js` says why). **A figure the clerks' leave sheet set
+(`alAllowances`) comes first**; a code `null` stays `null`.
 
 | Role / type | Days |
 |-------------|------|

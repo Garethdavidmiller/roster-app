@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: November 2026 — v27.60 · Updated every 0.10 version*
+*Last updated: November 2026 — v27.70 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -494,7 +494,8 @@ Operations → Annual Leave sheet adds what the sheet has and the app lacks, cou
 booked on a rest day the admin answers "swapped", writes leave over an absence or a timed shift the
 admin answers was leave, and removes leave the app holds that the sheet lacks
 where the sheet could have held it — asking first for leave recorded over a swapped or changed day
-(decision 3, since 29 Nov 2026). Every other difference is put
+(decision 3, since 29 Nov 2026), and sets a person's allowance where the sheet's differs (v27.67,
+`alAllowances`). Every other difference is put
 right by hand in Admin (OPERATIONS_REFERENCE.md → "Checking the clerks' leave sheet against the app"). Stopping after Phase 2 is a real option: after the first catch-up
 most copies change a handful of days, which Admin's leave card handles well by hand. **Phase 3, if it
 comes**, has three parts, each bound by a rule found while planning it:
