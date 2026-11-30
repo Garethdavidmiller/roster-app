@@ -27,7 +27,7 @@
  * writing, the script reads every branch on the remote (`origin`), refuses a number one of them holds
  * or that main has already passed, and names the next free one — the rule is in
  * scripts/version-claims.mjs. When the branches cannot be read (offline, or not a checkout) it says
- * so and goes on: CI's version job refuses a number an earlier open pull request holds either way.
+ * so and goes on: CI's version job refuses a number another open pull request holds either way.
  * The same goes for ONE branch that could not be read (a timeout, an object the remote would not
  * send): it is named in the warning, never counted as a branch that holds no version. Only git's own
  * "that path is not in this commit" answer means a branch has no `roster-data.js`.
@@ -163,7 +163,7 @@ function restoreConfig(git, before) {
 const remote = remoteBranches();
 if (!remote) {
     console.log('⚠ The other branches could not be read (offline, or not a git checkout), so this number was not\n'
-        + '  checked against them. CI\'s version job still refuses one an earlier open pull request holds.');
+        + '  checked against them. CI\'s version job still refuses one another open pull request holds.');
 } else {
     const refusal = claimRefusal({ wanted: newVersion, current, ...heldVersions(remote) });
     if (refusal) refuse(refusal);
@@ -171,7 +171,7 @@ if (!remote) {
         console.log(`⚠ ${remote.unreadable.length} branch(es) could not be read, so this number was NOT checked against them:\n`
             + `    ${remote.unreadable.join('\n    ')}\n`
             + '  Check each by hand (git show origin/<branch>:roster-data.js). CI\'s version job still refuses a\n'
-            + '  number an earlier open pull request holds.');
+            + '  number another open pull request holds.');
     }
 }
 

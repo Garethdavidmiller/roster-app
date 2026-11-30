@@ -639,7 +639,7 @@ Which year a worked Boxing Day's day in lieu is spent in is a CHAIN (`boxingDayL
 WITHOUT the warning — the banner and the Calendar's leave panel then show it; (b) an absence can name a
 "day in lieu that goes" when the chain's total is unchanged. Found by the 24-hour review, 25 Nov 2026.
 
-- **Who notices:** a manager, after the save. Not reachable before December 2028: it needs a Dispatcher
+- **Who notices:** a manager, after the save. Not reachable before December 2028: it needs a member
   who works two Boxing Days running and books late-December leave past the allowance both years, and
   Boxing Day 2027 is a Sunday, which earns nothing.
 - **Fix, before December 2028**, with `CONFIG.MAX_YEAR`: make `allowanceYearsOf` follow the chain while

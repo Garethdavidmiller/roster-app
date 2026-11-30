@@ -313,7 +313,7 @@ describe('validateTeamMembers', () => {
             [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { 2026: 1.5 } }, /lieuDays must map a year/],
             [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { 2026: -1 } }, /lieuDays must map a year/],
             [{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: 2 }, /lieuDays must map a year/],
-            [{ ...ok, role: 'CEA', lieuDays: { 2026: 2 } }, /lieuDays is read only for a Dispatcher/],
+            [{ ...ok, role: 'CEA', lieuDays: { 2026: 2 } }, /lieuDays 2026 is read only for a year whose allowance is a Dispatcher/],
             [{ ...ok, rosterChanges: { from: new Date(2026, 6, 1) } }, /rosterChanges must be an array/],
             [{ ...ok, rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'mian', currentWeek: 3 }] }, /unknown rosterType "mian"/],
             [{ ...ok, rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 11 }] }, /invalid currentWeek 11/],
@@ -345,8 +345,20 @@ describe('validateTeamMembers', () => {
             rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 10 },
                             { from: new Date(2026, 8, 1), rosterType: 'fixed', currentWeek: 4 }] }]), []);
         assert.deepEqual(validating([{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays: { 2026: 2, 2027: 0 } },
-            { ...ok, name: 'E. Former', role: 'CES', lieuDays: { 2026: 1 }, roleHistory: [{ role: 'Dispatcher', until: new Date(2026, 6, 1) }] }]), [],
-            'a Dispatcher, now or earlier, may carry lieuDays');
+            { ...ok, name: 'E. Former', role: 'CES', lieuDays: { 2025: 1 }, roleHistory: [{ role: 'Dispatcher', until: new Date(2026, 0, 1) }] }]), [],
+            'a Dispatcher may carry lieuDays, and a former one for a year whose allowance was a Dispatcher’s');
+    });
+
+    // Review, 30 Nov 2026: "ever a Dispatcher" let through a year the allowance never reads lieuDays for.
+    test('lieuDays is refused for a year whose allowance is not a Dispatcher’s, and in any shape but a by-year map', () => {
+        const former = { ...ok, name: 'E. Former', role: 'CES', roleHistory: [{ role: 'Dispatcher', until: new Date(2026, 6, 1) }] };
+        assert.ok(validating([{ ...former, lieuDays: { 2026: 1 } }]).some(e => /lieuDays 2026 is read only/.test(e)),
+            'a CES by 31 December 2026 has a CES allowance for 2026, which never reads lieuDays');
+        assert.ok(validating([{ ...ok, lieuDays: { 2026: 1 } }]).some(e => /lieuDays 2026 is read only/.test(e)), 'never a Dispatcher');
+        for (const lieuDays of [[], [1], 'two', null, { 2026: -1 }, { 2026: 1.5 }, { 26: 1 }]) {
+            assert.ok(validating([{ ...ok, role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1, lieuDays }])
+                .some(e => /lieuDays must map a year/.test(e)), JSON.stringify(lieuDays));
+        }
     });
 });
 
