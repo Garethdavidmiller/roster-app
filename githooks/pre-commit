@@ -58,10 +58,14 @@ not_checked() {
 # their own filter, `.js` only and Added/Copied/Modified only — so every `.mjs`, every Cloud Function
 # and every renamed file went in unlinted, and a renamed module escaped export drift. NUL-separated,
 # so a name with a space survives; STAGED_RENAMES pairs each renamed path with its old one.
+# STAGED_DELETED holds the deleted paths apart (30 Nov 2026), so no step that reads STAGED_FILES is handed
+# a file that is no longer there; only the size-cap step asks for it.
 STAGED_FILES=""
 STAGED_RENAMES=""
+STAGED_DELETED=""
 while IFS= read -r -d '' _status; do
   IFS= read -r -d '' _path
+  if [[ "$_status" == D* ]]; then STAGED_DELETED+="$_path"$'\n'; continue; fi
   case "$_status" in
     R*|C*)
       _old="$_path"
@@ -70,7 +74,7 @@ while IFS= read -r -d '' _status; do
       ;;
   esac
   STAGED_FILES+="$_path"$'\n'
-done < <(git diff --cached --name-status -M --diff-filter=ACMR -z)
+done < <(git diff --cached --name-status -M --diff-filter=ACMRD -z)
 
 # A root application MODULE: the rule doc-parity.test.mjs applies (its NOT_ROUTED set and its
 # runner-config rule), stated ONCE for the listing check and the export-drift check. A test is
@@ -539,10 +543,9 @@ fi
 # copied out of the index and measured there, never the working copy, which may hold unstaged edits.
 # A commit that touches only a cap — lowering one in either test — is measured too: a cap brought below
 # what its file already holds fails the moment it lands, not ten minutes later in CI.
-# STAGED_FILES leaves deletions out (--diff-filter=ACMR), so a commit that only deletes a capped document
-# is asked for here (review, 30 Nov 2026): its cap left behind fails "names a document that is gone".
-SIZE_DELETED=$(git diff --cached --name-only --diff-filter=D -- '*.md' '*.css')
-if [[ -n "$HAVE_NODE" ]] && { [[ -n "$SIZE_DELETED" ]] || grep -qE '\.(md|css)$|^test/(doc-size|stylesheet)-ratchet\.test\.mjs$' <<< "$STAGED_FILES"; }; then
+# A commit that only DELETES a capped document is measured too (review, 30 Nov 2026): its cap left behind
+# fails "names a document that is gone", and STAGED_FILES holds no deleted path.
+if [[ -n "$HAVE_NODE" ]] && grep -qE '\.(md|css)$|^test/(doc-size|stylesheet)-ratchet\.test\.mjs$' <<< "$STAGED_FILES$STAGED_DELETED"; then
   SIZE_TREE="$HOOK_TMP/sizes/"
   git ls-files -z -- 'docs/*.md' '.claude/rules/*.md' '.claude/skills/*/SKILL.md' README.md '*.css' \
       test/doc-size-ratchet.test.mjs test/stylesheet-ratchet.test.mjs \
