@@ -16,7 +16,8 @@
 import { HPP_FRACTION, taxYearForPeriod, getLondonAllowanceForPeriod, awardFromForYear, awardRatesFor } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, isTaxYearVisible, payslipMayBeInHand } from './paycalc-periods.js';
 import { awardGrade, periodRate, getEffectiveContr, getProRateFactor, isPeriodPriced } from './paycalc-settings.js';
-import { lsGet, lsSet, lsDel } from './ls.js';
+import { lsGet } from './ls.js';
+import { paySet, payDel } from './paycalc-store.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, hppModeKey, ytdSrcKey } from './paycalc-migrations.js';
 import { parseSmartFloat } from './roster-data.js';
 import { fmt, fdList, fdLong } from './paycalc-format.js';
@@ -223,7 +224,7 @@ const _hppChoiceUnreadable = new Set();
 export function saveHppState(ty) {
   if (!ty) return;
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById('hppExactAmt'));
-  lsSet(hppModeKey(ty), JSON.stringify({ mode: _hppMode(), exact: exactEl ? exactEl.value : '' }));
+  paySet(hppModeKey(ty), JSON.stringify({ mode: _hppMode(), exact: exactEl ? exactEl.value : '' }));
   _hppChoiceUnreadable.delete(ty.label);   // the member has chosen again
 }
 
@@ -256,13 +257,14 @@ function _hppNoteHtml(ty) {
 /** Render the current-year card from a NON-hours source and persist its figure to hppEstKey, used by the
  *  take-home and rollover like the hours figure; deleted at zero so an emptied source leaves no stale one.
  *  - 'ytd'   : derive a ROUGH premium figure from the Year to Date card's Taxable Pay (#ytdPay).
- *  - 'exact' : the member's own entered figure (#hppExactAmt). `hold`/`ytdRead`: calcHPP's.
- *  @param {any} ty @param {string} mode @param {{ hold?: boolean, ytdRead?: boolean }} [o] */
-function _renderHppManual(ty, mode, { hold = false, ytdRead = true } = {}) {
+ *  - 'exact' : the member's own entered figure (#hppExactAmt). `ytdRead`: calcHPP's.
+ *  Nothing is stored or deleted while anything is unread: the write gate refuses it (paycalc-store.js).
+ *  @param {any} ty @param {string} mode @param {{ ytdRead?: boolean }} [o] */
+function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
   const amountEl = document.getElementById('hppAmount');
   const basisEl  = document.getElementById('hppBasis');
-  /** Store the figure, or delete it at zero — never while held. @param {number} hpp */
-  const keep = (hpp) => { if (hold) return; if (Math.round(hpp * 100) > 0) lsSet(hppEstKey(ty), hpp.toFixed(2)); else lsDel(hppEstKey(ty)); };
+  /** Store the figure, or delete it at zero — through the write gate, which refuses while anything is unread. @param {number} hpp */
+  const keep = (hpp) => { if (Math.round(hpp * 100) > 0) paySet(hppEstKey(ty), hpp.toFixed(2)); else payDel(hppEstKey(ty)); };
 
   if (mode === 'ytd') {
     // The Taxable Pay box is blank because its read failed: no figure, and never "fill in" the card.
@@ -318,7 +320,7 @@ function _renderHppManual(ty, mode, { hold = false, ytdRead = true } = {}) {
   // 'exact' — the member's own figure.
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById('hppExactAmt'));
   const hpp     = Math.max(0, parseSmartFloat(exactEl?.value ?? '') || 0);
-  if (!hold) { if (hpp > 0) lsSet(hppEstKey(ty), hpp.toFixed(2)); else lsDel(hppEstKey(ty)); }
+  if (hpp > 0) paySet(hppEstKey(ty), hpp.toFixed(2)); else payDel(hppEstKey(ty));
   if (amountEl) amountEl.textContent = hpp > 0 ? fmt(hpp) : '£–';
   if (basisEl)  basisEl.textContent  = hpp > 0
     ? `Entered by you · due January ${ty.hppPaidJan}`
@@ -350,9 +352,10 @@ function _updateModeAmounts(ty, hoursRes) {
  * its SETTLED (post-award) rate (settledRateFor), which already includes the award uplift — the
  * lump's variable portion — so adding the lump would count it twice. The paid-in tick still adds the
  * lump to that period's TAKE-HOME. London accrues none (invariant 6).
- * `hold`: something on screen is UNREAD (paycalc-unread.js rule 4) — show, but store and delete nothing,
- * here or in last year's block (an unread Taxable Pay box read as £0 deleted the stored premium).
- * `ytdRead` false is that box unread. @param {{ hold?: boolean, ytdRead?: boolean }} [o]
+ * While something on screen is UNREAD (paycalc-unread.js rule 4) it shows, but stores and deletes nothing,
+ * here or in last year's block (an unread Taxable Pay box read as £0 deleted the stored premium): the
+ * write gate refuses (paycalc-store.js). `hold` is that state, and locks last year's confirm box (its
+ * read may be the failed one); `ytdRead` false is the Taxable Pay box unread. @param {{ hold?: boolean, ytdRead?: boolean }} [o]
  */
 export function calcHPP({ hold = false, ytdRead = true } = {}) {
   const allPeriods = getPeriods();
@@ -375,7 +378,7 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
   _updateModeAmounts(ty, hoursRes);
 
   // Manual amount sources ('ytd' / 'exact') short-circuit the per-payslip estimator below.
-  if (_mode !== 'hours') { _renderHppManual(ty, _mode, { hold, ytdRead }); updatePriorHpp(ty, { hold }); return; }
+  if (_mode !== 'hours') { _renderHppManual(ty, _mode, { ytdRead }); updatePriorHpp(ty, { hold }); return; }
 
   const { hpp, totalVar, pCount, usingActuals, skipped: _skipped } = hoursRes;
   const _skipAdvice = skippedAdvice({ unread: hoursRes.unread, damaged: _skipped.length - hoursRes.unread }, { noun: 'period' });
@@ -389,9 +392,9 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
   // warning). Nor while this year's saved CHOICE is unreadable: hours mode is then a fallback
   // nobody chose, and the stored figure may be the member's own.
   const _choiceLost = _hppChoiceUnreadable.has(ty.label);
-  if (_skipped.length === 0 && !_choiceLost && !hold) {
-    if (hpp > 0) lsSet(hppEstKey(ty), hpp.toFixed(2));
-    else lsDel(hppEstKey(ty));
+  if (_skipped.length === 0 && !_choiceLost) {
+    if (hpp > 0) paySet(hppEstKey(ty), hpp.toFixed(2));
+    else payDel(hppEstKey(ty));
   }
 
   // The status-word label ("Estimated" / self-contained form) was set up front via _hppLabelText.

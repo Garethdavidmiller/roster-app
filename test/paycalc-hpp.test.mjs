@@ -173,6 +173,7 @@ const { _decodeHours, _varPayForPeriod, resolveHppForPeriod, priorHppToStore, re
         savedPeriodPension, premiumStillToEstimate, readPayslipHpp } = await import('../paycalc-hpp-reads.js');
 const { hppFromYtdTaxable, knownYtdLumps, calcHPP, restoreHppState, saveHppState } = await import('../paycalc-hpp.js');
 const { updatePriorHpp } = await import('../paycalc-hpp-prior.js');
+const { setUnread } = await import('../paycalc-store.js');
 const { periodKey, hppEstKey, hppActualKey, hppIncKey, hppModeKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG } = _realPeriods;
 
@@ -1186,18 +1187,23 @@ describe('the January notice\'s dates and link are the payslip grid\'s own (v26.
 
 // ── WHILE ANYTHING IS UNREAD, THE CARD STORES NOTHING (paycalc-unread.js rule 4) ─────────────────
 // calculate() still runs calcHPP while the payslip on screen is withheld, so the card keeps showing what
-// it can — but it is told to HOLD. In "From Year to Date pay" the Taxable Pay box is blank and locked
-// because its read failed, and the card read that blank as £0 and deleted the stored premium.
+// it can — but it is told to HOLD, and the write gate (paycalc-store.js) refuses its stores and deletes.
+// In "From Year to Date pay" the Taxable Pay box is blank and locked because its read failed, and the
+// card read that blank as £0 and deleted the stored premium. Each test runs the REAL gate, as the page
+// sets it (`setUnread`), so a writer here that went around it would store.
+
+/** Run `fn` with the page unread, as paycalc-app.js says it is, and the gate open again after. @param {() => void} fn */
+const whileUnread = (fn) => { setUnread('entries'); try { fn(); } finally { setUnread(null); } };
 
 describe('a calculation held by an unread read stores and deletes no premium', () => {
-    beforeEach(reset);
+    beforeEach(() => { reset(); setUnread(null); });
 
     test('From Year to Date pay with the figures unread: the stored premium is kept, and the card says why', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
         _viewPNum = 58;
         _ls.set(hppEstKey(TY26), '150.00');
         _els.hppModeYtd.checked = true;                       // the box is blank: its read failed
-        calcHPP({ hold: true, ytdRead: false });
+        whileUnread(() => calcHPP({ hold: true, ytdRead: false }));
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00', 'deleted because an unread box read as £0');
         assert.equal(_els.hppAmount.textContent, '£–');
         assert.equal(_els.hppBasis.textContent, "No estimate until this tax year's Year to Date figures have loaded.");
@@ -1208,7 +1214,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
         _viewPNum = 58;
         _ls.set(hppEstKey(TY26), '150.00');
         _els.hppModeYtd.checked = true;
-        calcHPP({ hold: true });
+        whileUnread(() => calcHPP({ hold: true }));
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00');
         calcHPP();                                            // not held: as it always did
         assert.equal(_ls.has(hppEstKey(TY26)), false);
@@ -1220,7 +1226,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
         _ls.set(hppEstKey(TY26), '150.00');
         _els.hppModeExact.checked = true;
         _els.hppExactAmt.value = '';
-        calcHPP({ hold: true });
+        whileUnread(() => calcHPP({ hold: true }));
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00');
     });
 
@@ -1229,7 +1235,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
         _viewPNum = 58;
         saveHours(56, { otH: 10, otM: 0 });
         restoreHppState(TY26);                                // nothing stored: "from my payslips", a choice that reads
-        calcHPP({ hold: true });
+        whileUnread(() => calcHPP({ hold: true }));
         assert.match(_els.hppAmount.textContent, /^£\d/, 'the card still shows what it can');
         assert.equal(_ls.has(hppEstKey(TY26)), false, 'stored while something on screen was unread');
         calcHPP();
@@ -1240,7 +1246,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
         t.mock.timers.enable({ apis: ['Date'], now: new Date(JAN.payday.getTime() + 24 * HOUR) });
         _viewPNum = JAN.num;
         saveHours(45, { otH: 20, otM: 0 });                   // 2025/26 hours: an estimate it would store
-        updatePriorHpp(TY26, { hold: true });
+        whileUnread(() => updatePriorHpp(TY26, { hold: true }));
         assert.equal(_ls.has(hppEstKey(TY25)), false, 'stored over a figure that may be the unread one');
         assert.equal(_els.priorHppActualInput.disabled, true, 'its blank may be its own failed read');
         updatePriorHpp(TY26);
@@ -1253,7 +1259,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
         _viewPNum = JAN.num;
         _ls.set(hppEstKey(TY25), '900.00');
         _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'exact', exact: '' }));
-        updatePriorHpp(TY26, { hold: true });
+        whileUnread(() => updatePriorHpp(TY26, { hold: true }));
         assert.equal(_ls.get(hppEstKey(TY25)), '900.00');
         updatePriorHpp(TY26);
         assert.equal(_ls.has(hppEstKey(TY25)), false, 'not held: as it always did');

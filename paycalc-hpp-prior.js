@@ -10,9 +10,10 @@
  *   its own `hold`), the arithmetic and the reads (paycalc-hpp-reads.js), or which payslip carries a
  *   year's premium (paycalc-hpp-schedule.js, invariant 4).
  *
- * THE HOLD (paycalc-unread.js rule 4). While anything on screen is unread, `hold` stores and deletes
- * nothing here, and the confirm box is disabled: its read may be the failed one. commitPriorHppActual is
- * never reached while unread — its one caller (paycalc-app.js) refuses first.
+ * THE HOLD (paycalc-unread.js rule 4). While anything on screen is unread nothing here is stored or
+ * deleted — every write goes through the write gate, which refuses then (paycalc-store.js), so
+ * commitPriorHppActual needs no guard of its own — and `hold` disables the confirm box: its read may be
+ * the failed one.
  *
  * Moved verbatim from paycalc-hpp.js (Nov 2026), when that file stood at the coordinator ratchet's 900.
  */
@@ -20,7 +21,8 @@
 import { HPP_FRACTION } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, isTaxYearVisible, payslipMayBeInHand } from './paycalc-periods.js';
 import { getLoggedMember, settledRateFor, isPeriodPriced } from './paycalc-settings.js';
-import { lsGet, lsSet, lsDel } from './ls.js';
+import { lsGet } from './ls.js';
+import { paySet, payDel } from './paycalc-store.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { formatISO } from './roster-data.js';
 import { fmt, fdLong, isDataEmpty } from './paycalc-format.js';
@@ -44,7 +46,7 @@ export function commitPriorHppActual(ty, raw) {
   if (idx <= 0) return;
   const key = hppActualKey(CONFIG.TAX_YEARS[idx - 1]);
   const v = priorHppToStore(raw);
-  if (v != null) lsSet(key, v); else lsDel(key);
+  if (v != null) paySet(key, v); else payDel(key);   // the write gate refuses while anything is unread (paycalc-store.js)
   updatePriorHpp(ty);
 }
 
@@ -85,7 +87,8 @@ function _priorSourcePrompt(priorTy, source) {
 /**
  * Update the prior-year HPP section of the HPP card.
  * @param {any} ty - Current tax year object from CONFIG.TAX_YEARS.
- * @param {{ hold?: boolean }} [o]  calcHPP's — and the confirm box is locked: its read may be the failed one
+ * Stores and deletes only through the write gate, which refuses while anything is unread (paycalc-store.js).
+ * @param {{ hold?: boolean }} [o]  calcHPP's: something is unread, so the confirm box is locked — its read may be the failed one
  */
 export function updatePriorHpp(ty, { hold = false } = {}) {
   const section = document.getElementById('priorHppSection');
@@ -121,7 +124,7 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
   // beside it was worked out from hours by this function before 17 Nov 2026 and only labelled as
   // theirs — so it goes, as calcHPP deletes it on that year's own payslip.
   if (source === 'exact' && est > 0 && !hasActual && !_typedByMember(_priorState)) {
-    if (!hold) lsDel(hppEstKey(priorTy));
+    payDel(hppEstKey(priorTy));
     est = 0;
   }
 
@@ -165,7 +168,7 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
 
     // Persist only a CLEAN prior-year estimate — a partial (skipped-period) figure is understated
     // and must not overwrite a good stored value or the January take-home add (mirrors calcHPP).
-    if (est > 0 && _priorSkipped === 0 && !hold) lsSet(hppEstKey(priorTy), est.toFixed(2));
+    if (est > 0 && _priorSkipped === 0) paySet(hppEstKey(priorTy), est.toFixed(2));
   }
 
   const pNum = currentPeriodNum();

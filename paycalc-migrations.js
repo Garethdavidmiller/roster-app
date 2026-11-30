@@ -13,6 +13,7 @@
 import { TAX_YEARS, calcProRateFactor } from './paycalc-calc.js';
 import { teamMembers } from './roster-data.js';
 import { lsGet, lsSet, lsDel, lsMove, lsSetVerified, lsDelVerified, lsGetChecked, lsKeysChecked } from './ls.js';
+import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { classifyPayKey, isSavedPeriodShape } from './paycalc-inventory.js';
 
 // ── STORAGE KEYS ──────────────────────────────────────────────────────────────
@@ -271,12 +272,12 @@ export function readPayslipActuals() {
  *  and reloaded over a write `lsSet` had silently dropped, and the pasted text went with the page.
  *  @param {Record<string, any>} map @returns {boolean} true only when stored and read back identical */
 export function writePayslipActuals(map) {
-    return lsSetVerified(payslipActualsKey(), JSON.stringify(map || {}));
+    return paySetVerified(payslipActualsKey(), JSON.stringify(map || {}));
 }
 
 /** Delete the active member's device-local payslip actuals.
  *  @returns {boolean} true only when a read afterwards finds nothing (lsDelVerified) */
-export function clearPayslipActuals() { return lsDelVerified(payslipActualsKey()); }
+export function clearPayslipActuals() { return payDelVerified(payslipActualsKey()); }
 
 /** Device-level `myb_pc_*` keys that must NOT be moved into a member namespace:
  *  one-time migration guards and per-device "seen" flags. Everything else under

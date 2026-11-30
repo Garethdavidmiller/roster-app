@@ -13,9 +13,10 @@
  *   paycalc-settings.js → `updateYtdForTaxYear` and `loadSettings`, paycalc-grade-setting.js →
  *   `loadGradeSetting`, paycalc-ytd-card.js → `refreshYtdSrc`, and the premium a January payslip
  *   carries, paycalc-app.js → `calculate`), the Try again
- *   (paycalc-save-line.js's Retry, which the coordinator points at a fresh load), or how a withheld
- *   estimate is drawn (paycalc-result-headline.js → `renderUnpricedPayslip`, the same "no figure" state a
- *   payslip with no confirmed rates uses).
+ *   (paycalc-save-line.js's Retry, which the coordinator points at a fresh load), refusing the writes
+ *   (paycalc-store.js, the write gate — rule 4), or how a withheld estimate is drawn
+ *   (paycalc-result-headline.js → `renderUnpricedPayslip`, the same "no figure" state a payslip with no
+ *   confirmed rates uses).
  *
  * WHY IT EXISTS (external review of v27.61). Storage refused ONE read of a saved October payslip that
  * held 3 Saturday hours and a £1,750 take-home. `lsGet` answers null for "nothing there" and for
@@ -34,15 +35,22 @@
  *    never guessed) — the result card says why instead.
  * 3. NEVER "SAVED" FOR FIGURES NOT READ. The status line says the payslip could not be loaded, with
  *    Try again beside it; it never says "Entries saved" or "No entries saved" for entries it has not seen.
- * 4. NOTHING WRITES UNTIL A READ HAS WORKED. While ANY part is unread, the hours card and the Settings
- *    card are made `inert`, and Clear, the payslip's pension box and the whole Year to Date card — both
- *    boxes and "From which payslip?" — are disabled. AND every writer refuses on its own (`_savePeriod`,
- *    `persistSetting`, `clearPeriod`, `confirmSettings`, `saveSettings`'s Year to Date figures, the Year
- *    to Date card's two writers, the Holiday Pay Premium card's stored estimate and confirmed figure),
- *    so a path that reaches a writer without a tap (a dispatched event, a setting carried into the
- *    payslip, the new-tax-year prompt opening Settings by itself) still writes nothing over the stored
- *    figures. Unread SETTINGS make `saveSettings` write nothing at all: each edit there saves every
- *    setting, the unread ones included.
+ * 4. NOTHING WRITES UNTIL A READ HAS WORKED. While ANY part is unread, the hours card, the Settings
+ *    card, the Holiday Pay Premium card and the back-pay card are made `inert`, and Clear, the payslip's
+ *    pension box, the whole Year to Date card — both boxes and "From which payslip?" — the two money
+ *    banners' ticks, the year's "Fill these from your calendar" and the grade prompt's two answers are
+ *    disabled: every control whose write the gate would refuse, so no edit is dropped in silence (the
+ *    status line beside Try again says why nothing answers). AND THE WRITE GATE REFUSES
+ *    (paycalc-store.js): every write or delete of a member's pay data goes through it, and it writes nothing while any part is
+ *    unread (the coordinator tells it, `setUnread`), so a path that reaches a writer without a tap (a
+ *    dispatched event, a setting carried into the payslip, the new-tax-year prompt opening Settings by
+ *    itself) — or a writer nobody remembered — still writes nothing over the stored figures.
+ *    `paycalc-store-parity.test.mjs` fails a writer that goes around it. A writer keeps a guard of its
+ *    own only where that does more than refuse: `_savePeriod`, `persistSetting` and `clearPeriod` keep
+ *    the unread line and its Try again (a refused write would say "Not saved"), `saveSettings` and
+ *    `confirmSettings` say on the card which part is unread, and the Year to Date card's two writers
+ *    skip their work. Unread SETTINGS make `saveSettings` write nothing at all: each edit there saves
+ *    every setting, the unread ones included.
  *    THE WHOLE SETTINGS CARD, whatever is unread: with only the payslip unread, its pension box holds
  *    the period DEFAULT painted over the empty form, and Save settings patched that into the payslip it
  *    re-read a moment later — a member's own £200 became the default. With the settings unread behind
@@ -141,12 +149,28 @@ export function skippedAdvice({ unread, damaged }, { noun = 'payslip', where = '
   return `open ${them}${where} to load them again, and enter the hours again on any that still can't be read`;
 }
 
+/** The cards whose every control writes pay data through the gate: made `inert` while anything is unread. */
+export const UNREAD_INERT = ['hppCardBody', 'backPayBody'];
+/** Lone controls that do: the money banners' ticks (the back-pay one stands in for the card's own), the
+ *  year's fill, and the grade prompt's two answers, which sit outside the Settings card ("Use" saves
+ *  every setting) — disabled while anything is unread, released only where this disabled them. */
+export const UNREAD_DISABLED = ['hppBannerTick', 'bpBannerTick', 'fillYearBtn', 'gradePromptUse', 'gradePromptKeep'];
+
 /**
  * Lock, or release, the controls that write to the payslip on screen, the Settings card (every edit
  * there saves every setting, and its Save patches the payslip's pension) and the Year to Date card —
  * for ANY unread part (rule 4). Releasing leaves the pension box alone: whether it is locked is the
  * pension opt-out's to say, and `loadPeriodData` has just said it (`applyPensionOptOutUI`). Releasing
  * also takes down a "Not saved" the Settings card said while something was unread: the read has worked.
+ *
+ * AND EVERY OTHER CONTROL WHOSE WRITE THE GATE WOULD REFUSE (paycalc-store.js) — refused there in
+ * silence, a member's edit would be dropped with nothing on the card to say so. The Holiday Pay Premium
+ * and back-pay cards' bodies are made `inert`, which nothing else sets, so releasing restores them
+ * exactly, and leaves alone every `disabled` inside them (the prior-year confirm box's own lock, an award
+ * month not yet paid). The two money banners' ticks and the year's "Fill these from your calendar" are
+ * disabled only where they were enabled, and marked (`data-unread-lock`), so releasing re-enables only
+ * what this locked — never what another rule had (a fill under way disables its own button). So are the
+ * grade prompt's two answers: it sits outside the Settings card, and "Use" saves every setting.
  * @param {UnreadPart|null} part
  * @param {Document} [doc]
  */
@@ -162,8 +186,21 @@ export function paintUnread(part, doc = document) {
   }
   const pension = /** @type {HTMLInputElement|null} */ (doc.getElementById('pensionAmt'));
   if (pension && lock) pension.disabled = true;
+  for (const id of UNREAD_INERT) {
+    const el = doc.getElementById(id);
+    if (el) el.inert = lock;
+  }
+  for (const id of UNREAD_DISABLED) {
+    const el = /** @type {HTMLButtonElement|HTMLInputElement|null} */ (doc.getElementById(id));
+    if (!el) continue;
+    if (lock && !el.disabled) { el.disabled = true; el.dataset.unreadLock = '1'; }
+    else if (!lock && el.dataset.unreadLock) { el.disabled = false; delete el.dataset.unreadLock; }
+  }
   const said = doc.getElementById('settingsSaveFeedback');
   if (said && !lock && NOT_SAVED_WHILE_UNREAD.has(said.textContent ?? '')) said.textContent = '';
+  // The grade prompt repeats a refused save's line (paycalc-grade-setting.js → answerGradePrompt): it goes too.
+  const prompt = doc.getElementById('gradePromptDone');
+  if (prompt && !lock && NOT_SAVED_WHILE_UNREAD.has(prompt.textContent ?? '')) { prompt.textContent = ''; prompt.hidden = true; }
   // NOT FADED (css-tokens.md → "opacity on a group is a contrast bug"): the row titles still teach, so
   // they keep their contrast; the status line beside Try again says why nothing on them answers.
 }

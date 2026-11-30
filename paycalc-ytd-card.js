@@ -17,7 +17,8 @@
  * paycalc-ytd-card.test.mjs.
  */
 
-import { lsGet, lsSet, lsGetChecked } from './ls.js';
+import { lsGet, lsGetChecked } from './ls.js';
+import { paySet } from './paycalc-store.js';
 import { ytdSrcKey } from './paycalc-migrations.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
 import {
@@ -60,7 +61,7 @@ export function refreshYtdSrc(ty, { typed = false, figuresRead = true } = {}) {
   const stored = read.value;
   const raw = typed && stored === YTD_SRC_EARLY ? null : stored;
   const stamp = figuresRead ? ytdSourceToStamp(raw, ytdHasFigures(), ty) : null;
-  if (stamp != null) lsSet(ytdSrcKey(ty), String(stamp));
+  if (stamp != null) paySet(ytdSrcKey(ty), String(stamp));
   const src = parseInt(String(stamp ?? raw ?? ''), 10) || 0;
   if (src) _setSelectPeriod(sel, src);
   return true;
@@ -117,7 +118,7 @@ export function wireYtdCard({ saveSettings, calculate, locked = () => false }) {
     const ty = taxYearForPeriod(p);
     const raw = lsGet(ytdSrcKey(ty));   // unread reads null: nothing to move, and refreshYtdSrc reads again, CHECKED
     const moved = over && !kept.has(ty.label) ? ytdSourceAfterRetype(raw, { p, ty }) : null;
-    if (moved != null) lsSet(ytdSrcKey(ty), String(moved));
+    if (moved != null) paySet(ytdSrcKey(ty), String(moved));
     if (moved != null || !raw || raw === YTD_SRC_EARLY) refreshYtdSrc(ty, { typed: true });
     calculate();
   };
@@ -132,7 +133,7 @@ export function wireYtdCard({ saveSettings, calculate, locked = () => false }) {
     if (locked()) { calculate(); return; }
     const ty = taxYearForPeriod(viewedPeriod());
     kept.add(ty.label);
-    lsSet(ytdSrcKey(ty), sel.value || '0');
+    paySet(ytdSrcKey(ty), sel.value || '0');
     calculate();   // which rewrites the note and chip
   });
 }

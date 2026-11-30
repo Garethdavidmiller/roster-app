@@ -37,7 +37,8 @@ import { snapKey, updateRosterHint } from './paycalc-roster-hint.js';
 import { fillYearFromCalendar, fillYearReceipt, answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 import { fmt, fdList, fdShort } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
-import { lsGet, lsSetBothVerified } from './ls.js';
+import { lsGet } from './ls.js';
+import { paySetBothVerified, unreadNow } from './paycalc-store.js';
 
 /** @type {{ tyLabel: string, lines: string[] }|null} last fill's receipt, shown until the year changes */
 let _receipt = null;
@@ -92,8 +93,12 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     // While a fill runs, a recalculation still rebuilds this block — and a fresh, enabled-looking
     // button whose taps `_filling` then ignored read as broken. It keeps saying what it is doing
     // (paycalc-2-8).
+    // And while the page is UNREAD it is drawn locked, as paycalc-unread.js → paintUnread locks the one it
+    // finds — marked, so a read that works releases it: a block rebuilt then (a fill's own error path)
+    // drew a live button whose every write the gate refuses (review of v27.72).
+    const lockAttr = _filling ? ' disabled' : unreadNow() ? ' disabled data-unread-lock="1"' : '';
     const fillControl = y.missing.length
-        ? `<div class="yearso-fill"><button type="button" id="fillYearBtn" class="btn-action btn-secondary"${_filling ? ' disabled' : ''}>`
+        ? `<div class="yearso-fill"><button type="button" id="fillYearBtn" class="btn-action btn-secondary"${lockAttr}>`
           + (_filling ? 'Filling from your calendar…' : '<span aria-hidden="true">📅</span> Fill these from your calendar')
           + '</button></div>'
         : '';
@@ -209,6 +214,8 @@ async function _runFill(btn) {
     _filling = true;
     btn.disabled = true;
     btn.textContent = 'Filling from your calendar…';
+    /** The payslips whose write the gate refused because the page had gone unread (paycalc-store.js). */
+    const held = new Set();
     try {
         const receipt = await fillYearFromCalendar({
             periods: periodsInTaxYear(ty, getPeriods()), member, now: new Date(),
@@ -228,10 +235,13 @@ async function _runFill(btn) {
                 // correctly said "not filled" while the period HAD changed — and it now holds
                 // Calendar hours with no gold snapshot, so it reads as hand-entered, which is
                 // rule 4 lost at the last step AND makes it ineligible for the retry the message
-                // invites. So the period write is rolled back to whatever was there before.
-                write: (pNum, data, snap) => lsSetBothVerified(
-                    periodKey(pNum), JSON.stringify(data),
-                    snapKey(pNum),   JSON.stringify(snap)),
+                // invites. So the period write is rolled back to whatever was there before. Through the
+                // write gate (paycalc-store.js): while anything is unread it is refused, and the receipt
+                // names those payslips with that reason.
+                write: (pNum, data, snap) => {
+                    if (unreadNow()) held.add(pNum);   // refused below; the receipt says why, not "this device"
+                    return paySetBothVerified(periodKey(pNum), JSON.stringify(data), snapKey(pNum), JSON.stringify(snap));
+                },
             },
         });
         // The loop leaves the suggestion module's override map on the LAST period it fetched —
@@ -250,7 +260,9 @@ async function _runFill(btn) {
             try { answer = await answerWithin(fetchOverridesForPeriod(cur, member.name), _fetchTimeoutMs); } catch { /* hint bar shows base-only */ }
             if (answer === 'timeout') resetOverrides('base-only');
         }
-        _receipt = { tyLabel: ty.label, lines: fillYearReceipt(receipt, fdShort) };
+        const isHeld = (/** @type {any} */ p) => held.has(p.num);
+        _receipt = { tyLabel: ty.label, lines: fillYearReceipt({ ...receipt,
+            unsaved: receipt.unsaved.filter(p => !isHeld(p)), held: receipt.unsaved.filter(isHeld) }, fdShort) };
         _filling = false;        // before the coordinator's re-render, so the button it draws is live
         _focusReceiptNext = _focusIsFree();
         _afterFill?.(receipt);   // coordinator reloads the visible form if filled, then recalculates

@@ -17,7 +17,8 @@ import { getLoggedMember, getEffectiveContr, getContr } from './paycalc-settings
 import { getRosterSuggestion, getOverridesFetchState, fetchOverridesForPeriod } from './paycalc-roster-suggestions.js';
 import { escapeHtml } from './roster-data.js';
 import { formatWeekdayDate } from './date-format.js';
-import { lsGet, lsSet } from './ls.js';
+import { lsGet } from './ls.js';
+import { paySet } from './paycalc-store.js';
 import { pcPrefix, readSavedPeriod } from './paycalc-migrations.js';
 import { fdLong, minutesFieldText } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
@@ -149,7 +150,7 @@ export const snapKey = pNum => `${pcPrefix()}snap_${pNum}`;
  */
 function _saveRosterSnap(pNum, s) {
   try {
-    lsSet(snapKey(pNum), JSON.stringify({
+    paySet(snapKey(pNum), JSON.stringify({
       satH: s.satH, satM: s.satM, sunH: s.sunH, sunM: s.sunM,
       bhH: s.bhH, bhM: s.bhM, bhOtH: s.bhOtH, bhOtM: s.bhOtM,
       otH: s.otH, otM: s.otM, rdwH: s.rdwH, rdwM: s.rdwM,
@@ -167,7 +168,7 @@ function _mergeRosterSnap(pNum, pairs) {
   try {
     const snap = JSON.parse(lsGet(snapKey(pNum)) || '{}');
     for (const { hId, mId, hVal, mVal } of pairs) { snap[hId] = hVal ?? ''; snap[mId] = mVal ?? ''; }
-    lsSet(snapKey(pNum), JSON.stringify(snap));
+    paySet(snapKey(pNum), JSON.stringify(snap));
   } catch { /* storage refused or a corrupt snapshot: only the calendar mark is lost */ }
 }
 
@@ -188,7 +189,7 @@ export function recordCalendarFigures(pNum) {
     const gold = [hId, mId].some(id => document.getElementById(id)?.classList.contains('roster-suggested'));
     if (gold) { snap[hId] = data[hId] ?? 0; snap[mId] = data[mId] ?? 0; }
   }
-  try { lsSet(snapKey(pNum), JSON.stringify(snap)); } catch { /* storage refused: only the calendar mark is lost */ }
+  try { paySet(snapKey(pNum), JSON.stringify(snap)); } catch { /* storage refused: only the calendar mark is lost */ }
 }
 
 /** Re-adds roster-suggested to any field whose current value still matches the last

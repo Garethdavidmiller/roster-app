@@ -23,7 +23,8 @@ import {
 import { getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, payslipPeriodNum, _setSelectPeriod, buildBackPayPeriodSelect, payslipMayBeInHand } from './paycalc-periods.js';
 import { paidInPeriodNum, _awardBackdateDate, awardWindowFactor, _accrueBackPayPeriod, awardWindow } from './paycalc-backpay-accrual.js';
 import { awardGrade, getEffectiveContr, getProRateFactor, settledRate } from './paycalc-settings.js';
-import { lsGet, lsSet, lsDel } from './ls.js';
+import { lsGet } from './ls.js';
+import { paySet, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
 import { fd, fdShort, fdLong, fdList, fmt, isDataEmpty } from './paycalc-format.js';
@@ -264,7 +265,7 @@ function _saveBpState() {
     const v = /** @param {string} id */ (id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
     // The text fields come from BP_FIELDS (paycalc-backpay-state.js), one list for save, clear and
     // restore (see its header).
-    lsSet(bpKey(awardTy), JSON.stringify({
+    paySet(bpKey(awardTy), JSON.stringify({
       year: awardTy.label, grade: awardGrade(awardTy), mode: _bpMode(),
       ...readBpFields(v),
       paidIn: v('backPayPeriod'),
@@ -298,7 +299,7 @@ export function restoreBpState() {
     // Corrupt saved card state — self-heal the bad key and flag the YEAR, so every render of its card
     // tells the member their entries were reset (no-silent-caps; Finding #7, paycalc-2-10).
     _bpCorruptYear = awardTy.label;
-    lsDel(bpKey(awardTy));
+    payDel(bpKey(awardTy));
     s = null;
   }
   if (!s) return false;

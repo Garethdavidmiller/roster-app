@@ -209,6 +209,7 @@ roster-app/
 ├── paycalc-clear-confirm.js ← the two-tap "Clear all entries": the arm, the countdown and which tap confirms. Tested by paycalc-clear-confirm.test.mjs. See also paycalc-entries.spec.js.
 ├── paycalc-save-line.js    ← the "not saved" line: its words and its Retry are one failure's, "saved" only for what storage kept, and who hears it change; and the status line's words for a payslip. Tested by paycalc-save-line.test.mjs. See also paycalc-saving.spec.js.
 ├── paycalc-unread.js       ← a payslip, its January premium or the settings that could not be read: says so, no estimate, no writes until Try again. Tested by paycalc-unread.test.mjs
+├── paycalc-store.js        ← the write gate: every pay-data write, refused while anything is unread. Tested by paycalc-store.test.mjs
 ├── paycalc-money-banner.js ← the two opt-in money banners and their ticks and links; "Includes" only when the sum is in the figure. Tested by paycalc-money-banner.test.mjs. See also paycalc-backpay.spec.js.
 ├── paycalc-lightboxes.js   ← lightbox and About initialisation for paycalc.html. See also paycalc-layout.spec.js.
 ├── paycalc-periods.js      ← period arithmetic and the period select, and the Year to Date source rules. See also paycalc-periods.test.mjs.
@@ -562,6 +563,8 @@ roster-app/
 │   ├── paycalc-clear-confirm.test.mjs ← the two-tap Clear: no delete nobody confirmed. Part of test:hygiene
 │   ├── paycalc-save-line.test.mjs ← the "not saved" line: no Retry the words do not name, no "saved" over a refused setting. Part of test:hygiene
 │   ├── paycalc-unread.test.mjs ← unread is never "nothing saved". Part of test:hygiene
+│   ├── paycalc-store.test.mjs ← the write gate refuses while unread. Part of test:hygiene
+│   ├── paycalc-store-parity.test.mjs ← no pay-data write goes around the gate. Part of test:hygiene
 │   ├── paycalc-breakdown.test.mjs ← the pay-result card builders. Part of test:hygiene
 │   ├── paycalc-form-data.test.mjs ← the paycalc form round trip, a case per historical defect (--experimental-test-module-mocks)
 │   ├── paycalc-period-merge.test.mjs ← two tabs on one payslip: the merge rule, a clear made elsewhere, and the question
@@ -659,6 +662,7 @@ roster-app/
 │   ├── trains-assemble.test.mjs ← the timetable builder (`assemble.py`) joins a continued train only to its ONE continuation, run on synthetic books. Part of test:hygiene; skipped without python3
 │   ├── trains-change.test.mjs ← what the Trains page says changes, against hand-checked facts from the printed books. Part of test:hygiene
 │   ├── trains-journey.test.mjs ← the Trains lookup box: "Aylesbury, after 17:15", "by" and "from" read, and the first and next trains, the last train, the 13 December switch and the books' end, on the real timetables. Part of test:hygiene
+│   ├── trains-questions.test.mjs ← every question in `trains-questions.mjs` (data: one line a typed question and its reading; its header says how to add one) through `parseQuestion`, and each reading answered. Part of test:hygiene
 │   ├── trains-stations.test.mjs ← the Trains page from a station, and its words. Part of test:hygiene
 │   ├── newlink-data.test.mjs ← the new link page says what the pack says (the generator in `--check` mode)
 │   ├── newlink-config.test.mjs ← the new link page's switch held to its gate and audience

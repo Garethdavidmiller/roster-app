@@ -369,6 +369,8 @@ export function initTransferCard() {
         // against a storage that fails on demand, which a browser will not do to order.
         // Re-keyed from the slug the ladder CHECKED, not re-read from the blob.
         const entries = rekeyEntries(res.blob.data, res.srcSlug, memberSlug(member));
+        // PAST THE WRITE GATE (paycalc-store.js), named in paycalc-store-parity.test.mjs: a REPLACE from a
+        // checked file the member chose, over keys it read itself — never a figure off the screen.
         const outcome = applyStorageRestore({ read: lsGetChecked, set: lsSet, del: lsDel, existing, entries });
 
         if (!outcome.ok) {

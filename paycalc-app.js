@@ -26,7 +26,8 @@ import {
   payslipGross, pricePayslip, takeHomeInputs,
 } from './paycalc-calc.js';
 import { resetOverrides } from './paycalc-roster-suggestions.js';
-import { lsGet, lsDel, lsKeys, lsAvailable, lsSetVerified, lsDelVerified, lsGetChecked, requestPersistentStorage } from './ls.js';
+import { lsGet, lsKeys, lsAvailable, lsGetChecked, requestPersistentStorage } from './ls.js';
+import { setUnread, unreadNow, paySetVerified, payDel, payDelVerified } from './paycalc-store.js';
 import { getSession, ensureNamedSession, reconcileExpiredIdentity } from './session.js';
 import { requirePage, navGatesFor } from './auth-policy.js';
 import { getAuthSnapshot } from './auth-state.js';
@@ -244,6 +245,12 @@ export function init() {
       // Both reads are CHECKED: unread figures withhold the estimate (paycalc-unread.js), never price it. The
       // select is rebuilt for THIS year even then — never another year's list under unread figures.
       const _figuresRead = updateYtdForTaxYear(ty);
+      // THE WRITE GATE IS SET FOR THIS PAYSLIP before anything below may write (review of v27.72): the Year
+      // to Date stamp was judged by the payslip left behind, so leaving an unread one, and every Try again,
+      // refused a stamp this payslip's reads allow — and a stamp left for later can file the figures against
+      // another payslip (ytdSourceToStamp). Its entries are read HERE, once, and handed to loadPeriodData.
+      const _entries = lsGetChecked(periodKey(p.num));
+      setUnread(unreadPart({ entriesRead: _entries.ok, ytdRead: _figuresRead, settingsRead: settingsRead() }));
       _ytdRead = refreshYtdSrc(ty, { figuresRead: _figuresRead }) && _figuresRead;
 
       // This tax year's HPP amount source, restored BEFORE loadPeriodData() runs calculate() (calcHPP
@@ -284,7 +291,7 @@ export function init() {
       }
 
       // Load saved data for this period (which also applies the pension opt-out lock before pricing)
-      loadPeriodData(p.num);
+      loadPeriodData(p.num, _entries);
 
       // The back-pay card follows the viewed payslip's award year ALWAYS, open or not, so the banner and
       // take-home reflect the payslip on screen; per-year keys keep each year's tick, rates and amount apart.
@@ -314,17 +321,27 @@ export function init() {
     /** @type {{ raw: string|null }} */
     let _base = { raw: null };
     let _asking = false;   // a merge question is open: no save until it is answered
-    /** What of the payslip on screen could not be READ (paycalc-unread.js), or null: while it is set nothing
-     *  is priced and nothing writes to the payslip. `_ytdRead` is onPeriodChange's Year to Date read. */
-    let _unread = /** @type {import('./paycalc-unread.js').UnreadPart|null} */ (null), _ytdRead = true;
+    /** What of the payslip on screen could not be READ (paycalc-unread.js) is the write gate's, set only here
+     *  (`setUnread`, paycalc-store.js): while it is set nothing is priced and the gate refuses every pay-data
+     *  write. `_ytdRead` is onPeriodChange's Year to Date read. */
+    let _ytdRead = true;
     /** The "not saved" line, its Retry (null where there is nothing to retry: a clear that could not be
      *  checked says to reload; a question is open) and the live region that speaks it — the rules are
      *  paycalc-save-line.js's. */
     const _line = createSaveLine();
     const NOT_SAVED = '⚠ Not saved — try again';
     const NOT_SAVED_ASK = '⚠ Not saved — this payslip was also changed in another tab';
-    /** @param {number} pNum @param {string} text @param {'form'|'setting'} [from] @param {(() => void) | null} [retry] @param {string[]} [fields] */
-    const _notSaved = (pNum, text, from = 'form', retry = null, fields = []) => { _line.fail(text, { from, retry, fields }); updateSaveStatus(pNum); };
+    /** A write that did not land, said. WHILE ANYTHING IS UNREAD the line stays the unread one, with its Try
+     *  again (a fresh load, `_loadAgain`): the write gate refused it (paycalc-store.js), and a "Not saved"
+     *  whose Retry is a save returns at once while unread — it took Try again's place, and nothing on the page
+     *  could end the state (review of v27.72: a merge answer given after the page went unread).
+     *  @param {number} pNum @param {string} text @param {'form'|'setting'} [from] @param {(() => void) | null} [retry] @param {string[]} [fields] */
+    const _notSaved = (pNum, text, from = 'form', retry = null, fields = []) => {
+      const unread = unreadNow();
+      if (unread) _line.fail(unreadLine(unread), { retry: _loadAgain });
+      else _line.fail(text, { from, retry, fields });
+      updateSaveStatus(pNum);
+    };
     /** The boxes showing the calendar's suggestion rather than a typed figure. */
     const _goldFields = () => new Set([...document.querySelectorAll('.roster-suggested')].map(el => el.id));
 
@@ -343,7 +360,7 @@ export function init() {
      *  @param {string[]} fromDisk @returns {boolean} */
     function _commit(pNum, data, fromDisk) {
       const json = JSON.stringify(data);
-      if (!lsSetVerified(periodKey(pNum), json)) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return false; }   // the typed work stays on screen; Retry, or the next edit, tries again
+      if (!paySetVerified(periodKey(pNum), json)) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return false; }   // the typed work stays on screen; Retry, or the next edit, tries again
       _base = { raw: json };
       _line.stored();
       _applyFromDisk(data, fromDisk);
@@ -354,7 +371,7 @@ export function init() {
 
     /** Save the form on screen into payslip `pNum`, merged with any other tab's save. @param {number} pNum */
     function _savePeriod(pNum) {
-      if (_asking || _unread) return;   // never a save over figures this page has not read (paycalc-unread.js rule 4)
+      if (_asking || unreadNow()) return;   // the gate would refuse it; this keeps the unread line and its Try again (paycalc-unread.js rule 4)
       // A CHECKED read: storage that would not answer reads null too, which the merge takes for "nothing
       // saved". Not read, not saved: the figures stay on screen and the next edit tries again.
       const disk = lsGetChecked(periodKey(pNum));
@@ -416,14 +433,14 @@ export function init() {
      *  moves `_base` (`planSettingWrite`), or the next merge takes this tab's setting for another tab's.
      *  @param {string[]} fields */
     const persistSetting = (fields) => function persist() { const pNum = currentPeriodNum();
-      if (_unread) { calculate(); return; }   // nothing is carried into a payslip this page has not read
+      if (unreadNow()) { calculate(); return; }   // the gate would refuse it; this keeps the unread line and its Try again
       const all = _line.settingFields(fields);   // with any setting refused before, so a "saved" covers it too
       const disk = lsGetChecked(periodKey(pNum));
       const plan = disk.ok ? planSettingWrite({ diskRaw: disk.value, baseRaw: _base.raw, formNow: _readForm(pNum, disk.value), fields: all }) : null;
       // Never "saved" over a write the device did not keep; a kept one ends only a setting's own line.
       // Nothing to carry (`write: null` — no entries stored) is kept too: a Retry after a failed read
       // must end the line, or "Not saved" stays up over a payslip with nothing left to save.
-      if (!plan || (plan.write && !lsSetVerified(periodKey(pNum), plan.write))) _notSaved(pNum, NOT_SAVED, 'setting', persist, all);
+      if (!plan || (plan.write && !paySetVerified(periodKey(pNum), plan.write))) _notSaved(pNum, NOT_SAVED, 'setting', persist, all);
       else { if (plan.write) _base = { raw: plan.base }; _line.settingStored(all); updateSaveStatus(pNum); }
       calculate(); };
 
@@ -442,26 +459,26 @@ export function init() {
     /** A read refused while PRICING (the January premium, `readPayslipHpp`): the page goes unread then, as
      *  at a load — the line with Try again, the locks, no estimate (calculate()'s next run). @param {import('./paycalc-unread.js').UnreadPart} part */
     function _becomeUnread(part) {
-      _unread = part; _periodLoadWasCorrupt = true;
+      setUnread(part); _periodLoadWasCorrupt = true;
       _line.fail(unreadLine(part), { retry: _loadAgain });
       paintUnread(part); updateSaveStatus(currentPeriodNum()); calculate();
     }
 
-    /** @param {number} pNum */
-    function loadPeriodData(pNum) {
+    /** @param {number} pNum @param {{ ok: boolean, value: string|null }} [_read]  its entries, read by the caller */
+    function loadPeriodData(pNum, _read = lsGetChecked(periodKey(pNum))) {
       /** @type {any} */
       let d = emptyPeriodData();
       // parseSavedPeriod tells CORRUPT from missing: unreadable entries must not pose as an empty form,
       // or the member could type over them unknowing. The form loads empty (nothing is deleted until
       // they type), and updateSaveStatus says so. A read storage REFUSED is neither: it is unread
       // (paycalc-unread.js) — the form loads empty, nothing is priced or written, and Try again reads again.
-      const _read = lsGetChecked(periodKey(pNum));
       const _raw = _read.value;
       const _parsed = parseSavedPeriod(_raw);
       if (_parsed.data) d = _parsed.data;
       _base = { raw: _raw };   // the version this form is now in step with — what a save merges against
       _line.reset();
-      _unread = unreadPart({ entriesRead: _read.ok, ytdRead: _ytdRead, settingsRead: settingsRead() });
+      const _unread = unreadPart({ entriesRead: _read.ok, ytdRead: _ytdRead, settingsRead: settingsRead() });
+      setUnread(_unread);   // the write gate (paycalc-store.js): nothing writes to pay data until this is null
       if (_unread) _line.fail(unreadLine(_unread), { retry: _loadAgain });   // Try again: a fresh load, as opening it
       _periodLoadWasCorrupt = !!_parsed.error || !!_unread;   // gates the background fetch's auto-apply
       clearRosterSuggestedAll();   // writeFormData expects the gold highlights cleared first
@@ -517,11 +534,11 @@ export function init() {
     /** Clear the payslip on screen — the confirmed second tap of "Clear all entries". */
     function clearPeriod() {
       const pNum = currentPeriodNum();
-      if (_unread) return;   // never a delete of entries this page has not read
+      if (unreadNow()) return;   // the gate would refuse it; this keeps the unread line, never "Couldn't clear"
       // A CLEAR IS CHECKED, as a save is: a refused delete shows what is still stored, and says so. False
       // means "not confirmed", not "not deleted", so read again: gone is a clear, still there says so, and a
       // read that fails says the clear could not be checked.
-      if (!lsDelVerified(periodKey(pNum))) {
+      if (!payDelVerified(periodKey(pNum))) {
         const after = lsGetChecked(periodKey(pNum));
         if (!after.ok || after.value !== null) {
           loadPeriodData(pNum);
@@ -532,7 +549,7 @@ export function init() {
       }
       _base = { raw: null };
       _line.stored();
-      lsDel(snapKey(pNum));
+      payDel(snapKey(pNum));
       // Mark the form as user-touched BEFORE blanking it: programmatic writes fire no 'input', so a
       // fetch in flight would otherwise refill + autosave the fields just cleared.
       _hoursTouchedSinceFetch = true;
@@ -591,10 +608,11 @@ export function init() {
       // (paycalc.md invariant 17). NO rate is a role with no confirmed rates: no figure (invariant 13).
       const _rate = periodRate(_ty, _curP).rate;
       // NOR from figures nobody read (paycalc-unread.js rule 2): the same "no figure" state, saying why.
-      const _unreadNote = _rate == null ? '' : unreadNote(_unread);
+      const _unread = unreadNow(), _unreadNote = _rate == null ? '' : unreadNote(_unread);
       renderUnpricedPayslip(_rate == null ? unpricedLineFor(_curP) : _unreadNote);
       // No estimate, so no Year to Date source is passed: never the last payslip's "in use" beside £–.
-      // calcHPP stores nothing while anything is unread (paycalc-hpp.js), and says when the Year to Date pay it reads is the part.
+      // The write gate stores nothing of calcHPP's while anything is unread (paycalc-store.js); `hold` locks the prior
+      // year's confirm box, and `ytdRead` says when the Year to Date pay it reads is the part.
       if (_rate == null || _unreadNote) { updateBadges(_rate == null ? null : Math.max(0, _rate)); calcHPP({ hold: !!_unread, ytdRead: _ytdRead }); renderYtdLine(null); updateYtdNote(_ty, _curP, 0, false, ''); return; }
       const rate = Math.max(0, _rate);
       updateBadges(rate);
@@ -922,7 +940,7 @@ export function init() {
     /** @type {HTMLElement} */ (document.getElementById('bpBreakdownBtn')).addEventListener('click', toggleBpBreakdown);
     /** @type {HTMLElement} */ (document.getElementById('backPayPeriod')).addEventListener('change', runCalcBackPay);
     /** @type {HTMLElement} */ (document.getElementById('bpIncludeTick')).addEventListener('change', runCalcBackPay);
-    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), () => confirmSettings(calculate, { unread: _unread }), { releaseFocus: true });
+    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), () => confirmSettings(calculate, { unread: unreadNow() }), { releaseFocus: true });
 
     /** @type {HTMLElement} */ (document.getElementById('hoursShowMore')).addEventListener('click', toggleHoursExtra);
 
@@ -1027,12 +1045,13 @@ export function init() {
 
     // The Year to Date card's figure boxes and its "From which payslip?" select: the source each
     // typing stamps or moves, and the pick that keeps or un-anchors it (paycalc-ytd-card.js).
-    wireYtdCard({ saveSettings, calculate, locked: () => !!_unread });
+    wireYtdCard({ saveSettings, calculate, locked: () => !!unreadNow() });
 
     // The prior year's confirmed premium commits on `change` (leaving the field), NEVER on `input`:
     // commitPriorHppActual (paycalc-hpp.js) says what per-keystroke commits did to a confirmed figure.
+    // NO GUARD OF ITS OWN: while anything is unread its box may be blank because its own read failed, and
+    // the write gate refuses the store or delete (paycalc-store.js); calculate() then locks the box again.
     /** @type {HTMLElement} */ (document.getElementById('priorHppActualInput')).addEventListener('change', () => {
-      if (_unread) { calculate(); return; }   // its box may be blank because its own read failed (paycalc-unread.js rule 4)
       const curP = viewedPeriod();
       commitPriorHppActual(taxYearForPeriod(curP), /** @type {HTMLInputElement} */ (document.getElementById('priorHppActualInput')).value);
       calculate();   // the January take-home, banner, chips and year block read the stored figure
