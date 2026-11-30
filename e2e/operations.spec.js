@@ -17,7 +17,7 @@ import { dayLabel, appWords, chipsFor, totalsEntries, CARD_WORDS, checkedWords, 
     moreDaysWords, notComparedWords, beyondHeadWords, SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords,
     refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, absenceQuestionWords,
     unansweredWords, keptAbsenceWords, replacedQuestionWords, REPLACED_CHECK_ONLY, keptReplacedWords, shiftQuestionWords, keptShiftWords,
-    ASKED_CHECK_ONLY } from '../al-leave-words.js';
+    ASKED_CHECK_ONLY, SWAP_CHECK_ONLY, NEWER_NOT_ASKED, answeredNoWords } from '../al-leave-words.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from '../al-leave-file.js';
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5202,6 +5202,12 @@ test('operations annual leave sheet: on a copy that cannot be saved, sheet leave
     await expect(row.locator('.al-sheet-app')).toHaveText('The app shows a shift, 06:20–14:20 instead');
     await expect(row.locator('.al-sheet-removal')).toHaveText(ASKED_CHECK_ONLY);
     await expect(row.getByRole('radiogroup')).toHaveCount(0);
+    // And the rest day asks nothing either: its line says a Save would ask (30 Nov 2026) — it ended in a question
+    // nothing on the screen could answer.
+    const rest = a.locator('.al-sheet-day--rest-day', { hasText: dayLabel(fx.dates.restDay) });
+    await expect(rest.locator('.al-sheet-app')).toHaveText('Not in the app — a rest day on their pattern');
+    await expect(rest.locator('.al-sheet-removal')).toHaveText(SWAP_CHECK_ONLY);
+    await expect(rest.getByRole('radiogroup')).toHaveCount(0);
 });
 
 // …nor is sheet leave over an absence, for the same reason: the row says so, and asks nothing.
@@ -5431,6 +5437,9 @@ test('operations annual leave sheet: leave over a swapped day is asked about, re
     const group = extra.getByRole('radiogroup', { name: replacedQuestionWords(day) });
     await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
     await expect(a.locator('.al-sheet-save-person .al-sheet-explain').first()).toHaveText(unansweredWords(2, 0, 1));
+    // The rest day answered, the one question left is this kind alone, and the line says so in its own words.
+    await a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) }).getByRole('radio', { name: SAVE_WORDS.free }).check();
+    await expect(a.locator('.al-sheet-save-person .al-sheet-explain').first()).toHaveText(unansweredWords(1, 0, 1));
     await expect(a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0 }) })).toHaveCount(1);
     await group.getByRole('radio', { name: SAVE_WORDS.removeReplaced }).check();
     expect(await tapIsHeld(page), 'an answer that writes, not yet saved: a notification tap asks first').toBe(true);
@@ -5490,6 +5499,9 @@ test('operations annual leave sheet: leave over an absence is asked about, saved
     await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
     await expect(a.locator('.al-sheet-save-person .al-sheet-explain').first()).toHaveText(unansweredWords(2, 1));
     await expect(page.locator('#alSheetSaveBtn')).toHaveText(SAVE_WORDS.confirmFirst);
+    // The rest day answered, the one question left is an absence's alone, and the line says so in its own words.
+    await a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) }).getByRole('radio', { name: SAVE_WORDS.free }).check();
+    await expect(a.locator('.al-sheet-save-person .al-sheet-explain').first()).toHaveText(unansweredWords(1, 1));
     await group.getByRole('radio', { name: SAVE_WORDS.leave }).check();
     expect(await tapIsHeld(page), 'an answer that writes, not yet saved: a notification tap asks first').toBe(true);
     await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0, overAbsence: 1 }) }).check();
@@ -5526,8 +5538,12 @@ test('operations annual leave sheet: leave over an absence is asked about, saved
     const marks = await page.evaluate(() => /** @type {any} */ (window).__E2E.updateWrites || []);
     expect(marks).toHaveLength(1);
     expect(marks[0].data).toMatchObject({ undoneBy: 'G. Miller', undone: [key] });
-    // And the day is an absence again: asked about once more (in the fresh check's fold, drawn closed).
-    await expect(a.locator('.al-sheet-day--differs', { hasText: dayLabel(day) }).locator('.al-sheet-answer')).toHaveCount(1);
+    // And the day is an absence again — written just now, after the clerks' copy, so it is not asked about: the
+    // sheet could not know of it (al-leave-compare.js → `newerRecord`). The row says why (in the fresh check's fold).
+    const again = a.locator('.al-sheet-day--differs', { hasText: dayLabel(day) });
+    await expect(again.locator('.al-sheet-answer')).toHaveCount(0);
+    await expect(again.locator('.al-sheet-removal')).toHaveText(NEWER_NOT_ASKED);
+    await expect(again.locator('.al-sheet-app')).toHaveText('The app shows an absence instead');
     expect(errors).toEqual([]);
 });
 
@@ -5554,6 +5570,9 @@ test('operations annual leave sheet: leave over a shift is asked about, saved wh
     await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
     await expect(a.locator('.al-sheet-save-person .al-sheet-explain').first()).toHaveText(unansweredWords(2, 0, 0, 1));
     await expect(page.locator('#alSheetSaveBtn')).toHaveText(SAVE_WORDS.confirmFirst);
+    // The rest day answered, the one question left is a shift's alone, and the line says so in its own words.
+    await a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) }).getByRole('radio', { name: SAVE_WORDS.free }).check();
+    await expect(a.locator('.al-sheet-save-person .al-sheet-explain').first()).toHaveText(unansweredWords(1, 0, 0, 1));
     await group.getByRole('radio', { name: SAVE_WORDS.leave }).check();
     expect(await tapIsHeld(page), 'an answer that writes, not yet saved: a notification tap asks first').toBe(true);
     await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0, overShift: 1 }) }).check();
@@ -5589,8 +5608,10 @@ test('operations annual leave sheet: leave over a shift is asked about, saved wh
     const marks = await page.evaluate(() => /** @type {any} */ (window).__E2E.updateWrites || []);
     expect(marks).toHaveLength(1);
     expect(marks[0].data).toMatchObject({ undoneBy: 'G. Miller', undone: [key] });
-    // And the day is a shift again — a manual one now — asked about once more.
-    await expect(a.locator('.al-sheet-day--differs', { hasText: dayLabel(day) }).locator('.al-sheet-answer')).toHaveCount(1);
+    // And the day is a shift again — a manual one now, written after the clerks' copy, so not asked about (above).
+    const again = a.locator('.al-sheet-day--differs', { hasText: dayLabel(day) });
+    await expect(again.locator('.al-sheet-answer')).toHaveCount(0);
+    await expect(again.locator('.al-sheet-removal')).toHaveText(NEWER_NOT_ASKED);
     expect(errors).toEqual([]);
 });
 
@@ -5639,6 +5660,92 @@ test('operations annual leave sheet: an absence answered "No, keep the absence" 
     const writes = await writtenTo(page, 'overrides');
     expect(writes.map(w => w.path), 'only the rest day is written; the absence is left as it is').toEqual([`overrides/${manualOverrideId(fx.A.name, fx.dates.restDay)}`]);
     expect((await writtenTo(page, 'alUploads'))[0].data.fromAbsence, 'nothing written over an absence').toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+// ONLY "NO" ANSWERS (30 Nov 2026): a person whose only questions are all answered No has nothing to confirm, so no
+// box — and nothing named those days. The panel names them, and the Save button says there is nothing to save. A's
+// missing day is the absence here, so A has nothing else to write; no second question writes anything.
+test('operations annual leave sheet: a person whose every question is answered No is told what stays, and the Save button says there is nothing to save', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture();
+    const day = fx.dates.missing;
+    await openAlSheet(page, [...fx.records, { id: manualOverrideId(fx.A.name, day), memberName: fx.A.name, date: day, type: 'sick', value: 'SICK',
+        note: '', source: 'manual', changedBy: 'E. Manager', createdAt: 1_770_000_000_000 }], { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    await a.getByRole('radiogroup', { name: absenceQuestionWords(day) }).getByRole('radio', { name: SAVE_WORDS.absence }).check();
+    await a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) }).getByRole('radio', { name: SAVE_WORDS.free }).check();
+    const panel = a.locator('.al-sheet-save-person');
+    await expect(panel.locator('.al-sheet-answered-no')).toHaveText(answeredNoWords({ leftFree: [fx.dates.restDay], keptAbsence: [day] }));
+    await expect(panel.getByRole('checkbox'), 'nothing to confirm').toHaveCount(0);
+    await expect(panel.locator('.al-sheet-explain:visible'), 'nothing still to answer').toHaveCount(0);
+    const save = page.locator('#alSheetSaveBtn');
+    await expect(save).toHaveText(SAVE_WORDS.nothingToSave);
+    await expect(save).toBeDisabled();
+    expect(await tapIsHeld(page), '"No" writes nothing, so nothing is unsaved').toBe(false);
+    expect(await writtenTo(page, 'overrides'), 'nothing written').toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+// ANSWERS CARRY ONLY TO THE SAME QUESTION (30 Nov 2026): "Yes, leave" given to an absence is not kept by the next check
+// when the day holds a shift by then — both questions take "Yes, leave", so a match by date alone carried it to a
+// question the admin never saw, and the Save would have written leave over the shift.
+test('operations annual leave sheet: "Yes, leave" said of an absence does not carry to a shift recorded on the day before the next check', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture();
+    const day = fx.dates.missing;
+    const fixedId = manualOverrideId(fx.A.name, day);
+    await openAlSheet(page, [...fx.records, { id: fixedId, memberName: fx.A.name, date: day, type: 'sick', value: 'SICK',
+        note: '', source: 'manual', changedBy: 'E. Manager', createdAt: 1_770_000_000_000 }], { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    await a.getByRole('radiogroup', { name: absenceQuestionWords(day) }).getByRole('radio', { name: SAVE_WORDS.leave }).check();
+    expect(await tapIsHeld(page), 'premise: an answer that writes is unsaved').toBe(true);
+    // A colleague changes the day to a shift (recorded long enough ago that it is asked about), and the admin checks again.
+    await page.evaluate(([id]) => {
+        const rows = /** @type {any} */ (window).__E2E.docsByQuery.overrides;
+        const at = rows.findIndex((/** @type {any} */ r) => r.id === id);
+        rows[at] = { ...rows[at], type: 'shift', value: '06:20-14:20' };
+    }, [fixedId]);
+    await page.locator('#alSheetCheckBtn').click();
+    await expect(page.locator('#alSheetFeedback')).toHaveText(checkedWords(2));
+    const b = personRow(page, fx.A.name);
+    if (!(await b.locator('.al-sheet-person-body').isVisible())) await b.locator('.al-sheet-person-head').click();
+    const group = b.getByRole('radiogroup', { name: shiftQuestionWords(day) });
+    await expect(group.getByRole('radio', { checked: true }), 'asked afresh, never answered for the admin').toHaveCount(0);
+    await expect(b.locator('.al-sheet-save-person').getByRole('checkbox'), 'nothing to write over the shift').toHaveCount(0);
+    expect(await tapIsHeld(page), 'the answer that no longer applies holds nothing back').toBe(false);
+    expect(errors).toEqual([]);
+});
+
+// A STALE PAGE'S UNDO (30 Nov 2026): the Undo reads its log again before it sends anything; undone since — by another
+// tab, or another admin — it writes nothing and says so, rather than putting back what that Undo already put back.
+test('operations annual leave sheet: an Undo pressed on a page out of date writes nothing once the Save has been undone elsewhere', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture();
+    await openAlSheet(page, fx.records, { writesLand: true });
+    await confirmA(page, fx);
+    await page.locator('#alSheetSaveBtn').click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toContainText(SAVE_WORDS.recorded);
+    // Another tab undoes it: the log on the server is marked, and this page still offers its Undo.
+    await page.evaluate(() => {
+        const rows = /** @type {any} */ (window).__E2E.docsByQuery.alUploads;
+        rows[0] = { ...rows[0], undoneAt: Date.now(), undoneBy: 'E. Manager', undone: rows[0].added };
+    });
+    const writesBefore = (await writtenTo(page, 'overrides')).length;
+    const deletesBefore = (await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || [])).length;
+    await page.locator('.al-sheet-undo').click();
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(feedback).toContainText(SAVE_WORDS.undoAlreadyDone);
+    expect((await writtenTo(page, 'overrides')).length, 'nothing written').toBe(writesBefore);
+    expect((await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || [])).length, 'nothing deleted').toBe(deletesBefore);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.updateWrites || []), 'and the log is not marked again').toEqual([]);
     expect(errors).toEqual([]);
 });
 
@@ -5853,6 +5960,29 @@ test('operations annual leave sheet: a Save the app could not read back is recor
     expect(logs).toHaveLength(1);
     expect(logs[0].data.added).toEqual([`${fx.A.name}|${fx.dates.missing}`]);
     expect(logs[0].data.fileDigest, 'recorded against the copy it saved').toBe(fx.file.digest);
+});
+
+// …AND ITS REMOVALS WITH IT, the days it sent (30 Nov 2026): a removal is logged only on a day the Save sent or
+// tried (al-leave-plan.js → `landedWrites`), and a Save recorded later carries those days to its log.
+test('operations annual leave sheet: a Save that removed leave and could not be read back is recorded by the next check with its removal', async ({ page }) => {
+    const fx = await alSheetFixture({ appOnlyRemovable: true });
+    await openAlSheet(page, fx.records, { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const a = personRow(page, fx.A.name);
+    await a.locator('.al-sheet-person-head').click();
+    await a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) }).getByRole('radio', { name: SAVE_WORDS.free }).check();
+    await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 1, swap: 0, remove: 1 }) }).check();
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = true; });
+    await page.locator('#alSheetSaveBtn').click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toContainText(SAVE_WORDS.unreadAfter);
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = false; });
+    await page.locator('#alSheetCheckBtn').click();
+    await expect(feedback).toContainText(SAVE_WORDS.nowRecorded);
+    const logs = await writtenTo(page, 'alUploads');
+    expect(logs).toHaveLength(1);
+    expect(logs[0].data).toMatchObject({ added: [`${fx.A.name}|${fx.dates.missing}`], removed: [`${fx.A.name}|${fx.dates.appOnly}`] });
 });
 
 test('operations annual leave sheet: a Save whose answer is lost and which cannot be read back says neither "saved" nor "nothing"', async ({ page }) => {
@@ -6072,7 +6202,8 @@ test('operations annual leave sheet: an Undo cut short is finished by pressing U
     const feedback = page.locator('#alSheetFeedback');
     await expect(feedback).toContainText(SAVE_WORDS.recorded);
     const added = [fx.dates.missing, fx.dates.restDay].map(d => `${fx.A.name}|${d}`).sort();
-    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txFailOn = { col: 'alUploads', code: 'unavailable', times: 1 }; });
+    // Past the Undo's own read of the log before it sends anything (al-leave-save.js): the failure is its mark.
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txFailOn = { col: 'alUploads', code: 'unavailable', skip: 1, times: 1 }; });
     await page.locator('.al-sheet-undo').click();
     await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
     await expect(feedback).toContainText(SAVE_WORDS.undoStopped);

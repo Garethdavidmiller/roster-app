@@ -1026,7 +1026,9 @@ The annual leave uploader, decision 4).
 
 **The answer on screen is always for the file on screen.** Choosing another file, or typing in the paste
 box, clears it; choosing the same file again re-reads it. **Your answers survive**: Check again, a new
-copy and the paste box bring back every answer the new check still asks about. Only Clear forgets them,
+copy and the paste box bring back every answer the new check still asks **the same question** of — an
+answer to an absence is not kept once the day holds a shift, nor one to a shift once it holds another
+time (30 Nov 2026). Only Clear forgets them,
 and it asks first. An app update waits while a check runs, its answer is on screen, or answers are
 unsaved — **Clear the check** when done to let it in. A notification tap waits only for an unsaved
 confirmation or a *Yes* answer, or a running Save or Undo.
@@ -1034,8 +1036,9 @@ confirmation or a *Yes* answer, or a running Save or Undo.
 **Who is left out, and why:** leavers, managers (except for a year in which they held a graded post),
 anybody with no allowance on record, and anybody the app does not hold — each named in the summary with
 the reason **as the roster stands today**. A member in the app and not on the sheet is listed too. Not
-counted as "only in the app": leave on a Sunday, before a start date, or on 25/26 December, and next
-January's days taken from next year's allowance.
+counted as "only in the app": leave on a Sunday, before a start date, or on 25/26 December **of any year**
+(no leave file can hold either day, so a 2025 sheet never offers one for removal), and next January's days
+taken from next year's allowance.
 
 **Step 3, the Save.** Under each person who needs a look:
 
@@ -1048,6 +1051,12 @@ January's days taken from next year's allowance.
   *Yes, leave — uses a leave day* writes leave over the shift, as Admin's leave card would (it costs a day);
   *No, keep the shift* writes nothing. A shift the weekly roster put in a week not yet worked is not asked
   (the next roster upload would put it back): change it in Admin. RDW, an Other day or a Spare turn never is.
+  Only a time the security rules would write back is asked about (00:00–23:59).
+- **Neither is asked when the shift or absence is newer than the sheet** (30 Nov 2026): recorded or changed
+  after the clerks saved this copy, or when either time is unknown, the sheet could not know of it — the
+  row says so ("Not asked: …"), and it is changed with Change a Shift. Nor on a day an earlier Save brought
+  into line that has since been changed to a shift or an absence ("Changed in the app since …"). An Undo
+  that puts an absence or a shift back writes it afresh, so that day is not asked about on the next check.
 - **Leave only the app has** carries a line saying whether the Save removes it. It is **kept** when a
   record of the day was written after the clerks saved this copy (the sheet may not have it yet), when
   it comes out of another year's allowance, and — every day of theirs — when the person's sheet has
@@ -1058,6 +1067,11 @@ January's days taken from next year's allowance.
   this leave?" — *Yes, remove it* removes it like any other, and the day goes back to its usual roster;
   *No, keep it* removes nothing and is named on the receipt. Unanswered, nothing is removed. Its Undo puts
   it back **with the swap**, so the day still costs a leave day.
+- **Every answer No, nothing to confirm.** When a person's answers all keep their days, there is no box;
+  the panel names those days instead ("As answered, nothing will be written for …"), and the Save button
+  says **Nothing to save** while nobody has anything left to confirm or answer.
+- **On a copy that cannot be saved** no row asks anything: a rest day says a Save would ask whether it was a
+  swapped working day, and a shift or an absence says a Save would ask whether it was leave.
 - **Confirm the person.** The box says what it does ("Add 2 days of leave for …", "…, count 1 booked rest
   day as swapped, and remove 1 day of leave the sheet doesn't have for …", "…, 1 of them recorded over a
   swapped or changed day"), beside that person's figures
@@ -1087,7 +1101,11 @@ the swap or change it had been recorded over, where it had one (the log's `remov
 Leave it wrote over an absence goes **back to the absence**, written by you; leave it wrote over a shift
 goes **back to that shift** (the log's `fromShift`), written by you — so a shift the weekly roster had put
 there comes back as a **manual** one, which the next roster upload of that week will not replace. A counted swap is never taken back. It works once; an Undo that **stops part way** is finished by pressing
-it again, and one that could not read the records took nothing back and stays on screen. Saves made with
+it again, and one that could not read the records took nothing back and stays on screen. It reads its record
+again before it sends anything, so an Undo pressed on a page left open after the Save was undone elsewhere —
+another tab, another admin — writes nothing and says the Save **had already been undone**. A removal is logged
+only for a day the Save actually sent, so leave a manager cancelled in Admin during a Save that stopped early
+is never put back by its Undo. Saves made with
 v26.13 or v26.14 carry no marks, so they show **no Undo** — take their days back in Admin. Records are
 kept for this year's sheet and last year's; an earlier year's sheet is a check only.
 

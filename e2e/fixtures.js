@@ -172,10 +172,13 @@ export const runTransaction = (_db, fn) => {
   // document of collection 'col' REJECT with 'code', at that first touch and so before any of their
   // writes land (15 Nov 2026): the leave sheet's upload log lost on its own while the leave it records
   // went through. Every other transaction runs as before. No backticks: inside FIREBASE_STUB.
+  // { skip } lets that many touches through first (30 Nov 2026): the leave sheet's Undo reads its log before it
+  // sends anything, so the failure a test means for its MARK is the second touch of the collection, not the first.
   const failOn = (ref) => {
     const f = e2e.txFailOn;
     const parts = ref && ref.path ? String(ref.path).split('/') : [];
     if (!f || !(f.times > 0) || parts[parts.length - 2] !== f.col) return;
+    if (f.skip > 0) { f.skip -= 1; return; }
     f.times -= 1;
     throw Object.assign(new Error('e2e: transaction refused'), { code: f.code || 'unavailable' });
   };

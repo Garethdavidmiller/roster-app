@@ -19,7 +19,10 @@
  *
  * They are kept for the visit (`_memory`), beyond any one check. Every check draws a new review — the
  * fresh one after a Save or an Undo, "Check again" (which every receipt that stops asks for), a new
- * copy of the file, the paste box — and each takes the answers for the days IT still asks about. A
+ * copy of the file, the paste box — and each takes the answers for the days IT still asks about, and asks
+ * the SAME question of (`carryAnswers`, al-leave-plan.js): each answer is kept with the kind of question it
+ * was given for — and, for a shift, that shift's value — so "Yes, leave" said of an absence never carries
+ * to a shift recorded on the day since, nor to a different shift (30 Nov 2026). A
  * check that cannot read draws nothing and changes nothing, so the answers wait for the next one: the
  * first cut held them in the review alone, and a check that failed offline took every one away. A
  * TICK goes across only to a review whose box would say exactly the same — the same writes, the same
@@ -31,7 +34,9 @@
  * ONLY WHAT A SAVE WOULD WRITE IS UNSAVED: a tick, or a day answered "Yes, swapped — uses a leave day", "Yes, leave —
  * uses a leave day" or "Yes, remove it". "No — rest day, nothing recorded", "No, keep the absence" and "No, keep it"
  * write nothing, so they hold nothing back: after a Save had saved everything, every way off the page asked about
- * "unsaved changes" it could never make. The Save names those days instead.
+ * "unsaved changes" it could never make. The Save names those days instead — and so does the person's panel, before
+ * any Save, when those answers leave them nothing to confirm (`answeredNoWords`): with no box, nothing else on the
+ * screen said what had become of those days (30 Nov 2026).
  *
  * SHEET LEAVE OVER AN ABSENCE IS ASKED LIKE A REST DAY (owner, 29 Nov 2026): the same radiogroup under the day,
  * "was it leave?" in its own words, never defaulted, and an unanswered one holds the person back exactly as an
@@ -67,13 +72,15 @@
  * page asks before it is left while any are unsaved (operations-al-sheet.js wires the question).
  */
 import { planPerson, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, parseDayKey, landedWrites,
-    oldestSaveableYear, changedDays, isAbsenceQuestion, isShiftQuestion, isReplacedQuestion } from './al-leave-plan.js';
+    oldestSaveableYear, changedDays, isAbsenceQuestion, isShiftQuestion, isReplacedQuestion, questionKinds, carryAnswers,
+    ANSWERS_BY_KIND } from './al-leave-plan.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
-    STORE_UNLOADED, CACHED_READ } from './al-leave-save.js';
+    STORE_UNLOADED, CACHED_READ, LOG_UNREAD } from './al-leave-save.js';
 import { comparePerson } from './al-leave-compare.js';
 import { chipsFor, CARD_WORDS, SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords,
     saveButtonWords, savingWords, refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords,
-    absenceQuestionWords, keptAbsenceWords, replacedQuestionWords, keptReplacedWords, shiftQuestionWords, keptShiftWords } from './al-leave-words.js';
+    absenceQuestionWords, keptAbsenceWords, replacedQuestionWords, keptReplacedWords, shiftQuestionWords, keptShiftWords,
+    answeredNoWords } from './al-leave-words.js';
 import { teamMembers, APP_VERSION } from './roster-data.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
 import { tsToMillis } from './override-utils.js';
@@ -86,16 +93,18 @@ import { unconfirmedWriteLine } from './claim-retry.js';
  * @typedef {{ say: (lines: string[], tone: 'ok'|'err'|'working', action?: HTMLElement|null) => void,
  *             lock: (on: boolean) => void,
  *             recheck: (o: { receipt: string[], tone: 'ok'|'err', records?: Map<string, any[]>|null }) => Promise<void> }} CardHooks
- * @typedef {{ digest: string, id: string, plans: any[], me: string, exclude: Map<string, string[]> }} PendingLog
+ * @typedef {{ digest: string, id: string, plans: any[], me: string, exclude: Map<string, string[]>, attempted: Map<string, string[]> }} PendingLog
+ *   `attempted`: the days the Save sent or tried — only a removal among them can be logged (al-leave-plan.js → `landedWrites`)
  */
 
 /** A Save or an Undo is running. */
 let _working = false;
 /** Saves not yet recorded, oldest first (header). @type {PendingLog[]} */
 let _pending = [];
-/** @returns {{ answers: Map<string, Map<string, string>>, ticks: Map<string, string> }} */
-const emptyMemory = () => ({ answers: new Map(), ticks: new Map() });
-/** The admin's answers, and each tick with what its box said, for the visit (header). */
+/** @returns {{ answers: Map<string, Map<string, string>>, kinds: Map<string, Map<string, string>>, ticks: Map<string, string> }} */
+const emptyMemory = () => ({ answers: new Map(), kinds: new Map(), ticks: new Map() });
+/** The admin's answers, the kind of question each was given for (`questionKinds`), and each tick with what its
+ *  box said, for the visit (header). */
 let _memory = emptyMemory();
 let _seq = 0;
 
@@ -103,9 +112,12 @@ let _seq = 0;
 export const alSaveWorking = () => _working;
 /** The answers that make a Save write: "Yes, swapped", "Yes, leave" and "Yes, remove it" (header). */
 const WRITING_ANSWERS = new Set(['swapped', 'leave', 'remove']);
-/** True while a Save or an Undo runs, or a tick or an answer that writes is unsaved (header). */
+/** An answer still valid for the question it was given for (`carryAnswers`), and one that writes. @param {string} name @param {string} date @param {string} v */
+const writesStill = (name, date, v) => WRITING_ANSWERS.has(v)
+    && ((/** @type {Record<string, readonly string[]>} */ (ANSWERS_BY_KIND))[(_memory.kinds.get(name)?.get(date) ?? '').split('|')[0]] ?? []).includes(v);
+/** True while a Save or an Undo runs, or a tick or a still-valid answer that writes is unsaved (header). */
 export const alSaveUnsaved = () => _working || _memory.ticks.size > 0
-    || [..._memory.answers.values()].some(m => [...m.values()].some(v => WRITING_ANSWERS.has(v)));
+    || [..._memory.answers].some(([name, m]) => [...m].some(([date, v]) => writesStill(name, date, v)));
 /** Clear, answered: everything the admin gave the review goes. Taking an answer off the screen alone
  *  forgets nothing — the next check takes what it still asks about (header). */
 export function forgetReview() { _memory = emptyMemory(); }
@@ -128,7 +140,7 @@ export async function finishPendingLog({ file, comparison, records }) {
     let recorded = false;
     for (const p of _pending.filter(x => x.digest === file.digest)) {
         const drop = () => { _pending = _pending.filter(x => x !== p); };
-        const mine = { plans: p.plans, recordsByName: records, savedBy: p.me, uploadId: p.id, exclude: p.exclude };
+        const mine = { plans: p.plans, recordsByName: records, savedBy: p.me, uploadId: p.id, exclude: p.exclude, attempted: p.attempted };
         if (!landedWrites(mine).size) { drop(); continue; }
         const lists = logLists({ after: comparison.people, ...mine });
         const fields = logFields({ file, ...lists, savedBy: p.me, appVersion: APP_VERSION });
@@ -159,6 +171,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     /** @param {string} name */
     const daysOf = name => file.days.filter((/** @type {any} */ d) => d.name === name);
     /** @type {Map<string, Map<string, string>>} */ const answers = new Map();
+    /** The kind of question each answer was given for (`questionKinds`). @type {Map<string, Map<string, string>>} */ const kinds = new Map();
     /** @type {Set<string>} */ const confirmed = new Set();
     /** Each person's panel, redrawn in place so focus and the open folds stay where they are. @type {Map<string, () => void>} */
     const redraw = new Map();
@@ -195,13 +208,12 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     const boxSays = box => (box ? JSON.stringify([box.words, box.after, box.still,
         box.would.writes.map(w => [w.kind, w.date, w.fixedId, w.replaces.map(r => r.id)])]) : null);
 
-    // What this check takes from the memory (header): the answers to the days it still asks about, and
-    // each tick whose box says exactly what it said. What it does not ask about, it does not keep.
+    // What this check takes from the memory (header): the answers to the days it still asks the same question
+    // of, and each tick whose box says exactly what it said. What it does not ask, it does not keep.
     for (const [name, was] of _memory.answers) {
         if (!people.has(name)) continue;
-        const asked = new Set(planOf(name, false).questions);
-        const kept = new Map([...was].filter(([d]) => asked.has(d)));
-        if (kept.size) answers.set(name, kept);
+        const kept = carryAnswers({ kinds: questionKinds(people.get(name), protectedKeys), was, wasKinds: _memory.kinds.get(name) });
+        if (kept.answers.size) { answers.set(name, kept.answers); kinds.set(name, kept.kinds); }
     }
     // A check that cannot be saved shows no box, so it keeps the ticks as they were for the next one:
     // a record of earlier Saves that could not be read is a moment's lost signal, not a decision.
@@ -212,7 +224,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             if (now !== null && now === said) { confirmed.add(name); ticks.set(name, said); }
         }
     }
-    _memory = { answers, ticks };
+    _memory = { answers, kinds, ticks };
     const plans = () => [...confirmed].map(n => planOf(n, true)).filter(p => p.writes.length);
 
     /**
@@ -233,6 +245,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             radio.addEventListener('change', () => {
                 if (!radio.checked) return;
                 answers.set(p.name, new Map([...(answers.get(p.name) ?? []), [date, value]]));
+                // With the question it answers, so a new check keeps it only for the same one (header).
+                kinds.set(p.name, new Map([...(kinds.get(p.name) ?? []), [date, questionKinds(p, protectedKeys).get(date) ?? '']]));
                 redraw.get(p.name)?.(); redrawBar?.();
             });
             label.append(radio, document.createTextNode(words));
@@ -243,6 +257,17 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
 
     const review = {
         refusal,
+
+        /**
+         * Whether a day's question is put to the admin here: 'asked' when the Save asks it, with its answers under
+         * the row; 'check-only' when a Save would ask it but this copy cannot be saved; null when it is not asked
+         * at all (removed in the app since, say). The row's words end with the question only when 'asked'.
+         * @param {any} p @param {string} date @returns {'asked'|'check-only'|null}
+         */
+        asks(p, date) {
+            if (!planOf(p.name, false).questions.includes(date)) return null;
+            return refusal ? 'check-only' : 'asked';
+        },
 
         /** The summary's Save lines: why this file cannot be saved, and the last Save with its Undo. @param {HTMLElement} root */
         summary(root) {
@@ -284,6 +309,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             if (refusal) return;
             const plan = planOf(p.name, false);
             if (plan.removedSince.includes(d.date)) li.append(el('p', 'al-sheet-removed', SAVE_WORDS.removedSince));
+            if (plan.changedSince.includes(d.date)) li.append(el('p', 'al-sheet-removed', SAVE_WORDS.changedSince));
             if (!plan.questions.includes(d.date)) return;
             if (isAbsenceQuestion(d)) ask(p, d.date, absenceQuestionWords(d.date), [['leave', SAVE_WORDS.leave], ['absence', SAVE_WORDS.absence]], li);
             else if (isShiftQuestion(d)) ask(p, d.date, shiftQuestionWords(d.date), [['leave', SAVE_WORDS.leave], ['shift', SAVE_WORDS.keepShift]], li);
@@ -306,6 +332,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             const panel = el('div', 'al-sheet-save-person');
             const unanswered = el('p', 'al-sheet-explain');
             const nothing = el('p', 'al-sheet-note', SAVE_WORDS.nothingForSave);
+            // The days answered "No" when nothing is left to confirm: named here, since nothing else names them (header).
+            const answeredNo = el('p', 'al-sheet-note al-sheet-answered-no');
             const label = el('label', 'al-sheet-confirm');
             const box = /** @type {HTMLInputElement} */ (el('input'));
             box.type = 'checkbox';
@@ -313,7 +341,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             label.append(box, words);
             const after = el('p', 'al-sheet-figures al-sheet-after');
             const still = el('p', 'al-sheet-explain');
-            panel.append(unanswered, nothing, label, after, still);
+            panel.append(unanswered, answeredNo, nothing, label, after, still);
             box.addEventListener('change', () => {
                 if (box.checked) confirmed.add(p.name); else confirmed.delete(p.name);
                 draw(); redrawBar?.();
@@ -328,6 +356,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                     would.unanswered.filter(d => overSwap.has(d)).length, would.unanswered.filter(d => overShift.has(d)).length);
                 unanswered.hidden = !would.unanswered.length;
                 nothing.hidden = !!said || would.questions.length > 0;
+                answeredNo.textContent = said ? '' : answeredNoWords(would);
+                answeredNo.hidden = !answeredNo.textContent;
                 for (const n of [label, after, still]) n.hidden = !said;
                 if (!said) { confirmed.delete(p.name); ticks.delete(p.name); box.checked = false; return; }
                 // The name one piece (polish, 29 Nov 2026): "…leave for L." / "Springer" at 320px. Same words.
@@ -358,7 +388,9 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             bar.append(el('p', 'al-sheet-save-intro', SAVE_WORDS.intro), button);
             redrawBar = () => {
                 const t = saveTotals(plans());
-                button.textContent = saveButtonWords(t);
+                // Nothing left to confirm or answer for anybody: every answer kept its day (header).
+                const settled = [...people.keys()].every(n => { const w = planOf(n, true); return !w.writes.length && !w.unanswered.length; });
+                button.textContent = saveButtonWords(t, settled);
                 button.disabled = t.days === 0;   // while a Save runs the whole result is inert (operations-al-sheet.js)
             };
             redrawBar();
@@ -394,7 +426,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                     onProgress: (done, n) => hooks.say([savingWords(done, n)], 'working') });
             } catch (err) {
                 console.error('[AL sheet] the Save failed:', /** @type {any} */ (err)?.code ?? /** @type {any} */ (err)?.name ?? 'unknown');
-                out = { saved: new Map(), refused: new Map(), stopped: 'failed', code: null, partial: true };
+                out = { saved: new Map(), refused: new Map(), attempted: new Map(), stopped: 'failed', code: null, partial: true };
             }
             // Nothing reached the server: nothing to read back or record, and nothing to check again (header).
             sentNothing = !!out.stopped && !out.saved.size && !out.refused.size && !out.partial;
@@ -404,15 +436,16 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                     reread = await readMemberRecords([...people.keys()]);
                 } catch (err) {
                     console.error('[AL sheet] the records were not read after the Save:', /** @type {any} */ (err)?.code ?? 'unknown');
-                    _pending.push({ digest: file.digest, id, plans: chosen, me, exclude: out.refused });
+                    _pending.push({ digest: file.digest, id, plans: chosen, me, exclude: out.refused, attempted: out.attempted });
                     logLines.push(SAVE_WORDS.unreadAfter);
                 }
-                if (reread) logLines.push(...await record(id, chosen, reread, out.refused));
+                if (reread) logLines.push(...await record(id, chosen, reread, out.refused, out.attempted));
             }
             // What was saved is what the server holds, once it has been read: a Save whose answer was lost
             // on the way back may have landed whole. Unread, it is what the Save saw confirmed — and where
             // more may have landed, the receipt does not say "nothing". A day it was refused on is never its own.
-            const saved = reread ? landedWrites({ plans: chosen, recordsByName: reread, savedBy: me, uploadId: id, exclude: out.refused })
+            const saved = reread ? landedWrites({ plans: chosen, recordsByName: reread, savedBy: me, uploadId: id, exclude: out.refused,
+                attempted: out.attempted })
                 : out.saved;
             const finished = !!reread && chosen.every(p => out.refused.has(p.name) || (saved.get(p.name)?.length ?? 0) === p.writes.length);
             const days = [...saved.values()].reduce((n, d) => n + d.length, 0);
@@ -469,11 +502,12 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
      * The upload log, from the records read after the Save — when anything of it landed (header) — and
      * then the old logs pruned, without waiting (al-leave-save.js). The lines to add.
      * @param {string} id @param {any[]} chosen @param {Map<string, any[]>} reread @param {Map<string, string[]>} exclude
+     * @param {Map<string, string[]>} attempted the days the Save sent or tried (al-leave-save.js)
      * @returns {Promise<string[]>}
      */
-    async function record(id, chosen, reread, exclude) {
+    async function record(id, chosen, reread, exclude, attempted) {
         const savedBy = /** @type {string} */ (me);
-        const mine = { plans: chosen, recordsByName: reread, savedBy, uploadId: id, exclude };
+        const mine = { plans: chosen, recordsByName: reread, savedBy, uploadId: id, exclude, attempted };
         if (!landedWrites(mine).size) return [];
         const after = [...people.values()].map(p => comparePerson({ person: filePeople.get(p.name), days: daysOf(p.name),
             member: teamMembers.find(m => m.name === p.name), records: reread.get(p.name) ?? [], year: file.year, todayStr,
@@ -485,7 +519,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             await writeUploadLog(id, fields);
         } catch (err) {
             console.error('[AL sheet] the Save was not recorded:', /** @type {any} */ (err)?.code ?? 'unknown');
-            _pending.push({ digest: file.digest, id, plans: chosen, me: savedBy, exclude });
+            _pending.push({ digest: file.digest, id, plans: chosen, me: savedBy, exclude, attempted });
             return changedDays(lists) ? [SAVE_WORDS.notRecordedYet] : [];
         }
         void pruneUploadLogs(oldestSaveableYear(todayStr));
@@ -521,14 +555,19 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             if (records) {
                 const res = await undoUpload(log, { recordsByName: records, undoneBy: me });
                 const added = Array.isArray(log.added) && log.added.length > 0, removed = Array.isArray(log.removed) && log.removed.length > 0;
-                receipt = undoneWords({ ...res, did: added && removed ? 'both' : removed ? 'removed' : 'added' });
+                // Undone already, from another tab or by another admin, since this page's check: it wrote nothing,
+                // so the receipt claims nothing (al-leave-save.js → header).
+                const wrote = res.removed.length + res.restored.length + res.reabsent.length + res.reshifted.length + res.kept.length + res.gone.length;
+                receipt = res.logged === 'already' && !wrote ? [SAVE_WORDS.undoAlreadyDone]
+                    : undoneWords({ ...res, did: added && removed ? 'both' : removed ? 'removed' : 'added' });
                 if (res.kept.length) tone = 'err';
             }
         } catch (err) {
             const code = /** @type {any} */ (err)?.code;
             console.error('[AL sheet] the Undo stopped:', code ?? 'unknown');
-            sentNothing = code === STORE_UNLOADED;
-            receipt = [sentNothing ? SAVE_WORDS.undoNotStarted : SAVE_WORDS.undoStopped];
+            // Neither the store nor a fresh read of the log: nothing was sent (al-leave-save.js → header).
+            sentNothing = code === STORE_UNLOADED || code === LOG_UNREAD;
+            receipt = [code === STORE_UNLOADED ? SAVE_WORDS.undoNotStarted : code === LOG_UNREAD ? SAVE_WORDS.undoUnread : SAVE_WORDS.undoStopped];
             tone = 'err';
         }
         // Nothing was sent, as for a Save that sent nothing (header): the review stays as it is, and its
