@@ -11,7 +11,7 @@
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { teamMembers, TEAM_GRADES } from '../roster-data.js';
-import { buildOnWithCard, colleaguesOf, dayOf, cardDate, isPastDay, rolesInOrder, onWithOffered, lastOfferedDay, ONWITH_WEEKS_AHEAD } from '../calendar-team-onwith.js';
+import { buildOnWithCard, colleaguesOf, dayOf, cardDate, isPastDay, rolesInOrder, onWithOffered, lastOfferedDay, ONWITH_WEEKS_AHEAD, noOverlapWords } from '../calendar-team-onwith.js';
 import { noteKnowledge, _reset } from '../calendar-data-state.js';
 import { formatISO } from '../roster-data.js';
 import { resolveEffectiveShift } from '../override-utils.js';
@@ -184,6 +184,38 @@ describe('the card', () => {
         shifts = new Map();
         day(me, ISO, '14:00-22:30');
         assert.equal(sections(card()).filter(s => /Nobody on at the same time/.test(s.html)).length, 3);
+    });
+
+    // THE CARD MUST NOT CONTRADICT ITSELF (review, 30 Nov 2026): "Nobody on at the same time" read immediately above
+    // "Also working, times not recorded". With even one colleague of the role working at unknown times, the line says
+    // only what is known; with every colleague's hours known, it keeps its plain claim.
+    test('the line\'s choice: "No confirmed overlap" with any unknown hours, "Nobody on at the same time" with none', () => {
+        assert.equal(noOverlapWords(0), 'Nobody on at the same time');
+        assert.equal(noOverlapWords(1), 'No confirmed overlap');
+        assert.equal(noOverlapWords(3), 'No confirmed overlap');
+    });
+
+    test('a role with nobody listed and somebody at unknown times says "No confirmed overlap", never "Nobody on"', () => {
+        shifts = new Map();
+        day(me, ISO, '14:00-22:30');
+        day(early, ISO, 'RDW ');                                                  // working, no time recorded
+        day(ces, ISO, '06:00-14:00');                                             // CES: known hours, no overlap
+        const html = card();
+        const cea = section(html, 'CEA');
+        assert.deepEqual(cea.names, [], 'premise: nobody in the CEA section is on at the same time');
+        assert.deepEqual(cea.unknown, [early.name]);
+        assert.match(cea.html, /<p class="tv-onwith-none">No confirmed overlap<\/p>/);
+        assert.doesNotMatch(cea.html, /Nobody on at the same time/, 'the card said nobody overlaps above a colleague whose hours it does not know');
+        // Asked per role: a role whose every colleague's hours are known keeps its plain claim.
+        assert.match(section(html, 'CES').html, /<p class="tv-onwith-none">Nobody on at the same time<\/p>/);
+        assert.match(section(html, 'Dispatcher').html, /<p class="tv-onwith-none">Nobody on at the same time<\/p>/);
+    });
+
+    test('a role with somebody listed and somebody at unknown times draws neither line', () => {
+        day(touching, ISO, 'RDW ');                                               // CEA: unknown, beside early and long
+        const cea = section(card(), 'CEA');
+        assert.deepEqual(cea.names, [early.name, long.name]);
+        assert.doesNotMatch(cea.html, /tv-onwith-none/);
     });
 
     test('withheld while a month it reads is still being checked — the day after, across a month end', () => {

@@ -36,7 +36,8 @@
  * Nobody absent, on leave or resting is listed, and never a reason: `workedTimes` only answers for a worked
  * day, and the card names a colleague's SHIFT, never why somebody is missing from it. A colleague working
  * with no times recorded is listed apart, "times not recorded" — never as not on with you, which the card
- * cannot know (team-overlap.js, rule 7).
+ * cannot know (team-overlap.js, rule 7); and a role with one says "No confirmed overlap", never "Nobody on at
+ * the same time" (`noOverlapWords`).
  */
 
 import { teamMembers, TEAM_GRADES, MONTH_NAMES, escapeHtml, isWorkedShift, parseISODate } from './roster-data.js';
@@ -144,6 +145,19 @@ function shiftChip(cellDisplay, member, date, sameDay = true) {
 }
 
 /**
+ * A role's line when nobody in it is listed as on with the member. "Nobody on at the same time" is a claim
+ * the card can make only when it knows every colleague's hours: a colleague working with no times recorded
+ * (listed beneath, "Also working, times not recorded") may well be on with them, so with even one of those the
+ * line says only what is known, "No confirmed overlap" (review, 30 Nov 2026: the two lines read one above the
+ * other contradicted each other). Asked per role, as the line is drawn per role.
+ * @param {number} timesUnknown how many of the role's colleagues are working with no times recorded
+ * @returns {string}
+ */
+export function noOverlapWords(timesUnknown) {
+    return timesUnknown > 0 ? 'No confirmed overlap' : 'Nobody on at the same time';
+}
+
+/**
  * The card for `onWith`, or nothing when there is none, or when its date is past.
  * @param {object} args
  * @param {{ name: string, iso: string }|null} args.onWith  whose shift, on which date
@@ -204,7 +218,7 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
         const id = `tvOnWithRole-${escapeHtml(role)}`;
         return `<div class="tv-onwith-group"><h3 class="tv-onwith-role" id="${id}">${escapeHtml(role)}</h3>`
             + (on.length ? `<ul class="tv-onwith-list" aria-labelledby="${id}">${on.join('')}</ul>`
-                : '<p class="tv-onwith-none">Nobody on at the same time</p>')
+                : `<p class="tv-onwith-none">${noOverlapWords(unknown.length)}</p>`)
             + (unknown.length ? '<p class="tv-onwith-sub">Also working, times not recorded</p>'
                 + `<ul class="tv-onwith-list">${unknown.join('')}</ul>` : '') + '</div>';
     }).join('');
