@@ -2530,8 +2530,10 @@
            AL the Base roster column shows on a Christmas day the member was due to work (18 Nov 2026: it showed
            the station's closure rest day, and on a phone this line is out of sight until the row is ticked). */
         .christmas-note,
-        /* …and a day before the member's start date (admin-1-11): no change can be recorded there. */
-        .start-note { flex-basis: 100%; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
+        /* …a day before the member's start date (admin-1-11): no change can be recorded there. */
+        .start-note,
+        /* …and leave saved over a rest day the pattern does not have, which costs nothing (30 Nov 2026). */
+        .free-leave-note { flex-basis: 100%; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
         .other-rdw-warn { flex-basis: 100%; color: var(--warning-amber); font-weight: 600; font-size: var(--type-badge); }
         .other-rdw-warn[hidden] { display: none; }
         .other-opts-hint { flex-basis: 100%; color: var(--text-light); font-size: var(--type-badge); }

@@ -25,7 +25,7 @@
 import { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, formatISO, isSunday,
          DAY_NAMES, MONTH_ABB, escapeHtml, parseISODate, isWorkedShift } from './roster-data.js';
 import { swapDecisionDates } from './al-swapped-days.js';
-import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay } from './override-utils.js';
+import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay, contractEvidence, isContractedWorkOverride } from './override-utils.js';
 import { formatDisplay } from './admin-period-dates.js';
 import { formatDayMonth } from './date-format.js';
 import { isChristmasLeaveDay, resolveDayShift, allowanceForBoxingDay } from './christmas-leave.js';
@@ -231,6 +231,15 @@ export function buildWeekGridInto(container, dateStr) {
                 ? boxingLieuNote(allowanceForBoxingDay(member, date.getFullYear()), date.getFullYear())
             : '';
 
+        // LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner, 30 Nov 2026): the Base roster column
+        // shows the PATTERN, so leave the weekly roster or a Change a Shift put on a rest day read as leave on
+        // that shift — and the leave sheet, which says it costs nothing, read as contradicting it. The record's
+        // own evidence (`contractEvidence`) is what `consumesEntitlement` reads, so the row says so too.
+        const freeLeaveNote = existing?.type === 'annual_leave' && !isRestShift(baseShift) && !xmasDue && !isSunday(dateISO)
+            && isContractedWorkOverride(contractEvidence(existing), baseShift) === false
+            ? `This leave was saved over a rest day, not the ${/^\d\d:\d\d-\d\d:\d\d$/.test(baseShift) ? baseShift.replace('-', '–') : 'Spare day'} on the pattern, so it uses none of the allowance`
+            : '';
+
         const row = document.createElement('div');
         const isToday = dateISO === todayISO;
         // The overwrite badge is drawn empty: `prefillRow` below writes its words before the row is painted.
@@ -259,6 +268,7 @@ export function buildWeekGridInto(container, dateStr) {
                 ${PILL_TYPES.map(t => typePillHtml(t)).join('\n                ')}
                 ${isSunday(dateISO) ? `<span class="sunday-note">Sunday isn’t a contracted day — work is recorded as RDW; leave, absence and Other days can’t be recorded${christmasDayName(dateISO) ? `, nor a Spare turn on ${christmasDayName(dateISO)}` : ', but a Spare turn can'}</span>` : ''}
                 ${christmasNote ? `<span class="christmas-note">${escapeHtml(christmasNote)}</span>` : ''}
+                ${freeLeaveNote ? `<span class="free-leave-note">${escapeHtml(freeLeaveNote)}</span>` : ''}
                 ${beforeStart ? `<span class="start-note">Before the start date (${formatDisplay(formatISO(/** @type {Date} */ (member.startDate)))}) — the Calendar doesn’t show changes here, so none can be recorded</span>`
                     : christmasDayName(dateISO) && !isSunday(dateISO) ? `<span class="christmas-note">${christmasDayName(dateISO)} can’t be an Other day — training, meetings and the rest — or a Spare turn</span>` : ''}
             </div>

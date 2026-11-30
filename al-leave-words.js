@@ -124,7 +124,12 @@ export function appWords(day, year, asked = false) {
     case 'rest-day': return `Not in the app — a rest day on their pattern${asked ? '. Was it a swapped working day?' : ''}`;
     case 'free-in-app': return day.swapQuestion
         ? `In the app, but on a rest day on their pattern, so it costs nothing there${asked ? '. Was it a swapped working day?' : ''}`
-        : 'In the app, but recorded over a rest day, so it costs nothing there';
+        // Recorded over a rest day the pattern does not have — the weekly roster's or a Change a Shift's —
+        // says which shift the pattern has, or it reads as a contradiction beside Admin, whose row shows the
+        // pattern (owner, 30 Nov 2026).
+        : day.pattern && day.pattern !== 'RD' && day.pattern !== 'OFF'
+            ? `In the app, but recorded over a rest day, so it costs nothing there — their pattern has ${patternWords(day.pattern)} that day`
+            : 'In the app, but recorded over a rest day, so it costs nothing there';
     case 'other-year': return `In the app, but from ${day.appYear}’s allowance — the sheet has it as a ${year} day`;
     case 'carried': return `In the app from ${day.appYear}’s allowance — the sheet counts it in ${year} and carries a day forward from ${day.appYear} to pay for it`;
     // An absence the Calendar draws is asked about: only the person who booked it knows (al-leave-plan.js).

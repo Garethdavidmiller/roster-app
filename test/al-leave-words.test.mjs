@@ -106,7 +106,11 @@ test('the swap question is asked exactly where Admin asks it, and nowhere else',
     // Leave recorded on a rest day Admin would ask about — and the same leave its record has already
     // settled (over a correction, RDW, an Other day or a Spare turn), where Admin never asks.
     assert.match(appWords(day({ state: 'free-in-app', swapQuestion: true }), 2026, true), /on a rest day on their pattern.*Was it a swapped working day\?$/);
-    assert.equal(appWords(day({ state: 'free-in-app', swapQuestion: false }), 2026), 'In the app, but recorded over a rest day, so it costs nothing there');
+    assert.equal(appWords(day({ state: 'free-in-app', swapQuestion: false, pattern: 'RD' }), 2026), 'In the app, but recorded over a rest day, so it costs nothing there');
+    // Over a rest day the PATTERN does not have, it names the pattern's shift, or it reads as a contradiction
+    // beside Admin, whose row shows the pattern (owner, 30 Nov 2026).
+    assert.equal(appWords(day({ state: 'free-in-app', swapQuestion: false, pattern: '06:20-13:45' }), 2026),
+        'In the app, but recorded over a rest day, so it costs nothing there — their pattern has 06:20–13:45 that day');
     for (const state of DAY_STATES.filter(s => !['rest-day', 'free-in-app'].includes(s))) {
         assert.doesNotMatch(appWords(day({ state, appYear: 2025, swapQuestion: false }), 2026, true), /swapped/, state);
     }
