@@ -17,7 +17,7 @@
  * paycalc-ytd-card.test.mjs.
  */
 
-import { lsGet, lsSet } from './ls.js';
+import { lsGet, lsSet, lsGetChecked } from './ls.js';
 import { ytdSrcKey } from './paycalc-migrations.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
 import {
@@ -39,18 +39,26 @@ export function ytdHasFigures() {
  * `typed` is the member typing figures in now: over `YTD_SRC_EARLY` that is a first entry again, so
  * the stamp decides afresh. A LOAD never does — filing figures typed before any payslip of the year
  * could be in hand against the first one that can is the defect the marker exists to stop.
+ *
+ * A CHECKED read (paycalc-unread.js): an unread source is not "no source", which the stamp below
+ * would have written over the member's recorded one — or over their '0', the figures un-anchored.
+ * Not read, nothing stamped, and the payslip's estimate is withheld until a read works.
  * @param {any} ty @param {{ typed?: boolean }} [o]
+ * @returns {boolean} false when the source could not be read
  */
 export function refreshYtdSrc(ty, { typed = false } = {}) {
   const sel = /** @type {HTMLSelectElement|null} */ (document.getElementById('ytdSrcSelect'));
-  if (!sel) return;
+  if (!sel) return true;
   buildYtdSourceSelect(ty);
-  const stored = lsGet(ytdSrcKey(ty));
+  const read = lsGetChecked(ytdSrcKey(ty));
+  if (!read.ok) return false;
+  const stored = read.value;
   const raw = typed && stored === YTD_SRC_EARLY ? null : stored;
   const stamp = ytdSourceToStamp(raw, ytdHasFigures(), ty);
   if (stamp != null) lsSet(ytdSrcKey(ty), String(stamp));
   const src = parseInt(String(stamp ?? raw ?? ''), 10) || 0;
   if (src) _setSelectPeriod(sel, src);
+  return true;
 }
 
 /**
@@ -97,7 +105,7 @@ export function wireYtdCard({ saveSettings, calculate }) {
     saveSettings();
     const p  = viewedPeriod();
     const ty = taxYearForPeriod(p);
-    const raw = lsGet(ytdSrcKey(ty));
+    const raw = lsGet(ytdSrcKey(ty));   // unread reads null: nothing to move, and refreshYtdSrc reads again, CHECKED
     const moved = over && !kept.has(ty.label) ? ytdSourceAfterRetype(raw, { p, ty }) : null;
     if (moved != null) lsSet(ytdSrcKey(ty), String(moved));
     if (moved != null || !raw || raw === YTD_SRC_EARLY) refreshYtdSrc(ty, { typed: true });

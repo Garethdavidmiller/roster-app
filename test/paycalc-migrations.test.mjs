@@ -391,6 +391,15 @@ describe('parseSavedPeriod', () => {
         assert.deepEqual(readSavedPeriod(18), { data: null, error: false }, 'a period never saved is not damaged');
         assert.equal(global.localStorage.getItem('myb_pc_p16'), '[]', 'reading it rewrote or removed it');
     });
+
+    test('a read storage REFUSED is "could not read", never a payslip with nothing saved', () => {
+        // The year's fill wrote calendar hours over a payslip whose one read failed, because an unread
+        // period answered exactly as an empty one (review of v27.61). Every caller refuses an `error`.
+        const ls = makeLocalStorage({ myb_pc_p17: '{"satH":3}' });
+        global.localStorage = { ...ls, getItem(k) { if (k === 'myb_pc_p17') throw new DOMException('busy', 'UnknownError'); return ls.getItem(k); } };
+        assert.deepEqual(readSavedPeriod(17), { data: null, error: true });
+        assert.deepEqual(readSavedPeriod(18), { data: null, error: false }, 'a read that worked and found nothing is still nothing');
+    });
 });
 
 describe('back-pay per-year migration (v17.86)', () => {

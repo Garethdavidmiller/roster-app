@@ -83,6 +83,7 @@ import { backPayBannerCopy, hppBannerCopy, paintBanner, wireBannerTicks } from '
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { createClearConfirm } from './paycalc-clear-confirm.js';
 import { createSaveLine, saveStatusWords } from './paycalc-save-line.js';
+import { UNREAD_LINE, unreadPart, unreadNote, paintUnread } from './paycalc-unread.js';
 import { refreshYtdSrc, updateYtdNote, wireYtdCard } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
@@ -282,10 +283,9 @@ export function init() {
 
       // The rate (pre-rise on a payslip before the year's award) and the year's Year to Date figures.
       updateRateForPeriod(ty, p);
-      updateYtdForTaxYear(ty);
-
       // Year to Date figures are stored per tax year WITH the payslip they came from (see calculate()).
-      refreshYtdSrc(ty);
+      // Both reads are CHECKED: unread figures withhold the estimate (paycalc-unread.js), never price it.
+      _ytdRead = updateYtdForTaxYear(ty) && refreshYtdSrc(ty);
 
       // This tax year's HPP amount source, restored BEFORE loadPeriodData() runs calculate() (calcHPP
       // reads the mode), so each year shows its own choice.
@@ -354,13 +354,12 @@ export function init() {
       btn.classList.toggle('negative', _adjNegative);
     }
 
-    /** The pension payslip `pNum`'s saved entries hold (null for none): `readFormData` keeps it while an
-     *  opt-out locks the box, rather than storing the lock's £0.00 over it. @param {number} pNum */
-    const _savedPension = (pNum) => parseSavedPeriod(lsGet(periodKey(pNum))).data?.pension ?? null;
-
-    /** The form on screen, as a save would store it. @param {number} pNum */
-    const _readForm = (pNum) => { const p = periodByNum(pNum);
-      return readFormData({ adjNegative: _adjNegative, periodDefaultPension: p ? periodDefaultPension(p) : null, savedPension: _savedPension(pNum) }); };
+    /** The form on screen, as a save would store it. `diskRaw` is what the caller's CHECKED read found: the
+     *  pension it holds is kept while an opt-out locks the box, rather than the lock's £0.00 — never a second,
+     *  unchecked read, whose failure stored null over it. @param {number} pNum @param {string|null} diskRaw */
+    const _readForm = (pNum, diskRaw) => { const p = periodByNum(pNum);
+      return readFormData({ adjNegative: _adjNegative, periodDefaultPension: p ? periodDefaultPension(p) : null,
+        savedPension: parseSavedPeriod(diskRaw).data?.pension ?? null }); };
 
     // ── TWO TABS, ONE PAYSLIP (paycalc-period-merge.js): `_base` is the stored payslip this form was last in
     // step with (set on load, and after every write this tab read back — `planSettingWrite`). A save merges
@@ -368,6 +367,9 @@ export function init() {
     /** @type {{ raw: string|null }} */
     let _base = { raw: null };
     let _asking = false;   // a merge question is open: no save until it is answered
+    /** What of the payslip on screen could not be READ (paycalc-unread.js), or null: while it is set nothing
+     *  is priced and nothing writes to the payslip. `_ytdRead` is onPeriodChange's Year to Date read. */
+    let _unread = /** @type {import('./paycalc-unread.js').UnreadPart|null} */ (null), _ytdRead = true;
     /** The "not saved" line, its Retry (null where there is nothing to retry: a clear that could not be
      *  checked says to reload; a question is open) and the live region that speaks it — the rules are
      *  paycalc-save-line.js's. */
@@ -405,13 +407,13 @@ export function init() {
 
     /** Save the form on screen into payslip `pNum`, merged with any other tab's save. @param {number} pNum */
     function _savePeriod(pNum) {
-      if (_asking) return;
+      if (_asking || _unread) return;   // never a save over figures this page has not read (paycalc-unread.js rule 4)
       // A CHECKED read: storage that would not answer reads null too, which the merge takes for "nothing
       // saved". Not read, not saved: the figures stay on screen and the next edit tries again.
       const disk = lsGetChecked(periodKey(pNum));
       if (!disk.ok) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return; }
       const diskRaw = disk.value;
-      const plan = planPeriodSave({ base: _base, diskRaw, form: _readForm(pNum), suggested: _goldFields() });
+      const plan = planPeriodSave({ base: _base, diskRaw, form: _readForm(pNum, diskRaw), suggested: _goldFields() });
       if (plan.kind === 'write') { _commit(pNum, plan.data, plan.fromDisk); return; }
       // Nothing readable where entries were: storage that will not answer reads null too — no question then.
       if (plan.kind === 'cleared' && !lsAvailable()) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return; }
@@ -427,7 +429,7 @@ export function init() {
         if (plan.kind === 'conflict') {
           _commit(pNum, keepMine ? plan.mine : plan.theirs,
             keepMine ? plan.fromDisk : [...plan.fromDisk, ...plan.conflicts.map(c => c.unit.id)]);
-        } else if (keepMine) _commit(pNum, _readForm(pNum), []);
+        } else if (keepMine) _commit(pNum, _readForm(pNum, again.value), []);
         else if (plan.kind === 'cleared') loadPeriodData(pNum);   // leave it cleared: the form shows what is stored
         else return;                                              // unreadable, "Not now": the screen keeps its figures
         runCalcBackPay();
@@ -451,7 +453,7 @@ export function init() {
       if (!disk.ok) return;                 // unread is not "cleared": the next save reads again
       const diskRaw = disk.value;
       if (diskRaw === _base.raw) return;
-      const form = _readForm(pNum), suggested = _goldFields();
+      const form = _readForm(pNum, diskRaw), suggested = _goldFields();
       const plan = planPeriodSave({ base: _base, diskRaw, form, suggested });
       if (plan.kind === 'cleared' && !formChangedSince(_base, form, suggested)) { loadPeriodData(pNum); return; }
       if (plan.kind !== 'write') return;   // a conflict, a clear over edits, or damage: the next save asks
@@ -467,9 +469,10 @@ export function init() {
      *  moves `_base` (`planSettingWrite`), or the next merge takes this tab's setting for another tab's.
      *  @param {string[]} fields */
     const persistSetting = (fields) => function persist() { const pNum = currentPeriodNum();
+      if (_unread) { calculate(); return; }   // nothing is carried into a payslip this page has not read
       const all = _line.settingFields(fields);   // with any setting refused before, so a "saved" covers it too
       const disk = lsGetChecked(periodKey(pNum));
-      const plan = disk.ok ? planSettingWrite({ diskRaw: disk.value, baseRaw: _base.raw, formNow: _readForm(pNum), fields: all }) : null;
+      const plan = disk.ok ? planSettingWrite({ diskRaw: disk.value, baseRaw: _base.raw, formNow: _readForm(pNum, disk.value), fields: all }) : null;
       // Never "saved" over a write the device did not keep; a kept one ends only a setting's own line.
       // Nothing to carry (`write: null` — no entries stored) is kept too: a Retry after a failed read
       // must end the line, or "Not saved" stays up over a payslip with nothing left to save.
@@ -489,13 +492,17 @@ export function init() {
       let d = emptyPeriodData();
       // parseSavedPeriod tells CORRUPT from missing: unreadable entries must not pose as an empty form,
       // or the member could type over them unknowing. The form loads empty (nothing is deleted until
-      // they type), and updateSaveStatus says so.
-      const _raw = lsGet(periodKey(pNum));
+      // they type), and updateSaveStatus says so. A read storage REFUSED is neither: it is unread
+      // (paycalc-unread.js) — the form loads empty, nothing is priced or written, and Try again reads again.
+      const _read = lsGetChecked(periodKey(pNum));
+      const _raw = _read.value;
       const _parsed = parseSavedPeriod(_raw);
       if (_parsed.data) d = _parsed.data;
       _base = { raw: _raw };   // the version this form is now in step with — what a save merges against
       _line.reset();
-      _periodLoadWasCorrupt = !!_parsed.error;   // gates the background fetch's auto-apply
+      _unread = unreadPart({ entriesRead: _read.ok, ytdRead: _ytdRead });
+      if (_unread) _line.fail(UNREAD_LINE, { retry: onPeriodChange });   // Try again: a fresh load, as opening it
+      _periodLoadWasCorrupt = !!_parsed.error || !!_unread;   // gates the background fetch's auto-apply
       clearRosterSuggestedAll();   // writeFormData expects the gold highlights cleared first
       _adjNegative = writeFormData(d).adjNegative;
       _restoreRosterSuggested(pNum);
@@ -507,6 +514,7 @@ export function init() {
       // contributes on their July one). AFTER the paint above and BEFORE calculate(): applied after it,
       // a payslip holding a saved figure was priced WITH that deduction beside a locked £0.00.
       if (_pObj) applyPensionOptOutUI(_pObj);
+      paintUnread(_unread);   // after the opt-out's lock, which releasing leaves as it is
       updateAdjSign();
       // Open "more options" when this payslip has extras saved — through setDisclosure, so the
       // button's aria-expanded and arrow stay in step with it.
@@ -527,7 +535,8 @@ export function init() {
     }
     /** The status line's words for payslip `pNum` (paycalc-save-line.js → `saveStatusWords`). @param {HTMLElement} el @param {number} pNum */
     function _paintSaveStatus(el, pNum) {
-      const raw = _line.text ? null : lsGet(periodKey(pNum));
+      const read = _line.text ? null : lsGetChecked(periodKey(pNum));
+      const raw = read && (read.ok ? read.value : _base.raw);   // a refused read: the copy last read or written
       const { text, cls } = saveStatusWords({ failure: _line.text, saved: raw ? parseSavedPeriod(raw) : null,
         defaultPension: periodDefaultPension(periodByNum(pNum)) });
       setStatus(el, text);
@@ -547,6 +556,7 @@ export function init() {
     /** Clear the payslip on screen — the confirmed second tap of "Clear all entries". */
     function clearPeriod() {
       const pNum = currentPeriodNum();
+      if (_unread) return;   // never a delete of entries this page has not read
       // A CLEAR IS CHECKED, as a save is: a refused delete shows what is still stored, and says so. False
       // means "not confirmed", not "not deleted", so read again: gone is a clear, still there says so, and a
       // read that fails says the clear could not be checked.
@@ -619,9 +629,11 @@ export function init() {
       // The rate from `periodRate`, as the rate field and Settings hint read it: weighted by days, UNROUNDED
       // (paycalc.md invariant 17). NO rate is a role with no confirmed rates: no figure (invariant 13).
       const _rate = periodRate(_ty, _curP).rate;
-      renderUnpricedPayslip(_rate == null ? unpricedLineFor(_curP) : '');
+      // NOR from figures nobody read (paycalc-unread.js rule 2): the same "no figure" state, saying why.
+      const _unreadNote = _rate == null ? '' : unreadNote(_unread);
+      renderUnpricedPayslip(_rate == null ? unpricedLineFor(_curP) : _unreadNote);
       // No estimate, so no Year to Date source is passed: never the last payslip's "in use" beside £–.
-      if (_rate == null) { updateBadges(null); calcHPP(); renderYtdLine(null); updateYtdNote(_ty, _curP, 0, false, ''); return; }
+      if (_rate == null || _unreadNote) { updateBadges(_rate == null ? null : Math.max(0, _rate)); calcHPP(); renderYtdLine(null); updateYtdNote(_ty, _curP, 0, false, ''); return; }
       const rate = Math.max(0, _rate);
       updateBadges(rate);
       const r125 = rate * RATE_125;
