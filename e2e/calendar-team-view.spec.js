@@ -1026,6 +1026,33 @@ test('team view: the "On with" card is by role and keeps every colleague to one 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'the page scrolls sideways').toBeLessThanOrEqual(0);
 });
 
+// NEVER "NOBODY" ABOVE SOMEBODY WHOSE HOURS ARE UNKNOWN (review, 30 Nov 2026): the card said "Nobody on at the same
+// time" immediately above "Also working, times not recorded". Every CES colleague on leave but one, on Rest Day
+// Working with no time recorded: that role says "No confirmed overlap"; a role whose hours are all known keeps its claim.
+test('team view: a role with a colleague at unknown hours says "No confirmed overlap", never "Nobody on at the same time"', async ({ page }) => {
+    const [unknown, ...rest] = teamMembers.filter(m => !m.hidden && m.role === 'CES' && !(m.startDate && m.startDate > new Date(2026, 8, 15)));
+    expect(unknown, 'premise: the roster has a CES').toBeTruthy();
+    await seedOnWithDay(page);
+    await page.addInitScript(({ unknown, rest }) => {
+        const docs = /** @type {any} */ (window).__E2E.docs;
+        docs.push({ id: 'nc0', memberName: unknown, date: '2026-09-16', type: 'rdw', value: 'RDW', note: '' });   // no time recorded
+        rest.forEach((name, i) => docs.push({ id: `nc${i + 1}`, memberName: name, date: '2026-09-16', type: 'annual_leave', value: 'AL', note: '' }));
+    }, { unknown: unknown.name, rest: rest.map(m => m.name) });
+    await page.goto('/');
+    await page.locator('.calendar-day[data-detail-iso="2026-09-16"]').click();
+    await page.locator('#dayDetailTeamBtn').click();
+    const card = page.locator('#tvOnWith');
+    await expect(card).toBeVisible();
+    const group = (/** @type {string} */ role) => card.locator('.tv-onwith-group', { has: page.getByRole('heading', { level: 3, name: role, exact: true }) });
+    const ces = group('CES');
+    await expect(ces.locator('.tv-onwith-sub'), 'premise: the CES on Rest Day Working is listed at unknown times').toHaveText('Also working, times not recorded');
+    await expect(ces).toContainText(unknown.name);
+    await expect(ces.locator('.tv-onwith-none')).toHaveText('No confirmed overlap');
+    await expect(ces, 'the card said nobody overlaps above a colleague whose hours it does not know').not.toContainText('Nobody on at the same time');
+    // The CEA section lists the colleagues on with G. Miller, so it draws neither line.
+    await expect(group('CEA').locator('.tv-onwith-none')).toHaveCount(0);
+});
+
 // TO THE SATURDAY ENDING THE WEEK THREE WEEKS ON, AND BOXING DAY (owner, 28 Nov 2026: "Apart from Boxing Day, the
 // who's on with me button should only be active until the week ending Saturday 3 weeks ahead"). On Saturday 28
 // November that Saturday is 19 December: the 19th offers the button, the Sunday after does not, and Boxing Day does.

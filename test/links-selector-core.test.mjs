@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, proposalsAtoZ, isCoverLine, lineOptions,
-    monthLines, inRange, openingMonth, initialChoice, choiceQuery, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
+    monthLines, inRange, openingMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
     compareRows, shiftTypesInMonthAll, VIEW_PARAM, COMPARE_VIEW, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
     countedDates, dayTotals, totalsWords, totalsRows } from '../links-selector-core.js';
 import { readFileSync } from 'node:fs';
@@ -120,11 +120,11 @@ test('the months the page shows, and the one it opens on', () => {
 
 test('the opening choice: the address, then this device, then the first proposal on line 1 — and nothing guessed', () => {
     const first = proposalsAtoZ()[0];
-    assert.deepEqual(initialChoice('', null), { proposalId: first.id, line: 1, ignored: [], view: 'month' });
-    assert.deepEqual(initialChoice('?proposal=LC-26-T10&line=7', null), { proposalId: 'proposal:LC-26-T10', line: 7, ignored: [], view: 'month' });
-    assert.deepEqual(initialChoice('', { proposal: 'MG-26-T8', line: 12 }), { proposalId: 'proposal:MG-26-T8', line: 12, ignored: [], view: 'month' });
+    assert.deepEqual(initialChoice('', null), { proposalId: first.id, line: 1, ignored: [], view: 'month', month: null });
+    assert.deepEqual(initialChoice('?proposal=LC-26-T10&line=7', null), { proposalId: 'proposal:LC-26-T10', line: 7, ignored: [], view: 'month', month: null });
+    assert.deepEqual(initialChoice('', { proposal: 'MG-26-T8', line: 12 }), { proposalId: 'proposal:MG-26-T8', line: 12, ignored: [], view: 'month', month: null });
     // the address wins, half by half: a link naming only a line keeps the proposal this device last showed
-    assert.deepEqual(initialChoice('?line=3', { proposal: 'MG-26-T8', line: 12 }), { proposalId: 'proposal:MG-26-T8', line: 3, ignored: [], view: 'month' });
+    assert.deepEqual(initialChoice('?line=3', { proposal: 'MG-26-T8', line: 12 }), { proposalId: 'proposal:MG-26-T8', line: 3, ignored: [], view: 'month', month: null });
     // a choice that names nothing is ignored, never guessed at
     for (const bad of ['?proposal=XX&line=0', '?proposal=proposal:LC-26-T10&line=27', '?line=7.5', '?line=-1', '?line=1e1']) {
         const got = initialChoice(bad, null);
@@ -136,7 +136,7 @@ test('the opening choice: the address, then this device, then the first proposal
     assert.deepEqual(initialChoice('?proposal=XX&line=4', null).ignored, ['proposal']);
     assert.deepEqual(initialChoice('?proposal=LC-26-T10&line=27', null).ignored, ['line']);
     assert.deepEqual(initialChoice('?proposal=&line=', null).ignored, ['proposal', 'line']);
-    assert.deepEqual(initialChoice('', { proposal: 42, line: '12' }), { proposalId: first.id, line: 12, ignored: [], view: 'month' });
+    assert.deepEqual(initialChoice('', { proposal: 42, line: '12' }), { proposalId: first.id, line: 12, ignored: [], view: 'month', month: null });
     assert.equal(choiceQuery(/** @type {any} */ (PROPOSALS[0]), 9), `?proposal=${PROPOSALS[0].code}&line=9`);
 });
 
@@ -220,7 +220,7 @@ test('New CEA Link and the Links Selector send each other the proposal in the ot
         const href = selectorHref(p);
         assert.ok(href.startsWith(`${SELECTOR_URL}?`), href);
         // the Links Selector reads exactly that proposal from it, and says nothing about a line it did not name
-        assert.deepEqual(initialChoice(href.slice(href.indexOf('?')), null), { proposalId: p.id, line: 1, ignored: [], view: 'month' });
+        assert.deepEqual(initialChoice(href.slice(href.indexOf('?')), null), { proposalId: p.id, line: 1, ignored: [], view: 'month', month: null });
     }
     const app = readFileSync(new URL('../links-selector-app.js', import.meta.url), 'utf8');
     const newlinkApp = readFileSync(new URL('../newlink-app.js', import.meta.url), 'utf8');
@@ -260,6 +260,53 @@ test('Neither side-by-side view is where the page opens by itself: only an addre
     const p = proposalsAtoZ()[0];
     assert.equal(choiceQuery(p, 4), `?proposal=${encodeURIComponent(p.code)}&line=4`);
     for (const v of [MONTH_VIEW, YEAR_VIEW, COMPARE_VIEW, MINE_VIEW]) assert.equal(initialChoice(choiceQuery(p, 4, v), null).view, v);
+});
+
+// ── THE MONTH IN THE ADDRESS (review, 30 Nov 2026) ───────────────────────────────────────────────────────────────────
+// "Balanced v6", from week 5, Compare all, moved to February 2027 and the address reopened: it showed January. The
+// proposal, week and view were right, so the wrong month was easy to miss — and colleagues send these links to talk
+// about a particular run of shifts. The address now names the month on screen; one that names none opens as before.
+
+test('the month\'s address word: written as YYYY-MM, read back to the same month, the year\'s ends included', () => {
+    assert.equal(MONTH_PARAM, 'month');
+    assert.equal(monthParam({ year: 2027, month: 1 }), '2027-02');
+    assert.equal(monthParam({ year: 2028, month: 11 }), '2028-12');
+    assert.deepEqual(parseMonthParam('2027-02'), { year: 2027, month: 1 });
+    for (let n = FIRST_MONTH.year * 12 + FIRST_MONTH.month; n <= LAST_MONTH.year * 12 + LAST_MONTH.month; n++) {
+        const shown = { year: Math.floor(n / 12), month: n % 12 };
+        assert.deepEqual(parseMonthParam(monthParam(shown)), shown, monthParam(shown));
+    }
+});
+
+test('a month the page cannot show, or a spelling it does not write, is no month — never an error, never a guess', () => {
+    for (const bad of [null, undefined, '', '2026-12', '2029-01', '2027-00', '2027-13', '2027-2', '27-02', '2027-02-01',
+        '2027/02', 'February', '202702', ' 2027-02', '2027-02 ', '２０２７-02']) {
+        assert.equal(parseMonthParam(/** @type {any} */ (bad)), null, String(bad));
+    }
+    assert.deepEqual(parseMonthParam('2027-01'), { ...FIRST_MONTH }, 'the first month is in range');
+    assert.deepEqual(parseMonthParam('2028-12'), { ...LAST_MONTH }, 'the last month is in range');
+});
+
+test('the opening month: the address\'s when it names one the page shows, else none — so every link already sent opens as before', () => {
+    // the reviewer's address, as the page now writes it
+    const p = /** @type {any} */ (PROPOSALS.find(x => x.code === 'MB-26-V6'));
+    const sent = choiceQuery(p, 5, COMPARE_VIEW, { year: 2027, month: 1 });
+    assert.equal(sent, `?proposal=MB-26-V6&line=5&${VIEW_PARAM}=${COMPARE_VIEW}&${MONTH_PARAM}=2027-02`);
+    assert.deepEqual(initialChoice(sent, null), { proposalId: p.id, line: 5, ignored: [], view: COMPARE_VIEW, month: { year: 2027, month: 1 } });
+    // the month view's address names no view, and still the month
+    assert.equal(choiceQuery(p, 5, MONTH_VIEW, { year: 2028, month: 2 }), `?proposal=MB-26-V6&line=5&${MONTH_PARAM}=2028-03`);
+    assert.deepEqual(initialChoice(choiceQuery(p, 5, YEAR_VIEW, { year: 2028, month: 2 }), null).month, { year: 2028, month: 2 });
+    // an address with no month — every link sent before this — names none, and nothing about it is reported
+    assert.equal(initialChoice('?proposal=MB-26-V6&line=5&view=compare', null).month, null);
+    assert.equal(choiceQuery(p, 5, COMPARE_VIEW), `?proposal=MB-26-V6&line=5&${VIEW_PARAM}=${COMPARE_VIEW}`, 'no month given, none written');
+    // one out of range or misspelt is no month either, and leaves the rest of the choice as sent, unreported
+    for (const bad of ['2026-11', '2029-01', '2027-13', 'feb']) {
+        const got = initialChoice(`?proposal=MB-26-V6&line=5&${MONTH_PARAM}=${bad}`, null);
+        assert.equal(got.month, null, bad);
+        assert.deepEqual([got.proposalId, got.line, got.ignored], [p.id, 5, []], bad);
+    }
+    // this device never keeps a month: a stored one is not read
+    assert.equal(initialChoice('', /** @type {any} */ ({ proposal: 'MB-26-V6', line: 5, month: '2027-02' })).month, null);
 });
 
 test('"Your roster today" is the member\'s base roster by the Calendar\'s own rules — the pattern, and Christmas leave on top — and nothing recorded', async () => {

@@ -27,9 +27,12 @@
  *
  * ── WHAT IT REMEMBERS ──────────────────────────────────────────────────────────────────────────
  *
- * The choice travels in the address (`?proposal=MB-26-V6&line=7`), so a colleague can send the exact view to somebody
- * else, and is kept on this device so the page reopens where it was left. A choice from either that names no proposal
- * or no line is ignored, never guessed at.
+ * The choice travels in the address (`?proposal=MB-26-V6&line=7&month=2027-02`), so a colleague can send the exact view
+ * to somebody else — the MONTH on screen included (review, 30 Nov 2026: a February comparison sent as a link opened on
+ * January, and the proposal, week and view being right made the wrong month easy to miss) — and the proposal and line
+ * are kept on this device so the page reopens where it was left. A choice from either that names no proposal or no line
+ * is ignored, never guessed at; an address with no month, or one outside the page's months, opens where it always has
+ * (`openingMonth`). The month is never kept on this device: a page opened afresh starts at today's month.
  */
 
 import { PROPOSALS, proposalDisplayName } from './link-designer-proposals.js';
@@ -370,9 +373,14 @@ export function openingMonth(today = new Date()) {
  * `ignored` names each half the ADDRESS gave and this page could not use — a link to a proposal since dropped from the
  * shortlist, or a line mistyped — so the page can say so rather than quietly show something else (`ignoredWords`). What
  * this device kept is never reported: it is the page's own note, and a stale one is simply replaced.
+ *
+ * `month` is the month the address names (`?month=2027-02`), or null when it names none or one the page cannot show —
+ * then the page opens on `openingMonth`, as every link sent before the month was in the address does. A month the page
+ * cannot show is not reported in `ignored`: the proposal and week shown are still the ones sent.
  * @param {string} search the page's `location.search`
  * @param {{ proposal?: unknown, line?: unknown }|null} stored what this device kept
- * @returns {{ proposalId: string, line: number, ignored: Array<'proposal'|'line'>, view: 'month'|'year'|'compare'|'mine' }}
+ * @returns {{ proposalId: string, line: number, ignored: Array<'proposal'|'line'>, view: 'month'|'year'|'compare'|'mine',
+ *   month: { year: number, month: number }|null }}
  */
 export function initialChoice(search, stored) {
     const params = new URLSearchParams(search || '');
@@ -392,7 +400,8 @@ export function initialChoice(search, stored) {
     // asks for one — a shared link, or a reload of one — and this device never remembers it.
     const asked = params.get(VIEW_PARAM);
     const view = asked === COMPARE_VIEW || asked === MINE_VIEW || asked === YEAR_VIEW ? asked : MONTH_VIEW;
-    return { proposalId: /** @type {any} */ (PROPOSALS.find(p => p.code === code)).id, line, ignored, view };
+    return { proposalId: /** @type {any} */ (PROPOSALS.find(p => p.code === code)).id, line, ignored, view,
+        month: parseMonthParam(params.get(MONTH_PARAM)) };
 }
 
 /**
@@ -441,7 +450,34 @@ export const YEAR_VIEW = 'year';
 export const COMPARE_VIEW = 'compare';
 export const MINE_VIEW = 'mine';
 
-/** The address's query for a choice. @param {{ code: string }} proposal @param {number} line @param {string} [view] */
-export function choiceQuery(proposal, line, view = MONTH_VIEW) {
-    return `?proposal=${encodeURIComponent(proposal.code)}&line=${line}${view !== MONTH_VIEW ? `&${VIEW_PARAM}=${view}` : ''}`;
+/** The address's word for the month on screen: `?month=2027-02`, the year and the month numbered from 1, as the app writes
+ *  a month elsewhere (newlink-config.js → STARTS). In the Year view it is the month the page returns to. */
+export const MONTH_PARAM = 'month';
+
+/** A month as the address writes it: { year: 2027, month: 1 } → '2027-02'. @param {{ year: number, month: number }} shown month 0-indexed */
+export function monthParam({ year, month }) {
+    return `${year}-${String(month + 1).padStart(2, '0')}`;
+}
+
+/**
+ * The month an address names, or null when it names none, names it in any other spelling, or names one outside the months
+ * the page shows (`inRange`) — never an error, and never a guess at what was meant.
+ * @param {string|null|undefined} value the address's `month`
+ * @returns {{ year: number, month: number }|null} month 0-indexed
+ */
+export function parseMonthParam(value) {
+    const m = typeof value === 'string' ? /^(\d{4})-(\d{2})$/.exec(value) : null;
+    if (!m) return null;
+    const year = Number(m[1]), month = Number(m[2]) - 1;
+    return month >= 0 && month <= 11 && inRange(year, month) ? { year, month } : null;
+}
+
+/**
+ * The address's query for a choice.
+ * @param {{ code: string }} proposal @param {number} line @param {string} [view]
+ * @param {{ year: number, month: number }} [shown] the month on screen, 0-indexed; left out, the address names none
+ */
+export function choiceQuery(proposal, line, view = MONTH_VIEW, shown) {
+    return `?proposal=${encodeURIComponent(proposal.code)}&line=${line}${view !== MONTH_VIEW ? `&${VIEW_PARAM}=${view}` : ''}`
+        + (shown ? `&${MONTH_PARAM}=${monthParam(shown)}` : '');
 }

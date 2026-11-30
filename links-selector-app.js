@@ -30,7 +30,7 @@ import { sessionReady, reconcileExpiredIdentity } from './session.js';
 import { signOutAndLeave, onReturnToPage } from './page-session.js';
 import { startPage } from './page-start.js';
 import { navGatesFor, rolesFor, selectorRoles } from './auth-policy.js';
-import { createLightbox, openNoticeIfClear } from './overlay.js';
+import { createLightbox, openNoticeIfClear, whenHistorySettled } from './overlay.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker } from './sw-register.js';
@@ -175,7 +175,9 @@ function runSelector(member) {
     const myRow = teamMembers.find(m => m.name === member && !isOtherStaff(m) && !m.hidden && !m.managerOnly) ?? null;
     /** @type {string} */
     let view = choice.view === MINE_VIEW && !myRow ? MONTH_VIEW : choice.view;
-    let { year, month } = openingMonth();
+    // The month the address names (a shared link, or a reload of one), else today's: an address with no month, or one
+    // the page cannot show, opens where it always has (links-selector-core.js → initialChoice).
+    let { year, month } = choice.month ?? openingMonth();
 
     // Chosen as the option is made, so the picker is never told one value and shown another.
     for (const p of proposalsAtoZ()) proposalSel.add(new Option(proposalDisplayName(p), p.id, false, p.id === proposal.id));
@@ -364,9 +366,22 @@ function runSelector(member) {
         if (onCell) rovingCellFor(container, day)?.focus({ preventScroll: true });
         if (onMonthName !== null) /** @type {HTMLElement|null} */ (container.querySelector(`.yr-open[data-month="${onMonthName}"]`))?.focus({ preventScroll: true });
         document.title = title();
+        writeAddress();
         updateNav();
         updateLegend();
         stampPrint();
+    }
+    /** THE ONE WRITER OF THE ADDRESS: the proposal, the week, the view and the month on screen, so a link copied at any
+     *  moment opens what is shown. Every draw writes it (a press, a key, the month picker, Today, a choice), and so does a
+     *  swipe's commit, which moves the month without a draw. Replaced, never pushed: a month is not a page to go Back to.
+     *  WRITTEN ONCE THE HISTORY HAS SETTLED (`whenHistorySettled`; at once when nothing is pending): the month picker
+     *  closes and draws in one step, and its close's `history.back()` lands AFTER the draw — so an address written then
+     *  went onto the picker's own Back entry and was thrown away with it, leaving the month it was opened on. Read as it
+     *  lands, so it is always the choice on screen then. */
+    function writeAddress() {
+        whenHistorySettled(() => {
+            try { history.replaceState(history.state, '', choiceQuery(proposal, line, view, { year, month }) + location.hash); } catch { /* a sandboxed frame */ }
+        });
     }
     const announce = () => { if (announcer) announcer.textContent = view === YEAR_VIEW ? `The year ${year}` : `${MONTH_NAMES[month]} ${year}`; };
     /** Move the shown month, inside the range; reports whether it moved. @param {number} delta */
@@ -428,9 +443,9 @@ function runSelector(member) {
         el('selectorViewMonth').focus({ preventScroll: true });
     });
 
-    /** Keep the choice in the address and on this device, then redraw. Compare stays in the ADDRESS only. */
+    /** Keep the choice in the address (the redraw writes it) and on this device, then redraw. Compare, and the month, stay
+     *  in the ADDRESS only. */
     function chosen() {
-        try { history.replaceState(history.state, '', choiceQuery(proposal, line, view) + location.hash); } catch { /* a sandboxed frame */ }
         lsSet(STORE_KEY, JSON.stringify({ proposal: proposal.code, line }));
         linkNote.hidden = true;   // what the link named is behind them now: the screen shows their own choice
         aimOnward();
@@ -496,7 +511,8 @@ function runSelector(member) {
         renderCalendar: render,
         // a swipe's commit updates the key, as the Calendar's does: it never calls render() — so it stamps the printed
         // heading too, or Safari's AirPrint (no `beforeprint`) printed the year swiped away from (review, 28 Nov 2026)
-        updateLegend: () => { updateLegend(); stampPrint(); },
+        // …and keeps the address on the month swiped to, which no draw writes here.
+        updateLegend: () => { updateLegend(); stampPrint(); writeAddress(); },
         updateNavButtonState: updateNav,
         openDayDetail: null,
         announceMonthChange: announce,
@@ -526,8 +542,8 @@ function runSelector(member) {
     paintLine();
     paintCompare();
     aimOnward();
-    // The address says what is shown, from the first paint — a link copied straight away is the view on screen.
-    try { history.replaceState(history.state, '', choiceQuery(proposal, line, view) + location.hash); } catch { /* a sandboxed frame */ }
+    // The address says what is shown, from the first paint (render writes it) — a link copied straight away is the view
+    // on screen, its month included.
     render();
 
     // ── what it is and how to read it ─────────────────────────────────────────────────────────

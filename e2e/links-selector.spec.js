@@ -57,12 +57,12 @@ test.describe('links selector', () => {
         await expect(proposals).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
         await expect(page.locator('#selectorLine option')).toHaveCount(26);
         await expect(page.locator('#selectorLine option').first()).toHaveText('Week 1 · cover week');
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=1$/);
+        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=1&month=2027-01$/);
         await page.locator('#selectorLine').selectOption('12');
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=12$/);
+        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=12&month=2027-01$/);
         await expect(page.locator('.week-info-text')).toHaveText('Weeks 12–14');
         await page.locator('#selectorProposal').selectOption('proposal:MG-26-T8');
-        await expect(page).toHaveURL(/\?proposal=MG-26-T8&line=12$/);
+        await expect(page).toHaveURL(/\?proposal=MG-26-T8&line=12&month=2027-01$/);
         // a fresh visit with no address of its own reopens where this device left it
         await page.goto('/links-selector.html');
         await expect(page.locator('#selectorProposal')).toHaveValue('proposal:MG-26-T8');
@@ -81,6 +81,7 @@ test.describe('links selector', () => {
         await page.locator('#nextMonth').click();
         await expect(page.locator('.month-year')).toHaveText('February 2027');
         await expect(page).toHaveTitle(/^February 2027 — Links Selector/);
+        await expect(page, 'Next did not move the address\'s month').toHaveURL(/[?&]month=2027-02$/);
         // the Calendar's swipe: a drag right to left moves on a month
         const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator('#calendarDisplay').boundingBox());
         const y = box.y + box.height / 2;
@@ -96,10 +97,113 @@ test.describe('links selector', () => {
             } catch { /* a simulated gesture is sometimes swallowed — e2e/calendar-swipe-redraw.spec.js */ }
         }
         await expect(page.locator('.month-year')).toHaveText('March 2027');
+        await expect(page, 'a swipe did not move the address\'s month').toHaveURL(/[?&]month=2027-03$/);
         await page.locator('#prevMonth').click();
         await expect(page.locator('.month-year')).toHaveText('February 2027');
+        await expect(page).toHaveURL(/[?&]month=2027-02$/);
         await page.locator('#selectorStartBtn').click();
         await expect(page.locator('.month-year')).toHaveText('January 2027');
+        await expect(page).toHaveURL(/[?&]month=2027-01$/);
+    });
+
+    // THE MONTH TRAVELS WITH THE ADDRESS (review, 30 Nov 2026): "Balanced v6", week 5, Compare all, moved to February 2027,
+    // then the address reopened — it showed January. The proposal, week and view were right, so the wrong month was easy
+    // to miss, and colleagues send these links to talk about a particular run of shifts. What a wrong answer costs is the
+    // wrong DAYS under the right name, so the check is the dates and shifts drawn, not only the heading.
+    test('a shared address reopens on the month it was sent from: the same dates and the same shifts', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=LC-26-T10&line=1');
+        // through the real sheets, as a colleague chooses: each closes with a Back of its own, which the address outlives
+        await page.locator('#selectorProposalTrigger').click();
+        await page.locator('.picker-sheet .picker-opt[data-value="proposal:MB-26-V6"]').click();
+        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=1&month=2027-01$/);
+        await page.locator('#selectorLineTrigger').click();
+        await page.locator('.picker-sheet .picker-opt[data-value="5"]').click();
+        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=5&month=2027-01$/);
+        await page.locator('#selectorViewCompare').click();
+        await expect(page.locator('.cmp-table')).toBeVisible();
+        await page.locator('#nextMonth').click();
+        await expect(page.locator('.month-year')).toHaveText('February 2027');
+        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=5&view=compare&month=2027-02$/);
+        /** Every date row of the table, as its date and each column's cell. @param {import('@playwright/test').Page} p */
+        const drawn = (p) => p.locator('.cmp-table tbody:not(.cmp-totals) tr:not(.cmp-week):not(.cmp-before)').evaluateAll(rows =>
+            rows.map(r => [r.querySelector('th')?.textContent?.trim(), ...[...r.querySelectorAll('td')].map(td => td.textContent?.trim())]));
+        const sent = await drawn(page);
+        expect(sent, 'premise: every day of February drawn').toHaveLength(28);
+        expect(sent[0][0], 'premise: the first row is 1 February').toMatch(/\b1\b/);
+        // what each proposal gives on those days, from the rules themselves, so the table is checked against its source
+        for (const [i, p] of proposalsAtoZ().entries()) {
+            for (const d of [1, 7, 14, 28]) {
+                const want = /** @type {any} */ (dayOn(p, 5, new Date(2027, 1, d)));
+                const text = want.shift === 'RD' ? '–' : want.shift === 'SPARE' ? '📋 Spare' : want.shift;
+                expect(sent[d - 1][i + 1], `${proposalDisplayName(p)}, ${d} February`).toContain(text);
+            }
+        }
+        const address = page.url();
+        // a reload keeps the month…
+        await page.reload();
+        await expect(page.locator('.month-year')).toHaveText('February 2027');
+        expect(await drawn(page)).toEqual(sent);
+        // …and so does the address opened afresh in another tab, as a colleague sent it would be
+        const tab = await appTab(page.context());
+        await tab.goto(address);
+        await expect(tab.locator('.month-year')).toHaveText('February 2027');
+        await expect(tab.locator('#selectorViewCompare')).toHaveAttribute('aria-pressed', 'true');
+        await expect(tab.locator('#selectorProposal')).toHaveValue('proposal:MB-26-V6');
+        await expect(tab.locator('#selectorLine')).toHaveValue('5');
+        expect(await drawn(tab)).toEqual(sent);
+        await tab.close();
+        expect(errors).toEqual([]);
+    });
+
+    test('the address follows the month by every way it moves — the keys, Today, a Year month opened — and opens on it day by day', async ({ page }) => {
+        await seedSession(page, ADMIN);
+        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7&month=2027-06');
+        await expect(page.locator('.month-year')).toHaveText('June 2027');
+        const mb = /** @type {any} */ (proposalById('proposal:LC-26-T10'));
+        const want = /** @type {any} */ (dayOn(mb, 7, new Date(2027, 5, 15)));
+        await expect(page.locator('.calendar-day[data-detail-day="Tuesday 15 June 2027"]')).toHaveAttribute('data-detail-shift-value', want.shift);
+        await page.locator('body').press('ArrowRight');
+        await expect(page.locator('.month-year')).toHaveText('July 2027');
+        await expect(page).toHaveURL(/[?&]month=2027-07$/);
+        await page.keyboard.press('ArrowLeft');
+        await expect(page.locator('.month-year')).toHaveText('June 2027');
+        await expect(page).toHaveURL(/[?&]month=2027-06$/);
+        // PageDown from a focused day, the grid's own key
+        await page.locator('.calendar-day[data-detail-day="Tuesday 15 June 2027"]').focus();
+        await page.keyboard.press('PageDown');
+        await expect(page.locator('.month-year')).toHaveText('July 2027');
+        await expect(page).toHaveURL(/[?&]month=2027-07$/);
+        await page.locator('body').press('Escape');
+        await page.evaluate(() => /** @type {HTMLElement|null} */ (document.activeElement)?.blur());
+        await page.keyboard.press('t');   // T: to today's month, which before the link starts is its first
+        await expect(page.locator('.month-year')).toHaveText('January 2027');
+        await expect(page).toHaveURL(/[?&]month=2027-01$/);
+        // the Year view keeps the month it will return to; a reload of it is the same year
+        await page.goto('/links-selector.html?proposal=LC-26-T10&line=7&view=year&month=2028-03');
+        await expect(page.locator('.yr-title')).toHaveText('2028');
+        await expect(page).toHaveURL(/[?&]view=year&month=2028-03$/);
+        await page.locator('.yr-open[data-month="4"]').click();
+        await expect(page.locator('.month-year')).toHaveText('May 2028');
+        await expect(page).toHaveURL(/\?proposal=LC-26-T10&line=7&month=2028-05$/);
+    });
+
+    test('an address with no month opens as it always has, and one the page cannot show falls back to it — said nowhere, never an error', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await seedSession(page, ADMIN);
+        for (const query of ['?proposal=MB-26-V6&line=5&view=compare', '?proposal=MB-26-V6&line=5&view=compare&month=2029-01',
+            '?proposal=MB-26-V6&line=5&view=compare&month=2026-12', '?proposal=MB-26-V6&line=5&view=compare&month=2027-13',
+            '?proposal=MB-26-V6&line=5&view=compare&month=February']) {
+            await page.goto(`/links-selector.html${query}`);
+            // before the link starts (the suite's clock, 27 November 2026), today's month is its first: January 2027
+            await expect(page.locator('.month-year'), query).toHaveText('January 2027');
+            await expect(page.locator('.cmp-table'), query).toBeVisible();
+            await expect(page.locator('#selectorLinkNote'), query).toBeHidden();
+            // and the address is put right at once, so a link copied now names the month on screen
+            await expect(page, query).toHaveURL(/\?proposal=MB-26-V6&line=5&view=compare&month=2027-01$/);
+        }
+        expect(errors).toEqual([]);
     });
 
     test('a day opens its panel: the date, the line, the proposal and the shift', async ({ page }) => {
@@ -273,10 +377,10 @@ test.describe('links selector', () => {
         await expect(note).toBeVisible();
         await expect(note).toHaveText('The link you opened names a proposal that isn’t on the shortlist, so this shows Balanced V6.');
         // the address is put right at once, so a link copied now is the view on screen; the hash is the page's, not ours
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=4#top$/);
+        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=4&month=2027-01#top$/);
         await page.locator('#selectorLine').selectOption('9');
         await expect(note).toBeHidden();
-        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=9#top$/);
+        await expect(page).toHaveURL(/\?proposal=MB-26-V6&line=9&month=2027-01#top$/);
         // a good link says nothing
         await page.goto('/links-selector.html?proposal=LC-26-T10&line=2');
         await expect(note).toBeHidden();
@@ -431,6 +535,7 @@ test.describe('links selector', () => {
         await expect(page.locator('#monthJumpOverlay')).toBeHidden();
         await expect(page.locator('.month-year')).toHaveText('July 2028');
         await expect(page).toHaveTitle(/^July 2028 — Links Selector/);
+        await expect(page, 'the month picker did not move the address\'s month').toHaveURL(/[?&]month=2028-07$/);
         // the note beside it names the proposal's weeks, as the Calendar's names the roster's
         await expect(page.locator('.week-info-text')).toHaveText(/^Weeks \d/);
         // and the keyboard opens it too, as on the Calendar
