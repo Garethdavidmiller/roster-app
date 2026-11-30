@@ -46,7 +46,7 @@ const sentence = (s) => !s || /[.:?]$/.test(s) ? s : `${s}.`;
 
 /**
  * The lookup's answer in a few sentences, from the words on screen: an ended timetable, words the box did not read,
- * the Christmas lines, the question asked, and the answer — the first train's line and when it gets there, never its
+ * what it took a time to mean, the Christmas lines, the question asked, and the answer — the first train's line and when it gets there, never its
  * stops. With no train left that day, the next day's first is said too. With no answer, the box's first line
  * ("No station matches…", how to type a time).
  * @returns {string}
@@ -63,10 +63,11 @@ export function lookupLine() {
         : after?.matches('.tr-jr-ask') ? Math.max(at, kids.findIndex((n, k) => k > at && n.matches('.tr-jr-first')))
         : after?.matches('.tr-lead') ? at + 1 : at;
     const lines = at < 0 ? [...kids.filter(n => n.matches('.tr-ended')), kids.find(n => n.matches('p:not(.tr-ended)'))]
-        : kids.slice(0, end + 1).filter((n, k) => k === at || k === end || n.matches('.tr-lead, .tr-unread, .tr-festive, .tr-jr-ask'));
-    // A train's own lines, one sentence each — its stops are on tap, not read; of the Christmas line, its first sentence.
+        : kids.slice(0, end + 1).filter((n, k) => k === at || k === end || n.matches('.tr-lead, .tr-unread, .tr-reading, .tr-festive, .tr-jr-ask'));
+    // A train's own lines, one sentence each — its stops are on tap, not read; of the Christmas line, its first sentence;
+    // of what the answer took a time to mean, what it took it to mean (`.tr-reading-what`), not how to ask otherwise.
     return lines.flatMap(n => !n ? [] : n.matches('.tr-jr-first') ? [...n.querySelectorAll('.tr-jr-line, .tr-jr-arr')]
-        : n.matches('.tr-festive') ? [n.querySelector('strong')] : [n])
+        : n.matches('.tr-festive') ? [n.querySelector('strong')] : n.matches('.tr-reading') ? [n.querySelector('.tr-reading-what')] : [n])
         .map(n => sentence(wordsOf(n, 'details, .sr-only'))).filter(Boolean).join(' ');
 }
 

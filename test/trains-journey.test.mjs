@@ -16,9 +16,11 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseJourney, findStation, journey, journeyDate, journeyDateAt, dayWord, timetableOn, departures, viaMatters, dayKindOf, isoDate, addDays } from '../trains-journey.js';
+import { parseJourney, parseQuestion, questionText, findStation, journey, journeyDate, journeyDateAt, dayWord, timetableOn, departures, legs, viaMatters,
+    dayKindOf, isoDate, addDays } from '../trains-journey.js';
 import { renderJourney, renderNoStation, timeHint, holidayOf, DAY_WORDS, NO_TRAINS_CHRISTMAS } from '../trains-render.js';
-import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
+import { londonNow, railwayToday, serviceMinutes } from '../trains-change.js';
+import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from '../trains-data.js';
 
 const dates = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };
 /** A local date at midday, as the page makes them. @param {number} m 1–12 @param {number} d */
@@ -204,7 +206,9 @@ describe('renderJourney and renderNoStation — the words', () => {
         assert.match(html, /Closest matches<\/p><button type="button" class="tr-pick" data-journey="AYS">Aylesbury<\/button>/);
         assert.match(html, /Type a station, a time like 17:15, 1715 or 5\.15pm, or both: Aylesbury, after 17:15\./);
         assert.match(renderNoStation('<b>x</b>', [], STATIONS), /“&lt;b&gt;x&lt;\/b&gt;”/, 'what was typed is escaped');
-        assert.match(renderNoStation('Marylebone', [], STATIONS), /Every train on this page leaves from London Marylebone/);
+        // The box answers trains coming back too (v27.61), so Marylebone is where every train starts OR ends, with both ways to ask.
+        assert.equal(words(renderNoStation('Marylebone', [], STATIONS)), 'Every train on this page starts or ends at London Marylebone. Type the other station: '
+            + '“Aylesbury, after 17:15” for a train there, or “from Aylesbury, after 17:15” for one coming back.');
     });
 });
 
@@ -361,5 +365,233 @@ describe('timeHint — a time the box cannot read', () => {
         assert.equal(w('17'), '“17” is not a time this box reads — add the minutes: 17:00.');
         for (const t of ['25:00', '0', '24', '99', '5.7', '']) assert.equal(w(t), 'Type a time like 17:15, 1715 or 5.15pm.', t);
         assert.equal(parseJourney('Gerrards Cross for 9').timeText, '9', 'the station\'s time, as the box passes it');
+    });
+});
+
+// ── The question as asked (external review, v27.61) ──────────────────────────────────────────────────────────────────
+// "Aylesbury by 17:15" and "From Aylesbury at 17:15" were both answered with the 17:30 FROM Marylebone, arriving 18:21:
+// "by" and "from" were dropped as joining words. Each guard below was proven by breaking its line (scripts/mutate.mjs).
+
+/**
+ * The page's own path for one typed line: read, the station found, answered, the words drawn (trains-cards.js →
+ * `answerLookup`, which passes the same four things from the question).
+ * @param {string} typed @param {Date} date @param {{ timetables?: typeof TIMETABLES, now?: Date }} [o]
+ */
+function answer(typed, date, { timetables = TIMETABLES, now = date } = {}) {
+    const q = parseQuestion(typed);
+    const found = findStation(q.place, STATIONS);
+    const crs = /** @type {string} */ (found.crs);
+    const j = journey({ crs, at: q.time, date, timetables, dates, dir: q.dir, by: q.cue === 'by', leafFall: LEAF_FALL });
+    const html = renderJourney(j, { crs, stations: STATIONS, asked: q.time ? 'time' : 'day', now, others: found.others, unused: found.unused,
+        guessed: q.cue === 'guess' });
+    return { q, j, html, text: words(html) };
+}
+
+describe('parseQuestion — which way, and what the time is', () => {
+    const read = (/** @type {string} */ t) => { const q = parseQuestion(t); return `${q.place} | ${q.time} | ${q.dir} | ${q.cue}`; };
+    test('the two reported questions: "by" is a deadline, "from" a place is a train coming back', () => {
+        assert.equal(read('Aylesbury by 17:15'), 'Aylesbury | 17:15 | out | by');
+        assert.equal(read('From Aylesbury at 17:15'), 'Aylesbury | 17:15 | in | guess');
+    });
+    test('every way of saying a deadline', () => {
+        for (const t of ['Aylesbury, arriving by 17:15', 'arrive Aylesbury by 17:15', 'Aylesbury arrive by 17:15', 'Aylesbury arriving 17:15',
+            'arriving Aylesbury at 17:15', 'be in Aylesbury by 5.15pm', 'get there by 17:15 Aylesbury']) {
+            assert.equal(parseQuestion(t).cue, 'by', t);
+            assert.equal(parseQuestion(t).dir, 'out', t);
+        }
+    });
+    test('every way of saying a train coming back, and the London end said in words', () => {
+        assert.equal(read('from Aylesbury'), 'Aylesbury | null | in | ');
+        assert.equal(read('from Aylesbury, after 17:15'), 'Aylesbury | 17:15 | in | after');
+        assert.equal(read('from Aylesbury, arriving by 17:15'), 'Aylesbury | 17:15 | in | by');
+        assert.equal(read('Aylesbury to Marylebone 17:15'), 'Aylesbury | 17:15 | in | guess');
+        assert.equal(read('Aylesbury to London by 9am'), 'Aylesbury | 09:00 | in | by');
+        assert.equal(read('coming back from Aylesbury after 17:15'), 'Aylesbury | 17:15 | in | after');
+        assert.equal(read('leaving Aylesbury at 17:15'), 'Aylesbury | 17:15 | in | guess');
+        // The usual way, in words: the London end taken out, the other station kept.
+        assert.equal(read('Marylebone to Aylesbury after 17:15'), 'Aylesbury | 17:15 | out | after');
+        assert.equal(read('from London Marylebone to High Wycombe'), 'High Wycombe | null | out | ');
+        // Marylebone alone stays the place, for the box to say what it is.
+        assert.equal(read('Marylebone'), 'Marylebone | null | out | ');
+    });
+    test('the box\'s old readings are kept: "from" before a TIME is a time, and "the 17:15 to" names a departure', () => {
+        assert.equal(read('Aylesbury, after 17:15'), 'Aylesbury | 17:15 | out | after');
+        assert.equal(read('Chalfont and Latimer, from 0800'), 'Chalfont and Latimer | 08:00 | out | after');
+        assert.equal(read('17:15 to Gerrards Cross'), 'Gerrards Cross | 17:15 | out | after');
+        assert.equal(read('after 5 pm to wycombe'), 'wycombe | 17:00 | out | after');
+        assert.equal(read('Aylesbury 17:15 onwards'), 'Aylesbury | 17:15 | out | after');
+    });
+    test('a time no word explains is a guess, which the answer will say', () => {
+        for (const t of ['Aylesbury 17:15', 'aylesbury 5.15pm', 'Aylesbury at 17:15', 'Aylesbury noon', 'Aylesbury17:15', 'Aylesbury around 17:15']) {
+            assert.equal(parseQuestion(t).cue, 'guess', t);
+        }
+        assert.equal(parseQuestion('Aylesbury').cue, '', 'no time, nothing to guess');
+    });
+    test('parseJourney keeps its three fields, and a chip writes the question back with its way and its cue', () => {
+        assert.deepEqual(parseJourney('from Aylesbury by 17:15'), { place: 'Aylesbury', timeText: '17:15', time: '17:15' });
+        assert.equal(questionText('Aylesbury', parseQuestion('aylsbury after 17:15')), 'Aylesbury, after 17:15');
+        assert.equal(questionText('Aylesbury', parseQuestion('aylsbury by 17:15')), 'Aylesbury, arriving by 17:15');
+        assert.equal(questionText('Aylesbury', parseQuestion('from aylsbury 17:15')), 'from Aylesbury, after 17:15');
+        assert.equal(questionText('Aylesbury', parseQuestion('from aylsbury')), 'from Aylesbury');
+    });
+});
+
+describe('journey — "Aylesbury by 17:15": the last train that gets there by then', () => {
+    const fri = day(11, 27);
+    test('the reported question: never the 17:30 that arrives 18:21; the 16:11, arriving 17:10, then the trains before it', () => {
+        const { j, text } = answer('Aylesbury by 17:15', fri);
+        assert.equal(j.by, true);
+        assert.deepEqual(j.trains.map(t => `${t.dep} ${t.arrives}`), ['16:11 17:10', '15:57 16:56', '15:27 16:26']);
+        assert.ok(!text.includes('17:30'), text);
+        assert.match(text, /Last train to Aylesbury arriving by 17:15 16:11 to Aylesbury Vale Parkway , via Amersham Arrives at Aylesbury at 17:10 /);
+        assert.match(text, /Earlier trains 15:57 to Aylesbury , via Amersham Arrives at Aylesbury at 16:56/);
+        assert.doesNotMatch(text, /Answering for|before the/);
+    });
+    test('every train offered gets there by the time, and the first is the LAST to leave that does — every quarter hour of a day', () => {
+        for (let m = 6 * 60; m < 24 * 60; m += 15) {
+            const at = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+            const j = journey({ crs: 'AYS', at, date: fri, timetables: TIMETABLES, dates, by: true });
+            const can = legs(TIMETABLES.now.SX.dep, 'AYS', fri, 'out').filter(t => t.arrives && serviceMinutes(t.arrives) <= serviceMinutes(at));
+            assert.ok(j.trains.every(t => serviceMinutes(/** @type {string} */ (t.arrives)) <= serviceMinutes(at)), `${at}: one gets there late`);
+            const latest = can.map(t => serviceMinutes(/** @type {string} */ (t.dep))).sort((a, b) => b - a)[0];
+            assert.equal(j.trains.length ? serviceMinutes(/** @type {string} */ (j.trains[0].dep)) : undefined, latest, `${at}: not the last to leave`);
+        }
+    });
+    test('none gets there by the time: said, with the day\'s first train and when it gets there', () => {
+        const { j, text } = answer('Aylesbury by 05:00', fri);
+        assert.deepEqual(j.trains, []);
+        assert.equal(j.next?.trains[0].dep, '06:35');
+        assert.match(text, /No train to Aylesbury arrives by 05:00 today\. First train today 06:35 to Aylesbury Vale Parkway , via Amersham Arrives at Aylesbury at 07:34/);
+        assert.equal((text.match(/Friday 27 November/g) ?? []).length, 1, 'the date is said once');
+    });
+});
+
+describe('journey — "from Aylesbury": trains coming back to Marylebone', () => {
+    const fri = day(11, 27);
+    test('the reported question: the 17:45 FROM Aylesbury, getting to Marylebone at 18:49 — never the 17:30 out', () => {
+        const { j, text } = answer('From Aylesbury at 17:15', fri);
+        assert.equal(j.dir, 'in');
+        assert.deepEqual(j.trains.map(t => `${t.dep} ${t.to} ${t.arrives}`), ['17:45 MYB 18:49', '18:15 MYB 19:19', '18:42 MYB 19:49']);
+        assert.ok(!text.includes('17:30'), text);
+        assert.match(text, /First train from Aylesbury to London Marylebone after 17:15 17:45 from Aylesbury to London Marylebone , via Amersham Gets to London Marylebone at 18:49/);
+        // Where it stops: from where it starts, to Marylebone.
+        assert.match(text, /Where it stops , the 17:45 17:35 Aylesbury Vale Parkway 17:45 Aylesbury , the station asked about .* 18:49 London Marylebone Then/);
+    });
+    test('the trains are the books\' trains TO Marylebone, each leaving at or after the time asked, in order', () => {
+        for (const at of ['06:00', '09:30', '17:15', '22:00']) {
+            const j = journey({ crs: 'HWY', at, date: fri, timetables: TIMETABLES, dates, dir: 'in' });
+            const toLondon = new Set(TIMETABLES.now.SX.arr.map(r => r[0]));
+            assert.ok(j.trains.length, at);
+            assert.ok(j.trains.every(t => t.to === 'MYB' && toLondon.has(/** @type {string} */ (t.arrives))), `${at}: a train not to Marylebone`);
+            const deps = j.trains.map(t => serviceMinutes(/** @type {string} */ (t.dep)));
+            assert.ok(deps.every(d => d >= serviceMinutes(at)), `${at}: leaves before the time`);
+            assert.deepEqual(deps, [...deps].sort((a, b) => a - b), `${at}: in order`);
+        }
+    });
+    test('coming back by a time: the last to leave that gets to Marylebone by then', () => {
+        const { j, text } = answer('from Aylesbury by 17:15', fri);
+        assert.equal(j.trains[0].dep, '15:52');
+        assert.ok(j.trains.every(t => serviceMinutes(/** @type {string} */ (t.arrives)) <= serviceMinutes('17:15')));
+        assert.match(text, /Last train from Aylesbury to London Marylebone arriving by 17:15 15:52 from Aylesbury to London Marylebone , via High Wycombe Arrives at London Marylebone at 17:10/);
+    });
+    test('past the last train back: said, and the first one the day after', () => {
+        const { j, text } = answer('from Aylesbury after 23:59', fri);
+        assert.deepEqual(j.trains, []);
+        assert.match(text, /No more trains from Aylesbury to London Marylebone today after 23:59\. First train tomorrow Saturday 28 November/);
+    });
+    test('on the Amersham line before leaf fall ends, the new timetable\'s answer says a train may leave earlier', () => {
+        const leaf = /Until Sunday 10 January, trains via Amersham towards London can leave up to 3 minutes earlier than these times/;
+        assert.match(answer('from Amersham after 17:00', day(12, 14)).text, leaf);
+        assert.doesNotMatch(answer('from Amersham after 17:00', day(1, 11, 2027)).text, leaf, 'after leaf fall');
+        assert.doesNotMatch(answer('from Amersham after 17:00', day(12, 7)).text, leaf, 'today\'s books already carry it');
+        assert.doesNotMatch(answer('Amersham after 17:00', day(12, 14)).text, leaf, 'going out is not moved');
+        assert.doesNotMatch(answer('from High Wycombe after 17:00', day(12, 14)).text, leaf, 'not on the Amersham line');
+    });
+});
+
+describe('the answer says what it took a time to mean, when no word said', () => {
+    test('"Aylesbury 17:15": answered as leaving at or after, with how to ask the other two ways', () => {
+        const { text } = answer('Aylesbury 17:15', day(11, 27));
+        assert.ok(text.startsWith('Answering for trains from London Marylebone to Aylesbury, leaving at 17:15 or later. '
+            + 'If the customer means arriving by 17:15, type “Aylesbury, arriving by 17:15”. For a train coming back, type “from Aylesbury, after 17:15”. Friday 27 November'), text);
+        assert.match(answer('From Aylesbury at 17:15', day(11, 27)).text, /^Answering for trains from Aylesbury to London Marylebone, leaving Aylesbury at 17:15 or later\. If the customer means arriving at London Marylebone by 17:15, type “from Aylesbury, arriving by 17:15”\./);
+    });
+    test('a question that said what its time is gets no such line', () => {
+        for (const t of ['Aylesbury, after 17:15', 'Aylesbury by 17:15', 'from Aylesbury after 17:15', 'Aylesbury']) {
+            assert.doesNotMatch(answer(t, day(11, 27)).html, /tr-reading/, t);
+        }
+    });
+});
+
+describe('the books cannot answer: said, with where to look — never another question\'s trains', () => {
+    /** The real timetables with each day's trains changed by `f`. @param {(d: { dep: any[], arr: any[] }) => object} f */
+    const books = (f) => /** @type {typeof TIMETABLES} */ (/** @type {unknown} */ (Object.fromEntries(Object.entries(TIMETABLES).map(([side, t]) =>
+        [side, Object.fromEntries(Object.entries(t).map(([k, d]) => [k, f(d)]))]))));
+    const stopless = (/** @type {any[]} */ rows) => rows.map(r => [r[0], r[1], r[2], r[3], '']);
+    test('no trains coming back in the books: "from Aylesbury" says so, and offers no train', () => {
+        const { j, html, text } = answer('From Aylesbury at 17:15', day(11, 27), { timetables: books(d => ({ dep: d.dep })) });
+        assert.equal(j.missing, 'direction');
+        assert.deepEqual(j.trains, []);
+        assert.doesNotMatch(html, /tr-jr-first|17:30/);
+        assert.match(text, /This page cannot answer trains from Aylesbury to London Marylebone: its timetable for Friday 27 November has only trains leaving London Marylebone\. Check the journey planner/);
+        assert.match(html, /data-station="AYS"[^]*All trains to and from Aylesbury/);
+    });
+    test('no times at the station: a deadline, and a train coming back, say they cannot be answered', () => {
+        const by = answer('Aylesbury by 17:15', day(11, 27), { timetables: books(d => ({ dep: stopless(d.dep), arr: d.arr })) });
+        assert.equal(by.j.missing, 'times');
+        assert.doesNotMatch(by.html, /tr-jr-first/);
+        assert.match(by.text, /This page does not have the time every train gets to Aylesbury, so it cannot say which one arrives by 17:15\. Check the journey planner/);
+        const back = answer('from Aylesbury after 17:15', day(11, 27), { timetables: books(d => ({ dep: d.dep, arr: stopless(d.arr) })) });
+        assert.equal(back.j.missing, 'times');
+        assert.doesNotMatch(back.html, /tr-jr-first/);
+        assert.match(back.text, /This page does not have the time every train leaves Aylesbury for London Marylebone, so it cannot say which one to catch\./);
+        // The question it can still answer is answered: going out after a time needs only when a train leaves Marylebone.
+        assert.equal(answer('Aylesbury after 17:15', day(11, 27), { timetables: books(d => ({ dep: stopless(d.dep), arr: d.arr })) }).j.trains[0].dep, '17:30');
+    });
+});
+
+describe('every train offered is on a date the books cover (the 15 May 2027 boundary)', () => {
+    test('late on Saturday 15 May, the last day: no train left, and Sunday is beyond the books — not a "Scheduled" 08:00', () => {
+        const { j, html, text } = answer('Banbury after 23:59', day(5, 15, 2027), { now: new Date(2027, 4, 15, 23, 59) });
+        assert.equal(isoDate(j.date), DEC_VALID_UNTIL);
+        assert.deepEqual(j.trains, []);
+        assert.equal(j.next?.beyond, true);
+        assert.deepEqual(j.next?.trains, []);
+        assert.match(text, /No more trains to Banbury today after 23:59\. The timetables on this page end on Saturday 15 May, so they have no trains for Sunday 16 May\. Check the journey planner/);
+        assert.equal((html.match(/class="tr-jr-sched"/g) ?? []).length, 1, 'only the 15th, which the books cover, says "Scheduled"');
+        assert.doesNotMatch(html, /tr-jr-first/);
+    });
+    test('the last day itself is still answered; the day after is not, for any question', () => {
+        assert.equal(answer('Banbury after 23:30', day(5, 15, 2027)).j.trains[0].dep, '23:42');
+        for (const t of ['Banbury', 'Banbury by 17:15', 'from Banbury after 08:00']) {
+            const { j, html, text } = answer(t, day(5, 16, 2027));
+            assert.equal(j.beyond, true, t);
+            assert.doesNotMatch(html, /tr-jr-first|Scheduled/, t);
+            assert.match(text, /^The timetables on this page end on Saturday 15 May, so they have no trains for Sunday 16 May\. Check the journey planner/, t);
+        }
+    });
+});
+
+describe('londonNow — the clock is London\'s, whatever the device is set to', () => {
+    /** Run `f` with the process on another zone's clock, as a phone set to Paris is. @param {string} tz @param {() => void} f */
+    const inZone = (tz, f) => {
+        const was = process.env.TZ;
+        process.env.TZ = tz;
+        try { f(); } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
+    };
+    const hm = (/** @type {Date} */ d) => `${d.toDateString()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    for (const tz of ['Europe/London', 'Europe/Paris', 'America/New_York', 'Asia/Kolkata']) {
+        test(`on a device set to ${tz}: either side of the October clock change, after the March one, and the railway day after midnight`, () => {
+            inZone(tz, () => {
+                assert.equal(hm(londonNow(Date.UTC(2026, 9, 24, 16, 20))), 'Sat Oct 24 2026 17:20', 'British Summer Time');
+                assert.equal(hm(londonNow(Date.UTC(2026, 9, 26, 16, 20))), 'Mon Oct 26 2026 16:20', 'Greenwich Mean Time');
+                assert.equal(hm(londonNow(Date.UTC(2026, 10, 28, 2, 30))), 'Sat Nov 28 2026 02:30');
+                assert.equal(dayKindOf(railwayToday(londonNow(Date.UTC(2026, 10, 28, 2, 30)))), 'SX', 'still Friday night on the railway');
+                assert.equal(hm(londonNow(Date.UTC(2027, 2, 29, 8, 0))), 'Mon Mar 29 2027 09:00', 'after the March change');
+            });
+        });
+    }
+    test('premise: the zone a test sets is the one the process reads', () => {
+        inZone('Europe/Paris', () => assert.equal(new Date(Date.UTC(2026, 10, 27, 16, 30)).getHours(), 17));
     });
 });

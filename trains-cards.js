@@ -17,8 +17,8 @@
 
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
-import { daysUntil, timetablePhase, dateWords, railwayToday, JOURNEY_PLANNER_URL } from './trains-change.js';
-import { parseJourney, findStation, journeyDateAt, journey, isoDate } from './trains-journey.js';
+import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, JOURNEY_PLANNER_URL } from './trains-change.js';
+import { parseJourney, parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate } from './trains-journey.js';
 import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
@@ -49,7 +49,7 @@ export const DEC_STOPS_KNOWN = Object.values(TIMETABLES.dec).every(d => d.dep.ev
 /** Where the page is in the timetable's life, read fresh each render (trains-app.js's header): from the railway day, and
  *  the countdown's words from the calendar date — the two differ for three hours after midnight (`timetablePhase`). */
 export const phase = () => {
-    const now = new Date();
+    const now = londonNow();
     return timetablePhase(railwayToday(now), { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL }, now);
 };
 /** The station this device looked at last: first among the chips, and what the page opens on once it opens on Stations. */
@@ -197,22 +197,40 @@ const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinu
  * the platform — and is gone from 17:31:00, when the page's redraw comes on the minute (trains-app.js → `onEachMinute`).
  * @param {PageState} state
  */
-export function renderLookup(state) {
-    answerLookup(state);
+export function renderLookup(state, { submit = false } = {}) {
+    answerLookup(state, submit);
     sayLookup();   // the answer's first lines, to a screen reader, when they changed (trains-status.js)
 }
 
-/** @param {PageState} state */
-function answerLookup(state) {
+/**
+ * The question the answer on screen is for, trimmed — '' when the box is clear. An answer is kept for an a.m./p.m.
+ * still to come only when it is THIS question's: "Banbury 5.15 ", typed over "Aylesbury" in one go and Entered,
+ * left Aylesbury's 17:30 on screen beneath it (external review, v27.61).
+ */
+let answeredFor = '';
+
+/**
+ * @param {PageState} state
+ * @param {boolean} submit  Enter was pressed: answer the box as it stands, trimmed, never wait for an a.m. or p.m.
+ */
+function answerLookup(state, submit) {
     const raw = /** @type {HTMLInputElement|null} */ (el('trLookupInput'))?.value ?? '';
     const typed = raw.trim();
     const result = el('trLookupResult');
     // An a.m./p.m. still being typed keeps the answer on screen (`amPmPending`) — for the day it answered,
     // and only when there is one: a day tab pressed meanwhile, or a box empty until now, answers afresh.
-    if (amPmPending(raw) && lookupDay === state.day && result?.innerHTML) return;
+    // Only THIS question's answer is kept: another question's is cleared, never left beside it (`answeredFor`).
+    // Enter answers at once (`submit`).
+    if (!submit && amPmPending(raw) && lookupDay === state.day && result?.innerHTML) {
+        if (answeredFor === typed) return;
+        answeredFor = ''; lookupKey = '';
+        setHTML(result, '');
+        return;
+    }
     lookupDay = state.day;
-    const ask = parseJourney(typed);
-    const now = new Date(), today = railwayToday(now);
+    answeredFor = typed;
+    const ask = parseQuestion(typed);
+    const now = londonNow(), today = railwayToday(now);
     const date = journeyDateAt(now, state.day, ask.time);
     const isToday = isoDate(date) === isoDate(today);
     const p = phase();
@@ -233,27 +251,29 @@ function answerLookup(state) {
     if (!found.crs) { setHTML(result, renderNoStation(ask.place, found.closest, STATIONS)); return; }
     if (ask.timeText && !ask.time) { setHTML(result, timeHint(ask.timeText)); return; }
     const at = ask.time ?? (isToday ? hhmm(now) : null);
-    const j = journey({ crs: found.crs, at, date, timetables: TIMETABLES, dates: DATES });
+    // Which way and what the time is, as typed (trains-journey.js → `parseQuestion`): "from Aylesbury" comes back to
+    // Marylebone, "by 17:15" is a deadline. Leaf fall is the page's own (`LEAF_FALL`), as the station card's is.
+    const j = journey({ crs: found.crs, at, date, timetables: TIMETABLES, dates: DATES, dir: ask.dir, by: ask.cue === 'by', leafFall: LEAF_FALL });
     setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time ? 'time' : isToday ? 'now' : 'day', now,
-        others: found.others, unused: found.unused }));
+        others: found.others, unused: found.unused, guessed: ask.cue === 'guess' }));
 }
 
 /** Whether the lookup's answer moves on with the minute: "the next train from now" — a station with no time — and, in the
  *  small hours, a station with a time, whose date turns once that time has passed (`journeyDateAt`). */
 export function lookupFollowsClock() {
     const ask = parseJourney(/** @type {HTMLInputElement|null} */ (el('trLookupInput'))?.value ?? '');
-    return !!ask.place && (!ask.timeText || new Date().getHours() < 3);
+    return !!ask.place && (!ask.timeText || londonNow().getHours() < 3);
 }
 
 /**
- * "Or did you mean": a station chip under the answer puts that station in the box, keeping the time typed.
+ * "Or did you mean": a station chip under the answer puts that station in the box, keeping the question typed —
+ * its time, and whether it comes back or must get there by then (`questionText`).
  * @param {string} crs
  */
 export function chooseJourneyStation(crs) {
     const box = /** @type {HTMLInputElement|null} */ (el('trLookupInput'));
     if (!box || !STATIONS[crs]) return;
-    const { timeText } = parseJourney(box.value);
-    box.value = timeText ? `${STATIONS[crs]}, after ${timeText}` : STATIONS[crs];
+    box.value = questionText(STATIONS[crs], parseQuestion(box.value));
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────────────────────────

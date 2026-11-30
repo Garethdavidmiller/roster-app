@@ -2163,6 +2163,96 @@ test.describe('trains — Find a train', () => {
         await expect(first).toHaveText('17:41');
     });
 
+    // External review, v27.61: both were answered with the 17:30 FROM Marylebone, arriving 18:21 — "by" and "from" were
+    // dropped as joining words (trains-journey.js → `parseQuestion`).
+    test('"Aylesbury by 17:15" is the last train that gets there by then; "From Aylesbury at 17:15" is a train coming back', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await open(page, '2026-11-27T12:00:00');   // Friday 27 November
+        const result = page.locator('#trLookupResult'), first = result.locator('.tr-jr-first'), said = page.locator('#trLookupStatus');
+        await ask(page, 'Aylesbury by 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury arriving by 17:15');
+        await expect(first.locator('.tr-jr-line')).toHaveText('16:11 to Aylesbury Vale Parkway, via Amersham');
+        await expect(first.locator('.tr-jr-arr')).toHaveText('Arrives at Aylesbury at 17:10');
+        await expect(result.locator('.tr-jr-then')).toHaveText('Earlier trains');
+        await expect(result).not.toContainText('17:30');
+        await expect(result.locator('.tr-reading')).toHaveCount(0);
+        await expect(said).toHaveText('Last train to Aylesbury arriving by 17:15. 16:11 to Aylesbury Vale Parkway, via Amersham. Arrives at Aylesbury at 17:10.');
+
+        await ask(page, 'From Aylesbury at 17:15');
+        // No word said what 17:15 is, so the answer says how it took it, first, and how to ask the other way.
+        await expect(result.locator('.tr-reading')).toHaveText('Answering for trains from Aylesbury to London Marylebone, leaving Aylesbury at 17:15 or later. '
+            + 'If the customer means arriving at London Marylebone by 17:15, type “from Aylesbury, arriving by 17:15”.');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train from Aylesbury to London Marylebone after 17:15');
+        await expect(first.locator('.tr-jr-line')).toHaveText('17:45 from Aylesbury to London Marylebone, via Amersham');
+        await expect(first.locator('.tr-jr-arr')).toHaveText('Gets to London Marylebone at 18:49');
+        await expect(result).not.toContainText('17:30');
+        await expect(said).toHaveText(/^Answering for trains from Aylesbury to London Marylebone, leaving Aylesbury at 17:15 or later\. First train from Aylesbury to London Marylebone after 17:15\. 17:45 from Aylesbury/);
+        await first.locator('summary').click();
+        await expect(first.locator('.tr-jr-stoplist li').last()).toHaveText('18:49 London Marylebone');
+
+        // A time no word explains, going out, is answered as the box always did — and says so.
+        await ask(page, 'Aylesbury 17:15');
+        await expect(first.locator('.tr-jr-time')).toHaveText('17:30');
+        await expect(result.locator('.tr-reading')).toContainText('Answering for trains from London Marylebone to Aylesbury, leaving at 17:15 or later.');
+        // "Aylesbury, after 17:15" said it, so no such line.
+        await ask(page, 'Aylesbury, after 17:15');
+        await expect(first.locator('.tr-jr-time')).toHaveText('17:30');
+        await expect(result.locator('.tr-reading')).toHaveCount(0);
+
+        // A chip keeps the question: which way, and the time.
+        await ask(page, 'from aylsbury after 17:15');
+        await result.locator('[data-journey="AYS"]').click();
+        await expect(page.locator('#trLookupInput')).toHaveValue('from Aylesbury, after 17:15');
+        await expect(first.locator('.tr-jr-line')).toHaveText('17:45 from Aylesbury to London Marylebone, via Amersham');
+        // Marylebone itself is said to be where every train starts or ends, with both ways to ask.
+        await ask(page, 'Marylebone');
+        await expect(result).toHaveText('Every train on this page starts or ends at London Marylebone. Type the other station: '
+            + '“Aylesbury, after 17:15” for a train there, or “from Aylesbury, after 17:15” for one coming back.');
+        expect(errors, errors.join('\n')).toEqual([]);
+    });
+
+    // External review, v27.61: "Banbury 5.15 " typed over "Aylesbury" and Entered kept Aylesbury's 17:30 — the box waits for
+    // an a.m. or p.m. after "5.15 ", and the answer it kept was another question's.
+    test('Enter answers the box as it stands, and another question\'s answer is never left under a time still being typed', async ({ page }) => {
+        await open(page, '2026-11-27T12:00:00');
+        const box = page.locator('#trLookupInput'), result = page.locator('#trLookupResult');
+        await ask(page, 'Aylesbury');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Next train to Aylesbury');
+        // The reviewer's keys: the question replaced, and Enter at once, inside the typing pause.
+        await box.fill('Banbury 5.15 ');
+        await box.press('Enter');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 05:15');
+        await expect(result.locator('.tr-reading')).toContainText('Answering for trains from London Marylebone to Banbury, leaving at 05:15 or later.');
+        // Without Enter, once the pause is over, Aylesbury's answer is not left beneath a question about Banbury.
+        await ask(page, 'Aylesbury');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Next train to Aylesbury');
+        await box.fill('Banbury 5.15 ');
+        await page.waitForTimeout(400);   // past the typing pause: what stands is what the box decided
+        await expect(result).not.toContainText('Aylesbury');
+        await box.press('Enter');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 05:15');
+        // The answer it does keep is the same question's: "pm" still to come after "Banbury 5.15".
+        const held = await result.innerHTML();
+        await box.fill('Banbury 5.15 ');
+        await page.waitForTimeout(400);
+        expect(await result.innerHTML(), 'the same question\'s answer is kept while its p.m. is typed').toBe(held);
+        await box.fill('Banbury 5.15pm');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 17:15');
+    });
+
+    // External review, v27.61: late on the last day the books cover, Sunday's 08:00 to Banbury was offered as "Scheduled".
+    test('late on Saturday 15 May 2027, the books\' last day, no train is offered for the Sunday after it', async ({ page }) => {
+        await open(page, '2027-05-15T22:59:00Z');   // 23:59 in London (British Summer Time)
+        await ask(page, 'Banbury');
+        const result = page.locator('#trLookupResult');
+        await expect(result.locator('.tr-answer').first()).toHaveText('No more trains to Banbury today.');
+        await expect(result.locator('.tr-lead').first()).toHaveText('The timetables on this page end on Saturday 15 May, so they have no trains for Sunday 16 May. Check the journey planner.');
+        await expect(result.locator('.tr-lead a', { hasText: 'the journey planner' })).toHaveAttribute('href', /nationalrail/);
+        await expect(result.locator('.tr-jr-first')).toHaveCount(0);
+        await expect(result.locator('.tr-jr-sched')).toHaveCount(1);   // Saturday's own line; the books cover it
+        await expect(result).not.toContainText('08:00');
+    });
+
     for (const width of [320, 390]) {
         test(`an answer, its stops open, fits a ${width}px phone`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
@@ -2179,4 +2269,39 @@ test.describe('trains — Find a train', () => {
             expect(over.card, 'something runs past the card').toBeLessThanOrEqual(1);
         });
     }
+});
+
+// External review, v27.61: at one instant a browser set to London answered "Aylesbury" with the 17:30 and one set to Paris
+// with the 18:30 — the page read the device's clock. It reads London's now (trains-change.js → `londonNow`), so a phone
+// abroad, or one whose zone is wrong, gives the answer a colleague at Marylebone would. Each instant is UTC, so the test
+// does not depend on the machine running it; the answers are London's, worked out from the timetables themselves.
+test.describe('trains — the clock is London\'s on a device set to Paris', () => {
+    test.use({ timezoneId: 'Europe/Paris' });
+    /** @param {import('@playwright/test').Page} page @param {string} instant */
+    const nextAt = async (page, instant) => {
+        await page.clock.setFixedTime(new Date(instant));
+        await seedSession(page, 'G. Miller');
+        await page.goto('/trains.html');
+        await openLookup(page);
+        await page.locator('#trLookupInput').fill('Aylesbury');
+        await page.locator('#trLookupInput').press('Enter');
+        return page.locator('#trLookupResult .tr-jr-first .tr-jr-time');
+    };
+
+    test('the reported instant: the 17:30, as London says, not Paris\'s 18:30', async ({ page }) => {
+        expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), 'premise: the browser is in Paris').toBe('Europe/Paris');
+        await expect(await nextAt(page, '2026-11-27T17:25:00Z')).toHaveText('17:30');   // 17:25 in London, 18:25 in Paris
+    });
+
+    // The clocks go back on Sunday 25 October 2026: London is an hour behind Paris on both sides, from a different offset.
+    test('either side of the October clock change, the next train is London\'s', async ({ page }) => {
+        await expect(await nextAt(page, '2026-10-24T16:20:00Z')).toHaveText('17:27');   // Saturday, 17:20 British Summer Time (Paris 18:20: the 18:27)
+        await expect(await nextAt(page, '2026-10-26T16:20:00Z')).toHaveText('16:41');   // Monday, 16:20 Greenwich Mean Time (Paris 17:20: the 17:30)
+    });
+
+    test('at 02:30 in London on a Saturday — 03:30 in Paris — the page is still on Friday night\'s trains', async ({ page }) => {
+        await nextAt(page, '2026-11-28T02:30:00Z');
+        await expect(page.locator('[data-day="SX"]')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#trLookupResult .tr-jr-meta').first()).toContainText('Friday 27 November');
+    });
 });
