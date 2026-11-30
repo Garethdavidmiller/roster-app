@@ -414,6 +414,49 @@ test('paycalc: while a payslip is unread, the premium worked out from Year to Da
     await expect.poll(async () => (await held(page, [est]))[0], 'and once read, the figure is stored').not.toBe('150.00');
 });
 
+// ── EVERY CONTROL WHOSE WRITE THE GATE WOULD REFUSE IS LOCKED (paycalc-unread.js → paintUnread) ─────────
+// The write gate (paycalc-store.js) refuses in silence; an edit on a card left open would vanish with
+// nothing to say so. So the premium and back-pay cards, the money banners' ticks and the year's fill are
+// locked as the hours card is — at full contrast — and released exactly, on Try again.
+
+/** Whether each lockable control is locked now. @param {import('@playwright/test').Page} page */
+const moneyLocks = (page) => page.evaluate(() => {
+    const el = (/** @type {string} */ id) => /** @type {any} */ (document.getElementById(id));
+    return { hpp: el('hppCardBody').inert, bp: el('backPayBody').inert, hppTick: el('hppBannerTick').disabled, bpTick: el('bpBannerTick').disabled };
+});
+
+test('paycalc: while a payslip is unread the premium and back-pay cards and the banner ticks are locked, and Try again releases them', async ({ page }) => {
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED) }, [KEY]);
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    expect(await moneyLocks(page)).toEqual({ hpp: true, bp: true, hppTick: true, bpTick: true });
+    await page.locator('#hppCardToggle').click();
+    await expect(page.locator('#hppModeExact')).toBeVisible();
+    expect(await page.locator('#hppModeExact').evaluate((el) => { /** @type {HTMLElement} */ (el).focus(); return document.activeElement === el; }),
+        'nothing on the premium card takes focus').toBe(false);
+    expect(await page.locator('#hppCardBody').evaluate((el) => getComputedStyle(el).opacity), 'locked at full contrast, never faded').toBe('1');
+
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    expect(await moneyLocks(page)).toEqual({ hpp: false, bp: false, hppTick: false, bpTick: false });
+    await page.locator('#hppModeExact').check();   // and the card writes again
+    await expect.poll(async () => JSON.parse((await held(page, ['myb_pc_gmiller_hpp_mode_2026_27']))[0] ?? 'null')?.mode).toBe('exact');
+});
+
+test('paycalc: the year\'s "Fill these from your calendar" is disabled while a payslip is unread, and comes back with Try again', async ({ page }) => {
+    const sept = 'myb_pc_gmiller_p56';
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), [sept]: JSON.stringify({ satH: 4, satM: 0 }) }, [],
+        { url: '/paycalc.html?payday=2026-09-25', day: new Date('2026-10-22T09:00:00Z') });
+    const fill = page.locator('#fillYearBtn');
+    await expect(fill).toBeEnabled();
+    await failNextRead(page, KEY);
+    await page.locator('#nextBtn').click();   // October, whose read fails
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    await expect(fill).toBeDisabled();
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(fill).toBeEnabled();
+});
+
 test('paycalc: Year to Date figures that could not be read lock the whole card, and its list is this tax year\'s', async ({ page }) => {
     const pay = 'myb_pc_gmiller_ytd_pay_2026_27', src = 'myb_pc_gmiller_ytd_src_2026_27';
     await openOctober(page, { [pay]: '1800', myb_pc_gmiller_ytd_tax_2026_27: '150', [src]: '50' }, [],

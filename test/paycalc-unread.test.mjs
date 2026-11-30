@@ -13,7 +13,8 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { UNREAD_LINE, SETTINGS_UNREAD_LINE, HPP_UNREAD_LINE, unreadPart, unreadLine, unreadNote, notSavedWhileUnread, paintUnread, skippedAdvice } from '../paycalc-unread.js';
+import { UNREAD_LINE, SETTINGS_UNREAD_LINE, HPP_UNREAD_LINE, unreadPart, unreadLine, unreadNote, notSavedWhileUnread, paintUnread, skippedAdvice,
+    UNREAD_INERT, UNREAD_DISABLED } from '../paycalc-unread.js';
 import { createSaveLine, saveStatusWords } from '../paycalc-save-line.js';
 
 describe('could not read is not nothing saved', () => {
@@ -78,17 +79,19 @@ describe('never "saved" for entries not read', () => {
     });
 });
 
-/** A fake page: the hours card's body, the Settings card's and its line, Clear, the pension box and the
- *  Year to Date card's three controls. */
+/** A fake page: the hours card's body, the Settings card's and its line, Clear, the pension box, the
+ *  Year to Date card's three controls, the premium and back-pay cards' bodies, the banner ticks and the fill. */
 function fakeDoc() {
     const hours = { inert: false }, clear = { disabled: false }, pension = { disabled: false }, settings = { inert: false };
     const ytd = { ytdPay: { disabled: false }, ytdTax: { disabled: false }, ytdSrcSelect: { disabled: false } }, said = { textContent: '' };
-    /** @type {Record<string, any>} */ const byId = { clearBtn: clear, pensionAmt: pension, settingsBody: settings, settingsSaveFeedback: said, ...ytd };
+    /** @type {Record<string, any>} */ const cards = Object.fromEntries(UNREAD_INERT.map(id => [id, { inert: false }]));
+    /** @type {Record<string, any>} */ const lone = Object.fromEntries(UNREAD_DISABLED.map(id => [id, { disabled: false, dataset: {} }]));
+    /** @type {Record<string, any>} */ const byId = { clearBtn: clear, pensionAmt: pension, settingsBody: settings, settingsSaveFeedback: said, ...ytd, ...cards, ...lone };
     /** @type {any} */ const doc = {
         querySelector: (/** @type {string} */ s) => (s === '#hoursCard > .card-body' ? hours : null),
         getElementById: (/** @type {string} */ id) => byId[id] ?? null,
     };
-    return { doc, hours, clear, pension, settings, ytd, said };
+    return { doc, hours, clear, pension, settings, ytd, said, cards, lone };
 }
 
 describe('nothing writes until a read has worked', () => {
@@ -142,6 +145,33 @@ describe('nothing writes until a read has worked', () => {
         assert.equal(f.hours.inert, false);
         assert.equal(f.clear.disabled, false);
         assert.equal(f.pension.disabled, true, 'left as it was: loadPeriodData has just applied the opt-out');
+    });
+});
+
+describe('every control whose write the gate would refuse is locked, so no edit is dropped in silence', () => {
+    test('the two money cards, the cards a gate-refused edit would vanish from, and the lone controls', () => {
+        assert.deepEqual(UNREAD_INERT, ['hppCardBody', 'backPayBody']);
+        assert.deepEqual(UNREAD_DISABLED, ['hppBannerTick', 'bpBannerTick', 'fillYearBtn']);
+    });
+    for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp'])) {
+        test(`unread ${part}: locked, and released exactly`, () => {
+            const f = fakeDoc();
+            paintUnread(part, f.doc);
+            for (const [id, c] of Object.entries(f.cards)) assert.equal(c.inert, true, id);
+            for (const [id, c] of Object.entries(f.lone)) assert.equal(c.disabled, true, id);
+            paintUnread(part, f.doc);   // a second paint while still unread changes nothing
+            paintUnread(null, f.doc);
+            for (const [id, c] of Object.entries(f.cards)) assert.equal(c.inert, false, id);
+            for (const [id, c] of Object.entries(f.lone)) { assert.equal(c.disabled, false, id); assert.equal(c.dataset.unreadLock, undefined, id); }
+        });
+    }
+    test('releasing never unlocks what another rule locked — a fill under way keeps its button disabled', () => {
+        const f = fakeDoc();
+        f.lone.fillYearBtn.disabled = true;   // `_filling`
+        paintUnread('entries', f.doc);
+        paintUnread(null, f.doc);
+        assert.equal(f.lone.fillYearBtn.disabled, true);
+        assert.equal(f.lone.hppBannerTick.disabled, false);
     });
 });
 
