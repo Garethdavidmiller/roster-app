@@ -102,12 +102,12 @@ test('day detail: names the roster it was changed from, and opens at full size',
         .toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
 });
 
-// THE CHANGE'S CAPTION READS ON THE GLASS (whole-app review, 10 Nov 2026). "Changed from the usual roster" is
+// THE CHANGE'S CAPTION READS ON THE GLASS (whole-app review, 10 Nov 2026). "Changed from the base roster" is
 // 10px white on the panel's see-through glass, and at 55% it measured 4.3–4.4:1 over the light calendar
 // card: under the 4.5:1 its size needs, the one caption the Oct 2026 contrast pass left behind. axe rates
 // text on a see-through sheet as incomplete, so this reads the ground the browser painted BESIDE the
 // caption and composites the caption's own colour on it, as the browser does.
-test('day detail: the "Changed from the usual roster" caption clears 4.5:1 on the glass over the calendar', async ({ page }) => {
+test('day detail: the "Changed from the base roster" caption clears 4.5:1 on the glass over the calendar', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));
     await seedMember(page);

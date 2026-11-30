@@ -1,6 +1,6 @@
 # Operations Reference — MYB Roster App
 
-*Last updated: November 2026 — v27.50 · Updated every 0.10 version*
+*Last updated: November 2026 — v27.60 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -961,9 +961,10 @@ admin anyone's, and a day can never move to a year with no days left. Design: `l
 Operations → **Annual leave sheet** (admin only) shows where the clerks' annual-leave workbook and the app
 disagree, person by person, and why. For the people you confirm it **adds the leave the app is missing**,
 counts leave the app already holds on a rest day you answer *Yes, swapped — uses a leave day*, writes leave
-over an absence you answer *Yes, leave — uses a leave day*, and — the
+over an absence or a timed shift you answer *Yes, leave — uses a leave day*, and — the
 sheet being the highest authority (owner, 29 Nov 2026) — **removes leave the app holds that the sheet
-lacks**, where the sheet could have held it (Step 3). **That is all it ever writes**: any other difference
+lacks**, where the sheet could have held it, asking first where that leave was recorded over a swapped
+or changed day (Step 3). **That is all it ever writes**: any other difference
 is changed in Admin, with Change a Shift. Its design decisions:
 `docs/DECISIONS.md` → The annual leave uploader.
 
@@ -1064,7 +1065,7 @@ taken from next year's allowance.
   yet worked (the next roster upload would put it back). Otherwise the Save removes it, with every leave
   record of that day.
 - **Leave only the app has, booked over a swapped or changed day** (owner, 29 Nov 2026) is asked: "Remove
-  this leave?" — *Yes, remove it* removes it like any other, and the day goes back to its usual roster;
+  this leave?" — *Yes, remove it* removes it like any other, and the day goes back to the base roster;
   *No, keep it* removes nothing and is named on the receipt. Unanswered, nothing is removed. Its Undo puts
   it back **with the swap**, so the day still costs a leave day.
 - **Every answer No, nothing to confirm.** When a person's answers all keep their days, there is no box;

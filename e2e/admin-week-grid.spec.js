@@ -463,6 +463,25 @@ test('admin: Working days ticks a rest day with a swapped-in shift, and leaves a
     expect(ticked).toEqual(['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-15', '2027-01-16']);
 });
 
+// LEAVE OVER A REST DAY THE PATTERN DOES NOT HAVE (owner, 30 Nov 2026): the Base roster column shows the
+// pattern's shift, so leave saved over a rest day (a weekly roster's, or a Change a Shift's) read as leave on
+// that shift — beside the leave sheet saying it costs nothing. The row now says which it is.
+test('admin: leave saved over a rest day the pattern does not have says so, and costs-a-day leave says nothing', async ({ page }) => {
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...(w.__E2E || {}), docs: [
+            { id: 'free-tue', memberName: 'G. Miller', date: '2026-12-08', type: 'annual_leave', value: 'AL', note: '', source: 'manual', replacedType: 'correction' },
+            { id: 'paid-wed', memberName: 'G. Miller', date: '2026-12-09', type: 'annual_leave', value: 'AL', note: '', source: 'manual', replacedType: 'shift' },
+            { id: 'plain-thu', memberName: 'G. Miller', date: '2026-12-10', type: 'annual_leave', value: 'AL', note: '', source: 'manual' }] };
+    });
+    await adminOnWeek(page, 'G. Miller', '2026-12-07');
+    await expect(page.locator('.day-row[data-date="2026-12-08"] .free-leave-note')).toHaveText(
+        'This leave was saved over a rest day, not the 08:00–16:30 on the pattern, so it uses none of the allowance');
+    for (const iso of ['2026-12-09', '2026-12-10']) {
+        await expect(page.locator(`.day-row[data-date="${iso}"] .free-leave-note`), `${iso} costs a day`).toHaveCount(0);
+    }
+});
+
 /** Admin on `member`'s week holding `iso`, signed in as G. Miller with a working Firebase user.
  *  @param {import('@playwright/test').Page} page @param {string} member @param {string} iso */
 async function adminOnWeek(page, member, iso) {

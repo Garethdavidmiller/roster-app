@@ -124,7 +124,12 @@ export function appWords(day, year, asked = false) {
     case 'rest-day': return `Not in the app — a rest day on their pattern${asked ? '. Was it a swapped working day?' : ''}`;
     case 'free-in-app': return day.swapQuestion
         ? `In the app, but on a rest day on their pattern, so it costs nothing there${asked ? '. Was it a swapped working day?' : ''}`
-        : 'In the app, but recorded over a rest day, so it costs nothing there';
+        // Recorded over a rest day the pattern does not have — the weekly roster's or a Change a Shift's —
+        // says which shift the pattern has, or it reads as a contradiction beside Admin, whose row shows the
+        // pattern (owner, 30 Nov 2026).
+        : day.pattern && day.pattern !== 'RD' && day.pattern !== 'OFF'
+            ? `In the app, but recorded over a rest day, so it costs nothing there — their pattern has ${patternWords(day.pattern)} that day`
+            : 'In the app, but recorded over a rest day, so it costs nothing there';
     case 'other-year': return `In the app, but from ${day.appYear}’s allowance — the sheet has it as a ${year} day`;
     case 'carried': return `In the app from ${day.appYear}’s allowance — the sheet counts it in ${year} and carries a day forward from ${day.appYear} to pay for it`;
     // An absence the Calendar draws is asked about: only the person who booked it knows (al-leave-plan.js).
@@ -310,7 +315,7 @@ export const CARD_WORDS = Object.freeze({
 export const REMOVAL_WORDS = Object.freeze({
     remove: 'The Save removes it once you confirm this person.',
     newer: 'Kept: it was recorded or changed after the clerks saved this copy, so the sheet may not have it yet.',
-    replaced: 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to its usual roster.',
+    replaced: 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to the base roster.',
     'other-year': 'Kept: it comes out of another year’s allowance, so that year’s sheet is the one to check it against.',
     'roster-week': 'Not removed yet: the weekly roster put it there, and that week isn’t over, so the next roster upload could put it back. It is removed once the week has been worked.',
     'no-totals': 'Kept: this person has no totals row on the sheet, so leave over the depot quota has nowhere to be recorded there, and this could be such a day.',

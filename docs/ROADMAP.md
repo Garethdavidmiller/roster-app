@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: November 2026 — v27.50 · Updated every 0.10 version*
+*Last updated: November 2026 — v27.60 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -491,15 +491,16 @@ premium is built from them); back pay (what "backdated to 1 April" means on the 
 **Status:** Conditional — Phases 0–2 built (v26.11 and v26.13): the card checks, and adds the leave the app is missing for each person the admin confirms, with undo, a receipt and a log · **Owner:** Gareth · **Trigger:** the owner has used the Save and decides · **Decisions:** `DECISIONS.md` → The annual leave uploader
 
 Operations → Annual leave sheet adds what the sheet has and the app lacks, counts leave already
-booked on a rest day the admin answers "swapped", writes leave over an absence the admin answers was
-leave, and removes leave the app holds that the sheet lacks
-where the sheet could have held it (decision 3, since 29 Nov 2026). Every other difference is put
+booked on a rest day the admin answers "swapped", writes leave over an absence or a timed shift the
+admin answers was leave, and removes leave the app holds that the sheet lacks
+where the sheet could have held it — asking first for leave recorded over a swapped or changed day
+(decision 3, since 29 Nov 2026). Every other difference is put
 right by hand in Admin (OPERATIONS_REFERENCE.md → "Checking the clerks' leave sheet against the app"). Stopping after Phase 2 is a real option: after the first catch-up
 most copies change a handful of days, which Admin's leave card handles well by hand. **Phase 3, if it
 comes**, has three parts, each bound by a rule found while planning it:
 
-- **Ticked conflicts** — a shift or a correction replaced with leave, keeping `replacedType` so a
-  swapped-in day still costs a day. (An Absent day is asked about per day already, above.)
+- **Ticked conflicts** — a correction replaced with leave, keeping `replacedType` so a swapped-in day
+  still costs a day. (An Absent day and a timed shift are asked about per day already, above.)
 - **Sunday corrections follow the range card's rule, never the clerks' tags.** Group the days a Save
   writes into blocks (`mergeBookedPeriods`), correct only the worked Sundays inside them, and keep each
   correction in its leave's batch (`chunkByWrites`'s `keepWithPrevious`): a standalone correction would

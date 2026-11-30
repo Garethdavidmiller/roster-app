@@ -550,7 +550,7 @@ describe('the "Base roster" column says what the day WAS', () => {
             /<div class="col-rd-hint" hidden>The station is closed on Christmas Day — use <strong>RDW<\/strong> if this day was worked<\/div>/);
         assert.match(row('2026-12-26').innerHTML, /The station is closed on Boxing Day — use <strong>RDW<\/strong>/);
         assert.match(row('2026-12-25').innerHTML, /Always ticked here: the station is closed on Christmas Day, so this day is paid as Rest Day Working/);
-        assert.doesNotMatch(row('2026-12-25').innerHTML, /On their roster this is a rest day|it’s a rest day on their roster/,
+        assert.doesNotMatch(row('2026-12-25').innerHTML, /On their roster this is a rest day|it’s a rest day on their base roster/,
             'no hint calls the day a rest day beside an AL badge');
         // An ordinary day keeps its own base shift, and the rest-day words where it has them.
         assert.equal(col(row('2026-12-24')), shows(getBaseShift(member, new Date(2026, 11, 24))));
@@ -568,17 +568,17 @@ describe('the "Base roster" column says what the day WAS', () => {
     test('the rest-day words speak to the reader: "their" for a manager, "your" for a member booking for themselves', () => {
         const rest = (/** @type {any[]} */ rows) => rows.find(r => r.dataset.baseIsRd === '1' && r.dataset.date !== '2026-12-25' && r.dataset.date !== '2026-12-26');
         const mgr = rest(buildWeek('G. Miller', '2027-01-13').slice(1));
-        assert.match(mgr.innerHTML, /This is a rest day on their roster\. Did they <strong>swap<\/strong> a working day onto it\?/);
+        assert.match(mgr.innerHTML, /This is a rest day on their base roster\. Did they <strong>swap<\/strong> a working day onto it\?/);
         assert.match(mgr.innerHTML, />Yes, swapped — uses a leave day<\/button><button[^>]*>No — rest day, nothing recorded<\/button>/);
         assert.match(mgr.innerHTML, /Pay as Rest Day Working \(RDW\)<\/label>/);
-        assert.match(mgr.innerHTML, /Always ticked here: it’s a rest day on their roster, so this day is paid as Rest Day Working/);
+        assert.match(mgr.innerHTML, /Always ticked here: it’s a rest day on their base roster, so this day is paid as Rest Day Working/);
         assert.match(mgr.innerHTML, /24-hour clock · up to 12 hours/);
         initWeekEditor({ canPickMember: false, showSuccess: () => {}, markChanged: () => {}, memberDateMap: () => _dateMap });
         try {
             const self = rest(buildWeek('G. Miller', '2027-01-13').slice(1));
-            assert.match(self.innerHTML, /This is a rest day on your roster\. Did you <strong>swap<\/strong> a working day onto it\?/);
+            assert.match(self.innerHTML, /This is a rest day on your base roster\. Did you <strong>swap<\/strong> a working day onto it\?/);
             assert.match(self.innerHTML, /On your roster this is a rest day — if you worked it, choose <strong>RDW<\/strong>/);
-            assert.match(self.innerHTML, /it’s a rest day on your roster/);
+            assert.match(self.innerHTML, /it’s a rest day on your base roster/);
             assert.doesNotMatch(self.innerHTML, /their roster|Did they/);
         } finally {
             initWeekEditor({ canPickMember: true, showSuccess: () => {}, markChanged: () => { _changed.push(1); }, memberDateMap: () => _dateMap });

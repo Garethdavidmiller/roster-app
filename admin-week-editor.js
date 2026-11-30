@@ -25,7 +25,7 @@
 import { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, formatISO, isSunday,
          DAY_NAMES, MONTH_ABB, escapeHtml, parseISODate, isWorkedShift } from './roster-data.js';
 import { swapDecisionDates } from './al-swapped-days.js';
-import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay } from './override-utils.js';
+import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay, contractEvidence, isContractedWorkOverride } from './override-utils.js';
 import { formatDisplay } from './admin-period-dates.js';
 import { formatDayMonth } from './date-format.js';
 import { isChristmasLeaveDay, resolveDayShift, allowanceForBoxingDay } from './christmas-leave.js';
@@ -231,6 +231,15 @@ export function buildWeekGridInto(container, dateStr) {
                 ? boxingLieuNote(allowanceForBoxingDay(member, date.getFullYear()), date.getFullYear())
             : '';
 
+        // LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner, 30 Nov 2026): the Base roster column
+        // shows the PATTERN, so leave the weekly roster or a Change a Shift put on a rest day read as leave on
+        // that shift — and the leave sheet, which says it costs nothing, read as contradicting it. The record's
+        // own evidence (`contractEvidence`) is what `consumesEntitlement` reads, so the row says so too.
+        const freeLeaveNote = existing?.type === 'annual_leave' && !isRestShift(baseShift) && !xmasDue && !isSunday(dateISO)
+            && isContractedWorkOverride(contractEvidence(existing), baseShift) === false
+            ? `This leave was saved over a rest day, not the ${/^\d\d:\d\d-\d\d:\d\d$/.test(baseShift) ? baseShift.replace('-', '–') : 'Spare day'} on the pattern, so it uses none of the allowance`
+            : '';
+
         const row = document.createElement('div');
         const isToday = dateISO === todayISO;
         // The overwrite badge is drawn empty: `prefillRow` below writes its words before the row is painted.
@@ -259,6 +268,7 @@ export function buildWeekGridInto(container, dateStr) {
                 ${PILL_TYPES.map(t => typePillHtml(t)).join('\n                ')}
                 ${isSunday(dateISO) ? `<span class="sunday-note">Sunday isn’t a contracted day — work is recorded as RDW; leave, absence and Other days can’t be recorded${christmasDayName(dateISO) ? `, nor a Spare turn on ${christmasDayName(dateISO)}` : ', but a Spare turn can'}</span>` : ''}
                 ${christmasNote ? `<span class="christmas-note">${escapeHtml(christmasNote)}</span>` : ''}
+                ${freeLeaveNote ? `<span class="free-leave-note">${escapeHtml(freeLeaveNote)}</span>` : ''}
                 ${beforeStart ? `<span class="start-note">Before the start date (${formatDisplay(formatISO(/** @type {Date} */ (member.startDate)))}) — the Calendar doesn’t show changes here, so none can be recorded</span>`
                     : christmasDayName(dateISO) && !isSunday(dateISO) ? `<span class="christmas-note">${christmasDayName(dateISO)} can’t be an Other day — training, meetings and the rest — or a Spare turn</span>` : ''}
             </div>
@@ -274,7 +284,7 @@ export function buildWeekGridInto(container, dateStr) {
                 : `On ${who.their} roster this is a rest day — if ${who.they} worked it, choose <strong>RDW</strong> (Rest Day Working)`}</div>
             <!-- Swapped-day question: no pre-pressed state, save refuses until answered (al-swapped-days.js). -->
             <div class="col-al-swap" role="group" aria-label="Did ${who.they} swap a working day onto this rest day?" hidden>
-                <span class="al-swap-q">This is a rest day on ${who.their} roster. Did ${who.they} <strong>swap</strong> a working day onto it?</span>
+                <span class="al-swap-q">This is a rest day on ${who.their} base roster. Did ${who.they} <strong>swap</strong> a working day onto it?</span>
                 <span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">Yes, swapped — uses a leave day</button><button type="button" class="al-swap-btn" data-swap="no" aria-pressed="false">No — rest day, nothing recorded</button></span>
             </div>
             <div class="other-opts" hidden>
@@ -285,7 +295,7 @@ export function buildWeekGridInto(container, dateStr) {
                     <button type="button" class="other-flavour-btn other-flavour-spare" data-flavour="SPARE" aria-pressed="false"><span aria-hidden="true">📋</span> Spare</button>
                 </span>
                 <label class="other-rdw-label"><input type="checkbox" class="other-rdw-cb"${isRestShift(baseShift) ? ' checked disabled' : ''}> Pay as Rest Day Working (RDW)</label>
-                ${!isRestShift(baseShift) ? '' : `<span class="other-rdw-auto">Always ticked here: ${xmasDue ? `the station is closed on ${xmasDay}` : `it’s a rest day on ${who.their} roster`}, so this day is paid as Rest Day Working</span>`}
+                ${!isRestShift(baseShift) ? '' : `<span class="other-rdw-auto">Always ticked here: ${xmasDue ? `the station is closed on ${xmasDay}` : `it’s a rest day on ${who.their} base roster`}, so this day is paid as Rest Day Working</span>`}
                 <span class="other-rdw-warn" hidden>Originally rostered ${escapeHtml(rosteredWords(baseShift))} this day — RDW pays it as Rest Day Working instead</span>
                 <span class="other-opts-hint">Pick a type above. The times are optional: leave them blank to pay the rostered shift, or eight hours on a rest day.</span>
             </div>`;
