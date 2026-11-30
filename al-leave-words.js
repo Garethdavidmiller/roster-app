@@ -105,26 +105,30 @@ export function drawnWords(day) {
 }
 
 /**
- * What the APP has on a day, given the comparison's state for it.
+ * What the APP has on a day, given the comparison's state for it. The day's question ends the line only
+ * where the Save ASKS it, with its answers under the row (`asked`): a row that ended "Was it a swapped
+ * working day?" on a copy that cannot be saved, or on a day removed in the app since, asked a question
+ * nothing on the screen could answer (30 Nov 2026).
  * @param {{ state: string, pattern: string, appYear?: number|null, swapQuestion?: boolean, absenceQuestion?: boolean,
  *           shiftQuestion?: boolean, drawn: { shift: string, rdwTime: string, fromPattern: boolean, type: string|null } }} day
  * @param {number} year the sheet's year
- * @param {boolean} [checkOnly] the card cannot be saved, so a shift or an absence is not asked about (`ASKED_CHECK_ONLY` says why)
+ * @param {boolean} [asked] the Save asks this day's question here: it is in the plan's `questions`, on a copy that
+ *   can be saved (a check only says so instead: `ASKED_CHECK_ONLY`, `SWAP_CHECK_ONLY`)
  * @returns {string}
  */
-export function appWords(day, year, checkOnly = false) {
+export function appWords(day, year, asked = false) {
     switch (day.state) {
     case 'match': return 'In the app as annual leave';
     case 'spare-week': return 'In the app as annual leave — past this Spare week’s 4, so it costs nothing there';
     case 'not-in-app': return `Not in the app — ${patternWords(day.pattern)} on their pattern`;
-    case 'rest-day': return 'Not in the app — a rest day on their pattern. Was it a swapped working day?';
+    case 'rest-day': return `Not in the app — a rest day on their pattern${asked ? '. Was it a swapped working day?' : ''}`;
     case 'free-in-app': return day.swapQuestion
-        ? 'In the app, but on a rest day on their pattern, so it costs nothing there. Was it a swapped working day?'
+        ? `In the app, but on a rest day on their pattern, so it costs nothing there${asked ? '. Was it a swapped working day?' : ''}`
         : 'In the app, but recorded over a rest day, so it costs nothing there';
     case 'other-year': return `In the app, but from ${day.appYear}’s allowance — the sheet has it as a ${year} day`;
     case 'carried': return `In the app from ${day.appYear}’s allowance — the sheet counts it in ${year} and carries a day forward from ${day.appYear} to pay for it`;
     // An absence the Calendar draws is asked about: only the person who booked it knows (al-leave-plan.js).
-    case 'differs': return `The app shows ${drawnWords(day)} instead${(day.absenceQuestion || day.shiftQuestion) && !checkOnly ? '. Was it leave?' : ''}`;
+    case 'differs': return `The app shows ${drawnWords(day)} instead${(day.absenceQuestion || day.shiftQuestion) && asked ? '. Was it leave?' : ''}`;
     case 'worked': return `The app shows ${drawnWords(day)} — work, which an upload would never overwrite`;
     case 'before-start': return 'Before their start date in the app, which shows and counts nothing then';
     case 'sunday': return `The app shows ${drawnWords(day)} that Sunday`;
@@ -320,6 +324,13 @@ export const REMOVAL_CHECK_ONLY = 'Not on the sheet, so a Save would remove it, 
 /** Sheet leave over a shift or an absence on a card that cannot be saved: no question, since no answer could be saved. */
 export const ASKED_CHECK_ONLY = 'A Save would ask whether this was leave, but this copy can’t be saved. To change the day now, use Change a Shift on the Admin page.';
 
+/** Sheet leave on a rest day on a card that cannot be saved: the same, for "was it a swapped working day?". */
+export const SWAP_CHECK_ONLY = 'A Save would ask whether this was a swapped working day, but this copy can’t be saved. To book it now, use the Admin page.';
+
+/** Sheet leave over a shift or an absence recorded after the clerks saved their copy (al-leave-compare.js →
+ *  `newerRecord`): not asked, in the words of the `newer` verdict that keeps app-only leave for the same reason. */
+export const NEWER_NOT_ASKED = 'Not asked: it was recorded or changed after the clerks saved this copy, so the sheet may not know of it. To change the day, use Change a Shift on the Admin page.';
+
 /** The `replaced` verdict on a card that cannot be saved: no question, since no answer could be saved. */
 export const REPLACED_CHECK_ONLY = 'Not on the sheet, but recorded over a swapped or changed day, so a Save would ask before removing it. This copy can’t be saved.';
 
@@ -398,6 +409,11 @@ export const SAVE_WORDS = Object.freeze({
     keepReplaced: 'No, keep it',
     intro: 'Only the people you confirm are saved. For each of them, leave on the sheet that the app is missing is added, and leave in the app that the sheet doesn’t have is removed, where the line under it says so. Each day is checked again as it is written, and a day somebody has changed since this check is left as it is.',
     removedSince: 'Removed in the app since this sheet was last saved here, so the Save will not put it back. If it should be there, add it in Admin.',
+    // A day an earlier Save brought into line that now holds a shift or an absence (al-leave-plan.js → `changedSince`).
+    changedSince: 'Changed in the app since this sheet was last saved here, so the Save will not write over it. If it should be leave, use Change a Shift on the Admin page.',
+    // The Save button when every question is answered and none of the answers writes anything.
+    nothingToSave: 'Nothing to save: every day asked about is kept as answered',
+    undoAlreadyDone: 'This Save had already been undone, so nothing was changed.',
     nothingForSave: 'Nothing here is for the Save: a day that differs another way is changed in Admin, with Change a Shift.',
     confirmFirst: 'Confirm a person to save',
     saveable: 'Nothing is saved until you confirm a person and press Save. A day that differs another way is changed in Admin, with Change a Shift.',
@@ -421,6 +437,7 @@ export const SAVE_WORDS = Object.freeze({
     undoNothingEither: 'Nothing was undone: every day it added or removed has changed since.',
     undoAllGone: 'There was nothing left to take back: every day it added is already gone.',
     undoNothingLeft: 'Nothing was taken back: each day it added has changed since, or is already gone.',
+    undoNothingLeftBoth: 'Nothing was undone: each day it added or removed has changed since, or is already gone.',
     notStarted: 'The Save couldn’t start, so nothing was saved. Reload the page, then check again and save.',
     undoNotStarted: 'The Undo couldn’t start, so nothing was taken back. Reload the page and press Undo again.',
     undoOffline: 'You’re offline, so nothing was taken back. Press Undo again with a connection.',
@@ -499,9 +516,34 @@ export const unansweredWords = (n, absences = 0, swaps = 0, shifts = 0) => {
     return `${n} ${what} still to answer, and won’t be saved until ${plural(n, 'it is', 'they are')}.`;
 };
 
-/** The Save button. @param {{ days: number, people: number }} t */
-export const saveButtonWords = t => (t.days === 0 ? SAVE_WORDS.confirmFirst
-    : `Save ${t.days} ${plural(t.days, 'day', 'days')} for ${t.people} ${plural(t.people, 'person', 'people')}`);
+/**
+ * The Save button. @param {{ days: number, people: number }} t
+ * @param {boolean} [settled] nobody has a day to confirm or a question left to answer: every answer kept its day
+ */
+export const saveButtonWords = (t, settled = false) => (t.days > 0
+    ? `Save ${t.days} ${plural(t.days, 'day', 'days')} for ${t.people} ${plural(t.people, 'person', 'people')}`
+    : settled ? SAVE_WORDS.nothingToSave : SAVE_WORDS.confirmFirst);
+
+/**
+ * A person's days answered so that nothing is written — "No" to each question — named under their row
+ * BEFORE a Save, where nothing else would name them: with no day to confirm there is no box, and the
+ * receipt names only the people a Save wrote for (30 Nov 2026). The receipt's own kept-days words, in the
+ * future: nothing has been written yet.
+ * @param {{ leftFree?: string[], keptAbsence?: string[], keptShift?: string[], keptReplaced?: string[] }} a
+ * @returns {string} '' when there are none
+ */
+export function answeredNoWords({ leftFree = [], keptAbsence = [], keptShift = [], keptReplaced = [] }) {
+    const list = (/** @type {string[]} */ ds) => ds.map(dayLabel).join(', ');
+    const parts = [
+        leftFree.length ? `${list(leftFree)} ${plural(leftFree.length, 'stays a rest day', 'stay rest days')}` : '',
+        keptAbsence.length ? `${list(keptAbsence)} ${plural(keptAbsence.length, 'stays an absence', 'stay absences')}` : '',
+        keptShift.length ? `${list(keptShift)} ${plural(keptShift.length, 'stays a shift', 'stay shifts')}` : '',
+        keptReplaced.length ? `the leave on ${list(keptReplaced)} stays` : '',
+    ].filter(Boolean);
+    if (!parts.length) return '';
+    const n = leftFree.length + keptAbsence.length + keptShift.length + keptReplaced.length;
+    return `As answered, nothing will be written for ${plural(n, 'this day', 'these days')}: ${parts.join('; ')}.`;
+}
 
 /** While the Save runs. @param {number} done @param {number} total */
 export const savingWords = (done, total) => `Saving… ${done} of ${total} ${plural(total, 'day', 'days')}`;
@@ -636,8 +678,11 @@ export function undoneWords({ removed, kept, gone, restored = [], reabsent = [],
     if (reabsent.length) out.push(`Took back ${reabsent.length} ${plural(reabsent.length, 'day', 'days')} of leave the Save wrote over an absence, and put the ${plural(reabsent.length, 'absence', 'absences')} back.`);
     if (reshifted.length) out.push(`Took back ${reshifted.length} ${plural(reshifted.length, 'day', 'days')} of leave the Save wrote over a shift, and put the ${plural(reshifted.length, 'shift', 'shifts')} back.`);
     if (restored.length) out.push(`Put back ${restored.length} ${plural(restored.length, 'day', 'days')} of leave the Save had removed.`);
+    // Said by what the Save DID (30 Nov 2026): a day gone is always one it added, but a day kept may be one it
+    // removed, so "each day it added has changed since" was untrue of a Save that also removed.
     if (!removed.length && !restored.length && !reabsent.length && !reshifted.length) out.push(!gone.length ? { added: SAVE_WORDS.undoNothing, removed: SAVE_WORDS.undoNothingRemoved, both: SAVE_WORDS.undoNothingEither }[did]
-        : !kept.length ? SAVE_WORDS.undoAllGone : SAVE_WORDS.undoNothingLeft);
+        : did === 'added' ? (!kept.length ? SAVE_WORDS.undoAllGone : SAVE_WORDS.undoNothingLeft)
+        : did === 'both' ? SAVE_WORDS.undoNothingLeftBoth : SAVE_WORDS.undoNothingRemoved);
     if (kept.length) out.push(`${kept.length} ${plural(kept.length, 'day was', 'days were')} kept, because ${plural(kept.length, 'it has', 'they have')} changed since: ${kept.map(keyWords).join('; ')}.`);
     if (gone.length && (removed.length || restored.length || reabsent.length || reshifted.length || kept.length)) out.push(`${gone.length} ${plural(gone.length, 'day was', 'days were')} already gone.`);
     return out;

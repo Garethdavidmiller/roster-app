@@ -21,7 +21,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, LOG_MAX_DAYS, HELD_STATES, WRITE_KINDS, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
-    writesFor, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, planUndo, landedWrites, oldestSaveableYear, changedDays } from '../al-leave-plan.js';
+    writesFor, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, planUndo, landedWrites, oldestSaveableYear, changedDays,
+    questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate } from '../al-leave-plan.js';
 import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
 import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
 import { manualOverrideId } from '../override-id.js';
@@ -77,8 +78,10 @@ function sheetPerson(m) {
         sheetRows: [{ row: 10, spelt: 'Example . X', grade: 'CEA', used: true, printed }],
         columnE: { datedDays: 0, joinerReduction: 0, lump: 0, unexplained: 0 }, corrected: { remaining: 32, because: [] } };
 }
-/** @param {any} m @param {any[]} days @param {any[]} [records] @param {string|null} [clerksLastSaved] */
-const compare = (m, days, records = [], clerksLastSaved = null) => comparePerson({ person: sheetPerson(m), days, member: m, records,
+/** When the clerks saved the copy: by default after every record `rec` makes, so a shift or an absence is one the
+ *  sheet could know of and is asked about (al-leave-compare.js → `newerRecord`). Pass null for a copy of unknown age.
+ *  @param {any} m @param {any[]} days @param {any[]} [records] @param {string|null} [clerksLastSaved] */
+const compare = (m, days, records = [], clerksLastSaved = CLERKS_SAVED) => comparePerson({ person: sheetPerson(m), days, member: m, records,
     year: YEAR, todayStr: TODAY, firstDate: FIRST, lastDate: LAST, clerksLastSaved });
 /** When the clerks saved the copy under test: after every record `rec` makes, so each is old enough to remove. */
 const CLERKS_SAVED = '2026-11-06T10:00:00Z';
@@ -252,7 +255,7 @@ describe('what a Save removes (owner, 29 Nov 2026: the workbook is the highest a
         const waiting = planPerson({ person: compare(CEA, [], [old], CLERKS_SAVED), records: [old], confirmed: false, changedBy: ADMIN });
         assert.deepEqual([waiting.removing, waiting.writes], [[WORK], []]);
         // With no clerks' time the copy's age is unknown, so the day is "newer": kept.
-        const unknown = plan(compare(CEA, [], [old]), [old]);
+        const unknown = plan(compare(CEA, [], [old], null), [old]);
         assert.deepEqual([unknown.removing, unknown.writes], [[], []]);
         const swapped = AL(CEA, WORK2, { replacedType: 'shift' });
         const flagged = plan(compare(CEA, [], [swapped], CLERKS_SAVED), [swapped]);
@@ -263,13 +266,29 @@ describe('what a Save removes (owner, 29 Nov 2026: the workbook is the highest a
         const old = AL(CEA, WORK, { id: manualOverrideId(CEA.name, WORK) });
         const p = plan(compare(CEA, [], [old], CLERKS_SAVED), [old]);
         const gone = new Map([[CEA.name, []]]);
-        assert.deepEqual([...landedWrites({ plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP })], [[CEA.name, [WORK]]]);
+        const attempted = new Map([[CEA.name, [WORK]]]);
+        assert.deepEqual([...landedWrites({ plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP, attempted })], [[CEA.name, [WORK]]]);
         const still = new Map([[CEA.name, [old]]]);
-        assert.deepEqual([...landedWrites({ plans: [p], recordsByName: still, savedBy: ADMIN, uploadId: UP })], []);
-        const lists = logLists({ after: [compare(CEA, [], [], CLERKS_SAVED)], plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP });
+        assert.deepEqual([...landedWrites({ plans: [p], recordsByName: still, savedBy: ADMIN, uploadId: UP, attempted })], []);
+        const lists = logLists({ after: [compare(CEA, [], [], CLERKS_SAVED)], plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP, attempted });
         assert.deepEqual([lists.added, lists.removed], [[], [dayKey(CEA.name, WORK)]]);
-        assert.deepEqual(landedWrites({ plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP,
+        assert.deepEqual(landedWrites({ plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP, attempted,
             exclude: new Map([[CEA.name, [WORK]]]) }).size, 0, 'a day the Save was refused on is never its own');
+    });
+
+    test('A REMOVAL NEVER SENT IS NEVER LOGGED: its rows gone by another hand — leave cancelled in Admin — are not the Save’s (30 Nov 2026)', () => {
+        const old = AL(CEA, WORK, { id: manualOverrideId(CEA.name, WORK) });
+        const other = AL(CEA, WORK2, { id: manualOverrideId(CEA.name, WORK2) });
+        const p = plan(compare(CEA, [], [old, other], CLERKS_SAVED), [old, other]);
+        assert.deepEqual(p.writes.map(w => [w.kind, w.date]), [['remove', WORK], ['remove', WORK2]], 'premise: two removals');
+        const gone = new Map([[CEA.name, []]]);
+        // Only WORK's part was sent — the Save stopped before WORK2's — and a manager deleted WORK2 in Admin meanwhile.
+        const attempted = new Map([[CEA.name, [WORK]]]);
+        assert.deepEqual([...landedWrites({ plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP, attempted })], [[CEA.name, [WORK]]]);
+        const lists = logLists({ after: [compare(CEA, [], [], CLERKS_SAVED)], plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP, attempted });
+        assert.deepEqual(lists.removed, [dayKey(CEA.name, WORK)], 'so the Undo can never put the cancelled leave back');
+        assert.equal(landedWrites({ plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP }).size, 0,
+            'with nothing said to be sent, no removal has landed: the side to be wrong on');
     });
 
     test('a Save that only removed leave is the one its Undo is offered for', () => {
@@ -407,6 +426,20 @@ describe('sheet leave over a shift: asked "was it leave?" (owner, 29 Nov 2026)',
             'nothing for a person not confirmed');
     });
 
+    test('A DAY AN EARLIER SAVE BROUGHT INTO LINE, now a shift or an absence, was changed in the app since: never asked, never written (30 Nov 2026)', () => {
+        const absentDay = find(CEA, plus(WORK2, 1), timed);
+        const records = [shiftAt(WORK), rec(CEA, absentDay, 'sick', 'SICK', { id: manualOverrideId(CEA.name, absentDay) })];
+        const person = compare(CEA, [leave(CEA, WORK), leave(CEA, absentDay)], records);
+        assert.deepEqual(questionsFor(person), [WORK, absentDay].sort(), 'premise: both asked, unprotected');
+        const protectedKeys = new Set([dayKey(CEA.name, WORK), dayKey(CEA.name, absentDay)]);
+        assert.deepEqual(questionsFor(person, protectedKeys), []);
+        const answers = new Map([[WORK, 'leave'], [absentDay, 'leave']]);
+        const p = plan(person, records, { answers, protectedKeys });
+        assert.deepEqual([p.writes, p.questions, p.unanswered, p.changedSince], [[], [], [], [WORK, absentDay].sort()],
+            'not written whatever is answered, and named as changed since');
+        assert.deepEqual(plan(person, records, { answers }).writes.map(w => w.kind).sort(), ['add-over-absence', 'add-over-shift'], 'unprotected, both write');
+    });
+
     test('a swapped-in shift on a rest day is asked too, and the leave written over it costs a day', () => {
         const shift = shiftAt(REST);
         const person = compare(CEA, [leave(CEA, REST)], [shift]);
@@ -534,6 +567,17 @@ describe('app-only leave over a swapped or changed day: asked "remove this leave
         assert.equal(plan(compare(CEA, [], [bare], CLERKS_SAVED), [bare]).writes[0].replacedFrom, null);
     });
 
+    test('A REMOVAL NEVER TOUCHES 25 OR 26 DECEMBER IN ANY YEAR — a 2025 day too, which `writableDate` still allows an add on (30 Nov 2026)', () => {
+        for (const date of ['2025-12-25', '2025-12-26']) {
+            assert.deepEqual([writableDate(date), removableDate(date)], [true, false], `${date}: an add's guard as it was; a removal's is any year`);
+            for (const removal of ['replaced', 'remove']) {
+                const person = /** @type {any} */ ({ name: CEA.name, days: [], appOnly: [{ date, chargedTo: 2025, source: 'manual', removal, rows: [] }] });
+                const p = plan(person, [AL(CEA, date)], { answers: new Map([[date, 'remove']]) });
+                assert.deepEqual([p.writes, p.questions, p.removing, p.unanswered], [[], [], [], []], `${removal} on ${date}`);
+            }
+        }
+    });
+
     test('the two guards hold for a removal as for every write: never on a Sunday, never on 25 or 26 December', () => {
         const sunday = (() => { for (let d = '2026-03-01'; ; d = plus(d, 1)) if (isSunday(d)) return d; })();
         // Built by hand: no honest comparison lists app-only leave on such a day.
@@ -554,13 +598,14 @@ describe('app-only leave over a swapped or changed day: asked "remove this leave
         assert.deepEqual(both.appOnly.map((/** @type {any} */ a) => [a.date, a.removal]), [[WORK, 'replaced'], [WORK2, 'remove']], 'premise');
         const p = plan(both, all, { answers: new Map([[WORK, 'remove']]) });
         const gone = new Map([[CEA.name, []]]);
-        const lists = logLists({ after: [compare(CEA, [], [], CLERKS_SAVED)], plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP });
+        const attempted = new Map([[CEA.name, [WORK, WORK2]]]);
+        const lists = logLists({ after: [compare(CEA, [], [], CLERKS_SAVED)], plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP, attempted });
         assert.deepEqual(lists.removed, [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort());
         assert.deepEqual(lists.removedReplaced, [`${dayKey(CEA.name, WORK)}|shift`]);
         // A day still there did not land, so it is in neither list; nor is one the Save was refused on.
-        const still = logLists({ after: [person], plans: [p], recordsByName: new Map([[CEA.name, [records[0]]]]), savedBy: ADMIN, uploadId: UP });
+        const still = logLists({ after: [person], plans: [p], recordsByName: new Map([[CEA.name, [records[0]]]]), savedBy: ADMIN, uploadId: UP, attempted });
         assert.deepEqual([still.removed, still.removedReplaced], [[dayKey(CEA.name, WORK2)], []]);
-        const refused = logLists({ after: [person], plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP, exclude: new Map([[CEA.name, [WORK]]]) });
+        const refused = logLists({ after: [person], plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP, attempted, exclude: new Map([[CEA.name, [WORK]]]) });
         assert.deepEqual(refused.removedReplaced, []);
         const fields = /** @type {any} */ (logFields({ file: { year: YEAR, digest: 'sha256:' + 'e'.repeat(64), source: { sha256: 'f'.repeat(64),
             clerksLastSaved: CLERKS_SAVED } }, ...lists, inLine: ['x|2026-01-02'], savedBy: ADMIN, appVersion: '27.57' }));
@@ -1117,7 +1162,9 @@ describe('what an Undo may take back', () => {
     test('a fromShift entry that does not parse, or whose value is not a timed shift, is no entry: that day is deleted, as before', () => {
         const added = [dayKey(CEA.name, WORK)];
         const records = [own(WORK, { replacedType: 'shift' })];
+        // A value out of the rules' bounds (`TIMED_SHIFT`) too: its put-back would be refused (30 Nov 2026).
         for (const fromShift of [[], ['nonsense'], [dayKey(CEA.name, WORK)], [`${dayKey(CEA.name, WORK)}|`], [`${dayKey(CEA.name, WORK)}|SPARE`],
+            [`${dayKey(CEA.name, WORK)}|25:00-26:00`], [`${dayKey(CEA.name, WORK)}|06:20-14:60`],
             [`${dayKey(CEA.name, WORK)}|6:20-14:20`], [`${dayKey(CEA.name, WORK)}|06:20-14:20 RDW`], [`${dayKey(CEA.name, WORK2)}|06:20-14:20`],
             [42, null, { a: 1 }], 'not a list', null]) {
             const u = planUndo({ log: /** @type {any} */ ({ ...marked(added), fromShift }), recordsByName: new Map([[CEA.name, records]]), undoneBy: 'B. Undoer' });
@@ -1152,4 +1199,40 @@ test('day keys round-trip, and anything else is not one', () => {
     assert.deepEqual(parseDayKey(dayKey('A. Example', '2026-03-02')), { name: 'A. Example', date: '2026-03-02' });
     assert.equal(parseDayKey('A. Example 2026-03-02'), null);
     assert.equal(parseDayKey(/** @type {any} */ (null)), null);
+});
+
+describe('answers kept across a new check (30 Nov 2026): only for the same question, the same shift, and one of its own answers', () => {
+    const absentAt = (/** @type {string} */ d) => rec(CEA, d, 'sick', 'SICK', { id: manualOverrideId(CEA.name, d) });
+    const shiftAt = (/** @type {string} */ d, value = '06:20-14:20') => rec(CEA, d, 'shift', value, { id: manualOverrideId(CEA.name, d) });
+
+    test('each question carries its kind — and a shift its value', () => {
+        const person = compare(CEA, [leave(CEA, WORK), leave(CEA, WORK2), leave(CEA, REST)], [absentAt(WORK), shiftAt(WORK2)]);
+        assert.deepEqual([...questionKinds(person)].sort(), [[REST, 'swap'], [WORK, 'absence'], [WORK2, 'shift|06:20-14:20']].sort());
+        assert.deepEqual(Object.keys(ANSWERS_BY_KIND).sort(), ['absence', 'replaced', 'shift', 'swap']);
+    });
+
+    test('"Yes, leave" said of an absence does not carry to a shift recorded on the day since, nor to a different shift', () => {
+        const before = compare(CEA, [leave(CEA, WORK)], [absentAt(WORK)]);
+        const was = new Map([[WORK, 'leave']]);
+        const wasKinds = questionKinds(before);
+        assert.deepEqual([...carryAnswers({ kinds: questionKinds(before), was, wasKinds }).answers], [[WORK, 'leave']], 'the same question: kept');
+        const nowShift = compare(CEA, [leave(CEA, WORK)], [shiftAt(WORK)]);
+        assert.deepEqual([...carryAnswers({ kinds: questionKinds(nowShift), was, wasKinds }).answers], [], 'a shift since: a question never seen');
+        // A shift answered, then changed to another time between checks.
+        const early = compare(CEA, [leave(CEA, WORK)], [shiftAt(WORK, '06:20-14:20')]);
+        const late = compare(CEA, [leave(CEA, WORK)], [shiftAt(WORK, '14:00-22:00')]);
+        assert.deepEqual([...carryAnswers({ kinds: questionKinds(late), was, wasKinds: questionKinds(early) }).answers], [], 'another shift');
+        assert.deepEqual([...carryAnswers({ kinds: questionKinds(early), was, wasKinds: questionKinds(early) }).answers], [[WORK, 'leave']]);
+        // An answer with no kind recorded, or one that is not its kind's, is never kept.
+        assert.deepEqual([...carryAnswers({ kinds: questionKinds(before), was }).answers], []);
+        assert.deepEqual([...carryAnswers({ kinds: questionKinds(before), was: new Map([[WORK, 'swapped']]), wasKinds }).answers], []);
+    });
+
+    test('a kept answer plans exactly as a fresh one — and a dropped one leaves the day unanswered', () => {
+        const nowShift = compare(CEA, [leave(CEA, WORK)], [shiftAt(WORK)]);
+        const { answers } = carryAnswers({ kinds: questionKinds(nowShift), was: new Map([[WORK, 'leave']]),
+            wasKinds: new Map([[WORK, 'absence']]) });
+        const p = plan(nowShift, [shiftAt(WORK)], { answers });
+        assert.deepEqual([p.writes, p.unanswered], [[], [WORK]], 'nothing is written over the shift on an answer given to an absence');
+    });
 });

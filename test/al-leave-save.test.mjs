@@ -158,7 +158,7 @@ mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve(tru
 mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {Promise<any>} */ p) => p } });
 
 const { saveLeavePlans, readMemberRecords, readUploadLogs, writeUploadLog, newUploadLogId, pruneUploadLogs, undoUpload,
-    CACHED_READ } = await import('../al-leave-save.js');
+    CACHED_READ, LOG_UNREAD } = await import('../al-leave-save.js');
 
 // ── INVENTED PEOPLE, REAL PATTERNS ──────────────────────────────────────────────────────────────
 const YEAR = 2026;
@@ -224,6 +224,9 @@ async function planFor(m, dates, { confirmed = true, answers = new Map(), clerks
 }
 /** @param {any} m @param {string} date */
 const atFixed = (m, date) => server.get(`overrides/${manualOverrideId(m.name, date)}`);
+/** A clerks' copy saved after every stamp the fake server's clock gives, so a seeded shift or absence is one the
+ *  sheet could know of, and is asked about (al-leave-compare.js → `newerRecord`). */
+const LATER_COPY = '2031-01-01T00:00:00Z';
 /** @param {any} m @param {string} date @param {string} type @param {string} value */
 const colleague = (m, date, type = 'shift', value = '06:00-14:00') => () =>
     seed(m, date, manualOverrideId(m.name, date), { type, value, changedBy: 'E. Manager' });
@@ -618,7 +621,7 @@ describe('Undo', () => {
 
     test('an Undo whose deletes landed and whose mark did not is FINISHED by pressing it again (review, 15 Nov 2026)', async () => {
         const { log, id, added } = await savedAndLogged();
-        txFailOn = { col: 'alUploads', code: 'unavailable', times: 1 };
+        txFailOn = { col: 'alUploads', code: 'unavailable', skip: 1, times: 1 };   // past the Undo's own read of the log: its mark
         await assert.rejects(undoUpload(log, { recordsByName: await recordsNow(), undoneBy: ADMIN }), (/** @type {any} */ e) => e.code === 'unavailable');
         for (const d of [WORK, WORK2, NEXT_JAN]) assert.equal(atFixed(CEA, d), undefined, 'the deletes landed');
         assert.equal('undoneAt' in server.get(`alUploads/${id}`), false, 'the mark did not');
@@ -652,7 +655,10 @@ describe('Undo', () => {
         const { log, id } = await savedAndLogged();
         const records = await recordsNow();
         txFails = Object.assign(new Error('offline'), { code: 'unavailable' });
-        await assert.rejects(undoUpload(log, { recordsByName: records, undoneBy: ADMIN }), (/** @type {any} */ e) => e.code === 'unavailable');
+        // Offline from the start, the log cannot be read again, so nothing is sent at all (al-leave-save.js → header).
+        const before = commits.length;
+        await assert.rejects(undoUpload(log, { recordsByName: records, undoneBy: ADMIN }), (/** @type {any} */ e) => e.code === LOG_UNREAD);
+        assert.equal(commits.length, before, 'nothing sent');
         assert.equal('undoneAt' in server.get(`alUploads/${id}`), false);
         txFails = null;
         const res = await undoUpload(log, { recordsByName: records, undoneBy: ADMIN });
@@ -700,10 +706,11 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
     test('logged as removed, and its Undo puts the day back as plain leave — by whoever undoes it — and records it', async () => {
         const a = await seededAndPlanned();
         const id = newUploadLogId();
-        await saveLeavePlans([a], { uploadId: id });
+        const out = await saveLeavePlans([a], { uploadId: id });
+        assert.deepEqual([...out.attempted].map(([n, d]) => [n, [...d].sort()]), [[CEA.name, [WORK, WORK2].sort()]], 'every day of the part sent');
         const reread = await readMemberRecords([CEA.name]);
         const lists = logLists({ after: [compareWith(CEA, [WORK2], reread.get(CEA.name) ?? [])], plans: [a], recordsByName: reread,
-            savedBy: ADMIN, uploadId: id });
+            savedBy: ADMIN, uploadId: id, attempted: out.attempted });
         assert.deepEqual([lists.added, lists.removed], [[dayKey(CEA.name, WORK2)], [dayKey(CEA.name, WORK)]]);
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, ...lists, savedBy: ADMIN, appVersion: '27.47' })));
         assert.deepEqual(server.get(`alUploads/${id}`).removed, [dayKey(CEA.name, WORK)]);
@@ -730,8 +737,27 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
         // The read-back excludes the refused day, so the log's `removed` cannot list it and its Undo cannot bring it back.
         const reread = await readMemberRecords([CEA.name]);
         const lists = logLists({ after: [compareWith(CEA, [WORK2], reread.get(CEA.name) ?? [])], plans: [a], recordsByName: reread,
-            savedBy: ADMIN, uploadId: SAVE_ID, exclude: out.refused });
+            savedBy: ADMIN, uploadId: SAVE_ID, exclude: out.refused, attempted: out.attempted });
         assert.deepEqual(lists.removed, []);
+    });
+
+    test('A REMOVAL THE SAVE NEVER SENT is never logged as its own, though its leave was cancelled in Admin meanwhile (30 Nov 2026)', async () => {
+        // Two people, each removing a day: the first person's part never reaches the server, which stops the
+        // Save, so the second's is never sent — and a manager cancels the second's leave in Admin meanwhile.
+        seed(CEA, WORK, manualOverrideId(CEA.name, WORK));
+        seed(CES, CES_WORK, manualOverrideId(CES.name, CES_WORK));
+        const a = await planFor(CEA, [], { clerksLastSaved: CLERKS });
+        const c = await planFor(CES, [], { clerksLastSaved: CLERKS });
+        assert.deepEqual([a.writes.map(w => w.kind), c.writes.map(w => w.kind)], [['remove'], ['remove']], 'premise');
+        txFailOn = { col: 'overrides', code: 'unavailable', times: 1 };
+        const out = await saveLeavePlans([a, c], { uploadId: SAVE_ID });
+        assert.deepEqual([out.stopped, out.partial], ['offline', true], 'the first part may have landed; the Save stopped there');
+        assert.deepEqual([...out.attempted], [[CEA.name, [WORK]]], 'only the first person’s part was tried');
+        serverWrite(`overrides/${manualOverrideId(CES.name, CES_WORK)}`, null);   // cancelled in Admin, by a manager
+        const reread = await readMemberRecords([CEA.name, CES.name]);
+        const lists = logLists({ after: [compareWith(CEA, [], reread.get(CEA.name) ?? []), compareWith(CES, [], reread.get(CES.name) ?? [])],
+            plans: [a, c], recordsByName: reread, savedBy: ADMIN, uploadId: SAVE_ID, exclude: out.refused, attempted: out.attempted });
+        assert.equal(lists.removed.includes(dayKey(CES.name, CES_WORK)), false, 'so its Undo can never bring the cancelled leave back');
     });
 
     test('…but a re-run after a lost answer that meets the Save’s OWN deletes is not refused: gone is gone after the first attempt', async () => {
@@ -775,7 +801,7 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: [dayKey(CEA.name, WORK2)], added: [],
             removed: [dayKey(CEA.name, WORK)], savedBy: ADMIN, appVersion: '27.52' })));
         const [log] = await readUploadLogs(YEAR);
-        txFailOn = { col: 'alUploads', code: 'unavailable', times: 1 };
+        txFailOn = { col: 'alUploads', code: 'unavailable', skip: 1, times: 1 };   // past the Undo's own read of the log: its mark
         await assert.rejects(undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN }),
             (/** @type {any} */ e) => e.code === 'unavailable');
         assert.equal(atFixed(CEA, WORK)?.uploadId, id, 'the day is back, carrying the log’s mark');
@@ -826,7 +852,7 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
         assert.equal(server.has('overrides/roster-week-copy'), false, 'with every copy of it');
         const reread = await readMemberRecords([CEA.name]);
         const lists = logLists({ after: [compareWith(CEA, [WORK2], reread.get(CEA.name) ?? [])], plans: [a], recordsByName: reread,
-            savedBy: ADMIN, uploadId: id });
+            savedBy: ADMIN, uploadId: id, attempted: out.attempted });
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, ...lists, savedBy: ADMIN, appVersion: '27.57' })));
         const written = server.get(`alUploads/${id}`);
         assert.deepEqual([written.removed, written.removedReplaced], [[dayKey(CEA.name, WORK)], [`${dayKey(CEA.name, WORK)}|shift`]]);
@@ -838,9 +864,34 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
             source: 'manual', changedBy: 'F. Example', createdAt: undefined, replacedType: 'shift', uploadId: id },
             'put back as it was recorded, over the shift, so the day costs what it cost before the Save');
         assert.deepEqual(server.get(`alUploads/${id}`).restored, [dayKey(CEA.name, WORK)]);
-        // A second press after one cut short still knows the day for its own.
+        // A second press from a page still showing the Undo: the log is undone already, so it writes nothing and claims nothing.
+        const before = commits.length;
         const again = await undoUpload({ ...log }, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: 'F. Example' });
-        assert.deepEqual([again.restored, again.kept], [[dayKey(CEA.name, WORK)], []]);
+        assert.deepEqual([again.restored, again.kept, again.logged], [[], [], 'already']);
+        assert.equal(commits.length, before, 'nothing written');
+    });
+
+    test('AN UNDO FROM A PAGE OUT OF DATE writes nothing once another tab has undone the Save — leave cancelled since stays cancelled (30 Nov 2026)', async () => {
+        const a = await seededAndPlanned();
+        const id = newUploadLogId();
+        await saveLeavePlans([a], { uploadId: id });
+        const reread = await readMemberRecords([CEA.name]);
+        const lists = logLists({ after: [compareWith(CEA, [WORK2], reread.get(CEA.name) ?? [])], plans: [a], recordsByName: reread,
+            savedBy: ADMIN, uploadId: id, attempted: new Map([[CEA.name, [WORK, WORK2]]]) });
+        await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, ...lists, savedBy: ADMIN, appVersion: '27.58' })));
+        const [log] = await readUploadLogs(YEAR);
+        // This page's check read the records and the log; then another tab undid the Save, putting WORK's leave back…
+        const stale = await readMemberRecords([CEA.name]);
+        const other = await undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: 'F. Example' });
+        assert.deepEqual([other.restored, other.logged], [[dayKey(CEA.name, WORK)], 'written'], 'premise');
+        // …and a manager cancelled that leave in Admin. This page's Undo, from what it read before, would put it back.
+        serverWrite(`overrides/${manualOverrideId(CEA.name, WORK)}`, null);
+        const before = commits.length;
+        const res = await undoUpload(log, { recordsByName: stale, undoneBy: ADMIN });
+        assert.deepEqual([res.removed, res.restored, res.reabsent, res.reshifted, res.kept, res.gone, res.logged],
+            [[], [], [], [], [], [], 'already'], 'nothing claimed');
+        assert.equal(commits.length, before, 'and nothing written');
+        assert.equal(atFixed(CEA, WORK), undefined, 'the cancelled leave stays cancelled');
     });
 
     test('a removed day somebody has written since is theirs: the Undo keeps it and puts nothing over it', async () => {
@@ -862,9 +913,9 @@ describe('removing leave the sheet lacks (owner, 29 Nov 2026: the workbook is th
 describe('leave over a shift (owner, 29 Nov 2026): the Save writes it, the log names it with the shift, the Undo puts the shift back', () => {
     test('a roster upload’s shift answered "leave": written over at the fixed id with the Save’s id, logged in fromShift, and its Undo writes the shift back, manual', async () => {
         seed(CEA, WORK, 'upload-shift', { type: 'shift', value: '06:20-14:20', source: 'roster_import' });
-        const unanswered = await planFor(CEA, [WORK, WORK2]);
+        const unanswered = await planFor(CEA, [WORK, WORK2], { clerksLastSaved: LATER_COPY });
         assert.deepEqual([unanswered.writes.map(w => w.kind), unanswered.unanswered], [['add'], [WORK]], 'premise: asked, and unanswered writes nothing');
-        const a = await planFor(CEA, [WORK, WORK2], { answers: new Map([[WORK, 'leave']]) });
+        const a = await planFor(CEA, [WORK, WORK2], { clerksLastSaved: LATER_COPY, answers: new Map([[WORK, 'leave']]) });
         assert.deepEqual(a.writes.map(w => w.kind), ['add-over-shift', 'add']);
         const id = newUploadLogId();
         const out = await saveLeavePlans([a], { uploadId: id });
@@ -894,7 +945,7 @@ describe('leave over an absence (owner, 29 Nov 2026): the Save writes it, the lo
      *  leave on both, and the admin answers WORK "Yes, leave". Saved and logged as the card does. */
     async function savedOverAbsence() {
         seed(CEA, WORK, manualOverrideId(CEA.name, WORK), { type: 'sick', value: 'SICK' });
-        const a = await planFor(CEA, [WORK, WORK2], { answers: new Map([[WORK, 'leave']]) });
+        const a = await planFor(CEA, [WORK, WORK2], { clerksLastSaved: LATER_COPY, answers: new Map([[WORK, 'leave']]) });
         assert.deepEqual(a.writes.map(w => w.kind), ['add-over-absence', 'add'], 'premise');
         const id = newUploadLogId();
         const out = await saveLeavePlans([a], { uploadId: id });
@@ -939,7 +990,7 @@ describe('leave over an absence (owner, 29 Nov 2026): the Save writes it, the lo
 
     test('an Undo cut short after the rewrite is finished by pressing it again: the absence counts as put back, written once', async () => {
         const { id, log } = await savedOverAbsence();
-        txFailOn = { col: 'alUploads', code: 'unavailable', times: 1 };
+        txFailOn = { col: 'alUploads', code: 'unavailable', skip: 1, times: 1 };   // past the Undo's own read of the log: its mark
         await assert.rejects(undoUpload(log, { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN }),
             (/** @type {any} */ e) => e.code === 'unavailable');
         assert.equal(atFixed(CEA, WORK).type, 'sick', 'the absence is back');

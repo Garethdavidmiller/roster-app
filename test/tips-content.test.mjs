@@ -714,3 +714,16 @@ describe('operations-tips.js — the leave sheet panel reads LEAVE_FILE_MAX_AGE_
         assert.doesNotMatch(text, /\b14 days\b/);
     });
 });
+
+// ── THE LEAVE SHEET'S SAVE SAYS WHAT IT WRITES OVER (30 Nov 2026) ────────────────────────────────
+// The panel said the Save "never writes over a shift or work recorded there" after the Save had begun to ask
+// before writing leave over a shift or an absence (al-leave-plan.js → `isShiftQuestion`, `isAbsenceQuestion`).
+describe('operations-tips.js — the leave sheet panel says what the Save never writes over, and what it asks first', () => {
+    test('never over work — RDW, an Other day or a Spare turn — and asks before a shift or an absence', () => {
+        const items = TIPS['operations-tips.js']['annual-leave-sheet'].sections.flatMap((/** @type {any} */ s) => s.items.map((/** @type {any} */ i) => i.html));
+        const adds = items.find((/** @type {string} */ h) => h.includes('<strong>adds</strong>'));
+        assert.ok(adds, 'the Save’s first line is there');
+        assert.match(adds, /never writes over work recorded there — RDW, an Other day or a Spare turn — and it asks before writing over a shift or an absence/);
+        assert.doesNotMatch(items.join(' '), /never writes over a shift/, 'no line may say a shift is never written over');
+    });
+});

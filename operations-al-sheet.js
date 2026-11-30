@@ -13,8 +13,10 @@
  * ── ONE READ PER MEMBER, AND A CACHED READ IS NOT A READ ────────────────────────────────────────
  *
  * Each person's records are read whole (`where('memberName', '==', …)`) — the scope Admin settled on
- * (admin-override-coverage.js): a date window would miss next January's carried days and the bank
- * holidays a Dispatcher's allowance depends on. And offline, Firestore does not fail: it answers from
+ * (admin-override-coverage.js): a date window would miss next January's carried days and the worked
+ * Boxing Days a year's allowance depends on — the day in lieu for working one is spent in that year or
+ * the next, a chain back to the first Christmas the rules apply to (al-entitlement.js → `entitlementFor`,
+ * christmas-leave.js → `boxingDayLieuDays`). And offline, Firestore does not fail: it answers from
  * this device's cache, which can be partial or empty. A comparison drawn on that would report leave
  * "not in the app" that is, so a read served from the cache stops the whole check (`refuseCachedRead`,
  * admin-override-store.js, is the same rule). A record this device saved but has not sent is read as
@@ -61,7 +63,8 @@ import { confirmDialog } from './overlay.js';
 import { readLeaveFile, describeRefusal, leaveFileAgeDays, LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from './al-leave-file.js';
 import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-compare.js';
 import { dayLabel, sheetWords, appWords, figuresLine, personNotes, chipsFor, totalsEntries, ageWords, CARD_WORDS,
-    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, REPLACED_CHECK_ONLY, ASKED_CHECK_ONLY, moreDaysWords, notComparedWords,
+    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, REPLACED_CHECK_ONLY, ASKED_CHECK_ONLY,
+    SWAP_CHECK_ONLY, NEWER_NOT_ASKED, moreDaysWords, notComparedWords,
     beyondHeadWords, SAVE_WORDS } from './al-leave-words.js';
 
 let _checking = false;
@@ -365,7 +368,8 @@ function personBlock(p, file, review) {
     for (const note of personNotes(p, year)) body.append(el('p', 'al-sheet-explain', note));
     const differing = p.days.filter(d => NEEDS_A_LOOK.includes(d.state));
     const rest = p.days.filter(d => !NEEDS_A_LOOK.includes(d.state));
-    if (differing.length) body.append(dayList(differing, year, review ? (d, li) => review.day(p, d, li) : null, !!review?.refusal));
+    if (differing.length) body.append(dayList(differing, year, review ? (d, li) => review.day(p, d, li) : null,
+        review ? d => review.asks(p, d.date) : null));
     if (p.appOnly.length) {
         body.append(el('p', 'al-sheet-subhead', CARD_WORDS.appOnlyHead));
         // A card that cannot be saved is a check only (its note says so), so no line here may promise a Save,
@@ -396,16 +400,22 @@ function personBlock(p, file, review) {
 /**
  * @param {import('./al-leave-compare.js').DayComparison[]} days @param {number} year
  * @param {((d: any, li: HTMLElement) => void)|null} [onDay] what the review adds to a day's row
- * @param {boolean} [checkOnly] the card cannot be saved: sheet leave over a shift or an absence is not asked about, and says why
+ * @param {((d: any) => 'asked'|'check-only'|null)|null} [asks] whether the review puts the day's question
+ *   (`review.asks`): its words end with the question only where it is asked, and a check only says why it is not
  */
-function dayList(days, year, onDay = null, checkOnly = false) {
+function dayList(days, year, onDay = null, asks = null) {
     const ul = el('ul', 'al-sheet-days');
     for (const d of days) {
         const li = el('li', `al-sheet-day al-sheet-day--${d.state}`);
+        const asked = asks?.(d) ?? null;
         li.append(el('span', 'al-sheet-date', dayLabel(d.date)),
             el('span', 'al-sheet-sheet', sheetWords(d.foundIn, d.kind)),
-            el('span', 'al-sheet-app', appWords(d, year, checkOnly)));
-        if (checkOnly && (d.shiftQuestion || d.absenceQuestion)) li.append(el('span', 'al-sheet-removal al-sheet-removal--stays', ASKED_CHECK_ONLY));
+            el('span', 'al-sheet-app', appWords(d, year, asked === 'asked')));
+        if (asked === 'check-only') {
+            li.append(el('span', 'al-sheet-removal al-sheet-removal--stays', d.shiftQuestion || d.absenceQuestion ? ASKED_CHECK_ONLY : SWAP_CHECK_ONLY));
+        }
+        // A shift or an absence recorded after the clerks' copy: not asked, and the row says why (al-leave-compare.js).
+        if (d.newerRecord) li.append(el('span', 'al-sheet-removal al-sheet-removal--stays', NEWER_NOT_ASKED));
         onDay?.(d, li);
         ul.append(li);
     }

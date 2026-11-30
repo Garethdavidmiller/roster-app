@@ -30,8 +30,9 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS, leaveRecordability, winnersByDate, comparePerson, compareLeaveFile,
-    removalVerdict } from '../al-leave-compare.js';
+    removalVerdict, TIMED_SHIFT } from '../al-leave-compare.js';
 import { projectAlBooking } from '../admin-al-projection.js';
 import { alPosition, entitlementFor, entitlementNote } from '../al-entitlement.js';
 import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
@@ -212,7 +213,8 @@ describe('every state is reached, for the reason the header gives', () => {
             rec(CEA, shift, 'shift', '10:00-18:00'), rec(CEA, rest, 'sick', 'SICK'), rec(CEA, corrected, 'correction', 'RD'),
             rec(CEA, sun, 'sick', 'SICK')];
         const dates = [w, swappedRest, shift, rest, corrected, sun];
-        const res = compare(CEA, dates.map(d => leave(CEA, d)), records);
+        // A copy the clerks saved after every record here, so each is one the sheet could know of (below).
+        const res = compare(CEA, dates.map(d => leave(CEA, d)), records, { clerksLastSaved: '2026-11-06T10:00:00Z' });
         const day = (/** @type {string} */ d) => res.days.find((/** @type {any} */ x) => x.date === d);
         assert.deepEqual(dates.map(d => day(d).state), ['differs', 'differs', 'differs', 'differs', 'differs', 'differs'],
             'every one stays a difference: no new state, chip or count');
@@ -222,6 +224,38 @@ describe('every state is reached, for the reason the header gives', () => {
         // Never on a day the sheet does not call leave, nor on leave the app already holds.
         const tagged = compare(CEA, [tag(CEA, sun), leave(CEA, w)], [rec(CEA, sun, 'sick', 'SICK'), AL(CEA, w)]);
         assert.deepEqual(tagged.days.map((/** @type {any} */ x) => x.absenceQuestion), [false, false]);
+    });
+
+    test('NEWER THAN THE SHEET: a shift or an absence recorded after the clerks saved — or when either time is unknown — is not asked (30 Nov 2026)', () => {
+        const SAVED = '2026-11-06T10:00:00Z';
+        const AFTER = { seconds: Date.parse(SAVED) / 1000 + 60 };
+        const w = find(CEA, '2026-02-01', timed);
+        const w2 = find(CEA, '2026-02-01', timed, [w]);
+        const days = [leave(CEA, w), leave(CEA, w2)];
+        /** @param {any[]} records @param {string|null} clerks */
+        const flags = (records, clerks) => compare(CEA, days, records, { clerksLastSaved: clerks }).days
+            .map((/** @type {any} */ d) => [d.state, d.absenceQuestion, d.shiftQuestion, d.newerRecord]);
+        const older = [rec(CEA, w, 'sick', 'SICK'), rec(CEA, w2, 'shift', '10:00-18:00')];
+        assert.deepEqual(flags(older, SAVED), [['differs', true, false, false], ['differs', false, true, false]], 'recorded before the copy: asked');
+        const newer = [rec(CEA, w, 'sick', 'SICK', { createdAt: AFTER }), rec(CEA, w2, 'shift', '10:00-18:00', { createdAt: AFTER })];
+        assert.deepEqual(flags(newer, SAVED), [['differs', false, false, true], ['differs', false, false, true]],
+            'recorded after it: the sheet could not know of it, so it is not asked — and stays a difference');
+        assert.deepEqual(flags(older, null), [['differs', false, false, true], ['differs', false, false, true]], 'a copy of unknown age');
+        const unstamped = [rec(CEA, w, 'sick', 'SICK', { createdAt: null }), rec(CEA, w2, 'shift', '10:00-18:00', { createdAt: null })];
+        assert.deepEqual(flags(unstamped, SAVED), [['differs', false, false, true], ['differs', false, false, true]], 'a record still being written');
+        // Never on a day that would not be asked anyway: a correction is neither asked nor "newer".
+        assert.deepEqual(flags([rec(CEA, w, 'correction', 'RD', { createdAt: AFTER })], SAVED)[0], ['differs', false, false, false]);
+    });
+
+    test('a shift is asked about only with a value firestore.rules would take back on the Undo’s put-back (30 Nov 2026)', () => {
+        const SAVED = '2026-11-06T10:00:00Z';
+        const w = find(CEA, '2026-02-01', timed);
+        const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+        assert.ok(rules.includes(`'${TIMED_SHIFT.source.slice(1, -1)}'`), 'premise: the bound is the overrides create rule’s own');
+        for (const [value, asked] of [['06:20-14:20', true], ['23:59-00:00', true], ['24:00-08:00', false], ['06:60-14:00', false], ['6:20-14:20', false]]) {
+            const res = compare(CEA, [leave(CEA, w)], [rec(CEA, w, 'shift', String(value))], { clerksLastSaved: SAVED });
+            assert.equal(res.days[0].shiftQuestion, asked, `${value}`);
+        }
     });
 
     test('a SWAPPED working day — leave on a rest day carrying replacedType "shift" — is a match, not free', () => {
@@ -496,6 +530,13 @@ describe('app-only leave: its own pass, inside the sheet’s dates only', () => 
         assert.deepEqual(res.appOnly, []);
         assert.equal(res.needsALook, false);
         assert.equal(res.app.taken + res.app.booked, 0, 'premise: the app counts neither day');
+    });
+
+    test('…in ANY year: a 2025 sheet never offers 25 or 26 December 2025 for removal — no leave file can hold either day (30 Nov 2026)', () => {
+        const xmas = ['2025-12-25', '2025-12-26'];
+        const res = comparePerson({ person: sheetPerson(CEA), days: [], member: CEA, records: xmas.map(d => AL(CEA, d)),
+            year: 2025, todayStr: '2026-01-10', firstDate: '2025-01-01', lastDate: '2026-01-02', clerksLastSaved: '2026-01-05T10:00:00Z' });
+        assert.deepEqual(res.appOnly, [], 'neither listed, so neither is offered for removal');
     });
 
     test('app-only leave alone is enough for somebody to look', () => {

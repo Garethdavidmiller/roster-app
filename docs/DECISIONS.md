@@ -1621,6 +1621,12 @@ able to be changed to AL"): a timed shift only, the same question and the same t
 the roster upload put in a week not yet worked. Undo puts the shift back (the log's `fromShift`), as a
 manual shift even where the upload wrote it. RDW, an Other day and a Spare turn are still never overwritten.
 
+**Neither question is asked of a record newer than the sheet** (30 Nov 2026): a shift or an absence written
+after the clerks saved their copy — or when either time is unknown — is one the sheet could not have known
+of, the mirror of the `newer` verdict that keeps app-only leave for the same reason; nor of a day an earlier
+Save brought into line that has been changed since. Both stay differences, changed with Change a Shift.
+`createdAt` is the last write, so an absence or a shift an Undo puts back is not asked about again: the safe side.
+
 **App-only leave over a swapped or changed day is asked about too** (owner, 29 Nov 2026: "leave in the app
 that the sheet does not have should be able to be removed by the annual leave sheet uploader"): of the kept
 verdicts only `replaced` became removable, per day — "Yes, remove it" removes it, "No, keep it" or no answer

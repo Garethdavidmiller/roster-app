@@ -66,6 +66,13 @@
  * days still go — because the log can be marked undone only ONCE, so a refusal that kept a whole
  * person would leave their days with no Undo at all.
  *
+ * AN UNDO FROM A PAGE THAT IS OUT OF DATE WRITES NOTHING (30 Nov 2026). The Undo plans from the log read at
+ * the check, which may be hours old: another tab, or another admin, may have undone the Save since. The mark
+ * is made last, so the first cut found out only after every write — having put leave back, or written an
+ * absence over leave booked since the first Undo. So the log is read again from the server before anything
+ * is sent (`readUndoneAt`), and one already undone writes nothing and says so (`logged: 'already'`, with
+ * nothing in any list). A read that cannot be made sends nothing either (`LOG_UNREAD`).
+ *
  * AN UNDO CUT SHORT IS FINISHED BY PRESSING IT AGAIN (review, 15 Nov 2026). Its deletes can land and
  * its mark not, or the connection can go between two people. Marking only what that press removed left
  * a button that removed nothing and marked nothing, for good, and the first press's days "removed in
@@ -166,8 +173,11 @@ export async function readUploadLogs(year) {
 }
 
 /**
- * @typedef {{ saved: Map<string, string[]>, refused: Map<string, string[]>,
+ * @typedef {{ saved: Map<string, string[]>, refused: Map<string, string[]>, attempted: Map<string, string[]>,
  *             stopped: null|'offline'|'unconfirmed'|'failed'|'not-started', code: string|null, partial: boolean }} SaveOutcome
+ *   `attempted`: each person's dates of every part handed to the checked commit — sent, or tried and refused
+ *   or cut off. A part never reached (after its person was refused, or the Save stopped) is not in it, and
+ *   only a removal in it may count as landed (al-leave-plan.js → `landedWrites`);
  *   `saved`: each person's dates whose part committed; `refused`: each person's dates a colleague
  *   changed after the check (nothing of that part was written, nor of their later parts); `stopped`:
  *   why the Save ended early, with the error's `code` — 'not-started' when the store could not load,
@@ -177,6 +187,8 @@ export async function readUploadLogs(year) {
 
 /** What an Undo or a Save throws, or stops with, when Admin's checked commit could not be loaded. */
 export const STORE_UNLOADED = 'leave-sheet/store-unloaded';
+/** What an Undo throws when the log could not be read again before it sent anything (header). */
+export const LOG_UNREAD = 'leave-sheet/log-unread';
 /** What a Save stops with, before sending anything, when it was given no id to mark its records with. */
 const NO_UPLOAD_ID = 'leave-sheet/no-upload-id';
 
@@ -216,7 +228,7 @@ function stopFor(err, refused) {
  */
 export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type {any} */ ({})) {
     /** @type {SaveOutcome} */
-    const out = { saved: new Map(), refused: new Map(), stopped: null, code: null, partial: false };
+    const out = { saved: new Map(), refused: new Map(), attempted: new Map(), stopped: null, code: null, partial: false };
     // Never a record without the mark: nothing could tell it from the admin's own booking afterwards, so
     // the read-back would call it not saved, and no Undo could take it back (al-leave-plan.js → header).
     if (typeof uploadId !== 'string' || !uploadId) return { ...out, stopped: 'not-started', code: NO_UPLOAD_ID };
@@ -242,6 +254,8 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
                     if (pw.fields) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(pw.fields, serverTimestamp(), { uploadId }));
                 }
             };
+            // Tried from here on, whatever it ends with (`attempted`, above).
+            out.attempted.set(plan.name, [...(out.attempted.get(plan.name) ?? []), ...part.map(w => w.date)]);
             try {
                 await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked(fill, {
                     shownFor: (/** @type {string} */ _name, /** @type {string} */ date) => shownByDate.get(date) ?? null,
@@ -328,6 +342,17 @@ export async function pruneUploadLogs(keepFrom) {
 export async function undoUpload(log, { recordsByName, undoneBy }) {
     const plan = planUndo({ log, recordsByName, undoneBy });
     const { commitChecked, DELETE_REFUSED } = await adminStore();
+    // The log as the server holds it NOW, before anything is sent (header): undone since the check, it writes nothing.
+    /** @type {any} */ let now;
+    try {
+        now = await runTransaction(db, async (/** @type {any} */ tx) => {
+            const snap = await tx.get(doc(db, COLLECTIONS.alUploads, log.id));
+            return snap.exists() ? (snap.data() ?? {}) : null;
+        });
+    } catch (err) {
+        throw Object.assign(new Error('the upload log could not be read again'), { code: LOG_UNREAD, cause: err });
+    }
+    if (now && 'undoneAt' in now) return { removed: [], kept: [], gone: [], restored: [], reabsent: [], reshifted: [], logged: 'already' };
     /** @type {string[]} */ const removed = [];
     /** @type {string[]} */ const kept = [...plan.kept];
     /** @type {Map<string, any[]>} */ const byPerson = new Map();

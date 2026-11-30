@@ -30,7 +30,11 @@
  *                 `replacedType: 'shift'`, so it costs a day); "shift" writes nothing and is named on the
  *                 receipt (`keptShift`); unanswered writes nothing. Its log lists the day in `fromShift` with
  *                 the shift's value, so the Undo puts the shift back (`planUndo`). A roster upload's shift in
- *                 a week not yet worked is not asked (al-leave-compare.js): the next upload would put it back
+ *                 a week not yet worked is not asked (al-leave-compare.js): the next upload would put it back.
+ *                 Nor is a shift or an absence recorded after the clerks saved their copy (al-leave-compare.js →
+ *                 `newerRecord`), nor one on a day an earlier Save brought into line (`changedSince`): that day
+ *                 held leave after the Save, so somebody changed it in the app since — the same reasoning as a day
+ *                 "removed in the app since" (below). Either is changed in Admin, with Change a Shift
  *   anything else NOTHING. Leave that already agrees needs nothing; a shift in a roster week not yet
  *                 worked, an absence drawn as a rest day or a correction there is a conflict, which is Phase 3;
  *                 and RDW, an Other day or a Spare
@@ -55,7 +59,10 @@
  *     override-utils.js). This is that rule's SEVENTH enforcement layer (CLAUDE.md numbers them, and
  *     says to append rather than renumber). A Sunday the sheet tags is Phase 3's, never leave.
  *   · NEVER ON 25 OR 26 DECEMBER. From 2026 the app's own Christmas leave decides those days
- *     (christmas-leave.js), and a stored record there is one nothing counts.
+ *     (christmas-leave.js), and a stored record there is one nothing counts (`writableDate`). And a
+ *     REMOVAL never touches 25 or 26 December in ANY year (`removableDate`): the leave file refuses leave
+ *     on either day in every year (al-leave-file.js → `isChristmasIso`), so no sheet could have held a
+ *     day there, and its lacking one says nothing (al-leave-compare.js → "App-only leave").
  *
  * ── LEAVE CANCELLED IN THE APP MUST NOT COME BACK ────────────────────────────────────────────────
  *
@@ -121,12 +128,13 @@
  */
 
 import { manualOverrideId } from './override-id.js';
-import { nextReplacedType, isForbiddenOnSunday, shouldReplaceOverride, tsToMillis } from './override-utils.js';
+import { nextReplacedType, isForbiddenOnSunday, shouldReplaceOverride, tsToMillis, isChristmasOrBoxingDay } from './override-utils.js';
 import { replacedTypeForSwap } from './al-swapped-days.js';
 import { nextLeaveYear, isValidLeaveYear } from './leave-year.js';
 import { isSunday } from './roster-data.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, leaveFileAgeDays } from './al-leave-file.js';
+import { TIMED_SHIFT } from './al-leave-compare.js';
 
 /**
  * The oldest year whose sheet may still be saved: last year's — the year whose logs every Save keeps
@@ -142,6 +150,8 @@ export const ABSENCE_ANSWERS = Object.freeze(['leave', 'absence']);
 export const SHIFT_ANSWERS = Object.freeze(['leave', 'shift']);
 /** The two answers to "remove this leave?", asked of app-only leave recorded over a swapped or changed day (header). */
 export const REPLACED_ANSWERS = Object.freeze(['remove', 'keep']);
+/** The answers each KIND of question takes (`questionKinds`): an answer is only ever one of its own kind's. */
+export const ANSWERS_BY_KIND = Object.freeze({ swap: ANSWERS, absence: ABSENCE_ANSWERS, shift: SHIFT_ANSWERS, replaced: REPLACED_ANSWERS });
 /** The most days one upload log may list — firestore.rules caps `inLine` at the same figure, and
  *  al-leave-plan.test.mjs reads the rules to hold the two together. */
 export const LOG_MAX_DAYS = 4000;
@@ -183,6 +193,16 @@ export function writableDate(date) {
 }
 
 /**
+ * May a Save ever REMOVE app-only leave on this date? Where it may write, and never on 25 or 26 December
+ * of any year (header). `writableDate` stays as it is for the days a Save ADDS: before 2026 leave on 25 or 26
+ * December is real leave that costs a day, so nothing about adding it changed, and the leave file refuses
+ * leave on either day in every year, so no sheet ever asks a Save to add one there. The two guards differ
+ * only where it matters — what a sheet that could never hold a day may take away.
+ * @param {string} date @returns {boolean}
+ */
+export const removableDate = date => writableDate(date) && !isChristmasOrBoxingDay(date);
+
+/**
  * @typedef {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|'remove'|'reabsence'|'reshift', date: string, fixedId: string, shown: any|null,
  *             replaces: any[], fields: { memberName: string, date: string, type: string, value: string,
  *             note: string, source: string, changedBy: string, replacedType: string|null, leaveYear: number|null }|null,
@@ -196,12 +216,13 @@ export function writableDate(date) {
  *   A 'reshift' is an Undo's alone: the shift put back over the Save's leave
  * @typedef {{ name: string, confirmed: boolean, writes: PlannedWrite[], leftFree: string[], keptAbsence: string[],
  *             unanswered: string[], removedSince: string[], questions: string[], removing: string[],
- *             removingReplaced: string[], keptReplaced: string[], keptShift: string[] }} PersonPlan
+ *             removingReplaced: string[], keptReplaced: string[], keptShift: string[], changedSince: string[] }} PersonPlan
  *   `writes` is empty unless `confirmed`; the date lists are the person's, confirmed or not —
  *   `keptAbsence` the days answered "absence"; `unanswered` every question not yet answered, of any
  *   kind; `removing` the app-only days a confirmed Save would remove, and `removingReplaced` those of
  *   them recorded over a swapped or changed day, answered "remove"; `keptReplaced` those answered "keep";
- *   `keptShift` the days answered "shift"
+ *   `keptShift` the days answered "shift"; `changedSince` the sheet days an earlier Save brought into line
+ *   that now hold a shift or an absence, so are not asked about (header)
  */
 
 /**
@@ -216,11 +237,52 @@ export function writableDate(date) {
  * @returns {string[]}
  */
 export function questionsFor(person, protectedKeys = new Set()) {
-    return [...person.days.filter(d => writableDate(d.date) && (isAbsenceQuestion(d) || isShiftQuestion(d) || (d.swapQuestion
-        && (d.state === 'rest-day' || d.state === 'free-in-app')
-        && !(d.state === 'rest-day' && protectedKeys.has(dayKey(person.name, d.date))))))
+    const inLineBefore = (/** @type {string} */ date) => protectedKeys.has(dayKey(person.name, date));
+    return [...person.days.filter(d => writableDate(d.date) && (((isAbsenceQuestion(d) || isShiftQuestion(d)) && !inLineBefore(d.date))
+        || (d.swapQuestion && (d.state === 'rest-day' || d.state === 'free-in-app') && !(d.state === 'rest-day' && inLineBefore(d.date)))))
         .map(d => d.date),
-        ...(person.appOnly ?? []).filter(a => isReplacedQuestion(a) && writableDate(a.date)).map(a => a.date)];
+        ...(person.appOnly ?? []).filter(a => isReplacedQuestion(a) && removableDate(a.date)).map(a => a.date)];
+}
+
+/**
+ * Each question a person's days raise (`questionsFor`), by date, with its KIND: 'swap' ("was it a swapped
+ * working day?"), 'absence' or 'shift|<the shift's value>' ("was it leave?" — the shift's value is part of
+ * it, since "Yes, leave" was said of THAT shift), or 'replaced' ("remove this leave?"). An answer is kept
+ * across a new check only for the same kind (`carryAnswers`).
+ * @param {import('./al-leave-compare.js').PersonComparison} person @param {Set<string>} [protectedKeys]
+ * @returns {Map<string, string>}
+ */
+export function questionKinds(person, protectedKeys = new Set()) {
+    const asked = new Set(questionsFor(person, protectedKeys));
+    /** @type {Map<string, string>} */ const out = new Map();
+    for (const d of person.days) {
+        if (!asked.has(d.date)) continue;
+        out.set(d.date, isAbsenceQuestion(d) ? 'absence' : isShiftQuestion(d) ? `shift|${d.app?.value ?? ''}` : 'swap');
+    }
+    for (const a of person.appOnly ?? []) if (asked.has(a.date) && isReplacedQuestion(a)) out.set(a.date, 'replaced');
+    return out;
+}
+
+/**
+ * The answers a new check keeps from the last: each one whose day is still asked the SAME kind of question
+ * it was answered for — the same shift, for a shift — and whose value is one of that kind's answers. The
+ * absence and the shift questions share "Yes, leave", so matched by date alone, an answer given to one
+ * could carry to the other, a question the admin never saw (30 Nov 2026).
+ * @param {{ kinds: Map<string, string>, was: Map<string, string>, wasKinds?: Map<string, string> }} a
+ *   `kinds`: this check's (`questionKinds`); `was` and `wasKinds`: the answers kept, with the kind each was given for
+ * @returns {{ answers: Map<string, string>, kinds: Map<string, string> }}
+ */
+export function carryAnswers({ kinds, was, wasKinds = new Map() }) {
+    /** @type {Map<string, string>} */ const answers = new Map();
+    /** @type {Map<string, string>} */ const kept = new Map();
+    for (const [date, value] of was) {
+        const kind = kinds.get(date);
+        if (!kind || wasKinds.get(date) !== kind) continue;
+        if (!(/** @type {Record<string, readonly string[]>} */ (ANSWERS_BY_KIND)[kind.split('|')[0]] ?? []).includes(value)) continue;
+        answers.set(date, value);
+        kept.set(date, kind);
+    }
+    return { answers, kinds: kept };
 }
 
 /**
@@ -256,11 +318,14 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
     const mine = (records || []).filter(r => r && r.memberName === name && typeof r.date === 'string');
     /** @type {PersonPlan} */
     const plan = { name, confirmed, writes: [], leftFree: [], keptAbsence: [], unanswered: [], removedSince: [], questions: questionsFor(person, protectedKeys),
-        removing: [], removingReplaced: [], keptReplaced: [], keptShift: [] };
+        removing: [], removingReplaced: [], keptReplaced: [], keptShift: [], changedSince: [] };
     for (const d of person.days) {
         if (d.kind !== 'leave' || !writableDate(d.date)) continue;
         const nothingThere = d.state === 'not-in-app' || d.state === 'rest-day';
-        if (nothingThere && protectedKeys.has(dayKey(name, d.date))) { plan.removedSince.push(d.date); continue; }
+        const inLineBefore = protectedKeys.has(dayKey(name, d.date));
+        if (nothingThere && inLineBefore) { plan.removedSince.push(d.date); continue; }
+        // Leave an earlier Save brought into line, changed in the app since to a shift or an absence (header).
+        if ((isAbsenceQuestion(d) || isShiftQuestion(d)) && inLineBefore) { plan.changedSince.push(d.date); continue; }
         /** @type {'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|null} */ let kind = null;
         if (d.state === 'not-in-app') kind = 'add';
         else if (isAbsenceQuestion(d)) {
@@ -288,7 +353,7 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
     for (const a of person.appOnly ?? []) {
         // The two guards, as for every write (header). The comparison never lists such a day, so this is
         // the layer behind it, not a stand-in for it.
-        if (!writableDate(a.date)) continue;
+        if (!removableDate(a.date)) continue;
         if (isReplacedQuestion(a)) {
             // Asked, never defaulted: only "remove" writes.
             const answer = answers.get(a.date);
@@ -502,8 +567,10 @@ export function saveRefusal({ file, todayStr, judged }) {
  * `added`, the days of `plans` this Save created that the read shows are still its own record — at
  * the fixed id, annual leave, written by `savedBy`, carrying the Save's `uploadId`. Sorted, each once.
  * @param {{ after: import('./al-leave-compare.js').PersonComparison[], plans: PersonPlan[],
- *           recordsByName: Map<string, any[]>, savedBy: string, uploadId: string, exclude?: Map<string, string[]> }} a
- *   `uploadId`: the Save's own id, the log's (`landedWrites`); `exclude`: each person's days the Save was refused on
+ *           recordsByName: Map<string, any[]>, savedBy: string, uploadId: string, exclude?: Map<string, string[]>,
+ *           attempted?: Map<string, string[]> }} a
+ *   `uploadId`: the Save's own id, the log's (`landedWrites`); `exclude`: each person's days the Save was refused on;
+ *   `attempted`: each person's days the Save sent or tried (`landedWrites`)
  * @returns {{ inLine: string[], added: string[], removed: string[], fromAbsence: string[], removedReplaced: string[], fromShift: string[] }}
  *   `removed`: the days a removal of this Save left with no leave record of the ones it read;
  *   `fromAbsence`: the days of `added` it wrote over an absence, so its Undo puts the absence back;
@@ -511,19 +578,19 @@ export function saveRefusal({ file, todayStr, judged }) {
  *   "Name|YYYY-MM-DD|<that type>", so its Undo puts the leave back with it; `fromShift`: each day of
  *   `added` it wrote over a shift, as "Name|YYYY-MM-DD|<the shift's value>", so its Undo puts the shift back
  */
-export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclude }) {
+export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclude, attempted }) {
     const inLine = new Set();
     for (const p of after) {
         for (const d of p.days) if (d.kind === 'leave' && HELD_STATES.includes(d.state)) inLine.add(dayKey(p.name, d.date));
     }
     const added = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ADDING, exclude })) {
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ADDING, exclude, attempted })) {
         for (const date of dates) added.add(dayKey(name, date));
     }
     // Only a day that is in line can have been added: the rules hold `added` to no more than `inLine`.
     for (const k of added) inLine.add(k);
     const removed = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['remove'], exclude })) {
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['remove'], exclude, attempted })) {
         for (const date of dates) removed.add(dayKey(name, date));
     }
     // Of `removed`, by the same test, so the rules' "no longer than `removed`" holds by construction.
@@ -536,12 +603,12 @@ export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclu
     }
     // Of `added`, by the same test, so the rules' "no more than `added`" holds by construction.
     const fromAbsence = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-absence'], exclude })) {
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-absence'], exclude, attempted })) {
         for (const date of dates) fromAbsence.add(dayKey(name, date));
     }
     // And by the same test again, with the shift's value from the write that replaced it.
     const fromShift = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-shift'], exclude })) {
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-shift'], exclude, attempted })) {
         const plan = plans.find(p => p.name === name);
         for (const date of dates) {
             const value = plan?.writes.find(w => w.kind === 'add-over-shift' && w.date === date)?.shiftValue;
@@ -565,17 +632,25 @@ const ADDING = ['add', 'add-swapped', 'add-over-absence', 'add-over-shift'];
  * whose answer was lost on the way back may have landed whole, and "Nothing was saved" would then be
  * untrue (14 Nov 2026). `kinds` narrows it to the writes that create a record (`logLists`); `exclude`
  * takes out the days the Save was refused on, whatever the read finds there (header).
+ *
+ * A REMOVAL LANDED ONLY IF IT WAS SENT (30 Nov 2026). A removal writes no record to carry the Save's mark,
+ * so it is known only by its rows being gone — and a part never sent (after a refusal stopped its person,
+ * or a stop ended the Save) has rows that can be gone too: deleted in Admin meanwhile, by a manager who
+ * cancelled the leave. Logged as the Save's, its Undo would put the cancelled leave back. So a removal counts
+ * only on a day in `attempted`, the days the Save sent or tried (al-leave-save.js → `attempted`); with no
+ * `attempted`, none does — the side to be wrong on, since a day left out of the log stays removed, as the sheet says.
  * @param {{ plans: PersonPlan[], recordsByName: Map<string, any[]>, savedBy: string, uploadId: string,
- *           kinds?: string[], exclude?: Map<string, string[]> }} a  `uploadId`: with none, nothing landed
+ *           kinds?: string[], exclude?: Map<string, string[]>, attempted?: Map<string, string[]> }} a  `uploadId`: with none, nothing landed
  * @returns {Map<string, string[]>}
  */
-export function landedWrites({ plans, recordsByName, savedBy, uploadId, kinds, exclude }) {
+export function landedWrites({ plans, recordsByName, savedBy, uploadId, kinds, exclude, attempted }) {
     /** @type {Map<string, string[]>} */ const out = new Map();
     for (const plan of plans) {
         const byId = new Map((recordsByName.get(plan.name) ?? []).map(r => [r.id, r]));
         const refused = new Set(exclude?.get(plan.name) ?? []);
+        const sent = new Set(attempted?.get(plan.name) ?? []);
         const dates = plan.writes.filter(w => (!kinds || kinds.includes(w.kind)) && !refused.has(w.date)
-            && (w.kind === 'remove' ? w.replaces.every(r => !byId.has(r.id)) : landedAs(w, byId.get(w.fixedId), plan.name, savedBy, uploadId)))
+            && (w.kind === 'remove' ? sent.has(w.date) && w.replaces.every(r => !byId.has(r.id)) : landedAs(w, byId.get(w.fixedId), plan.name, savedBy, uploadId)))
             .map(w => w.date);
         if (dates.length) out.set(plan.name, dates);
     }
@@ -690,8 +765,10 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
     // Each added day's shift (above): only an entry that parses with a timed value; anything else is no entry.
     /** @type {Map<string, string>} */ const shiftOf = new Map();
     for (const entry of Array.isArray(log.fromShift) ? log.fromShift : []) {
-        const m = /^(.+\|\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2}-\d{2}:\d{2})$/.exec(typeof entry === 'string' ? entry : '');
-        if (m) shiftOf.set(m[1], m[2]);
+        // Bounded as firestore.rules bounds a shift's value (`TIMED_SHIFT`): an entry the rules would refuse to
+        // write back is as no entry, so its day is deleted, as before, rather than sent to a refusal.
+        const m = /^(.+\|\d{4}-\d{2}-\d{2})\|(.+)$/.exec(typeof entry === 'string' ? entry : '');
+        if (m && TIMED_SHIFT.test(m[2])) shiftOf.set(m[1], m[2]);
     }
     // What each removed day's leave replaced (above): only an entry that parses. One naming a day not in
     // `removed` is never read — the restore below asks this only of `removed`'s own
