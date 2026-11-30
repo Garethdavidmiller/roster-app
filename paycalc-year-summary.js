@@ -47,7 +47,7 @@ import { isDataEmpty } from './paycalc-format.js';
  *   extrapolated across the year). `slPaidOffFromP` is the loan-repaid cutover (p.num of the first payslip
  *   without a deduction, 0/absent = still repaying — item 9). `now` is injectable for tests.
  * @returns {{ entered: number, paid: number, total: number, employed: number, taxable: number, tax: number,
- *             ni: number, sl: number, net: number, projectedNet: number, skipped: number,
+ *             ni: number, sl: number, net: number, projectedNet: number, skipped: number, unread: number,
  *             missing: Date[], unpriced: number }}
  *   entered — paid payslips with saved hours; paid — payslips whose payday has passed AND that the
  *   member was employed for (a mid-year joiner's pre-start periods are excluded — v18.84);
@@ -55,7 +55,7 @@ import { isDataEmpty } from './paycalc-format.js';
  *   projection extrapolates over (nothing is left to project once `entered` reaches it);
  *   money fields — sums over `entered`;
  *   projectedNet — (recurring net ÷ entered) × employed periods + lumps, 0 when nothing is entered;
- *   skipped — corrupt periods; missing — paydays of PAID payslips with no saved hours (item 2);
+ *   skipped — unreadable periods, `unread` of them a read storage refused (the rest damaged); missing — paydays of PAID payslips with no saved hours (item 2);
  *   unpriced — the year's payslips worked under a role with no rates (pay-audience.js), which are in
  *   none of the counts above: the page has no figure for them, so neither has the year.
  *
@@ -95,7 +95,7 @@ export function computeYearSoFar(ty, opts) {
     ? (hppPaidInTaxYear(ty, allPeriods, TAX_YEARS)?.payslip.num ?? 0)
     : 0;
 
-  let entered = 0, taxable = 0, tax = 0, ni = 0, sl = 0, net = 0, skipped = 0;
+  let entered = 0, taxable = 0, tax = 0, ni = 0, sl = 0, net = 0, skipped = 0, unread = 0;
   // Recurring (hours-only) take-home drives the projection; the one-off lumps are added to it
   // ONCE below, never extrapolated across the year.
   let netRecurring = 0, lumpNet = 0;
@@ -104,7 +104,7 @@ export function computeYearSoFar(ty, opts) {
   for (const p of paidPeriods) {
     try {
       const parsed = readSavedPeriod(p.num);
-      if (parsed.error) { skipped++; console.warn('[PayCalc] Year-so-far corrupt period', p.num); continue; }
+      if (parsed.error) { skipped++; if (parsed.unread) unread++; console.warn('[PayCalc] Year-so-far unreadable period', p.num); continue; }
       if (!parsed.data || isDataEmpty(parsed.data)) { missing.push(p.payday); continue; }   // not entered — not an error
       const d = parsed.data;
       const h = _decodeHours(p, d);
@@ -169,6 +169,6 @@ export function computeYearSoFar(ty, opts) {
     taxable, tax, ni, sl, net,
     // Recurring pay extrapolated over employed periods + the one-off lumps added ONCE.
     projectedNet: entered > 0 ? (netRecurring / entered) * employedPeriods + lumpNet : 0,
-    skipped, missing, unpriced: yearPeriods.length - priced.length,
+    skipped, unread, missing, unpriced: yearPeriods.length - priced.length,
   };
 }

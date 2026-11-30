@@ -27,7 +27,7 @@ import {
   FROM_ROSTER, gradeDays, byDays, settingFromLegacy, rosterStretches, rosterGradeLine, gradeChangeNote,
   payslipPriced, unpricedPayslipLine,
 } from './paycalc-grade.js';
-import { lsGet, lsSet, lsDel, lsSetVerified, lsDelVerified } from './ls.js';
+import { lsGet, lsSet, lsDel, lsSetVerified, lsDelVerified, lsGetChecked } from './ls.js';
 import { setStatus } from './status-text.js';
 
 // ── THE GRADE SETTING, AND A PAYSLIP'S GRADE DAYS ─────────────────────────────
@@ -43,8 +43,20 @@ let _gradeCache = null;
  */
 export function getGradeSetting() {
   if (_gradeCache) return _gradeCache;
-  const g = lsGet(SK.grade) || '';
-  const from = parseInt(lsGet(SK.gradeFrom) ?? '', 10);
+  return readGradeSetting() ?? { grade: FROM_ROSTER, from: 0 };
+}
+
+/**
+ * The setting as storage holds it, CACHED — or null, and nothing cached, when storage refused a read:
+ * "could not read" is never the roster's default (paycalc-unread.js). `loadGradeSetting` refuses on it;
+ * any later caller gets the roster's grade for that one ask and the next asks storage again.
+ * @returns {import('./paycalc-grade.js').GradeSetting|null}
+ */
+function readGradeSetting() {
+  const gRead = lsGetChecked(SK.grade), fromRead = lsGetChecked(SK.gradeFrom);
+  if (!gRead.ok || !fromRead.ok) return null;
+  const g = gRead.value || '';
+  const from = parseInt(fromRead.value ?? '', 10);
   _gradeCache = GRADES[g]
     ? { grade: g, from: Number.isFinite(from) ? from : 0 }
     : { grade: FROM_ROSTER, from: 0 };
@@ -360,7 +372,11 @@ export function saveGradeSetting(pNum) {
     const fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('gradeFrom'));
     if (saved === FROM_ROSTER) ok = lsDelVerified(SK.gradeFrom) && ok;
     else if (fromEl && fromEl.selectedIndex !== -1 && fromEl.value) ok = lsSetVerified(SK.gradeFrom, fromEl.value) && ok;
-    else if (lsGet(SK.gradeFrom) == null) ok = lsSetVerified(SK.gradeFrom, String(pNum || todaysPeriodNum())) && ok;
+    else {   // CHECKED: a refused read is not "no date", and today's payslip is never written over the member's
+      const fromRead = lsGetChecked(SK.gradeFrom);
+      if (!fromRead.ok) ok = false;
+      else if (fromRead.value == null) ok = lsSetVerified(SK.gradeFrom, String(pNum || todaysPeriodNum())) && ok;
+    }
   }
   invalidateGrade();
   gradeFromShown();
@@ -379,32 +395,40 @@ export function saveGradeSetting(pNum) {
  * A grade the member CHOSE outranks the roster, so one the roster disagrees with is ASKED about here
  * (owner, 10 Nov 2026) — the only moment the prompt may appear. With the roster deciding, a change
  * of grade on it is SAID, once, instead: there is nothing to ask.
+ * @returns {boolean} false when storage refused a read — nothing was converted or painted
  */
 export function loadGradeSetting() {
   // A load reads storage afresh: the cache is only ever a copy of what was last loaded or saved.
   invalidateGrade();
-  const saved = lsGet(SK.grade);
+  // CHECKED reads (paycalc-unread.js): a refused read of the date took a dated grade for an undated one
+  // and converted it — re-dating, or handing to the roster, the grade the member chose. Not read, nothing
+  // converted or painted, and false: loadSettings withholds the estimate until Try again.
+  const reads = [SK.grade, SK.gradeFrom, SK.gradeKept].map(k => lsGetChecked(k));
+  if (!reads.every(r => r.ok)) return false;
+  const [saved, savedFrom, kept] = reads.map(r => r.value);
   // NOTHING SAVED IS LEFT AS NOTHING (whole-app review, 24 Nov 2026): `getGradeSetting` already reads it as the
   // roster's. Written down, a first visit stored "roster" by opening the page — and the device then held "Your
   // settings" (paycalc-inventory.js), so restoring a backup onto a new phone warned it would replace them. Viewing
   // writes nothing (paycalc.md invariant 11); only a grade saved BEFORE grades had dates is converted, once.
-  if (saved != null && saved !== FROM_ROSTER && lsGet(SK.gradeFrom) == null) {
+  if (saved != null && saved !== FROM_ROSTER && savedFrom == null) {
     const member = getLoggedMember();
     const vis    = visiblePeriods();
     const first  = vis[0], last = vis[vis.length - 1];
     const rosterGrades = (member && first && last)
       ? rolesInRange(member, first.start, last.cutoff).map(r => gradeForRole(r.role))
       : [];
-    const setting = settingFromLegacy({ saved, kept: lsGet(SK.gradeKept), rosterGrades, firstNum: first?.num ?? 0 });
+    const setting = settingFromLegacy({ saved, kept, rosterGrades, firstNum: first?.num ?? 0 });
     lsSet(SK.grade, setting.grade);
     if (setting.grade === FROM_ROSTER) lsDel(SK.gradeFrom);
     else lsSet(SK.gradeFrom, String(setting.from));
     invalidateGrade();
   }
-  const setting = getGradeSetting();
+  const setting = readGradeSetting();
+  if (!setting) return false;
   /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value = setting.grade;
   buildGradeFromSelect(setting);
   renderGradeRosterLine();
   renderGradePrompt(true);
   renderGradeNote();
+  return true;
 }

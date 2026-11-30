@@ -13,17 +13,24 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { UNREAD_LINE, unreadPart, unreadNote, paintUnread } from '../paycalc-unread.js';
+import { UNREAD_LINE, SETTINGS_UNREAD_LINE, unreadPart, unreadLine, unreadNote, paintUnread, skippedAdvice } from '../paycalc-unread.js';
 import { createSaveLine, saveStatusWords } from '../paycalc-save-line.js';
 
 describe('could not read is not nothing saved', () => {
     test('every read worked — nothing is unread, whatever the reads found', () => {
         assert.equal(unreadPart({ entriesRead: true, ytdRead: true }), null);
     });
-    test('the payslip\'s own entries first, then its Year to Date figures', () => {
+    test('the payslip\'s own entries first, then its Year to Date figures, then the settings', () => {
         assert.equal(unreadPart({ entriesRead: false, ytdRead: true }), 'entries');
-        assert.equal(unreadPart({ entriesRead: false, ytdRead: false }), 'entries');
-        assert.equal(unreadPart({ entriesRead: true, ytdRead: false }), 'ytd');
+        assert.equal(unreadPart({ entriesRead: false, ytdRead: false, settingsRead: false }), 'entries');
+        assert.equal(unreadPart({ entriesRead: true, ytdRead: false, settingsRead: false }), 'ytd');
+        assert.equal(unreadPart({ entriesRead: true, ytdRead: true, settingsRead: false }), 'settings');
+        assert.equal(unreadPart({ entriesRead: true, ytdRead: true, settingsRead: true }), null);
+    });
+    test('the line names what could not be loaded', () => {
+        assert.equal(unreadLine('entries'), "⚠ We couldn't load this payslip — try again");
+        assert.equal(unreadLine('ytd'), UNREAD_LINE);
+        assert.equal(unreadLine('settings'), "⚠ We couldn't load your settings — try again");
     });
 });
 
@@ -31,10 +38,12 @@ describe('no estimate from figures nobody read — the note says why', () => {
     test('a note for each, and none when everything was read', () => {
         assert.equal(unreadNote('entries'), "No estimate until this payslip's saved entries have loaded.");
         assert.equal(unreadNote('ytd'), "No estimate until this tax year's Year to Date figures have loaded.");
+        assert.equal(unreadNote('settings'), 'No estimate until your settings have loaded.');
         assert.equal(unreadNote(null), '');
     });
     test('calm, and Year to Date spelled out', () => {
-        for (const s of [UNREAD_LINE, unreadNote('entries'), unreadNote('ytd')]) {
+        for (const s of [UNREAD_LINE, SETTINGS_UNREAD_LINE, unreadNote('entries'), unreadNote('ytd'), unreadNote('settings'),
+            skippedAdvice({ unread: 1, damaged: 1 })]) {
             assert.doesNotMatch(s, /!|\bYTD\b/, s);
         }
     });
@@ -66,16 +75,14 @@ describe('never "saved" for entries not read', () => {
     });
 });
 
-/** A fake page: the hours card's body, Clear, the pension box and <body>'s classes. */
+/** A fake page: the hours card's body, the Settings card's, Clear and the pension box. */
 function fakeDoc() {
-    const classes = new Set();
-    const hours = { inert: false }, clear = { disabled: false }, pension = { disabled: false };
+    const hours = { inert: false }, clear = { disabled: false }, pension = { disabled: false }, settings = { inert: false };
     /** @type {any} */ const doc = {
         querySelector: (/** @type {string} */ s) => (s === '#hoursCard > .card-body' ? hours : null),
-        getElementById: (/** @type {string} */ id) => ({ clearBtn: clear, pensionAmt: pension })[id] ?? null,
-        body: { classList: { toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => { if (on) classes.add(c); else classes.delete(c); } } },
+        getElementById: (/** @type {string} */ id) => ({ clearBtn: clear, pensionAmt: pension, settingsBody: settings })[id] ?? null,
     };
-    return { doc, hours, clear, pension, classes };
+    return { doc, hours, clear, pension, settings };
 }
 
 describe('nothing writes until a read has worked', () => {
@@ -85,7 +92,15 @@ describe('nothing writes until a read has worked', () => {
         assert.equal(f.hours.inert, true);
         assert.equal(f.clear.disabled, true);
         assert.equal(f.pension.disabled, true);
-        assert.ok(f.classes.has('payslip-unread'));
+        assert.equal(f.settings.inert, false, 'the settings were read: they stay usable');
+    });
+    test('unread settings: the Settings card is locked too — each edit there saves every setting', () => {
+        const f = fakeDoc();
+        paintUnread('settings', f.doc);
+        assert.equal(f.settings.inert, true);
+        assert.equal(f.hours.inert, true);
+        paintUnread(null, f.doc);
+        assert.equal(f.settings.inert, false);
     });
     test('read: released — except the pension box, whose lock is the opt-out\'s to say', () => {
         const f = fakeDoc();
@@ -94,6 +109,20 @@ describe('nothing writes until a read has worked', () => {
         assert.equal(f.hours.inert, false);
         assert.equal(f.clear.disabled, false);
         assert.equal(f.pension.disabled, true, 'left as it was: loadPeriodData has just applied the opt-out');
-        assert.ok(!f.classes.has('payslip-unread'));
+    });
+});
+
+describe('a total that left payslips out says what to do about each kind', () => {
+    test('a read storage refused: open it to load it again — its entries are intact, nothing to re-enter', () => {
+        assert.equal(skippedAdvice({ unread: 1, damaged: 0 }), 'open that payslip above to load it again');
+        assert.equal(skippedAdvice({ unread: 2, damaged: 0 }), 'open those payslips above to load them again');
+    });
+    test('a damaged record, and only that: enter the hours again', () => {
+        assert.equal(skippedAdvice({ unread: 0, damaged: 1 }), 'open that payslip above and enter the hours again');
+        assert.equal(skippedAdvice({ unread: 0, damaged: 3 }, { noun: 'period' }), 'open those periods above and enter the hours again');
+    });
+    test('both: words true for each', () => {
+        assert.equal(skippedAdvice({ unread: 1, damaged: 1 }, { where: '' }),
+            "open those payslips to load them again, and enter the hours again on any that still can't be read");
     });
 });

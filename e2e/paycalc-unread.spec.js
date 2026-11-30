@@ -217,3 +217,97 @@ test('paycalc: switching to a payslip whose read fails is the same: said, no est
     await expect(page.locator('#netDisplay')).toHaveText(/^£\d/);
     expect(await page.evaluate((k) => localStorage.getItem(k), sept)).toBe(JSON.stringify({ satH: 4, satM: 0 }));
 });
+
+// ── THE SETTINGS (paycalc-settings.js → loadSettings, paycalc-grade-setting.js → loadGradeSetting) ────
+// Each edit in Settings saves every setting, so a refused read that painted the page's default — 1257L,
+// the roster's grade, in the pension scheme — priced the payslip on it, and the next edit stored it.
+
+const SETTINGS_UNREAD = "⚠ We couldn't load your settings — try again";
+const CODE = 'myb_pc_gmiller_code', GRADE = 'myb_pc_gmiller_grade', GRADE_FROM = 'myb_pc_gmiller_grade_from';
+const TIMELINE = 'myb_pc_gmiller_pension_timeline';
+
+/** Every key's raw value, read without the page's help. @param {import('@playwright/test').Page} page @param {string[]} keys */
+const held = (page, keys) => page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), keys);
+
+test('paycalc: settings that could not be read say so, price nothing, and no Settings edit writes the defaults over them', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const stored = { [KEY]: JSON.stringify(SAVED), [CODE]: '1100L', [GRADE]: 'cea', [GRADE_FROM]: '50',
+        [TIMELINE]: JSON.stringify([{ from: 55, out: true }]) };
+    await openOctober(page, stored, [CODE]);
+    const before = await held(page, [CODE, GRADE, GRADE_FROM, TIMELINE]);
+    await expect(page.locator('#saveStatus')).toHaveText(SETTINGS_UNREAD);
+    await expect(page.locator('#netDisplay')).toHaveText('£–');
+    await expect(page.locator('#unpricedPayslipNote')).toHaveText('No estimate until your settings have loaded.');
+    await expect(page.locator('#taxCode'), 'never 1257L posing as theirs').toHaveValue('');
+    expect(await page.locator('#settingsBody').evaluate((el) => /** @type {HTMLElement} */ (el).inert)).toBe(true);
+    // Every Settings writer, reached past the lock: none writes.
+    await page.locator('#taxCode').evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = '1257L'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('#pensionOptOutCheck').evaluate((el) => { /** @type {HTMLInputElement} */ (el).checked = false; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.locator('#gradeSelect').evaluate((el) => { /** @type {HTMLSelectElement} */ (el).value = 'roster'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(await held(page, [CODE, GRADE, GRADE_FROM, TIMELINE]), 'the stored settings are untouched').toEqual(before);
+    expect(await storedRaw(page)).toBe(JSON.stringify(SAVED));
+
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#taxCode')).toHaveValue('1100L');
+    await expect(page.locator('#pensionOptOutCheck')).toBeChecked();
+    await expect(page.locator('#gradeSelectTrigger'), 'the grade\'s picker repaints, not the default').toContainText('CEA');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#netDisplay')).toHaveText(/^£\d/);
+    expect(await page.locator('#settingsBody').evaluate((el) => /** @type {HTMLElement} */ (el).inert)).toBe(false);
+    expect(await held(page, [CODE, GRADE, GRADE_FROM, TIMELINE]), 'and loading them wrote nothing').toEqual(before);
+    expect(errors).toHaveLength(0);
+});
+
+// Each conversion a load runs, over a read that failed: a grade with a date read as one without (the
+// grade's), and an opt-out timeline read as none beside the retired flag (the pension's).
+for (const [what, fail] of /** @type {const} */ ([['a grade', GRADE_FROM], ['an opt-out', TIMELINE]])) {
+    test(`paycalc: ${what} that could not be read is not converted, and the page says so`, async ({ page }) => {
+        const stored = { [KEY]: JSON.stringify(SAVED), [GRADE]: 'ces', [GRADE_FROM]: '50',
+            [TIMELINE]: JSON.stringify([{ from: 55, out: true }]), myb_pc_gmiller_pension_optout: '1' };
+        await openOctober(page, stored, [fail]);
+        await expect(page.locator('#periodBadge')).toHaveText('P32');   // the page has loaded
+        expect(await held(page, [GRADE, GRADE_FROM, TIMELINE]), 'nothing converted over the unread value')
+            .toEqual(['ces', '50', JSON.stringify([{ from: 55, out: true }])]);
+        await expect(page.locator('#saveStatus')).toHaveText(SETTINGS_UNREAD);
+        await expect(page.locator('#netDisplay')).toHaveText('£–');
+        await page.locator('#saveRetryBtn').click();
+        await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+        await expect(page.locator('#gradeSelectTrigger')).toContainText('CES');
+        expect(await held(page, [GRADE, GRADE_FROM, TIMELINE])).toEqual(['ces', '50', JSON.stringify([{ from: 55, out: true }])]);
+    });
+}
+
+// ── WHAT A TOTAL SAYS ABOUT A PAYSLIP IT COULD NOT READ (paycalc-unread.js → skippedAdvice) ───────────
+
+test('paycalc: a total that could not read a payslip says to open it to load it again — never to re-enter intact hours', async ({ page }) => {
+    const july = 'myb_pc_gmiller_p53';   // paid 3 Jul: inside the back-pay award's months too
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), [july]: JSON.stringify({ satH: 4, satM: 0 }) }, []);
+    await page.evaluate((k) => {   // July's reads keep failing; the payslip on screen is October's
+        const get = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (key) { if (key === k) throw new DOMException('busy', 'UnknownError'); return get.call(this, key); };
+    }, july);
+    await page.locator('#sunH').fill('2');   // re-prices the year so far, the premium and back pay
+    // October's payslip is not paid yet, so the year so far has nothing it could read to total.
+    await expect(page.locator('#ytdYearSoFar')).toContainText(
+        "Couldn't read 1 saved payslip, so there is nothing to total yet — open that payslip above to load it again.");
+    await expect(page.locator('#hppBasis')).toContainText("Couldn't read 1 saved payslip, so this may be too low — open that period above to load it again.");
+    await expect(page.locator('#backPayNotice')).toContainText('so this total may be too low. Open that payslip on the calculator to load it again, then check again.');
+    for (const sel of ['#ytdYearSoFar', '#hppBasis', '#backPayNotice']) await expect(page.locator(sel)).not.toContainText('enter the hours again');
+});
+
+test('paycalc: a damaged saved payslip still says to enter its hours again', async ({ page }) => {
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_p56: 'not json{' }, []);
+    await expect(page.locator('#hppBasis')).toContainText("Couldn't read 1 saved payslip, so this may be too low — open that period above and enter the hours again.");
+    await expect(page.locator('#ytdYearSoFar')).toContainText(
+        "Couldn't read 1 saved payslip, so there is nothing to total yet — open that payslip above and enter the hours again.");
+});
+
+// The one-time conversion of a member set up before each tax year was confirmed on its own: a refused
+// read of a year's flag read as "no year confirmed", so every year was marked confirmed — and the
+// "New tax year" banner a year not yet checked owes the member never came.
+test('paycalc: a tax year\'s confirmed flag that could not be read marks no other year confirmed', async ({ page }) => {
+    const y26 = 'myb_pc_gmiller_setup_2026_27';
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_setup: '1', [y26]: '1' }, [y26]);
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    expect(await held(page, ['myb_pc_gmiller_setup_2025_26', 'myb_pc_gmiller_setup_years_migrated'])).toEqual([null, null]);
+});

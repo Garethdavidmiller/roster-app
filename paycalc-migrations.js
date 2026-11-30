@@ -197,12 +197,13 @@ export function parseSavedPeriod(raw) {
  * refused is `error: true` — "something may be here that could not be read" — never the
  * `{ data: null, error: false }` of a payslip with nothing saved: the year's fill wrote calendar hours
  * over a payslip whose one read failed, and the year so far, the premium and back pay counted it as
- * empty (review of v27.61). Every caller already refuses to write over, or total, an `error`.
- * @param {number} pNum @returns {{ data:any, error:boolean }}
+  * empty (review of v27.61). Every caller already refuses to write over, or total, an `error`; `unread`
+ * tells the refused read from a damaged record, so a total's advice can say which (`skippedAdvice`).
+ * @param {number} pNum @returns {{ data:any, error:boolean, unread?: boolean }}
  */
 export function readSavedPeriod(pNum) {
     const read = lsGetChecked(periodKey(pNum));
-    return read.ok ? parseSavedPeriod(read.value) : { data: null, error: true };
+    return read.ok ? parseSavedPeriod(read.value) : { data: null, error: true, unread: true };
 }
 /** @param {{ label:string }} ty @returns {string} */
 export function hppEstKey(ty)     { return `${pcPrefix()}hpp_est_${ty.label.replace('/', '_')}`; }

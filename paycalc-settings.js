@@ -444,6 +444,8 @@ function reportSettingsWrite(ok) {
  *  never silently, and Save does not report "saved" over it.
  *  @returns {boolean} true only when every write read back */
 export function saveSettings() {
+  // Settings this page could not read are never written back as the page's defaults (`loadSettings`).
+  if (!_settingsRead) return false;
   let ok = true;
   /** @param {string} k @param {string} v */
   const put = (k, v) => { ok = lsSetVerified(k, v) && ok; };
@@ -690,13 +692,33 @@ export function wireSettingsCard({ openCardNamedByHash }) {
   });
 }
 
-/** Load persisted settings into the form fields. */
+/** Did the last `loadSettings` READ the member's settings? False while storage refused a read: the
+ *  page then prices nothing and no Settings save writes (paycalc-unread.js). */
+let _settingsRead = true;
+/** @returns {boolean} */
+export const settingsRead = () => _settingsRead;
+
+/**
+ * Load persisted settings into the form fields. CHECKED reads (paycalc-unread.js): `lsGet` answers null
+ * for a read storage refused exactly as for nothing saved, so a refused read painted the page's default
+ * — 1257L, no student loan, the roster's grade, in the pension scheme — priced the payslip on it, and
+ * the next Settings edit wrote that default over the member's own (each edit saves every setting), and
+ * the retired opt-out flag's conversion wrote a fresh timeline over the real one. A refused read now
+ * changes nothing and paints nothing but a blank tax code: `settingsRead()` is false, the estimate is
+ * withheld and the Settings card locked until Try again loads them. Nothing saved still reads as before.
+ * @returns {boolean} false when a read failed
+ */
 export function loadSettings() {
   // The rate is set per period by updateRateForPeriod() (onPeriodChange).
-  const code    = lsGet(SK.code);
-  let   sl      = lsGet(SK.sl);
-  let   pgLoan  = lsGet(SK.pgLoan);
-  const done    = lsGet(SK.setup);
+  const reads = [SK.code, SK.sl, SK.pgLoan, SK.setup, SK.slPaidOff, SK.pensionTimeline, SK.pensionOptOut].map(k => lsGetChecked(k));
+  // The grade's own reads, and its one-time conversion, are loadGradeSetting's — run only on a full read.
+  _settingsRead = reads.every(r => r.ok) && loadGradeSetting();
+  if (!_settingsRead) {
+    /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value = '';   // never 1257L posing as theirs
+    return false;
+  }
+  const [code, slRaw, pgRaw, done, _slPaidOff, tlRaw, legacyOut] = reads.map(r => r.value);
+  let sl = slRaw, pgLoan = pgRaw;
   if (code)    /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value     = code.toUpperCase();
   // Migration: a saved 'postgrad' plan becomes plan 'none' + the separate Postgraduate Loan flag,
   // re-persisted ONCE so it never re-migrates.
@@ -706,16 +728,13 @@ export function loadSettings() {
   // Loan-repaid cutover. A saved payslip the options no longer reach is offered first: assigning a
   // value no option carries selects NOTHING (selectedIndex −1, value '' — Chromium and WebKit), which
   // calculate() reads as "still deducted" (paycalc-3-8).
-  const _slPaidOff   = lsGet(SK.slPaidOff);
   const _slPaidOffEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
   if (_slPaidOffEl && _slPaidOff) {
     offerRecordedPayslip(_slPaidOffEl, parseInt(_slPaidOff, 10));
     _slPaidOffEl.value = _slPaidOff;
   }
-  // ── THE GRADE SETTING: converted once if it was saved before grades had dates, then painted — the
-  // Grade box, its "from which payslip?", the roster's line, the grade prompt and the one-time note
-  // (paycalc-grade-setting.js → loadGradeSetting).
-  loadGradeSetting();
+  // THE GRADE SETTING was converted (once, if saved before grades had dates) and painted above, with its
+  // "from which payslip?", the roster's line, the grade prompt and the one-time note (loadGradeSetting).
   // ── PENSION STATUS: migrate the retired boolean, then paint the controls ──────────────────────
   //
   // The retired flag carried no date. It becomes a change dated to the FIRST PAYSLIP OF 2026/27 (the
@@ -725,11 +744,12 @@ export function loadSettings() {
   // emptied one stays empty. The YEAR IS NAMED, NOT TODAY'S (paycalc-3-16), or a device first running
   // this after a rollover would put a deduction back on every 2026/27 payslip out of the scheme.
   const _curP = periodByNum(todaysPeriodNum());
-  if (lsGet(SK.pensionTimeline) === null && lsGet(SK.pensionOptOut) === '1') {
+  let _tl = parsePensionTimeline(tlRaw);
+  if (tlRaw === null && legacyOut === '1') {
     const _firstOfYear = getPeriods().find(/** @param {any} x */ x => taxYearForPeriod(x)?.label === LEGACY_OPT_OUT_YEAR)?.num ?? null;
-    savePensionTimeline(migrateLegacyOptOut(true, _firstOfYear));
+    const _migrated = migrateLegacyOptOut(true, _firstOfYear);
+    if (savePensionTimeline(_migrated)) _tl = _migrated;   // shown only once it is what storage holds
   }
-  const _tl = getPensionTimeline();
   // The TICK states today's position (in the scheme now?); the SELECT states when the current spell
   // began — two questions, which the timeline exists to keep apart.
   const _optOutEl = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'));
@@ -752,12 +772,16 @@ export function loadSettings() {
     // IS legacy — `setup` with no per-year flag at all (paycalc-3-16), or years never set up are
     // marked confirmed.
 
+    // CHECKED: a refused read is not "no flag" — on a failure nothing is marked, and the next load asks again.
     const migratedKey = `${pcPrefix()}setup_years_migrated`;
-    if (!lsGet(migratedKey)) {
-      if (!CONFIG.TAX_YEARS.some(ty => lsGet(settingsKey(ty)))) {
+    const migrated = lsGetChecked(migratedKey);
+    const years = CONFIG.TAX_YEARS.map(ty => lsGetChecked(settingsKey(ty)));
+    if (migrated.ok && !migrated.value && years.every(r => r.ok)) {
+      if (!years.some(r => r.value)) {
         CONFIG.TAX_YEARS.forEach(ty => lsSet(settingsKey(ty), '1'));
       }
       lsSet(migratedKey, '1');
     }
   }
+  return true;
 }

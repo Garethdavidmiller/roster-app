@@ -36,6 +36,7 @@ import { getRosterSuggestion, fetchOverridesForPeriod, resetOverrides } from './
 import { snapKey, updateRosterHint } from './paycalc-roster-hint.js';
 import { fillYearFromCalendar, fillYearReceipt, answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 import { fmt, fdList, fdShort } from './paycalc-format.js';
+import { skippedAdvice } from './paycalc-unread.js';
 import { lsGet, lsSetBothVerified } from './ls.js';
 
 /** @type {{ tyLabel: string, lines: string[] }|null} last fill's receipt, shown until the year changes */
@@ -114,7 +115,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         el.innerHTML =
             `<div class="yearso-head">This tax year so far <span class="yearso-count">0 of ${y.paid} paid payslip${y.paid !== 1 ? 's' : ''} entered</span></div>` +
             (y.missing.length ? `<div class="yearso-proj">Not entered yet: ${fdList(y.missing)}.</div>` : '') +
-            (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn't read ${y.skipped} saved payslip${plural(y.skipped)}, so there is nothing to total yet — open ${y.skipped > 1 ? 'those payslips' : 'that payslip'} above and enter the hours again.</div>` : '') +
+            (y.skipped ? `<div class="yearso-proj pay-skip-warn">⚠️ Couldn't read ${y.skipped} saved payslip${plural(y.skipped)}, so there is nothing to total yet — ${skippedAdvice({ unread: y.unread, damaged: y.skipped - y.unread })}.</div>` : '') +
             fillControl + receiptHtml;
         _restoreFocus(el, hadFocus);
         return;

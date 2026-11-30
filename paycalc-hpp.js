@@ -17,10 +17,11 @@ import {
 } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, hasBankHoliday, hasBoxingDay, isTaxYearVisible, payslipMayBeInHand } from './paycalc-periods.js';
 import { getLoggedMember, awardGrade, periodRate, settledRateFor, getEffectiveContr, getProRateFactor, joinerDefaultPension, isPensionOptedOut, isPeriodPriced } from './paycalc-settings.js';
-import { lsGet, lsSet, lsDel } from './ls.js';
+import { lsGet, lsSet, lsDel, lsGetChecked } from './ls.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, hppModeKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { formatISO, parseSmartFloat, parseSmartFloatOrNull } from './roster-data.js';
 import { fmt, fdList, fdLong } from './paycalc-format.js';
+import { skippedAdvice } from './paycalc-unread.js';
 import { hppPayslipForTaxYear, hppPaidInTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { paidInPeriodNum, _awardBackdateDate, awardLumpNonPremium, awardWindow } from './paycalc-backpay-accrual.js';
 import { resolveAuthoritativeRates } from './paycalc-backpay-state.js';
@@ -302,12 +303,16 @@ export function applyHppMode(mode = '') {
  * stored, unreadable text, or JSON that is `null`, a number, a string or an array — is "no saved
  * choice" (`mode: null`), and `damaged` says something WAS stored that could not be read. Only this
  * app writes the blob (`saveHppState`, always an object), so a value of another shape came from a
- * backup made elsewhere, and reading `.mode` off it must not throw during start-up.
+ * backup made elsewhere, and reading `.mode` off it must not throw during start-up. A read storage
+ * REFUSED is `damaged` too (paycalc-unread.js): it was "no saved choice", so calcHPP ran in hours mode
+ * and stored that estimate over the figure the member had typed themselves.
  * @param {any} ty
  * @returns {{ mode: 'hours'|'ytd'|'exact'|null, exact: string, damaged: boolean }}
  */
 export function readHppState(ty) {
-  const raw = ty ? lsGet(hppModeKey(ty)) : null;
+  const read = ty ? lsGetChecked(hppModeKey(ty)) : { ok: true, value: null };
+  if (!read.ok) return { mode: null, exact: '', damaged: true };
+  const raw = read.value;
   if (raw == null || raw === '') return { mode: null, exact: '', damaged: false };
   /** @type {any} */ let s;
   try { s = JSON.parse(raw); } catch { s = undefined; }
@@ -441,7 +446,7 @@ function _renderHppManual(ty, mode) {
  *
  * @param {any} ty @param {any[]} allPeriods
  * @returns {{ hpp: number, totalVar: number, pCount: number, usingActuals: boolean,
- *             paidCount: number, skipped: number[], total: number, missingPaid: Date[] }}
+ *             paidCount: number, skipped: number[], unread: number, total: number, missingPaid: Date[] }}
  */
 function _hoursEstimate(ty, allPeriods) {
   // Exclude periods ENTIRELY before a mid-year joiner's start (getProRateFactor 0 — never for a
@@ -454,6 +459,7 @@ function _hoursEstimate(ty, allPeriods) {
   let paidCount    = 0;   // entered periods whose payday has passed (v18.51 — the "N paid + M upcoming" split)
   let usingActuals = false;
   const skipped = /** @type {number[]} */ ([]);   // periods whose saved data couldn't be read — surfaced, never dropped silently
+  let unread = 0;   // of those, the reads storage refused: their entries are intact (skippedAdvice)
   // Paid payslips with NO saved hours: named on the card so "4 of 13"
   // becomes actionable. Only PAID paydays — a future payslip isn't "missing", it hasn't happened.
   const missingPaid = /** @type {Date[]} */ ([]);
@@ -474,7 +480,7 @@ function _hoursEstimate(ty, allPeriods) {
       }
 
       const parsed = readSavedPeriod(p.num);
-      if (parsed.error) { skipped.push(p.num); console.warn('[PayCalc] HPP corrupt period', p.num); return; }
+      if (parsed.error) { skipped.push(p.num); if (parsed.unread) unread++; console.warn('[PayCalc] HPP unreadable period', p.num); return; }
       if (!parsed.data || isDataEmpty(parsed.data)) {
         if (p.payday <= _now) missingPaid.push(p.payday);
         return;
@@ -491,7 +497,7 @@ function _hoursEstimate(ty, allPeriods) {
     }
   });
 
-  return { hpp: totalVar * HPP_FRACTION, totalVar, pCount, paidCount, usingActuals, skipped, total: periods.length, missingPaid };
+  return { hpp: totalVar * HPP_FRACTION, totalVar, pCount, paidCount, usingActuals, skipped, unread, total: periods.length, missingPaid };
 }
 
 /**
@@ -546,6 +552,7 @@ export function calcHPP() {
   if (_mode !== 'hours') { _renderHppManual(ty, _mode); updatePriorHpp(ty); return; }
 
   const { hpp, totalVar, pCount, usingActuals, skipped: _skipped } = hoursRes;
+  const _skipAdvice = skippedAdvice({ unread: hoursRes.unread, damaged: _skipped.length - hoursRes.unread }, { noun: 'period' });
   const amountEl = document.getElementById('hppAmount');
   const basisEl  = document.getElementById('hppBasis');
 
@@ -568,7 +575,7 @@ export function calcHPP() {
     // EVERY readable period failed to parse — the worst case must not be the silent one (the
     // partial-corruption warning below only renders on the non-empty branch).
     if (_skipped.length && basisEl) {
-      basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''}, so no premium could be calculated — open ${_skipped.length > 1 ? 'those periods' : 'that period'} above and enter the hours again.</span>`;
+      basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''}, so no premium could be calculated — ${_skipAdvice}.</span>`;
     }
   } else {
     if (amountEl) amountEl.textContent = fmt(hpp);
@@ -598,7 +605,7 @@ export function calcHPP() {
     // A corrupt saved period was excluded, so this premium may be too low — surface it rather than
     // quietly under-stating money (no-silent-caps). Rare: only malformed localStorage trips it.
     if (_skipped.length && basisEl) {
-      basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''}, so this may be too low — open ${_skipped.length > 1 ? 'those periods' : 'that period'} above and enter the hours again.</span>`;
+      basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''}, so this may be too low — ${_skipAdvice}.</span>`;
     }
   }
   if (_choiceLost && basisEl) {
@@ -673,14 +680,12 @@ function _typedByMember(s) {
 }
 
 /**
- * Which amount source wrote a tax year's STORED premium: that year's own saved choice ('hours' when it
- * never had one, as calcHPP then ran in hours mode), or 'unknown' when the saved choice is unreadable.
- * @param {any} ty @returns {'hours'|'ytd'|'exact'|'unknown'}
+ * Which amount source wrote a tax year's STORED premium, from its saved choice (`readHppState`): that
+ * choice ('hours' when it never had one, as calcHPP then ran in hours mode), or 'unknown' when the saved
+ * choice is unreadable.
+ * @param {{ mode: 'hours'|'ytd'|'exact'|null, damaged: boolean }} s @returns {'hours'|'ytd'|'exact'|'unknown'}
  */
-function _savedSourceOf(ty) {
-  const s = readHppState(ty);
-  return s.damaged ? 'unknown' : (s.mode ?? 'hours');
-}
+const _sourceOf = (s) => (s.damaged ? 'unknown' : (s.mode ?? 'hours'));
 
 /**
  * Last year's premium in the words its own card uses for it — never "Estimated from your periods"
@@ -738,6 +743,7 @@ export function updatePriorHpp(ty) {
   const actualRaw = lsGet(hppActualKey(priorTy));
   let   est       = estRaw    ? parseFloat(estRaw)    : 0;
   let _priorSkipped = 0;   // corrupt prior-year periods — surfaced on the card, never console-only (v16.70)
+  let _priorUnread = 0;    // of those, the reads storage refused (skippedAdvice)
   // A confirmed actual is any stored FIGURE, not `> 0` (a genuine £0 is confirmed). One rule with the
   // take-home's, so the card and the January payslip can never disagree about what is confirmed.
   const { hasActual, amount: actual } = resolveHppForPeriod(actualRaw, null);
@@ -745,11 +751,14 @@ export function updatePriorHpp(ty) {
   // A STORED figure is whatever that year's own amount source last wrote; one computed below is from
   // the saved hours, which only happens while that source IS the hours. The block says which — see
   // _priorSourcePhrase.
-  const source = _savedSourceOf(priorTy);
+  // ONE read of the saved choice, for the source and for what was typed: a second read that failed took
+  // a typed figure for none and deleted the premium it had stored (paycalc-unread.js).
+  const _priorState = readHppState(priorTy);
+  const source = _sourceOf(_priorState);
   // "Enter the figure yourself" with nothing in its box has no figure of the member's. A stored one
   // beside it was worked out from hours by this function before 17 Nov 2026 and only labelled as
   // theirs — so it goes, as calcHPP deletes it on that year's own payslip.
-  if (source === 'exact' && est > 0 && !hasActual && !_typedByMember(readHppState(priorTy))) {
+  if (source === 'exact' && est > 0 && !hasActual && !_typedByMember(_priorState)) {
     lsDel(hppEstKey(priorTy));
     est = 0;
   }
@@ -779,7 +788,7 @@ export function updatePriorHpp(ty) {
       _priorPeriods.forEach(/** @param {any} p */ p => {
         try {
           const parsed = readSavedPeriod(p.num);
-          if (parsed.error) { _priorSkipped++; console.warn('[PayCalc] HPP prior-year corrupt period', p.num); return; }
+          if (parsed.error) { _priorSkipped++; if (parsed.unread) _priorUnread++; console.warn('[PayCalc] HPP prior-year unreadable period', p.num); return; }
           if (!parsed.data) return;
           const d = parsed.data;
           if (isDataEmpty(d) || !isPeriodPriced(p)) return;   // never priced as CEA's (pay-audience.js)
@@ -841,7 +850,7 @@ export function updatePriorHpp(ty) {
     if (basisEl)  basisEl.textContent  = source !== 'hours'
       ? _priorSourcePrompt(priorTy, source)
       : _priorSkipped > 0
-        ? `Couldn't read ${_priorSkipped} saved ${priorTy.label} payslip${_priorSkipped > 1 ? 's' : ''} — open ${_priorSkipped > 1 ? 'those payslips' : 'that payslip'} and enter the hours again, then check your January ${priorTy.hppPaidJan} payslip`
+        ? `Couldn't read ${_priorSkipped} saved ${priorTy.label} payslip${_priorSkipped > 1 ? 's' : ''} — ${skippedAdvice({ unread: _priorUnread, damaged: _priorSkipped - _priorUnread }, { where: '' })}, then check your January ${priorTy.hppPaidJan} payslip`
         : `No overtime, Rest Day Working or other extra pay entered for ${priorTy.label} — check your January ${priorTy.hppPaidJan} payslip`;
   }
   // Corrupt periods behind a PARTIAL estimate: the figure shown may be too low — say so.
