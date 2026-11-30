@@ -355,7 +355,7 @@ describe('the day panel', () => {
     test('25/26 December: a day a record changed FROM Christmas leave is captioned and said as that leave', () => {
         // The left badge is the Christmas leave there, and the base roster was the very turn on the
         // right: "Changed from base roster 🏖️ AL → 🌙 13:30-21:00" said otherwise (18 Nov 2026).
-        assert.equal(CAPTION_BASE, 'Changed from the usual roster', 'premise: the markup\'s caption for an ordinary day');
+        assert.equal(CAPTION_BASE, 'Changed from the base roster', 'premise: the markup\'s caption for an ordinary day');
         openDayDetail(cell({ detailShiftValue: '13:30-21:00', detailShift: 'Late shift 13:30-21:00', detailBase: 'Annual leave',
             detailBaseShift: 'AL', detailNowShift: '13:30-21:00', detailFromChristmas: '1', detailBy: 'Last saved by A. Person' }));
         assert.equal(byId('dayDetailChangeFrom').textContent, 'Changed from Christmas leave');

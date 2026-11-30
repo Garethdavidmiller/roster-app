@@ -60,7 +60,7 @@ export const CARD_TIPS = {
             {
                 heading: 'When changes show',
                 items: [
-                    { icon: '🔄', html: 'Shifts shown are each person’s usual roster plus any recorded changes. A change saved on the Admin page shows here when the Calendar next opens, or within 20 minutes while it stays open.' },
+                    { icon: '🔄', html: 'Shifts shown are each person’s base roster plus any recorded changes. A change saved on the Admin page shows here when the Calendar next opens, or within 20 minutes while it stays open.' },
                 ],
             },
         ],

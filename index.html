@@ -500,21 +500,21 @@
                  member's own pattern (`getBaseShift`), never the previous override. On a chained
                  change (rest day → a shift somebody allocated → annual leave) that made the panel
                  state a change which never happened, quietly and plausibly. Naming the roster is
-                 also the more useful fact. "The usual roster", not "base roster" (28 Nov 2026): the
-                 plain words, and the ones the Calendar's tips use for the same thing (calendar-tips.js).
+                 also the more useful fact. "The base roster" (owner, 30 Nov 2026): the words Admin's column uses for
+                 the same thing; "the usual roster" (28 Nov 2026) was reverted.
                  ONE EXCEPTION, 25 AND 26 DECEMBER (18 Nov 2026). There the left badge is the pattern
                  itself, not the rest day `getBaseShift` makes both days — or, where a record that is
                  not leave changed a day the member was due to work, the Christmas leave that record
                  changed. calendar-al-lightbox.js then writes "Changed from Christmas leave" here,
                  and in the spoken sentence; the renderer decides (`detailFromChristmas`). -->
             <!-- ONE SENTENCE FOR A SCREEN READER, in visually hidden TEXT (17 Nov 2026). Read part by
-                 part the block is "Changed from the usual roster, Spare, Early, changed by…" — fragments of
+                 part the block is "Changed from the base roster, Spare, Early, changed by…" — fragments of
                  one fact, the arrow not a word — so the parts are aria-hidden and the sentence says
                  it whole. It used to be an aria-label on this div, which a screen reader may ignore:
                  a plain div has no role a label can name, and axe only marks that "needs review". -->
             <div class="day-detail-change" id="dayDetailChange" hidden>
                 <span class="visually-hidden" id="dayDetailChangeSaid"></span>
-                <span class="ddc-eyebrow" id="dayDetailChangeFrom" aria-hidden="true">Changed from the usual roster</span>
+                <span class="ddc-eyebrow" id="dayDetailChangeFrom" aria-hidden="true">Changed from the base roster</span>
                 <span class="ddc-pair" id="dayDetailChangePair" aria-hidden="true"></span>
                 <!-- Who made the change, or that it came in with the weekly roster. Absent when the
                      document cannot say, which is honest — the alternative names a colleague. -->

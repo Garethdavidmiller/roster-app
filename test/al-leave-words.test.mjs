@@ -522,7 +522,7 @@ test('leave the sheet lacks: every verdict has its own line, and only a removal 
     assert.match(REMOVAL_WORDS.remove, /removes it/);
     for (const v of REMOVAL_VERDICTS.filter(x => x !== 'remove')) assert.doesNotMatch(REMOVAL_WORDS[v], /^The Save removes/, v);
     // Asked, not kept: a swapped day is the admin's to decide (owner, 29 Nov 2026), so its line is the question.
-    assert.equal(REMOVAL_WORDS.replaced, 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to its usual roster.');
+    assert.equal(REMOVAL_WORDS.replaced, 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to the base roster.');
     // Flagged, not kept: a week not yet worked says what happens to it instead.
     assert.match(REMOVAL_WORDS['roster-week'], /once the week has been worked/);
     assert.match(REMOVAL_WORDS['no-totals'], /^Kept: .*no totals row/);

@@ -1000,7 +1000,7 @@ describe('a chained change says which value it is showing', () => {
 
         const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
         const eyebrow = html.match(/<span class="ddc-eyebrow"[^>]*>([^<]*)<\/span>/)?.[1] ?? '';
-        assert.match(eyebrow, /usual roster/i,
+        assert.match(eyebrow, /base roster/i,
             `the panel labels that pair "${eyebrow}". The left badge is the base roster and the `
             + 'right one is now; a label that does not say so reads as "what it was immediately '
             + 'before", which on a chained change is a change that never happened');

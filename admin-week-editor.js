@@ -284,7 +284,7 @@ export function buildWeekGridInto(container, dateStr) {
                 : `On ${who.their} roster this is a rest day — if ${who.they} worked it, choose <strong>RDW</strong> (Rest Day Working)`}</div>
             <!-- Swapped-day question: no pre-pressed state, save refuses until answered (al-swapped-days.js). -->
             <div class="col-al-swap" role="group" aria-label="Did ${who.they} swap a working day onto this rest day?" hidden>
-                <span class="al-swap-q">This is a rest day on ${who.their} roster. Did ${who.they} <strong>swap</strong> a working day onto it?</span>
+                <span class="al-swap-q">This is a rest day on ${who.their} base roster. Did ${who.they} <strong>swap</strong> a working day onto it?</span>
                 <span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">Yes, swapped — uses a leave day</button><button type="button" class="al-swap-btn" data-swap="no" aria-pressed="false">No — rest day, nothing recorded</button></span>
             </div>
             <div class="other-opts" hidden>
@@ -295,7 +295,7 @@ export function buildWeekGridInto(container, dateStr) {
                     <button type="button" class="other-flavour-btn other-flavour-spare" data-flavour="SPARE" aria-pressed="false"><span aria-hidden="true">📋</span> Spare</button>
                 </span>
                 <label class="other-rdw-label"><input type="checkbox" class="other-rdw-cb"${isRestShift(baseShift) ? ' checked disabled' : ''}> Pay as Rest Day Working (RDW)</label>
-                ${!isRestShift(baseShift) ? '' : `<span class="other-rdw-auto">Always ticked here: ${xmasDue ? `the station is closed on ${xmasDay}` : `it’s a rest day on ${who.their} roster`}, so this day is paid as Rest Day Working</span>`}
+                ${!isRestShift(baseShift) ? '' : `<span class="other-rdw-auto">Always ticked here: ${xmasDue ? `the station is closed on ${xmasDay}` : `it’s a rest day on ${who.their} base roster`}, so this day is paid as Rest Day Working</span>`}
                 <span class="other-rdw-warn" hidden>Originally rostered ${escapeHtml(rosteredWords(baseShift))} this day — RDW pays it as Rest Day Working instead</span>
                 <span class="other-opts-hint">Pick a type above. The times are optional: leave them blank to pay the rostered shift, or eight hours on a rest day.</span>
             </div>`;

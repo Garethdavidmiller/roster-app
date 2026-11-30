@@ -1065,7 +1065,7 @@ taken from next year's allowance.
   yet worked (the next roster upload would put it back). Otherwise the Save removes it, with every leave
   record of that day.
 - **Leave only the app has, booked over a swapped or changed day** (owner, 29 Nov 2026) is asked: "Remove
-  this leave?" — *Yes, remove it* removes it like any other, and the day goes back to its usual roster;
+  this leave?" — *Yes, remove it* removes it like any other, and the day goes back to the base roster;
   *No, keep it* removes nothing and is named on the receipt. Unanswered, nothing is removed. Its Undo puts
   it back **with the swap**, so the day still costs a leave day.
 - **Every answer No, nothing to confirm.** When a person's answers all keep their days, there is no box;

@@ -315,7 +315,7 @@ export const CARD_WORDS = Object.freeze({
 export const REMOVAL_WORDS = Object.freeze({
     remove: 'The Save removes it once you confirm this person.',
     newer: 'Kept: it was recorded or changed after the clerks saved this copy, so the sheet may not have it yet.',
-    replaced: 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to its usual roster.',
+    replaced: 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to the base roster.',
     'other-year': 'Kept: it comes out of another year’s allowance, so that year’s sheet is the one to check it against.',
     'roster-week': 'Not removed yet: the weekly roster put it there, and that week isn’t over, so the next roster upload could put it back. It is removed once the week has been worked.',
     'no-totals': 'Kept: this person has no totals row on the sheet, so leave over the depot quota has nowhere to be recorded there, and this could be such a day.',
