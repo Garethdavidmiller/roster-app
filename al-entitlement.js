@@ -42,7 +42,8 @@
  */
 
 import { getBaseShift, isSunday, isChristmasRD, parseISODate, formatISO } from './roster-data.js';
-import { getALEntitlement, dispatcherBaseAL, allowanceRole } from './al-contract.js';
+import { getALEntitlement, dispatcherBaseAL, allowanceRole, gradeAllowance } from './al-contract.js';
+import { storedAllowance } from './al-allowance-figures.js';
 import { isRestShift, isContractedWorkOverride, contractEvidence, shouldReplaceOverride, isBeforeMemberStart } from './override-utils.js';
 import { leaveYearOf, offeredJanuaries } from './leave-year.js';
 import { isChristmasClosureDate, boxingDayLieuDays, boxingDayForAllowance, allowanceYearsOf } from './christmas-leave.js';
@@ -117,6 +118,18 @@ function boxingDayLieuSplit(member, year, overrides = []) {
         carried: boxingDayLieuYear(member, y - 1, overrides) === y ? 1 : 0,
         late: boxingDayLieuYear(member, y, overrides) === y ? 1 : 0,
     };
+}
+
+/**
+ * The days in lieu for working Boxing Day that `year`'s allowance holds (0, 1 or 2): what `entitlementFor`
+ * adds to the contract figure. The leave sheet's comparison takes it off the app's figure to compare the
+ * contract alone with the sheet's (al-leave-compare.js → `allowanceSet`), because a stored figure never
+ * holds it (al-contract.js header). @param {any} member @param {number|string} year @param {Array<any>} [overrides]
+ * @returns {number}
+ */
+export function boxingDayLieuIn(member, year, overrides = []) {
+    const { carried, late } = boxingDayLieuSplit(member, year, overrides);
+    return carried + late;
 }
 
 /**
@@ -468,8 +481,13 @@ export function leaveYearChoices({ overrides, member, todayStr }) {
  * `proRated` is reported because the caption needs to SAY so: "12 base" reads like a mistake beside
  * a colleague's 22 unless it explains itself.
  *
+ * A FIGURE FROM THE CLERKS' SHEET (owner, 30 Nov 2026; al-contract.js) is split the same way, so "22 + 2
+ * days in lieu for bank holidays worked" still reads right of a stored 24: the lieu count is what it
+ * exceeds the base by. One BELOW the base has no days in lieu to show, so it is all base (`fromSheet`
+ * says where it came from), and the parts still add up to the whole.
+ *
  * @param {{ member: any, year: number|string, overrides: any[] }} args
- * @returns {{ base: number, lieu: number, boxingDay: number, boxingDayYears: number[], proRated: boolean } | null}
+ * @returns {{ base: number, lieu: number, boxingDay: number, boxingDayYears: number[], proRated: boolean, fromSheet: boolean } | null}
  */
 export function dispatcherBreakdown({ member, year, overrides }) {
     const y = parseInt(String(year), 10);
@@ -481,15 +499,18 @@ export function dispatcherBreakdown({ member, year, overrides }) {
     // is nothing to split — without this, `entitlement - base` would invent a lieu count from null.
     if (entitlement === null) return null;
 
-    const proRated = member.proRatedAL?.[y] !== undefined;
-    const base = dispatcherBaseAL(member, y);   // the figure getALEntitlement starts from — one formula
     // A BOXING DAY IN LIEU IS NOT A BANK-HOLIDAY DAY: it was earned on the year before's Boxing Day
     // (christmas-leave.js), the app's own rule for every grade, so it is kept out of `lieu`, the clerks'
     // days "for bank holidays worked". `base + lieu + boxingDay === entitlement` is what the test pins,
     // so `lieu` is read off the total rather than off the row a second time.
     const split = boxingDayLieuSplit(member, y, overrides);
     const boxingDay = split.carried + split.late;
-    return { base, lieu: entitlement - base - boxingDay, boxingDay, boxingDayYears: boxingDayYearsOf(y, split), proRated };
+    const proRated = member.proRatedAL?.[y] !== undefined;
+    const fromSheet = storedAllowance(member.name, y) !== null;
+    // The figure getALEntitlement starts from — one formula; a stored figure below it is all base (above).
+    const base = Math.min(dispatcherBaseAL(member, y), fromSheet ? entitlement - boxingDay : Infinity);
+    return { base, lieu: entitlement - base - boxingDay, boxingDay, boxingDayYears: boxingDayYearsOf(y, split),
+        proRated: proRated && base === dispatcherBaseAL(member, y), fromSheet };
 }
 
 /**
@@ -505,6 +526,11 @@ export function dispatcherBreakdown({ member, year, overrides }) {
  * starting part way through 2026"), or a Boxing Day day earned — because a figure unlike everybody
  * else's needs its reason beside it. A Dispatcher's "+ 0 for bank holidays worked" said nothing, and
  * since 29 Nov 2026 the app does not count them, so it would say something untrue.
+ *
+ * A FIGURE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) that differs from the grade's says so, briefly —
+ * "From the clerks’ leave sheet", or for a joining year "Pro-rated for starting part way through 2026, from
+ * the clerks’ leave sheet" — because the member table no longer explains it. A Dispatcher's days in lieu
+ * still read as days in lieu, whichever side holds them.
  *
  * THE LINE NAMES THE BOXING DAY'S YEAR. The day is usually in the next year's allowance, so "for
  * working Boxing Day" alone, under 2027, reads as a Boxing Day yet to happen. One spent in its own
@@ -525,7 +551,12 @@ export function entitlementNote({ member, year, overrides }) {
     if (entitlementFor(member, year, overrides) === null) return null;
     const y = parseInt(String(year), 10);
     /** @type {string[]} */ const parts = [];
-    if (member.proRatedAL?.[y] !== undefined) parts.push(`Pro-rated for starting part way through ${y}`);
+    const stored = storedAllowance(member.name, y);
+    const grade = gradeAllowance(member, y);
+    const joining = member.startDate instanceof Date && member.startDate.getFullYear() === y;
+    if (stored !== null) {
+        if (stored !== grade) parts.push(`${joining && grade !== null && stored < grade ? `Pro-rated for starting part way through ${y}, from` : 'From'} the clerks’ leave sheet`);
+    } else if (member.proRatedAL?.[y] !== undefined) parts.push(`Pro-rated for starting part way through ${y}`);
     for (const by of boxingDayYearsOf(y, boxingDayLieuSplit(member, y, overrides))) {
         parts.push(`${parts.length ? 'includes' : 'Includes'} 1 day in lieu for working Boxing Day ${by}${lateWords(by, y)}`);
     }

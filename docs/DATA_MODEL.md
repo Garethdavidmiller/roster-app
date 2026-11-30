@@ -364,7 +364,7 @@ allowance         the year's allowance in whole days (0–60): the sheet's figur
                   BEFORE days carried forward and before a worked Boxing Day's day in lieu, which the app
                   adds itself (al-entitlement.js → entitlementFor)
 source            'leave_sheet'
-fileDigest        the leave file the figure came from
+fileDigest        the leave file the figure came from; '' on a figure an Undo put back, whose file the log does not keep
 setAt             Firestore server timestamp
 setBy             the admin's own name
 ```

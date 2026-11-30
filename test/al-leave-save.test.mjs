@@ -109,7 +109,7 @@ async function runTx(fn) {
 mock.module('../firebase-client.js', {
     namedExports: {
         db: {},
-        COLLECTIONS: { overrides: 'overrides', alUploads: 'alUploads' },
+        COLLECTIONS: { overrides: 'overrides', alUploads: 'alUploads', alAllowances: 'alAllowances' },
         collection: (/** @type {any} */ _db, /** @type {string} */ col) => ({ col }),
         where: (/** @type {string} */ f, /** @type {string} */ op, /** @type {any} */ v) => ({ f, op, v }),
         orderBy: () => ({}),
@@ -482,12 +482,11 @@ describe('the upload log', () => {
         const allowed = [...listed.matchAll(/'([^']+)'/g)].map(m => m[1]);
         const id = newUploadLogId();
         await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: ['x|2026-01-05'], added: [], savedBy: ADMIN, appVersion: '26.12' })));
-        // Exact: every field the rules accept is written on every log, `removed`, `fromAbsence`, `removedReplaced`
-        // and `fromShift` as `[]` when there are none. (A field the rules accept a release ahead of the Save —
-        // backend-first, CLAUDE.md → Workflows — is excepted here for that release only; `fromAbsence` was, in
-        // v27.53, and `removedReplaced` and `fromShift` in v27.56.) `allowances`: v27.62 accepts it, the next release
-        // writes it and empties this list (owner, 30 Nov 2026).
-        /** @type {string[]} */ const ACCEPTED_AHEAD = ['allowances'];
+        // Exact: every field the rules accept is written on every log, `removed`, `fromAbsence`, `removedReplaced`,
+        // `fromShift` and `allowances` as `[]` when there are none. (A field the rules accept a release ahead of the
+        // Save — backend-first, CLAUDE.md → Workflows — is excepted here for that release only; `fromAbsence` was, in
+        // v27.53, `removedReplaced` and `fromShift` in v27.56, and `allowances` in v27.62.) Empty now: the pin is exact again.
+        /** @type {string[]} */ const ACCEPTED_AHEAD = [];
         assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.filter(k => !ACCEPTED_AHEAD.includes(k)).sort());
     });
 
@@ -1001,5 +1000,120 @@ describe('leave over an absence (owner, 29 Nov 2026): the Save writes it, the lo
         assert.deepEqual([again.reabsent, again.kept, again.logged], [[dayKey(CEA.name, WORK)], [], 'written']);
         assert.equal(commits.length, writesBefore + 1, 'only the mark is written');
         assert.deepEqual(server.get(`alUploads/${id}`).undone, [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort());
+    });
+});
+
+// ── THE ALLOWANCE A SAVE SETS (owner, 30 Nov 2026) ────────────────────────────────────────────────
+// A confirmed person's allowance from the sheet goes to `alAllowances` after their days, checked against what
+// the check read; the log keeps "Name|YYYY|<old>|<new>", and the Undo puts the old figure back — only where the
+// document still holds the Save's own figure.
+describe('the allowance a Save sets', () => {
+    const DIGEST = 'sha256:' + 'b'.repeat(64);
+    const KEY = `alAllowances/${YEAR}_${CEA.name}`;
+    /** A plan setting CEA's allowance from `old` to 30, with or without their days. @param {number|null} old @param {boolean} [days] */
+    async function allowancePlan(old, days = true) {
+        const p = days ? await planFor(CEA, [WORK]) : await planFor(CEA, []);
+        return { ...p, allowance: { year: YEAR, old, next: 30, app: old ?? 32, reason: /** @type {'other'} */ ('other'), lieu: 0, fileDigest: DIGEST, setBy: ADMIN } };
+    }
+    /** The stored figure a colleague, or an earlier Save, left. @param {number} allowance @param {string} [by] */
+    const storeFigure = (allowance, by = 'B. Admin') => serverWrite(KEY, { memberName: CEA.name, year: YEAR, allowance, source: 'leave_sheet',
+        fileDigest: 'sha256:' + 'c'.repeat(64), setAt: { toMillis: () => ++clock }, setBy: by });
+    const FILE_AL = { year: YEAR, digest: DIGEST, source: { sha256: 'f'.repeat(64), clerksLastSaved: '2026-11-06T10:00:00Z', lastSavedByClerk: null } };
+    /** Save, read back as the card does, and log it. @param {any[]} plans */
+    async function saveAndLog(plans) {
+        const id = newUploadLogId();
+        const out = await saveLeavePlans(plans, { uploadId: id });
+        const recordsByName = await readMemberRecords([CEA.name]);
+        const allowanceRows = [...server].filter(([k]) => k.startsWith('alAllowances/')).map(([, d]) => d);
+        const after = [compareWith(CEA, [WORK], recordsByName.get(CEA.name) ?? [])];
+        const lists = logLists({ after, plans, recordsByName, savedBy: ADMIN, uploadId: id, attempted: out.attempted, allowanceRows });
+        await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE_AL, ...lists, savedBy: ADMIN, appVersion: '27.63' })));
+        return { id, out, lists, log: { ...server.get(`alUploads/${id}`), id } };
+    }
+
+    test('it is written after the person’s days, as the rules take it, and the log names it with the figure it replaced', async () => {
+        const { out, lists, log } = await saveAndLog([await allowancePlan(null)]);
+        assert.deepEqual(out.allowancesSet, [CEA.name]);
+        assert.equal(atFixed(CEA, WORK)?.type, 'annual_leave', 'the day went too');
+        const doc = server.get(KEY);
+        // The writer pinned to the rule: exactly the fields its `hasOnly()` lists (firestore.rules → alAllowances).
+        const rules = readFileSync(new URL('./firestore.rules', REPO_ROOT_URL), 'utf8');
+        const listed = /keys\(\)\.hasOnly\(\[([^\]]+)\]\)/.exec(rules.slice(rules.indexOf('match /alAllowances/')))?.[1];
+        assert.ok(listed, 'the alAllowances block still lists its fields');
+        assert.deepEqual(Object.keys(doc).sort(), [...listed.matchAll(/'([^']+)'/g)].map(m => m[1]).sort());
+        assert.deepEqual({ ...doc, setAt: undefined }, { memberName: CEA.name, year: YEAR, allowance: 30, source: 'leave_sheet', fileDigest: DIGEST,
+            setAt: undefined, setBy: ADMIN });
+        assert.deepEqual(lists.allowances, [`${CEA.name}|${YEAR}||30`], 'old empty: there was no stored figure');
+        assert.deepEqual(log.allowances, lists.allowances, 'and it is on the log');
+    });
+
+    test('the Undo deletes a figure where there was none, and rewrites the old one where there was', async () => {
+        const first = await saveAndLog([await allowancePlan(null)]);
+        const res = await undoUpload(/** @type {any} */ (first.log), { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+        assert.deepEqual(res.allowancesBack, [{ name: CEA.name, year: YEAR, old: null }]);
+        assert.equal(server.has(KEY), false, 'no stored figure: the code’s stands again');
+        assert.equal(res.logged, 'written');
+
+        storeFigure(22);
+        const second = await saveAndLog([await allowancePlan(22)]);
+        assert.deepEqual(second.lists.allowances, [`${CEA.name}|${YEAR}|22|30`]);
+        const back = await undoUpload(/** @type {any} */ (second.log), { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+        assert.deepEqual(back.allowancesBack, [{ name: CEA.name, year: YEAR, old: 22 }]);
+        assert.equal(server.get(KEY).allowance, 22);
+        assert.equal(server.get(KEY).setBy, ADMIN, 'put back by whoever undid it');
+    });
+
+    test('a figure changed after the check is refused: nothing written, and the person’s days still saved', async () => {
+        const plan = await allowancePlan(null);
+        storeFigure(28);
+        const out = await saveLeavePlans([plan], { uploadId: SAVE_ID });
+        assert.deepEqual(out.allowancesRefused, [CEA.name]);
+        assert.deepEqual(out.allowancesSet, []);
+        assert.equal(server.get(KEY).allowance, 28, 'the colleague’s figure stands');
+        assert.equal(atFixed(CEA, WORK)?.type, 'annual_leave');
+        assert.equal(out.stopped, null);
+    });
+
+    test('a person whose days were refused is not set: the check was wrong about them', async () => {
+        const plan = await allowancePlan(null);
+        colleague(CEA, WORK)();
+        const out = await saveLeavePlans([plan], { uploadId: SAVE_ID });
+        assert.deepEqual([...out.refused.keys()], [CEA.name]);
+        assert.equal(server.has(KEY), false);
+    });
+
+    test('a set that landed with its answer lost is its own on the re-run, not refused', async () => {
+        const plan = await allowancePlan(null, false);
+        landsUnanswered = 1;
+        const out = await saveLeavePlans([plan], { uploadId: SAVE_ID });
+        assert.deepEqual(out.allowancesSet, [CEA.name]);
+        assert.equal(server.get(KEY).allowance, 30);
+    });
+
+    test('the Undo keeps, and names, a figure set again since', async () => {
+        const { log } = await saveAndLog([await allowancePlan(null)]);
+        storeFigure(31);
+        const recordsByName = await readMemberRecords([CEA.name]);
+        const res = await undoUpload(/** @type {any} */ (log), { recordsByName, undoneBy: ADMIN });
+        assert.deepEqual(res.allowancesKept, [{ name: CEA.name, year: YEAR }]);
+        assert.deepEqual(res.allowancesBack, []);
+        assert.equal(server.get(KEY).allowance, 31, 'kept');
+        assert.equal(atFixed(CEA, WORK), undefined, 'the day it added still went');
+    });
+
+    test('an Undo of a Save that only set an allowance puts it back and marks its log; pressed again, it counts it as back', async () => {
+        const id = 'OnlyAnAllowance00001';
+        serverWrite(KEY, { memberName: CEA.name, year: YEAR, allowance: 30, source: 'leave_sheet', fileDigest: DIGEST, setAt: { toMillis: () => ++clock }, setBy: ADMIN });
+        const log = { ...FILE_AL.source, year: YEAR, fileDigest: DIGEST, savedBy: ADMIN, appVersion: '27.63', inLine: [`${CEA.name}|${WORK}`], added: [],
+            writesMarked: true, removed: [], fromAbsence: [], removedReplaced: [], fromShift: [], allowances: [`${CEA.name}|${YEAR}|22|30`], id };
+        serverWrite(`alUploads/${id}`, { ...log, savedAt: { toMillis: () => ++clock } });
+        // The first press is cut short after the figure went back, before the mark: the log's mark fails once.
+        txFailOn = { col: 'alUploads', code: 'unavailable', skip: 1, times: 1 };
+        await assert.rejects(undoUpload(/** @type {any} */ (log), { recordsByName: new Map(), undoneBy: ADMIN }));
+        assert.equal(server.get(KEY).allowance, 22, 'put back before the mark');
+        const res = await undoUpload(/** @type {any} */ (log), { recordsByName: new Map(), undoneBy: ADMIN });
+        assert.deepEqual(res.allowancesBack, [{ name: CEA.name, year: YEAR, old: 22 }], 'counted as back, not as changed since');
+        assert.equal(res.logged, 'written', 'an allowance alone is enough to mark the log');
+        assert.deepEqual(server.get(`alUploads/${id}`).undone, []);
     });
 });

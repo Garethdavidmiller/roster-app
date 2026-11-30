@@ -95,6 +95,7 @@ export const COLLECTIONS = {
     analytics:         'analytics',
     resetRequests:     'resetRequests',
     alUploads:         'alUploads',
+    alAllowances:      'alAllowances',
 };
 
 // isSafeStorageUrl + isDocxUpload live in the pure, import-free storage-utils.js so they can be

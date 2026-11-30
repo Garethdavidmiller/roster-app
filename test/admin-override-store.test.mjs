@@ -69,6 +69,12 @@ global.document = { getElementById: (/** @type {string} */ id) => _els[id] ?? nu
 let _reads = [];
 /** @type {(q: any) => Promise<any[]>} */
 let _handler = async () => [];
+/** The stored allowances' reads (al-allowance-read.js), kept APART from the override reads every test below
+ *  counts: each load reads the figures beside the member, and they are no part of WHICH member is read.
+ *  `_allowanceHandler` answers them; recorded, so a test can say they were asked. @type {any[]} */
+let _allowanceReads = [];
+/** @type {(q: any) => Promise<any[]>} */
+let _allowanceHandler = async () => [];
 
 /** A row may carry `_pending: { estimate }`: a save this device has not sent yet, which the SDK reads
  *  with no stamp and flags `hasPendingWrites` (block 8b). */
@@ -82,16 +88,18 @@ function snapOf(rows) {
 mock.module('../firebase-client.js', {
     namedExports: {
         db: {},
-        COLLECTIONS: { overrides: 'overrides' },
-        collection: () => ({ path: 'overrides' }),
+        COLLECTIONS: { overrides: 'overrides', alAllowances: 'alAllowances' },
+        collection: (/** @type {any} */ _db, /** @type {string} */ path) => ({ path: path ?? 'overrides' }),
         where: (/** @type {string} */ _f, /** @type {string} */ _op, /** @type {string} */ v) => ({ kind: 'where', member: v }),
         orderBy: () => ({ kind: 'orderBy' }),
         limit: (/** @type {number} */ n) => ({ kind: 'limit', n }),
-        query: (/** @type {any} */ _c, /** @type {any} */ ...clauses) => ({
+        query: (/** @type {any} */ c, /** @type {any} */ ...clauses) => ({
+            path: c?.path,
             member: clauses.find(c => c.kind === 'where')?.member ?? null,
             cap: clauses.find(c => c.kind === 'limit')?.n ?? null,
         }),
         getDocs: async (/** @type {any} */ q) => {
+            if (q.path === 'alAllowances') { _allowanceReads.push(q.member); return snapOf(await _allowanceHandler(q)); }
             _reads.push({ member: q.member, cap: q.cap });
             return snapOf(await _handler(q));
         },
@@ -1267,5 +1275,48 @@ describe('deleteFailureLine — one wording for every failed delete', () => {
             { code: store.DELETE_REFUSED, line: 'Nothing was deleted.' }, null, undefined]) {
             assert.doesNotMatch(line(err, 'Could not delete'), /couldn.t save|could not save|save failed/i, String(err?.code ?? err));
         }
+    });
+});
+
+// ── THE ALLOWANCES FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ───────────────────────────────────
+// Every Admin load reads the stored allowances beside the member (al-allowance-read.js), so the banner,
+// the projection and the over-allowance check — all `entitlementFor` — read the clerks' figure. Offline-first:
+// a figures read that fails changes nothing, and the load and its redraw go on.
+describe('the stored allowances ride with every load', () => {
+    const stored = { memberName: 'A. One', year: 2026, allowance: 24, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' };
+
+    test('a member load reads them, and they are held before the banners are redrawn', async () => {
+        const figures = await import('../al-allowance-figures.js');
+        figures.clearAllowanceFigures();
+        _allowanceReads = [];
+        // The figures answer AFTER the member's records: the load must wait for them, briefly, before it redraws.
+        const figuresGate = gate();
+        _allowanceHandler = async () => figuresGate.promise;
+        const { store } = await freshStore();
+        /** @type {Array<number|null>} */ const seen = [];
+        store.initOverrideStore({ renderTable: () => {}, renderWeekGrid: () => {}, hasStagedEdits: () => false,
+            onAfterLoad: () => { seen.push(figures.storedAllowance('A. One', 2026)); } });
+        _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        const load = store.loadOverrides({ member: 'A. One' });
+        for (let i = 0; i < 5; i++) await tick();
+        figuresGate.release([stored]);
+        await load;
+        assert.equal(_allowanceReads.length, 1, 'the figures are read with the load');
+        assert.deepEqual(seen, [24], 'held when the banners redraw, not after');
+        assert.deepEqual(_reads.map(r => r.member), ['A. One'], 'and the member read is unchanged');
+        _allowanceHandler = async () => [];
+    });
+
+    test('a figures read that fails changes nothing: the load lands, the code’s figures stand', async () => {
+        const figures = await import('../al-allowance-figures.js');
+        figures.clearAllowanceFigures();
+        _allowanceHandler = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        const { store, calls } = await freshStore();
+        _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        await store.loadOverrides({ member: 'A. One' });
+        assert.equal(store.hasOverrideAuthorityFor('A. One'), true);
+        assert.equal(calls.after, 1);
+        assert.equal(figures.storedAllowance('A. One', 2026), null);
+        _allowanceHandler = async () => [];
     });
 });

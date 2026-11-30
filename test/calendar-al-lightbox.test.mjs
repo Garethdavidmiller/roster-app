@@ -112,12 +112,18 @@ const passes = (row, c) => {
         default: throw new Error(`the stand-in does not know the operator ${c.op}`);
     }
 };
+/** The member's stored allowances, as the server holds them. @type {any[]} */
+const allowanceRows = [];
 mock.module('../firebase-client.js', { namedExports: {
-    db: {}, COLLECTIONS: { overrides: 'overrides' },
-    collection: () => ({}),
-    query: (/** @type {any} */ _coll, /** @type {Clause[]} */ ...clauses) => ({ clauses }),
+    db: {}, COLLECTIONS: { overrides: 'overrides', alAllowances: 'alAllowances' },
+    collection: (/** @type {any} */ _db, /** @type {string} */ path) => ({ path }),
+    query: (/** @type {any} */ coll, /** @type {Clause[]} */ ...clauses) => ({ path: coll?.path, clauses }),
     where: (/** @type {string} */ field, /** @type {string} */ op, /** @type {any} */ value) => ({ field, op, value }),
-    getDocs: (/** @type {{ clauses?: Clause[] }} */ q) => new Promise((resolve, reject) => { reads.push({ resolve, reject, clauses: q?.clauses ?? [] }); }),
+    // The member's stored allowances (al-allowance-read.js) are read beside their records, and answered at once
+    // from `allowanceRows`, apart from `reads`, which the tests below settle by hand, one record read at a time.
+    getDocs: (/** @type {{ path?: string, clauses?: Clause[] }} */ q) => (q?.path === 'alAllowances'
+        ? Promise.resolve({ metadata: { fromCache: false }, forEach: (/** @type {any} */ fn) => allowanceRows.forEach(r => fn({ id: `${r.year}_${r.memberName}`, data: () => r })) })
+        : new Promise((resolve, reject) => { reads.push({ resolve, reject, clauses: q?.clauses ?? [] }); })),
 } });
 
 // ── The lightbox lifecycle: open runs onOpen, close runs onClose, nothing else ──────────────────
@@ -158,6 +164,7 @@ const { setCalendarAccess, onCalendarAccess } = accessState;
 const { clearSnapshot, saveLeaveBalance, readLeaveBalance } = await import('../calendar-snapshot.js');
 const { CALENDAR_SNAPSHOT } = await import('../storage-keys.js');
 const { alPosition } = await import('../al-entitlement.js');
+const { clearAllowanceFigures } = await import('../al-allowance-figures.js');
 const { getPaydaysAndCutoffs, formatISO, CONFIG } = await import('../roster-data.js');
 const { initCalendarLightboxes } = await import('../calendar-al-lightbox.js');
 
@@ -566,6 +573,23 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
         const line = byId('alLbBreakdown');
         assert.equal(line.hidden, false, 'the line that explains the 24 is shown');
         assert.equal(line.textContent, 'Allowance 24: 22 + 2 days in lieu for bank holidays worked');
+    });
+
+    // The allowance stored from the clerks' sheet (owner, 30 Nov 2026): read with the member's records, it replaces
+    // the code's figure on the panel, its line says where it came from, and the balance saved for the next open
+    // carries it.
+    test('an allowance stored from the clerks’ sheet: the figure, its line, and the saved balance', async () => {
+        allowanceRows.push({ memberName: PERSON.name, year: THIS_YEAR, allowance: 30, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' });
+        try {
+            openLeavePanel();
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '30');
+            assert.equal(byId('alLbBreakdown').textContent, 'Allowance 30: from the clerks’ leave sheet');
+            assert.equal(readLeaveBalance(PERSON.name, THIS_YEAR)?.entitlement, 30, 'the saved balance carries it');
+        } finally {
+            allowanceRows.length = 0;
+            clearAllowanceFigures();   // held for the page, so taken away for the tests after this one
+        }
     });
 
     test('the day in lieu for working last Boxing Day is in this year\'s allowance', async () => {

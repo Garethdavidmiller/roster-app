@@ -52,6 +52,13 @@
  *                 (`keptReplaced`); unanswered writes nothing
  *   anything else KEPT, as its verdict says
  *
+ * And one figure that is not a day (owner, 30 Nov 2026): where the person's ALLOWANCE differs on the
+ * contract figure (al-leave-compare.js → `allowanceSet`), a confirmed Save sets it — the sheet's figure, in
+ * Firestore `alAllowances` (al-contract.js) — and its log keeps the figure it replaced ("Name|YYYY|<old>|<new>",
+ * <old> empty where none was stored), so the Undo puts that back (al-allowance-figures.js → `allowanceEntry`, `undoAllowanceStep`).
+ * Never where the comparison says it cannot be (`blocked`): a Boxing Day's day the sheet may already hold,
+ * or a figure the rules would refuse. A person with no totals row has no `allowanceSet`, so is never set.
+ *
  * Nothing at all is written for a person whose row is not confirmed: their answers wait with them.
  *
  * Two guards that no comparison state stands in for, because a mistake on either is silent:
@@ -135,6 +142,7 @@ import { isSunday } from './roster-data.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, leaveFileAgeDays } from './al-leave-file.js';
 import { TIMED_SHIFT } from './al-leave-compare.js';
+import { allowanceEntry } from './al-allowance-figures.js';
 
 /**
  * The oldest year whose sheet may still be saved: last year's — the year whose logs every Save keeps
@@ -155,6 +163,8 @@ export const ANSWERS_BY_KIND = Object.freeze({ swap: ANSWERS, absence: ABSENCE_A
 /** The most days one upload log may list — firestore.rules caps `inLine` at the same figure, and
  *  al-leave-plan.test.mjs reads the rules to hold the two together. */
 export const LOG_MAX_DAYS = 4000;
+/** The most allowances one upload log may list — firestore.rules caps `allowances` at the same figure. */
+export const LOG_MAX_ALLOWANCES = 400;
 /** The comparison states where the app holds the sheet's day as leave: the days a log calls in line. */
 export const HELD_STATES = Object.freeze(['match', 'carried', 'other-year', 'free-in-app', 'spare-week']);
 /** What a Save writes on a day: leave added, leave added on a rest day answered "swapped", leave written
@@ -216,7 +226,12 @@ export const removableDate = date => writableDate(date) && !isChristmasOrBoxingD
  *   A 'reshift' is an Undo's alone: the shift put back over the Save's leave
  * @typedef {{ name: string, confirmed: boolean, writes: PlannedWrite[], leftFree: string[], keptAbsence: string[],
  *             unanswered: string[], removedSince: string[], questions: string[], removing: string[],
- *             removingReplaced: string[], keptReplaced: string[], keptShift: string[], changedSince: string[] }} PersonPlan
+ *             removingReplaced: string[], keptReplaced: string[], keptShift: string[], changedSince: string[],
+ *             allowance: AllowanceWrite|null }} PersonPlan
+ * @typedef {{ year: number, old: number|null, next: number, app: number, reason: 'lieu'|'joiner'|'other', lieu: number,
+ *             fileDigest: string, setBy: string }} AllowanceWrite
+ *   the allowance a confirmed Save sets (header): `old` the figure stored at the check (null: none), `next` the
+ *   sheet's, `app` the app's contract figure at the check; null unless `confirmed`
  *   `writes` is empty unless `confirmed`; the date lists are the person's, confirmed or not —
  *   `keptAbsence` the days answered "absence"; `unanswered` every question not yet answered, of any
  *   kind; `removing` the app-only days a confirmed Save would remove, and `removingReplaced` those of
@@ -307,18 +322,24 @@ export const isShiftQuestion = d => d.kind === 'leave' && d.state === 'differs' 
  * One person's part of a Save.
  * @param {{ person: import('./al-leave-compare.js').PersonComparison, records: any[],
  *           answers?: Map<string, string>, confirmed?: boolean, protectedKeys?: Set<string>,
- *           leaveYears?: Map<string, number>, changedBy: string }} a
+ *           leaveYears?: Map<string, number>, changedBy: string, fileDigest?: string }} a
  *   `records`: every record of the member's as the check read it, ids included; `leaveYears`: the
- *   file's own `leaveYear` for each of the person's days that carries one
+ *   file's own `leaveYear` for each of the person's days that carries one; `fileDigest`: the file's, which a
+ *   stored allowance names
  * @returns {PersonPlan}
  */
 export function planPerson({ person, records, answers = new Map(), confirmed = false, protectedKeys = new Set(),
-    leaveYears = new Map(), changedBy }) {
+    leaveYears = new Map(), changedBy, fileDigest = '' }) {
     const name = person.name;
     const mine = (records || []).filter(r => r && r.memberName === name && typeof r.date === 'string');
     /** @type {PersonPlan} */
     const plan = { name, confirmed, writes: [], leftFree: [], keptAbsence: [], unanswered: [], removedSince: [], questions: questionsFor(person, protectedKeys),
-        removing: [], removingReplaced: [], keptReplaced: [], keptShift: [], changedSince: [] };
+        removing: [], removingReplaced: [], keptReplaced: [], keptShift: [], changedSince: [], allowance: null };
+    // The allowance (header): set with the person's days, and only where the comparison says it can be.
+    const a = person.allowanceSet;
+    if (confirmed && a && !a.blocked) {
+        plan.allowance = { year: a.year, old: a.stored, next: a.sheet, app: a.app, reason: a.reason, lieu: a.lieu, fileDigest, setBy: changedBy };
+    }
     for (const d of person.days) {
         if (d.kind !== 'leave' || !writableDate(d.date)) continue;
         const nothingThere = d.state === 'not-in-app' || d.state === 'rest-day';
@@ -421,14 +442,15 @@ function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
 export const writesFor = (w) => (w.kind === 'remove' ? 0 : 1) + w.replaces.length;
 
 /**
- * What the Save button names: the days it changes and for how many people.
+ * What the Save button names: the days it changes, the allowances it sets, and for how many people.
  * @param {PersonPlan[]} plans
- * @returns {{ days: number, people: number, added: number, swapped: number, overAbsence: number, overShift: number, rewritten: number, removed: number }}
+ * @returns {{ days: number, people: number, added: number, swapped: number, overAbsence: number, overShift: number, rewritten: number,
+ *             removed: number, allowances: number }}
  */
 export function saveTotals(plans) {
-    const writing = plans.filter(p => p.writes.length);
+    const writing = plans.filter(p => p.writes.length || p.allowance);
     const all = writing.flatMap(p => p.writes);
-    return { days: all.length, people: writing.length,
+    return { days: all.length, people: writing.length, allowances: writing.filter(p => p.allowance).length,
         added: all.filter(w => w.kind === 'add').length,
         swapped: all.filter(w => w.kind === 'add-swapped').length,
         overAbsence: all.filter(w => w.kind === 'add-over-absence').length,
@@ -456,14 +478,16 @@ export function recordsAfter(records, plan, now = new Date()) {
  * @typedef {{ year: number, fileDigest: string, workbookSha256: string, clerksLastSaved: string,
  *             lastSavedByClerk: boolean|null, savedAt?: any, savedBy: string, appVersion: string,
  *             inLine: string[], added: string[], writesMarked?: true, removed?: string[], fromAbsence?: string[],
- *             removedReplaced?: string[], fromShift?: string[], undoneAt?: any, undoneBy?: string, undone?: string[], restored?: string[], id?: string }} UploadLog
+ *             removedReplaced?: string[], fromShift?: string[], allowances?: string[], undoneAt?: any, undoneBy?: string, undone?: string[],
+ *             restored?: string[], id?: string }} UploadLog
  *   `removed`: the days this Save took out (absent on a log from before removals); `restored`: what its Undo put back;
  *   `fromAbsence`: the days of `added` it wrote over an absence (header; absent on a log from before them);
  *   `removedReplaced`: the days of `removed` whose leave was recorded over a swapped or changed day, each
  *   "Name|YYYY-MM-DD|<the type it replaced>" (`planUndo`; absent on a log from before them);
  *   `fromShift`: the days of `added` it wrote over a shift, each "Name|YYYY-MM-DD|<the shift's value>"
  *   (header; absent on a log from before them)
- *   `writesMarked`: every record of this Save carries its id (header); absent on a log from v26.13
+ *   `writesMarked`: every record of this Save carries its id (header); absent on a log from v26.13;
+ *   `allowances`: each allowance it set, "Name|YYYY|<old>|<new>" (header; absent on a log from before them)
  */
 
 /**
@@ -535,11 +559,13 @@ export function judgeUploads({ logs, file }) {
 }
 
 /**
- * How many days a logged Save added or removed — what its Undo would take back or put back.
- * @param {{ added?: unknown, removed?: unknown }|null|undefined} l a log, or the lists `logLists` makes for one
+ * How many days a logged Save added or removed, and allowances it set — what its Undo would take back or put
+ * back. A Save that only set an allowance has an Undo too.
+ * @param {{ added?: unknown, removed?: unknown, allowances?: unknown }|null|undefined} l a log, or the lists `logLists` makes for one
  * @returns {number}
  */
-export const changedDays = (l) => (Array.isArray(l?.added) ? l.added.length : 0) + (Array.isArray(l?.removed) ? l.removed.length : 0);
+export const changedDays = (l) => (Array.isArray(l?.added) ? l.added.length : 0) + (Array.isArray(l?.removed) ? l.removed.length : 0)
+    + (Array.isArray(l?.allowances) ? l.allowances.length : 0);
 
 /**
  * Why a Save of this file is refused before anything is written, or null when it may go ahead. Each
@@ -568,17 +594,20 @@ export function saveRefusal({ file, todayStr, judged }) {
  * the fixed id, annual leave, written by `savedBy`, carrying the Save's `uploadId`. Sorted, each once.
  * @param {{ after: import('./al-leave-compare.js').PersonComparison[], plans: PersonPlan[],
  *           recordsByName: Map<string, any[]>, savedBy: string, uploadId: string, exclude?: Map<string, string[]>,
- *           attempted?: Map<string, string[]> }} a
+ *           attempted?: Map<string, string[]>, allowanceRows?: any[] }} a
  *   `uploadId`: the Save's own id, the log's (`landedWrites`); `exclude`: each person's days the Save was refused on;
- *   `attempted`: each person's days the Save sent or tried (`landedWrites`)
- * @returns {{ inLine: string[], added: string[], removed: string[], fromAbsence: string[], removedReplaced: string[], fromShift: string[] }}
+ *   `attempted`: each person's days the Save sent or tried (`landedWrites`); `allowanceRows`: the stored allowances
+ *   as read after the Save (`landedAllowances`)
+ * @returns {{ inLine: string[], added: string[], removed: string[], fromAbsence: string[], removedReplaced: string[], fromShift: string[],
+ *             allowances: string[] }}
  *   `removed`: the days a removal of this Save left with no leave record of the ones it read;
  *   `fromAbsence`: the days of `added` it wrote over an absence, so its Undo puts the absence back;
  *   `removedReplaced`: each day of `removed` whose winning leave row carried a `replacedType`, as
  *   "Name|YYYY-MM-DD|<that type>", so its Undo puts the leave back with it; `fromShift`: each day of
- *   `added` it wrote over a shift, as "Name|YYYY-MM-DD|<the shift's value>", so its Undo puts the shift back
+ *   `added` it wrote over a shift, as "Name|YYYY-MM-DD|<the shift's value>", so its Undo puts the shift back;
+ *   `allowances`: each allowance it set that the read shows landed, as "Name|YYYY|<old>|<new>" (`allowanceEntry`)
  */
-export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclude, attempted }) {
+export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclude, attempted, allowanceRows = [] }) {
     const inLine = new Set();
     for (const p of after) {
         for (const d of p.days) if (d.kind === 'leave' && HELD_STATES.includes(d.state)) inLine.add(dayKey(p.name, d.date));
@@ -616,8 +645,27 @@ export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclu
             if (value) fromShift.add(`${dayKey(name, date)}|${value}`);
         }
     }
+    const allowances = landedAllowances({ plans, allowanceRows, savedBy, attempted })
+        .map(name => allowanceEntry(name, /** @type {AllowanceWrite} */ (plans.find(p => p.name === name)?.allowance)));
     return { inLine: [...inLine].sort(), added: [...added].sort(), removed: [...removed].sort(), fromAbsence: [...fromAbsence].sort(),
-        removedReplaced: [...removedReplaced].sort(), fromShift: [...fromShift].sort() };
+        removedReplaced: [...removedReplaced].sort(), fromShift: [...fromShift].sort(), allowances: allowances.sort() };
+}
+
+/**
+ * The people whose allowance this Save set, as a read after it shows: their document holds the Save's figure,
+ * from this file, set by `savedBy` — and the Save tried it (`attempted` carries the person). A stored figure
+ * carries no mark of its Save (the rules take none), so it is known by what it holds; a figure set the same
+ * way since, by the same admin from the same file, could only be this one again.
+ * @param {{ plans: PersonPlan[], allowanceRows: any[], savedBy: string, attempted?: Map<string, string[]> }} a
+ * @returns {string[]}
+ */
+export function landedAllowances({ plans, allowanceRows, savedBy, attempted }) {
+    return plans.filter(p => {
+        const a = p.allowance;
+        if (!a || !attempted?.has(p.name)) return false;
+        const row = (allowanceRows || []).find(r => r?.memberName === p.name && r?.year === a.year);
+        return !!row && row.allowance === a.next && row.fileDigest === a.fileDigest && row.setBy === savedBy && row.source === 'leave_sheet';
+    }).map(p => p.name);
 }
 
 /** The kinds of write that create a record, which an Undo may take back — or, over an absence, put the
@@ -672,18 +720,19 @@ const markedBy = (r, id) => typeof id === 'string' && id !== '' && !!r && r.uplo
 /**
  * The upload log's fields, all but the server's `savedAt`. Null when there is nothing in line to
  * record, or more than a log may hold — the rules would refuse it, and the receipt says so instead.
- * `removed`, `fromAbsence`, `removedReplaced` and `fromShift` go on every log, `[]` when there are none.
+ * `removed`, `fromAbsence`, `removedReplaced`, `fromShift` and `allowances` go on every log, `[]` when there are none.
  * @param {{ file: any, inLine: string[], added: string[], removed?: string[], fromAbsence?: string[], removedReplaced?: string[],
- *           fromShift?: string[], savedBy: string, appVersion: string }} a
+ *           fromShift?: string[], allowances?: string[], savedBy: string, appVersion: string }} a
  * @returns {Omit<UploadLog, 'savedAt'>|null}
  */
-export function logFields({ file, inLine, added, removed = [], fromAbsence = [], removedReplaced = [], fromShift = [], savedBy, appVersion }) {
-    if (!inLine.length || inLine.length > LOG_MAX_DAYS || removed.length > LOG_MAX_DAYS) return null;
+export function logFields({ file, inLine, added, removed = [], fromAbsence = [], removedReplaced = [], fromShift = [], allowances = [],
+    savedBy, appVersion }) {
+    if (!inLine.length || inLine.length > LOG_MAX_DAYS || removed.length > LOG_MAX_DAYS || allowances.length > LOG_MAX_ALLOWANCES) return null;
     const saved = file?.source?.clerksLastSaved;
     if (typeof saved !== 'string') return null;
     return { year: file.year, fileDigest: file.digest, workbookSha256: file.source.sha256, clerksLastSaved: saved,
         lastSavedByClerk: typeof file.source.lastSavedByClerk === 'boolean' ? file.source.lastSavedByClerk : null,
-        savedBy, appVersion, inLine, added, writesMarked: true, removed, fromAbsence, removedReplaced, fromShift };
+        savedBy, appVersion, inLine, added, writesMarked: true, removed, fromAbsence, removedReplaced, fromShift, allowances };
 }
 
 /**

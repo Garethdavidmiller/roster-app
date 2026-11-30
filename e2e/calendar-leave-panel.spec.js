@@ -10,6 +10,8 @@
 import { test, expect } from './fixtures.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { seedMember, seedCalendarMember, seedMemberSession } from './helpers.js';
+import { entitlementFor, entitlementNote } from '../al-entitlement.js';
+import { setAllowanceFigures, clearAllowanceFigures } from '../al-allowance-figures.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -636,4 +638,74 @@ test('leave sheet: under reduced motion it appears and goes without sliding', as
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openLeaveAt(page, PHONE);
     await expect(page.locator('#alLightboxContent')).toHaveCSS('transition-duration', '0s');
+});
+
+// ── AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ─────────────────────────────────────
+// The panel reads the member's stored allowances beside their records (al-allowance-read.js): the figure, and
+// the line that says where it came from, are the clerks', and the balance it saves for the next open carries
+// them. Offline, the code's figure stands. Every member's figure is served, so no name is written here.
+/** A stored 2026 figure for every member on the roster, as the leave sheet's Save writes them. @param {number} allowance */
+const everybodys = (allowance) => teamMembers.map(m => ({ id: `2026_${m.name}`, memberName: m.name, year: 2026, allowance,
+    source: 'leave_sheet', fileDigest: 'sha256:' + 'a'.repeat(64), setAt: 1_790_000_000_000, setBy: 'C. Admin' }));
+
+test('calendar: the leave panel shows an allowance stored from the clerks’ sheet, its line, and keeps it in the saved balance', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+    await seedMemberSession(page);
+    await page.addInitScript((rows) => {
+        const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [], docsByQuery: { alAllowances: rows } };
+    }, everybodys(27));
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLbYear')).toHaveText('2026');
+    await expect(page.locator('#alLbEntitlement')).toHaveText('27');
+    await expect(page.locator('#alLbRemaining')).toHaveText('27');
+    const name = await page.locator('#alLbWho').textContent();
+    const member = /** @type {any} */ (teamMembers.find(m => m.name === name));
+    setAllowanceFigures(everybodys(27), { years: [2026] });
+    const note = entitlementNote({ member, year: 2026, overrides: [] });
+    clearAllowanceFigures();
+    expect(note, 'premise: a figure unlike the grade’s explains itself').toBeTruthy();
+    await expect(page.locator('#alLbBreakdown')).toHaveText(`Allowance 27: ${String(note).charAt(0).toLowerCase()}${String(note).slice(1)}`);
+    // The saved balance carries the stored figure: the next open, unable to read, still shows it.
+    await page.locator('#alLightboxClose').click();
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsFromCache = true; });
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLbError')).toHaveText('Saved copy — couldn’t check for changes');
+    await expect(page.locator('#alLbEntitlement')).toHaveText('27');
+});
+
+test('calendar: offline, a stored allowance that cannot be read leaves the code’s figure, silently', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+    await seedMemberSession(page);
+    await page.addInitScript((rows) => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...(w.__E2E || {}), docs: [], docsByQuery: { alAllowances: rows }, failGetDocsByQuery: { alAllowances: true } };
+    }, everybodys(27));
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLbYear')).toHaveText('2026');
+    const name = await page.locator('#alLbWho').textContent();
+    const member = /** @type {any} */ (teamMembers.find(m => m.name === name));
+    await expect(page.locator('#alLbEntitlement')).toHaveText(String(entitlementFor(member, 2026, [])));
+    await expect(page.locator('#alLbError'), 'nothing to say: the figure is the code’s, as before').toBeHidden();
+});
+
+// …AND IT WAITS FOR THEM, briefly, when they answer after the records: drawn first and redrawn never, a figures
+// read that landed inside the wait left the code's figure on screen for as long as the panel was open.
+test('calendar: the leave panel waits for a stored allowance that answers after the records', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+    await seedMemberSession(page);
+    await page.addInitScript((rows) => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...(w.__E2E || {}), docs: [], docsByQuery: { alAllowances: rows }, docsDelayByQuery: { alAllowances: 800 } };
+    }, everybodys(27));
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#alBtn').click();
+    await expect(page.locator('#alLbEntitlement')).not.toHaveText('…');
+    expect(await page.locator('#alLbEntitlement').textContent(), 'the first figure drawn is the clerks’').toBe('27');
+    await page.waitForTimeout(1200);
+    await expect(page.locator('#alLbEntitlement')).toHaveText('27');
 });

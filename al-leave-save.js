@@ -95,6 +95,16 @@
  * rewrite by shape (al-leave-plan.js → `planUndo`). LEAVE IT WROTE OVER A SHIFT (`fromShift`) is rewritten
  * as that shift the same way (`reshifted`), with no mark — one the roster upload wrote comes back manual.
  *
+ * ── AN ALLOWANCE IS SET CHECKED TOO, AFTER ITS PERSON'S DAYS (owner, 30 Nov 2026) ───────────────
+ *
+ * A confirmed person's allowance (al-leave-plan.js → `allowance`) is written to `alAllowances` once their
+ * days have gone, in a transaction of its own that reads the document first and REFUSES, writing nothing,
+ * unless it still holds what the check read — the same figure, or nothing (`setAllowanceChecked`). A person
+ * whose days were refused is not set: the check was wrong about them. A re-run that finds the Save's own
+ * figure there (an answer lost) is done, never refused; a first attempt that finds it is somebody else's.
+ * The Undo puts each figure back the same way (`undoAllowanceStep`): only where the document still holds the
+ * Save's own figure; one set since is kept, and named.
+ *
  * ── A REMOVAL OF LEAVE ALREADY GONE IS NOT THE SAVE'S ───────────────────────────────────────────
  *
  * A row the server no longer holds is "no difference" to the checked commit: right for a re-run that
@@ -117,6 +127,7 @@ import { db, collection, query, where, getDocs, doc, runTransaction, writeBatch,
 import { buildOverrideWrite, chunkByWrites } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';
 import { writesFor, planUndo, dayKey } from './al-leave-plan.js';
+import { allowanceDocId, parseAllowanceEntry, undoAllowanceStep } from './al-allowance-figures.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE } from './claim-retry.js';
 
@@ -174,7 +185,10 @@ export async function readUploadLogs(year) {
 
 /**
  * @typedef {{ saved: Map<string, string[]>, refused: Map<string, string[]>, attempted: Map<string, string[]>,
- *             stopped: null|'offline'|'unconfirmed'|'failed'|'not-started', code: string|null, partial: boolean }} SaveOutcome
+ *             stopped: null|'offline'|'unconfirmed'|'failed'|'not-started', code: string|null, partial: boolean,
+ *             allowancesSet: string[], allowancesRefused: string[] }} SaveOutcome
+ *   `allowancesSet`: the people whose allowance was set; `allowancesRefused`: those whose figure had changed after
+ *   the check, so was not (header). A person whose allowance was tried is in `attempted`, with no dates of its own;
  *   `attempted`: each person's dates of every part handed to the checked commit — sent, or tried and refused
  *   or cut off. A part never reached (after its person was refused, or the Save stopped) is not in it, and
  *   only a removal in it may count as landed (al-leave-plan.js → `landedWrites`);
@@ -191,6 +205,32 @@ export const STORE_UNLOADED = 'leave-sheet/store-unloaded';
 export const LOG_UNREAD = 'leave-sheet/log-unread';
 /** What a Save stops with, before sending anything, when it was given no id to mark its records with. */
 const NO_UPLOAD_ID = 'leave-sheet/no-upload-id';
+/** What a refused allowance throws inside its transaction: the figure changed after the check (header). */
+const ALLOWANCE_REFUSED = 'leave-sheet/allowance-changed';
+
+/**
+ * Set one person's allowance, checked (header): in one transaction, refused — writing nothing, throwing
+ * `ALLOWANCE_REFUSED` — unless the document still holds `old` (null: nothing). On a re-run, a document
+ * already holding exactly this figure, from this file, by this admin, is this write landed with its answer
+ * lost: nothing more is written.
+ * @param {string} name @param {import('./al-leave-plan.js').AllowanceWrite} a
+ * @returns {Promise<void>}
+ */
+async function setAllowanceChecked(name, a) {
+    const ref = doc(db, COLLECTIONS.alAllowances, allowanceDocId(a.year, name));
+    let attempt = 0;
+    await runTransaction(db, async (/** @type {any} */ tx) => {
+        attempt++;
+        const snap = await tx.get(ref);
+        const now = snap.exists() ? (snap.data() ?? {}) : null;
+        if (attempt > 1 && now && now.allowance === a.next && now.fileDigest === a.fileDigest && now.setBy === a.setBy) return;
+        if (a.old === null ? now !== null : now?.allowance !== a.old) {
+            throw Object.assign(new Error('the allowance changed after the check'), { code: ALLOWANCE_REFUSED });
+        }
+        tx.set(ref, { memberName: name, year: a.year, allowance: a.next, source: 'leave_sheet', fileDigest: a.fileDigest,
+            setAt: serverTimestamp(), setBy: a.setBy });
+    });
+}
 
 /** Admin's checked commit, loaded with a check that can be saved, not with the page (header). */
 const adminStore = () => import('./admin-override-store.js').catch((/** @type {any} */ err) => {
@@ -228,7 +268,8 @@ function stopFor(err, refused) {
  */
 export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type {any} */ ({})) {
     /** @type {SaveOutcome} */
-    const out = { saved: new Map(), refused: new Map(), attempted: new Map(), stopped: null, code: null, partial: false };
+    const out = { saved: new Map(), refused: new Map(), attempted: new Map(), stopped: null, code: null, partial: false,
+        allowancesSet: [], allowancesRefused: [] };
     // Never a record without the mark: nothing could tell it from the admin's own booking afterwards, so
     // the read-back would call it not saved, and no Undo could take it back (al-leave-plan.js → header).
     if (typeof uploadId !== 'string' || !uploadId) return { ...out, stopped: 'not-started', code: NO_UPLOAD_ID };
@@ -236,10 +277,11 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
     /** @type {Awaited<ReturnType<typeof adminStore>>} */ let store;
     try { store = await adminStore(); } catch { return { ...out, stopped: 'not-started', code: STORE_UNLOADED }; }
     const { commitChecked, DELETE_REFUSED } = store;
-    const writing = plans.filter(p => p.writes.length);
+    const writing = plans.filter(p => p.writes.length || p.allowance);
     const total = writing.reduce((n, p) => n + p.writes.length, 0);
     let done = 0;
     for (const plan of writing) {
+        let personRefused = false;
         for (const part of chunkByWrites(plan.writes, writesFor)) {
             const shownByDate = new Map(part.map(w => [w.date, w.shown]));
             const removed = part.flatMap(w => w.replaces);
@@ -265,6 +307,7 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
                 const stop = stopFor(e, DELETE_REFUSED);
                 if (!stop) {
                     out.refused.set(plan.name, Array.isArray(e?.dates) && e.dates.length ? e.dates : part.map(w => w.date));
+                    personRefused = true;
                     break;   // this person stops; the others go on (header)
                 }
                 console.error('[AL sheet] a part of the Save failed:', e?.code ?? e?.name ?? 'unknown');
@@ -273,6 +316,19 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
             out.saved.set(plan.name, [...(out.saved.get(plan.name) ?? []), ...part.map(w => w.date)]);
             done += part.length;
             onProgress?.(done, total);
+        }
+        // The allowance, once the person's days have gone — never for a person refused (header).
+        if (!plan.allowance || personRefused) continue;
+        out.attempted.set(plan.name, out.attempted.get(plan.name) ?? []);
+        try {
+            await withSlowSaveNotice(writeWithClaimRetry(() => setAllowanceChecked(plan.name, /** @type {any} */ (plan.allowance))), { batched: true, held: false });
+            out.allowancesSet.push(plan.name);
+        } catch (err) {
+            const e = /** @type {any} */ (err);
+            if (e?.code === ALLOWANCE_REFUSED) { out.allowancesRefused.push(plan.name); continue; }
+            const stop = stopFor(e, DELETE_REFUSED) ?? { stopped: 'failed', partial: false };
+            console.error('[AL sheet] an allowance of the Save failed:', e?.code ?? e?.name ?? 'unknown');
+            return { ...out, stopped: stop.stopped, code: typeof e?.code === 'string' ? e.code : null, partial: stop.partial };
         }
     }
     return out;
@@ -334,9 +390,14 @@ export async function pruneUploadLogs(keepFrom) {
  * an earlier press put back carries the log's mark, and counts as put back (header). An added day the Save
  * wrote over an absence (`fromAbsence`) is rewritten as that absence instead of deleted (`reabsent`), and
  * counts in `undone` as taken back; so is one written over a shift (`fromShift`), rewritten as that shift (`reshifted`).
+ * Each allowance the Save set (`allowances`) is put back after the days, checked (header, `undoAllowanceStep`):
+ * `allowancesBack` names those put back now or by an earlier press, `allowancesKept` those set since by somebody.
+ * The log has no field for them (the rules let an Undo write only its four), so a press after one cut short
+ * knows its own by what the document holds.
  * @param {import('./al-leave-plan.js').UploadLog & { id: string }} log
  * @param {{ recordsByName: Map<string, any[]>, undoneBy: string }} a
  * @returns {Promise<{ removed: string[], kept: string[], gone: string[], restored: string[], reabsent: string[], reshifted: string[],
+ *                     allowancesBack: Array<{ name: string, year: number, old: number|null }>, allowancesKept: Array<{ name: string, year: number }>,
  *                     logged: 'written'|'already'|'missing'|'nothing' }>}
  */
 export async function undoUpload(log, { recordsByName, undoneBy }) {
@@ -352,7 +413,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     } catch (err) {
         throw Object.assign(new Error('the upload log could not be read again'), { code: LOG_UNREAD, cause: err });
     }
-    if (now && 'undoneAt' in now) return { removed: [], kept: [], gone: [], restored: [], reabsent: [], reshifted: [], logged: 'already' };
+    if (now && 'undoneAt' in now) return { removed: [], kept: [], gone: [], restored: [], reabsent: [], reshifted: [], allowancesBack: [], allowancesKept: [], logged: 'already' };
     /** @type {string[]} */ const removed = [];
     /** @type {string[]} */ const kept = [...plan.kept];
     /** @type {Map<string, any[]>} */ const byPerson = new Map();
@@ -432,11 +493,13 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     /** @type {string[]} */ const reabsent = [...plan.alreadyAbsent, ...await sendWrites(plan.reabsence, null)];
     // …and leave it wrote over a shift goes back to the shift, the same way: no mark, a shift is not leave.
     /** @type {string[]} */ const reshifted = [...plan.alreadyShift, ...await sendWrites(plan.reshift, null)];
+    // …and each allowance it set goes back to what it was, checked (header).
+    const { back: allowancesBack, kept: allowancesKept } = await putAllowancesBack(log, undoneBy);
     // Nothing taken back, nothing gone and nothing put back: every day was changed by somebody since, and
     // the log claims no undo that never happened. Anything else is marked (header): gone now, or back now,
     // by this press or an earlier one cut short — either way the Save no longer has it.
-    if (!removed.length && !plan.gone.length && !restored.length && !reabsent.length && !reshifted.length) {
-        return { removed, kept: kept.sort(), gone: plan.gone, restored, reabsent, reshifted, logged: 'nothing' };
+    if (!removed.length && !plan.gone.length && !restored.length && !reabsent.length && !reshifted.length && !allowancesBack.length) {
+        return { removed, kept: kept.sort(), gone: plan.gone, restored, reabsent, reshifted, allowancesBack, allowancesKept, logged: 'nothing' };
     }
     const ref = doc(db, COLLECTIONS.alUploads, log.id);
     // An added day put back as an absence is taken back as surely as a deleted one: it is no longer the Save's.
@@ -450,5 +513,36 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
         return 'written';
     }));
     return { removed: removed.sort(), kept: kept.sort(), gone: plan.gone, restored: restored.sort(), reabsent: reabsent.sort(),
-        reshifted: reshifted.sort(), logged: /** @type {any} */ (logged) };
+        reshifted: reshifted.sort(), allowancesBack, allowancesKept, logged: /** @type {any} */ (logged) };
+}
+
+/**
+ * Put back each allowance a Save set (header): one transaction each, which reads the document and acts on
+ * what it holds then (`undoAllowanceStep`) — the old figure written back, by whoever undoes it, or the
+ * document removed where there was none. A failure other than a refusal stops the Undo before its mark, as
+ * a day's does, so pressing it again finishes it. An entry that does not parse is left alone.
+ * @param {import('./al-leave-plan.js').UploadLog} log @param {string} undoneBy
+ * @returns {Promise<{ back: Array<{ name: string, year: number, old: number|null }>, kept: Array<{ name: string, year: number }> }>}
+ */
+async function putAllowancesBack(log, undoneBy) {
+    /** @type {Array<{ name: string, year: number, old: number|null }>} */ const back = [];
+    /** @type {Array<{ name: string, year: number }>} */ const kept = [];
+    for (const raw of Array.isArray(log.allowances) ? log.allowances : []) {
+        const entry = parseAllowanceEntry(raw);
+        if (!entry) continue;
+        const ref = doc(db, COLLECTIONS.alAllowances, allowanceDocId(entry.year, entry.name));
+        const step = await withSlowSaveNotice(writeWithClaimRetry(() => runTransaction(db, async (/** @type {any} */ tx) => {
+            const snap = await tx.get(ref);
+            const verdict = undoAllowanceStep(entry, snap.exists() ? (snap.data() ?? {}) : null, log);
+            if (verdict !== 'put-back') return verdict;
+            if (entry.old === null) tx.delete(ref);
+            // Which file the old figure came from is not in the log, so the restored figure names none.
+            else tx.set(ref, { memberName: entry.name, year: entry.year, allowance: entry.old, source: 'leave_sheet', fileDigest: '',
+                setAt: serverTimestamp(), setBy: undoneBy });
+            return verdict;
+        })), { batched: true, held: false });
+        if (step === 'kept') kept.push({ name: entry.name, year: entry.year });
+        else back.push({ name: entry.name, year: entry.year, old: entry.old });
+    }
+    return { back, kept };
 }

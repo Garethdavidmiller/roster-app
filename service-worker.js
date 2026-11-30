@@ -128,6 +128,8 @@ const APP_FILES = [
     'admin-week-editor.js',
     'admin-week-row-state.js',
     'admin-week-swipe.js',
+    'al-allowance-figures.js',
+    'al-allowance-read.js',
     'al-contract.js',
     'al-entitlement.js',
     'al-leave-compare.js',

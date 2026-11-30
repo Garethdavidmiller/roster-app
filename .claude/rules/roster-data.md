@@ -75,6 +75,8 @@ entitlement rules). The field reference and the warning in full are here, beside
   proRatedAL: { 2026: 23 }, // Optional — the joining year's entitlement (for a Dispatcher, the 22 only: lieuDays still added)
   lieuDays: { 2026: 2 },    // Optional, a Dispatcher only — the year's days in lieu for bank holidays worked, TRANSCRIBED
                            // from the clerks' workbook; the app counts none itself (owner, 29 Nov 2026; al-contract.js).
+                           // The FALLBACK since 30 Nov 2026: the leave sheet's Save stores the year's figure (`alAllowances`),
+                           // which replaces this, `proRatedAL` and the grade's figure wherever it is held.
                            // Leave out a worked Boxing Day: the app adds that day itself, every grade (christmas-leave.js).
   rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 4 }] // Optional — scheduled roster moves
 }

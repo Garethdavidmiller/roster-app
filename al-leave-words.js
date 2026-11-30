@@ -484,16 +484,18 @@ const overSwapWords = (remove, over) => (!over ? ''
 
 /**
  * What a person's confirmation does: days added — and how many of them over an absence — days already
- * booked that a swap now makes count, and days of leave the sheet lacks taken away — and how many of
- * those were recorded over a swapped or changed day.
- * @param {{ name: string, add: number, swap: number, remove?: number, overAbsence?: number, overShift?: number, overSwap?: number }} a
- *   `overAbsence` and `overShift`: of `add`; `overSwap`: of `remove`
+ * booked that a swap now makes count, days of leave the sheet lacks taken away — and how many of
+ * those were recorded over a swapped or changed day — and the allowance set from the sheet (owner, 30 Nov 2026).
+ * @param {{ name: string, add: number, swap: number, remove?: number, overAbsence?: number, overShift?: number, overSwap?: number,
+ *           allowance?: { next: number, app: number }|null }} a
+ *   `overAbsence` and `overShift`: of `add`; `overSwap`: of `remove`; `allowance`: the sheet's figure and the app's
  */
-export function confirmWords({ name, add, swap, remove = 0, overAbsence = 0, overShift = 0, overSwap = 0 }) {
+export function confirmWords({ name, add, swap, remove = 0, overAbsence = 0, overShift = 0, overSwap = 0, allowance = null }) {
     const parts = [
         add ? `add ${add} ${plural(add, 'day', 'days')} of leave${overAbsenceWords(add, overAbsence, overShift)}` : '',
         swap ? `count ${swap} booked rest ${plural(swap, 'day', 'days')} as swapped` : '',
         remove ? `remove ${remove} ${plural(remove, 'day', 'days')} of leave the sheet doesn’t have${overSwapWords(remove, overSwap)}` : '',
+        allowance ? `set the allowance to ${allowance.next} (the app has ${allowance.app})` : '',
     ].filter(Boolean);
     const what = parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}` : parts[0] ?? '';
     return `${what.charAt(0).toUpperCase()}${what.slice(1)} for ${name}`;
@@ -522,12 +524,36 @@ export const unansweredWords = (n, absences = 0, swaps = 0, shifts = 0) => {
 };
 
 /**
- * The Save button. @param {{ days: number, people: number }} t
+ * The Save button. @param {{ days: number, people: number, allowances?: number }} t
  * @param {boolean} [settled] nobody has a day to confirm or a question left to answer: every answer kept its day
  */
-export const saveButtonWords = (t, settled = false) => (t.days > 0
-    ? `Save ${t.days} ${plural(t.days, 'day', 'days')} for ${t.people} ${plural(t.people, 'person', 'people')}`
-    : settled ? SAVE_WORDS.nothingToSave : SAVE_WORDS.confirmFirst);
+export const saveButtonWords = (t, settled = false) => {
+    const n = t.allowances ?? 0;
+    const what = [t.days > 0 ? `${t.days} ${plural(t.days, 'day', 'days')}` : '', n > 0 ? `${n} ${plural(n, 'allowance', 'allowances')}` : '']
+        .filter(Boolean).join(' and ');
+    return what ? `Save ${what} for ${t.people} ${plural(t.people, 'person', 'people')}`
+        : settled ? SAVE_WORDS.nothingToSave : SAVE_WORDS.confirmFirst;
+};
+
+/**
+ * What a person's allowance is, where it differs from the sheet's on the contract figure (al-leave-compare.js →
+ * `allowanceSet`; owner, 30 Nov 2026): the sheet's figure and why, in the sheet's own parts, then what a Save
+ * does with it — sets it, would set it on a copy that can be saved, or cannot, and why.
+ * @param {import('./al-leave-compare.js').AllowanceSet} a @param {{ checkOnly?: boolean }} [o]
+ * @returns {string}
+ */
+export function allowanceSetWords(a, { checkOnly = false } = {}) {
+    const why = a.reason === 'lieu' ? ` (${a.sheet - a.lieu} and ${a.lieu} ${plural(a.lieu, 'day', 'days')} in lieu for bank holidays worked)`
+        : a.reason === 'joiner' ? ' (for starting part way through the year)' : '';
+    const said = `The sheet’s ${a.year} allowance is ${a.sheet}${why}, and the app’s ${a.app}.`;
+    if (a.blocked === 'boxing-day') {
+        return `${said} A Save won’t set it: the app adds a day in lieu for working Boxing Day to this allowance itself, `
+            + 'and the sheet’s figure may already hold it. Ask the clerks which it is.';
+    }
+    if (a.blocked === 'range') return `${said} A Save won’t set it: the app can’t hold that figure for ${a.year}.`;
+    if (checkOnly) return `${said} A Save would set the app’s to the sheet’s, but this copy can’t be saved.`;
+    return `${said} When you confirm below, the Save sets the app’s figure to the sheet’s.`;
+}
 
 /**
  * A person's days answered so that nothing is written — "No" to each question — named under their row
@@ -578,12 +604,15 @@ export function refusalWords(code, { maxAge, year, newest = null }) {
  * anybody a few dozen days — unless the read after the Save shows some of their days landed all the
  * same (a part whose answer was lost, re-run after a colleague's change), in `landedFor`, and then
  * "nothing was saved" would be untrue.
+ * And the allowances: each one set, by name, with what the app had; each one refused, because it changed
+ * after the check (owner, 30 Nov 2026).
  * @param {{ days: number, people: number, refused: Map<string, string[]>, unsure?: boolean,
- *           landedFor?: Set<string>, removed?: number }} a  `landedFor`: the people the read after the Save shows
- *           saved for; `removed`: how many of `days` were leave taken away
+ *           landedFor?: Set<string>, removed?: number,
+ *           allowances?: { set: Array<{ name: string, year: number, next: number, app: number }>, refused: string[] } }} a
+ *   `landedFor`: the people the read after the Save shows saved for; `removed`: how many of `days` were leave taken away
  * @returns {string[]}
  */
-export function receiptWords({ days, people, refused, unsure = false, landedFor = new Set(), removed = 0 }) {
+export function receiptWords({ days, people, refused, unsure = false, landedFor = new Set(), removed = 0, allowances = { set: [], refused: [] } }) {
     /** @type {string[]} */ const out = [];
     const forWhom = `for ${people} ${plural(people, 'person', 'people')}`;
     if (days && removed === days) out.push(`Removed ${days} ${plural(days, 'day', 'days')} of leave ${forWhom}.`);
@@ -594,6 +623,10 @@ export function receiptWords({ days, people, refused, unsure = false, landedFor 
             ? `Some of ${name}’s days were saved, but ${list} changed after the check and ${plural(dates.length, 'was', 'were')} left as `
               + `${plural(dates.length, 'it is', 'they are')}. Look at them again below.`
             : `Nothing was saved for ${name}: ${list} changed after the check. Their answers are kept; look at them again below.`);
+    }
+    for (const a of allowances.set) out.push(`Set ${a.name}’s ${a.year} allowance to ${a.next}, the sheet’s figure (the app had ${a.app}).`);
+    for (const name of allowances.refused) {
+        out.push(`${name}’s allowance wasn’t set: it changed after the check. Look at it again below.`);
     }
     if (!out.length && !unsure) out.push('Nothing was saved.');
     return out;
@@ -640,12 +673,14 @@ export const keptReplacedWords = (name, dates) => `For ${name}, the leave on ${d
  * The Save whose Undo the summary offers, named beside it: the last Save of this year's sheet — or,
  * when a later Save added no leave (`latest` false), the last one that did (al-leave-plan.js →
  * `judgeUploads`), so the line never calls an earlier Save the last.
- * @param {{ savedAt: Date|null, savedBy: string, added: number, removed?: number, latest?: boolean }} a
+ * @param {{ savedAt: Date|null, savedBy: string, added: number, removed?: number, allowances?: number, latest?: boolean }} a
+ *   `allowances`: how many allowances it set
  */
-export const lastSaveWords = ({ savedAt, savedBy, added, removed = 0, latest = true }) => {
+export const lastSaveWords = ({ savedAt, savedBy, added, removed = 0, allowances = 0, latest = true }) => {
     const on = savedAt ? ` on ${dateOf(savedAt)}` : '';
     const did = [added ? `adding ${added} ${plural(added, 'day', 'days')} of leave` : '',
-        removed ? `removing ${removed} ${plural(removed, 'day', 'days')}` : ''].filter(Boolean).join(' and ');
+        removed ? `removing ${removed} ${plural(removed, 'day', 'days')}` : '',
+        allowances ? `setting ${allowances} ${plural(allowances, 'allowance', 'allowances')}` : ''].filter(Boolean).join(' and ');
     return latest ? `This sheet was last saved here${on} by ${savedBy}, ${did}.`
         : `The last Save here that changed leave was${on} by ${savedBy}, ${did}. Later Saves changed none.`;
 };
@@ -655,14 +690,17 @@ export const lastSaveWords = ({ savedAt, savedBy, added, removed = 0, latest = t
  * @param {number} n days the Save added @param {number} [r] days it removed
  * @param {number} [a] how many of the `n` it wrote over an absence, which the Undo puts back
  * @param {number} [s] how many of the `n` it wrote over a shift, which the Undo puts back too
+ * @param {number} [al] how many allowances it set, which the Undo puts back to what they were
  */
-export const undoConfirmWords = (n, r = 0, a = 0, s = 0) => {
+export const undoConfirmWords = (n, r = 0, a = 0, s = 0, al = 0) => {
     const kinds = [a ? [a, plural(a, 'absence', 'absences')] : null, s ? [s, plural(s, 'shift', 'shifts')] : null].filter(k => k !== null);
     const under = !n || !kinds.length ? ''
         : kinds.length === 1 && kinds[0][0] === n ? `, putting back the ${kinds[0][1]} under ${plural(n, 'it', 'them')}`
         : `, putting back ${kinds.map(([c, w]) => `the ${w} under ${c} of them`).join(' and ')}`;
-    const what = [n ? `takes back the ${n} ${plural(n, 'day', 'days')} of leave the Save added${under}` : '',
+    const days = [n ? `takes back the ${n} ${plural(n, 'day', 'days')} of leave the Save added${under}` : '',
         r ? `puts back the ${r} ${plural(r, 'day', 'days')} ${n ? 'it' : 'of leave the Save'} removed` : ''].filter(Boolean).join(under ? ', and ' : ' and ');
+    const allow = al ? `puts back the ${al} ${plural(al, 'allowance', 'allowances')} ${n || r ? 'it' : 'the Save'} set to what ${plural(al, 'it was', 'they were')}` : '';
+    const what = days && allow ? `${days}, and ${allow}` : days || allow;
     return `This ${what} — except any that somebody has changed since.`;
 };
 
@@ -672,12 +710,14 @@ const keyWords = key => { const [name, date] = key.split('|'); return `${name}, 
 /**
  * What an Undo did.
  * @param {{ removed: string[], kept: string[], gone: string[], restored?: string[], reabsent?: string[], reshifted?: string[],
- *           did?: 'added'|'removed'|'both' }} r
+ *           did?: 'added'|'removed'|'both'|'allowances', allowancesBack?: Array<{ name: string, year: number, old: number|null }>,
+ *           allowancesKept?: Array<{ name: string, year: number }> }} r
  *   `reabsent`: the added days put back as the absence the Save's leave replaced; `reshifted`: as the shift;
- *   `did`: what the Save itself did, so an Undo that changed nothing names the right days
+ *   `did`: what the Save itself did, so an Undo that changed nothing names the right days ('allowances': it
+ *   changed no day); `allowancesBack`: the allowances put back; `allowancesKept`: those set since, so kept
  * @returns {string[]}
  */
-export function undoneWords({ removed, kept, gone, restored = [], reabsent = [], reshifted = [], did = 'added' }) {
+export function undoneWords({ removed, kept, gone, restored = [], reabsent = [], reshifted = [], did = 'added', allowancesBack = [], allowancesKept = [] }) {
     /** @type {string[]} */ const out = [];
     if (removed.length) out.push(`Took back ${removed.length} ${plural(removed.length, 'day', 'days')} of leave.`);
     if (reabsent.length) out.push(`Took back ${reabsent.length} ${plural(reabsent.length, 'day', 'days')} of leave the Save wrote over an absence, and put the ${plural(reabsent.length, 'absence', 'absences')} back.`);
@@ -685,9 +725,16 @@ export function undoneWords({ removed, kept, gone, restored = [], reabsent = [],
     if (restored.length) out.push(`Put back ${restored.length} ${plural(restored.length, 'day', 'days')} of leave the Save had removed.`);
     // Said by what the Save DID (30 Nov 2026): a day gone is always one it added, but a day kept may be one it
     // removed, so "each day it added has changed since" was untrue of a Save that also removed.
-    if (!removed.length && !restored.length && !reabsent.length && !reshifted.length) out.push(!gone.length ? { added: SAVE_WORDS.undoNothing, removed: SAVE_WORDS.undoNothingRemoved, both: SAVE_WORDS.undoNothingEither }[did]
+    for (const a of allowancesBack) {
+        out.push(a.old === null ? `Put ${a.name}’s ${a.year} allowance back to the app’s own figure.`
+            : `Put ${a.name}’s ${a.year} allowance back to ${a.old}.`);
+    }
+    if (!removed.length && !restored.length && !reabsent.length && !reshifted.length && did !== 'allowances') out.push(!gone.length ? { added: SAVE_WORDS.undoNothing, removed: SAVE_WORDS.undoNothingRemoved, both: SAVE_WORDS.undoNothingEither }[did]
         : did === 'added' ? (!kept.length ? SAVE_WORDS.undoAllGone : SAVE_WORDS.undoNothingLeft)
         : did === 'both' ? SAVE_WORDS.undoNothingLeftBoth : SAVE_WORDS.undoNothingRemoved);
+    for (const a of allowancesKept) {
+        out.push(`${a.name}’s ${a.year} allowance was kept, because it has changed since.`);
+    }
     if (kept.length) out.push(`${kept.length} ${plural(kept.length, 'day was', 'days were')} kept, because ${plural(kept.length, 'it has', 'they have')} changed since: ${kept.map(keyWords).join('; ')}.`);
     if (gone.length && (removed.length || restored.length || reabsent.length || reshifted.length || kept.length)) out.push(`${gone.length} ${plural(gone.length, 'day was', 'days were')} already gone.`);
     return out;

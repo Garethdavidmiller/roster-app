@@ -17,7 +17,8 @@ import { dayLabel, appWords, chipsFor, totalsEntries, CARD_WORDS, checkedWords, 
     moreDaysWords, notComparedWords, beyondHeadWords, SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords,
     refusalWords, undoConfirmWords, undoneWords, savingWords, leftFreeWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, absenceQuestionWords,
     unansweredWords, keptAbsenceWords, replacedQuestionWords, REPLACED_CHECK_ONLY, keptReplacedWords, shiftQuestionWords, keptShiftWords,
-    ASKED_CHECK_ONLY, SWAP_CHECK_ONLY, NEWER_NOT_ASKED, answeredNoWords } from '../al-leave-words.js';
+    ASKED_CHECK_ONLY, SWAP_CHECK_ONLY, NEWER_NOT_ASKED, answeredNoWords, allowanceSetWords } from '../al-leave-words.js';
+import { entitlementFor } from '../al-entitlement.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from '../al-leave-file.js';
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6501,4 +6502,82 @@ test('operations annual leave sheet: clearing out old records never holds the Sa
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes || []), 'premise: the clearing is under way')
         .toContain('alUploads/log-too-old');
     await page.evaluate(() => /** @type {any} */ (window).__E2E.releaseCommits?.());
+});
+
+// ── AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ─────────────────────────────────────
+// Where a person's allowance differs from the sheet's, the card shows the sheet's figure against the app's,
+// and setting it is part of that person's confirmed Save: stored in `alAllowances`, logged with the figure
+// it replaced, and put back by the Undo — unless somebody has set it since.
+/**
+ * Check a file whose member B is allowed two days more than the app holds, and confirm B. Returns B's fold
+ * and the two figures. @param {import('@playwright/test').Page} page @param {any} fx
+ */
+async function confirmAllowance(page, fx) {
+    const app = /** @type {number} */ (entitlementFor(fx.B, fx.year));
+    const set = { year: fx.year, sheet: app + 2, app, stored: null, reason: /** @type {'other'} */ ('other'), lieu: 0, blocked: null };
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const b = personRow(page, fx.B.name);
+    await b.locator('.al-sheet-person-head').click();
+    await expect(b.locator('.al-sheet-allowance'), 'the sheet’s figure against the app’s, and what the Save does').toHaveText(allowanceSetWords(set));
+    await b.getByRole('checkbox', { name: confirmWords({ name: fx.B.name, add: 0, swap: 0, allowance: { next: app + 2, app } }) }).check();
+    await expect(b.locator('.al-sheet-after'), 'the figures after it read the new allowance').toContainText(`App: ${app + 2 - 1} left`);
+    await expect(page.locator('#alSheetSaveBtn')).toHaveText(saveButtonWords({ days: 0, people: 1, allowances: 1 }));
+    return { b, app, next: app + 2 };
+}
+
+test('operations annual leave sheet: an allowance that differs is set by the confirmed Save, logged, and put back by the Undo', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture({ bAllowanceOff: 2 });
+    await openAlSheet(page, fx.records, { writesLand: true });
+    const { app, next } = await confirmAllowance(page, fx);
+    await page.locator('#alSheetSaveBtn').click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toContainText(`Set ${fx.B.name}’s ${fx.year} allowance to ${next}, the sheet’s figure (the app had ${app}).`);
+    await expect(feedback).toContainText(SAVE_WORDS.recorded);
+    const stored = await writtenTo(page, 'alAllowances');
+    expect(stored.map(w => w.path)).toEqual([`alAllowances/${fx.year}_${fx.B.name}`]);
+    expect(stored[0].data).toMatchObject({ memberName: fx.B.name, year: fx.year, allowance: next, source: 'leave_sheet',
+        fileDigest: fx.file.digest, setBy: 'G. Miller' });
+    const logs = await writtenTo(page, 'alUploads');
+    expect(logs[0].data.allowances, 'the log keeps what it replaced: nothing stored before').toEqual([`${fx.B.name}|${fx.year}||${next}`]);
+    // The fresh check reads the stored figure: B agrees now, and the Save has nothing left to do.
+    await expect(personRow(page, fx.B.name).locator('.al-sheet-chip--allowance'), 'no longer different').toHaveCount(0);
+    await expect(page.locator('.al-sheet-last')).toContainText('setting 1 allowance');
+
+    await page.locator('.al-sheet-undo').click();
+    await expect(page.locator('.lb-overlay.open .dialog-message')).toHaveText(undoConfirmWords(0, 0, 0, 0, 1));
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(feedback).toContainText(`Put ${fx.B.name}’s ${fx.year} allowance back to the app’s own figure.`);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || [])).toContain(`alAllowances/${fx.year}_${fx.B.name}`);
+    await expect(personRow(page, fx.B.name).locator('.al-sheet-chip--allowance'), 'different again').toHaveCount(1);
+    expect(errors).toEqual([]);
+});
+
+test('operations annual leave sheet: an Undo keeps, and names, an allowance somebody has set since', async ({ page }) => {
+    const fx = await alSheetFixture({ bAllowanceOff: 2 });
+    await openAlSheet(page, fx.records, { writesLand: true });
+    const { next } = await confirmAllowance(page, fx);
+    await page.locator('#alSheetSaveBtn').click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toContainText(SAVE_WORDS.recorded);
+    // A colleague sets it again, from another copy, after the Save.
+    await page.evaluate(([id, n]) => {
+        const row = (/** @type {any} */ (window).__E2E.docsByQuery.alAllowances || []).find((/** @type {any} */ r) => r.id === id);
+        row.allowance = n; row.setBy = 'B. Colleague';
+    }, [`${fx.year}_${fx.B.name}`, next + 1]);
+    await page.locator('.al-sheet-undo').click();
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(feedback).toContainText(`${fx.B.name}’s ${fx.year} allowance was kept, because it has changed since.`);
+    await expect(feedback).toHaveClass(/huddle-feedback--err/);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || [])).not.toContain(`alAllowances/${fx.year}_${fx.B.name}`);
+});
+
+test('operations annual leave sheet: a stored allowance that cannot be read stops the check, as the records do', async ({ page }) => {
+    const fx = await alSheetFixture({ bAllowanceOff: 2 });
+    await openAlSheet(page, fx.records, { failGetDocsByQuery: { alAllowances: true } });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    await expect(page.locator('#alSheetFeedback')).toHaveText(CARD_WORDS.readFailed);
+    await expect(page.locator('#alSheetResult .al-sheet-person'), 'no comparison drawn on the code’s figures').toHaveCount(0);
 });

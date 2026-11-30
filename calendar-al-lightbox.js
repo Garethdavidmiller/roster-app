@@ -30,6 +30,7 @@ import { christmasLeaveDates, christmasLeaveLine, boxingDayForAllowance, CHRISTM
 import { carryLine } from './leave-year.js';
 import { onWithOffered } from './calendar-team-onwith.js';
 import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './calendar-snapshot.js';
+import { loadAllowanceFigures } from './al-allowance-read.js';
 import { wireSheetDrag } from './sheet-drag.js';
 import { liftDayAboveSheet } from './calendar-day-sheet.js';
 
@@ -259,6 +260,15 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     /** @type {ReturnType<typeof setTimeout>|undefined} */
     let _alTimer;
 
+    // THE ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026; al-contract.js): the member's stored
+    // figures, read beside their records and never holding the panel up for long. Failed, slow or offline,
+    // the figures in the code stand, as they always did (al-allowance-read.js). It is in the balance the
+    // panel saves below, so the saved copy carries it too. Every year of theirs at once: the Boxing Day
+    // chain asks the years before this one (al-entitlement.js → `boxingDayLieuYear`).
+    const figures = loadAllowanceFigures({ name: member.name }, {
+      onLate: () => { if (myGen === _alLoadGen && lb?.classList.contains('open')) loadALStats(); },
+    });
+
     try {
       /** @type {any[]} */
       const memberOverrides = [];
@@ -290,6 +300,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       // rule the Calendar's month fetch and Admin's store reads already follow: refuse it, so the
       // catch keeps the memo already on screen, or shows "couldn't load" where there is none.
       if (/** @type {any} */ (snap).metadata?.fromCache) throw new Error('AL load served from the offline cache');
+      await figures;
+      if (myGen !== _alLoadGen) return;
       snap.forEach(/** @param {any} d */ d => {
         const data = d.data();
         if (data.memberName !== /** @type {any} */ (member).name) return;
