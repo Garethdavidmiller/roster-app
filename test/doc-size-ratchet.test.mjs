@@ -73,7 +73,7 @@ const CAPS = {
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_000,
     'docs/A11Y_BASELINE.md':                 16_000,
-    'docs/AI_MAP.md':                        88_000,   // 30 Nov 2026: the leave sheet's new exports (generated lines)
+    'docs/AI_MAP.md':                        86_000,   // 30 Nov 2026: the leave sheet's new exports (generated lines)
     'docs/AL_WORKBOOK.md':                   83_000,
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
     'docs/ARCHITECTURE.md':                  21_000,
@@ -96,7 +96,7 @@ const CAPS = {
     'docs/links-bilingual/RULES.md':           6_000,
     'docs/LINK_DESIGNER_REFERENCE.md':              106_000,
     'docs/MAINTENANCE_CALENDAR.md':          24_000,
-    'docs/OPERATIONS_REFERENCE.md':         113_000,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules
+    'docs/OPERATIONS_REFERENCE.md':         108_500,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules
     'docs/OTHER_DAYS.md':                    11_000,
     'docs/OVERTIME_AVAILABILITY.md':         55_000,
     'docs/OWNER_GUIDE.md':                    8_000,
