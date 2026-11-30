@@ -34,9 +34,13 @@
  *   differs       a shift, an absence or a rest day recorded there instead. Where the record is an
  *                 ABSENCE the Calendar draws as one (`absenceQuestion`: a working day on the pattern, or a
  *                 rest day the absence took contracted work from — `isOverrideDisplaySuppressed`), the Save
- *                 asks "was it leave?" (al-leave-plan.js; owner, 29 Nov 2026). It stays `differs`, so its
- *                 chip, its count and "Needs a look" are as before; an absence drawn as a rest day, a
- *                 shift and a correction are not asked about, and are changed in Admin
+ *                 asks "was it leave?" (al-leave-plan.js; owner, 29 Nov 2026). So does a timed SHIFT the
+ *                 Calendar draws (`shiftQuestion`; owner, 29 Nov 2026: "the app shows a shift instead should
+ *                 be able to be changed to AL") — a manual one, or a roster upload's in a week already worked:
+ *                 in a week not yet over the next upload of that week would put the shift back (`roster-week`,
+ *                 below), so it is not asked. Both stay `differs`, so their chip, count and "Needs a look"
+ *                 are as before; an absence drawn as a rest day, a correction, and a shift in a week not yet
+ *                 worked are not asked about, and are changed in Admin
  *   worked        RDW, an Other day or a Spare turn recorded there — work, and pay evidence
  *   before-start  before the member's start date, where the app shows and counts nothing
  *
@@ -121,6 +125,8 @@ export const COUNT_KEYS = Object.freeze([...DAY_STATES, 'app-only', 'beyond', 'u
 export const REMOVAL_VERDICTS = Object.freeze(['newer', 'replaced', 'other-year', 'roster-week', 'no-totals', 'undated', 'remove']);
 /** Work recorded on a day: never overwritten by an upload, because it is pay evidence (DECISIONS.md → The annual leave uploader). */
 const WORK_TYPES = new Set(['rdw', 'other', 'spare_shift']);
+/** A timed shift's value, "HH:MM-HH:MM" — the only shift a Save may write leave over (header). */
+const TIMED = /^\d{2}:\d{2}-\d{2}:\d{2}$/;
 
 /**
  * Can the app record leave for this person in this year? `null` when it can; otherwise why not, as
@@ -166,10 +172,12 @@ export function winnersByDate(records, name) {
  *   (no record, or one no surface shows), and the type of the record it shows
  * @typedef {{ date: string, kind: string, foundIn: string, countedBySheet: boolean, state: string,
  *             app: { type: string, value: string, source: string|null }|null, pattern: string,
- *             drawn: DrawnDay, appYear: number|null, swapQuestion: boolean, absenceQuestion: boolean }} DayComparison
+ *             drawn: DrawnDay, appYear: number|null, swapQuestion: boolean, absenceQuestion: boolean,
+ *             shiftQuestion: boolean }} DayComparison
  *   `appYear` is the year whose allowance the app takes the day from (null when it costs nothing);
  *   `swapQuestion` is true where the Admin leave card would ask "was it a swapped working day?";
- *   `absenceQuestion` where a `differs` day's record is an absence the Calendar draws (header)
+ *   `absenceQuestion` where a `differs` day's record is an absence the Calendar draws, and
+ *   `shiftQuestion` where it is a timed shift the Calendar draws, outside a roster week not yet worked (header)
  * @typedef {{ name: string, grade: string, sheet: { allowance: number, carriedForward: number, used: number,
  *             columnE: number, remaining: number, corrected: number, undated: number, joinerReduction: number }|null,
  *             app: { entitlement: number|null, taken: number, booked: number, remaining: number|null, note: string|null },
@@ -226,6 +234,7 @@ export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart,
 export function comparePerson({ person, days, member, records, year, todayStr, firstDate, lastDate, clerksLastSaved = null }) {
     const winners = winnersByDate(records, member.name);
     const mine = (records || []).filter(r => r && r.memberName === member.name);
+    const weekStart = weekStartOf(todayStr);
     /** @type {DayComparison[]} */ const out = [];
     const sheetLeave = new Set();
     for (const d of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
@@ -244,7 +253,13 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         // An absence the Calendar DRAWS (header): `drawn.type` is the record shown, so an absence on a
         // Sunday or on a rest day it took no contracted work from — drawn as the rest day — is never asked.
         const absenceQuestion = s.state === 'differs' && ov?.type === 'sick' && drawn.type === 'sick';
-        out.push({ date: d.date, kind: d.kind, foundIn: d.foundIn, countedBySheet: d.countedBySheet, ...s, absenceQuestion, app, pattern, drawn });
+        // A timed shift — never RDW, an Other day or a Spare turn, which are `worked` — and not a roster upload's
+        // in a week not yet worked, which the next upload would put back (header). No display check, unlike an
+        // absence's: the display rule never hides a shift (`isOverrideDisplaySuppressed`), and a day before the
+        // start date is `before-start`, so one decided nothing (mutation check, 30 Nov 2026).
+        const shiftQuestion = s.state === 'differs' && ov?.type === 'shift' && TIMED.test(String(ov.value ?? ''))
+            && !(d.date >= weekStart && (ov.source ?? '') === 'roster_import');
+        out.push({ date: d.date, kind: d.kind, foundIn: d.foundIn, countedBySheet: d.countedBySheet, ...s, absenceQuestion, shiftQuestion, app, pattern, drawn });
     }
     // The carry-over (header): the earliest moved-back days first, as many as the sheet carries.
     const row = usedRow(person);
@@ -264,7 +279,6 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
     // was listed while the same leave shown from the pattern was not (review, 14 Nov 2026).
     const appOnly = [];
     const clerksMs = typeof clerksLastSaved === 'string' ? Date.parse(clerksLastSaved) : NaN;
-    const weekStart = weekStartOf(todayStr);
     const e0 = person.columnE;
     const undatedDays = e0 ? e0.lump + e0.unexplained : 0;
     for (const [date, w] of [...winners].sort(([a], [b]) => a.localeCompare(b))) {

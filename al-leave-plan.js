@@ -24,8 +24,16 @@
  *                 unanswered writes nothing. Its log lists the day in `fromAbsence`, so the Undo puts the
  *                 absence back rather than leave the day empty (`planUndo`). Never "removed in the app
  *                 since": an absence there means the app holds the day, so nobody has cancelled anything
- *   anything else NOTHING. Leave that already agrees needs nothing; a shift, an absence drawn as a rest
- *                 day or a correction there is a conflict, which is Phase 3; and RDW, an Other day or a Spare
+ *   differs, over a timed shift the Calendar draws (`shiftQuestion`; owner, 29 Nov 2026) — ASKED "was it
+ *                 leave?" in the same way: "leave" writes leave over the shift ('add-over-shift'), as an 'add'
+ *                 and as Admin's leave card writes it over a shift (`replacedTypeOnWrite` → `nextReplacedType`:
+ *                 `replacedType: 'shift'`, so it costs a day); "shift" writes nothing and is named on the
+ *                 receipt (`keptShift`); unanswered writes nothing. Its log lists the day in `fromShift` with
+ *                 the shift's value, so the Undo puts the shift back (`planUndo`). A roster upload's shift in
+ *                 a week not yet worked is not asked (al-leave-compare.js): the next upload would put it back
+ *   anything else NOTHING. Leave that already agrees needs nothing; a shift in a roster week not yet
+ *                 worked, an absence drawn as a rest day or a correction there is a conflict, which is Phase 3;
+ *                 and RDW, an Other day or a Spare
  *                 turn is work and pay evidence, which an upload never overwrites (DECISIONS.md → The annual leave uploader)
  *
  * And for leave the app holds that the sheet does not (`appOnly`), by its verdict
@@ -130,6 +138,8 @@ export const oldestSaveableYear = todayStr => Number(todayStr.slice(0, 4)) - 1;
 export const ANSWERS = Object.freeze(['swapped', 'free']);
 /** The two answers to "was it leave?", asked of sheet leave over an absence (header). */
 export const ABSENCE_ANSWERS = Object.freeze(['leave', 'absence']);
+/** The two answers to "was it leave?", asked of sheet leave over a timed shift (header). */
+export const SHIFT_ANSWERS = Object.freeze(['leave', 'shift']);
 /** The two answers to "remove this leave?", asked of app-only leave recorded over a swapped or changed day (header). */
 export const REPLACED_ANSWERS = Object.freeze(['remove', 'keep']);
 /** The most days one upload log may list — firestore.rules caps `inLine` at the same figure, and
@@ -141,11 +151,13 @@ export const HELD_STATES = Object.freeze(['match', 'carried', 'other-year', 'fre
  *  over an absence answered "leave", a stored day of leave rewritten with the swap recorded, or leave the
  *  sheet lacks removed. Undo takes back the first two, puts the absence back under the third, and puts
  *  back the last. */
-export const WRITE_KINDS = Object.freeze(['add', 'add-swapped', 'add-over-absence', 'swap', 'remove']);
+export const WRITE_KINDS = Object.freeze(['add', 'add-swapped', 'add-over-absence', 'add-over-shift', 'swap', 'remove']);
 
 const LEAVE = 'annual_leave';
 /** An absence's override type — a data value; staff copy says "absence" (CLAUDE.md). */
 const ABSENCE = 'sick';
+/** A worked shift's override type. */
+const SHIFT = 'shift';
 
 /**
  * A day's key across the planner and in an upload log — the override cache key's form.
@@ -171,22 +183,25 @@ export function writableDate(date) {
 }
 
 /**
- * @typedef {{ kind: 'add'|'add-swapped'|'add-over-absence'|'swap'|'remove'|'reabsence', date: string, fixedId: string, shown: any|null,
+ * @typedef {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|'remove'|'reabsence'|'reshift', date: string, fixedId: string, shown: any|null,
  *             replaces: any[], fields: { memberName: string, date: string, type: string, value: string,
  *             note: string, source: string, changedBy: string, replacedType: string|null, leaveYear: number|null }|null,
- *             replacedFrom?: string|null }} PlannedWrite
+ *             replacedFrom?: string|null, shiftValue?: string|null }} PlannedWrite
  *   `shown`: the record the check loaded at the fixed id, or else whatever won the day, or null —
  *   what the checked commit requires the day still to hold; `replaces`: the rows deleted with it;
  *   `fields`: the record written, null for a 'remove', which writes none. A 'reabsence' is an Undo's
  *   alone (`planUndo`): the absence put back over the Save's leave. `replacedFrom`, on a 'remove' only:
- *   the `replacedType` of the winning leave row it deletes, or null — what `removedReplaced` logs
+ *   the `replacedType` of the winning leave row it deletes, or null — what `removedReplaced` logs.
+ *   `shiftValue`, on an 'add-over-shift' only: the value of the shift it replaces — what `fromShift` logs.
+ *   A 'reshift' is an Undo's alone: the shift put back over the Save's leave
  * @typedef {{ name: string, confirmed: boolean, writes: PlannedWrite[], leftFree: string[], keptAbsence: string[],
  *             unanswered: string[], removedSince: string[], questions: string[], removing: string[],
- *             removingReplaced: string[], keptReplaced: string[] }} PersonPlan
+ *             removingReplaced: string[], keptReplaced: string[], keptShift: string[] }} PersonPlan
  *   `writes` is empty unless `confirmed`; the date lists are the person's, confirmed or not —
  *   `keptAbsence` the days answered "absence"; `unanswered` every question not yet answered, of any
  *   kind; `removing` the app-only days a confirmed Save would remove, and `removingReplaced` those of
- *   them recorded over a swapped or changed day, answered "remove"; `keptReplaced` those answered "keep"
+ *   them recorded over a swapped or changed day, answered "remove"; `keptReplaced` those answered "keep";
+ *   `keptShift` the days answered "shift"
  */
 
 /**
@@ -201,7 +216,7 @@ export function writableDate(date) {
  * @returns {string[]}
  */
 export function questionsFor(person, protectedKeys = new Set()) {
-    return [...person.days.filter(d => writableDate(d.date) && (isAbsenceQuestion(d) || (d.swapQuestion
+    return [...person.days.filter(d => writableDate(d.date) && (isAbsenceQuestion(d) || isShiftQuestion(d) || (d.swapQuestion
         && (d.state === 'rest-day' || d.state === 'free-in-app')
         && !(d.state === 'rest-day' && protectedKeys.has(dayKey(person.name, d.date))))))
         .map(d => d.date),
@@ -221,6 +236,12 @@ export const isReplacedQuestion = a => a.removal === 'replaced';
 export const isAbsenceQuestion = d => d.kind === 'leave' && d.state === 'differs' && d.absenceQuestion === true;
 
 /**
+ * Is this day's question "was it leave?" — sheet leave over a timed shift the Calendar draws (header)?
+ * @param {{ kind?: string, state: string, shiftQuestion?: boolean }} d @returns {boolean}
+ */
+export const isShiftQuestion = d => d.kind === 'leave' && d.state === 'differs' && d.shiftQuestion === true;
+
+/**
  * One person's part of a Save.
  * @param {{ person: import('./al-leave-compare.js').PersonComparison, records: any[],
  *           answers?: Map<string, string>, confirmed?: boolean, protectedKeys?: Set<string>,
@@ -235,18 +256,24 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
     const mine = (records || []).filter(r => r && r.memberName === name && typeof r.date === 'string');
     /** @type {PersonPlan} */
     const plan = { name, confirmed, writes: [], leftFree: [], keptAbsence: [], unanswered: [], removedSince: [], questions: questionsFor(person, protectedKeys),
-        removing: [], removingReplaced: [], keptReplaced: [] };
+        removing: [], removingReplaced: [], keptReplaced: [], keptShift: [] };
     for (const d of person.days) {
         if (d.kind !== 'leave' || !writableDate(d.date)) continue;
         const nothingThere = d.state === 'not-in-app' || d.state === 'rest-day';
         if (nothingThere && protectedKeys.has(dayKey(name, d.date))) { plan.removedSince.push(d.date); continue; }
-        /** @type {'add'|'add-swapped'|'add-over-absence'|'swap'|null} */ let kind = null;
+        /** @type {'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|null} */ let kind = null;
         if (d.state === 'not-in-app') kind = 'add';
         else if (isAbsenceQuestion(d)) {
             // Asked, never defaulted (header): only "leave" writes.
             const answer = answers.get(d.date);
             if (answer === 'leave') kind = 'add-over-absence';
             else if (answer === 'absence') plan.keptAbsence.push(d.date);
+            else plan.unanswered.push(d.date);
+        } else if (isShiftQuestion(d)) {
+            // Asked, never defaulted (header): only "leave" writes.
+            const answer = answers.get(d.date);
+            if (answer === 'leave') kind = 'add-over-shift';
+            else if (answer === 'shift') plan.keptShift.push(d.date);
             else plan.unanswered.push(d.date);
         } else if ((d.state === 'rest-day' || d.state === 'free-in-app') && d.swapQuestion) {
             const answer = answers.get(d.date);
@@ -295,9 +322,10 @@ function removeFor({ name, date, mine }) {
 }
 
 /**
- * One day's write, as the Admin leave card would make it (header). Leave over an absence is an 'add' in
- * every field: the absence is the winner it replaces, and `nextReplacedType` carries what it replaced.
- * @param {{ kind: 'add'|'add-swapped'|'add-over-absence'|'swap', name: string, date: string, mine: any[], leaveYear: number|null, changedBy: string }} a
+ * One day's write, as the Admin leave card would make it (header). Leave over an absence or a shift is an
+ * 'add' in every field: the absence or the shift is the winner it replaces, and `nextReplacedType` carries
+ * what it replaced — 'shift' for a shift. Over a shift the write also keeps the shift's value (`shiftValue`).
+ * @param {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap', name: string, date: string, mine: any[], leaveYear: number|null, changedBy: string }} a
  * @returns {PlannedWrite}
  */
 function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
@@ -312,12 +340,13 @@ function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
         if (r.id === fixedId) continue;
         if (r === winner || (r.source ?? '') !== 'roster_import') replaces.set(r.id, r);
     }
-    const replacedType = kind === 'add' || kind === 'add-over-absence' ? nextReplacedType(winner, LEAVE) : replacedTypeForSwap(winner, LEAVE);
+    const replacedType = kind === 'add' || kind === 'add-over-absence' || kind === 'add-over-shift' ? nextReplacedType(winner, LEAVE) : replacedTypeForSwap(winner, LEAVE);
     const year = kind === 'swap' ? nextLeaveYear(winner, LEAVE, date)
         : (isValidLeaveYear(date, leaveYear) ? leaveYear : nextLeaveYear(winner, LEAVE, date));
     return { kind, date, fixedId, shown: atFixed ?? winner, replaces: [...replaces.values()],
         fields: { memberName: name, date, type: LEAVE, value: 'AL', note: '', source: 'manual', changedBy,
-            replacedType: replacedType ?? null, leaveYear: year ?? null } };
+            replacedType: replacedType ?? null, leaveYear: year ?? null },
+        ...(kind === 'add-over-shift' ? { shiftValue: winner?.type === SHIFT ? String(winner.value ?? '') : null } : {}) };
 }
 
 /**
@@ -329,7 +358,7 @@ export const writesFor = (w) => (w.kind === 'remove' ? 0 : 1) + w.replaces.lengt
 /**
  * What the Save button names: the days it changes and for how many people.
  * @param {PersonPlan[]} plans
- * @returns {{ days: number, people: number, added: number, swapped: number, overAbsence: number, rewritten: number, removed: number }}
+ * @returns {{ days: number, people: number, added: number, swapped: number, overAbsence: number, overShift: number, rewritten: number, removed: number }}
  */
 export function saveTotals(plans) {
     const writing = plans.filter(p => p.writes.length);
@@ -338,6 +367,7 @@ export function saveTotals(plans) {
         added: all.filter(w => w.kind === 'add').length,
         swapped: all.filter(w => w.kind === 'add-swapped').length,
         overAbsence: all.filter(w => w.kind === 'add-over-absence').length,
+        overShift: all.filter(w => w.kind === 'add-over-shift').length,
         rewritten: all.filter(w => w.kind === 'swap').length,
         removed: all.filter(w => w.kind === 'remove').length };
 }
@@ -361,11 +391,13 @@ export function recordsAfter(records, plan, now = new Date()) {
  * @typedef {{ year: number, fileDigest: string, workbookSha256: string, clerksLastSaved: string,
  *             lastSavedByClerk: boolean|null, savedAt?: any, savedBy: string, appVersion: string,
  *             inLine: string[], added: string[], writesMarked?: true, removed?: string[], fromAbsence?: string[],
- *             removedReplaced?: string[], undoneAt?: any, undoneBy?: string, undone?: string[], restored?: string[], id?: string }} UploadLog
+ *             removedReplaced?: string[], fromShift?: string[], undoneAt?: any, undoneBy?: string, undone?: string[], restored?: string[], id?: string }} UploadLog
  *   `removed`: the days this Save took out (absent on a log from before removals); `restored`: what its Undo put back;
  *   `fromAbsence`: the days of `added` it wrote over an absence (header; absent on a log from before them);
  *   `removedReplaced`: the days of `removed` whose leave was recorded over a swapped or changed day, each
- *   "Name|YYYY-MM-DD|<the type it replaced>" (`planUndo`; absent on a log from before them)
+ *   "Name|YYYY-MM-DD|<the type it replaced>" (`planUndo`; absent on a log from before them);
+ *   `fromShift`: the days of `added` it wrote over a shift, each "Name|YYYY-MM-DD|<the shift's value>"
+ *   (header; absent on a log from before them)
  *   `writesMarked`: every record of this Save carries its id (header); absent on a log from v26.13
  */
 
@@ -472,11 +504,12 @@ export function saveRefusal({ file, todayStr, judged }) {
  * @param {{ after: import('./al-leave-compare.js').PersonComparison[], plans: PersonPlan[],
  *           recordsByName: Map<string, any[]>, savedBy: string, uploadId: string, exclude?: Map<string, string[]> }} a
  *   `uploadId`: the Save's own id, the log's (`landedWrites`); `exclude`: each person's days the Save was refused on
- * @returns {{ inLine: string[], added: string[], removed: string[], fromAbsence: string[], removedReplaced: string[] }}
+ * @returns {{ inLine: string[], added: string[], removed: string[], fromAbsence: string[], removedReplaced: string[], fromShift: string[] }}
  *   `removed`: the days a removal of this Save left with no leave record of the ones it read;
  *   `fromAbsence`: the days of `added` it wrote over an absence, so its Undo puts the absence back;
  *   `removedReplaced`: each day of `removed` whose winning leave row carried a `replacedType`, as
- *   "Name|YYYY-MM-DD|<that type>", so its Undo puts the leave back with it
+ *   "Name|YYYY-MM-DD|<that type>", so its Undo puts the leave back with it; `fromShift`: each day of
+ *   `added` it wrote over a shift, as "Name|YYYY-MM-DD|<the shift's value>", so its Undo puts the shift back
  */
 export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclude }) {
     const inLine = new Set();
@@ -506,13 +539,23 @@ export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclu
     for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-absence'], exclude })) {
         for (const date of dates) fromAbsence.add(dayKey(name, date));
     }
+    // And by the same test again, with the shift's value from the write that replaced it.
+    const fromShift = new Set();
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-shift'], exclude })) {
+        const plan = plans.find(p => p.name === name);
+        for (const date of dates) {
+            const value = plan?.writes.find(w => w.kind === 'add-over-shift' && w.date === date)?.shiftValue;
+            // Always a timed value: only a timed shift is asked about (al-leave-compare.js → `shiftQuestion`).
+            if (value) fromShift.add(`${dayKey(name, date)}|${value}`);
+        }
+    }
     return { inLine: [...inLine].sort(), added: [...added].sort(), removed: [...removed].sort(), fromAbsence: [...fromAbsence].sort(),
-        removedReplaced: [...removedReplaced].sort() };
+        removedReplaced: [...removedReplaced].sort(), fromShift: [...fromShift].sort() };
 }
 
 /** The kinds of write that create a record, which an Undo may take back — or, over an absence, put the
  *  absence back under; a 'swap' rewrites one. */
-const ADDING = ['add', 'add-swapped', 'add-over-absence'];
+const ADDING = ['add', 'add-swapped', 'add-over-absence', 'add-over-shift'];
 
 /**
  * The writes of `plans` that a read made after the Save shows landed as written, by person: the
@@ -554,18 +597,18 @@ const markedBy = (r, id) => typeof id === 'string' && id !== '' && !!r && r.uplo
 /**
  * The upload log's fields, all but the server's `savedAt`. Null when there is nothing in line to
  * record, or more than a log may hold — the rules would refuse it, and the receipt says so instead.
- * `removed`, `fromAbsence` and `removedReplaced` go on every log, `[]` when there are none.
+ * `removed`, `fromAbsence`, `removedReplaced` and `fromShift` go on every log, `[]` when there are none.
  * @param {{ file: any, inLine: string[], added: string[], removed?: string[], fromAbsence?: string[], removedReplaced?: string[],
- *           savedBy: string, appVersion: string }} a
+ *           fromShift?: string[], savedBy: string, appVersion: string }} a
  * @returns {Omit<UploadLog, 'savedAt'>|null}
  */
-export function logFields({ file, inLine, added, removed = [], fromAbsence = [], removedReplaced = [], savedBy, appVersion }) {
+export function logFields({ file, inLine, added, removed = [], fromAbsence = [], removedReplaced = [], fromShift = [], savedBy, appVersion }) {
     if (!inLine.length || inLine.length > LOG_MAX_DAYS || removed.length > LOG_MAX_DAYS) return null;
     const saved = file?.source?.clerksLastSaved;
     if (typeof saved !== 'string') return null;
     return { year: file.year, fileDigest: file.digest, workbookSha256: file.source.sha256, clerksLastSaved: saved,
         lastSavedByClerk: typeof file.source.lastSavedByClerk === 'boolean' ? file.source.lastSavedByClerk : null,
-        savedBy, appVersion, inLine, added, writesMarked: true, removed, fromAbsence, removedReplaced };
+        savedBy, appVersion, inLine, added, writesMarked: true, removed, fromAbsence, removedReplaced, fromShift };
 }
 
 /**
@@ -617,12 +660,21 @@ export function logFields({ file, inLine, added, removed = [], fromAbsence = [],
  * before. Since the absence carries no mark, a press after one cut short knows its own rewrite by SHAPE
  * (`alreadyAbsent`): a manual absence at the fixed id written since the Save by whoever presses now, with
  * nothing else written on the day since. Somebody else's absence there is kept, as a change since.
+ *
+ * LEAVE WRITTEN OVER A SHIFT GOES BACK TO THE SHIFT (owner, 29 Nov 2026), the same way. An added day the
+ * log lists in `fromShift` ("Name|YYYY-MM-DD|HH:MM-HH:MM"), whose record is still the Save's own, is
+ * REWRITTEN at its fixed id as that shift: manual, by whoever undoes it, no note, no `replacedType`, no
+ * `leaveYear`, and NO mark. A SHIFT THE ROSTER UPLOAD WROTE COMES BACK AS A MANUAL ONE: the Save deleted the
+ * upload's record, and an Undo writes at the fixed id as Admin does, so the day now outranks the next
+ * upload of its week. What is lost is who first recorded the shift, when, and its note. An entry that does
+ * not parse, or whose value is not a timed shift, is as no entry: that day is deleted, as before. A press
+ * after one cut short knows its own rewrite by shape (`alreadyShift`), as for an absence.
  * @param {{ log: UploadLog, recordsByName: Map<string, any[]>, undoneBy?: string }} a
  * @returns {{ remove: any[], kept: string[], gone: string[], restore: PlannedWrite[], already: string[],
- *             reabsence: PlannedWrite[], alreadyAbsent: string[] }} `remove`: the rows to delete, as read;
- *   `restore`: the removed days to write back; `already`: the removed days an earlier press of this Undo put
- *   back; `reabsence`: the added days to rewrite as the absence they replaced; `alreadyAbsent`: those an
- *   earlier press rewrote
+ *             reabsence: PlannedWrite[], alreadyAbsent: string[], reshift: PlannedWrite[], alreadyShift: string[] }}
+ *   `remove`: the rows to delete, as read; `restore`: the removed days to write back; `already`: the removed
+ *   days an earlier press of this Undo put back; `reabsence`: the added days to rewrite as the absence they
+ *   replaced; `alreadyAbsent`: those an earlier press rewrote; `reshift` and `alreadyShift`: the same for a shift
  */
 export function planUndo({ log, recordsByName, undoneBy = '' }) {
     /** @type {any[]} */ const remove = [];
@@ -632,7 +684,15 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
     /** @type {string[]} */ const already = [];
     /** @type {PlannedWrite[]} */ const reabsence = [];
     /** @type {string[]} */ const alreadyAbsent = [];
+    /** @type {PlannedWrite[]} */ const reshift = [];
+    /** @type {string[]} */ const alreadyShift = [];
     const fromAbsence = new Set(Array.isArray(log.fromAbsence) ? log.fromAbsence : []);
+    // Each added day's shift (above): only an entry that parses with a timed value; anything else is no entry.
+    /** @type {Map<string, string>} */ const shiftOf = new Map();
+    for (const entry of Array.isArray(log.fromShift) ? log.fromShift : []) {
+        const m = /^(.+\|\d{4}-\d{2}-\d{2})\|(\d{2}:\d{2}-\d{2}:\d{2})$/.exec(typeof entry === 'string' ? entry : '');
+        if (m) shiftOf.set(m[1], m[2]);
+    }
     // What each removed day's leave replaced (above): only an entry that parses. One naming a day not in
     // `removed` is never read — the restore below asks this only of `removed`'s own
     // keys — so it can never put back a day the Save did not remove (mutation check, 29 Nov 2026: a
@@ -673,10 +733,17 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
             reabsence.push({ kind: 'reabsence', date: day.date, fixedId, shown: r, replaces: [],
                 fields: { memberName: day.name, date: day.date, type: ABSENCE, value: 'SICK', note: '', source: 'manual',
                     changedBy: undoneBy, replacedType: r.replacedType && r.replacedType !== ABSENCE ? r.replacedType : null, leaveYear: null } });
+        } else if (own && shiftOf.has(key)) {
+            // The shift the Save's leave replaced, put back at the fixed id (above), checked against the leave row.
+            reshift.push({ kind: 'reshift', date: day.date, fixedId, shown: r, replaces: [],
+                fields: { memberName: day.name, date: day.date, type: SHIFT, value: /** @type {string} */ (shiftOf.get(key)), note: '',
+                    source: 'manual', changedBy: undoneBy, replacedType: null, leaveYear: null } });
         } else if (own) remove.push(r);
+        else if (shiftOf.has(key) && r.type === SHIFT && r.value === shiftOf.get(key) && (r.source ?? '') === 'manual' && r.changedBy === undoneBy
+            && savedAt > 0 && tsToMillis(r.createdAt) > savedAt && onDay.every(x => x === r || !writtenSince(x))) alreadyShift.push(key);
         else if (fromAbsence.has(key) && r.type === ABSENCE && (r.source ?? '') === 'manual' && r.changedBy === undoneBy
             && savedAt > 0 && tsToMillis(r.createdAt) > savedAt && onDay.every(x => x === r || !writtenSince(x))) alreadyAbsent.push(key);
         else kept.push(key);
     }
-    return { remove, kept, gone, restore, already, reabsence, alreadyAbsent };
+    return { remove, kept, gone, restore, already, reabsence, alreadyAbsent, reshift, alreadyShift };
 }

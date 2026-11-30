@@ -35,9 +35,10 @@
  *
  * SHEET LEAVE OVER AN ABSENCE IS ASKED LIKE A REST DAY (owner, 29 Nov 2026): the same radiogroup under the day,
  * "was it leave?" in its own words, never defaulted, and an unanswered one holds the person back exactly as an
- * unanswered rest day does (al-leave-plan.js → `isAbsenceQuestion`). So is leave only the app holds, recorded over a
- * swapped or changed day (owner, 29 Nov 2026): "remove this leave?" under its row in the app-only list, the same
- * radiogroup, never defaulted, and unanswered it removes nothing (al-leave-plan.js → `isReplacedQuestion`).
+ * unanswered rest day does (al-leave-plan.js → `isAbsenceQuestion`). So is sheet leave over a timed shift, "was it
+ * leave?" with "No, keep the shift" (al-leave-plan.js → `isShiftQuestion`; owner, 29 Nov 2026). So is leave only the
+ * app holds, recorded over a swapped or changed day (owner, 29 Nov 2026): "remove this leave?" under its row in the
+ * app-only list, the same radiogroup, never defaulted, and unanswered it removes nothing (`isReplacedQuestion`).
  *
  * ── A SAVE THAT SENT NOTHING CHANGES NOTHING ────────────────────────────────────────────────────
  *
@@ -66,13 +67,13 @@
  * page asks before it is left while any are unsaved (operations-al-sheet.js wires the question).
  */
 import { planPerson, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, parseDayKey, landedWrites,
-    oldestSaveableYear, changedDays, isAbsenceQuestion, isReplacedQuestion } from './al-leave-plan.js';
+    oldestSaveableYear, changedDays, isAbsenceQuestion, isShiftQuestion, isReplacedQuestion } from './al-leave-plan.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
     STORE_UNLOADED, CACHED_READ } from './al-leave-save.js';
 import { comparePerson } from './al-leave-compare.js';
 import { chipsFor, CARD_WORDS, SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords,
     saveButtonWords, savingWords, refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords,
-    absenceQuestionWords, keptAbsenceWords, replacedQuestionWords, keptReplacedWords } from './al-leave-words.js';
+    absenceQuestionWords, keptAbsenceWords, replacedQuestionWords, keptReplacedWords, shiftQuestionWords, keptShiftWords } from './al-leave-words.js';
 import { teamMembers, APP_VERSION } from './roster-data.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
 import { tsToMillis } from './override-utils.js';
@@ -181,12 +182,13 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         const swap = would.writes.filter(w => w.kind === 'swap').length;
         const remove = would.writes.filter(w => w.kind === 'remove').length;
         const overAbsence = would.writes.filter(w => w.kind === 'add-over-absence').length;
+        const overShift = would.writes.filter(w => w.kind === 'add-over-shift').length;
         const overSwap = would.removingReplaced.length;
         const a = comparePerson({ person: filePeople.get(name), days: daysOf(name), member: teamMembers.find(m => m.name === name),
             records: recordsAfter(records.get(name) ?? [], would), year: file.year, todayStr,
             firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved });
         const left = a.needsALook ? chipsFor(a.counts, a.allowanceDiffers) : [];
-        return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove, overAbsence, overSwap }), after: afterWords(a),
+        return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove, overAbsence, overShift, overSwap }), after: afterWords(a),
             still: left.length ? stillDiffersWords(left) : '' };
     };
     /** @param {ReturnType<typeof boxOf>} box */
@@ -283,10 +285,9 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             const plan = planOf(p.name, false);
             if (plan.removedSince.includes(d.date)) li.append(el('p', 'al-sheet-removed', SAVE_WORDS.removedSince));
             if (!plan.questions.includes(d.date)) return;
-            const overAbsence = isAbsenceQuestion(d);
-            ask(p, d.date, overAbsence ? absenceQuestionWords(d.date) : questionWords(d.date), overAbsence
-                ? [['leave', SAVE_WORDS.leave], ['absence', SAVE_WORDS.absence]]
-                : [['swapped', SAVE_WORDS.swapped], ['free', SAVE_WORDS.free]], li);
+            if (isAbsenceQuestion(d)) ask(p, d.date, absenceQuestionWords(d.date), [['leave', SAVE_WORDS.leave], ['absence', SAVE_WORDS.absence]], li);
+            else if (isShiftQuestion(d)) ask(p, d.date, shiftQuestionWords(d.date), [['leave', SAVE_WORDS.leave], ['shift', SAVE_WORDS.keepShift]], li);
+            else ask(p, d.date, questionWords(d.date), [['swapped', SAVE_WORDS.swapped], ['free', SAVE_WORDS.free]], li);
         },
 
         /** A row of leave only the app holds: "remove this leave?" where it was recorded over a swapped or
@@ -321,9 +322,10 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 const said = boxOf(p.name);
                 const would = said?.would ?? planOf(p.name, true);
                 const overAbsence = new Set(p.days.filter(isAbsenceQuestion).map((/** @type {any} */ d) => d.date));
+                const overShift = new Set(p.days.filter(isShiftQuestion).map((/** @type {any} */ d) => d.date));
                 const overSwap = new Set((p.appOnly ?? []).filter(isReplacedQuestion).map((/** @type {any} */ a) => a.date));
                 unanswered.textContent = unansweredWords(would.unanswered.length, would.unanswered.filter(d => overAbsence.has(d)).length,
-                    would.unanswered.filter(d => overSwap.has(d)).length);
+                    would.unanswered.filter(d => overSwap.has(d)).length, would.unanswered.filter(d => overShift.has(d)).length);
                 unanswered.hidden = !would.unanswered.length;
                 nothing.hidden = !!said || would.questions.length > 0;
                 for (const n of [label, after, still]) n.hidden = !said;
@@ -434,6 +436,10 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             for (const p of chosen) {
                 if (p.keptAbsence.length && saved.get(p.name)?.length) receipt.push(keptAbsenceWords(p.name, p.keptAbsence));
             }
+            // And the shifts kept, as answered.
+            for (const p of chosen) {
+                if (p.keptShift.length && saved.get(p.name)?.length) receipt.push(keptShiftWords(p.name, p.keptShift));
+            }
             // And the leave over a swapped or changed day kept, as answered.
             for (const p of chosen) {
                 if (p.keptReplaced.length && saved.get(p.name)?.length) receipt.push(keptReplacedWords(p.name, p.keptReplaced));
@@ -490,7 +496,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     async function runUndo(log) {
         if (_working || !me) return;
         const ok = await confirmDialog({ title: 'Undo this Save?', message: undoConfirmWords(dayCounts(log).added, dayCounts(log).removed,
-            Array.isArray(log.fromAbsence) ? log.fromAbsence.length : 0),
+            Array.isArray(log.fromAbsence) ? log.fromAbsence.length : 0, Array.isArray(log.fromShift) ? log.fromShift.length : 0),
             confirmLabel: 'Undo the Save', danger: true });
         if (!ok || _working) return;
         _working = true;

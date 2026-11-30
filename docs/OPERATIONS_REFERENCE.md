@@ -1043,7 +1043,11 @@ January's days taken from next year's allowance.
   *No — rest day, nothing recorded*. Nothing is pre-chosen; an unanswered rest day is not saved.
 - **Sheet leave on a day the app draws as an absence** (owner, 29 Nov 2026) is asked the same way: "Was it
   leave?" — *Yes, leave — uses a leave day* writes leave over the absence, as Admin's leave card would;
-  *No, keep the absence* writes nothing. A shift under the sheet's leave is still changed in Admin.
+  *No, keep the absence* writes nothing.
+- **Sheet leave on a day the app shows as a timed shift** (owner, 29 Nov 2026) is asked the same way:
+  *Yes, leave — uses a leave day* writes leave over the shift, as Admin's leave card would (it costs a day);
+  *No, keep the shift* writes nothing. A shift the weekly roster put in a week not yet worked is not asked
+  (the next roster upload would put it back): change it in Admin. RDW, an Other day or a Spare turn never is.
 - **Leave only the app has** carries a line saying whether the Save removes it. It is **kept** when a
   record of the day was written after the clerks saved this copy (the sheet may not have it yet), when
   it comes out of another year's allowance, and — every day of theirs — when the person's sheet has
@@ -1080,7 +1084,9 @@ year that added or removed leave has an **Undo**, which takes back only its days
 (each record carries the Save's mark, removed by any later save of that day), keeping and naming the
 rest, and **puts back each day it removed** that still holds nothing — as leave, written by you, over
 the swap or change it had been recorded over, where it had one (the log's `removedReplaced`).
-Leave it wrote over an absence goes **back to the absence**, written by you. A counted swap is never taken back. It works once; an Undo that **stops part way** is finished by pressing
+Leave it wrote over an absence goes **back to the absence**, written by you; leave it wrote over a shift
+goes **back to that shift** (the log's `fromShift`), written by you — so a shift the weekly roster had put
+there comes back as a **manual** one, which the next roster upload of that week will not replace. A counted swap is never taken back. It works once; an Undo that **stops part way** is finished by pressing
 it again, and one that could not read the records took nothing back and stays on screen. Saves made with
 v26.13 or v26.14 carry no marks, so they show **no Undo** — take their days back in Admin. Records are
 kept for this year's sheet and last year's; an earlier year's sheet is a check only.

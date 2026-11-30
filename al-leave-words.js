@@ -18,7 +18,8 @@
  * working day?" — and only where Admin would ask it (`swapQuestion`), because only the person who
  * booked the day knows (al-swapped-days.js). Sheet leave over an absence the Calendar draws is asked
  * "was it leave?" (`absenceQuestion`; owner, 29 Nov 2026), in words that say "absence", never the
- * reason for one (CLAUDE.md → wording conventions). And leave only the app holds, recorded over a
+ * reason for one (CLAUDE.md → wording conventions). Sheet leave over a timed shift the Calendar draws is
+ * asked "was it leave?" too (`shiftQuestion`; owner, 29 Nov 2026). And leave only the app holds, recorded over a
  * swapped or changed day, is asked "remove this leave?" (the `replaced` verdict; owner, 29 Nov 2026),
  * because that leave is the only record of the swap.
  *
@@ -106,11 +107,12 @@ export function drawnWords(day) {
 /**
  * What the APP has on a day, given the comparison's state for it.
  * @param {{ state: string, pattern: string, appYear?: number|null, swapQuestion?: boolean, absenceQuestion?: boolean,
- *           drawn: { shift: string, rdwTime: string, fromPattern: boolean, type: string|null } }} day
+ *           shiftQuestion?: boolean, drawn: { shift: string, rdwTime: string, fromPattern: boolean, type: string|null } }} day
  * @param {number} year the sheet's year
+ * @param {boolean} [checkOnly] the card cannot be saved, so a shift or an absence is not asked about (`ASKED_CHECK_ONLY` says why)
  * @returns {string}
  */
-export function appWords(day, year) {
+export function appWords(day, year, checkOnly = false) {
     switch (day.state) {
     case 'match': return 'In the app as annual leave';
     case 'spare-week': return 'In the app as annual leave — past this Spare week’s 4, so it costs nothing there';
@@ -122,7 +124,7 @@ export function appWords(day, year) {
     case 'other-year': return `In the app, but from ${day.appYear}’s allowance — the sheet has it as a ${year} day`;
     case 'carried': return `In the app from ${day.appYear}’s allowance — the sheet counts it in ${year} and carries a day forward from ${day.appYear} to pay for it`;
     // An absence the Calendar draws is asked about: only the person who booked it knows (al-leave-plan.js).
-    case 'differs': return `The app shows ${drawnWords(day)} instead${day.absenceQuestion ? '. Was it leave?' : ''}`;
+    case 'differs': return `The app shows ${drawnWords(day)} instead${(day.absenceQuestion || day.shiftQuestion) && !checkOnly ? '. Was it leave?' : ''}`;
     case 'worked': return `The app shows ${drawnWords(day)} — work, which an upload would never overwrite`;
     case 'before-start': return 'Before their start date in the app, which shows and counts nothing then';
     case 'sunday': return `The app shows ${drawnWords(day)} that Sunday`;
@@ -315,6 +317,9 @@ export const REMOVAL_WORDS = Object.freeze({
  *  the card says it is a check only, so the day's line must not promise a Save will happen. */
 export const REMOVAL_CHECK_ONLY = 'Not on the sheet, so a Save would remove it, but this copy can’t be saved.';
 
+/** Sheet leave over a shift or an absence on a card that cannot be saved: no question, since no answer could be saved. */
+export const ASKED_CHECK_ONLY = 'A Save would ask whether this was leave, but this copy can’t be saved. To change the day now, use Change a Shift on the Admin page.';
+
 /** The `replaced` verdict on a card that cannot be saved: no question, since no answer could be saved. */
 export const REPLACED_CHECK_ONLY = 'Not on the sheet, but recorded over a swapped or changed day, so a Save would ask before removing it. This copy can’t be saved.';
 
@@ -386,6 +391,8 @@ export const SAVE_WORDS = Object.freeze({
     // The answers to "was it leave?" over an absence (al-leave-plan.js → ABSENCE_ANSWERS).
     leave: 'Yes, leave — uses a leave day',
     absence: 'No, keep the absence',
+    // …and to "was it leave?" over a shift (al-leave-plan.js → SHIFT_ANSWERS): "Yes" is `leave` above.
+    keepShift: 'No, keep the shift',
     // The answers to "remove this leave?" over a swapped or changed day (al-leave-plan.js → REPLACED_ANSWERS).
     removeReplaced: 'Yes, remove it',
     keepReplaced: 'No, keep it',
@@ -430,13 +437,23 @@ export const questionWords = date => `Was ${dayLabel(date)} a swapped working da
 /** The question over sheet leave the app holds as an absence. @param {string} date */
 export const absenceQuestionWords = date => `The app shows an absence on ${dayLabel(date)}. Was it leave?`;
 
+/** The question over sheet leave the app holds as a shift. @param {string} date */
+export const shiftQuestionWords = date => `The app shows a shift on ${dayLabel(date)}. Was it leave?`;
+
 /** The question over app-only leave recorded over a swapped or changed day. @param {string} date */
 export const replacedQuestionWords = date => `Remove the leave on ${dayLabel(date)}? It was recorded over a swapped or changed day.`;
 
-/** "over an absence" / "1 of them over an absence": how many of `add` days go over an absence. @param {number} add @param {number} over */
-const overAbsenceWords = (add, over) => (!over ? ''
-    : over === add ? ` over ${plural(over, 'an absence', 'absences')}`
-    : `, ${over} of them over ${plural(over, 'an absence', 'absences')}`);
+/**
+ * " over an absence" / ", 1 of them over an absence" / ", 1 of them over an absence and 1 over a shift": how many
+ * of `add` days go over an absence and over a shift. @param {number} add @param {number} absences @param {number} [shifts]
+ */
+const overAbsenceWords = (add, absences, shifts = 0) => {
+    const kinds = [absences ? [absences, plural(absences, 'an absence', 'absences')] : null,
+        shifts ? [shifts, plural(shifts, 'a shift', 'shifts')] : null].filter(k => k !== null);
+    if (!kinds.length) return '';
+    if (kinds.length === 1 && kinds[0][0] === add) return ` over ${kinds[0][1]}`;
+    return `, ${kinds.map(([n, w], i) => `${n}${i ? '' : ' of them'} over ${w}`).join(' and ')}`;
+};
 
 /** ", recorded over a swapped or changed day" / ", 1 of them recorded over…": how many of `remove` days were. @param {number} remove @param {number} over */
 const overSwapWords = (remove, over) => (!over ? ''
@@ -447,12 +464,12 @@ const overSwapWords = (remove, over) => (!over ? ''
  * What a person's confirmation does: days added — and how many of them over an absence — days already
  * booked that a swap now makes count, and days of leave the sheet lacks taken away — and how many of
  * those were recorded over a swapped or changed day.
- * @param {{ name: string, add: number, swap: number, remove?: number, overAbsence?: number, overSwap?: number }} a
- *   `overAbsence`: of `add`; `overSwap`: of `remove`
+ * @param {{ name: string, add: number, swap: number, remove?: number, overAbsence?: number, overShift?: number, overSwap?: number }} a
+ *   `overAbsence` and `overShift`: of `add`; `overSwap`: of `remove`
  */
-export function confirmWords({ name, add, swap, remove = 0, overAbsence = 0, overSwap = 0 }) {
+export function confirmWords({ name, add, swap, remove = 0, overAbsence = 0, overShift = 0, overSwap = 0 }) {
     const parts = [
-        add ? `add ${add} ${plural(add, 'day', 'days')} of leave${overAbsenceWords(add, overAbsence)}` : '',
+        add ? `add ${add} ${plural(add, 'day', 'days')} of leave${overAbsenceWords(add, overAbsence, overShift)}` : '',
         swap ? `count ${swap} booked rest ${plural(swap, 'day', 'days')} as swapped` : '',
         remove ? `remove ${remove} ${plural(remove, 'day', 'days')} of leave the sheet doesn’t have${overSwapWords(remove, overSwap)}` : '',
     ].filter(Boolean);
@@ -471,10 +488,12 @@ export const stillDiffersWords = chips => `Still different after it: ${chips.map
  * over a swapped or changed day, or a mix.
  * @param {number} n every question still to answer @param {number} [absences] how many of them are over an absence
  * @param {number} [swaps] how many of them are app-only leave recorded over a swapped or changed day
+ * @param {number} [shifts] how many of them are over a shift
  */
-export const unansweredWords = (n, absences = 0, swaps = 0) => {
-    const what = absences === 0 && swaps === 0 ? plural(n, 'rest day above is', 'rest days above are')
+export const unansweredWords = (n, absences = 0, swaps = 0, shifts = 0) => {
+    const what = absences === 0 && swaps === 0 && shifts === 0 ? plural(n, 'rest day above is', 'rest days above are')
         : absences === n ? plural(n, 'day above shown as an absence is', 'days above shown as an absence are')
+        : shifts === n ? plural(n, 'day above shown as a shift is', 'days above shown as a shift are')
         : swaps === n ? plural(n, 'day of leave above recorded over a swapped or changed day is', 'days of leave above recorded over swapped or changed days are')
         : 'days above are';
     return `${n} ${what} still to answer, and won’t be saved until ${plural(n, 'it is', 'they are')}.`;
@@ -555,6 +574,14 @@ export const keptAbsenceWords = (name, dates) => `For ${name}, ${dates.map(dayLa
     + `${plural(dates.length, 'was left as an absence', 'were left as absences')}, as answered: nothing was written.`;
 
 /**
+ * The days a Save left as shifts because they were answered "No, keep the shift" — named, as the absences
+ * kept are: a Save may not do nothing silently.
+ * @param {string} name @param {string[]} dates
+ */
+export const keptShiftWords = (name, dates) => `For ${name}, ${dates.map(dayLabel).join(', ')} `
+    + `${plural(dates.length, 'was left as a shift', 'were left as shifts')}, as answered: nothing was written.`;
+
+/**
  * The days of leave only the app holds, recorded over a swapped or changed day, that a Save kept because
  * they were answered "No, keep it" — named, as the absences kept are: a Save may not do nothing silently.
  * @param {string} name @param {string[]} dates
@@ -580,11 +607,13 @@ export const lastSaveWords = ({ savedAt, savedBy, added, removed = 0, latest = t
  * The Undo's question.
  * @param {number} n days the Save added @param {number} [r] days it removed
  * @param {number} [a] how many of the `n` it wrote over an absence, which the Undo puts back
+ * @param {number} [s] how many of the `n` it wrote over a shift, which the Undo puts back too
  */
-export const undoConfirmWords = (n, r = 0, a = 0) => {
-    const under = !n || !a ? ''
-        : a === n ? `, putting back the ${plural(a, 'absence', 'absences')} under ${plural(n, 'it', 'them')}`
-        : `, putting back the ${plural(a, 'absence', 'absences')} under ${a} of them`;
+export const undoConfirmWords = (n, r = 0, a = 0, s = 0) => {
+    const kinds = [a ? [a, plural(a, 'absence', 'absences')] : null, s ? [s, plural(s, 'shift', 'shifts')] : null].filter(k => k !== null);
+    const under = !n || !kinds.length ? ''
+        : kinds.length === 1 && kinds[0][0] === n ? `, putting back the ${kinds[0][1]} under ${plural(n, 'it', 'them')}`
+        : `, putting back ${kinds.map(([c, w]) => `the ${w} under ${c} of them`).join(' and ')}`;
     const what = [n ? `takes back the ${n} ${plural(n, 'day', 'days')} of leave the Save added${under}` : '',
         r ? `puts back the ${r} ${plural(r, 'day', 'days')} ${n ? 'it' : 'of leave the Save'} removed` : ''].filter(Boolean).join(under ? ', and ' : ' and ');
     return `This ${what} — except any that somebody has changed since.`;
@@ -595,19 +624,21 @@ const keyWords = key => { const [name, date] = key.split('|'); return `${name}, 
 
 /**
  * What an Undo did.
- * @param {{ removed: string[], kept: string[], gone: string[], restored?: string[], reabsent?: string[], did?: 'added'|'removed'|'both' }} r
- *   `reabsent`: the added days put back as the absence the Save's leave replaced; `did`: what the Save
- *   itself did, so an Undo that changed nothing names the right days
+ * @param {{ removed: string[], kept: string[], gone: string[], restored?: string[], reabsent?: string[], reshifted?: string[],
+ *           did?: 'added'|'removed'|'both' }} r
+ *   `reabsent`: the added days put back as the absence the Save's leave replaced; `reshifted`: as the shift;
+ *   `did`: what the Save itself did, so an Undo that changed nothing names the right days
  * @returns {string[]}
  */
-export function undoneWords({ removed, kept, gone, restored = [], reabsent = [], did = 'added' }) {
+export function undoneWords({ removed, kept, gone, restored = [], reabsent = [], reshifted = [], did = 'added' }) {
     /** @type {string[]} */ const out = [];
     if (removed.length) out.push(`Took back ${removed.length} ${plural(removed.length, 'day', 'days')} of leave.`);
     if (reabsent.length) out.push(`Took back ${reabsent.length} ${plural(reabsent.length, 'day', 'days')} of leave the Save wrote over an absence, and put the ${plural(reabsent.length, 'absence', 'absences')} back.`);
+    if (reshifted.length) out.push(`Took back ${reshifted.length} ${plural(reshifted.length, 'day', 'days')} of leave the Save wrote over a shift, and put the ${plural(reshifted.length, 'shift', 'shifts')} back.`);
     if (restored.length) out.push(`Put back ${restored.length} ${plural(restored.length, 'day', 'days')} of leave the Save had removed.`);
-    if (!removed.length && !restored.length && !reabsent.length) out.push(!gone.length ? { added: SAVE_WORDS.undoNothing, removed: SAVE_WORDS.undoNothingRemoved, both: SAVE_WORDS.undoNothingEither }[did]
+    if (!removed.length && !restored.length && !reabsent.length && !reshifted.length) out.push(!gone.length ? { added: SAVE_WORDS.undoNothing, removed: SAVE_WORDS.undoNothingRemoved, both: SAVE_WORDS.undoNothingEither }[did]
         : !kept.length ? SAVE_WORDS.undoAllGone : SAVE_WORDS.undoNothingLeft);
     if (kept.length) out.push(`${kept.length} ${plural(kept.length, 'day was', 'days were')} kept, because ${plural(kept.length, 'it has', 'they have')} changed since: ${kept.map(keyWords).join('; ')}.`);
-    if (gone.length && (removed.length || restored.length || reabsent.length || kept.length)) out.push(`${gone.length} ${plural(gone.length, 'day was', 'days were')} already gone.`);
+    if (gone.length && (removed.length || restored.length || reabsent.length || reshifted.length || kept.length)) out.push(`${gone.length} ${plural(gone.length, 'day was', 'days were')} already gone.`);
     return out;
 }

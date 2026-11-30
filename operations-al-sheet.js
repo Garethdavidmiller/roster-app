@@ -61,7 +61,7 @@ import { confirmDialog } from './overlay.js';
 import { readLeaveFile, describeRefusal, leaveFileAgeDays, LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from './al-leave-file.js';
 import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-compare.js';
 import { dayLabel, sheetWords, appWords, figuresLine, personNotes, chipsFor, totalsEntries, ageWords, CARD_WORDS,
-    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, REPLACED_CHECK_ONLY, moreDaysWords, notComparedWords,
+    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, REPLACED_CHECK_ONLY, ASKED_CHECK_ONLY, moreDaysWords, notComparedWords,
     beyondHeadWords, SAVE_WORDS } from './al-leave-words.js';
 
 let _checking = false;
@@ -365,7 +365,7 @@ function personBlock(p, file, review) {
     for (const note of personNotes(p, year)) body.append(el('p', 'al-sheet-explain', note));
     const differing = p.days.filter(d => NEEDS_A_LOOK.includes(d.state));
     const rest = p.days.filter(d => !NEEDS_A_LOOK.includes(d.state));
-    if (differing.length) body.append(dayList(differing, year, review ? (d, li) => review.day(p, d, li) : null));
+    if (differing.length) body.append(dayList(differing, year, review ? (d, li) => review.day(p, d, li) : null, !!review?.refusal));
     if (p.appOnly.length) {
         body.append(el('p', 'al-sheet-subhead', CARD_WORDS.appOnlyHead));
         // A card that cannot be saved is a check only (its note says so), so no line here may promise a Save,
@@ -396,14 +396,16 @@ function personBlock(p, file, review) {
 /**
  * @param {import('./al-leave-compare.js').DayComparison[]} days @param {number} year
  * @param {((d: any, li: HTMLElement) => void)|null} [onDay] what the review adds to a day's row
+ * @param {boolean} [checkOnly] the card cannot be saved: sheet leave over a shift or an absence is not asked about, and says why
  */
-function dayList(days, year, onDay = null) {
+function dayList(days, year, onDay = null, checkOnly = false) {
     const ul = el('ul', 'al-sheet-days');
     for (const d of days) {
         const li = el('li', `al-sheet-day al-sheet-day--${d.state}`);
         li.append(el('span', 'al-sheet-date', dayLabel(d.date)),
             el('span', 'al-sheet-sheet', sheetWords(d.foundIn, d.kind)),
-            el('span', 'al-sheet-app', appWords(d, year)));
+            el('span', 'al-sheet-app', appWords(d, year, checkOnly)));
+        if (checkOnly && (d.shiftQuestion || d.absenceQuestion)) li.append(el('span', 'al-sheet-removal al-sheet-removal--stays', ASKED_CHECK_ONLY));
         onDay?.(d, li);
         ul.append(li);
     }

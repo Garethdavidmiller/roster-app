@@ -85,7 +85,8 @@
  * rewritten as the absence, at its fixed id, checked to find the Save's leave row still there — a change
  * since refuses it and keeps the day, as a delete's would. It counts in `undone`: the Save no longer has
  * it. An absence carries no mark (the rules take one on leave alone), so a later press knows its own
- * rewrite by shape (al-leave-plan.js → `planUndo`).
+ * rewrite by shape (al-leave-plan.js → `planUndo`). LEAVE IT WROTE OVER A SHIFT (`fromShift`) is rewritten
+ * as that shift the same way (`reshifted`), with no mark — one the roster upload wrote comes back manual.
  *
  * ── A REMOVAL OF LEAVE ALREADY GONE IS NOT THE SAVE'S ───────────────────────────────────────────
  *
@@ -318,10 +319,10 @@ export async function pruneUploadLogs(keepFrom) {
  * one's. A failure other than a refusal stops it before the mark, so pressing it again finishes it: a day
  * an earlier press put back carries the log's mark, and counts as put back (header). An added day the Save
  * wrote over an absence (`fromAbsence`) is rewritten as that absence instead of deleted (`reabsent`), and
- * counts in `undone` as taken back.
+ * counts in `undone` as taken back; so is one written over a shift (`fromShift`), rewritten as that shift (`reshifted`).
  * @param {import('./al-leave-plan.js').UploadLog & { id: string }} log
  * @param {{ recordsByName: Map<string, any[]>, undoneBy: string }} a
- * @returns {Promise<{ removed: string[], kept: string[], gone: string[], restored: string[], reabsent: string[],
+ * @returns {Promise<{ removed: string[], kept: string[], gone: string[], restored: string[], reabsent: string[], reshifted: string[],
  *                     logged: 'written'|'already'|'missing'|'nothing' }>}
  */
 export async function undoUpload(log, { recordsByName, undoneBy }) {
@@ -404,15 +405,17 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     // since refuses it and the day is kept, as for a delete. No mark: the rules take one on leave alone.
     // The days an earlier press already rewrote are counted with this press's.
     /** @type {string[]} */ const reabsent = [...plan.alreadyAbsent, ...await sendWrites(plan.reabsence, null)];
+    // …and leave it wrote over a shift goes back to the shift, the same way: no mark, a shift is not leave.
+    /** @type {string[]} */ const reshifted = [...plan.alreadyShift, ...await sendWrites(plan.reshift, null)];
     // Nothing taken back, nothing gone and nothing put back: every day was changed by somebody since, and
     // the log claims no undo that never happened. Anything else is marked (header): gone now, or back now,
     // by this press or an earlier one cut short — either way the Save no longer has it.
-    if (!removed.length && !plan.gone.length && !restored.length && !reabsent.length) {
-        return { removed, kept: kept.sort(), gone: plan.gone, restored, reabsent, logged: 'nothing' };
+    if (!removed.length && !plan.gone.length && !restored.length && !reabsent.length && !reshifted.length) {
+        return { removed, kept: kept.sort(), gone: plan.gone, restored, reabsent, reshifted, logged: 'nothing' };
     }
     const ref = doc(db, COLLECTIONS.alUploads, log.id);
     // An added day put back as an absence is taken back as surely as a deleted one: it is no longer the Save's.
-    const undone = [...new Set([...removed, ...plan.gone, ...reabsent])].sort();
+    const undone = [...new Set([...removed, ...plan.gone, ...reabsent, ...reshifted])].sort();
     const logged = await writeWithClaimRetry(() => runTransaction(db, async (/** @type {any} */ tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists()) return 'missing';
@@ -421,5 +424,6 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
         tx.update(ref, { undoneAt: serverTimestamp(), undoneBy, undone, ...(Array.isArray(snap.data()?.removed) ? { restored: restored.sort() } : {}) });
         return 'written';
     }));
-    return { removed: removed.sort(), kept: kept.sort(), gone: plan.gone, restored: restored.sort(), reabsent: reabsent.sort(), logged: /** @type {any} */ (logged) };
+    return { removed: removed.sort(), kept: kept.sort(), gone: plan.gone, restored: restored.sort(), reabsent: reabsent.sort(),
+        reshifted: reshifted.sort(), logged: /** @type {any} */ (logged) };
 }

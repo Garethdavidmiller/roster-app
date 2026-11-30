@@ -311,7 +311,10 @@ removedReplaced   Optional list of "Name|YYYY-MM-DD|<type>" — the days among `
                   record that won the day; an entry the undo cannot parse is ignored
 fromShift         Optional list of "Name|YYYY-MM-DD|<value>" — the days among `added` where the Save wrote leave over a
                   SHIFT the admin answered was leave, with the shift's value (owner, 29 Nov 2026), so the undo puts
-                  the shift back. Never longer than added. Accepted by the rules from v27.56
+                  the shift back. Never longer than added. Accepted by the rules from v27.56; written on every
+                  log by the release after, `[]` when there are none (absent on an older log, whose undo deletes
+                  every day it added). The undo treats an entry that does not parse, or whose value is not
+                  HH:MM-HH:MM, as no entry
 undoneAt          Firestore server timestamp — set once, by an undo; absent until then
 undoneBy          the admin's own name, set with undoneAt
 undone            list of "Name|YYYY-MM-DD" — what the undo took back: every added day gone by its end, whether

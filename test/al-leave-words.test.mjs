@@ -17,7 +17,7 @@ import {
     dayLabel, sheetWords, patternWords, drawnWords, appWords, figuresLine, personNotes,
     chipsFor, totalsEntries, reasonWords, ageWords, CARD_WORDS, checkedWords, overallWords, oldWords,
     unplacedWords, appOnlyWords, moreDaysWords, notComparedWords, beyondHeadWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, REPLACED_CHECK_ONLY,
-    replacedQuestionWords, keptReplacedWords,
+    replacedQuestionWords, keptReplacedWords, shiftQuestionWords, keptShiftWords, ASKED_CHECK_ONLY,
     SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords, saveButtonWords, savingWords,
     refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords, absenceQuestionWords, keptAbsenceWords,
 } from '../al-leave-words.js';
@@ -498,6 +498,47 @@ test('on a card that cannot be saved, the removal line promises no Save — the 
     // Nor does a swapped day's line ask a question no answer to could be saved.
     assert.equal(REPLACED_CHECK_ONLY, 'Not on the sheet, but recorded over a swapped or changed day, so a Save would ask before removing it. This copy can’t be saved.');
     assert.doesNotMatch(REPLACED_CHECK_ONLY, /\?|!|'/, 'no question, calm, with curly apostrophes');
+});
+
+test('sheet leave over a shift (owner, 29 Nov 2026): the question, its answers, the counts, the receipt, the Undo — and none on a check only', () => {
+    const shift = { shift: '06:20-14:20', rdwTime: '', fromPattern: false, type: 'shift' };
+    const d = { state: 'differs', pattern: '06:20-14:20', drawn: shift, shiftQuestion: true };
+    assert.equal(appWords(/** @type {any} */ (d), 2026), 'The app shows a shift, 06:20–14:20 instead. Was it leave?');
+    assert.equal(appWords(/** @type {any} */ (d), 2026, true), 'The app shows a shift, 06:20–14:20 instead', 'a check only asks nothing');
+    assert.equal(appWords(/** @type {any} */ ({ ...d, shiftQuestion: false }), 2026), 'The app shows a shift, 06:20–14:20 instead', 'unasked, as it was');
+    assert.equal(ASKED_CHECK_ONLY, 'A Save would ask whether this was leave, but this copy can’t be saved. To change the day now, use Change a Shift on the Admin page.');
+    assert.equal(shiftQuestionWords('2026-03-03'), `The app shows a shift on ${dayLabel('2026-03-03')}. Was it leave?`);
+    assert.equal(SAVE_WORDS.keepShift, 'No, keep the shift');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 1, swap: 0, overShift: 1 }), 'Add 1 day of leave over a shift for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 2, swap: 0, overShift: 2 }), 'Add 2 days of leave over shifts for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 3, swap: 0, overShift: 1 }), 'Add 3 days of leave, 1 of them over a shift for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 3, swap: 0, overAbsence: 1, overShift: 2 }),
+        'Add 3 days of leave, 1 of them over an absence and 2 over shifts for C. Specimen');
+    assert.equal(unansweredWords(1, 0, 0, 1), '1 day above shown as a shift is still to answer, and won’t be saved until it is.');
+    assert.equal(unansweredWords(2, 0, 0, 2), '2 days above shown as a shift are still to answer, and won’t be saved until they are.');
+    assert.equal(unansweredWords(2, 0, 0, 1), '2 days above are still to answer, and won’t be saved until they are.', 'a rest day and a shift');
+    assert.equal(keptShiftWords('C. Specimen', ['2026-03-03']),
+        `For C. Specimen, ${dayLabel('2026-03-03')} was left as a shift, as answered: nothing was written.`);
+    assert.equal(keptShiftWords('C. Specimen', ['2026-03-03', '2026-03-04']),
+        `For C. Specimen, ${dayLabel('2026-03-03')}, ${dayLabel('2026-03-04')} were left as shifts, as answered: nothing was written.`);
+    assert.equal(undoConfirmWords(1, 0, 0, 1),
+        'This takes back the 1 day of leave the Save added, putting back the shift under it — except any that somebody has changed since.');
+    assert.equal(undoConfirmWords(3, 0, 1, 1),
+        'This takes back the 3 days of leave the Save added, putting back the absence under 1 of them and the shift under 1 of them — except any that somebody has changed since.');
+    assert.equal(undoConfirmWords(2, 1, 0, 2), 'This takes back the 2 days of leave the Save added, putting back the shifts under them, and puts back the 1 day it removed — except any that somebody has changed since.');
+    assert.deepEqual(undoneWords({ removed: [], kept: [], gone: [], reshifted: ['C. Specimen|2026-03-03'] }),
+        ['Took back 1 day of leave the Save wrote over a shift, and put the shift back.']);
+    assert.deepEqual(undoneWords({ removed: [], kept: [], gone: ['C. Specimen|2026-03-04'], reshifted: ['C. Specimen|2026-03-02', 'C. Specimen|2026-03-03'] }),
+        ['Took back 2 days of leave the Save wrote over a shift, and put the shifts back.', '1 day was already gone.']);
+    const lines = [appWords(/** @type {any} */ (d), 2026), ASKED_CHECK_ONLY, shiftQuestionWords('2026-03-03'), SAVE_WORDS.keepShift,
+        confirmWords({ name: 'C. Specimen', add: 3, swap: 0, overAbsence: 1, overShift: 2 }), unansweredWords(1, 0, 0, 1),
+        keptShiftWords('C. Specimen', ['2026-03-03']), undoConfirmWords(3, 0, 1, 1), ...undoneWords({ removed: [], kept: [], gone: [], reshifted: ['x|2026-03-03'] })];
+    for (const line of lines) {
+        assert.doesNotMatch(line, /!|'/, `calm, with curly apostrophes: ${line}`);
+        // "the Admin page" is the page's name; "the admin" the person, never named to the admin (header).
+        assert.doesNotMatch(line, /\bthe admin\b/, line);
+        assert.doesNotMatch(line, /\boverride\b/i, line);
+    }
 });
 
 test('leave only the app holds over a swapped or changed day (owner, 29 Nov 2026): the question, its answers, the counts, the receipt', () => {
