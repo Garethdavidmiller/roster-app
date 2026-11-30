@@ -92,17 +92,10 @@ test('operations: a chosen shift type wears its own colour, as on Admin, and the
         expect(on.fg).toBe(await resolve(page, 'white'));
     }
 
-    // Leave on G. Miller's base rest day asks whether the day was swapped — a question about leave.
+    // Leave the roster prints on a base rest day is leave that counts, and asks nothing (owner, 30 Nov 2026):
+    // the swap answer's colour is the guarded absence row's, in the next test.
     await row.locator('.roster-entry-pill[data-entry-type="annual_leave"]').click();
-    const swapped = row.locator('.roster-entry-swap-btn[data-entry-swap="yes"]');
-    await expect(swapped, 'premise: leave on a base rest day asks the swap question').toBeVisible();
-    const al = await resolve(page, 'var(--al-deep)');
-    expect((await paint(swapped)).fg, 'an unanswered swap answer is written in leave\'s colour').toBe(al);
-    await swapped.click();
-    await expect(swapped).toHaveAttribute('aria-pressed', 'true');
-    const answered = await paint(swapped);
-    expect(answered.bg, 'a chosen swap answer is leave\'s colour').toBe(al);
-    expect(answered.fg).toBe(await resolve(page, 'var(--surface)'));
+    await expect(row.locator('.roster-entry-swap-btn'), 'leave on a base rest day asks no swap question').toHaveCount(0);
 });
 
 test('operations: a guarded row\'s swap answer wears leave\'s colour, not the review\'s green', async ({ page }) => {
