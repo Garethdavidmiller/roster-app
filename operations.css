@@ -848,7 +848,7 @@ body.auth-ready .container { display: grid; }
     .roster-cancel-btn:not(.roster-cancel-btn--primary):hover { border-color: var(--primary-blue); color: var(--primary-blue); }
     .roster-cancel-btn--primary:hover { background: var(--primary-blue-dark); border-color: var(--primary-blue-dark); }
 }
-/* `display: block` above out-ranks `[hidden]`: the Annual leave sheet's Clear hides until a check shows. */
+/* `display: block` above out-ranks `[hidden]`: the Annual Leave sheet's Clear hides until a check shows. */
 .roster-cancel-btn[hidden] { display: none; }
 
 /* ---- Form inputs ---- */
@@ -1454,7 +1454,7 @@ body.auth-ready .container { display: grid; }
 .btn-rr-clear:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .btn-rr-clear:disabled { opacity: 0.5; cursor: default; }
 
-/* ── Annual leave sheet card (14 Nov 2026) ───────────────────────────────────────────────────────
+/* ── Annual Leave sheet card (14 Nov 2026) ───────────────────────────────────────────────────────
    A leave file in, every difference on screen (operations-al-sheet.js). Built to be SCANNED: a summary
    first, then one fold per person whose closed row already says what needs a look. Each kind of
    difference has ONE colour, worn by its chip and by the edge of each day it names: not in the app, or

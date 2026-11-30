@@ -27,6 +27,7 @@ import { lsGet, lsSet, lsDel } from './ls.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp.js';
 import { fd, fdShort, fdLong, fdList, fmt, isDataEmpty } from './paycalc-format.js';
+import { skippedAdvice } from './paycalc-unread.js';
 import { numVal } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade } from './paycalc-backpay-state.js';
 
@@ -654,6 +655,7 @@ export function calcBackPay() {
   // first period's accrual. Resolved once: it is the same for every period in the loop.
   const _backdateDate = _awardBackdateDate(awardTy);
   const _skipped = /** @type {string[]} */ ([]);   // periods whose saved data couldn't be read — surfaced, never dropped silently
+  let _unread = 0;   // of those, the reads storage refused (skippedAdvice)
   // Window payslips with NO saved hours still accrue the contracted rate-diff, but their PREMIUM
   // arrears are missing — so they're NAMED in the notice rather than the total silently optimistic.
   const _basicOnly = /** @type {Date[]} */ ([]);
@@ -671,7 +673,7 @@ export function calcBackPay() {
       // Include EVERY period in the window, even one never opened: a contracted week is owed the rise
       // whether worked or on leave (confirmed by Gareth), so an unvisited period accrues the contracted
       // component + London diff only (_decodeHours returns zeros for `{}`).
-      if (parsed.error) { _skipped.push(fdShort(p.payday)); console.warn('[PayCalc] Back-pay corrupt period', p.num); return; }
+      if (parsed.error) { _skipped.push(fdShort(p.payday)); if (parsed.unread) _unread++; console.warn('[PayCalc] Back-pay unreadable period', p.num); return; }
       const d = parsed.data || {};
       // Only NAME an empty period when it is the member's: getProRateFactor is 0 for a period ENTIRELY
       // before a joiner's start (which contributes £0 anyway), so a joiner is never asked to fill
@@ -774,7 +776,7 @@ export function calcBackPay() {
   // noticeEl is already visible in both branches above, so append to it.
   if (_skipped.length) {
     noticeEl.style.display = 'block';
-    noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''} (${_skipped.join(', ')}), so this total may be too low. Open ${_skipped.length > 1 ? 'those payslips' : 'that payslip'} on the calculator to re-save, then check again.</span>`;
+    noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''} (${_skipped.join(', ')}), so this total may be too low. ${skippedAdvice({ unread: _unread, damaged: _skipped.length - _unread }, { where: ' on the calculator' }).replace(/^o/, 'O')}, then check again.</span>`;
   }
 
   // Surface a CORRUPT saved-CARD-state reset (Finding #7) until the member changes the card — shared

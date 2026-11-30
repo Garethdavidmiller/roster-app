@@ -584,7 +584,7 @@ describe('overrides — the real builder, and provenance the writer cannot forge
 
     // ── THE LEAVE SHEET SAVE'S MARK (v26.14) ─────────────────────────────────────────────────
     //
-    // `uploadId` names the Annual leave sheet Save that wrote a leave record, so that Save's Undo can
+    // `uploadId` names the Annual Leave sheet Save that wrote a leave record, so that Save's Undo can
     // tell its own writes from a later change (firestore.rules → overrides). Backend-first: these
     // prove the rules ACCEPT what the Save will send — the builder's own output — before any client
     // sends it, and refuse a mark anybody else could use to make their change look like the Save's.

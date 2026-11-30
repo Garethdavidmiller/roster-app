@@ -121,7 +121,7 @@ describe('what a line says', () => {
 });
 
 describe('a day deliberately LEFT ALONE is part of the receipt (v23.88, external review)', () => {
-    // Annual leave on a rest day the admin answered "rest day — free" is not written at all. A save
+    // Annual Leave on a rest day the admin answered "rest day — free" is not written at all. A save
     // that silently dropped the staged row would be exactly the silent decision the swapped-day
     // question was introduced to end — so the day is named, and it is not counted as a change.
     const fmt = (/** @type {string} */ d) => `[${d}]`;
@@ -193,7 +193,7 @@ test('dayWords and changeWords say a day the way a member reads it', async () =>
     assert.equal(dayWords('06:20-14:20'), '06:20–14:20');
     assert.equal(dayWords('RD'), 'Rest day');
     assert.equal(dayWords('OFF'), 'Rest day');
-    assert.equal(dayWords('AL'), 'Annual leave');
+    assert.equal(dayWords('AL'), 'Annual Leave');
     assert.equal(dayWords('SICK'), 'Absent', 'never "sick" in staff copy');
     assert.equal(dayWords('RDW 09:00-17:00'), 'RDW 09:00–17:00');
     assert.equal(dayWords('TRG 09:00-17:00'), 'Training 09:00–17:00');

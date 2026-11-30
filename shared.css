@@ -160,7 +160,7 @@
     --rdw-text:  oklch(41.5% 0.1605 355.7deg);
     --rdw-light: color-mix(in oklch, var(--rdw) 18%, white);
 
-    /* Annual leave */
+    /* Annual Leave */
     --al:       oklch(52.0% 0.098 182.5deg);
     --al-light: color-mix(in oklch, var(--al) 16%, white);
     --al-hover: color-mix(in oklch, var(--al) 91%, black);

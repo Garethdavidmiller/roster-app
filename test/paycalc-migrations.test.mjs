@@ -397,7 +397,7 @@ describe('parseSavedPeriod', () => {
         // period answered exactly as an empty one (review of v27.61). Every caller refuses an `error`.
         const ls = makeLocalStorage({ myb_pc_p17: '{"satH":3}' });
         global.localStorage = { ...ls, getItem(k) { if (k === 'myb_pc_p17') throw new DOMException('busy', 'UnknownError'); return ls.getItem(k); } };
-        assert.deepEqual(readSavedPeriod(17), { data: null, error: true });
+        assert.deepEqual(readSavedPeriod(17), { data: null, error: true, unread: true }, 'unread, and said to be: its entries are intact');
         assert.deepEqual(readSavedPeriod(18), { data: null, error: false }, 'a read that worked and found nothing is still nothing');
     });
 });

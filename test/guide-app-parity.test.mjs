@@ -220,7 +220,7 @@ test('5. the Staff Guide names exactly the calendar key items that follow the mo
     const shown = legendVisibility({ types: new Set(), isDispatcher: true, displayMonth: 0, easterMonth: 3 });
     const monthly = Object.keys(shown).filter(id => !shown[id] && id !== 'legend-row-2');
     assert.ok(monthly.length >= 6, `only ${monthly.length} month-driven key items were read — re-anchor this test`);
-    // The guide's badges: "🏖️ AL" over "Annual leave", so a key item may be named by its badge.
+    // The guide's badges: "🏖️ AL" over "Annual Leave", so a key item may be named by its badge.
     const badges = [...GUIDE.matchAll(/<span class="sb sb-[a-z]+">[^\s<]+\s+([^<]+)<\/span><span class="badge-desc">([^<]+)<\/span>/g)]
         .map(m => ({ label: m[1].trim(), desc: m[2].trim().toLowerCase() }));
     assert.ok(badges.length >= 8, `only ${badges.length} Shift Badges were read — re-anchor this test`);

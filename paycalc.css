@@ -1897,8 +1897,3 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
 .actual-cmp tbody tr + tr { border-top: 1px solid var(--border-light); }
 .actual-cmp .cmp-same { color: var(--text-faint); }
 .actual-cmp .cmp-diff { font-weight: 700; color: var(--primary-blue); }
-
-/* A payslip whose saved figures could not be read (paycalc-unread.js): the hours card is `inert` until
-   Try again reads them, and LOOKS it — the disabled controls' own 0.55 (shared.css), so nothing on it
-   reads as figures the member can work with. */
-body.payslip-unread #hoursCard > .card-body { opacity: 0.55; }

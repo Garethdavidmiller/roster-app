@@ -237,12 +237,12 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
     test('the preview lists each day under its sentence in markup that nests validly', () => {
         // A <ul> inside a <span> is invalid HTML (a phrasing element may not hold a list), and a parser is free to
         // repair it by moving the list out of the sentence. The sentence's wrapper must be one that may hold it.
-        _previewLines = new Map([['2026-12-01', '06:20–14:20 → Annual leave']]);
+        _previewLines = new Map([['2026-12-01', '06:20–14:20 → Annual Leave']]);
         try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _previewLines = new Map(); }
         const html = byId.get('gridPreview').innerHTML;
         // Each date and pair of times in its `.keep-whole` span (admin-period-dates.js, 29 Nov 2026), so read the words.
         assert.match(html, /<ul class="grid-preview-days"><li>.*<\/li><\/ul>/);
-        assert.match(html.replace(/<\/?span[^>]*>/g, ''), /<li>1 December 2026: 06:20–14:20 → Annual leave<\/li>/);
+        assert.match(html.replace(/<\/?span[^>]*>/g, ''), /<li>1 December 2026: 06:20–14:20 → Annual Leave<\/li>/);
         const PHRASING = new Set(['span', 'strong', 'em', 'b', 'i', 'a', 'label']);
         const open = [];
         for (const [, close, tag] of html.matchAll(/<(\/?)([a-z]+)[^>]*>/g)) {

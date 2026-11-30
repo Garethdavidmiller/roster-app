@@ -2608,7 +2608,6 @@
             .lb-sheet .day-detail-actions > *, .lb-sheet .al-lb-actions > .al-lb-link { flex: 1 1 100%; min-height: 44px; }
             .lb-sheet .al-lb-actions { flex-wrap: wrap; }
             .lb-sheet .al-lb-actions > .al-lb-link { max-width: none; display: flex; align-items: center; justify-content: center; }
-            .al-lb-link[hidden] { display: none !important; }   /* the `display` above out-specifies `hidden` (a colleague's panel) */
         }
         @media screen and (max-width: 600px) and (prefers-reduced-motion: reduce) {
             body:has(> #dayDetailLightbox.lb-sheet.visible) > .container { transition: none; }
@@ -2728,20 +2727,32 @@
             .al-lb-stat { padding-inline: 3px; }
             #alLightboxContent { --sheet-pad-x: 14px; }
         }
+        /* THE DAY PANEL'S LEAVE BUTTON, EXACTLY (owner, 30 Nov 2026: "the buttons aren't consistent"). "Leave dates"
+           was solid teal on the day panel and a white outline here — one action, two looks, one tap apart. So both
+           routes into Admin wear `.day-detail-leave-btn`'s recipe: leave's teal under white, 700, 34px (44px on a
+           phone's sheet, below), the button corner; and SOLID, because a translucent wash read as unavailable. */
         .al-lb-link {
-            color: rgba(255,255,255,0.9);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 34px;
+            padding: 0 14px;
+            color: white;
+            background: var(--al);
+            border: none;
             font-size: var(--type-label);
-            font-weight: 600;
+            font-weight: 700;
             text-decoration: none;
-            padding: 8px 16px;
-            border: 1px solid rgba(255,255,255,0.5);
-            /* Two actions, so two buttons (owner, 10 Nov 2026): the 12px button corner, not a pill's. */
             border-radius: var(--radius-button);
-            transition: color var(--dur-med), border-color var(--dur-med), background var(--dur-med);
             cursor: pointer;
+            touch-action: manipulation;
+            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
+        .al-lb-link:active { transform: scale(var(--press-scale)); background: var(--al-hover); }
+        /* `display: inline-flex` (and the sheet's `flex`) out-specify `hidden` — on a colleague's panel the second link is hidden. */
+        .al-lb-link[hidden] { display: none !important; }
         @media (hover: hover) and (pointer: fine) {
-            .al-lb-link:hover { color: white; border-color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.1); }
+            .al-lb-link:hover { background: var(--al-hover); }
         }
         /* Gold, as the year arrows and the ✕ above them wear: with no rule here the links took the navy
            fallback, drawn 2px out on the navy glass, where it measured 1.0–1.8:1 — no indicator at all. */

@@ -46,7 +46,7 @@ import {
   getEffectiveContr, getLoggedMember, getProRateFactor, getPensionDefault,
   applyPensionOptOutUI, wirePensionControls, periodDefaultPension, unpricedLineFor,
   updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear,
-  saveSettings, confirmSettings, loadSettings, periodRate, wireSettingsCard,
+  saveSettings, confirmSettings, loadSettings, settingsRead, periodRate, wireSettingsCard,
 } from './paycalc-settings.js';
 import {
   updateRosterHint, updateJoinerNotice, toggleRosterDays,
@@ -83,7 +83,7 @@ import { backPayBannerCopy, hppBannerCopy, paintBanner, wireBannerTicks } from '
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { createClearConfirm } from './paycalc-clear-confirm.js';
 import { createSaveLine, saveStatusWords } from './paycalc-save-line.js';
-import { UNREAD_LINE, unreadPart, unreadNote, paintUnread } from './paycalc-unread.js';
+import { unreadLine, unreadPart, unreadNote, paintUnread } from './paycalc-unread.js';
 import { refreshYtdSrc, updateYtdNote, wireYtdCard } from './paycalc-ytd-card.js';
 import { setDisclosure, toggleDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
 
@@ -486,6 +486,13 @@ export function init() {
       if (pa && p) pa.value = periodDefaultPension(p).toFixed(2);
     }
 
+    /** Try again beside an unread line: the settings, where they were unread, then the payslip, afresh. A
+     *  setting loaded after the picker sheets were drawn repaints their triggers (a set `value` does not). */
+    function _loadAgain() {
+      if (!settingsRead() && loadSettings()) for (const repaint of Object.values(_sheets)) repaint();
+      onPeriodChange();
+    }
+
     /** @param {number} pNum */
     function loadPeriodData(pNum) {
       /** @type {any} */
@@ -500,8 +507,8 @@ export function init() {
       if (_parsed.data) d = _parsed.data;
       _base = { raw: _raw };   // the version this form is now in step with — what a save merges against
       _line.reset();
-      _unread = unreadPart({ entriesRead: _read.ok, ytdRead: _ytdRead });
-      if (_unread) _line.fail(UNREAD_LINE, { retry: onPeriodChange });   // Try again: a fresh load, as opening it
+      _unread = unreadPart({ entriesRead: _read.ok, ytdRead: _ytdRead, settingsRead: settingsRead() });
+      if (_unread) _line.fail(unreadLine(_unread), { retry: _loadAgain });   // Try again: a fresh load, as opening it
       _periodLoadWasCorrupt = !!_parsed.error || !!_unread;   // gates the background fetch's auto-apply
       clearRosterSuggestedAll();   // writeFormData expects the gold highlights cleared first
       _adjNegative = writeFormData(d).adjNegative;
@@ -1146,7 +1153,8 @@ export function init() {
     // ── THE PICKER SHEETS, THE BACKUP CARD AND THE LATE WIRING ─────────────────────
     // Every dropdown opens the app's own sheet. A title is the control's accessible name, so it carries its
     // field's visible label word for word (paycalc-copy-parity.test.mjs); the loan stop never says "paid off".
-    initSelectSheets([
+    /** @type {Record<string, () => void>} */
+    const _sheets = initSelectSheets([
         { id: 'periodSelect',      title: 'Which pay period?', searchLabel: 'Search pay periods' },
         { id: 'gradeSelect',       title: 'Your grade' },
         { id: 'gradeFrom',         title: 'Use this grade from which payslip?', searchLabel: 'Search pay periods' },

@@ -13,7 +13,7 @@
  * ── THE PREVIEW IS THE SAVE'S OWN PLAN ──────────────────────────────────────────────────────────
  *
  * Leave staged on a day the plan leaves alone — Christmas Day or Boxing Day; until 30 Nov 2026 a rest day answered "No" — is not written (`planAlWeekSave`, admin-al-week-save.js),
- * and the preview once read the collector alone, so it promised "Rest day → Annual leave" over a save that wrote
+ * and the preview once read the collector alone, so it promised "Rest day → Annual Leave" over a save that wrote
  * nothing and a receipt that said "rest day, no leave recorded". The preview runs the same planner on the same
  * answers and says each day it leaves alone in the receipt's words (`leftAloneWords`) — .claude/rules/admin.md: the
  * answer must reach every layer. And an absence the Calendar will not draw — on a rest day, with nothing contracted

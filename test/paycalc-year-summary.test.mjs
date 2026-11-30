@@ -22,6 +22,8 @@ import assert from 'node:assert/strict';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const _ls = new Map();
+/** Keys whose read storage refuses (`lsGetChecked` → `ok: false`). */
+const _fail = new Set();
 /** @type {any[]} */
 let _periods = [];
 /** Controllable pro-rate factor per period (default 1 = long-server). A joiner test sets 0 for
@@ -76,7 +78,7 @@ mock.module('../ls.js', {
         lsGet:  k      => _ls.has(k) ? _ls.get(k) : null,
         lsSet:  (k, v) => { _ls.set(k, String(v)); },
         lsDel:  k      => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; },
-        lsKeys: ()     => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => ({ ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
+        lsKeys: ()     => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
         // The real semantics, not a stub that always succeeds: these mocks back onto a Map
         // that cannot fail, so both simply mirror what ls.js does when storage works.
         lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
@@ -139,6 +141,7 @@ function mirror({ oHrs = 0, sHrs = 0, pension = PENSION, plan = 'none', slSkip =
 
 function reset() {
     _ls.clear();
+    _fail.clear();
     _periods = [P60, P61, P62, P63];
     _proRate = () => 1;
     _optedOut = () => false;
@@ -312,7 +315,18 @@ describe('computeYearSoFar', () => {
         _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0 }));
         const y = computeYearSoFar(TY, OPTS);
         assert.equal(y.skipped, 1);
+        assert.equal(y.unread, 0, 'damaged, not refused: its hours need entering again');
         assert.equal(y.entered, 1, 'the readable payslip still counts');
+    });
+
+    test('a saved period storage would not read is skipped too, and counted as UNREAD — its entries are intact', () => {
+        _ls.set('myb_pc_p60', JSON.stringify({ otH: 4, otM: 0 }));
+        _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0 }));
+        _fail.add('myb_pc_p60');
+        const y = computeYearSoFar(TY, OPTS);
+        assert.equal(y.skipped, 1);
+        assert.equal(y.unread, 1);
+        assert.equal(y.entered, 1);
     });
 
     test('an INCLUDED back-pay lump is folded into its payslip (taxed) and added to the projection ONCE', () => {

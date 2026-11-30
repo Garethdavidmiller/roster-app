@@ -334,7 +334,7 @@ test('operations — roster review table, every row state (mobile 390)', async (
     await expect(page.locator('#rosterReviewSection')).toHaveScreenshot('operations-roster-review.png');
 });
 
-// ── The Annual leave sheet: its review, its Save's receipt and its Undo (external review, 15 Nov 2026) ──
+// ── The Annual Leave sheet: its review, its Save's receipt and its Undo (external review, 15 Nov 2026) ──
 //
 // The Operations baseline still showed this card's old hint ("nothing is saved") a release after its
 // Save shipped: the lane only reports, so a drifted baseline is a neutral check that nobody has to act
@@ -371,7 +371,7 @@ async function nameless(page, names) {
     expect(left, 'no colleague\'s name is left to capture').toEqual([]);
 }
 
-test('operations — Annual leave sheet: the review, the Save\'s receipt and its Undo (mobile 390)', async ({ page }) => {
+test('operations — Annual Leave sheet: the review, the Save\'s receipt and its Undo (mobile 390)', async ({ page }) => {
     await prep(page, { width: 390, height: 2400 });
     const fx = await alSheetFixture({ today: FIXED_TIME, year: 2026 });   // the year the baseline was drawn with
     await page.addInitScript((rows) => {

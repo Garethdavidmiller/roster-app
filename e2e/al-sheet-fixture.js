@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * al-sheet-fixture.js — a sealed leave file for the Annual leave sheet card (operations-al-sheet.js),
+ * al-sheet-fixture.js — a sealed leave file for the Annual Leave sheet card (operations-al-sheet.js),
  * built at test time and never written to disk. Used by operations.spec.js and axe.spec.js.
  *
  * ── WHO IS IN IT, AND WHY NOBODY IS NAMED HERE ──────────────────────────────────────────────────

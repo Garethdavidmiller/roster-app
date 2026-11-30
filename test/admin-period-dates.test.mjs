@@ -190,7 +190,7 @@ describe('keepWholeParts / keepWholeHtml', () => {
     test('a name is one piece wherever it appears, and nothing else is touched', () => {
         assert.deepEqual(keepWholeParts('Recorded for D. Minto today', ['D. Minto']),
             [['Recorded for ', false], ['D. Minto', true], [' today', false]]);
-        assert.deepEqual(keepWholeParts('Rest day → Annual leave'), [['Rest day → Annual leave', false]]);
+        assert.deepEqual(keepWholeParts('Rest day → Annual Leave'), [['Rest day → Annual Leave', false]]);
     });
 
     test('the HTML says the same words, escaped, each run in its span', () => {

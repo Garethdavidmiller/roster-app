@@ -510,7 +510,7 @@ shown that yet.
   lines where the moment arises — the install wording, the transfer card, and an emptied calculator
   pointing at Restore (owner: "Do all of your suggestions", 7 Nov 2026).
 - **Admin task navigator — BUILT, THEN REMOVED** (owner, Aug 2026). A chip row under the member bar
-  (Change a Shift · Annual leave · Absence · Saved changes) shipped at v21.38 and came out at v21.40:
+  (Change a Shift · Annual Leave · Absence · Saved changes) shipped at v21.38 and came out at v21.40:
   *"Feels like clutter."* It has since been re-recommended by an external review, so the decision is
   written down here rather than re-argued: **the owner has seen it working and does not want it.**
   The cost it was meant to remove is real and is accepted — a self-service member opening Admin
@@ -970,7 +970,7 @@ fails the commit that would. Teaching Team Week and the roster import the same d
 
 ## The leave sheet's Undo knows its Save's records by a mark on each one, not by a date (15 Nov 2026)
 
-The Undo on Operations → Annual leave sheet may take back only leave its Save created and nobody has
+The Undo on Operations → Annual Leave sheet may take back only leave its Save created and nobody has
 changed since. It judged that by who wrote a day and when — annual leave by the log's author, stamped no
 later than the log — and the log is written after the leave and a read of it. The same admin's change
 in another tab during that time passed the test and was undone (external review, 15 Nov 2026). Now the
@@ -1559,9 +1559,9 @@ the service is the designers' judgement. The tool checks and shows; it does not 
 
 ## The annual leave uploader: a session makes the file, the app checks, adds and removes (owner, 14 Nov 2026; removal 29 Nov 2026)
 
-`AL_UPLOADER_PLAN.md` — the plan of record for Operations → Annual leave sheet — was deleted on
+`AL_UPLOADER_PLAN.md` — the plan of record for Operations → Annual Leave sheet — was deleted on
 26 Nov 2026, Phases 0–2 built (v26.11, v26.13). **Its full last text is `git show
-16386f9b:docs/AL_UPLOADER_PLAN.md`.** What is open — Phase 3 — is `ROADMAP.md` → Annual leave
+16386f9b:docs/AL_UPLOADER_PLAN.md`.** What is open — Phase 3 — is `ROADMAP.md` → Annual Leave
 uploader. What was built, and why each rule holds, is in the modules' headers: the file and its seal
 `al-leave-file.js`; the session's method `scripts/make-leave-file.mjs`; the day states
 `al-leave-compare.js`; what a Save writes, the log's meaning and the Undo's mark `al-leave-plan.js`;

@@ -958,7 +958,7 @@ admin anyone's, and a day can never move to a year with no days left. Design: `l
 
 ## Checking the clerks' leave sheet against the app
 
-Operations → **Annual leave sheet** (admin only) shows where the clerks' annual-leave workbook and the app
+Operations → **Annual Leave sheet** (admin only) shows where the clerks' annual-leave workbook and the app
 disagree, person by person, and why. For the people you confirm it **adds the leave the app is missing**,
 counts leave the app already holds on a rest day you answer *Yes, swapped — uses a leave day*, writes leave
 over an absence or a timed shift you answer *Yes, leave — uses a leave day*, and — the

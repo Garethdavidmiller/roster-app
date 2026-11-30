@@ -14,7 +14,7 @@
  *
  * A colleague matching a payslip line ("RDW 1.25") to the app should meet ONE name for it. "Rest Day
  * Working" is the railway's own term and the one the Pay Calculator row already used, so it is the
- * one kept. Surfaces written in sentence case ("Rest day", "Annual leave") write "Rest day working".
+ * one kept. Surfaces written in sentence case ("Rest day"; "Annual Leave" is a name, as the owner writes it) write "Rest day working".
  *
  * ── WHAT IT READS, AND WHAT IT LEAVES ALONE ─────────────────────────────────────────────────────
  *
@@ -86,7 +86,7 @@ describe('RDW is "Rest Day Working" everywhere a colleague reads it', () => {
         // The Pay Calculator's ? panel has no glossary row of its own now: the app's one glossary
         // (glossary.js) defines the word, and the panel ends with its link (28 Nov 2026).
         assert.match(read('./glossary.js'), /term: 'RDW', full: 'Rest Day Working'/, 'the app\'s glossary');
-        // Sentence case, as every entry in that key is ("Rest or off day", "Annual leave"). Title case
+        // Sentence case, as the key writes "Rest or off day" ("Annual Leave" is a name, owner, 30 Nov 2026). Title case
         // also wrapped the label onto a third line and printed the Staff Guide on a third sheet
         // (e2e/print.spec.js), which has a few pixels to spare.
         assert.match(read('./staff-guide.html'), /<span class="badge-desc">Rest day working \(overtime\)<\/span>/,

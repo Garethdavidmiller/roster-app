@@ -487,10 +487,10 @@ where it works and where it does not — the guide has the depth; the missing th
 "start here" ladder above it); HPP (one sentence at the point where hours are entered, since the
 premium is built from them); back pay (what "backdated to 1 April" means on the payslip it lands on).
 
-### Annual leave uploader — Phase 3, corrections
+### Annual Leave uploader — Phase 3, corrections
 **Status:** Conditional — Phases 0–2 built (v26.11 and v26.13): the card checks, and adds the leave the app is missing for each person the admin confirms, with undo, a receipt and a log · **Owner:** Gareth · **Trigger:** the owner has used the Save and decides · **Decisions:** `DECISIONS.md` → The annual leave uploader
 
-Operations → Annual leave sheet adds what the sheet has and the app lacks, counts leave already
+Operations → Annual Leave sheet adds what the sheet has and the app lacks, counts leave already
 booked on a rest day the admin answers "swapped", writes leave over an absence or a timed shift the
 admin answers was leave, and removes leave the app holds that the sheet lacks
 where the sheet could have held it — asking first for leave recorded over a swapped or changed day

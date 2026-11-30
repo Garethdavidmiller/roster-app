@@ -58,7 +58,7 @@ export function init() {
     // roster upload REVIEW on screen, a roster PARSE (#rosterType disabled), a document UPLOAD
     // (`data-uploading`), any WRITE still on its way (`writesInFlight`, which includes one whose outcome
     // is UNKNOWN and so holds it for good — AUTH_AND_SESSIONS 22), and a Document links check or run,
-    // whose report is the only record of what it did. An Annual leave sheet check, running or on
+    // whose report is the only record of what it did. An Annual Leave sheet check, running or on
     // screen, holds an UPDATE; a tap waits only for its unsaved answers:
     const _opsBusy = () =>
         !!document.getElementById('rosterReviewSection')?.classList.contains('visible')

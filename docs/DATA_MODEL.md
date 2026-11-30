@@ -80,7 +80,7 @@ leaveYear    Optional — on ANNUAL LEAVE DATED IN JANUARY only: the year whose 
              day stops being annual leave. The depot workbook records carried days as one number
              added to the next year (AL_WORKBOOK.md §9), so the two agree on next year's remaining
              and differ on last year's by exactly the carried days.
-uploadId     Optional — on leave written by a Save on Operations → Annual leave sheet only: the id of
+uploadId     Optional — on leave written by a Save on Operations → Annual Leave sheet only: the id of
              that Save's log (`alUploads/{id}`), so its Undo can tell its own writes from a later
              change. Judging by who wrote a record and when cannot: the same admin changing a day in
              another tab while the Save ran leaves a record exactly like the Save's. Every other save
@@ -272,7 +272,7 @@ finishedAt  when the send finished, beside the counts
 document, `newlink-vote-2026`, is that send's record. Holds no name — counts and two timestamps. Delete it in the
 Firebase console when it is no longer wanted; the rule stays for the next one-off push.
 
-**alUploads** (the annual leave uploader's log) — one document per Save on Operations → Annual leave sheet
+**alUploads** (the annual leave uploader's log) — one document per Save on Operations → Annual Leave sheet
 ```
 year              int — the leave file's year (2020–2100, the bounds its format holds)
 fileDigest        "sha256:<64 hex>" — the leave file's seal, so the same file uploaded again is recognised
@@ -341,7 +341,7 @@ own bound name, so the admin must be signed in as themselves. Update: the undo o
 the Save wrote may move. A create sent again after its answer was lost arrives as an update and is
 refused, so the Save writes its log in a transaction that reads first. Delete: the admin. The rules
 cannot check the entries or that `added` lies inside `inLine` (a rule has no loop); the Save must.
-**Written by the Save on Operations → Annual leave sheet** (`al-leave-save.js`, header → "The log is
+**Written by the Save on Operations → Annual Leave sheet** (`al-leave-save.js`, header → "The log is
 written last, once"): one log per Save, LAST, from a re-read of what the server then holds, so `added`
 names only days the read shows are the Save's own and a Save whose answer was lost is still recorded.
 Where that read or the log write fails, the next check of the same file in the same visit writes it; a
@@ -373,7 +373,7 @@ figure — a Dispatcher's days in lieu, a joiner's first year, or any allowance 
 Every surface that shows an allowance reads it ahead of `proRatedAL`/`lieuDays` in the member table.
 **Read**: every named member and the admin (as `overrides`, so a colleague's leave panel agrees with
 the member's own). **Write and delete**: the admin alone, `setBy` the writer's own bound name.
-**Written by the leave sheet's Save** (Operations → Annual leave sheet), for the people ticked, where
+**Written by the leave sheet's Save** (Operations → Annual Leave sheet), for the people ticked, where
 the sheet's figure differs; its Undo puts back the figure each log's `allowances` records.
 **Accepted by the rules from v27.62; written by the page from the release after.**
 

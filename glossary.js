@@ -41,7 +41,7 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Days on your calendar', term: 'RDW', full: 'Rest Day Working', icon: '\ud83d\udcbc', line: 'A shift worked on one of your rest days or on a Sunday, paid as overtime.' },
     // SUNDAY_FORBIDDEN_TYPES (override-utils.js): no leave and no absence on a Sunday; a worked Sunday is RDW.
     { group: 'Days on your calendar', term: 'Sunday', icon: '\ud83d\udcc5', line: 'Not a contracted day: leave and absences are not recorded on one, and a Sunday worked is paid as Rest Day Working.' },
-    { group: 'Days on your calendar', term: 'AL', full: 'Annual leave', icon: '\ud83c\udfd6\ufe0f', line: 'A day of holiday taken from your yearly allowance.' },
+    { group: 'Days on your calendar', term: 'AL', full: 'Annual Leave', icon: '\ud83c\udfd6\ufe0f', line: 'A day of holiday taken from your yearly allowance.' },
     // "Absent", never "sick" (CLAUDE.md): the reason is never stored, and the line says so.
     { group: 'Days on your calendar', term: 'Absent', icon: '\ud83e\ude91', line: 'A day recorded as away from work, for any reason; the app keeps the day, never the reason.' },
     // Not every Spare day is worked: a CEA or CES Spare week is four shifts, set nearer the time (newlink-tips.js;
@@ -95,7 +95,7 @@ export const GLOSSARY_TITLE = 'Glossary';
 /**
  * How each word is written where it is used. The short forms count only in capitals, as whole words: "al" inside
  * a word is not AL, "spare" and "absent" in a sentence are the ordinary words, and RD inside RDW is not RD. The rest
- * in any case ("pay cut-off", "a lieu day", "year to date"), with "Annual leave", "Rest Day Working", "bank holiday"
+ * in any case ("pay cut-off", "a lieu day", "year to date"), with "Annual Leave", "Rest Day Working", "bank holiday"
  * and "Holiday Pay Premium" the long forms of AL, RDW, BH and HPP. A link is "the link" or "today’s link", never a
  * bare "link": "a new link" to a file is a web address (operations-tips.js). Early, Late, Night and Other are not
  * looked for: each is an ordinary word at the start of a sentence.

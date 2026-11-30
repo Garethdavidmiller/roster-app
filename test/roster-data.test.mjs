@@ -334,7 +334,7 @@ test('getPaydaysAndCutoffs: returns empty paydays for year below MIN_YEAR', () =
 });
 
 // ---------------------------------------------------------------------------
-// Annual leave entitlement
+// Annual Leave entitlement
 // ---------------------------------------------------------------------------
 
 test('getALEntitlement: CEA on main roster gets 32 days', () => {
@@ -616,7 +616,7 @@ describe('a pattern in force is never edited in place', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Annual leave entitlement — edge cases
+// Annual Leave entitlement — edge cases
 // ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------

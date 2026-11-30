@@ -1,6 +1,6 @@
 // @lane hygiene
 /**
- * al-leave-words.test.mjs — every sentence the Annual leave sheet card says (al-leave-words.js).
+ * al-leave-words.test.mjs — every sentence the Annual Leave sheet card says (al-leave-words.js).
  * Run: node scripts/run-tests.mjs test/al-leave-words.test.mjs   (part of `npm run test:hygiene`)
  *
  * Two kinds of check. The SENTENCES — what each day, figure and chip says, singular and plural. And

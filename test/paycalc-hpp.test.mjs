@@ -24,6 +24,8 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 // ── Mock-controllable state ───────────────────────────────────────────────────
 
 const _ls = new Map();
+/** Keys whose read storage refuses (`lsGetChecked` → `ok: false`, `lsGet` → null, as ls.js's). */
+const _fail = new Set();
 let _hasBankHolidayVal = false;
 let _hasBoxingDayVal   = false;
 /** The joining factor: one figure for every payslip, or a function of the payslip where a test needs the year's
@@ -80,10 +82,10 @@ mock.module('../paycalc-settings.js', {
 
 mock.module('../ls.js', {
     namedExports: {
-        lsGet:  k      => _ls.has(k) ? _ls.get(k) : null,
+        lsGet:  k      => !_fail.has(k) && _ls.has(k) ? _ls.get(k) : null,
         lsSet:  (k, v) => { _ls.set(k, String(v)); },
         lsDel:  k      => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; },
-        lsKeys: ()     => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => ({ ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
+        lsKeys: ()     => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
         // The real semantics, not a stub that always succeeds: these mocks back onto a Map
         // that cannot fail, so both simply mirror what ls.js does when storage works.
         lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
@@ -176,6 +178,7 @@ const { getPeriods, CONFIG: PERIOD_CONFIG } = _realPeriods;
 
 function reset() {
     _ls.clear();
+    _fail.clear();
     _hasBankHolidayVal = false;
     _hasBoxingDayVal   = false;
     _proRate           = 1;
@@ -625,6 +628,21 @@ describe('last year\'s premium says what it was built from (paycalc-2-4)', () =>
         assert.equal(_els.priorHppBasis.textContent, 'Estimated from your 2025/26 payslips · due January 2027');
     });
 
+    // A payslip it could not read: one storage REFUSED is intact and needs only opening again; only a
+    // DAMAGED one needs its hours entered again (paycalc-unread.js → skippedAdvice).
+    test('a payslip it could not read: opened again if storage refused it, re-entered only if damaged', (t) => {
+        saveHours(45, { sunH: 10, sunM: 0 });
+        _fail.add(periodKey(45));
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        assert.equal(_els.priorHppBasis.textContent, "Couldn't read 1 saved 2025/26 payslip — open that payslip to load it again, "
+            + 'then check your January 2027 payslip');
+        _fail.clear();
+        _ls.set(periodKey(45), 'not json{');
+        updatePriorHpp(TY26);
+        assert.equal(_els.priorHppBasis.textContent, "Couldn't read 1 saved 2025/26 payslip — open that payslip and enter the hours again, "
+            + 'then check your January 2027 payslip');
+    });
+
     test('on the January payslip itself the basis survives beside the instruction', (t) => {
         saveHours(45, { sunH: 10, sunM: 0 });
         paintAt(t, new Date(JAN.payday.getTime() + HOUR));
@@ -926,6 +944,22 @@ describe('an unreadable choice never silently replaces the member\'s own figure 
         calcHPP();
         assert.notEqual(_ls.get(hppEstKey(TY26)), '1500.00', 'once chosen, the card works normally again');
         assert.doesNotMatch(_els.hppBasis.textContent, /couldn't be read/);
+    });
+
+    // A READ STORAGE REFUSED (paycalc-unread.js) answered "no saved choice", so the card ran in hours mode
+    // and stored that estimate over the figure the member typed.
+    test('a choice storage would not read is unreadable too: the member\'s figure is kept, and said', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
+        _viewPNum = 58;
+        _ls.set(hppEstKey(TY26), '1500.00');
+        saveHours(56, { otH: 10, otM: 0 });
+        _ls.set(hppModeKey(TY26), JSON.stringify({ mode: 'exact', exact: '1500' }));
+        _fail.add(hppModeKey(TY26));
+        assert.deepEqual(readHppState(TY26), { mode: null, exact: '', damaged: true });
+        restoreHppState(TY26);
+        calcHPP();
+        assert.equal(_ls.get(hppEstKey(TY26)), '1500.00', 'the member\'s figure was replaced by an estimate nobody chose');
+        assert.match(_els.hppBasis.textContent, /saved choice of where this figure comes from couldn't be read/);
     });
 });
 

@@ -327,7 +327,7 @@ the roster-assist".
 | `'OFF'` | 🏠 Rest | Off day — bilingual roster only, treated identically to RD |
 | `'SPARE'` | 📋 Spare | On standby, shift not yet assigned. Type `spare_shift`. Recorded via the **Other** pill's submenu, but stays its own type/badge |
 | `'RDW'` | 💼 RDW | Rest Day Working — overtime |
-| `'AL'` | 🏖️ AL | Annual leave |
+| `'AL'` | 🏖️ AL | Annual Leave |
 | `'SICK'` | 🪑 Absent | Sick/absent day — recorded via override |
 | `'HH:MM-HH:MM'` | ☀️/🌙/🦉 | Worked shift |
 | `'TRG'` / `'IND'` / `'ASSESS'` / `'TEAM'` / `'UNION'` / `'MEET'` (+ optional `' RDW'`, `' HH:MM-HH:MM'`) | 🏷️ Train / Ind / Assess / Team / Union / Meet | The **"Other" family** (OTHER_DAYS.md, `OTHER_FLAVOURS`): LEAF-GREEN `--other`; pays as the day underneath (`resolveOtherPay`); never on a Sunday, Christmas Day or Boxing Day (Gareth: Jul and 21 Nov 2026) |

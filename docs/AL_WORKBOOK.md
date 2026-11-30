@@ -1003,7 +1003,7 @@ reconciliation that does not expect it reports ten discrepancies that are this o
 ## 11 · If this ever becomes an uploader
 
 **It is now built** (owner, 14 Nov 2026): **`docs/DECISIONS.md` → The annual leave uploader**. The Operations card
-**Annual leave sheet** checks a leave file made by `scripts/make-leave-file.mjs` against the app and
+**Annual Leave sheet** checks a leave file made by `scripts/make-leave-file.mjs` against the app and
 shows each person's differences and why. From v26.13 it can also **Save**: for each person the admin
 confirms, one at a time, it adds the leave the app lacks and, since 29 Nov 2026, removes leave the app
 holds that the sheet lacks where the sheet could have held it (the sheet is the highest authority;

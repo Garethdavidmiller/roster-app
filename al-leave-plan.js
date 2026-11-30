@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * al-leave-plan.js — what one Save of the Annual leave sheet would write, person by person; what its
+ * al-leave-plan.js — what one Save of the Annual Leave sheet would write, person by person; what its
  * upload log says; and what an Undo of it may take back. Phase 2b of the annual leave uploader
  * (docs/DECISIONS.md → The annual leave uploader). Pure: no DOM, no Firebase. The writer is al-leave-save.js and
  * the card is operations-al-sheet.js.
@@ -55,7 +55,7 @@
  * Nothing at all is written for a person whose row is not confirmed: their answers wait with them.
  *
  * Two guards that no comparison state stands in for, because a mistake on either is silent:
- *   · NEVER ON A SUNDAY. Annual leave cannot be recorded on a Sunday (`SUNDAY_FORBIDDEN_TYPES`,
+ *   · NEVER ON A SUNDAY. Annual Leave cannot be recorded on a Sunday (`SUNDAY_FORBIDDEN_TYPES`,
  *     override-utils.js). This is that rule's SEVENTH enforcement layer (CLAUDE.md numbers them, and
  *     says to append rather than renumber). A Sunday the sheet tags is Phase 3's, never leave.
  *   · NEVER ON 25 OR 26 DECEMBER. From 2026 the app's own Christmas leave decides those days

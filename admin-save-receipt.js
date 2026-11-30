@@ -30,7 +30,7 @@ import { isChristmasClosureDate } from './christmas-leave.js';
 import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 
 /**
- * A day's shift in the words the receipt and the preview say it in: "Rest day", "Annual leave",
+ * A day's shift in the words the receipt and the preview say it in: "Rest day", "Annual Leave",
  * "06:20–14:20", "RDW 09:00–17:00", "Training 09:00–17:00". The value is what the Calendar draws
  * (`resolveDayShift`), so "before" and "after" are both the day as a member would see it.
  * @param {string} shift @returns {string}
@@ -38,7 +38,7 @@ import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 export function dayWords(shift) {
     const dash = (/** @type {string} */ t) => t.replace(/^(\d{2}:\d{2})-(\d{2}:\d{2})$/, '$1–$2');
     if (shift === 'RD' || shift === 'OFF') return 'Rest day';
-    if (shift === 'AL') return 'Annual leave';
+    if (shift === 'AL') return 'Annual Leave';
     if (shift === 'SICK') return 'Absent';
     if (shift === 'SPARE') return 'Spare';
     if (shift === 'RDW') return 'RDW';
@@ -63,7 +63,7 @@ export function changeWords(before, after) {
  * (`isOverrideDisplaySuppressed`). The record IS written, so the day is not left out of the receipt; and the words
  * say what the Calendar will show, never "Absent" over a day that goes on reading as a rest day.
  * CHRISTMAS DAY AND BOXING DAY, for a member due at work, show Christmas leave (christmas-leave.js), so the day is
- * named as itself: "Annual leave; … on a rest day" described a day the Calendar draws as leave, not rest.
+ * named as itself: "Annual Leave; … on a rest day" described a day the Calendar draws as leave, not rest.
  * @param {string} before what the day shows now @param {string} after what it shows once saved
  * @param {string} [date] ISO, for Christmas Day and Boxing Day
  * @returns {string}
@@ -145,7 +145,7 @@ export function buildSaveReceipt({ toSave, removed, memberName, formatDate, desc
             : { date: '\uffff', text: 'A change was removed (its date could not be read)' });
     });
 
-    // A DAY DELIBERATELY LEFT ALONE IS PART OF WHAT HAPPENED (v23.88). Annual leave on a rest day
+    // A DAY DELIBERATELY LEFT ALONE IS PART OF WHAT HAPPENED (v23.88). Annual Leave on a rest day
     // the admin answered "rest day — free" is not written at all — it costs nothing and there is
     // nothing to record — and a save that quietly dropped a staged row would be the silent decision
     // this whole area exists to end. It is named, and it is NOT counted as a change.

@@ -785,7 +785,7 @@ describe('buildCalendarContainer — a day cell\'s name contains what it shows (
         const byDay = Object.fromEntries(days(build()).map((/** @type {any} */ c) => [c.dataset.detailDay.split(' ')[1], c.getAttribute('aria-label')]));
         assert.equal(byDay[2],  'Friday 2 — Early 06:20-14:00 — January 2026');
         assert.equal(byDay[6],  'Tuesday 6 — Rest day — January 2026');
-        assert.equal(byDay[12], 'Monday 12 — AL, Annual leave — January 2026');
+        assert.equal(byDay[12], 'Monday 12 — AL, Annual Leave — January 2026');
         assert.equal(byDay[14], 'Wednesday 14 — RDW 09:00-17:00, Rest Day Working — January 2026');
         assert.equal(byDay[15], 'Thursday 15 — Train 09:00-17:00, Training — January 2026');
         assert.equal(byDay[23], 'Friday 23 — Early 07:15-15:45 — Payday — January 2026');
@@ -1199,7 +1199,7 @@ describe('buildCalendarContainer — special markers', () => {
                 `the note must not be carried in data-${k} (it read "${v}")`);
         }
         // ...and the override itself still renders, so this is a removed FIELD, not a removed day.
-        assert.ok(cell.dataset.tooltip?.includes('Annual leave'), 'the AL day itself should still render');
+        assert.ok(cell.dataset.tooltip?.includes('Annual Leave'), 'the AL day itself should still render');
     });
 });
 
@@ -1319,8 +1319,8 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         const cell = cellFor(build(MEMBER), 25);
         assert.equal(cell.dataset.detailShiftValue, 'AL');
         assert.equal(cell.dataset.detailChristmas, '25');
-        assert.match(cell.getAttribute('aria-label'), /Annual leave \(Christmas, not counted\)/);
-        // The pair must not read "Rest → Annual leave" about somebody rostered a turn that day.
+        assert.match(cell.getAttribute('aria-label'), /Annual Leave \(Christmas, not counted\)/);
+        // The pair must not read "Rest → Annual Leave" about somebody rostered a turn that day.
         assert.equal(cell.dataset.detailBaseShift, realRosterData.getPatternShift(MEMBER, XMAS));
         assert.notEqual(cell.dataset.detailBaseShift, 'RD');
         assert.equal(cell.dataset.detailBy, undefined, 'Christmas leave is nobody\'s change');
@@ -1386,7 +1386,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         _overrideCache.set(`${MEMBER.name}|2026-12-25`, { type: 'shift', value: times, note: '', source: 'manual', changedBy: 'X. Manager' });
         const cell = cellFor(build(MEMBER), 25);
         assert.equal(cell.dataset.detailShiftValue, times);
-        assert.equal(cell.dataset.detailBaseShift, 'AL', 'the pair reads Annual leave → the shift');
+        assert.equal(cell.dataset.detailBaseShift, 'AL', 'the pair reads Annual Leave → the shift');
         assert.equal(cell.dataset.detailAsRostered, undefined, 'not "As rostered": a record changed the day');
         assert.ok(cell.dataset.detailBy, 'and the record says who made it');
         // …and the panel names that left badge as the Christmas leave it is (18 Nov 2026). Called the
@@ -1408,7 +1408,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         _overrideCache.set(`${MEMBER.name}|2026-12-25`, { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'X. Manager' });
         const cell = cellFor(build(MEMBER), 25);
         assert.equal(cell.dataset.detailShiftValue, 'AL');
-        assert.equal(cell.dataset.detailBaseShift, realRosterData.getPatternShift(MEMBER, XMAS), 'the pair reads the rostered turn → Annual leave');
+        assert.equal(cell.dataset.detailBaseShift, realRosterData.getPatternShift(MEMBER, XMAS), 'the pair reads the rostered turn → Annual Leave');
         assert.equal(cell.dataset.detailAsRostered, undefined, 'not "As rostered": a record is on the day');
         assert.ok(cell.dataset.detailBy, 'and the record says who made it');
         assert.equal(cell.dataset.detailChristmasRecorded, '25');
@@ -1417,11 +1417,11 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
 
     test('leave RECORDED on a Christmas day is not counted either, and says so (6 Nov 2026 review)', () => {
         // Not due at work, so this is not the pattern's leave: a stored record, which
-        // consumesEntitlement does not charge. It was labelled plain "Annual leave".
+        // consumesEntitlement does not charge. It was labelled plain "Annual Leave".
         _overrideCache.set(`${RESTER.name}|2026-12-26`, { type: 'annual_leave', value: 'AL', note: '', source: 'manual', changedBy: 'X. Manager' });
         const cell = cellFor(build(RESTER), 26);
         assert.equal(cell.dataset.detailShiftValue, 'AL');
-        assert.match(cell.getAttribute('aria-label'), /Annual leave \(Christmas, not counted\)/);
+        assert.match(cell.getAttribute('aria-label'), /Annual Leave \(Christmas, not counted\)/);
         assert.equal(cell.dataset.detailChristmas, undefined, 'it is not the pattern\'s Christmas leave');
         assert.equal(cell.dataset.detailChristmasRecorded, '26');
         assert.ok(cell.dataset.detailBy, 'somebody recorded it, so the panel still says who');

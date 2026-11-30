@@ -1240,7 +1240,7 @@ test('every page with a busy check holds an update while a write is unconfirmed'
 // password save is on its way…"), not a read of `const _busy = …` (settings review, Nov 2026): that regex
 // passed on a page whose busy check was right and whose password write was never counted at all.
 
-test('Operations: an update waits for the Annual leave sheet card; a notification tap waits only for its UNSAVED answers', () => {
+test('Operations: an update waits for the Annual Leave sheet card; a notification tap waits only for its UNSAVED answers', () => {
     // The card's answer is a long read, so an UPDATE holds while it is running or on screen
     // (`alSheetBusy`). A notification TAP is the reader's own choice: it is held only by what leaving
     // would lose — answers or confirmations not yet saved, or a Save or an Undo running

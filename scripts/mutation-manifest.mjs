@@ -588,7 +588,7 @@ export const MUTATIONS = [
         find: 'const { shift } = resolveDayShift(ov, baseShift, isSunday(dateStr), isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));',
         replace: 'const { shift } = resolveDayShift(ov, baseShift, false, isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));',
         test: unit('calendar-overrides.test.mjs'),
-        breaks: 'the month legend lights "Annual leave" for a legacy Sunday record the grid does not draw',
+        breaks: 'the month legend lights "Annual Leave" for a legacy Sunday record the grid does not draw',
     },
     {
         id: 'legend-before-start',

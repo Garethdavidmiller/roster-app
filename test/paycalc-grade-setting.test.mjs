@@ -14,6 +14,8 @@ import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 const _ls = new Map();
+/** Keys whose read storage refuses — `lsGetChecked` answers `ok: false`, and `lsGet` null, as ls.js's. */
+const _fail = new Set();
 /** @type {{ name: string }|null} */
 let _session = null;
 
@@ -37,9 +39,9 @@ mock.module('../session.js', {
 });
 mock.module('../ls.js', {
     namedExports: {
-        lsGet: (/** @type {string} */ k) => (_ls.has(k) ? _ls.get(k) : null),
+        lsGet: (/** @type {string} */ k) => (!_fail.has(k) && _ls.has(k) ? _ls.get(k) : null),
         lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
-        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => ({ ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
+        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
         lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
         lsMove: () => false,
     },
@@ -147,7 +149,7 @@ const PROMOTED = 'K. Jedlinski';
 const STEADY_CES = 'F. Mohamed';
 const NOV_13 = new Date(2026, 10, 13, 10);
 
-afterEach(() => { P.setEarliestVisiblePeriod(null); _session = null; });
+afterEach(() => { P.setEarliestVisiblePeriod(null); _session = null; _fail.clear(); });
 
 describe('a grade saved before grades had dates is converted once, on load', () => {
     test('the promoted row: a saved CEA is one the roster gives, so the roster takes over, dates and all', (t) => {
@@ -160,6 +162,26 @@ describe('a grade saved before grades had dates is converted once, on load', () 
         assert.equal(page.gradeRosterLine.textContent, 'The roster lists you as CEA until 21 November 2026, then CES from 22 November 2026.');
         assert.equal(page.gradeRosterLine.hidden, false);
         assert.equal(page.gradePrompt.hidden, true, 'with the roster deciding there is nothing to ask');
+    });
+
+    // COULD NOT READ IS NOT "NO DATE" (paycalc-unread.js): a refused read of the date took a grade the
+    // member chose for one saved before grades had dates, and converted it — here, to the roster's.
+    test('a date storage would not read: nothing is converted or painted, and the load says it did not read', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV_13 });
+        _ls.clear();
+        _ls.set(SK.grade, 'cea'); _ls.set(SK.gradeFrom, '50');
+        _session = { name: PROMOTED };
+        P.setEarliestVisiblePeriod(teamMembers.find(m => m.name === PROMOTED));
+        openPage();
+        _fail.add(SK.gradeFrom);
+        assert.equal(G.loadGradeSetting(), false);
+        assert.equal(_ls.get(SK.grade), 'cea', 'the chosen grade is not handed to the roster');
+        assert.equal(_ls.get(SK.gradeFrom), '50');
+        assert.deepEqual(G.getGradeSetting(), { grade: 'roster', from: 0 }, 'one ask, answered as the roster');
+        _fail.clear();
+        assert.deepEqual(G.getGradeSetting(), { grade: 'cea', from: 50 }, '…and never CACHED as the roster: the next ask reads');
+        assert.equal(G.loadGradeSetting(), true, 'read, it loads as before');
+        assert.deepEqual(G.getGradeSetting(), { grade: 'cea', from: 50 });
     });
 
     test('a grade the member KEPT over the roster\'s stays theirs, from the first payslip they can see', (t) => {
@@ -270,6 +292,15 @@ describe('saving the setting from the Grade box', () => {
         page.gradeFrom.value = '999';              // no option carries it: the select shows nothing
         assert.equal(page.gradeFrom.selectedIndex, -1, 'premise: nothing chosen');
         G.saveGradeSetting(58);
+        assert.equal(_ls.get(SK.gradeFrom), '55');
+    });
+
+    test('a date storage would not read is not "no date": today\'s payslip is never written over the member\'s', (t) => {
+        load(STEADY_CES, { grade: 'cea', gradeFrom: '55' }, t, NOV_13);
+        page.gradeFrom.value = '999';              // nothing chosen, so the save asks storage for the date
+        _fail.add(SK.gradeFrom);
+        assert.equal(G.saveGradeSetting(58), false, 'the Settings card says it was not saved');
+        _fail.clear();
         assert.equal(_ls.get(SK.gradeFrom), '55');
     });
 
