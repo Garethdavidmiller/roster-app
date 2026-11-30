@@ -116,6 +116,10 @@ describe('wireSheetDrag — the handle', () => {
         assert.equal(f.props['--sheet-drag'], '0px');
         f.fire('pointerup', { clientY: 100, timeStamp: 60 });
         assert.equal(closes, 0);
+        // …and the click a mouse sends to the captured handle on release is the drag's, not a tap: an
+        // upward-only drag closed the sheet on a desktop window under 600px (bug check, 30 Nov 2026).
+        f.fire('click', { detail: 1 });
+        assert.equal(closes, 0, 'the release\'s click after an upward drag');
     });
     test('a cancelled gesture snaps back, however far it went', () => {
         const f = fakes(); let closes = 0;
