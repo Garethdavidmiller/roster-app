@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '27.71';
+const APP_VERSION = '27.72';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -91,6 +91,7 @@ const APP_FILES = [
     'trains.css',
     'about-lightbox.js',
     'account-calls.js',
+    'admin-al-banner.js',
     'admin-al-projection.js',
     'admin-al-spare-note.js',
     'admin-al-week-save.js',
@@ -127,6 +128,7 @@ const APP_FILES = [
     'admin-week-collect.js',
     'admin-week-editor.js',
     'admin-week-row-state.js',
+    'admin-week-save-flow.js',
     'admin-week-swipe.js',
     'al-allowance-figures.js',
     'al-allowance-read.js',
@@ -134,6 +136,7 @@ const APP_FILES = [
     'al-entitlement.js',
     'al-leave-compare.js',
     'al-leave-file.js',
+    'al-leave-log.js',
     'al-leave-plan.js',
     'al-leave-save.js',
     'al-leave-words.js',
@@ -170,8 +173,10 @@ const APP_FILES = [
     'calendar-snapshot.js',
     'calendar-state.js',
     'calendar-swipe.js',
+    'calendar-team-chrome.js',
     'calendar-team-onwith.js',
     'calendar-team-view.js',
+    'calendar-team-week.js',
     'calendar-tips.js',
     'card-collapse.js',
     'christmas-leave.js',
@@ -322,6 +327,8 @@ const APP_FILES = [
     'paycalc-grade-setting.js',
     'paycalc-grade.js',
     'paycalc-help.js',
+    'paycalc-hpp-prior.js',
+    'paycalc-hpp-reads.js',
     'paycalc-hpp-schedule.js',
     'paycalc-hpp.js',
     'paycalc-inputs.js',
@@ -329,6 +336,7 @@ const APP_FILES = [
     'paycalc-lightboxes.js',
     'paycalc-migrations.js',
     'paycalc-money-banner.js',
+    'paycalc-payslip-header.js',
     'paycalc-pension.js',
     'paycalc-period-merge.js',
     'paycalc-periods.js',
@@ -387,6 +395,7 @@ const APP_FILES = [
     'trains-grid-mirror.js',
     'trains-headlines.js',
     'trains-journey.js',
+    'trains-render-journey.js',
     'trains-render.js',
     'trains-stations.js',
     'trains-status.js',

@@ -665,7 +665,7 @@ export function routeName(stations, station, via) {
 
 /**
  * An Aylesbury route in words — "via High Wycombe", "via Amersham" — or '' for a train with none. One copy, for
- * the route's name here and the journey answer's route beside a train (trains-render.js → `renderJourney`).
+ * the route's name here and the journey answer's route beside a train (trains-render-journey.js → `renderJourney`).
  * @param {string} via  'H', 'A' or ''
  * @returns {string}
  */

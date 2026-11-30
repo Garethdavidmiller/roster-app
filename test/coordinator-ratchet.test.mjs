@@ -219,7 +219,10 @@ const CAPS = {
     // rules and its words (paycalc-save-line.js, `saveStatusWords`) and the setting write's merge base
     // (`planSettingWrite`, paycalc-form-data.js). The same ~30 lines of room.
     // 1290 → 1250 (29 Nov 2026): reset after a comment trim (1,200 measured), measured + 50, rounded up.
-    'paycalc-app.js':          1250,
+    // 1250 → 1200 (30 Nov 2026), brought DOWN with what left (1,227 to 1,130 measured): the payslip's header,
+    // its tax-year tabs and the print line (paycalc-payslip-header.js) and two disclosures
+    // (paycalc-disclosures.js) — none closing over coordinator state. Measured + 50, rounded up.
+    'paycalc-app.js':          1200,
     // 1727 → 486 (v21.38): the store, the week editor, the Saved Changes list and the shift-type
     // table all moved out. Re-set to its new size plus the usual room — a cap left at 1800 over a
     // 486-line file is the "quietly generous" case this suite's own last check refuses.
@@ -297,7 +300,10 @@ const CAPS = {
     // 1285 → 1210 on 28 Nov 2026, brought DOWN to the file: it stood at 1,181 lines, so the cap had banked 104 lines of
     // headroom nothing needed. Measured + ~30.
     // 1210 → 1200 (29 Nov 2026): reset after a comment trim (1,150 measured), measured + 50, rounded up.
-    'admin-app.js':            1200,
+    // 1200 → 1015 on 30 Nov 2026, brought DOWN (1,166 measured lines to 986), a SPLIT: the allowance banner left for
+    // admin-al-banner.js and the Save button's handler for admin-week-save-flow.js, each moved verbatim with its handles
+    // handed in. Measured + ~30, so the saving is not banked as headroom.
+    'admin-app.js':            1015,
     // 1500 → 1503 in the second whole-app check (Nov 2026), a RAISE, said so: two RULES grew where rules belong — the rest
     // repair tries the earlier duty of a short turnaround when no swap of the later one works, and the shift balance counts a
     // cover week as its duties — each pinned in link-designer-design.test.mjs. Nothing in it is coordination. At the measured size.

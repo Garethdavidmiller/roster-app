@@ -487,7 +487,7 @@ describe('the joining period’s pension is pro-rated — and only for somebody 
     // grid, for joiners on every day of a period and the three who are never scaled, to the two
     // formulas they replaced, restated below — strictly equal for every member and payslip swept here.
     test('every payslip prices exactly as the two copies it replaced did', async () => {
-        const { savedPeriodPension } = await import('../paycalc-hpp.js');
+        const { savedPeriodPension } = await import('../paycalc-hpp-reads.js');
         const ps = getPeriods(), anchor = periodsInYear()[6];
         const who = [{}, { startDate: joinedPartWay(anchor, 10), noProRate: true },
             ...Array.from({ length: 28 }, (_, i) => ({ startDate: joinedPartWay(anchor, i + 1) }))];

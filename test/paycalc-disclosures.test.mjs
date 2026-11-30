@@ -18,12 +18,13 @@ import assert from 'node:assert/strict';
 function el(/** @type {Record<string, any>} */ kids = {}) {
     const cls = new Set();
     return {
-        textContent: '', attrs: /** @type {Record<string, string>} */ ({}),
+        textContent: '', hidden: true, style: { maxHeight: '' }, scrollHeight: 240, attrs: /** @type {Record<string, string>} */ ({}),
         classList: {
             toggle(/** @type {string} */ c, /** @type {boolean} */ on = !cls.has(c)) { if (on) cls.add(c); else cls.delete(c); return on; },
             contains: (/** @type {string} */ c) => cls.has(c),
         },
         setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = v; },
+        getAttribute(/** @type {string} */ k) { return this.attrs[k] ?? null; },
         querySelector: (/** @type {string} */ sel) => kids[sel] ?? null,
     };
 }
@@ -33,13 +34,14 @@ beforeEach(() => {
     els = {
         hoursShowMore: el({ '.show-more-arrow': el() }), hoursExtra: el(),
         hppToggleBtn: el({ '.hpp-toggle-arrow': el() }), hppNoteBody: el(), hppToggleBtnLabel: el(),
-        bdBtn: el(), bdBody: el(),
+        bdBtn: el(), bdBody: el(), bpBreakdownBtn: el(), backPayRows: el(),
+        actualMoreBtn: el(), actualMoreWrap: el(),
         disclaimerExtra: el(), disclaimerToggle: el(),
     };
     /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => els[id] ?? null };
 });
 
-const { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } = await import('../paycalc-disclosures.js');
+const { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleBpBreakdown, toggleActualMore, toggleDisclaimer } = await import('../paycalc-disclosures.js');
 
 describe('a panel and its button never disagree', () => {
     test('Hours "more options": open, then shut — panel, aria-expanded and arrow together', () => {
@@ -73,6 +75,24 @@ describe('a panel and its button never disagree', () => {
         assert.equal(els.disclaimerExtra.classList.contains('open'), true);
         assert.equal(els.disclaimerToggle.textContent, 'Less ▲');
         assert.equal(els.disclaimerToggle.attrs['aria-expanded'], 'true');
+    });
+    test('the back-pay breakdown opens to its rendered height and clears it on close', () => {
+        toggleBpBreakdown();
+        assert.equal(els.backPayRows.classList.contains('open'), true);
+        assert.equal(els.bpBreakdownBtn.attrs['aria-expanded'], 'true');
+        assert.equal(els.backPayRows.style.maxHeight, '240px', 'past the CSS cap, so a long breakdown is not cut off');
+        toggleBpBreakdown();
+        assert.equal(els.bpBreakdownBtn.attrs['aria-expanded'], 'false');
+        assert.equal(els.backPayRows.style.maxHeight, '', 'cleared, so it animates shut');
+    });
+    test('the payslip check\'s extra lines: `hidden` and aria-expanded together', () => {
+        els.actualMoreBtn.setAttribute('aria-expanded', 'false');
+        toggleActualMore();
+        assert.equal(els.actualMoreWrap.hidden, false);
+        assert.equal(els.actualMoreBtn.attrs['aria-expanded'], 'true');
+        toggleActualMore();
+        assert.equal(els.actualMoreWrap.hidden, true);
+        assert.equal(els.actualMoreBtn.attrs['aria-expanded'], 'false');
     });
     test('a missing element is a no-op, never a throw', () => {
         els = {};

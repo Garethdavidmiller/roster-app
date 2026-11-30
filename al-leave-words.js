@@ -626,7 +626,7 @@ export function refusalWords(code, { maxAge, year, newest = null }) {
 }
 
 /**
- * What the receipt's first line counts, from the days a Save landed (al-leave-plan.js → `landedWrites`, or what it
+ * What the receipt's first line counts, from the days a Save landed (al-leave-log.js → `landedWrites`, or what it
  * saw confirmed): how many, how many were removals, and for how many PEOPLE — those with a day among them. A person
  * whose only change was an allowance has their own line: "Saved 3 days for 2 people" was said of one person's days
  * and another's allowance (review, 30 Nov 2026).
@@ -721,7 +721,7 @@ export const keptReplacedWords = (name, dates) => `For ${name}, the leave on ${d
 
 /**
  * The Save whose Undo the summary offers, named beside it: the last Save of this year's sheet — or,
- * when a later Save added no leave (`latest` false), the last one that did (al-leave-plan.js →
+ * when a later Save added no leave (`latest` false), the last one that did (al-leave-log.js →
  * `judgeUploads`), so the line never calls an earlier Save the last.
  * @param {{ savedAt: Date|null, savedBy: string, added: number, removed?: number, allowances?: number, latest?: boolean }} a
  *   `allowances`: how many allowances it set

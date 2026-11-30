@@ -175,7 +175,7 @@ test('the figures line shows both sides, the corrected figure only when it diffe
     assert.equal(figuresLine(person({ sheet: null })), 'Sheet: no totals row · App: 12 left');
     assert.equal(figuresLine(person({ app: { entitlement: null, taken: 0, booked: 0, remaining: null, note: null } })),
         'Sheet: 12 left · App: no allowance on record');
-    // "N over allowance" is the Admin banner's own phrase (admin-app.js); "-1 left" was the first cut.
+    // "N over allowance" is the Admin banner's own phrase (admin-al-banner.js); "-1 left" was the first cut.
     assert.equal(figuresLine(person({ sheet: { ...person().sheet, remaining: -2, corrected: -2 }, app: { ...person().app, remaining: -1 } })),
         'Sheet: 2 over allowance · App: 1 over allowance');
     assert.equal(figuresLine(person({ sheet: { ...person().sheet, remaining: 0, corrected: 0 } })), 'Sheet: 0 left · App: 12 left');
@@ -454,7 +454,7 @@ test('the last Save and its Undo, singular and plural', () => {
         'This sheet was last saved here on 14 November 2026 by A. Clerkson, adding 1 day of leave.');
     assert.equal(lastSaveWords({ savedAt: null, savedBy: 'A. Clerkson', added: 2 }),
         'This sheet was last saved here by A. Clerkson, adding 2 days of leave.');
-    // A later Save added nothing (al-leave-plan.js → `undoable`): the line never calls this one the last.
+    // A later Save added nothing (al-leave-log.js → `undoable`): the line never calls this one the last.
     assert.equal(lastSaveWords({ savedAt: new Date('2026-11-14T10:00:00Z'), savedBy: 'A. Clerkson', added: 1, latest: false }),
         'The last Save here that changed leave was on 14 November 2026 by A. Clerkson, adding 1 day of leave. Later Saves changed none.');
     assert.equal(undoConfirmWords(1), 'This takes back the 1 day of leave the Save added — except any that somebody has changed since.');

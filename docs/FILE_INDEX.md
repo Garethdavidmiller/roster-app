@@ -100,7 +100,9 @@ roster-app/
 ├── usage-stats.js          ← pure usage maths behind the Usage card
 ├── perf-reporter.js        ← the shared anonymous latency recorder behind the App Speed card; only time somebody spent waiting is counted. See also perf-reporter.test.mjs.
 ├── perf-stats.js           ← pure latency maths behind the App Speed card
-├── calendar-team-view.js        ← Team Week View; its overrides come from the SHARED month fetch, with no Firestore read of its own. See also CALENDAR_DATA.md, team-week-start.test.mjs, calendar-team-view.spec.js.
+├── calendar-team-view.js        ← Team Week View; its overrides come from the SHARED month fetch, with no Firestore read of its own. See also CALENDAR_DATA.md, calendar-team-view.spec.js.
+├── calendar-team-week.js        ← PURE: Team View's week — the Sunday it opens on and moves to, its dates, its label. Tested by team-week-start.test.mjs
+├── calendar-team-chrome.js      ← what changes around the grid as Team View opens or closes: the Team button, the legend, the landscape page
 ├── calendar-team-onwith.js      ← Team View's "On with" card: the colleagues whose duties overlap a member's shift, by role, today onwards, above the week grid. See also team-overlap.js, calendar-team-onwith.test.mjs, calendar-team-view.spec.js.
 ├── team-overlap.js              ← PURE: which shifts overlap and for how long, across midnight and the days either side. Tested by team-overlap.test.mjs
 ├── calendar-tips.js             ← CARD_TIPS for Team Week View's `?`, in the shared Tips panel (tips-lightbox.js). See also tips-content.test.mjs.
@@ -110,7 +112,8 @@ roster-app/
 ├── al-entitlement.js ← which annual-leave days consume entitlement and where that leaves a member — the ONE answer every surface asks. Its header. Pure; tested by al-entitlement.test.mjs
 ├── al-leave-file.js ← THE LEAVE FILE: the sealed contract between the session that reads the clerks' workbook and the Operations card. Pure; tested by al-leave-file.test.mjs
 ├── al-leave-compare.js ← the leave sheet beside the app, person by person and day by day, judged by the app's own rules; writes nothing. Pure; tested by al-leave-compare.test.mjs. See also operations.spec.js.
-├── al-leave-plan.js ← what one Save of the Annual Leave sheet writes, its upload log and Undo. Pure; tested by al-leave-plan.test.mjs
+├── al-leave-plan.js ← what one Save of the Annual Leave sheet writes, person by person. Pure; tested by al-leave-plan.test.mjs
+├── al-leave-log.js ← that Save's upload log, and what its Undo takes back. Pure; tested by al-leave-plan.test.mjs
 ├── al-leave-save.js ← the Annual Leave sheet's Save against Firestore, the upload log and the Undo. Tested by al-leave-save.test.mjs
 ├── al-leave-words.js ← every sentence the Annual Leave sheet card says. Pure; tested by al-leave-words.test.mjs
 ├── christmas-leave.js ← Christmas Day and Boxing Day leave and the Boxing Day lieu day, derived, never stored; `resolveDayShift` is what every surface calls. Its header. Pure; tested by christmas-leave.test.mjs. See also CALENDAR_DATA.md, calendar-leave-panel.spec.js, admin-leave-records.spec.js.
@@ -118,6 +121,7 @@ roster-app/
 ├── admin-leave-year.js ← the Admin AL card's "Which year's allowance" panel; draws, decides nothing. Tested by admin-leave-year.test.mjs
 ├── admin-leave-year-save.js ← the save behind that panel, in one checked transaction. Tested in admin-overrides.test.mjs
 ├── admin-al-year.js ← WHICH YEAR the Admin AL figures describe. Pure; tested by admin-al-year.test.mjs
+├── admin-al-banner.js ← the AL card's allowance banner and its header chip. Tested by admin-al-banner.test.mjs
 ├── admin-al-projection.js ← WHAT AN AL BOOKING WILL DO, decided once for preview, warning and write. Its header. Tested by admin-al-projection.test.mjs. See also admin-overrides.test.mjs.
 ├── admin-week-row-state.js ← what a week-grid row looks like in each state, and a week's staged rows as draft data; works from the row element alone. See also admin-week-editor.test.mjs, admin-own-write.test.mjs, admin-overrides.test.mjs.
 ├── admin-day-pills.js ← which changes one week-grid day takes, refused at its pills (layer 1 of the Sunday rule). Its header. See also admin-day-pills.test.mjs.
@@ -126,6 +130,7 @@ roster-app/
 ├── admin-bulk-bar.js ← the week card's bulk bar: its type, count, tick buttons and the Apply press (layer 2 of the Sunday rule). Its header. See also admin-week-grid.spec.js.
 ├── admin-time-inputs.js ← the Admin week grid's time boxes. Its re-entry guard is load-bearing on iOS — the header says why. See also admin-week-grid.spec.js.
 ├── admin-week-collect.js ← what one press of the week grid's Save asks to write (Sunday rule layer 6). Its header. Tested by override-utils.test.mjs
+├── admin-week-save-flow.js ← one press of the week grid's Save: collect, refuse, wait, plan, commit. See also admin-saves.spec.js
 ├── admin-al-week-save.js ← what one week-grid save does about its annual leave, and the same for a Saved Changes delete. Its header. Pure; tested by admin-al-week-save.test.mjs
 ├── overtime-sunday-release.js ← asking to be taken off a rostered Sunday: a request that grants nothing. Pure; tested by overtime-sunday-release.test.mjs
 ├── overtime-phase.js ← where the Overtime week stands, in the member's terms (words for TIME); re-exported from overtime-format.js. Pinned by overtime-format.test.mjs. See also OVERTIME_AVAILABILITY.md.
@@ -200,6 +205,7 @@ roster-app/
 ├── paycalc-result-headline.js ← which figure is the pay result's headline and what it is called. **An actual is never called an estimate.** Tested by paycalc-result-headline.test.mjs
 ├── paycalc-ytd-card.js     ← the Year to Date card on the page; owns no rule. Tested by paycalc-ytd-card.test.mjs
 ├── paycalc-disclosures.js  ← the Pay page's button-and-panel disclosures. Tested by paycalc-disclosures.test.mjs
+├── paycalc-payslip-header.js ← how the page names the payslip on screen; labels only. Tested by paycalc-payslip-header.test.mjs
 ├── paycalc-clear-confirm.js ← the two-tap "Clear all entries": the arm, the countdown and which tap confirms. Tested by paycalc-clear-confirm.test.mjs. See also paycalc-entries.spec.js.
 ├── paycalc-save-line.js    ← the "not saved" line: its words and its Retry are one failure's, "saved" only for what storage kept, and who hears it change; and the status line's words for a payslip. Tested by paycalc-save-line.test.mjs. See also paycalc-saving.spec.js.
 ├── paycalc-unread.js       ← a payslip, its January premium or the settings that could not be read: says so, no estimate, no writes until Try again. Tested by paycalc-unread.test.mjs
@@ -210,7 +216,9 @@ roster-app/
 ├── paycalc-grade-setting.js ← the member's grade setting on this device, whether a payslip can be priced, and what the page says about it. See also paycalc-grade-setting.test.mjs, paycalc-grade-wiring.test.mjs, paycalc-grades.spec.js.
 ├── paycalc-grade.js        ← which grade each of a payslip's days was worked under, and its words. Pure. See also paycalc-grade.test.mjs.
 ├── paycalc-roster-hint.js  ← the roster-assist hint bar and its fills. See also paycalc-roster-hint.test.mjs.
-├── paycalc-hpp.js          ← the Holiday Pay Premium estimator and shared period helpers. See also paycalc-hpp.test.mjs.
+├── paycalc-hpp.js          ← the Holiday Pay Premium card: this year's estimate. See also paycalc-hpp.test.mjs.
+├── paycalc-hpp-reads.js    ← the premium's arithmetic and checked reads; writes nothing. Tested by paycalc-hpp.test.mjs
+├── paycalc-hpp-prior.js    ← the premium card's "Last year" block. Tested by paycalc-hpp.test.mjs
 ├── paycalc-hpp-schedule.js ← the PURE payslip ↔ tax-year relation for Holiday Pay Premium. Tested by paycalc-hpp-schedule.test.mjs
 ├── paycalc-fill-year.js ← "Fill this tax year from your calendar" and the seven rules that make it safe (its header). Tested by paycalc-fill-year.test.mjs
 ├── paycalc-year-card.js ← the "This tax year so far" block and its fill control. Its header. Tested by paycalc-year-card.test.mjs
@@ -275,6 +283,7 @@ roster-app/
 ├── trains-boot.js          ← 2-line bootstrap for trains.html (CSP blocks inline module scripts)
 ├── trains-change.js        ← PURE: which December train is "the same train", the time lookup and the page's words by date. Its header. Tested by trains-change.test.mjs
 ├── trains-render.js        ← the Trains page's HTML as strings. Pure; escapes every name. Tested by trains-stations.test.mjs
+├── trains-render-journey.js ← Find a train's answer as HTML strings. Pure; escapes every name. Tested by trains-journey.test.mjs
 ├── trains-grid-mirror.js   ← the Trains grid's column heads kept in view (a fixed, aria-hidden mirror). Proven by e2e/trains.spec.js
 ├── trains-status.js       ← what a screen reader is told on trains.html: one short line per press. Proven by e2e/trains.spec.js
 ├── overflow-hint.js        ← a "swipe the table" line shown only while its table really scrolls sideways
@@ -466,6 +475,7 @@ roster-app/
 │   ├── leave-year.test.mjs ← which year's allowance a day comes out of, and the switch's shipped value. Part of test:hygiene
 │   ├── admin-leave-year.test.mjs ← the Admin leave-year panel's markup and wiring. Part of test:hygiene
 │   ├── admin-al-year.test.mjs ← which year the Admin AL figures state. Part of test:hygiene
+│   ├── admin-al-banner.test.mjs ← the AL banner draws alPosition's figures or nothing. Part of test:hygiene
 │   ├── admin-booked-periods.test.mjs ← the booked-periods year selector and its precedence. Part of test:hygiene
 │   ├── two-tap.test.mjs ← the two-tap control and a feedback line's fade, driven directly. Part of test:hygiene
 │   ├── admin-confirm-bar.test.mjs ← the over-allowance bar: a card may hide only its own question. Part of test:hygiene
@@ -546,6 +556,7 @@ roster-app/
 │   ├── paycalc-result-headline.test.mjs ← never calling an estimate an actual. Part of test:hygiene
 │   ├── paycalc-ytd-card.test.mjs ← the Year to Date card's note, chip and source anchor (--experimental-test-module-mocks)
 │   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel. Part of test:hygiene
+│   ├── paycalc-payslip-header.test.mjs ← Prev / Next at the ends, the rate notice on today's payslip only, the print line
 │   ├── pay-audience.test.mjs ← who the Pay Calculator admits, by the role at the time, and who is sent the pay reminder. Part of test:hygiene
 │   ├── paycalc-money-banner.test.mjs ← the two money banners never overstating, and the take-home's lump rules behind them. Part of test:hygiene
 │   ├── paycalc-clear-confirm.test.mjs ← the two-tap Clear: no delete nobody confirmed. Part of test:hygiene

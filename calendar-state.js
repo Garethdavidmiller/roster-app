@@ -140,7 +140,7 @@ export function addMonths(month, year, delta) {
  * or not the date has turned.
  *
  * The same rule holds for TEAM VIEW's week, which this module does not own (16 Nov 2026): Team View
- * answers it itself from what `onChange` is handed (`weekAfterDateChange`, calendar-team-view.js),
+ * answers it itself from what `onChange` is handed (`weekAfterDateChange`, calendar-team-week.js),
  * and `offToday` tells this watcher when that week is not this week, so a long absence repaints a
  * Team View on a browsed week although the month behind it is today's.
  *

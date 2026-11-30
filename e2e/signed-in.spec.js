@@ -1061,7 +1061,7 @@ test('the leave sheet: a Save adds a confirmed person\'s missing leave through t
         writesMarked: true });
     expect(Date.parse(logs[0].savedAt), 'stamped by the server').toBeGreaterThan(0);
     // Each record carries the log's id, through the rules that take it from the admin alone, on manual
-    // leave alone — the mark the Undo asks for (al-leave-plan.js; v26.14 rules, v26.15 Save).
+    // leave alone — the mark the Undo asks for (al-leave-log.js; v26.14 rules, v26.15 Save).
     for (const date of [fx.dates.missing, fx.dates.restDay]) {
         expect((await overridesFor(fx.A.name, date))[0].uploadId, `${date} carries the Save's own id`).toBe(logs[0]._id);
     }

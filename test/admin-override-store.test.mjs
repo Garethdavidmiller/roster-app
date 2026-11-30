@@ -997,7 +997,7 @@ describe('7 · an ordinary save is checked too, whenever the server can be asked
     test('a record exactly like this save but carrying the leave sheet Save’s mark is that Save’s — refused, never taken for this one (v26.15)', async () => {
         // The admin's own save of a day the leave sheet's Save has just written, field for field, from a row
         // drawn before it landed. Called "done", the day would stay the Save's, and its Undo would take back
-        // leave the admin believes was booked here (al-leave-plan.js → the mark).
+        // leave the admin believes was booked here (al-leave-log.js → the mark).
         const store = await seed([]);
         serverWrite(FIXED, { ...rec(), uploadId: 'LeaveSheetSave000001', createdAt: null });
         await assert.rejects(store.commitChecked(saveDay(), { shownFor: () => null, line }), refused(store));

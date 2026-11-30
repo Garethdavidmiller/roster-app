@@ -1,0 +1,236 @@
+// @ts-check
+/**
+ * trains-render-journey.js — Find a train's answer, as HTML strings, from trains-journey.js's `journey`.
+ *
+ * Pure: no DOM, no state, as trains-render.js is. It left that file (Nov 2026) because the journey box had
+ * become a subject of its own — the answer to "Aylesbury, after 17:15" with its deadlines, its Christmas
+ * days, leaf fall and the "leave by or arrive by" chips — and trains-render.js, which draws the station
+ * cards, the grid and the overview, had been squeezing lines to stay under the size guard
+ * (coordinator-ratchet.test.mjs). What the journey box SAYS lives here: the answer (`renderJourney`), a place
+ * it cannot find (`renderNoStation`), a time it cannot read (`timeHint`) and the words those share.
+ *
+ * It borrows two things from trains-render.js, which never imports this file: the day tabs' names
+ * (`DAY_NAMES`) and the overview's Christmas line (`renderFurtherChanges`), so each is still written once.
+ */
+
+import { escapeHtml as esc } from './roster-data.js';
+import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords } from './trains-change.js';
+import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
+import { isoDate, dayWord, questionText } from './trains-journey.js';
+import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
+
+/**
+ * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day' or
+ * 'Boxing Day', else null (`renderJourney`'s header). @param {Date} date @returns {string|null}
+ */
+export const holidayOf = (date) => date.getMonth() !== 11 ? null
+    : date.getDate() === 25 ? 'Christmas Day' : date.getDate() === 26 ? 'Boxing Day' : null;
+
+/** What Find a train says of Christmas Day, when no Chiltern train runs (owner, 28 Nov 2026; `renderJourney`). */
+export const NO_TRAINS_CHRISTMAS = 'No Chiltern trains run on Christmas Day.';
+
+/** Words that name a day — "tomorrow", "Monday", "sat", "weekend" — for which the day tabs are the way to ask. */
+export const DAY_WORDS = /\b(?:today|tonight|tomorrow|yesterday|weekends?|weekdays?|christmas|boxing|mon|tues?|weds?|thu|thurs?|fri|sat|sun|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b/i;
+
+/**
+ * What the box says of a time it cannot read (trains-cards.js → `renderLookup`). A bare hour — "Gerrards Cross for 9" —
+ * is never guessed at (`parseTypedTime`), but answered with the ways to write it: "9" could be 09:00 or 21:00, and the
+ * box's general example did not say why "9" failed. Anything else, the example.
+ * @param {string} typed  the time as typed
+ * @returns {string} HTML
+ */
+export function timeHint(typed) {
+    const h = /^\d{1,2}$/.test(typed.trim()) ? Number(typed) : -1;
+    const ways = h >= 1 && h <= 12 ? `add the minutes or am/pm: ${String(h).padStart(2, '0')}:00, ${h}am or ${h}pm`
+        : h >= 13 && h <= 23 ? `add the minutes: ${h}:00` : '';
+    return `<p class="card-explainer tr-lead">${ways ? `“${esc(typed.trim())}” is not a time this box reads — ${ways}.` : 'Type a time like 17:15, 1715 or 5.15pm.'}</p>`;
+}
+
+/** What the journey box says of Marylebone itself (`renderNoStation`): it answers trains coming back too (v27.61). */
+export const MARYLEBONE_HINT = 'Every train on this page starts or ends at London Marylebone. Type the other station: '
+    + '“Aylesbury, after 17:15” for a train there, or “from Aylesbury, after 17:15” for one coming back.';
+/** What the journey box says when it cannot read what was typed: how to ask, in the box's own example. */
+export const JOURNEY_HINT = 'Type a station, a time like 17:15, 1715 or 5.15pm, or both: Aylesbury, after 17:15.';
+
+/**
+ * "Aylesbury, after 17:15" answered (trains-journey.js → `journey`): the first train from Marylebone that stops
+ * there, in a box of its own, then the next two — each with when it leaves, where it ends, its route where
+ * the data tells two apart, when it gets there, and where it stops on tap.
+ *
+ * THE PLAN, NOT THE BOARDS. Above the answer: the date it is for and the timetable it comes from, by name
+ * ("Timetable from Sunday 13 December"), and the word "Scheduled", because the time is the published one and
+ * a colleague must not take it for live running. A later train that gets there first says so — Aylesbury's
+ * two routes take different times, and "before the 17:53" is the thing to tell the customer.
+ *
+ * NO TRAIN LEFT. Said, with the first train the next day from the next day's own timetable; with none then
+ * either, the journey planner, which finds a route with a change of train. "Today", "tomorrow" and "tonight"
+ * are the CALENDAR's (`dayWord`): at 00:30 on a Tuesday, its 06:35 is "First train today", not "tomorrow".
+ *
+ * CHRISTMAS IS NOT HERE. A date in the weeks Chiltern is still changing (`timetable.festive`, the window the
+ * overview's `#trFestive` line is shown for) carries that line too: the answer names the date and says
+ * "Scheduled", and without it read as the time to tell a customer for Christmas Eve. On 25 and 26 December
+ * (`holidayOf`) even that was too little: the books hold an ordinary Friday's trains for Christmas Day, and a
+ * boxed 08:27 marked "Scheduled" was a train that does not run. NO CHILTERN TRAIN RUNS ON CHRISTMAS DAY (owner,
+ * 28 Nov 2026), so that day answers with that sentence and no train, and a late question on Christmas Eve says it
+ * of the next day too. Boxing Day's answer drops "Scheduled" and leads with what the trains are — an ordinary
+ * day's — and the planner, which has the day's own.
+ *
+ * WORDS IT DID NOT READ ("Aylesbury tomorrow", `unused`) are said first, so the answer is not taken for them —
+ * with how to ask for another day only when they name one (`DAY_WORDS`), and, for "via Amersham", what the
+ * answer does with a route.
+ *
+ * THE QUESTION AS ASKED, OR NONE (external review, v27.61): "by 17:15" (`j.by`) is the last train that arrives
+ * by then, "leaving by 17:15" (`j.leaveBy`) the last that leaves by then, "from Aylesbury" (`j.dir === 'in'`) a
+ * train coming back; where the books cannot answer (`j.missing`) or have ended (`j.beyond`), it says so, with the
+ * planner — never another question's train. A time no word explains (`guessed`) opens the answer with how it was
+ * taken, and how to ask the other ways; a bare "before 17:15" (`either`), answered as arriving by, with both
+ * readings as chips that ask again (`data-ask`), as "Or did you mean" does. Leaf fall is said.
+ *
+ * A deadline today offers only trains still to leave (`j.leaving`), else the next to leave; one gone today is for
+ * tomorrow (`passed`), said first.
+ * @param {ReturnType<typeof import('./trains-journey.js').journey>} j
+ * @param {{ crs: string, stations: Readonly<Record<string, string>>, asked: 'time'|'now'|'day', now: Date, others?: string[], unused?: string,
+ *   guessed?: boolean, passed?: boolean, either?: boolean }} o
+ *   asked — a time was typed; no time, today, so from now; or no time on another day, so from its first train ·
+ *   now — the clock, whose calendar date "today" means · others — the search's other matches, to choose instead ·
+ *   unused — words typed after the station that the box does not read · guessed — no word said what the time
+ *   typed is · passed — a deadline gone today · either — a bare "before", "until" or "till"
+ * @returns {string}
+ */
+export function renderJourney(j, { crs, stations, asked, now, others = [], unused = '', guessed = false, passed = false, either = false }) {
+    const name = stations[crs] ?? crs;
+    const deadline = j.by || j.leaveBy;
+    const london = stations.MYB ?? 'London Marylebone', out = j.dir !== 'in';
+    const dest = out ? name : london;   // where the passenger is going
+    const on = (/** @type {Date} */ d) => dateWords(isoDate(d), 0, { weekday: true });
+    const planner = `<a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>`;
+    // 25 and 26 December: no "Scheduled", and what the trains are, first (the header).
+    const meta = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => `<p class="tr-jr-meta"><span>${esc(on(day.date))}</span>`
+        + `<span>${esc(day.timetable.label)}</span>${holidayOf(day.date) ? '' : '<span class="tr-jr-sched">Scheduled</span>'}</p>`
+        + (holidayOf(day.date) === 'Boxing Day' ? `<p class="card-explainer tr-lead tr-jr-holiday"><strong>${esc(holidayOf(day.date))}’s trains are not on this page — these are an ordinary `
+            + `${esc(day.date.toLocaleDateString('en-GB', { weekday: 'long' }))}’s.</strong> Check ${planner}.</p>` : '');
+    /** One train: its time and end, its route, when it gets there, and its stops on tap. */
+    const train = (/** @type {import('./trains-journey.js').Departure} */ t, /** @type {boolean} */ via,
+        /** @type {import('./trains-journey.js').Departure|null} */ first) => {
+        const to = stations[t.to] ?? t.to;
+        const dep = t.dep ?? '';
+        const route = via && t.via ? `<span class="tr-jr-via">, ${esc(viaWords(t.via))}</span>` : '';
+        // A later train that gets there sooner, said with the train it beats (the header); never of a deadline's earlier trains.
+        const sooner = !deadline && first?.arrives && t.arrives && serviceMinutes(t.arrives) < serviceMinutes(first.arrives) ? `, before the ${first.dep}` : '';
+        const gets = j.by ? `Arrives at ${dest} at ${t.arrives}`
+            : !out ? `Gets to ${london} at ${t.arrives}` : t.to === crs ? `Gets there at ${t.arrives}` : `Gets to ${name} at ${t.arrives}`;
+        const arr = t.arrives ? `<p class="tr-jr-arr">${esc(gets)}${esc(sooner)}</p>` : '';
+        const stop = (/** @type {string} */ time, /** @type {string} */ at) => at === crs
+            ? `<li class="tr-jr-here"><span class="tr-near-time">${esc(time)}</span> <strong>${esc(stations[at] ?? at)}</strong><span class="sr-only">, the station asked about</span></li>`
+            : `<li><span class="tr-near-time">${esc(time)}</span> ${esc(stations[at] ?? at)}</li>`;
+        // "Where they stop" asked of one train, as a list with each stop's time — coming back, from its start to Marylebone.
+        const list = out ? stop(dep, 'MYB') + t.stops.map(s => stop(s.time, s.crs)).join('')
+            : t.stops.map(s => stop(s.time, s.crs)).join('') + stop(t.arrives ?? '', 'MYB');
+        const stops = t.stops.length
+            ? `<details class="tr-jr-stops"><summary>Where it stops<span class="sr-only">, the ${esc(dep)}</span></summary><ol class="tr-jr-stoplist">`
+                + list + '</ol></details>'
+            : '';
+        const line = out ? ` to ${esc(to)}` : ` from ${esc(name)} to ${esc(london)}`;
+        return `<p class="tr-jr-line"><span class="tr-jr-time">${esc(dep)}</span>${line}${route}</p>${arr}${stops}`;
+    };
+    const first = (/** @type {import('./trains-journey.js').JourneyDay} */ day) =>
+        `<div class="tr-answer tr-jr-first">${train(day.trains[0], day.via, null)}</div>`;
+    // The station's own card, a press away — what "Jump to a station" did, for the station asked about.
+    const card = `<button type="button" class="tr-head tr-head--plain tr-jr-card" data-station="${esc(crs)}"><span class="tr-head-text">`
+        + `<span class="tr-head-lead">All trains to and from ${esc(name)}</span></span><span class="tr-head-go" aria-hidden="true">›</span></button>`;
+    const choose = others.length
+        ? `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Or did you mean</p>${others.map(c =>
+            `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>`
+        : '';
+    const sched = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => holidayOf(day.date) ? ''
+        : '<p class="card-explainer tr-note">Scheduled means Chiltern’s published time, not live running: on the day a train can still be late or cancelled.</p>';
+    // The overview's own Christmas line (`renderFurtherChanges`), under the date it is about — said once.
+    const festive = (/** @type {import('./trains-journey.js').JourneyDay|null} */ day) => day?.timetable.festive
+        ? `<p class="card-explainer tr-note tr-festive">${renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL)}</p>` : '';
+    // The day sentences only for words that name a day; the route sentence only where the answer names each train's
+    // route (`via`) — of Gerrards Cross no train here says one.
+    const shownVia = j.trains.length ? j.via : !!j.next?.via;
+    const unread = unused ? `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.`
+        + (DAY_WORDS.test(unused) ? ` For another day, press ${esc(Object.values(DAY_NAMES).join(', ').replace(/, (?=[^,]*$)/, ' or '))}. `
+            + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. '
+            + `For any other date, check ${planner}.` : '')
+        + (/\bvia\b/i.test(unused) && shownVia ? ' This answer takes trains by either route, and each one says which it takes.' : '')
+        + '</p>' : '';
+    const dayText = dayWord(j.date, now) ?? `on ${on(j.date)}`;
+    // How the answer took a time no word explained (the header): the first sentence is what a screen reader is told
+    // (trains-status.js → `lookupLine`); the second, how to ask the other ways.
+    const at = j.at ?? '';
+    const took = out ? `from ${london} to ${name}, leaving at ${at} or later` : `from ${name} to ${london}, leaving ${name} at ${at} or later`;
+    const other = out ? `If the customer means arriving by ${at}, type “${name}, arriving by ${at}”. For a train coming back, type “from ${name}, after ${at}”.`
+        : `If the customer means arriving at ${london} by ${at}, type “from ${name}, arriving by ${at}”.`;
+    const [what, how] = passed && at ? [`${at} has passed today, so this answer is for ${dayWord(j.date, now) ?? on(j.date)}.`, `For the next train from now, type “${out ? name : `from ${name}`}”.`]
+        : guessed && asked === 'time' && at ? [`Answering for trains ${took}.`, other] : ['', ''];
+    const reading = what ? `<p class="card-explainer tr-note tr-reading"><span class="tr-reading-what">${esc(what)}</span> ${esc(how)}</p>` : '';
+    // A bare "before 17:15" (the header): what it was taken to mean, then both readings, each a chip that asks again.
+    const way = (/** @type {'leaveBy'|'by'} */ cue, /** @type {string} */ label) => `<button type="button" class="tr-pick" data-ask="${esc(questionText(name, { dir: j.dir, cue, timeText: at }))}">${esc(`${label} by ${at}`)}</button>`;
+    const ways = either && j.by && at ? `<p class="card-explainer tr-note tr-reading"><span class="tr-reading-what">${esc(`Answering for trains arriving at ${dest} by ${at}.`)}</span></p>`
+        + `<div class="tr-picks tr-jr-ways"><p class="tr-picks-label">${esc(`Leave by ${at} or arrive by ${at}?`)}</p>${way('leaveBy', 'Leave')}${way('by', 'Arrive')}</div>` : '';
+    // Past the books' last day: no train, and where to look instead (`beyond`; trains-journey.js → `journey`).
+    const past = (/** @type {Date} */ d) => `The timetables on this page end on ${dateWords(DEC_VALID_UNTIL, 0, { weekday: true })}, so they have no trains for ${on(d)}.`;
+    if (j.beyond) return unread + `<p class="tr-answer"><strong>${esc(past(j.date))}</strong> Check ${planner}.</p>` + card + choose;
+    // Christmas Day: no train runs, so none is offered (the header).
+    const noneRun = `<p class="card-explainer tr-lead">For Boxing Day’s trains, check ${planner}.</p>`;
+    if (holidayOf(j.date) === 'Christmas Day') {
+        return unread + meta(j) + `<p class="tr-answer"><strong>${NO_TRAINS_CHRISTMAS}</strong></p>` + noneRun + card + choose;
+    }
+    // The books cannot answer this question: said, with where to look — never another question's trains (the header).
+    if (j.missing) {
+        const cannot = j.missing === 'direction' ? `This page cannot answer trains ${out ? `to ${name}` : `from ${name} to ${london}`}: `
+                + `its timetable for ${on(j.date)} has ${out ? 'no trains' : `only trains leaving ${london}`}.`
+            : j.by ? `This page does not have the time every train gets to ${dest}, so it cannot say which one arrives by ${at}.`
+            : `This page does not have the time every train leaves ${name} for ${london}, so it cannot say which one to catch.`;
+        return unread + meta(j) + `<p class="tr-answer"><strong>${esc(cannot)}</strong> Check ${planner}.</p>` + card + choose;
+    }
+    const toWhere = out ? `to ${name}` : `from ${name} to ${london}`;
+    // Coming back on the Amersham line before leaf fall ends: a train may leave earlier than these times (the header).
+    const leaf = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => day.leafFall
+        ? `<p class="card-explainer tr-note tr-jr-leaf">Until ${esc(dateWords(day.leafFall.until, 0, { weekday: true }))}, trains via Amersham towards London can leave up to ${day.leafFall.minutes} minutes `
+            + `earlier than these times: Chiltern’s autumn changes for leaves on the line are not in this timetable. To be safe, be on the platform ${day.leafFall.minutes} minutes early.</p>` : '';
+    if (j.trains.length) {
+        const ask = j.by ? `Last train ${toWhere} arriving by ${at}` : j.leaveBy ? `Last train ${toWhere} leaving by ${at}`
+            : asked === 'time' ? `First train ${toWhere} after ${at}` : asked === 'now' ? `Next train ${toWhere}` : `First train ${toWhere}`;
+        const then = j.trains.slice(1);
+        return unread + reading + ways + meta(j) + festive(j) + `<p class="tr-jr-ask">${esc(ask)}</p>` + first(j)
+            + (then.length ? `<p class="tr-picks-label tr-jr-then">${deadline ? 'Earlier trains' : 'Then'}</p><ol class="tr-jr-list">${then.map(t => `<li>${train(t, j.via, j.trains[0])}</li>`).join('')}</ol>` : '')
+            + leaf(j) + sched(j) + card + choose;
+    }
+    // Nothing left that day, or nothing there by the time. "After 17:15" only when typed: a time read from the clock would
+    // change the sentence each minute, and the polite live region would read it out each time.
+    const none = !j.total ? (out ? `No train from Marylebone stops at ${name} ${dayText}.` : `No train leaves ${name} for ${london} ${dayText}.`)
+        : j.by ? (j.leaving ? `No train ${toWhere} still to leave ${dayText} arrives by ${at}.` : `No train ${toWhere} arrives by ${at} ${dayText}.`)
+        : j.leaveBy ? (j.leaving ? `No more trains ${toWhere} leave by ${at} ${dayText}.` : `No train ${toWhere} leaves by ${at} ${dayText}.`)
+        : `No more trains ${toWhere} ${dayText}${asked === 'time' ? ` after ${at}` : ''}.`;
+    const nextWord = (j.next && dayWord(j.next.date, now)) ?? (deadline ? 'that day' : 'the day after');
+    // A deadline's next is the same day's first train, which gets there later: the date is already above it.
+    const nextMeta = (/** @type {import('./trains-journey.js').JourneyDay} */ day) => isoDate(day.date) === isoDate(j.date) ? '' : meta(day) + (j.timetable.festive ? '' : festive(day));
+    const next = j.next?.beyond
+        ? `<p class="card-explainer tr-lead">${esc(past(j.next.date))} Check ${planner}.</p>`
+        : j.next && holidayOf(j.next.date) === 'Christmas Day'
+        ? `<p class="card-explainer tr-lead">${NO_TRAINS_CHRISTMAS} For Boxing Day’s trains, check ${planner}.</p>`
+        : j.next?.trains.length
+        ? `<p class="tr-jr-ask">${j.leaving && isoDate(j.next.date) === isoDate(j.date) ? `Next train ${toWhere}` : `First train ${nextWord}`}</p>` + nextMeta(j.next) + first(j.next) + leaf(j.next) + sched(j.next)
+        : `<p class="card-explainer tr-lead">None ${nextWord} either. For a journey with a change of train, check ${planner}.</p>`;
+    return unread + reading + ways + meta(j) + festive(j) + `<p class="tr-answer"><strong>${esc(none)}</strong></p>` + next + card + choose;
+}
+
+/**
+ * The journey box's answer for a place it cannot find: said, with the closest stations the search knows
+ * (trains-journey.js → `findStation`) to choose from, and how to ask.
+ * @param {string} place  as typed
+ * @param {string[]} closest
+ * @param {Readonly<Record<string, string>>} stations
+ * @returns {string}
+ */
+export function renderNoStation(place, closest, stations) {
+    // Marylebone is where every train here starts or ends, not a station to look up: said so, with both ways to ask.
+    if (/marylebone|^myb$/i.test(place.trim())) return `<p class="card-explainer tr-lead">${esc(MARYLEBONE_HINT)}</p>`;
+    return `<p class="card-explainer tr-lead">No station matches “${esc(place)}”.</p>`
+        + (closest.length ? `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Closest matches</p>${closest.map(c =>
+            `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>` : '')
+        + `<p class="card-explainer tr-note">${esc(JOURNEY_HINT)}</p>`;
+}

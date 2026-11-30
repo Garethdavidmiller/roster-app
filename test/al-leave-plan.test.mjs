@@ -2,7 +2,7 @@
 // @lane hygiene
 /**
  * al-leave-plan.test.mjs — what one Save of the Annual Leave sheet writes, what its log says, and
- * what an Undo may take back (al-leave-plan.js and its header).
+ * what an Undo may take back (al-leave-plan.js, al-leave-log.js and their headers).
  * Run: node scripts/run-tests.mjs test/al-leave-plan.test.mjs   (part of `npm run test:hygiene`)
  *
  * Every person here is INVENTED. They borrow the real roster PATTERNS, because a member needs a line to
@@ -20,9 +20,10 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, LOG_MAX_DAYS, HELD_STATES, WRITE_KINDS, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
-    writesFor, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, planUndo, landedWrites, oldestSaveableYear, changedDays,
+import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, WRITE_KINDS, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
+    writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
     questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate, saveParts } from '../al-leave-plan.js';
+import { LOG_MAX_DAYS, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays } from '../al-leave-log.js';
 import { receiptWords, savedCounts } from '../al-leave-words.js';
 import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
 import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
@@ -736,7 +737,7 @@ describe('the Save button and the "after" figures', () => {
 
 describe('what the logs already written say about a new file', () => {
     /** A log as every Save writes one now: its records carry its id (`writesMarked`, v26.15).
-     *  @param {Partial<import('./al-leave-plan.js').UploadLog>} o @returns {any} */
+     *  @param {Partial<import('../al-leave-log.js').UploadLog>} o @returns {any} */
     const log = (o) => ({ year: YEAR, fileDigest: 'sha256:' + 'a'.repeat(64), workbookSha256: 'b'.repeat(64),
         clerksLastSaved: '2026-11-06T10:00:00Z', lastSavedByClerk: true, savedAt: { seconds: 100 }, savedBy: ADMIN,
         appVersion: '26.15', inLine: [], added: [], writesMarked: true, ...o });
@@ -753,7 +754,7 @@ describe('what the logs already written say about a new file', () => {
     });
 
     test('only this year’s logs say which copy is newer; last year’s still protect the January they ran into', () => {
-        // Last year's sheet ran into the first days of this January (al-leave-plan.js header), so a day
+        // Last year's sheet ran into the first days of this January (al-leave-log.js header), so a day
         // its Save brought into line and the app has lost since must not come back from this year's.
         const other = log({ year: YEAR - 1, clerksLastSaved: '2027-01-30T10:00:00Z', inLine: [`A. Example|${YEAR}-01-05`] });
         const j = judgeUploads({ logs: [other, log({ fileDigest: 'sha256:' + 'c'.repeat(64) })], file: file('2026-11-06T10:00:00Z') });

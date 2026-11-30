@@ -190,7 +190,7 @@ const { calcBackPay, prefillBackPay, restoreBpState, raiseByPercent } = await im
 const { _accrueBackPayPeriod, awardWindowFactor, _awardBackdateDate, paidInPeriodNum, awardWindow } =
     await import('../paycalc-backpay-accrual.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
-const { _decodeHours } = await import('../paycalc-hpp.js');
+const { _decodeHours } = await import('../paycalc-hpp-reads.js');
 const { fd } = await import('../paycalc-format.js');
 
 // ── the 2026/27 award ───────────────────────────────────────────────────────────────────────────
@@ -819,7 +819,8 @@ describe('an award whose months were all under a role with no rates is refused, 
 // twice (by 7.69% of `bpVarAmount`). The only guard was structural — `calcHPP()` takes no argument —
 // and nothing failed if a back-pay figure reached the estimate. This runs the REAL card first, with a
 // lump that HAS a premium share, ticked into the take-home and saved, then the REAL estimate.
-const { calcHPP, _varPayForPeriod } = await import('../paycalc-hpp.js');
+const { calcHPP } = await import('../paycalc-hpp.js');
+const { _varPayForPeriod } = await import('../paycalc-hpp-reads.js');
 const { HPP_FRACTION } = await import('../paycalc-calc.js');
 const { hppEstKey } = await import('../paycalc-migrations.js');
 const { settledRateFor } = await import('../paycalc-settings.js');

@@ -60,7 +60,7 @@
  * oldest first), and the next check of the same file in this visit writes the log from its own fresh
  * read (`finishPendingLog`) — so the Undo, and the protection against leave cancelled since, are not
  * lost to a moment's lost signal. The Save's records carry its id, so the later log calls added only
- * what is still the Save's own, whatever was changed in between (al-leave-plan.js). A closed page loses it: the next Save's log still names every day in
+ * what is still the Save's own, whatever was changed in between (al-leave-log.js). A closed page loses it: the next Save's log still names every day in
  * line. And a Save of which nothing landed is recorded by nobody: a log with nothing added became the
  * newest and took the earlier Save's Undo off the screen. A Save where only swaps landed IS recorded —
  * its days in line and its copy of the workbook protect what comes later — and the Undo on offer
@@ -79,9 +79,9 @@
  * The answers name colleagues against their leave, so they live in this module's memory alone, and the
  * page asks before it is left while any are unsaved (operations-al-sheet.js wires the question).
  */
-import { planPerson, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, parseDayKey, landedWrites,
-    oldestSaveableYear, changedDays, isAbsenceQuestion, isShiftQuestion, isReplacedQuestion, questionKinds, carryAnswers,
-    ANSWERS_BY_KIND, landedAllowances } from './al-leave-plan.js';
+import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, oldestSaveableYear, isAbsenceQuestion, isShiftQuestion,
+    isReplacedQuestion, questionKinds, carryAnswers, ANSWERS_BY_KIND } from './al-leave-plan.js';
+import { judgeUploads, logLists, logFields, landedWrites, changedDays, landedAllowances } from './al-leave-log.js';
 import { readAllowanceRows } from './al-allowance-read.js';
 import { withStoredAllowance } from './al-allowance-figures.js';
 import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, pruneUploadLogs, undoUpload, preloadSaveStore,
@@ -104,7 +104,7 @@ import { unconfirmedWriteLine } from './claim-retry.js';
  *             lock: (on: boolean) => void,
  *             recheck: (o: { receipt: string[], tone: 'ok'|'err', records?: Map<string, any[]>|null }) => Promise<void> }} CardHooks
  * @typedef {{ digest: string, id: string, plans: any[], me: string, exclude: Map<string, string[]>, attempted: Map<string, string[]> }} PendingLog
- *   `attempted`: the days the Save sent or tried — only a removal among them can be logged (al-leave-plan.js → `landedWrites`);
+ *   `attempted`: the days the Save sent or tried — only a removal among them can be logged (al-leave-log.js → `landedWrites`);
  *   a person whose allowance the Save tried is in it too, with no days of its own (`landedAllowances`)
  */
 
@@ -292,8 +292,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                         ? { clerksLastSaved: judged.newest.clerksLastSaved, savedAt: stampDate(judged.newest.savedAt) } : null });
                 root.append(el('p', 'al-sheet-warn', line));
             }
-            // The latest Save that ADDED leave — a later one where only swaps landed has no Undo of its own (al-leave-plan.js).
-            // One made before the app marked its days is named with no Undo, and the line says why (al-leave-plan.js header).
+            // The latest Save that ADDED leave — a later one where only swaps landed has no Undo of its own (al-leave-log.js).
+            // One made before the app marked its days is named with no Undo, and the line says why (al-leave-log.js header).
             const unmarked = judged?.unmarked;
             if (unmarked && me && changedDays(unmarked)) {
                 const row = el('div', 'al-sheet-last');
@@ -431,7 +431,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         let tone = /** @type {'ok'|'err'} */ ('err');
         let sentNothing = false;
         try {
-            // The log's id, before anything is sent: every record of this Save carries it (al-leave-plan.js).
+            // The log's id, before anything is sent: every record of this Save carries it (al-leave-log.js).
             const id = newUploadLogId();
             // A Save that sets only allowances says so, not "0 of 0 days" (al-leave-words.js → `savingWords`).
             const { days: total, allowances: setting } = saveTotals(chosen);
@@ -449,7 +449,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             sentNothing = !!out.stopped && !out.saved.size && !out.refused.size && !out.partial
                 && !out.allowancesSet.length && !out.allowancesRefused.length;
             /** @type {string[]} */ const logLines = [];
-            /** The stored allowances as read after the Save, for what landed (al-leave-plan.js → `landedAllowances`). @type {any[]|null} */
+            /** The stored allowances as read after the Save, for what landed (al-leave-log.js → `landedAllowances`). @type {any[]|null} */
             let allowanceRows = null;
             if (!sentNothing) {
                 try {

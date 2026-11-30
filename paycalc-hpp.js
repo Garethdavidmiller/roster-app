@@ -1,135 +1,35 @@
 // @ts-check
 /**
- * paycalc-hpp.js — Holiday Pay Premium estimator and shared period helpers.
+ * paycalc-hpp.js — the Holiday Pay Premium card: this tax year's estimate, from the amount source chosen.
  *
- * Owns: _decodeHours, _varPayForPeriod, calcHPP, updatePriorHpp, what a confirmed
- *   prior-year premium is stored as (priorHppToStore, commitPriorHppActual), and whether a year's
- *   premium is still the member's to estimate (premiumStillToEstimate — the January notice's reader).
- * Does NOT own: period arithmetic (paycalc-periods.js), settings (paycalc-settings.js),
- *   calculation engine (paycalc-app.js), back-pay (paycalc-backpay.js).
- * Edit here for: HPP maths, prior-year HPP section, variable-pay formula.
- * Do not edit here for: basic gross maths, tax/NI, period navigation.
+ * Owns: calcHPP (the card, and the one place this year's estimate is stored or deleted), the amount
+ *   source's mode and its saved state (applyHppMode, saveHppState, restoreHppState), and the rough Year
+ *   to Date route (hppFromYtdTaxable, knownYtdLumps).
+ * Does NOT own: the variable-pay formula, the hours estimate and the reads of what is on record
+ *   (paycalc-hpp-reads.js), last year's block (paycalc-hpp-prior.js), period arithmetic
+ *   (paycalc-periods.js), settings (paycalc-settings.js), calculation engine (paycalc-app.js),
+ *   back-pay (paycalc-backpay.js).
+ * Edit here for: this year's figure, the amount source, the Year to Date route.
+ * Do not edit here for: basic gross maths, tax/NI, period navigation, last year's block.
  */
 
-import {
-  HPP_FRACTION, RATE_125, RATE_150, RATE_300,
-  taxYearForPeriod, capHours, getLondonAllowanceForPeriod, awardFromForYear, awardRatesFor,
-} from './paycalc-calc.js';
-import { CONFIG, getPeriods, currentPeriodNum, periodByNum, hasBankHoliday, hasBoxingDay, isTaxYearVisible, payslipMayBeInHand } from './paycalc-periods.js';
-import { getLoggedMember, awardGrade, periodRate, settledRateFor, getEffectiveContr, getProRateFactor, joinerDefaultPension, isPensionOptedOut, isPeriodPriced } from './paycalc-settings.js';
-import { lsGet, lsSet, lsDel, lsGetChecked } from './ls.js';
-import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
-import { formatISO, parseSmartFloat, parseSmartFloatOrNull } from './roster-data.js';
+import { HPP_FRACTION, taxYearForPeriod, getLondonAllowanceForPeriod, awardFromForYear, awardRatesFor } from './paycalc-calc.js';
+import { CONFIG, getPeriods, currentPeriodNum, isTaxYearVisible, payslipMayBeInHand } from './paycalc-periods.js';
+import { awardGrade, periodRate, getEffectiveContr, getProRateFactor, isPeriodPriced } from './paycalc-settings.js';
+import { lsGet, lsSet, lsDel } from './ls.js';
+import { readSavedPeriod, hppEstKey, hppActualKey, hppModeKey, ytdSrcKey } from './paycalc-migrations.js';
+import { parseSmartFloat } from './roster-data.js';
 import { fmt, fdList, fdLong } from './paycalc-format.js';
 import { skippedAdvice, unreadNote } from './paycalc-unread.js';
-import { hppPayslipForTaxYear, hppPaidInTaxYear, hppTaxYearForPayslip, periodsInTaxYear } from './paycalc-hpp-schedule.js';
+import { hppPaidInTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { paidInPeriodNum, _awardBackdateDate, awardLumpNonPremium, awardWindow } from './paycalc-backpay-accrual.js';
 import { resolveAuthoritativeRates } from './paycalc-backpay-state.js';
-
-// ── SHARED HELPERS ────────────────────────────────────────────────────────────
-
-// isDataEmpty (no hours or special flags entered) lives in paycalc-format.js — the fill-year module
-// needs it without this import chain — and every caller imports it from there.
-import { isDataEmpty } from './paycalc-format.js';
-
-/**
- * Resolve which HPP figure applies for a tax year's January payslip: a CONFIRMED actual —
- * present in storage, EVEN £0 (a genuine £0 after a year of absence) — always wins over the running
- * estimate. Absence of the actual (never entered / cleared) falls back to the estimate. Negatives
- * clamp to 0 (a payslip HPP can't be negative). Stored text that is not a figure confirms nothing —
- * read as a confirmed £0 it would take the estimate out of the January payslip. PURE — the single source of the
- * "actual beats estimate" rule, shared by calcHPP's take-home add (paycalc-app.js) and the
- * prior-year display (updatePriorHpp).
- * @param {string|null|undefined} actualRaw - raw stored actual ('' / null = not confirmed)
- * @param {string|null|undefined} estRaw    - raw stored estimate
- * @returns {{ amount: number, isEstimate: boolean, hasActual: boolean }}
- */
-export function resolveHppForPeriod(actualRaw, estRaw) {
-  const actual = parseSmartFloatOrNull(actualRaw);
-  if (actual != null) return { amount: Math.max(0, actual), isEstimate: false, hasActual: true };
-  const est = Math.max(0, parseFloat(String(estRaw ?? '')) || 0);
-  return { amount: est, isEstimate: est > 0, hasActual: false };
-}
-
-/** The premium payslip `p` carries (invariant 4) — confirmed figure, estimate, opt-in tick — read CHECKED
- *  (paycalc-unread.js rule 1): unchecked, a refused confirmed figure priced the take-home on the estimate,
- *  and a refused estimate or tick on no premium, unsaid. `ok: false` is unread. @param {any} p
- *  @returns {{ ok: boolean, ty: any, amount: number, isEstimate: boolean, hasActual: boolean, included: boolean }} */
-export function readPayslipHpp(p) {
-  const ty = hppTaxYearForPayslip(p, getPeriods(), CONFIG.TAX_YEARS);
-  if (!ty) return { ok: true, ty: null, amount: 0, isEstimate: false, hasActual: false, included: false };
-  const [actual, est, inc] = [hppActualKey, hppEstKey, hppIncKey].map(key => lsGetChecked(key(ty)));
-  return { ok: actual.ok && est.ok && inc.ok, ty, ...resolveHppForPeriod(actual.value, est.value), included: inc.value === '1' };
-}
-
-/**
- * Decode stored hour fields from a period data object into decimal totals.
- * Guards BH/Boxing fields against periods without those days — storage can restore a hidden row's value.
- * Exported for paycalc-backpay.js.
- * @param {any} p - Period object.
- * @param {any} d - Saved period data from localStorage.
- */
-export function _decodeHours(p, d) {
-  // Read every field AS A NUMBER: a backup made elsewhere can hold "5", and `"5" + 0.5` is "50.5"
-  // (fifty hours of overtime where the form showed five). Text that is not a figure is 0.
-  const n = (/** @type {any} */ v) => Number(v) || 0;
-  return {
-    satHrs:  n(d.satH)  + n(d.satM)  / 60,
-    bhHrs:   hasBankHoliday(p) ? (n(d.bhH)   + n(d.bhM)   / 60) : 0,
-    bhOtHrs: hasBankHoliday(p) ? (n(d.bhOtH) + n(d.bhOtM) / 60) : 0,
-    otHrs:   n(d.otH)   + n(d.otM)   / 60,
-    rdwHrs:  n(d.rdwH)  + n(d.rdwM)  / 60,
-    sunHrs:  n(d.sunH)  + n(d.sunM)  / 60,
-    boxHrs:  hasBoxingDay(p)  ? (n(d.boxH)  + n(d.boxM)  / 60) : 0,
-  };
-}
-
-/**
- * The pension a SAVED payslip is priced with — the one rule for every reader of a saved payslip (the
- * year block and the rough Year to Date premium), matching what calculate() does with the pension
- * box: nothing inside an opt-out spell; the payslip's own figure when it reads as one, floored at £0
- * because a negative would add untaxed headroom; otherwise the period default, scaled for a joining period.
- * @param {any} p @param {any} d - the saved payslip, or null @param {number} factor - getProRateFactor(p)
- * @returns {number}
- */
-export function savedPeriodPension(p, d, factor) {
-  if (isPensionOptedOut(p)) return 0;
-  const own = d && d.pension != null ? parseSmartFloatOrNull(String(d.pension)) : null;
-  return own != null ? Math.max(0, own) : joinerDefaultPension(p, factor);
-}
-
-// bhCapped mirrors calculate(): when all contracted hours are Saturday, bhCapped = 0
-// and the BH premium must not contribute to HPP (it wasn't in that period's gross).
-/**
- * Compute variable (extra) pay for one period from saved data — the pay that ACCRUES HPP.
- * Used by calcHPP (through _hoursEstimate) and updatePriorHpp. Back pay prices its own
- * `varPay` in `_accrueBackPayPeriod` (paycalc-backpay-accrual.js), which mirrors this one.
- * Includes: OT, RDW, Sunday, Boxing Day, Saturday uplift, bank-holiday premium.
- * Does NOT include: London Allowance, peer training, basic pay, expenses, bonuses.
- *
- * London Allowance is a FIXED allowance paid EVERY period — including the periods you are on
- * leave — so it needs no holiday premium and does NOT accrue HPP (.claude/rules/paycalc.md
- * invariant 6, owner-confirmed; a real payslip shows the HPP lump as its own line).
- * @param {any} p - Period object.
- * @param {any} d - Saved period data.
- * @param {number} rate - Hourly rate.
- */
-export function _varPayForPeriod(p, d, rate) {
-  const r125      = rate * RATE_125, r150 = rate * RATE_150, r300 = rate * RATE_300;
-  const { satHrs, bhHrs, bhOtHrs, otHrs, rdwHrs, sunHrs, boxHrs } = _decodeHours(p, d);
-  const { satCapped, bhCapped } = capHours({ effContr: getEffectiveContr(p), satHrs, bhHrs });
-  return satCapped * (rate * (RATE_125 - 1)) +
-         bhCapped  * (rate * (RATE_125 - 1)) +
-         bhOtHrs   * r125                    +
-         otHrs     * r125          +
-         rdwHrs    * r125          +
-         sunHrs    * r150          +
-         boxHrs    * r300;
-}
+import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumStillToEstimate } from './paycalc-hpp-reads.js';
+import { updatePriorHpp } from './paycalc-hpp-prior.js';
 
 // ── HPP ESTIMATOR ─────────────────────────────────────────────────────────────
 // Formula from Chiltern payroll: (variable pay above basic) × 4/52 = HPP — the genuinely VARIABLE
-// premiums (OT/RDW/Sun/Sat/BH/Boxing) only (see _varPayForPeriod).
+// premiums (OT/RDW/Sun/Sat/BH/Boxing) only (see _varPayForPeriod, paycalc-hpp-reads.js).
 
 // ── AMOUNT SOURCE ─────────────────────────────────────────────────────────────
 // Three sources: 'hours' (default — the per-payslip estimator below), 'ytd' (derived FROM the Year to
@@ -310,31 +210,6 @@ export function applyHppMode(mode = '') {
 }
 
 /**
- * A tax year's saved amount source, read TOTALLY. Anything that is not a plain object — nothing
- * stored, unreadable text, or JSON that is `null`, a number, a string or an array — is "no saved
- * choice" (`mode: null`), and `damaged` says something WAS stored that could not be read. Only this
- * app writes the blob (`saveHppState`, always an object), so a value of another shape came from a
- * backup made elsewhere, and reading `.mode` off it must not throw during start-up. A read storage
- * REFUSED is `damaged` too (paycalc-unread.js): it was "no saved choice", so calcHPP ran in hours mode
- * and stored that estimate over the figure the member had typed themselves.
- * @param {any} ty
- * @returns {{ mode: 'hours'|'ytd'|'exact'|null, exact: string, damaged: boolean }}
- */
-export function readHppState(ty) {
-  const read = ty ? lsGetChecked(hppModeKey(ty)) : { ok: true, value: null };
-  if (!read.ok) return { mode: null, exact: '', damaged: true };
-  const raw = read.value;
-  if (raw == null || raw === '') return { mode: null, exact: '', damaged: false };
-  /** @type {any} */ let s;
-  try { s = JSON.parse(raw); } catch { s = undefined; }
-  if (!s || typeof s !== 'object' || Array.isArray(s)) return { mode: null, exact: '', damaged: true };
-  const mode = s.mode === 'hours' || s.mode === 'ytd' || s.mode === 'exact' ? s.mode : null;
-  const exact = typeof s.exact === 'string' ? s.exact
-    : (typeof s.exact === 'number' && Number.isFinite(s.exact)) ? String(s.exact) : '';
-  return { mode, exact, damaged: false };
-}
-
-/**
  * Tax years whose saved amount-source choice was UNREADABLE when restored and has not been chosen
  * again since. The card falls back to the hours estimate, and until the member picks
  * an option calcHPP neither overwrites the stored figure — which may be their own typed premium,
@@ -448,70 +323,6 @@ function _renderHppManual(ty, mode, { hold = false, ytdRead = true } = {}) {
   if (basisEl)  basisEl.textContent  = hpp > 0
     ? `Entered by you · due January ${ty.hppPaidJan}`
     : 'Enter your Holiday Pay Premium figure above';
-}
-
-/**
- * The hours-mode ('from my payslips') estimate, run in EVERY mode — it feeds the per-radio figures
- * as well as the hours-mode render. NO side effects: no DOM writes, no persistence (calcHPP's hours
- * path owns those, guarded on `skipped`).
- *
- * Rate: THIS tax year's settled rate — deliberately NOT the live #hourlyRate field, which shows the
- * PRE-AWARD rate on a pre-award period, so the whole-year estimate would SHIFT with the period viewed.
- *
- * @param {any} ty @param {any[]} allPeriods
- * @returns {{ hpp: number, totalVar: number, pCount: number, usingActuals: boolean,
- *             paidCount: number, skipped: number[], unread: number, total: number, missingPaid: Date[] }}
- */
-function _hoursEstimate(ty, allPeriods) {
-  // Exclude periods ENTIRELY before a mid-year joiner's start (getProRateFactor 0 — never for a
-  // noProRate return or a member with no startDate), and payslips under a role with no rates.
-  const periods = periodsInTaxYear(ty, allPeriods)
-    .filter(/** @param {any} p */ p => getProRateFactor(p) !== 0 && isPeriodPriced(p));
-
-  let totalVar     = 0;
-  let pCount       = 0;
-  let paidCount    = 0;   // entered periods whose payday has passed (v18.51 — the "N paid + M upcoming" split)
-  let usingActuals = false;
-  const skipped = /** @type {number[]} */ ([]);   // periods whose saved data couldn't be read — surfaced, never dropped silently
-  let unread = 0;   // of those, the reads storage refused: their entries are intact (skippedAdvice)
-  // Paid payslips with NO saved hours: named on the card so "4 of 13"
-  // becomes actionable. Only PAID paydays — a future payslip isn't "missing", it hasn't happened.
-  const missingPaid = /** @type {Date[]} */ ([]);
-  const _now = new Date();
-  // Device-local payslip actuals (developer account only, never served): a period's real varPay
-  // replaces the entered-hours estimate — read once here, not per period.
-  const _actuals = isActualsDev(getLoggedMember()) ? readPayslipActuals() : null;
-
-  periods.forEach(/** @param {any} p */ p => {
-    try {
-      const _hppActual = _actuals?.[formatISO(p.payday)];
-      if (_hppActual?.varPay != null) {
-        totalVar += _hppActual.varPay;
-        pCount++;
-        if (p.payday <= _now) paidCount++;
-        usingActuals = true;
-        return;
-      }
-
-      const parsed = readSavedPeriod(p.num);
-      if (parsed.error) { skipped.push(p.num); if (parsed.unread) unread++; console.warn('[PayCalc] HPP unreadable period', p.num); return; }
-      if (!parsed.data || isDataEmpty(parsed.data)) {
-        if (p.payday <= _now) missingPaid.push(p.payday);
-        return;
-      }
-      pCount++;
-      if (p.payday <= _now) paidCount++;
-      // Each payslip at ITS settled rate: the grades it was worked under, weighted by their days.
-      totalVar += _varPayForPeriod(p, parsed.data, /** @type {number} */ (settledRateFor(p, ty)));
-    } catch (e) {
-      // A corrupt saved period must not abort the whole estimate, but dropping it silently would
-      // under-state the premium — record it (surfaced by calcHPP) and trace it.
-      skipped.push(p.num);
-      console.warn('[PayCalc] HPP skipped period', p.num, e);
-    }
-  });
-
-  return { hpp: totalVar * HPP_FRACTION, totalVar, pCount, paidCount, usingActuals, skipped, unread, total: periods.length, missingPaid };
 }
 
 /**
@@ -632,269 +443,4 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
 
   // The "how it's calculated" note was set up front via _hppNoteHtml (shared with the manual modes).
   updatePriorHpp(ty, { hold });
-}
-
-// ── PRIOR YEAR HPP SECTION ───────────────────────────────────────────────────
-// Shows the previous tax year's HPP estimate (or confirmed actual) in the HPP card.
-// Called at the end of calcHPP() so it refreshes whenever the main calculation runs.
-
-/**
- * What a confirmed prior-year premium, as typed, is STORED as: a clean 2dp figure, or null to clear
- * the confirmation — never the text verbatim ("1,200" reads back through parseFloat as 1). Blank or
- * not a figure clears it; a typed 0 IS a confirmed figure (a year of absence); a negative floors to 0.
- * @param {string} raw @returns {string|null}
- */
-export function priorHppToStore(raw) {
-  const v = parseSmartFloatOrNull(raw);
-  return v == null ? null : Math.max(0, v).toFixed(2);
-}
-
-/**
- * Commit the prior-year premium typed on the card of payslip year `ty` into THAT year's prior year,
- * and repaint the section. The caller commits on `change` (leaving the field), never per keystroke,
- * which flashed "✓ Confirmed £8.00" on the way to 843 and let a stray key delete a confirmed figure.
- * The first tax year on record has no prior year to commit to.
- * @param {any} ty - the viewed payslip's tax year @param {string} raw - the field's text
- */
-export function commitPriorHppActual(ty, raw) {
-  const idx = CONFIG.TAX_YEARS.findIndex(t => t.label === ty.label);
-  if (idx <= 0) return;
-  const key = hppActualKey(CONFIG.TAX_YEARS[idx - 1]);
-  const v = priorHppToStore(raw);
-  if (v != null) lsSet(key, v); else lsDel(key);
-  updatePriorHpp(ty);
-}
-
-/**
- * Is a tax year's premium still this member's to estimate? The reader of the Pay page's January notice
- * (`hpp_2526`, paycalc-lightboxes.js), asked as it is wired; 'none' or 'done' retires it unseen.
- *  - 'none' — no payslip in the year: its last pay period closed before they started.
- *  - 'done' — a figure the member made: confirmed off the January payslip, typed in, or stored from
- *    the Year to Date pay on the year's LAST payslip — a rough figure from an earlier one covers part
- *    of the year, and is the low figure the notice is there to replace.
- *  - 'open' — anything else; an hours estimate from part of the year is no reason to stay quiet.
- * @param {any} ty  a CONFIG.TAX_YEARS entry @returns {'none'|'done'|'open'}
- */
-export function premiumStillToEstimate(ty) {
-  const own  = periodsInTaxYear(ty, getPeriods());
-  const last = own[own.length - 1];
-  if (!last || getProRateFactor(last) === 0) return 'none';
-  if (resolveHppForPeriod(lsGet(hppActualKey(ty)), null).hasActual) return 'done';
-  const s = readHppState(ty);
-  const wholeYear = (parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0) >= last.num;
-  // "Typed in" means a figure in the box: a stored figure beside an EMPTY "Enter the figure yourself"
-  // box was never theirs (`_typedByMember`).
-  const theirs = !s.damaged && ((s.mode === 'ytd' && wholeYear) || (s.mode === 'exact' && _typedByMember(s)));
-  return theirs && resolveHppForPeriod(null, lsGet(hppEstKey(ty))).amount > 0 ? 'done' : 'open';
-}
-
-/** Is there a figure in a year's "Enter the figure yourself" box, as its saved state holds it?
- *  @param {{ exact: string }} s  `readHppState`'s answer @returns {boolean} */
-function _typedByMember(s) {
-  return (parseSmartFloatOrNull(s.exact) ?? 0) > 0;
-}
-
-/**
- * Which amount source wrote a tax year's STORED premium, from its saved choice (`readHppState`): that
- * choice ('hours' when it never had one, as calcHPP then ran in hours mode), or 'unknown' when the saved
- * choice is unreadable.
- * @param {{ mode: 'hours'|'ytd'|'exact'|null, damaged: boolean }} s @returns {'hours'|'ytd'|'exact'|'unknown'}
- */
-const _sourceOf = (s) => (s.damaged ? 'unknown' : (s.mode ?? 'hours'));
-
-/**
- * Last year's premium in the words its own card uses for it — never "Estimated from your periods"
- * over one payslip of thirteen, or over a figure the member typed themselves. The count is a fact
- * about what is saved, so it is stated as one ("N of M … entered").
- * @param {any} priorTy @param {'hours'|'ytd'|'exact'|'unknown'} source @returns {string}
- */
-function _priorSourcePhrase(priorTy, source) {
-  if (source === 'exact') return 'Entered by you';
-  if (source === 'ytd')   return `Rough estimate from your ${priorTy.label} Year to Date pay`;
-  if (source === 'hours') {
-    const h = _hoursEstimate(priorTy, getPeriods());
-    if (h.pCount > 0) return `${h.pCount} of ${h.total} ${priorTy.label} payslip${h.total !== 1 ? 's' : ''} entered`;
-  }
-  return `Estimated from your ${priorTy.label} payslips`;
-}
-
-/**
- * What last year's block asks for when that year's chosen source has no figure in it yet — said where
- * the member is, and pointing to where the figure is made: that year's own Holiday Pay Premium card.
- * The Year to Date route names the year's LAST payslip, whose Year to Date box holds the whole year
- * (the January notice's route).
- * @param {any} priorTy @param {'ytd'|'exact'|'unknown'} source @returns {string}
- */
-function _priorSourcePrompt(priorTy, source) {
-  const year = priorTy.label;
-  if (source === 'exact') return `No figure yet — you chose to enter the ${year} figure yourself. Open any ${year} payslip and type it into this card.`;
-  if (source === 'ytd') {
-    const last = /** @type {any} */ (periodsInTaxYear(priorTy, getPeriods()).pop());
-    const where = last ? `your ${fdLong(last.payday)} payslip` : `your last ${year} payslip`;
-    return `No figure yet — you chose a rough estimate from your ${year} Year to Date pay. Open ${where} and copy its Year to Date Taxable Pay into Year to Date Figures.`;
-  }
-  return `Your saved choice of where the ${year} figure comes from couldn't be read — open any ${year} payslip and choose an option in this card.`;
-}
-
-/**
- * Update the prior-year HPP section of the HPP card.
- * @param {any} ty - Current tax year object from CONFIG.TAX_YEARS.
- * @param {{ hold?: boolean }} [o]  calcHPP's — and the confirm box is locked: its read may be the failed one
- */
-export function updatePriorHpp(ty, { hold = false } = {}) {
-  const section = document.getElementById('priorHppSection');
-  if (!section) return;
-
-  const tyIdx = CONFIG.TAX_YEARS.findIndex(t => t.label === ty.label);
-  if (tyIdx <= 0) {
-    section.classList.add('hidden');
-    return;
-  }
-
-  const priorTy   = /** @type {any} */ (CONFIG.TAX_YEARS[tyIdx - 1]);
-  // New-starter visibility clamp: a member who only joined THIS tax year earns no prior-year HPP —
-  // hide the section entirely, the clamp the period select / tax-year tabs / prev-next honour.
-  if (!isTaxYearVisible(priorTy)) { section.classList.add('hidden'); return; }
-  const estRaw    = lsGet(hppEstKey(priorTy));
-  const actualRaw = lsGet(hppActualKey(priorTy));
-  let   est       = estRaw    ? parseFloat(estRaw)    : 0;
-  let _priorSkipped = 0;   // corrupt prior-year periods — surfaced on the card, never console-only (v16.70)
-  let _priorUnread = 0;    // of those, the reads storage refused (skippedAdvice)
-  // A confirmed actual is any stored FIGURE, not `> 0` (a genuine £0 is confirmed). One rule with the
-  // take-home's, so the card and the January payslip can never disagree about what is confirmed.
-  const { hasActual, amount: actual } = resolveHppForPeriod(actualRaw, null);
-  const _anyStored = actualRaw != null && actualRaw.trim() !== '';   // even text that is not a figure
-  // A STORED figure is whatever that year's own amount source last wrote; one computed below is from
-  // the saved hours, which only happens while that source IS the hours. The block says which — see
-  // _priorSourcePhrase.
-  // ONE read of the saved choice, for the source and for what was typed: a second read that failed took
-  // a typed figure for none and deleted the premium it had stored (paycalc-unread.js).
-  const _priorState = readHppState(priorTy);
-  const source = _sourceOf(_priorState);
-  // "Enter the figure yourself" with nothing in its box has no figure of the member's. A stored one
-  // beside it was worked out from hours by this function before 17 Nov 2026 and only labelled as
-  // theirs — so it goes, as calcHPP deletes it on that year's own payslip.
-  if (source === 'exact' && est > 0 && !hasActual && !_typedByMember(_priorState)) {
-    if (!hold) lsDel(hppEstKey(priorTy));
-    est = 0;
-  }
-
-  // If no stored estimate yet, compute on the fly so the prior-year HPP section
-  // is populated on first login even before the user has visited a prior-year period.
-  // ONLY WHILE THAT YEAR'S SOURCE IS ITS HOURS (17 Nov 2026). A year whose member chose to type the
-  // figure, or to work it from Year to Date pay, has nothing from them yet: an hours figure stored here
-  // was then read back under THEIR choice's name ("Your figure — Entered by you", or "Rough estimate
-  // from your Year to Date pay"), counted as done, and taken to the January payslip — a figure not on
-  // record, dressed as one (paycalc.md invariant 1). Nothing is computed; the block asks for theirs.
-  if (est === 0 && !hasActual && source === 'hours') {
-    const _priorPeriods = periodsInTaxYear(priorTy, getPeriods());
-
-    if (isActualsDev(getLoggedMember())) {
-      const _act = readPayslipActuals();
-      const _priorVar = _priorPeriods.reduce((/** @type {number} */ sum, /** @type {any} */ p) => {
-        const a = _act[formatISO(p.payday)];
-        return a?.varPay != null ? sum + a.varPay : sum;
-      }, 0);
-      if (_priorVar > 0) est = _priorVar * HPP_FRACTION;
-    } else {
-      // The PRIOR year's settled rate — derived from AWARD_RATES per tax year, so last
-      // year prices at last year's rate, never the current one — and per payslip, by the grades its
-      // days were worked under (settledRateFor).
-      let _priorVar = 0;
-      _priorPeriods.forEach(/** @param {any} p */ p => {
-        try {
-          const parsed = readSavedPeriod(p.num);
-          if (parsed.error) { _priorSkipped++; if (parsed.unread) _priorUnread++; console.warn('[PayCalc] HPP prior-year unreadable period', p.num); return; }
-          if (!parsed.data) return;
-          const d = parsed.data;
-          if (isDataEmpty(d) || !isPeriodPriced(p)) return;   // never priced as CEA's (pay-audience.js)
-          _priorVar += _varPayForPeriod(p, d, /** @type {number} */ (settledRateFor(p, priorTy)));
-        } catch (e) {
-          _priorSkipped++;
-          console.warn('[PayCalc] HPP prior-year skipped period', p.num, e);
-        }
-      });
-      if (_priorVar > 0) est = _priorVar * HPP_FRACTION;
-    }
-
-    // Persist only a CLEAN prior-year estimate — a partial (skipped-period) figure is understated
-    // and must not overwrite a good stored value or the January take-home add (mirrors calcHPP).
-    if (est > 0 && _priorSkipped === 0 && !hold) lsSet(hppEstKey(priorTy), est.toFixed(2));
-  }
-
-  const pNum = currentPeriodNum();
-  const curP = periodByNum(pNum);
-  // Is the payslip on screen the one that carries LAST year's premium? Asked of the shared
-  // schedule (paycalc-hpp-schedule.js) rather than re-derived here (invariant 4).
-  const _carrier = hppPayslipForTaxYear(priorTy, getPeriods());
-  const isJanPayday = !!(curP && _carrier && _carrier.num === curP.num);
-
-  const priorHppTitleEl    = document.getElementById('priorHppTitle');
-  const currentHppTitleEl  = document.getElementById('currentHppTitle');
-  if (priorHppTitleEl)   priorHppTitleEl.textContent   = `Last year (${priorTy.label})`;
-  if (currentHppTitleEl) currentHppTitleEl.textContent = `This year (${ty.label})`;
-
-  const dueBadge = document.getElementById('priorHppDueBadge');
-  if (dueBadge) dueBadge.classList.toggle('hidden', !isJanPayday || hasActual);
-
-  // The confirm box opens once the January payslip carrying the premium can be IN THE MEMBER'S HAND —
-  // from its cut-off, not its payday (`payslipMayBeInHand`, the app's one rule for that). A stored
-  // actual keeps it open whatever the date: a wrong figure must never be locked in.
-  const inHand = !!(_carrier && payslipMayBeInHand(/** @type {any} */ (_carrier)));   // a full grid period
-
-  const amtLabel = document.getElementById('priorHppAmtLabel');
-  const amtEl    = document.getElementById('priorHppAmt');
-  const basisEl  = document.getElementById('priorHppBasis');
-
-  if (hasActual) {
-    if (amtLabel) amtLabel.innerHTML  = `<span class="actual-badge"><span aria-hidden="true">✓</span> Confirmed</span>`;
-    if (amtEl)    amtEl.textContent   = fmt(actual);
-    if (basisEl)  basisEl.textContent = `Confirmed from your January ${priorTy.hppPaidJan} payslip`;
-  } else if (est > 0) {
-    const basis  = _priorSourcePhrase(priorTy, source);
-    if (amtLabel) amtLabel.textContent = isJanPayday ? 'Expected on this payslip' : source === 'exact' ? 'Your figure' : 'Estimated';
-    if (amtEl)    amtEl.textContent    = fmt(est);
-    // Never "enter the confirmed amount below" over a box that is still locked.
-    if (basisEl)  basisEl.textContent  = !isJanPayday ? `${basis} · due January ${priorTy.hppPaidJan}`
-      : inHand ? `${basis} — check your January ${priorTy.hppPaidJan} payslip and enter the confirmed amount below`
-      : `${basis} — enter the confirmed amount below once your January ${priorTy.hppPaidJan} payslip arrives`;
-  } else {
-    if (amtLabel) amtLabel.textContent = source === 'exact' ? 'Your figure' : 'Estimated';
-    if (amtEl)    amtEl.textContent    = '£–';
-    // "No variable pay recorded" would be a LIE when the truth is unreadable saved data — or when the
-    // member chose a source that has nothing in it yet, which is what that source's own card asks for.
-    if (basisEl)  basisEl.textContent  = source !== 'hours'
-      ? _priorSourcePrompt(priorTy, source)
-      : _priorSkipped > 0
-        ? `Couldn't read ${_priorSkipped} saved ${priorTy.label} payslip${_priorSkipped > 1 ? 's' : ''} — ${skippedAdvice({ unread: _priorUnread, damaged: _priorSkipped - _priorUnread }, { where: '' })}, then check your January ${priorTy.hppPaidJan} payslip`
-        : `No overtime, Rest Day Working or other extra pay entered for ${priorTy.label} — check your January ${priorTy.hppPaidJan} payslip`;
-  }
-  // Corrupt periods behind a PARTIAL estimate: the figure shown may be too low — say so.
-  if (_priorSkipped > 0 && !hasActual && est > 0 && basisEl) {
-    basisEl.innerHTML += ` <span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_priorSkipped} saved payslip${_priorSkipped > 1 ? 's' : ''}, so this may be too low.</span>`;
-  }
-
-  const input = document.getElementById('priorHppActualInput');
-  // DISABLED until that payslip can be in hand (`inHand`, above): there is no printed figure to copy
-  // before then. Anything stored keeps it enabled — a figure that needs correcting, or text that
-  // needs clearing, must never be locked in.
-  if (input) {
-    const stored = actualRaw || '';
-    if (document.activeElement !== input) /** @type {HTMLInputElement} */ (input).value = stored;
-    /** @type {HTMLInputElement} */ (input).disabled = hold || (!inHand && !_anyStored);
-  }
-  // The entry apparatus must not go stale once a figure is confirmed: the "enter when the
-  // payslip arrives" note only shows while EMPTY, and the hint flips to how to undo.
-  const actNote = document.getElementById('priorHppActualNote');
-  if (actNote) actNote.classList.toggle('hidden', hasActual);
-  const actHint = document.getElementById('priorHppActualHint');
-  // The premium joins a take-home only through the opt-in tick in that payslip's green note, so the
-  // hint says where that is rather than promising the take-home changes on its own.
-  if (actHint) actHint.innerHTML = hasActual
-    ? 'Entered from your January payslip — clear the box to go back to the estimate.'
-    : inHand
-      ? `Find the <strong>Holiday Pay Premium</strong> line on your January ${priorTy.hppPaidJan} payslip and enter it here — it replaces the estimate above. To count it in that payslip's take-home, tick the box in its green note.`
-      : `Unlocks when your January ${priorTy.hppPaidJan} payslip arrives — the confirmed <strong>Holiday Pay Premium</strong> figure on it replaces the estimate above.`;
-
-  section.classList.remove('hidden');
 }

@@ -3,13 +3,14 @@
  * admin-app.js — the coordinator for admin.html.
  *
  * Owns: sign-in and the session, the member bar and week navigation, the unsaved-changes guard, the
- *   Change a Shift Save collector and its over-limit bar, the AL banner and recorded-dates wiring, the
- *   kept week draft, and initialising every card's module on load.
- * Does NOT own: the week grid (admin-week-editor.js) and its bulk bar (admin-bulk-bar.js), what a save writes
+ *   over-limit bar, the AL banner's and the recorded-dates' wiring, the kept week draft, and initialising
+ *   every card's module on load.
+ * Does NOT own: the week grid (admin-week-editor.js) and its bulk bar (admin-bulk-bar.js), what one press of
+ *   Save does (admin-week-save-flow.js), the allowance banner (admin-al-banner.js), what a save writes
  *   (admin-overrides.js), the AL and Absence cards (admin-al.js, admin-sick.js, admin-range-booking.js),
  *   pay maths, calendar display or roster data. The roster PDF review and staff account set-up are
  *   Operations' (operations-app.js), not on this page.
- * Edit here for: login, page wiring, the Save collector. Not here: the grid, a save's write, shared CSS.
+ * Edit here for: login, page wiring. Not here: the grid, the Save press, a save's write, shared CSS.
  */
 
 import { CONFIG, teamMembers, MONTH_ABB, formatISO, isSunday, parseISODate } from './roster-data.js';
@@ -21,11 +22,11 @@ import { createDraftSlot, weekRestoredLine } from './unsaved-draft.js';
 import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from './session.js';
 import { navGatesFor } from './auth-policy.js';
 import { deleteIfUnchanged, allowanceFiguresState, allowanceFiguresHeld, allowanceSheetLine, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
-import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, validateShiftRules, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, setSaveInFlight, isSaveInFlight, whenOverridesReady, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays, NOT_ON_ROSTER_LINE, refusedLine } from './admin-overrides.js';
-import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft, _syncAlSwap } from './admin-week-row-state.js';
+import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, isSaveInFlight, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays, NOT_ON_ROSTER_LINE } from './admin-overrides.js';
+import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
-import { checkDayRules, weekStepAllowed, linkableDate } from './admin-shift-rules.js';
+import { weekStepAllowed, linkableDate } from './admin-shift-rules.js';
 import { initLeaveYearPanel } from './admin-leave-year.js';
 import { setLeaveYear } from './admin-leave-year-save.js';
 import { initALSection, triggerConfirmedALSave } from './admin-al.js';
@@ -42,13 +43,13 @@ import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './admin-tips.js';
 import { mergeBookedPeriods } from './override-utils.js';
-import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
-import { alPosition, balanceFace, consumesEntitlement, costsWithoutSpareCap, entitlementNote, winningEntriesOfType } from './al-entitlement.js';
+import { consumesEntitlement, costsWithoutSpareCap, winningEntriesOfType } from './al-entitlement.js';
 import { christmasLeaveByYear, christmasLeaveDates } from './christmas-leave.js';
-import { planAlWeekSave } from './admin-al-week-save.js';
+import { createWeekSave } from './admin-week-save-flow.js';
 import { createBookedPeriods } from './admin-booked-periods.js';
 import { createPeriodDelete } from './admin-period-delete.js';
 import { alFigureYear } from './admin-al-year.js';
+import { createAlBanner } from './admin-al-banner.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { markPageReady } from './perf-reporter.js';
 
@@ -371,204 +372,24 @@ export function init() {
         onSaved: () => refreshLeaveViews(),
     });
 
-    /**
-     * Refreshes the AL entitlement banner above the Annual Leave card: taken, booked and remaining
-     * for the year `admin-al-year.js` picks. Hidden when there is nothing truthful to state.
-     */
-    function updateALBanner() {
-        const banner      = /** @type {HTMLElement} */ (document.getElementById('alBanner'));
-        const remEl       = /** @type {HTMLElement} */ (document.getElementById('alBannerRemaining'));
-        const takenEl     = /** @type {HTMLElement} */ (document.getElementById('alBannerTaken'));
-        const bookedEl    = /** @type {HTMLElement} */ (document.getElementById('alBannerBooked'));
-        const entEl       = /** @type {HTMLElement} */ (document.getElementById('alBannerEntitlement'));
-        const warnEl      = /** @type {HTMLElement} */ (document.getElementById('alBannerWarn'));
-        if (!alMember || !banner) return;
-        const memberName  = alMember.value;
-        _leaveYearPanel?.refresh();   // the same moment as this banner, before any exit below
-
-        /** Hide every figure this card states — the banner AND the header chip, or the previous
-         *  member's leave left sits under the new member's name. ONE exit for every way to have nothing
-         *  truthful to say. */
-        const showNothing = () => {
-            banner.hidden = true;
-            const _hb = document.getElementById('alHeaderBalance');
-            if (_hb) _hb.hidden = true;
-        };
-
-        if (!memberName) { showNothing(); return; }
-
-        const member      = teamMembers.find(m => m.name === memberName);
-        if (!member)      { showNothing(); return; }
-
-        // Nor for a member whose overrides were never read: unread and no leave are the same empty slice.
-        if (!hasOverrideAuthorityFor(memberName)) { showNothing(); return; }
-
-        // WHICH YEAR THESE FOUR FIGURES DESCRIBE — the precedence between the four places this page
-        // implies one is `admin-al-year.js`, where the ordering that broke is tested with no DOM.
-        const alFrom  = /** @type {HTMLInputElement|null} */ (document.getElementById('alFrom'));
-        const yearStr = alFigureYear({ pickedFrom: alFrom?.value, pickerViewYear: alPickerViewYear,
-                                       shiftDate: fieldDate.value, today: new Date() });
-        // The banner and the two save-time cap checks must answer ONE question the same way — see
-        // al-entitlement.js for the two rules and the disagreement that made it a module.
-        const { entitlement, taken, booked, remaining } = alPosition({
-            overrides: getAllOverrides(),
-            member,
-            year: yearStr,
-            todayStr: formatISO(new Date()),
-        });
-
-        // NO ENTITLEMENT ON RECORD → SHOW NO FIGURES: every number here derives from it. Both are
-        // checked — they are null together — so the type checker can prove the arithmetic never sees one.
-        if (entitlement === null || remaining === null) { showNothing(); return; }
-
-        // OVER, NOT MINUS, as the Calendar's leave panel says it (`balanceFace`; owner, 25 Nov 2026): past
-        // the allowance the figure loses its minus and its label says "Over" — "-3" read as an error code.
-        const face = balanceFace(remaining);
-        remEl.textContent    = face.figure;
-        const remLbl = document.getElementById('alBannerLblRemaining');
-        if (remLbl) remLbl.textContent = face.label;
-        takenEl.textContent  = String(taken);
-        bookedEl.textContent = String(booked);
-        entEl.textContent    = String(entitlement);
-        // …AND WHICH YEAR (admin-2-14): a save keeps the picker on the year it booked.
-        const entLbl = document.getElementById('alBannerLblEntitlement');
-        if (entLbl) entLbl.textContent = `${yearStr} allowance`;   // the Calendar's word for it
-
-        // What the entitlement is made of, in ONE line shared with the Calendar's leave panel
-        // (`entitlementNote`). Never `entitlement - 22`, which goes negative for a mid-year joiner.
-        const breakdownEl = document.getElementById('alBannerBreakdown');
-        if (breakdownEl) {
-            // A figure the latest read could not refresh is the sheet's as last checked, never its figure now (store header).
-            const note = entitlementNote({ member, year: yearStr, overrides: getAllOverrides(), sheetLastChecked: allowanceFiguresState() !== 'loaded' });
-            if (note) breakdownEl.textContent = note;
-            breakdownEl.hidden = !note;
-        }
-        // …and whether it is the clerks' figure at all: unread, it is the app's own, said so; a refresh that failed
-        // keeps the last known figure, said to be as last checked (admin-override-store.js → `allowanceSheetLine`).
-        const figuresEl = document.getElementById('alBannerUnchecked');
-        if (figuresEl) {
-            const line = allowanceSheetLine({ state: allowanceFiguresState(), held: allowanceFiguresHeld(), entitlement });
-            figuresEl.textContent = line ?? '';
-            figuresEl.hidden = line === null;
-        }
-
-        banner.hidden = false;
-        banner.classList.toggle('al-banner-warning', face.tone === 'none');
-        banner.classList.toggle('al-banner-low',     face.tone === 'low');
-
-        warnEl.hidden      = remaining > 0;
-        warnEl.textContent = remaining === 0 ? 'Allowance used up' : `${Math.abs(remaining)} over allowance`;
-
-        // Show remaining balance on the collapsed card header so staff see it at a glance
-        const headerBalEl = document.getElementById('alHeaderBalance');
-        const headerRemEl = document.getElementById('alHeaderRemaining');
-        if (headerBalEl && headerRemEl) {
-            headerRemEl.textContent = face.figure;
-            // "2026: 3 over", never "2026: -3 left" (`balanceFace`).
-            const headerWordEl = document.getElementById('alHeaderWord');
-            if (headerWordEl) headerWordEl.textContent = face.short;
-            // …AND WHICH YEAR: the banner's, which can be next year's in December. "2026: 12 left"
-            // rather than "2026 AL left: 12", which wrapped the card's title onto two lines at 375px.
-            const headerYearEl = document.getElementById('alHeaderYear');
-            if (headerYearEl) headerYearEl.textContent = yearStr;
-            headerBalEl.hidden = false;
-            // The shared .card-year-chip; .al-left-chip modifiers colour the low/none states.
-            headerBalEl.className = 'card-year-chip al-left-chip'
-                + (face.tone === 'none' ? ' balance-none' : face.tone === 'low' ? ' balance-low' : '');
-        }
-    }
-
-    // ── SAVE ──
-    saveBtn.addEventListener('click', async () => {
-        try {
-        hideFeedback();
-        const memberName = fieldMember.value;
-        if (!memberName) return showError('Select a staff member at the top first.');
-
-        // Clear any previous row-level errors
-        weekGrid.querySelectorAll('.day-row.row-error').forEach(r => r.classList.remove('row-error'));
-
-        // What the rows ask to write, and why any cannot be (admin-week-collect.js).
-        const collected = collectWeekRows({ rows: /** @type {NodeListOf<HTMLElement>} */ (weekGrid.querySelectorAll('.day-row')),
-            memberName, formatDate: formatDisplay });
-        let toSave = collected.toSave;
-        const { toDelete, errors, swapAnswers } = collected;
-
-        if (errors.length)                    return showError("Can't save — " + errors.join(' · '));
-        // DAYS THAT TAKE NO CHANGE (admin-shift-rules.js): before the start date; an Other day or a
-        // Spare turn on Christmas Day or Boxing Day. Here, after the collector: it reads the member.
-        const dayRules = checkDayRules({ toSave, member: teamMembers.find(m => m.name === memberName), formatDate: formatDisplay });
-        dayRules.failedDates.forEach(d => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error'));
-        if (dayRules.errors.length)           return showError("Can't save — " + dayRules.errors.join(' · '));
-        if (!toSave.length && !toDelete.length) return showError('No changes to save.');
-
-        // The rest-gap check (adjacent days) and the entitlement check read the cache, so wait for the
-        // load — Save IN FLIGHT first, not merely disabled, or a keystroke re-arms it during the wait.
-        // The finally restores it on every exit.
-        setSaveInFlight(true);
-        await whenOverridesReady();
-        await whenAllowanceFigures();   // the allowance check below must not run on figures still on their way (bounded)
-        // …and refuse unless THIS MEMBER's records were read: an unread member reads as an empty week,
-        // a rest gap missed and no leave taken.
-        if (!hasOverrideAuthorityFor(fieldMember?.value)) return showError(globalThis.navigator?.onLine === false
-            ? "You're offline, so this member's saved changes can't be checked — reconnect, then save."
-            : "Still loading this member's saved changes — try again in a moment.");
-
-        // Validate shift duration and rest-gap rules
-        const ruleErrors = validateShiftRules(toSave, memberName, toDelete);
-        if (ruleErrors.length) return showError(ruleErrors.join(' · '));
-
-        // ANNUAL LEAVE: what this save writes, leaves alone and over-books is `admin-al-week-save.js`'s (pure).
-        // `buildMemberDateMap` makes a SWAPPED-IN day on record cost a day: its `shift` override is still
-        // there, the leave not yet written. What stays here is the DOM half — the bar, or the commit.
-        const asked = toSave;   // the batch as collected: a re-check plans it again from the same rows
-        const planNow = () => planAlWeekSave({
-            member: /** @type {any} */ (teamMembers.find(m => m.name === memberName)),
-            memberName, toSave: asked, toDelete,
-            ovByDate: buildMemberDateMap(memberName), swapAnswers, overrides: getAllOverrides(),
-            figuresUnchecked: allowanceFiguresState() !== 'loaded',   // 'stale' included: a refresh that failed is not a check
-            figuresLastChecked: allowanceFiguresHeld(),
-        });
-        const alPlan = planNow();
-        // The planner decides; this names the days. Ordinarily the per-row check above has already
-        // refused and this never fires — it is reached when that check's input was stale (the
-        // planner's own block explains). The rest-day warning is PUT on each row: the row was drawn before
-        // the record that settled it went, so the refusal would otherwise name a warning nobody could see.
-        if (alPlan.unanswered.length) {
-            alPlan.unanswered.forEach(d => {
-                const row = /** @type {HTMLElement|null} */ (document.querySelector(`.day-row[data-date="${d}"]`));
-                if (!row) return;
-                row.classList.add('row-error');
-                row.dataset.alSwapAsk = '1';
-                _syncAlSwap(row);
-            });
-            return showError(alPlan.unanswered.map(d => restDayRefusal(formatDisplay(d))).join(' · '));
-        }
-        // …and a day answered about a record that has changed since, which the planner withholds too: refused
-        // in the words the commit's own check uses for a day changed under the page (admin-overrides.js).
-        if (alPlan.changedUnder.length) {
-            alPlan.changedUnder.forEach(d => weekGrid.querySelector(`.day-row[data-date="${d}"]`)?.classList.add('row-error'));
-            return showError(refusedLine(alPlan.changedUnder));
-        }
-        toSave = alPlan.toSave;
-        // The receipt names the days the plan leaves alone — never a silent drop — and which of them the reader
-        // will still see leave on; held with the batch while the bar asks (admin-confirm-bar.js).
-        const skipped = alPlan.skipped, kept = alPlan.keptLeave;
-        if (alPlan.overage) {
-            _confirmBar.show({ msg: alPlan.overage.headline, sub: alPlan.overage.detail, batch: { toSave, toDelete, skipped, kept },
-                recheck: () => planNow().overage });   // asked again when the clerks' allowances land (admin-confirm-bar.js)
-            return;
-        }
-
-        await executeSave(toSave, toDelete, skipped, kept);
-        } catch (err) {
-            console.error('[Admin] Save handler error:', err);
-            showError('Something went wrong — reload the page and try again.');
-        } finally {
-            // Restore the Save button on every exit path, recomputed from the grid.
-            setSaveInFlight(false);
-        }
+    // THE ALLOWANCE BANNER AND ITS CHIP (admin-al-banner.js): every handle it reads is handed in here.
+    const _alBanner = createAlBanner({
+        doc: document,
+        getMemberName: () => (alMember ? alMember.value : null),
+        memberFor: (name) => teamMembers.find(m => m.name === name),
+        getShiftDate: () => fieldDate.value,
+        getPickerViewYear: () => alPickerViewYear,
+        hasAuthority: hasOverrideAuthorityFor, getOverrides: getAllOverrides,
+        leaveYearPanel: _leaveYearPanel,
+        allowance: { state: allowanceFiguresState, held: allowanceFiguresHeld, sheetLine: allowanceSheetLine },
     });
+    /** Redraw the banner and its chip — the name every caller already uses. */
+    function updateALBanner() { _alBanner.update(); }
+
+    // ── SAVE ── what one press does is admin-week-save-flow.js's; the page hands it its handles. The bar
+    // is read when a save asks, not now: it is built further down.
+    saveBtn.addEventListener('click', createWeekSave({ doc: document, weekGrid, fieldMember, showError, hideFeedback,
+        askOverAllowance: (o) => _confirmBar.show(o) }));
 
     // ── Staged bar — duplicates Save / Discard at the bottom so users don't scroll up ──
     document.getElementById('stagedSaveBtn')?.addEventListener('click', () => saveBtn.click());

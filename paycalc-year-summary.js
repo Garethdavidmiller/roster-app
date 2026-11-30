@@ -29,7 +29,7 @@ import {
   periodRate, getEffectiveContr, getProRateFactor, isPeriodPriced,
 } from './paycalc-settings.js';
 import { readSavedPeriod } from './paycalc-migrations.js';
-import { _decodeHours, savedPeriodPension } from './paycalc-hpp.js';
+import { _decodeHours, savedPeriodPension } from './paycalc-hpp-reads.js';
 import { isDataEmpty } from './paycalc-format.js';
 
 /**

@@ -81,7 +81,8 @@ globalThis.document = {
 globalThis.requestAnimationFrame = fn => fn();
 
 const { teamMembers, TEAM_GRADES, isOtherStaff } = await import('../roster-data.js');
-const { initTeamView, weekStartForMonth } = await import('../calendar-team-view.js');
+const { initTeamView } = await import('../calendar-team-view.js');
+const { weekStartForMonth } = await import('../calendar-team-week.js');
 const { noteKnowledge, forget: forgetKnowledge } = await import('../calendar-data-state.js');
 
 const HIDDEN  = teamMembers.filter(m => m.hidden);

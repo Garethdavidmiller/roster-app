@@ -23,7 +23,7 @@ import { dirname, join } from 'node:path';
 import { nameToEmail } from '../auth-identity.js';
 import { buildOverrideWrite } from '../override-utils.js';
 import { manualOverrideId } from '../override-id.js';
-import { planUndo } from '../al-leave-plan.js';
+import { planUndo } from '../al-leave-log.js';
 import { teamMembers } from '../roster-member-data.js';
 import { buildAnalyticsClient } from '../analytics-client.js';
 import { APP_VERSION } from '../roster-data.js';

@@ -24,7 +24,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { weekStartForMonth, weekAfterDateChange } from '../calendar-team-view.js';
+import { weekStartForMonth, weekAfterDateChange } from '../calendar-team-week.js';
 
 /** Local midnight, so an assertion can compare against what the rule returns. */
 const at = (y, m, d) => { const x = new Date(y, m, d); x.setHours(0, 0, 0, 0); return x; };

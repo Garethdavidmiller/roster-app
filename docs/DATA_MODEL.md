@@ -293,7 +293,7 @@ writesMarked      Optional, and only ever `true` — every leave record this Sav
                   as `uploadId` (overrides above), so its undo asks for the id instead of judging by who
                   wrote the day and when. A log without it is older than the mark: its records carry no
                   id, so it offers no undo — the card names the Save and says why, and the undo takes
-                  nothing back for it (al-leave-plan.js header)
+                  nothing back for it (al-leave-log.js header)
 removed           Optional list of "Name|YYYY-MM-DD" — the days this Save REMOVED: leave the app held that the
                   clerks' sheet did not (owner, 29 Nov 2026: "the workbook is the highest authority"). At most
                   4,000. Absent on a log written before removals; every Save since writes it, `[]` when it
@@ -326,7 +326,7 @@ undone            list of "Name|YYYY-MM-DD" — what the undo took back: every a
 restored          Optional list of "Name|YYYY-MM-DD" — set with undoneAt: the removed days the undo PUT BACK.
                   Never longer than removed, and never on a log that has no removed
 ```
-**What it is for**: the Save reads it three ways (al-leave-plan.js header). A check reads the
+**What it is for**: the Save reads it three ways (al-leave-log.js header). A check reads the
 logs of the file's year AND the year before, because last year's sheet ran into this January. A sheet
 day a log says was brought into line, and the app no longer holds, was removed in the app since: it is
 shown, never ticked, so leave cancelled in the app does not come back. A copy of the workbook saved
@@ -348,7 +348,7 @@ Where that read or the log write fails, the next check of the same file in the s
 closed page loses it (KNOWN_LIMITATIONS.md). A Save that landed nothing writes no log, so the last Save
 keeps its Undo. A Save where only rewrites (swaps) landed IS logged, with nothing `added`; the Undo on
 offer passes over it to the latest Save that added leave, and an undo takes its days out of every
-earlier log as well as its own (`judgeUploads`, al-leave-plan.js). A day the Save was refused on is
+earlier log as well as its own (`judgeUploads`, al-leave-log.js). A day the Save was refused on is
 never in `added`, even when it holds leave exactly like the Save's: that is the admin's own booking. An
 Undo sets the three undo fields once; it records nothing only when every added day was changed since.
 **Retention:** each Save deletes the logs from before last year (`pruneUploadLogs`), without waiting. A

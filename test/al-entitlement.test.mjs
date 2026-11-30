@@ -382,8 +382,8 @@ describe('one winner per date (v21.56)', () => {
 // sees, and each was mutation-checked (the argument emptied, the bound moved) through `scripts/mutate.mjs`:
 //   - admin-al.js `projectAlOverage` — admin-range-booking.test.mjs → "a booking inside one year never raises the bar
 //     about another year that is already over";
-//   - admin-app.js `alPosition` (the banner), `entitlementNote` (its breakdown) and `planAlWeekSave` (the week grid's
-//     bar) — e2e/admin-leave-booking.spec.js → "the AL banner counts leave that is already on record", "leave over a worked Boxing
+//   - admin-al-banner.js `alPosition` (the banner) and `entitlementNote` (its breakdown), and admin-week-save-flow.js
+//     `planAlWeekSave` (the week grid's bar) — e2e/admin-leave-booking.spec.js → "the AL banner counts leave that is already on record", "leave over a worked Boxing
 //     Day names the day in lieu it takes back, and the bar counts it" and the over-allowance tests beside them;
 //   - calendar-al-lightbox.js's read, from last Boxing Day to the end of next January, and its carried-out count —
 //     calendar-al-lightbox.test.mjs → "the panel reads every day this year's allowance holds", whose Firestore

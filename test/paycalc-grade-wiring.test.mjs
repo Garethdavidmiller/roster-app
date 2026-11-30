@@ -89,7 +89,8 @@ const { teamMembers } = await import('../roster-member-data.js');
 _members.push(...teamMembers);
 // The two surfaces that price a WHOLE YEAR at once, loaded for real.
 const { computeYearSoFar } = await import('../paycalc-year-summary.js');
-const { calcHPP, _varPayForPeriod, _decodeHours, savedPeriodPension } = await import('../paycalc-hpp.js');
+const { calcHPP } = await import('../paycalc-hpp.js');
+const { _varPayForPeriod, _decodeHours, savedPeriodPension } = await import('../paycalc-hpp-reads.js');
 
 before(() => { _ls.set(SK.grade, FROM_ROSTER); });
 
