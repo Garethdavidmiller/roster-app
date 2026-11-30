@@ -33,7 +33,7 @@
 import { fmt } from './paycalc-format.js';
 import { TAX_YEARS } from './paycalc-calc.js';
 import { hppIncKey } from './paycalc-migrations.js';
-import { lsSet, lsDel } from './ls.js';
+import { paySet, payDel } from './paycalc-store.js';
 
 /**
  * The back-pay banner's words. `included` is the opt-in tick's own state, and it is what decides
@@ -164,7 +164,7 @@ export function wireBannerTicks({ calculate }) {
     hppTick?.addEventListener('change', () => {
         const ty = TAX_YEARS.find(t => t.label === hppTick.dataset.year);
         if (!ty) return;
-        if (hppTick.checked) lsSet(hppIncKey(ty), '1'); else lsDel(hppIncKey(ty));
+        if (hppTick.checked) paySet(hppIncKey(ty), '1'); else payDel(hppIncKey(ty));
         calculate();
     });
     const bpTick = /** @type {HTMLInputElement|null} */ (document.getElementById('bpBannerTick'));

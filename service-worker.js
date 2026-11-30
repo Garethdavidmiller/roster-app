@@ -347,6 +347,7 @@ const APP_FILES = [
     'paycalc-save-line.js',
     'paycalc-settings.js',
     'paycalc-sticky-total.js',
+    'paycalc-store.js',
     'paycalc-transfer-card.js',
     'paycalc-transfer.js',
     'paycalc-unread.js',

@@ -37,7 +37,8 @@ import { snapKey, updateRosterHint } from './paycalc-roster-hint.js';
 import { fillYearFromCalendar, fillYearReceipt, answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 import { fmt, fdList, fdShort } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
-import { lsGet, lsSetBothVerified } from './ls.js';
+import { lsGet } from './ls.js';
+import { paySetBothVerified } from './paycalc-store.js';
 
 /** @type {{ tyLabel: string, lines: string[] }|null} last fill's receipt, shown until the year changes */
 let _receipt = null;
@@ -228,8 +229,9 @@ async function _runFill(btn) {
                 // correctly said "not filled" while the period HAD changed — and it now holds
                 // Calendar hours with no gold snapshot, so it reads as hand-entered, which is
                 // rule 4 lost at the last step AND makes it ineligible for the retry the message
-                // invites. So the period write is rolled back to whatever was there before.
-                write: (pNum, data, snap) => lsSetBothVerified(
+                // invites. So the period write is rolled back to whatever was there before. Through the
+                // write gate (paycalc-store.js): while anything is unread it is refused, and counted unsaved.
+                write: (pNum, data, snap) => paySetBothVerified(
                     periodKey(pNum), JSON.stringify(data),
                     snapKey(pNum),   JSON.stringify(snap)),
             },

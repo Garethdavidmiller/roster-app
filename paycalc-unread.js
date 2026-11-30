@@ -13,9 +13,10 @@
  *   paycalc-settings.js → `updateYtdForTaxYear` and `loadSettings`, paycalc-grade-setting.js →
  *   `loadGradeSetting`, paycalc-ytd-card.js → `refreshYtdSrc`, and the premium a January payslip
  *   carries, paycalc-app.js → `calculate`), the Try again
- *   (paycalc-save-line.js's Retry, which the coordinator points at a fresh load), or how a withheld
- *   estimate is drawn (paycalc-result-headline.js → `renderUnpricedPayslip`, the same "no figure" state a
- *   payslip with no confirmed rates uses).
+ *   (paycalc-save-line.js's Retry, which the coordinator points at a fresh load), refusing the writes
+ *   (paycalc-store.js, the write gate — rule 4), or how a withheld estimate is drawn
+ *   (paycalc-result-headline.js → `renderUnpricedPayslip`, the same "no figure" state a payslip with no
+ *   confirmed rates uses).
  *
  * WHY IT EXISTS (external review of v27.61). Storage refused ONE read of a saved October payslip that
  * held 3 Saturday hours and a £1,750 take-home. `lsGet` answers null for "nothing there" and for
@@ -36,13 +37,17 @@
  *    Try again beside it; it never says "Entries saved" or "No entries saved" for entries it has not seen.
  * 4. NOTHING WRITES UNTIL A READ HAS WORKED. While ANY part is unread, the hours card and the Settings
  *    card are made `inert`, and Clear, the payslip's pension box and the whole Year to Date card — both
- *    boxes and "From which payslip?" — are disabled. AND every writer refuses on its own (`_savePeriod`,
- *    `persistSetting`, `clearPeriod`, `confirmSettings`, `saveSettings`'s Year to Date figures, the Year
- *    to Date card's two writers, the Holiday Pay Premium card's stored estimate and confirmed figure),
- *    so a path that reaches a writer without a tap (a dispatched event, a setting carried into the
- *    payslip, the new-tax-year prompt opening Settings by itself) still writes nothing over the stored
- *    figures. Unread SETTINGS make `saveSettings` write nothing at all: each edit there saves every
- *    setting, the unread ones included.
+ *    boxes and "From which payslip?" — are disabled. AND THE WRITE GATE REFUSES (paycalc-store.js): every
+ *    write or delete of a member's pay data goes through it, and it writes nothing while any part is
+ *    unread (the coordinator tells it, `setUnread`), so a path that reaches a writer without a tap (a
+ *    dispatched event, a setting carried into the payslip, the new-tax-year prompt opening Settings by
+ *    itself) — or a writer nobody remembered — still writes nothing over the stored figures.
+ *    `paycalc-store-parity.test.mjs` fails a writer that goes around it. A writer keeps a guard of its
+ *    own only where that does more than refuse: `_savePeriod`, `persistSetting` and `clearPeriod` keep
+ *    the unread line and its Try again (a refused write would say "Not saved"), `saveSettings` and
+ *    `confirmSettings` say on the card which part is unread, and the Year to Date card's two writers
+ *    skip their work. Unread SETTINGS make `saveSettings` write nothing at all: each edit there saves
+ *    every setting, the unread ones included.
  *    THE WHOLE SETTINGS CARD, whatever is unread: with only the payslip unread, its pension box holds
  *    the period DEFAULT painted over the empty form, and Save settings patched that into the payslip it
  *    re-read a moment later — a member's own £200 became the default. With the settings unread behind

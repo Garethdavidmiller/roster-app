@@ -27,7 +27,8 @@ import {
   FROM_ROSTER, gradeDays, byDays, settingFromLegacy, rosterStretches, rosterGradeLine, gradeChangeNote,
   payslipPriced, unpricedPayslipLine,
 } from './paycalc-grade.js';
-import { lsGet, lsSet, lsDel, lsSetVerified, lsDelVerified, lsGetChecked } from './ls.js';
+import { lsGet, lsSet, lsDel, lsGetChecked } from './ls.js';
+import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { setStatus } from './status-text.js';
 
 // ── THE GRADE SETTING, AND A PAYSLIP'S GRADE DAYS ─────────────────────────────
@@ -368,14 +369,14 @@ export function saveGradeSetting(pNum) {
   let ok = true;
   if (saved === FROM_ROSTER || GRADES[saved]) {
     if (GRADES[saved] && getGradeSetting().grade === FROM_ROSTER) buildGradeFromSelect(getGradeSetting());
-    ok = lsSetVerified(SK.grade, saved) && ok;
+    ok = paySetVerified(SK.grade, saved) && ok;
     const fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('gradeFrom'));
-    if (saved === FROM_ROSTER) ok = lsDelVerified(SK.gradeFrom) && ok;
-    else if (fromEl && fromEl.selectedIndex !== -1 && fromEl.value) ok = lsSetVerified(SK.gradeFrom, fromEl.value) && ok;
+    if (saved === FROM_ROSTER) ok = payDelVerified(SK.gradeFrom) && ok;
+    else if (fromEl && fromEl.selectedIndex !== -1 && fromEl.value) ok = paySetVerified(SK.gradeFrom, fromEl.value) && ok;
     else {   // CHECKED: a refused read is not "no date", and today's payslip is never written over the member's
       const fromRead = lsGetChecked(SK.gradeFrom);
       if (!fromRead.ok) ok = false;
-      else if (fromRead.value == null) ok = lsSetVerified(SK.gradeFrom, String(pNum || todaysPeriodNum())) && ok;
+      else if (fromRead.value == null) ok = paySetVerified(SK.gradeFrom, String(pNum || todaysPeriodNum())) && ok;
     }
   }
   invalidateGrade();
@@ -418,6 +419,8 @@ export function loadGradeSetting() {
       ? rolesInRange(member, first.start, last.cutoff).map(r => gradeForRole(r.role))
       : [];
     const setting = settingFromLegacy({ saved, kept, rosterGrades, firstNum: first?.num ?? 0 });
+    // Past the write gate (paycalc-store.js), as every conversion a load runs: decided only by the reads
+    // above, never by the form, and Try again runs it while the page is still unread (paycalc-store-parity).
     lsSet(SK.grade, setting.grade);
     if (setting.grade === FROM_ROSTER) lsDel(SK.gradeFrom);
     else lsSet(SK.gradeFrom, String(setting.from));

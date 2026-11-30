@@ -24,6 +24,7 @@ import {
   saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor,
 } from './paycalc-grade-setting.js';
 import { lsGet, lsSet, lsSetVerified, lsGetChecked } from './ls.js';
+import { paySetVerified, unreadNow } from './paycalc-store.js';
 import { fdShort } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
@@ -73,7 +74,7 @@ function getPensionTimeline() {
 
 /** @param {import('./paycalc-pension.js').PensionChange[]} timeline @returns {boolean} whether it read back */
 function savePensionTimeline(timeline) {
-  return lsSetVerified(SK.pensionTimeline, serialisePensionTimeline(timeline));
+  return paySetVerified(SK.pensionTimeline, serialisePensionTimeline(timeline));
 }
 
 /**
@@ -234,7 +235,7 @@ export function wirePensionControls({ autosave }) {
 function keepSavedPension(pNum, pension) {
   const { data } = readSavedPeriod(pNum);
   if (!data || typeof data !== 'object' || data.pension === pension) return;
-  if (!lsSetVerified(periodKey(pNum), JSON.stringify({ ...data, pension }))) console.warn('[paycalc] a payslip\'s own pension could not be put back — period ' + pNum);
+  if (!paySetVerified(periodKey(pNum), JSON.stringify({ ...data, pension }))) console.warn('[paycalc] a payslip\'s own pension could not be put back — period ' + pNum);
 }
 
 /** Full-period pension default for the current grade, period-aware.
@@ -442,16 +443,19 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
 
 /** Persist all field values. Called on every input change (auto-save).
  *  Does NOT set the confirmed flag or collapse the card — that's confirmSettings().
- *  Every write is read back (`lsSetVerified`): a setting the device did not keep says so on the card,
+ *  Every write is read back, through the write gate (`paySetVerified`, paycalc-store.js): a setting the device did not keep says so on the card,
  *  never silently, and Save does not report "saved" over it.
  *  @returns {boolean} true only when every write read back */
 export function saveSettings() {
   // Settings this page could not read are never written back as the page's defaults (`loadSettings`) —
   // and the card SAYS so: the edit that reached here past its lock is dropped (paycalc-unread.js rule 4).
-  if (!_settingsRead) { reportSettingsWrite(false, notSavedWhileUnread('settings')); return false; }
+  // Nor while anything else is unread: the write gate would refuse every write below (paycalc-store.js),
+  // and this says which part, in the line a read that works takes down.
+  const _held = _settingsRead ? unreadNow() : 'settings';
+  if (_held) { reportSettingsWrite(false, notSavedWhileUnread(_held)); return false; }
   let ok = true;
   /** @param {string} k @param {string} v */
-  const put = (k, v) => { ok = lsSetVerified(k, v) && ok; };
+  const put = (k, v) => { ok = paySetVerified(k, v) && ok; };
   const pNum    = currentPeriodNum();
   const curP    = periodByNum(pNum);
   const curTy   = taxYearForPeriod(curP);
@@ -547,7 +551,7 @@ export function confirmSettings(calculate, { unread = null } = {}) {
       // froze the payslip onto the default and read a pasted "£151.86" as £0).
       const _pRaw = /** @type {HTMLInputElement} */ (document.getElementById('pensionAmt')).value;
       if (!isPensionOptedOut(curP)) d.pension = pensionToStore(_pRaw, curP ? periodDefaultPension(curP) : null);
-      if (!lsSetVerified(periodKey(pNum), JSON.stringify(d))) _pensionPatchNotKept = true;
+      if (!paySetVerified(periodKey(pNum), JSON.stringify(d))) _pensionPatchNotKept = true;
     } catch (err) {
       // A corrupt saved period must not break Save — nor be reported as a success. The warning below
       // does NOT reach the Operations Error Log (`error-reporter.js` hooks `error` and
@@ -559,7 +563,7 @@ export function confirmSettings(calculate, { unread = null } = {}) {
   }
   // The marks that say this year is confirmed: if they did not keep, the card asks again next time —
   // so say so now rather than "saved".
-  if (!(lsSetVerified(settingsKey(curTy), '1') && lsSetVerified(SK.setup, '1'))) {
+  if (!(paySetVerified(settingsKey(curTy), '1') && paySetVerified(SK.setup, '1'))) {
     if (fb) setStatus(fb, SETTINGS_NOT_SAVED);
     calculate();
     return;
@@ -733,7 +737,7 @@ export function loadSettings() {
   let sl = slRaw, pgLoan = pgRaw;
   if (code)    /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value     = code.toUpperCase();
   // Migration: a saved 'postgrad' plan becomes plan 'none' + the separate Postgraduate Loan flag,
-  // re-persisted ONCE so it never re-migrates.
+  // re-persisted ONCE so it never re-migrates — past the write gate, as the opt-out's conversion below.
   if (sl === 'postgrad') { sl = 'none'; pgLoan = '1'; lsSet(SK.sl, 'none'); lsSet(SK.pgLoan, '1'); }
   if (sl)      /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value = sl;
   /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked = pgLoan === '1';
@@ -760,7 +764,10 @@ export function loadSettings() {
   if (tlRaw === null && legacyOut === '1') {
     const _firstOfYear = getPeriods().find(/** @param {any} x */ x => taxYearForPeriod(x)?.label === LEGACY_OPT_OUT_YEAR)?.num ?? null;
     const _migrated = migrateLegacyOptOut(true, _firstOfYear);
-    if (savePensionTimeline(_migrated)) _tl = _migrated;   // shown only once it is what storage holds
+    // Past the write gate, as every conversion a load runs (paycalc-store-parity.test.mjs says why): it is
+    // decided by this load's own reads, and refused it would leave "contributing" on screen for the next
+    // Settings save to write over the member's opt-out.
+    if (lsSetVerified(SK.pensionTimeline, serialisePensionTimeline(_migrated))) _tl = _migrated;   // shown only once it is what storage holds
   }
   // The TICK states today's position (in the scheme now?); the SELECT states when the current spell
   // began — two questions, which the timeline exists to keep apart.
@@ -786,7 +793,7 @@ export function loadSettings() {
 
     // CHECKED: a refused read is not "no flag" — on a failure nothing is marked, and the next load asks again.
     const migratedKey = `${pcPrefix()}setup_years_migrated`;
-    const migrated = lsGetChecked(migratedKey);
+    const migrated = lsGetChecked(migratedKey);   // a conversion: past the write gate, as the opt-out's above
     const years = CONFIG.TAX_YEARS.map(ty => lsGetChecked(settingsKey(ty)));
     if (migrated.ok && !migrated.value && years.every(r => r.ok)) {
       if (!years.some(r => r.value)) {

@@ -752,6 +752,9 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 ### `paycalc-unread.js`
 - **Exports:** `UNREAD_LINE` · `SETTINGS_UNREAD_LINE` · `HPP_UNREAD_LINE` · `unreadPart` · `unreadLine` · `unreadNote` · `notSavedWhileUnread` · `skippedAdvice` · `paintUnread`
 
+### `paycalc-store.js`
+- **Exports:** `setUnread` · `unreadNow` · `paySet` · `payDel` · `paySetVerified` · `payDelVerified` · `paySetBothVerified`
+
 ### `paycalc-money-banner.js`
 - **Exports:** `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `wireBannerTicks`
 

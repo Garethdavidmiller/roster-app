@@ -92,6 +92,9 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
     await page.waitForTimeout(700);   // past the double-tap guard (paycalc-clear-confirm.js rule 2)
     await clear.click();
     expect(await storedRaw(page), 'the stored figures are untouched').toBe(JSON.stringify(SAVED));
+    // Nor does a re-price store what it worked out meanwhile: the premium the saved hours price is the
+    // write gate's to refuse (paycalc-store.js) — the card has no guard of its own.
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_hpp_est_2026_27')), 'no premium stored while unread').toBeNull();
     await expect(status).toHaveText(UNREAD);
     await expect(page.locator('#netDisplay')).toHaveText('£–');
     await optOut(false);
@@ -381,6 +384,34 @@ test('paycalc: Year to Date figures that could not be read never delete the Holi
     expect(await page.evaluate((k) => localStorage.getItem(k), est), 'the stored premium is kept').toBe('150.00');
     await page.locator('#saveRetryBtn').click();
     await expect(page.locator('#hppBasis')).toContainText('Rough estimate from your Year to Date pay');
+});
+
+test('paycalc: while a payslip is unread, the premium card\'s own figures are deleted by nothing — this year\'s or last year\'s', async ({ page }) => {
+    // "Enter the figure yourself" with an empty box deletes the stored premium, this year's (calcHPP) and
+    // last year's (its block) alike — rightly, once the page has read what it holds. Neither has a guard
+    // of its own: the write gate (paycalc-store.js) refuses both while anything is unread.
+    const est = 'myb_pc_gmiller_hpp_est_2026_27', prior = 'myb_pc_gmiller_hpp_est_2025_26';
+    const exact = JSON.stringify({ mode: 'exact', exact: '' });
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_hpp_mode_2026_27: exact, [est]: '250.00',
+        myb_pc_gmiller_hpp_mode_2025_26: exact, [prior]: '300.00' }, [KEY]);
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    await expect(page.locator('#hppModeExact')).toBeChecked();
+    expect(await held(page, [est, prior]), 'both premiums are kept while unread').toEqual(['250.00', '300.00']);
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect.poll(() => held(page, [est, prior]), 'and once read, the same writers do what they are for').toEqual([null, null]);
+});
+
+test('paycalc: while a payslip is unread, the premium worked out from Year to Date pay is not stored over the one on record', async ({ page }) => {
+    const est = 'myb_pc_gmiller_hpp_est_2026_27';
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_ytd_pay_2026_27: '30000', myb_pc_gmiller_ytd_tax_2026_27: '4200.00',
+        myb_pc_gmiller_ytd_src_2026_27: '56', myb_pc_gmiller_hpp_mode_2026_27: JSON.stringify({ mode: 'ytd', exact: '' }), [est]: '150.00' }, [KEY]);
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    await expect(page.locator('#hppModeYtd')).toBeChecked();
+    expect(await held(page, [est]), 'the stored premium is kept while unread').toEqual(['150.00']);
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#hppBasis')).toContainText('Rough estimate from your Year to Date pay');
+    await expect.poll(async () => (await held(page, [est]))[0], 'and once read, the figure is stored').not.toBe('150.00');
 });
 
 test('paycalc: Year to Date figures that could not be read lock the whole card, and its list is this tax year\'s', async ({ page }) => {

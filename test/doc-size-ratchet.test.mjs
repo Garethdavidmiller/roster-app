@@ -73,7 +73,7 @@ const CAPS = {
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_000,
     'docs/A11Y_BASELINE.md':                 16_000,
-    'docs/AI_MAP.md':                        86_000,   // 30 Nov 2026: the leave sheet's new exports (generated lines)
+    'docs/AI_MAP.md':                        86_100,   // 30 Nov 2026: the Pay Calculator's write gate, paycalc-store.js (generated export line)
     'docs/AL_WORKBOOK.md':                   83_000,
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
     'docs/ARCHITECTURE.md':                  21_000,
@@ -82,7 +82,7 @@ const CAPS = {
     'docs/CALENDAR_DATA.md':                 16_000,
     'docs/DATA_MODEL.md':                    60_700,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    145_000,   // 29 Nov 2026: a new decision, desktop Safari nightly
-    'docs/FILE_INDEX.md':                   123_600,   // 30 Nov 2026: the Find a train question list and its test (after 9 new modules from the size-cap splits)
+    'docs/FILE_INDEX.md':                   124_000,   // 30 Nov 2026: the Find a train question list and its test, and the Pay Calculator's write gate (paycalc-store.js) and its two suites
     'docs/GUIDE_SOURCES.md':                127_000,
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             92_000,
