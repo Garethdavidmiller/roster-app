@@ -194,7 +194,7 @@ export function parseQuestion(text) {
         // says it is where every train here starts or ends (trains-render-journey.js → `renderNoStation`).
         if (span && rest.some(t => !WORDS.has(lc(t)) && !/\d/.test(t) && !namedTime(t))) {
             london = span[0];
-            arriveLondon = span[0] === 'to' && (is(before, 'arrive') || gets);
+            arriveLondon = span[0] === 'to' && (is(before, 'arrive') || is(before, 'limit') || gets);
             leaveLondon = span[0] === 'from' && is(before, 'leave');
             tokens = rest;
         }
