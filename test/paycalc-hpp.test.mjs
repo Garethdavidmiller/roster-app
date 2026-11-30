@@ -1,6 +1,7 @@
 // @lane unit payslip-local
 /**
- * Unit tests for paycalc-hpp.js: the pure exports (_decodeHours, _varPayForPeriod, …; isDataEmpty, from paycalc-format.js)
+ * Unit tests for the Holiday Pay Premium modules — paycalc-hpp.js, paycalc-hpp-reads.js and paycalc-hpp-prior.js:
+ * the pure exports (_decodeHours, _varPayForPeriod, …; isDataEmpty, from paycalc-format.js)
  * and, against a fake `document`, the card itself — the prior-year block a member reads on the
  * January payslip, and the amount-source state.
  *
@@ -168,9 +169,10 @@ globalThis.document = /** @type {any} */ ({
 });
 
 const { isDataEmpty } = await import('../paycalc-format.js');
-const { _decodeHours, _varPayForPeriod, resolveHppForPeriod, hppFromYtdTaxable, knownYtdLumps,
-        priorHppToStore, updatePriorHpp, calcHPP, readHppState, restoreHppState, saveHppState,
-        savedPeriodPension, premiumStillToEstimate, readPayslipHpp } = await import('../paycalc-hpp.js');
+const { _decodeHours, _varPayForPeriod, resolveHppForPeriod, priorHppToStore, readHppState,
+        savedPeriodPension, premiumStillToEstimate, readPayslipHpp } = await import('../paycalc-hpp-reads.js');
+const { hppFromYtdTaxable, knownYtdLumps, calcHPP, restoreHppState, saveHppState } = await import('../paycalc-hpp.js');
+const { updatePriorHpp } = await import('../paycalc-hpp-prior.js');
 const { periodKey, hppEstKey, hppActualKey, hppIncKey, hppModeKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG } = _realPeriods;
 

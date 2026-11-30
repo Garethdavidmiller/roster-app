@@ -4,12 +4,14 @@
  *
  * Owns: onPeriodChange, calculate, autosave, WHEN a period is saved and loaded, INIT, event wiring.
  * Does NOT own: period arithmetic and the Year to Date source rules (paycalc-periods.js), grade, settings
- *   and the rate (paycalc-settings.js), the roster hint bar (paycalc-roster-hint.js), HPP (paycalc-hpp.js),
- *   back pay (paycalc-backpay.js), pay maths AND what a payslip is priced on (paycalc-calc.js →
- *   takeHomeInputs), HOW a field persists (paycalc-form-data.js), the two-tab merge (paycalc-period-merge.js),
- *   the result card (paycalc-breakdown.js), the sticky bar (paycalc-sticky-total.js), the Year to Date card
+ *   and the rate (paycalc-settings.js), the roster hint bar (paycalc-roster-hint.js), HPP (paycalc-hpp.js,
+ *   with its reads in paycalc-hpp-reads.js and last year's block in paycalc-hpp-prior.js), back pay
+ *   (paycalc-backpay.js), pay maths AND what a payslip is priced on (paycalc-calc.js → takeHomeInputs), HOW a
+ *   field persists (paycalc-form-data.js), the two-tab merge (paycalc-period-merge.js), the result card
+ *   (paycalc-breakdown.js), the sticky bar (paycalc-sticky-total.js), the Year to Date card
  *   (paycalc-ytd-card.js), the money banners (paycalc-money-banner.js), the two-tap Clear
- *   (paycalc-clear-confirm.js) and the "not saved" line (paycalc-save-line.js).
+ *   (paycalc-clear-confirm.js), the "not saved" line (paycalc-save-line.js) and the payslip's header, its
+ *   tax-year tabs and print line (paycalc-payslip-header.js).
  * A new RULE belongs in one of those, not here — coordinator-ratchet.test.mjs holds this file's size.
  *
  * The body is an exported init(), called by paycalc-boot.js (CSP `script-src 'self'` blocks inline
@@ -18,7 +20,6 @@
 
 import { initSelectSheets } from './select-sheet.js';
 import { formatISO, parseSmartFloat, parseSmartFloatOrNull } from './roster-data.js';
-import { printedStamp, formatClock } from './date-format.js';
 import {
   RATE_125, RATE_150, RATE_300,
   taxYearForPeriod, getThresholds,
@@ -33,10 +34,10 @@ import { paintRoleCard, PAYCALC_SIGN_IN_ABOUT } from './paycalc-role-card.js';
 import { signOutAndLeave } from './page-session.js';
 import { startPage } from './page-start.js';
 import {
-  CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, payslipPeriodNum,
+  getPeriods, currentPeriodNum, periodByNum, viewedPeriod,
   hasBoxingDay, hasBankHoliday,
   updateBhRows, buildPeriodSelect,
-  updateTyTabs, jumpToTaxYear, prevPeriod, nextPeriod,
+  updateTyTabs, prevPeriod, nextPeriod,
   setEarliestVisiblePeriod, isTaxYearVisible, visiblePeriods,
   _setSelectPeriod, payslipMayBeInHand, ytdUpdateFrom,
   appendPayslipOptions, payslipsShownTo,
@@ -53,7 +54,9 @@ import {
   fillCategoryFromRoster, fillFromRoster, refreshFromCalendarInBackground,
   clearRosterSuggestedAll, _restoreRosterSuggested, snapKey, HM_PAIRS, recordCalendarFigures,
 } from './paycalc-roster-hint.js';
-import { calcHPP, commitPriorHppActual, readPayslipHpp, applyHppMode, restoreHppState, saveHppState } from './paycalc-hpp.js';
+import { calcHPP, applyHppMode, restoreHppState, saveHppState } from './paycalc-hpp.js';
+import { readPayslipHpp } from './paycalc-hpp-reads.js';
+import { commitPriorHppActual } from './paycalc-hpp-prior.js';
 import {
   _bpAwardTaxYear, _backdatedFromPNum, applyBpMode, bpState, onBackPayChange,
   runCalcBackPay, applyBpRisePct, refreshBackPayCard, syncBackPayForViewedYear,
@@ -67,7 +70,8 @@ import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, clearLoginStart } from './perf-reporter.js';
 import { SK, pcPrefix, periodKey, ytdSrcKey, runMigrations, readPayslipActuals, isActualsDev, parseSavedPeriod } from './paycalc-migrations.js';
 import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js';
-import { fdShort, fdLong, fmt, minutesFieldText } from './paycalc-format.js';
+import { fdShort, fmt, minutesFieldText } from './paycalc-format.js';
+import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine } from './paycalc-payslip-header.js';
 import { initYearCard, renderYearCard } from './paycalc-year-card.js';
 import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, paintTaxCodeWarning, hoursTextToHM } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, readOtherAdj, writeFormData, planSettingWrite, syncNoSpecialTick } from './paycalc-form-data.js';
@@ -84,7 +88,7 @@ import { createClearConfirm } from './paycalc-clear-confirm.js';
 import { createSaveLine, saveStatusWords } from './paycalc-save-line.js';
 import { unreadLine, unreadPart, unreadNote, paintUnread } from './paycalc-unread.js';
 import { refreshYtdSrc, updateYtdNote, wireYtdCard } from './paycalc-ytd-card.js';
-import { setDisclosure, toggleDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleDisclaimer } from './paycalc-disclosures.js';
+import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleBpBreakdown, toggleActualMore, toggleDisclaimer } from './paycalc-disclosures.js';
 
 /**
  * May the drawer's document links read (`canReadDocuments`)? Only while `name` is still this device's
@@ -227,58 +231,12 @@ export function init() {
       const p       = periodByNum(pNum);
       if (!p) return;
 
-      // Prev / Next button states — over the VISIBLE periods (a new starter is clamped to their join
-      // year), so the button state matches what prevPeriod/nextPeriod can actually navigate to.
-      const _navPeriods = visiblePeriods();
-      const idx = _navPeriods.findIndex(/** @param {any} x */ x => x.num === pNum);
-      const prevBtn = /** @type {HTMLButtonElement} */ (document.getElementById('prevBtn'));
-      const nextBtn = /** @type {HTMLButtonElement} */ (document.getElementById('nextBtn'));
-      prevBtn.disabled = (idx <= 0);
-      nextBtn.disabled = (idx >= _navPeriods.length - 1);
-      prevBtn.setAttribute('aria-label', idx <= 0
-        ? 'No earlier period available — this is the first one'
-        : 'View earlier period');
-      nextBtn.setAttribute('aria-label', idx >= _navPeriods.length - 1
-        ? 'No later period available — this is the last one'
-        : 'View later period');
-
-      // Show the ● today-period button only when not on the default (current) period
-      const todayPeriodBtn = document.getElementById('todayPeriodBtn');
-      if (todayPeriodBtn) {
-        todayPeriodBtn.classList.toggle('hidden', pNum === _defaultPeriodNum);
-      }
-
       const ty = taxYearForPeriod(p);
-      const startStr = fdShort(p.start);
-      const cutLongStr = fdLong(p.cutoff);
-      // The payday is NOT repeated here (the select already reads "Paid 31 July 2026 · P20"): the meta
-      // row carries the shift window, LABELLED "Hours worked", and the tax year; the P-badge cross-checks.
-      /** @type {HTMLElement} */ (document.getElementById('pmRange')).textContent   = `Hours worked ${startStr} – ${cutLongStr}`;
-      /** @type {HTMLElement} */ (document.getElementById('pmSub')).textContent     = `Tax year ${ty.label}`;
-      /** @type {HTMLElement} */ (document.getElementById('periodBadge')).textContent = `P${payslipPeriodNum(p)}`;
-      // fdLong, not fd: the picker above says "Paid 28 August 2026", and the most-read line of the page
-      // must not spell the same date "28 Aug 26" a foot below it.
-      /** @type {HTMLElement} */ (document.getElementById('netPeriod')).textContent   = `Paid ${fdLong(p.payday)}`;
-
-      const boxing = hasBoxingDay(p);
-      /** @type {HTMLElement} */ (document.getElementById('boxingBanner')).classList.toggle('visible', boxing);
-      /** @type {HTMLElement} */ (document.getElementById('boxingRow')).classList.toggle('hidden', !boxing);
-      // No blanking of the hidden Boxing Day boxes: loadPeriodData writes every box from the payslip's
-      // saved entries, and calculate() reads Boxing Day hours only where the payslip has one.
+      // How the page names this payslip: Prev / Next, ●, the meta row, the Boxing Day rows, the cards' chips,
+      // the pension box's label and the rate-unconfirmed notices (paycalc-payslip-header.js — no storage).
+      paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeriodNum });
 
       updateTyTabs();
-
-      // The tax-year chip on the back-pay, HPP and Year to Date headers says WHICH year each card is
-      // editing, even shut — COMPACT ("26/27"), as the full form wrapped the longest title on a phone.
-      const _chipYear = /^\d{4}\/\d{2}$/.test(ty.label) ? ty.label.slice(2) : ty.label;   // drop the century
-      for (const _cid of ['bpYearChip', 'hppYearChip', 'ytdYearChip']) {
-        const _chip = document.getElementById(_cid);
-        if (_chip) _chip.textContent = _chipYear;
-      }
-      // The Settings chip names the PAYSLIP on screen by its payday (the rate and pension are per
-      // payslip, and staff remember paydates, not P-numbers); its summary carries the tax year.
-      const _spc = document.getElementById('settingsPeriodChip');
-      if (_spc) _spc.textContent = fdShort(p.payday);
 
       // The rate (pre-rise on a payslip before the year's award) and the year's Year to Date figures.
       updateRateForPeriod(ty, p);
@@ -291,24 +249,12 @@ export function init() {
       // This tax year's HPP amount source, restored BEFORE loadPeriodData() runs calculate() (calcHPP
       // reads the mode), so each year shows its own choice.
       restoreHppState(ty);
-      // The pension field's "for the … payslip" label.
-      const pensionPeriodLbl = document.getElementById('pensionPeriodLabel');
-      if (pensionPeriodLbl) pensionPeriodLbl.textContent = `for the ${fdShort(p.payday)} payslip`;
 
       // The Settings card's hint, the setup banner and the "New tax year" notice for this payslip's
       // tax year (paycalc-settings.js → paintSettingsForYear says what each shows, and when).
       paintSettingsForYear(ty, p);
 
       updateBhRows(p);
-
-      // The rate-unconfirmed notices show ONLY on TODAY'S payslip (owner): warning on all 13 buried it.
-      // todaysPeriodNum(), NOT currentPeriodNum() — which is the SELECTED period, so comparing it with
-      // p.num is always true. Shown in Settings and on the result card, so it is seen with Settings shut.
-      const _rateUnconfirmed = !!ty.rateUnconfirmed && p.num === todaysPeriodNum();
-      const _rateNoticeEl = document.getElementById('rateUnconfirmedNotice');
-      if (_rateNoticeEl) _rateNoticeEl.classList.toggle('hidden', !_rateUnconfirmed);
-      const _resultRateNotice = document.getElementById('resultRateNotice');
-      if (_resultRateNotice) _resultRateNotice.classList.toggle('hidden', !_rateUnconfirmed);
 
       const session2 = getSession();
 
@@ -846,13 +792,6 @@ export function init() {
       });
     }
 
-    function toggleBpBreakdown() {
-      // Max-height from the rendered height, past the CSS `.bd-body.open` cap; cleared on close to animate shut.
-      toggleDisclosure('bpBreakdownBtn', 'backPayRows', {
-        onToggle: (open, body) => { body.style.maxHeight = open ? `${body.scrollHeight}px` : ''; },
-      });
-    }
-
     // ── PEER STEPPER ──────────────────────────────────────────────────────────────
     /** @param {number} delta */
     function stepPeer(delta) {
@@ -879,23 +818,8 @@ export function init() {
     // Clamp the visible periods for a joiner this tax year (not noProRate), BEFORE the tabs and select read it.
     setEarliestVisiblePeriod(getLoggedMember());
 
-    // Tax-year tabs from TAX_YEARS, before buildPeriodSelect() + onPeriodChange() (updateTyTabs finds them by
-    // id). A year before a joiner's gets no tab; ids stay `tyTab${i}` at the ORIGINAL index, so they align.
-    (function buildTyTabs() {
-      const wrap = document.getElementById('tyTabs');
-      if (!wrap) return;
-      CONFIG.TAX_YEARS.forEach((ty, i) => {
-        if (!isTaxYearVisible(ty)) return;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'ty-tab';
-        b.id = `tyTab${i}`;
-        b.textContent = ty.label;
-        // Navigation, like the arrows below: one tap with the keypad up (wireIosTap).
-        wireIosTap(b, () => jumpToTaxYear(i, onPeriodChange), { releaseFocus: true });
-        wrap.appendChild(b);
-      });
-    })();
+    // The tax-year tabs, before buildPeriodSelect() + onPeriodChange() (paycalc-payslip-header.js).
+    buildTyTabs(onPeriodChange);
 
     // The student-loan stop's payslips, after "No — still deducted", BEFORE loadSettings so the saved choice
     // restores; headed "Tax year 2026/27" like every payslip list (owner, 8 Nov 2026).
@@ -947,14 +871,8 @@ export function init() {
     document.getElementById('actualNetInput')?.addEventListener('input', autosave);
     for (const _id of ['actualGrossInput', 'actualPensionInput', 'actualTaxInput', 'actualNiInput'])
       document.getElementById(_id)?.addEventListener('input', autosave);
-    // The disclosure for the extra payslip lines — plain aria-expanded/hidden, no state class.
-    document.getElementById('actualMoreBtn')?.addEventListener('click', () => {
-      const _b = /** @type {HTMLButtonElement} */ (document.getElementById('actualMoreBtn'));
-      const _w = document.getElementById('actualMoreWrap');
-      const _open = _b.getAttribute('aria-expanded') === 'true';
-      _b.setAttribute('aria-expanded', _open ? 'false' : 'true');
-      if (_w) _w.hidden = _open;
-    });
+    // The disclosure for the extra payslip lines (paycalc-disclosures.js).
+    document.getElementById('actualMoreBtn')?.addEventListener('click', toggleActualMore);
 
     // Decimal auto-correction with its live "= 7h 30m" preview (autoDecimalHours).
     HM_PAIRS.forEach(({ hId: h, mId: m }) => {
@@ -1188,22 +1106,7 @@ export function init() {
       },
     });
 
-    // ── PRINT HEADER STAMP ────────────────────────────────────────────────────────
-    // iOS fires no beforeprint for AirPrint, so the stamp is also written on load and by every onPeriodChange().
-    function stampPaycalcPrintLine() {
-      const hdr = document.querySelector('.app-header');
-      if (!hdr) return;
-      const periodSel = /** @type {HTMLSelectElement | null} */ (document.getElementById('periodSelect'));
-      const p = periodSel ? periodByNum(+periodSel.value) : null;
-      // With a time, and the date in the app's own words — roster-data.js → "the provenance line
-      // every printable surface closes on".
-      const printedNow = new Date();
-      const now = printedStamp(printedNow, formatClock(printedNow));
-      // "Pay Calculator", never the old MYB name. The payday with its whole year, as the result card
-      // and the picker say it ("Paid 20 Nov 2026").
-      const label = p ? `Paid ${fdLong(p.payday)} (P${payslipPeriodNum(p)}) · ${now}` : `Pay Calculator · ${now}`;
-      hdr.setAttribute('data-print-line', label);
-    }
+    // ── PRINT HEADER STAMP (paycalc-payslip-header.js) — on load, before printing and on every onPeriodChange().
     stampPaycalcPrintLine();
     window.addEventListener('beforeprint', stampPaycalcPrintLine);
 

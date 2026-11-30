@@ -219,7 +219,10 @@ const CAPS = {
     // rules and its words (paycalc-save-line.js, `saveStatusWords`) and the setting write's merge base
     // (`planSettingWrite`, paycalc-form-data.js). The same ~30 lines of room.
     // 1290 → 1250 (29 Nov 2026): reset after a comment trim (1,200 measured), measured + 50, rounded up.
-    'paycalc-app.js':          1250,
+    // 1250 → 1200 (30 Nov 2026), brought DOWN with what left (1,227 to 1,130 measured): the payslip's header,
+    // its tax-year tabs and the print line (paycalc-payslip-header.js) and two disclosures
+    // (paycalc-disclosures.js) — none closing over coordinator state. Measured + 50, rounded up.
+    'paycalc-app.js':          1200,
     // 1727 → 486 (v21.38): the store, the week editor, the Saved Changes list and the shift-type
     // table all moved out. Re-set to its new size plus the usual room — a cap left at 1800 over a
     // 486-line file is the "quietly generous" case this suite's own last check refuses.

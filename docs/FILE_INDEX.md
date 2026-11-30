@@ -200,6 +200,7 @@ roster-app/
 ├── paycalc-result-headline.js ← which figure is the pay result's headline and what it is called. **An actual is never called an estimate.** Tested by paycalc-result-headline.test.mjs
 ├── paycalc-ytd-card.js     ← the Year to Date card on the page; owns no rule. Tested by paycalc-ytd-card.test.mjs
 ├── paycalc-disclosures.js  ← the Pay page's button-and-panel disclosures. Tested by paycalc-disclosures.test.mjs
+├── paycalc-payslip-header.js ← how the page names the payslip on screen; labels only. Tested by paycalc-payslip-header.test.mjs
 ├── paycalc-clear-confirm.js ← the two-tap "Clear all entries": the arm, the countdown and which tap confirms. Tested by paycalc-clear-confirm.test.mjs. See also paycalc-entries.spec.js.
 ├── paycalc-save-line.js    ← the "not saved" line: its words and its Retry are one failure's, "saved" only for what storage kept, and who hears it change; and the status line's words for a payslip. Tested by paycalc-save-line.test.mjs. See also paycalc-saving.spec.js.
 ├── paycalc-unread.js       ← a payslip, its January premium or the settings that could not be read: says so, no estimate, no writes until Try again. Tested by paycalc-unread.test.mjs
@@ -210,7 +211,9 @@ roster-app/
 ├── paycalc-grade-setting.js ← the member's grade setting on this device, whether a payslip can be priced, and what the page says about it. See also paycalc-grade-setting.test.mjs, paycalc-grade-wiring.test.mjs, paycalc-grades.spec.js.
 ├── paycalc-grade.js        ← which grade each of a payslip's days was worked under, and its words. Pure. See also paycalc-grade.test.mjs.
 ├── paycalc-roster-hint.js  ← the roster-assist hint bar and its fills. See also paycalc-roster-hint.test.mjs.
-├── paycalc-hpp.js          ← the Holiday Pay Premium estimator and shared period helpers. See also paycalc-hpp.test.mjs.
+├── paycalc-hpp.js          ← the Holiday Pay Premium card: this year's estimate. See also paycalc-hpp.test.mjs.
+├── paycalc-hpp-reads.js    ← the premium's arithmetic and checked reads; writes nothing. Tested by paycalc-hpp.test.mjs
+├── paycalc-hpp-prior.js    ← the premium card's "Last year" block. Tested by paycalc-hpp.test.mjs
 ├── paycalc-hpp-schedule.js ← the PURE payslip ↔ tax-year relation for Holiday Pay Premium. Tested by paycalc-hpp-schedule.test.mjs
 ├── paycalc-fill-year.js ← "Fill this tax year from your calendar" and the seven rules that make it safe (its header). Tested by paycalc-fill-year.test.mjs
 ├── paycalc-year-card.js ← the "This tax year so far" block and its fill control. Its header. Tested by paycalc-year-card.test.mjs
@@ -546,6 +549,7 @@ roster-app/
 │   ├── paycalc-result-headline.test.mjs ← never calling an estimate an actual. Part of test:hygiene
 │   ├── paycalc-ytd-card.test.mjs ← the Year to Date card's note, chip and source anchor (--experimental-test-module-mocks)
 │   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel. Part of test:hygiene
+│   ├── paycalc-payslip-header.test.mjs ← Prev / Next at the ends, the rate notice on today's payslip only, the print line
 │   ├── pay-audience.test.mjs ← who the Pay Calculator admits, by the role at the time, and who is sent the pay reminder. Part of test:hygiene
 │   ├── paycalc-money-banner.test.mjs ← the two money banners never overstating, and the take-home's lump rules behind them. Part of test:hygiene
 │   ├── paycalc-clear-confirm.test.mjs ← the two-tap Clear: no delete nobody confirmed. Part of test:hygiene

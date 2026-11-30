@@ -23,7 +23,7 @@ import { decimalHoursText } from './paycalc-inputs.js';
 import { NOTICE_YTD_KEY, NOTICE_HPP_KEY, hasPendingLegacyMigration, resolveLegacyMigration,
          readPayslipActuals, writePayslipActuals, clearPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
-import { premiumStillToEstimate } from './paycalc-hpp.js';
+import { premiumStillToEstimate } from './paycalc-hpp-reads.js';
 import { TAX_YEARS } from './paycalc-calc.js';
 
 import { setStatus } from './status-text.js';

@@ -25,7 +25,7 @@ import { paidInPeriodNum, _awardBackdateDate, awardWindowFactor, _accrueBackPayP
 import { awardGrade, getEffectiveContr, getProRateFactor, settledRate } from './paycalc-settings.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
-import { _decodeHours } from './paycalc-hpp.js';
+import { _decodeHours } from './paycalc-hpp-reads.js';
 import { fd, fdShort, fdLong, fdList, fmt, isDataEmpty } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { numVal } from './paycalc-inputs.js';

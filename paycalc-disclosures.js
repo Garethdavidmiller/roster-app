@@ -4,8 +4,10 @@
  *
  * Owns: `setDisclosure` (a disclosure to a GIVEN state), `toggleDisclosure` (the click), and the
  *   page's named disclosures built on them — Hours "more options", the HPP card's calculation
- *   details, the result card's full breakdown — plus the disclaimer's More/Less, which has no panel
- *   and no arrow, so it keeps its own three lines rather than bending the core to fit.
+ *   details, the result card's full breakdown, the back-pay card's breakdown — plus two that are not
+ *   built on it: the disclaimer's More/Less, which has no panel and no arrow, and the payslip check's
+ *   extra lines, which open by `hidden` and carry no state class — each keeps its own few lines rather
+ *   than bending the core to fit.
  * Does NOT own: the collapsible CARDS (overlay.js → initCardCollapse), or when a disclosure opens
  *   itself (paycalc-app.js → loadPeriodData opens Hours "more options" over saved extras).
  *
@@ -66,6 +68,26 @@ export function toggleHppNote() {
 
 /** The result card's full breakdown — its arrow's rotation is CSS. */
 export function toggleBD() { toggleDisclosure('bdBtn', 'bdBody'); }
+
+/** The back-pay card's breakdown: max-height from the rendered height, past the CSS `.bd-body.open` cap;
+ *  cleared on close to animate shut. Moved from paycalc-app.js (Nov 2026). */
+export function toggleBpBreakdown() {
+  // Max-height from the rendered height, past the CSS `.bd-body.open` cap; cleared on close to animate shut.
+  toggleDisclosure('bpBreakdownBtn', 'backPayRows', {
+    onToggle: (open, body) => { body.style.maxHeight = open ? `${body.scrollHeight}px` : ''; },
+  });
+}
+
+/** The payslip check's extra lines ("Compare more payslip lines") — plain aria-expanded/hidden, no state
+ *  class, so not the core above. Restoring saved figures opens it too (paycalc-form-data.js → writeFormData).
+ *  Moved from paycalc-app.js (Nov 2026). */
+export function toggleActualMore() {
+  const _b = /** @type {HTMLButtonElement} */ (document.getElementById('actualMoreBtn'));
+  const _w = document.getElementById('actualMoreWrap');
+  const _open = _b.getAttribute('aria-expanded') === 'true';
+  _b.setAttribute('aria-expanded', _open ? 'false' : 'true');
+  if (_w) _w.hidden = _open;
+}
 
 /** The disclaimer's More/Less: no panel and no arrow, so not the core above. */
 export function toggleDisclaimer() {

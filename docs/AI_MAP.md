@@ -98,7 +98,10 @@ below, and run `npm run generate:ai-map`.
 | Pay calculator period arithmetic, select UI, nav | `paycalc-periods.js` |
 | Pay calculator grade helpers, settings save/load | `paycalc-settings.js` |
 | Roster-assist hint bar UI, fill logic, snap persistence | `paycalc-roster-hint.js` |
-| Holiday Pay Premium estimator, shared period decode helpers | `paycalc-hpp.js` |
+| Holiday Pay Premium card — this year's estimate, the amount source | `paycalc-hpp.js` |
+| Holiday Pay Premium arithmetic and reads — variable pay, the hours estimate, shared period decode helpers | `paycalc-hpp-reads.js` |
+| Holiday Pay Premium "Last year" block and its confirmed figure | `paycalc-hpp-prior.js` |
+| Pay calculator payslip header — Prev / Next, meta row, chips, tax-year tabs, print line | `paycalc-payslip-header.js` |
 | Back-pay lump sum calculator | `paycalc-backpay.js` |
 | Shared date/currency formatters (pure) | `paycalc-format.js` |
 | Result-card HTML builders (pure) — summary + breakdown | `paycalc-breakdown.js` |
@@ -719,7 +722,10 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 - **Exports:** `ytdHasFigures` · `refreshYtdSrc` · `updateYtdNote` · `wireYtdCard`
 
 ### `paycalc-disclosures.js`
-- **Exports:** `setDisclosure` · `toggleDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleDisclaimer`
+- **Exports:** `setDisclosure` · `toggleDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleActualMore` · `toggleDisclaimer`
+
+### `paycalc-payslip-header.js`
+- **Exports:** `paintPayslipHeader` · `buildTyTabs` · `stampPaycalcPrintLine`
 
 ### `paycalc-clear-confirm.js`
 - **Exports:** `CLEAR_CONFIRM_MIN_MS` · `createClearConfirm`
@@ -755,7 +761,13 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 - **Exports:** `periodsInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear`
 
 ### `paycalc-hpp.js`
-- **Exports:** `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `hppFromYtdTaxable` · `knownYtdLumps` · `applyHppMode` · `readHppState` · `saveHppState` · `restoreHppState` · `calcHPP` · `priorHppToStore` · `commitPriorHppActual` · `premiumStillToEstimate` · `updatePriorHpp`
+- **Exports:** `hppFromYtdTaxable` · `knownYtdLumps` · `applyHppMode` · `saveHppState` · `restoreHppState` · `calcHPP`
+
+### `paycalc-hpp-reads.js`
+- **Exports:** `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `priorHppToStore` · `premiumStillToEstimate` · `_typedByMember` · `_sourceOf`
+
+### `paycalc-hpp-prior.js`
+- **Exports:** `commitPriorHppActual` · `updatePriorHpp`
 
 ### `paycalc-fill-year.js` / `paycalc-year-card.js`
 - **Exports of `paycalc-fill-year.js`:** `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`

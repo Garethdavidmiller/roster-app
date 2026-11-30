@@ -29,7 +29,7 @@
 import { computeYearSoFar } from './paycalc-year-summary.js';
 import { getPeriods, viewedPeriod, CONFIG } from './paycalc-periods.js';
 import { periodsInTaxYear, hppPaidInTaxYear } from './paycalc-hpp-schedule.js';
-import { resolveHppForPeriod } from './paycalc-hpp.js';
+import { resolveHppForPeriod } from './paycalc-hpp-reads.js';
 import { getLoggedMember, getProRateFactor, isPeriodPriced } from './paycalc-settings.js';
 import { readSavedPeriod, periodKey, hppEstKey, hppActualKey, hppIncKey } from './paycalc-migrations.js';
 import { getRosterSuggestion, fetchOverridesForPeriod, resetOverrides } from './paycalc-roster-suggestions.js';

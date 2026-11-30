@@ -9,7 +9,7 @@
  *   paycalc-periods.js  — mocked with a controllable getPeriods()
  *   paycalc-settings.js — mocked: cea / 140 contracted / no pro-rate / £147.36 pension / £21.49
  *   ls.js / roster-data.js — mocked (no Firebase transitive deps)
- *   paycalc-calc.js / paycalc-migrations.js / paycalc-hpp.js — REAL (pure), so the per-payslip
+ *   paycalc-calc.js / paycalc-migrations.js / paycalc-hpp-reads.js — REAL (pure), so the per-payslip
  *     figures assert the same engine calculate() uses.
  *
  * Periods are placed AFTER the 2026/27 award date (28 Aug 2026) so the mid-year rate step is not
@@ -46,7 +46,7 @@ mock.module('../paycalc-periods.js', {
         currentPeriodNum: () => 60,
         todaysPeriodNum:  () => 60,
         isTaxYearVisible: () => true,
-        // paycalc-hpp.js imports it for the prior-year box; its real rule, for completeness.
+        // the prior-year box (paycalc-hpp-prior.js) reads it; its real rule, for completeness.
         payslipMayBeInHand: (/** @type {any} */ p, now = new Date()) => p.cutoff <= now,
         CONFIG:           { TAX_YEARS: [], PERIOD_DAYS: 28 },
     },
@@ -59,7 +59,7 @@ mock.module('../paycalc-settings.js', {
         // The ONE-PIPELINE grid below sets `_grade` to price a CES year too, at its own settled rate.
         periodRate:           (/** @type {any} */ ty, /** @type {any} */ p) => ({
             rate: _calc.getRateForPeriod(p, _grade, ty.label, settledFor(_grade, ty.label)), preAward: false }),
-        // Read by the real paycalc-hpp.js this suite loads: the same one-grade answers.
+        // Read by the real paycalc-hpp-reads.js this suite loads: the same one-grade answers.
         awardGrade:           () => 'cea',
         settledRateFor:       () => 21.49,
         getLoggedMember:      () => null,
@@ -95,7 +95,7 @@ mock.module('../roster-data.js', {
         formatISO:       /** @param {Date} d */ d =>
             `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
         parseSmartFloat: /** @param {any} v */ v => parseFloat(String(v)),
-        // paycalc-hpp.js imports it for the prior-year premium; nothing in this suite parses money.
+        // paycalc-hpp-reads.js imports it for the prior-year premium; nothing in this suite parses money.
         parseSmartFloatOrNull: /** @param {any} v */ v => { const n = parseFloat(String(v)); return Number.isFinite(n) ? n : null; },
         teamMembers:     [],
     },
