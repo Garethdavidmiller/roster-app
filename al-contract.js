@@ -51,7 +51,7 @@
  *
  * ── A FIGURE FROM THE CLERKS' SHEET REPLACES ALL OF THAT (owner, 30 Nov 2026) ───────────────────
  *
- * The leave sheet's Save (Operations → Annual leave sheet) stores a year's allowance where the sheet's
+ * The leave sheet's Save (Operations → Annual Leave sheet) stores a year's allowance where the sheet's
  * differs from the app's — a Dispatcher's days in lieu, a joiner's first year, any other — in Firestore
  * `alAllowances`, and every surface loads it (al-allowance-figures.js). Where one is held it REPLACES the
  * figure above, grade, `proRatedAL` and `lieuDays` alike: it is the sheet's whole contract figure for the

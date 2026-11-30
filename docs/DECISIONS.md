@@ -1145,7 +1145,7 @@ The Boxing Day day in lieu is unchanged and now earned by a Dispatcher exactly a
 
 ## Allowances from the clerks' sheet (owner, 30 Nov 2026)
 
-Allowance figures come in from the clerks' workbook through Operations → Annual leave sheet, not typed into
+Allowance figures come in from the clerks' workbook through Operations → Annual Leave sheet, not typed into
 `roster-member-data.js`: where a person's allowance differs on the contract figure (the sheet's less a joiner's
 reduction, without days carried forward), their confirmed Save stores it in `alAllowances`, and every surface
 reads it ahead of the code's (`al-contract.js` header). Not set where the year holds a worked Boxing Day's day in

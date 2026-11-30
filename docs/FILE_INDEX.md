@@ -459,7 +459,7 @@ roster-app/
 │   ├── leave-file-script.test.mjs ← the leave-file session script on a workbook built at test time. Invented people only. Part of test:hygiene
 │   ├── leave-file-privacy.test.mjs ← A LEAVE FILE NEVER ENTERS THE TREE, by any route or name. Part of test:hygiene
 │   ├── al-allowance-figures.test.mjs ← a stored allowance through getALEntitlement, entitlementFor, the notes and the reader, offline included. Part of test:unit
-│   ├── al-leave-plan.test.mjs ← what an Annual leave sheet Save writes, over invented people and the real comparison. Part of test:hygiene
+│   ├── al-leave-plan.test.mjs ← what an Annual Leave sheet Save writes, over invented people and the real comparison. Part of test:hygiene
 │   ├── al-leave-save.test.mjs ← the Save, its log and its Undo on a transaction-faithful fake Firestore. Part of test:unit
 │   ├── al-leave-words.test.mjs ← every sentence the Annual Leave sheet card says, and that every code and state has words of its own. Part of test:hygiene
 │   ├── al-entitlement.test.mjs ← a wrong AL figure in both directions, and the two answers agreeing. Part of test:hygiene

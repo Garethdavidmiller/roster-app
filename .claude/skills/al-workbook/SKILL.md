@@ -38,7 +38,7 @@ ever worked for that is reading first.
 4. **Point out what you noticed** even when it was not asked — a duplicate row, a figure that moved,
    a person in one system and not the other. §8 is a list of defects found exactly this way.
    **Every new copy: the allowances come in through the uploader** (owner, 30 Nov 2026). Make the
-   leave file and have it checked on Operations → Annual leave sheet: each person whose allowance
+   leave file and have it checked on Operations → Annual Leave sheet: each person whose allowance
    differs — a Dispatcher's days in lieu, a joiner's first year, anything else — shows the sheet's
    figure against the app's, and confirming them sets it (`alAllowances`). Say which differ and why.
    Typing `lieuDays` or `proRatedAL` into the member table by hand is only the fallback, for a figure
