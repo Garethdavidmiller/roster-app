@@ -38,10 +38,10 @@
  * 4. NOTHING WRITES UNTIL A READ HAS WORKED. While ANY part is unread, the hours card, the Settings
  *    card, the Holiday Pay Premium card and the back-pay card are made `inert`, and Clear, the payslip's
  *    pension box, the whole Year to Date card — both boxes and "From which payslip?" — the two money
- *    banners' ticks and the year's "Fill these from your calendar" are disabled: every control whose
- *    write the gate would refuse, so no edit is dropped in silence (the status line beside Try again
- *    says why nothing answers). AND THE WRITE GATE REFUSES (paycalc-store.js): every
- *    write or delete of a member's pay data goes through it, and it writes nothing while any part is
+ *    banners' ticks, the year's "Fill these from your calendar" and the grade prompt's two answers are
+ *    disabled: every control whose write the gate would refuse, so no edit is dropped in silence (the
+ *    status line beside Try again says why nothing answers). AND THE WRITE GATE REFUSES
+ *    (paycalc-store.js): every write or delete of a member's pay data goes through it, and it writes nothing while any part is
  *    unread (the coordinator tells it, `setUnread`), so a path that reaches a writer without a tap (a
  *    dispatched event, a setting carried into the payslip, the new-tax-year prompt opening Settings by
  *    itself) — or a writer nobody remembered — still writes nothing over the stored figures.
@@ -151,9 +151,10 @@ export function skippedAdvice({ unread, damaged }, { noun = 'payslip', where = '
 
 /** The cards whose every control writes pay data through the gate: made `inert` while anything is unread. */
 export const UNREAD_INERT = ['hppCardBody', 'backPayBody'];
-/** Lone controls that do: the money banners' ticks (the back-pay one stands in for the card's own) and
- *  the year's fill — disabled while anything is unread, released only where this disabled them. */
-export const UNREAD_DISABLED = ['hppBannerTick', 'bpBannerTick', 'fillYearBtn'];
+/** Lone controls that do: the money banners' ticks (the back-pay one stands in for the card's own), the
+ *  year's fill, and the grade prompt's two answers, which sit outside the Settings card ("Use" saves
+ *  every setting) — disabled while anything is unread, released only where this disabled them. */
+export const UNREAD_DISABLED = ['hppBannerTick', 'bpBannerTick', 'fillYearBtn', 'gradePromptUse', 'gradePromptKeep'];
 
 /**
  * Lock, or release, the controls that write to the payslip on screen, the Settings card (every edit
@@ -168,7 +169,8 @@ export const UNREAD_DISABLED = ['hppBannerTick', 'bpBannerTick', 'fillYearBtn'];
  * exactly, and leaves alone every `disabled` inside them (the prior-year confirm box's own lock, an award
  * month not yet paid). The two money banners' ticks and the year's "Fill these from your calendar" are
  * disabled only where they were enabled, and marked (`data-unread-lock`), so releasing re-enables only
- * what this locked — never what another rule had (a fill under way disables its own button).
+ * what this locked — never what another rule had (a fill under way disables its own button). So are the
+ * grade prompt's two answers: it sits outside the Settings card, and "Use" saves every setting.
  * @param {UnreadPart|null} part
  * @param {Document} [doc]
  */
@@ -196,6 +198,9 @@ export function paintUnread(part, doc = document) {
   }
   const said = doc.getElementById('settingsSaveFeedback');
   if (said && !lock && NOT_SAVED_WHILE_UNREAD.has(said.textContent ?? '')) said.textContent = '';
+  // The grade prompt repeats a refused save's line (paycalc-grade-setting.js → answerGradePrompt): it goes too.
+  const prompt = doc.getElementById('gradePromptDone');
+  if (prompt && !lock && NOT_SAVED_WHILE_UNREAD.has(prompt.textContent ?? '')) { prompt.textContent = ''; prompt.hidden = true; }
   // NOT FADED (css-tokens.md → "opacity on a group is a contrast bug"): the row titles still teach, so
   // they keep their contrast; the status line beside Try again says why nothing on them answers.
 }

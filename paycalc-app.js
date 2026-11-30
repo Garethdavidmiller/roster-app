@@ -245,6 +245,12 @@ export function init() {
       // Both reads are CHECKED: unread figures withhold the estimate (paycalc-unread.js), never price it. The
       // select is rebuilt for THIS year even then — never another year's list under unread figures.
       const _figuresRead = updateYtdForTaxYear(ty);
+      // THE WRITE GATE IS SET FOR THIS PAYSLIP before anything below may write (review of v27.72): the Year
+      // to Date stamp was judged by the payslip left behind, so leaving an unread one, and every Try again,
+      // refused a stamp this payslip's reads allow — and a stamp left for later can file the figures against
+      // another payslip (ytdSourceToStamp). Its entries are read HERE, once, and handed to loadPeriodData.
+      const _entries = lsGetChecked(periodKey(p.num));
+      setUnread(unreadPart({ entriesRead: _entries.ok, ytdRead: _figuresRead, settingsRead: settingsRead() }));
       _ytdRead = refreshYtdSrc(ty, { figuresRead: _figuresRead }) && _figuresRead;
 
       // This tax year's HPP amount source, restored BEFORE loadPeriodData() runs calculate() (calcHPP
@@ -285,7 +291,7 @@ export function init() {
       }
 
       // Load saved data for this period (which also applies the pension opt-out lock before pricing)
-      loadPeriodData(p.num);
+      loadPeriodData(p.num, _entries);
 
       // The back-pay card follows the viewed payslip's award year ALWAYS, open or not, so the banner and
       // take-home reflect the payslip on screen; per-year keys keep each year's tick, rates and amount apart.
@@ -325,8 +331,17 @@ export function init() {
     const _line = createSaveLine();
     const NOT_SAVED = '⚠ Not saved — try again';
     const NOT_SAVED_ASK = '⚠ Not saved — this payslip was also changed in another tab';
-    /** @param {number} pNum @param {string} text @param {'form'|'setting'} [from] @param {(() => void) | null} [retry] @param {string[]} [fields] */
-    const _notSaved = (pNum, text, from = 'form', retry = null, fields = []) => { _line.fail(text, { from, retry, fields }); updateSaveStatus(pNum); };
+    /** A write that did not land, said. WHILE ANYTHING IS UNREAD the line stays the unread one, with its Try
+     *  again (a fresh load, `_loadAgain`): the write gate refused it (paycalc-store.js), and a "Not saved"
+     *  whose Retry is a save returns at once while unread — it took Try again's place, and nothing on the page
+     *  could end the state (review of v27.72: a merge answer given after the page went unread).
+     *  @param {number} pNum @param {string} text @param {'form'|'setting'} [from] @param {(() => void) | null} [retry] @param {string[]} [fields] */
+    const _notSaved = (pNum, text, from = 'form', retry = null, fields = []) => {
+      const unread = unreadNow();
+      if (unread) _line.fail(unreadLine(unread), { retry: _loadAgain });
+      else _line.fail(text, { from, retry, fields });
+      updateSaveStatus(pNum);
+    };
     /** The boxes showing the calendar's suggestion rather than a typed figure. */
     const _goldFields = () => new Set([...document.querySelectorAll('.roster-suggested')].map(el => el.id));
 
@@ -449,15 +464,14 @@ export function init() {
       paintUnread(part); updateSaveStatus(currentPeriodNum()); calculate();
     }
 
-    /** @param {number} pNum */
-    function loadPeriodData(pNum) {
+    /** @param {number} pNum @param {{ ok: boolean, value: string|null }} [_read]  its entries, read by the caller */
+    function loadPeriodData(pNum, _read = lsGetChecked(periodKey(pNum))) {
       /** @type {any} */
       let d = emptyPeriodData();
       // parseSavedPeriod tells CORRUPT from missing: unreadable entries must not pose as an empty form,
       // or the member could type over them unknowing. The form loads empty (nothing is deleted until
       // they type), and updateSaveStatus says so. A read storage REFUSED is neither: it is unread
       // (paycalc-unread.js) — the form loads empty, nothing is priced or written, and Try again reads again.
-      const _read = lsGetChecked(periodKey(pNum));
       const _raw = _read.value;
       const _parsed = parseSavedPeriod(_raw);
       if (_parsed.data) d = _parsed.data;

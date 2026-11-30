@@ -167,7 +167,8 @@ export async function fillYearFromCalendar({ periods, member, now, deps }) {
 /**
  * The receipt, in words — a count cannot answer "which ones?", and the commonest follow-up
  * question ("why not that one?") gets its answer by NAME.
- * @param {{ filled: any[], unreached: any[], checked: any[], corrupt: any[], unsaved?: any[] }} r
+ * @param {{ filled: any[], unreached: any[], checked: any[], corrupt: any[], unsaved?: any[], held?: any[] }} r
+ *   held — payslips not saved because the payslip on screen went unread meanwhile (paycalc-store.js)
  * @param {(d: Date) => string} fd  short date formatter
  * @returns {string[]} lines; empty when there was nothing eligible at all
  */
@@ -193,6 +194,11 @@ export function fillYearReceipt(r, fd) {
     if (r.unsaved?.length) {
         lines.push(`Couldn't save ${list(r.unsaved)} — this device refused to store ${r.unsaved.length === 1 ? 'it' : 'them'} `
             + '(private browsing, or storage is full). Nothing was lost; try again after freeing space.');
+    }
+    // Refused by the write gate, not by the device: the member's next step is Try again, then the fill.
+    if (r.held?.length) {
+        lines.push(`Not saved: ${list(r.held)} — the payslip on screen couldn’t be loaded, so nothing was written. `
+            + 'Select Try again, then fill these again.');
     }
     if (r.corrupt.length) lines.push(`${r.corrupt.length} saved payslip${r.corrupt.length === 1 ? '' : 's'} couldn't be read and ${r.corrupt.length === 1 ? 'was' : 'were'} left untouched.`);
     if (!lines.length) lines.push('Every paid payslip this year already has entries — nothing to fill.');

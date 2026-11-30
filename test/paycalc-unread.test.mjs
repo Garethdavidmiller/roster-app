@@ -151,7 +151,7 @@ describe('nothing writes until a read has worked', () => {
 describe('every control whose write the gate would refuse is locked, so no edit is dropped in silence', () => {
     test('the two money cards, the cards a gate-refused edit would vanish from, and the lone controls', () => {
         assert.deepEqual(UNREAD_INERT, ['hppCardBody', 'backPayBody']);
-        assert.deepEqual(UNREAD_DISABLED, ['hppBannerTick', 'bpBannerTick', 'fillYearBtn']);
+        assert.deepEqual(UNREAD_DISABLED, ['hppBannerTick', 'bpBannerTick', 'fillYearBtn', 'gradePromptUse', 'gradePromptKeep']);
     });
     for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp'])) {
         test(`unread ${part}: locked, and released exactly`, () => {
@@ -165,6 +165,18 @@ describe('every control whose write the gate would refuse is locked, so no edit 
             for (const [id, c] of Object.entries(f.lone)) { assert.equal(c.disabled, false, id); assert.equal(c.dataset.unreadLock, undefined, id); }
         });
     }
+    test('a refused grade answer\'s line on the prompt goes once a read has worked, as the Settings card\'s does', () => {
+        const f = fakeDoc();
+        const prompt = { textContent: notSavedWhileUnread('entries'), hidden: false };
+        const doc = { ...f.doc, getElementById: (/** @type {string} */ id) => (id === 'gradePromptDone' ? prompt : f.doc.getElementById(id)) };
+        paintUnread('entries', /** @type {any} */ (doc));
+        assert.equal(prompt.hidden, false, 'kept while still unread');
+        paintUnread(null, /** @type {any} */ (doc));
+        assert.deepEqual(prompt, { textContent: '', hidden: true });
+        prompt.textContent = '✓ Now using CES rates.'; prompt.hidden = false;
+        paintUnread(null, /** @type {any} */ (doc));
+        assert.equal(prompt.textContent, '✓ Now using CES rates.', 'never an answer that landed');
+    });
     test('releasing never unlocks what another rule locked — a fill under way keeps its button disabled', () => {
         const f = fakeDoc();
         f.lone.fillYearBtn.disabled = true;   // `_filling`

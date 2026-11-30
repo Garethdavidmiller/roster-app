@@ -20,6 +20,7 @@ const URL = '/paycalc.html?payday=2026-10-23';
 const DAY = new Date('2026-10-22T09:00:00Z');
 const SAVED = { satH: 3, satM: 0, actualNet: 1750 };
 const UNREAD = "⚠ We couldn't load this payslip — try again";
+const HPP_UNREAD = "⚠ We couldn't load this payslip's Holiday Pay Premium — try again";
 
 /**
  * Open the October payslip with `stored` in storage, the browser's `getItem` throwing for the first
@@ -27,11 +28,11 @@ const UNREAD = "⚠ We couldn't load this payslip — try again";
  * @param {import('@playwright/test').Page} page
  * @param {Record<string, string>} stored  key → raw value, seeded once per context
  * @param {string[]} failFirst
- * @param {{ url?: string, day?: Date }} [at]  another payslip, on another day
+ * @param {{ url?: string, day?: Date, who?: string }} [at]  another payslip, on another day, or another member
  */
-async function openOctober(page, stored, failFirst, { url = URL, day = DAY } = {}) {
+async function openOctober(page, stored, failFirst, { url = URL, day = DAY, who = undefined } = {}) {
     await page.clock.setFixedTime(day);
-    await seedSession(page);
+    await seedSession(page, who);
     await page.addInitScript(([entries, fail]) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
         if (localStorage.getItem('__e2e_seeded') === null) {
@@ -561,4 +562,96 @@ test('paycalc: Year to Date figures half read stamp no payslip for them', async 
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), [pay]: '21000', myb_pc_gmiller_ytd_tax_2026_27: '2845.20' }, [pay]);
     await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
     expect(await held(page, [src]), 'nothing anchored to a pair it could not read').toEqual([null]);
+    // Try again reads the pair, and the stamp is judged by THIS load's reads — never refused by the
+    // unread state Try again is there to end (ytdSourceToStamp says what a stamp left for later files).
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect.poll(async () => (await held(page, [src]))[0], 'Try again stamps the payslip the pair came from').not.toBeNull();
+});
+
+test('paycalc: moving from a payslip that could not be read to one that can stamps the Year to Date source there', async ({ page }) => {
+    const src = 'myb_pc_gmiller_ytd_src_2026_27';
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_ytd_pay_2026_27: '21000', myb_pc_gmiller_ytd_tax_2026_27: '2845.20' }, [KEY]);
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    await page.evaluate((k) => localStorage.removeItem(k), src);   // figures with no payslip recorded for them
+    await page.locator('#prevBtn').click();   // September, which reads
+    await expect(page.locator('#saveStatus')).not.toHaveText(UNREAD);
+    await expect.poll(async () => (await held(page, [src]))[0], 'judged by September, not by October').not.toBeNull();
+});
+
+// ── A REFUSED WRITE WHILE UNREAD LEAVES THE UNREAD LINE AND ITS TRY AGAIN ──────────────────────────
+// An answer to "Changed in another tab" given after the page went unread is refused by the write gate.
+// Its "Not saved — try again" took the place of Try again, and its Retry (a save) returns at once
+// while unread: nothing on the page could end the state.
+test('paycalc: a merge answer refused because the page went unread keeps Try again, and Try again works', async ({ page }) => {
+    const jan = 'myb_pc_gmiller_p60', inc = 'myb_pc_gmiller_hpp_inc_2025_26';
+    await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1' }, [],
+        { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
+    await page.locator('#sunH').fill('2');
+    await expect.poll(async () => JSON.parse((await held(page, [jan]))[0] ?? 'null')?.sunH).toBe(2);
+    // Another tab changes the same row; then the premium's read fails while this edit re-prices.
+    await page.evaluate(([k, i]) => {
+        localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), sunH: 5 }));
+        const get = Storage.prototype.getItem;
+        let n = 0;
+        Storage.prototype.getItem = function (x) {
+            if (x === i && ++n === 2) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
+            return get.call(this, x);
+        };
+    }, [jan, inc]);
+    await page.locator('#sunH').fill('3');
+    const dialog = page.locator('.dialog-overlay.visible');
+    await expect(dialog.locator('.dialog-title')).toHaveText('Changed in another tab');
+    await expect(page.locator('#saveStatus')).toHaveText(HPP_UNREAD);
+    await dialog.locator('.dialog-btn-confirm').click();   // "Keep this screen's" — refused: the page is unread
+    await expect(dialog).toHaveCount(0);
+    expect(JSON.parse((await held(page, [jan]))[0] ?? 'null')?.sunH, 'nothing written while unread').toBe(5);
+    await expect(page.locator('#saveStatus'), 'the unread line stays').toHaveText(HPP_UNREAD);
+    await expect(page.locator('#saveRetryBtn')).toHaveText('Try again');
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#sunH'), 'what is stored, read afresh').toHaveValue('5');
+});
+
+// ── THE GRADE PROMPT (paycalc-grade-setting.js → answerGradePrompt) ─────────────────────────────────
+// It sits outside the Settings card, so the Settings lock never reached it: "Use CES rates" with the
+// payslip unread said "✓ Now using CES rates." over a save the gate refused.
+const FM_GRADE = 'myb_pc_fmohamed_grade';
+const FM = { who: 'F. Mohamed' };
+const FM_STORED = { myb_pc_fmohamed_setup: '1', myb_pc_fmohamed_grade: 'cea', myb_pc_fmohamed_grade_from: '1' };
+
+test('paycalc: the grade prompt\'s answers are locked while a payslip is unread, and work after Try again', async ({ page }) => {
+    await openOctober(page, { ...FM_STORED, myb_pc_fmohamed_p57: JSON.stringify(SAVED) }, ['myb_pc_fmohamed_p57'], FM);
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    await expect(page.locator('#gradePrompt')).toBeVisible();
+    await expect(page.locator('#gradePromptUse')).toBeDisabled();
+    await expect(page.locator('#gradePromptKeep')).toBeDisabled();
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#gradePromptUse')).toBeEnabled();
+    await expect(page.locator('#gradePromptKeep')).toBeEnabled();
+    await page.locator('#gradePromptUse').click();
+    await expect(page.locator('#gradePromptDone')).toHaveText('✓ Now using CES rates.');
+    expect(await held(page, [FM_GRADE])).toEqual(['roster']);
+});
+
+test('paycalc: "Use CES rates" whose save is refused says so, keeps the question, and puts the Grade box back', async ({ page }) => {
+    await openOctober(page, { ...FM_STORED, myb_pc_fmohamed_p57: JSON.stringify(SAVED) }, [], FM);
+    await expect(page.locator('#gradePrompt')).toBeVisible();
+    await page.evaluate((k) => {   // this device will not keep the grade
+        const set = Storage.prototype.setItem;
+        /** @type {any} */ (window).__set = set;
+        Storage.prototype.setItem = function (key, v) { if (key === k) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, key, v); };
+    }, FM_GRADE);
+    await page.locator('#gradePromptUse').click();
+    const done = page.locator('#gradePromptDone');
+    await expect(done, 'no tick over a save that did not land').toHaveText('⚠ Not saved — this device didn’t keep your settings. Try again.');
+    await expect(page.locator('#gradePromptActions'), 'the question stays').toBeVisible();
+    await expect(page.locator('#gradeSelect'), 'the Grade box is put back').toHaveValue('cea');
+    expect(await held(page, [FM_GRADE])).toEqual(['cea']);
+    await page.evaluate(() => { Storage.prototype.setItem = /** @type {any} */ (window).__set; });
+    await page.locator('#gradePromptUse').click();   // and answering again works
+    await expect(done).toHaveText('✓ Now using CES rates.');
+    await expect(page.locator('#gradePromptActions')).toBeHidden();
+    expect(await held(page, [FM_GRADE])).toEqual(['roster']);
 });

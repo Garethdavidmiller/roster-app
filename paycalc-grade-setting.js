@@ -218,11 +218,22 @@ export function renderGradePrompt(mayShow = false) {
   box.hidden = false;
 }
 
+/** Did the last `saveGradeSetting` keep the grade? Set false before a save is asked for, so a save that
+ *  never ran (refused before it reached the grade) reads as not kept. */
+let _gradeKept = false;
+
 /**
  * The member's answer. "Use" sets the Grade box and ANNOUNCES the change, so the page's own change
  * handler re-prices everything a grade touches (rate, pension default, back pay) — the same path a
  * hand-picked grade takes. "Keep" remembers the roster grade it declined. Either way the question
  * gives way to one line saying what happened, which takes focus: the button just pressed is gone.
+ *
+ * NEVER "✓" OVER A SAVE THAT DID NOT LAND (review of v27.72). "Use" said "✓ Now using CES rates." and
+ * marked the question answered whatever the save did — and a refused one (the write gate while a read
+ * has failed, or a device that would not keep it) left the Grade box saying "From the roster" over the
+ * stored grade the page went on pricing at. Now a save that did not keep the grade puts the box back
+ * (announced, so everything the change re-priced is priced back), leaves the question open, and says
+ * what the Settings card said.
  * @param {HTMLElement} box @param {'use'|'keep'} answer
  */
 function answerGradePrompt(box, answer) {
@@ -230,14 +241,24 @@ function answerGradePrompt(box, answer) {
   const offer = gradeToOffer(chosen, rosterRolesOnScreen(), lsGet(SK.gradeKept));
   const done = document.getElementById('gradePromptDone');
   if (!offer || !done) { box.hidden = true; return; }
-  box.dataset.answered = '1';
+  box.dataset.answered = '1';   // first: the save repaints the prompt (`renderGradePrompt`), which an answer stops
   if (answer === 'use') {
     const sel = /** @type {HTMLSelectElement|null} */ (document.getElementById('gradeSelect'));
     // "Use" hands pricing back to the roster — its dated grades, not one grade on every payslip — so
     // the page's own change handler re-prices everything a grade touches, as for a hand-picked one.
     if (sel) {
+      const before = sel.value;
+      _gradeKept = false;
       sel.value = FROM_ROSTER;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
+      if (!_gradeKept) {
+        delete box.dataset.answered;
+        sel.value = before;
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        setStatus(done, document.getElementById('settingsSaveFeedback')?.textContent ?? '');
+        done.hidden = !done.textContent;
+        return;
+      }
     }
     setStatus(done, `✓ Now using ${offer.toUpperCase()} rates.`);
   } else {
@@ -379,6 +400,7 @@ export function saveGradeSetting(pNum) {
       else if (fromRead.value == null) ok = paySetVerified(SK.gradeFrom, String(pNum || todaysPeriodNum())) && ok;
     }
   }
+  _gradeKept = ok;   // what answerGradePrompt reads: the grade, not the other settings saved beside it
   invalidateGrade();
   gradeFromShown();
   renderGradePrompt();

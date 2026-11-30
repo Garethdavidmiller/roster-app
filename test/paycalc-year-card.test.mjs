@@ -173,6 +173,7 @@ const { periodsInTaxYear } = await import('../paycalc-hpp-schedule.js');
 const { periodKey } = await import('../paycalc-migrations.js');
 const { emptyPeriodData } = await import('../paycalc-form-data.js');
 const { initYearCard, renderYearCard } = await import('../paycalc-year-card.js');
+const { setUnread } = await import('../paycalc-store.js');
 
 /** The completed tax year — see the harness note. */
 const TY = /** @type {any} */ (CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2025/26'));
@@ -468,6 +469,32 @@ describe('a control that never comes back', () => {
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 // C. A RECEIPT THAT SPEAKS FOR THE WRONG YEAR
 // ════════════════════════════════════════════════════════════════════════════════════════════════
+
+// ── WHILE THE PAGE IS UNREAD (paycalc-unread.js rule 4) ──────────────────────────────────────────
+// The write gate (paycalc-store.js) refuses every fill write then, so the button is locked as
+// `paintUnread` locks it — and a block REBUILT while unread (a fill's own error path) must not draw a
+// live one. A fill already under way when the page goes unread says why its payslips were not saved.
+describe('a fill while the page is unread', () => {
+    afterEach(() => setUnread(null));
+
+    test('a block rebuilt while unread draws the fill button locked, as paintUnread would', () => {
+        setUnread('entries');
+        render();
+        assert.match(_block.innerHTML, /id="fillYearBtn"[^>]* disabled data-unread-lock="1"/, 'a live button while every write is refused');
+        setUnread(null);
+        render();
+        assert.doesNotMatch(_block.innerHTML, /id="fillYearBtn"[^>]*disabled/, 'and live again once a read has worked');
+    });
+
+    test('payslips a fill could not save because the page went unread are named, with the reason', async () => {
+        _suggest = () => { setUnread('entries'); return { otH: 3, otM: 0 }; };
+        render();
+        await clickFill(fillButton());
+        assert.equal(_afterFillReceipts[0]?.filled.length, 0, 'nothing was written');
+        assert.match(_block.innerHTML, /Not saved: [^<]* — the payslip on screen couldn’t be loaded, so nothing was written\. Select Try again, then fill these again\./);
+        assert.doesNotMatch(_block.innerHTML, /this device refused/, 'never blamed on the device');
+    });
+});
 
 describe('a receipt that speaks for the wrong year', () => {
     test('the receipt shows under the year it was filled for', async () => {

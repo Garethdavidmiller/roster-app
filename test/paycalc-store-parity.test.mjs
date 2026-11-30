@@ -28,8 +28,16 @@ import * as migrations from '../paycalc-migrations.js';
 const GATE = 'paycalc-store.js';
 const FILES = readdirSync('.').filter(f => /^paycalc.*\.js$/.test(f) && f !== GATE).sort();
 
-/** ls.js's WRITE helpers, read off ls.js itself: a new one (an `lsSetChecked`) is covered on the day it lands. */
-const WRITERS = [...readFileSync('ls.js', 'utf8').matchAll(/^export function (ls(?:Set|Del|Move)\w*)/gm)].map(m => m[1]);
+/**
+ * ls.js's WRITE helpers, and which of each one's arguments are KEYS it writes or deletes — read off
+ * ls.js's own signatures (`k`, `keyA`, `fromKey`, `toKey` …), so a new helper (an `lsSetChecked`) is
+ * covered on the day it lands. Every key counts, not only the first: `lsSetBothVerified` writes two,
+ * and `lsMove` deletes its first and WRITES its second — a device flag in front hid either.
+ * @type {Record<string, number[]>}
+ */
+const WRITERS = Object.fromEntries([...readFileSync('ls.js', 'utf8').matchAll(/^export function (ls(?:Set|Del|Move)\w*)\s*\(([^)]*)\)/gm)]
+    .map(m => [m[1], m[2].split(',').map(p => p.trim()).flatMap((p, i) => (/^(k|key\w*|\w+Key)$/.test(p) ? [i] : []))]));
+const WRITER_NAMES = Object.keys(WRITERS);
 
 /** Per-member keys that are not pay data: what the member ANSWERED, never a figure or what one is priced from. */
 const NOT_PAY_DATA = {
@@ -55,7 +63,7 @@ const RESTORE = 'the backup card\'s REPLACE: a file the member chose, checked (`
  */
 const EXEMPT = [
     { file: 'paycalc-migrations.js', why: MIGRATION, calls: {
-        'lsSetVerified(flagKey': 1, 'lsDelVerified(k': 3, 'lsDelVerified(oldKey': 1, 'lsMove(oldKey': 1, 'lsMove(k': 1,
+        'lsSetVerified(flagKey': 1, 'lsDelVerified(k': 3, 'lsDelVerified(oldKey': 1, 'lsMove(oldKey, newKey': 1, 'lsMove(k, newKey': 1,
         'lsSetVerified(dstKey': 1, 'lsDel(srcKey': 1, 'lsSetVerified(periodKey(p.num)': 1, 'lsDel(`${pcPrefix()}bp_state`': 2 } },
     { file: 'paycalc-settings.js', why: CONVERSION, calls: {
         'lsSet(SK.sl': 1, 'lsSet(SK.pgLoan': 1, 'lsSetVerified(SK.pensionTimeline': 1, 'lsSet(settingsKey(ty)': 1, 'lsSet(migratedKey': 1 } },
@@ -64,31 +72,88 @@ const EXEMPT = [
     { file: 'paycalc-transfer-card.js', why: RESTORE, calls: { 'lsSet': 1, 'lsDel': 1 } },
 ];
 
-/** Source without comments (the key-parity test's rule: a ` // ` needs a space each side, so a URL survives). @param {string} src */
-const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/\s.*$/gm, '');
+/**
+ * The source with every comment blanked — and, with `blankStrings`, every string and template's text
+ * too — read TOKEN BY TOKEN, so a `//` or `/*` inside a string, a template or a regular expression is
+ * never taken for a comment (a line-based strip cut `' // '` and everything after it, write included,
+ * out of the scan). Newlines are kept, so nothing else moves. A `/` after an operator, a bracket or
+ * `return` opens a regular expression; after a name or `)` it divides.
+ * @param {string} src @param {boolean} [blankStrings]
+ */
+function code(src, blankStrings = false) {
+    const blank = (/** @type {string} */ t) => t.replace(/[^\n]/g, ' ');
+    let out = '', i = 0, prev = '';
+    /** @type {string[]} */ const stack = [];   // '`' while in a template's text, '{' for every open brace
+    while (i < src.length) {
+        const c = src[i], n = src[i + 1];
+        if (stack[stack.length - 1] === '`') {   // template text, up to its end or a ${
+            let j = i;
+            while (j < src.length && src[j] !== '`' && !(src[j] === '$' && src[j + 1] === '{')) j += src[j] === '\\' ? 2 : 1;
+            out += blankStrings ? blank(src.slice(i, j)) : src.slice(i, j);
+            if (src[j] === '`') { out += '`'; stack.pop(); prev = '`'; i = j + 1; }
+            else if (j < src.length) { out += '${'; stack.push('{'); prev = '{'; i = j + 2; }
+            else i = j;
+            continue;
+        }
+        if (c === '/' && n === '/') { const e = src.indexOf('\n', i) < 0 ? src.length : src.indexOf('\n', i); out += blank(src.slice(i, e)); i = e; continue; }
+        if (c === '/' && n === '*') { const e = src.indexOf('*/', i + 2) < 0 ? src.length : src.indexOf('*/', i + 2) + 2; out += blank(src.slice(i, e)); i = e; continue; }
+        if (c === '\'' || c === '"') {
+            let j = i + 1;
+            while (j < src.length && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1;
+            out += blankStrings ? c + blank(src.slice(i + 1, j)) + c : src.slice(i, j + 1);
+            prev = c; i = j + 1; continue;
+        }
+        if (c === '`') { out += c; stack.push('`'); i++; continue; }
+        if (c === '/' && (prev === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(prev) || /\b(return|typeof|case|void|delete|in|of)\s*$/.test(out))) {
+            let j = i + 1, cls = false;
+            for (; j < src.length && src[j] !== '\n'; j++) {
+                if (src[j] === '\\') { j++; continue; }
+                if (src[j] === '[') cls = true; else if (src[j] === ']') cls = false; else if (src[j] === '/' && !cls) break;
+            }
+            while (/[a-z]/i.test(src[j + 1] ?? '')) j++;   // its flags
+            out += src.slice(i, j + 1); prev = 'x'; i = j + 1; continue;
+        }
+        if (c === '{') stack.push('{');
+        else if (c === '}' && stack[stack.length - 1] === '{') stack.pop();
+        out += c;
+        if (!/\s/.test(c)) prev = c;
+        i++;
+    }
+    return out;
+}
 
-/** The first argument of the call whose `(` is at `open`, as written (whitespace collapsed). @param {string} s @param {number} open */
-function firstArg(s, open) {
-    let depth = 0, i = open + 1, quote = '';
+/** Every argument of the call whose `(` is at `open`, as written (whitespace collapsed). @param {string} s @param {number} open */
+function callArgs(s, open) {
+    /** @type {string[]} */ const args = [];
+    let depth = 0, i = open + 1, from = i, quote = '';
     for (; i < s.length; i++) {
         const c = s[i];
         if (quote) { if (c === '\\') i++; else if (c === quote) quote = ''; continue; }
         if (c === '\'' || c === '"' || c === '`') quote = c;
         else if ('([{'.includes(c)) depth++;
         else if (')]}'.includes(c)) { if (depth === 0) break; depth--; }
-        else if (c === ',' && depth === 0) break;
+        else if (c === ',' && depth === 0) { args.push(s.slice(from, i)); from = i + 1; }
     }
-    return s.slice(open + 1, i).replace(/\s+/g, ' ').trim();
+    args.push(s.slice(from, i));
+    return args.map(a => a.replace(/\s+/g, ' ').trim());
 }
 
-/** Every raw ls.js write in a file: `lsSet(periodKey(pNum)` for a call, `lsSet` for the function handed on. @param {string} src */
+/**
+ * Every raw ls.js write in a file. `id` names it as the exemptions do — the helper and the KEYS it
+ * writes, `lsMove(oldKey, newKey` — or the bare helper, `lsSet`, where the function itself is handed
+ * on; `keys` is null then (a write whose keys cannot be seen).
+ * @param {string} src @returns {{ id: string, keys: string[]|null }[]}
+ */
 function rawWrites(src) {
     const body = code(src).replace(/^import [^;]*;/gm, '');
-    /** @type {string[]} */ const out = [];
-    for (const m of body.matchAll(new RegExp(`\\b(${WRITERS.join('|')})\\b`, 'g'))) {
-        const after = body.slice(/** @type {number} */ (m.index) + m[1].length);
-        const paren = /^\s*\(/.exec(after);
-        out.push(paren ? `${m[1]}(${firstArg(body, /** @type {number} */ (m.index) + m[1].length + paren[0].length - 1)}` : m[1]);
+    /** @type {{ id: string, keys: string[]|null }[]} */ const out = [];
+    for (const m of body.matchAll(new RegExp(`\\b(${WRITER_NAMES.join('|')})\\b`, 'g'))) {
+        const at = /** @type {number} */ (m.index) + m[1].length;
+        const paren = /^\s*\(/.exec(body.slice(at));
+        if (!paren) { out.push({ id: m[1], keys: null }); continue; }
+        const args = callArgs(body, at + paren[0].length - 1);
+        const keys = WRITERS[m[1]].map(i => args[i] ?? '');
+        out.push({ id: `${m[1]}(${keys.join(', ')}`, keys });
     }
     return out;
 }
@@ -103,20 +168,29 @@ function literalOf(/** @type {string} */ arg, /** @type {string} */ src) {
     return new RegExp(`\\bconst ${arg} = '([^']*)'`).exec(src)?.[1] ?? null;
 }
 
-/** What a raw write is: 'device', 'not-pay', or 'pay'. @param {string} call @param {string} src */
-function kindOf(call, src) {
-    const arg = call.includes('(') ? call.slice(call.indexOf('(') + 1) : '';
-    const lit = arg ? literalOf(arg, src) : null;
+/** What one key is. @param {string} key @param {string} src @returns {'device'|'not-pay'|'pay'} */
+function keyKind(key, src) {
+    const lit = literalOf(key, src);
     if (lit !== null && migrations.DEVICE_KEYS.has(lit)) return 'device';
-    if (arg in NOT_PAY_DATA) return 'not-pay';
+    if (key in NOT_PAY_DATA) return 'not-pay';
     return 'pay';
+}
+
+/** What a raw write is: pay data when ANY key it writes is (or its keys cannot be seen). @param {string[]|null} keys @param {string} src */
+function kindOf(keys, src) {
+    if (!keys) return 'pay';
+    const kinds = keys.map(k => keyKind(k, src));
+    return kinds.includes('pay') ? 'pay' : kinds.includes('not-pay') ? 'not-pay' : 'device';
 }
 
 describe('every pay-data write goes through the write gate', () => {
     test('the scan sees ls.js\'s write helpers, and the gate is built on them', () => {
         for (const w of ['lsSet', 'lsDel', 'lsSetVerified', 'lsDelVerified', 'lsMove', 'lsSetBothVerified']) {
-            assert.ok(WRITERS.includes(w), `${w} is one of ls.js's writers`);
+            assert.ok(w in WRITERS, `${w} is one of ls.js's writers`);
         }
+        for (const [w, keys] of Object.entries(WRITERS)) assert.ok(keys.length > 0, `${w}: no key argument read off its signature`);
+        assert.deepEqual(WRITERS.lsSetBothVerified, [0, 2], 'both keys of a two-key write');
+        assert.deepEqual(WRITERS.lsMove, [0, 1], 'a move deletes one key and writes the other');
         assert.ok(FILES.length > 30, `the paycalc files are found (${FILES.length})`);
         assert.match(readFileSync(GATE, 'utf8'), /from '\.\/ls\.js'/);
     });
@@ -126,10 +200,10 @@ describe('every pay-data write goes through the write gate', () => {
         for (const f of FILES) {
             const src = readFileSync(f, 'utf8');
             const allowed = { ...(EXEMPT.find(e => e.file === f)?.calls ?? {}) };
-            for (const call of rawWrites(src)) {
-                if (kindOf(call, src) !== 'pay') continue;
-                if (allowed[call] > 0) { allowed[call]--; continue; }
-                bad.push(`${f}: ${call}…)`);
+            for (const { id, keys } of rawWrites(src)) {
+                if (kindOf(keys, src) !== 'pay') continue;
+                if (allowed[id] > 0) { allowed[id]--; continue; }
+                bad.push(`${f}: ${id}…)`);
             }
         }
         assert.deepEqual(bad, [], 'These write a member\'s pay data PAST the write gate, so they still write while the page is '
@@ -142,7 +216,7 @@ describe('every pay-data write goes through the write gate', () => {
         /** @type {string[]} */ const stale = [];
         for (const { file, calls } of EXEMPT) {
             const src = readFileSync(file, 'utf8');
-            const found = rawWrites(src).filter(c => kindOf(c, src) === 'pay');
+            const found = rawWrites(src).filter(w => kindOf(w.keys, src) === 'pay').map(w => w.id);
             for (const [call, n] of Object.entries(calls)) {
                 const seen = found.filter(c => c === call).length;
                 if (seen !== n) stale.push(`${file}: ${call}…) — pinned ${n}, found ${seen}`);
@@ -157,9 +231,9 @@ describe('every pay-data write goes through the write gate', () => {
             const src = code(readFileSync(f, 'utf8'));
             for (const m of src.matchAll(/^import ([^;]*) from '\.\/ls\.js';/gm)) {
                 if (/\*\s+as\b/.test(m[1])) bad.push(`${f}: import * from ls.js`);
-                for (const w of WRITERS) if (new RegExp(`\\b${w}\\s+as\\b`).test(m[1])) bad.push(`${f}: ${w} imported under another name`);
+                for (const w of WRITER_NAMES) if (new RegExp(`\\b${w}\\s+as\\b`).test(m[1])) bad.push(`${f}: ${w} imported under another name`);
             }
-            if (/\blocalStorage\b/.test(src.replace(/(['"`])(?:\\.|(?!\1).)*\1/g, ''))) bad.push(`${f}: localStorage directly`);
+            if (/\blocalStorage\b/.test(code(readFileSync(f, 'utf8'), true))) bad.push(`${f}: localStorage directly`);
         }
         assert.deepEqual(bad, [], bad.join('\n'));
     });
@@ -167,9 +241,21 @@ describe('every pay-data write goes through the write gate', () => {
     test('the not-pay-data keys are per-member answers the gate need not hold, and the device flags are declared', () => {
         for (const k of Object.keys(NOT_PAY_DATA)) assert.match(k, /^SK\.\w+$/, `${k} is an SK key`);
         // The resolver must know a device flag when it sees one — or every notice flag would read as pay data.
-        assert.equal(kindOf('lsSet(NOTICE_YTD_KEY', ''), 'device');
-        assert.equal(kindOf("lsSet('myb_pc_pension_v882_migrated'", ''), 'device');
-        assert.equal(kindOf('lsSet(periodKey(pNum)', ''), 'pay');
-        assert.equal(kindOf('lsSet(key', 'const key = periodKey(1);'), 'pay', 'a key it cannot resolve is pay data');
+        assert.equal(kindOf(['NOTICE_YTD_KEY'], ''), 'device');
+        assert.equal(kindOf(["'myb_pc_pension_v882_migrated'"], ''), 'device');
+        assert.equal(kindOf(['periodKey(pNum)'], ''), 'pay');
+        assert.equal(kindOf(['key'], 'const key = periodKey(1);'), 'pay', 'a key it cannot resolve is pay data');
+        assert.equal(kindOf(['NOTICE_YTD_KEY', 'periodKey(pNum)'], ''), 'pay', 'a device flag in front hides no pay-data key');
+        assert.equal(kindOf(null, ''), 'pay', 'a helper handed on writes keys nobody can see');
+    });
+
+    test('the scan reads code, not comments — and a comment marker inside a string or a pattern is not one', () => {
+        const writes = (/** @type {string} */ s) => rawWrites(s).map(w => w.id);
+        assert.deepEqual(writes("const s = ' // '; lsSet(hppEstKey(ty), v);"), ['lsSet(hppEstKey(ty)']);
+        assert.deepEqual(writes('const s = " /* "; lsSet(a, v); // lsSet(b, v)'), ['lsSet(a']);
+        assert.deepEqual(writes('const t = `${x} // ${y}`; lsDel(c);'), ['lsDel(c']);
+        assert.deepEqual(writes(String.raw`const r = /\/\//g; lsDel(d); /* lsDel(e) */ const q = /['"]/; lsDel(i);`), ['lsDel(d', 'lsDel(i']);
+        assert.deepEqual(writes('const u = `a${ { k: "}" }.k }b`; lsSet(f, 1);'), ['lsSet(f']);
+        assert.deepEqual(writes('x = a / b; lsMove(g, h, v);'), ['lsMove(g, h']);
     });
 });
