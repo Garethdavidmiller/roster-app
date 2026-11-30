@@ -2864,6 +2864,17 @@ describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as w
         assert.equal(run('AL', manual('annual_leave', 'AL', { replacedType: 'shift' })).state, 'COVERED');
     });
 
+    // A DECISION, PINNED (review, 30 Nov 2026): hand-booked leave on a base rest day with no `replacedType` is free,
+    // where the roster's own leave there is written to count (v27.61). The review leaves the hand-made record as it
+    // is — COVERED, nothing written — rather than a conflict showing "AL" on both sides; the cost is asked by the
+    // leave sheet and the week grid instead. The reasoning is beside the COVERED branch in roster-review-states.js.
+    test('hand-booked free leave on a rest day under the roster\'s leave: covered, nothing written, the record kept', () => {
+        const c = run('AL', manual('annual_leave', 'AL'));
+        assert.equal(c.state, 'COVERED');
+        assert.equal(c.chosen, null, 'nothing ticked, so nothing written');
+        assert.equal(c.manualReplacedType, null, 'premise: the hand-made record says nothing about the contract');
+    });
+
     // roster-core-5 (owner, 10 Nov 2026): leave over an Other day or a Spare turn on a base rest day is
     // free, like plain RDW — so neither is a swap, and the review treats the roster's leave or absence there
     // as it treats them over an RDW. An absence: the guarded rest day. LEAVE, from 30 Nov 2026: leave, so a

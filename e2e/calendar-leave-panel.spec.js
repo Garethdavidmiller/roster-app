@@ -163,7 +163,7 @@ test('christmas: a day due at work is leave never counted, and a worked Boxing D
     await expect(line).toBeVisible();   // the text alone is no proof: a hidden line still holds it
     await expect(line).toHaveText('Christmas Day: due at work, so this is annual leave. It does not come off the allowance.');
     // The pair names the turn the member was ROSTERED — never "Rest day", which `getBaseShift` makes the day.
-    await expect(page.locator('#dayDetailChangeSaid')).toHaveText(/^Usual roster Late shift 14:00-22:30, changed to /);
+    await expect(page.locator('#dayDetailChangeSaid')).toHaveText(/^Base roster Late shift 14:00-22:30, changed to /);
     await page.locator('#dayDetailClose').click();
 
     await expect(cell('Saturday 26 December 2026')).toHaveAttribute('data-detail-shift-value', 'RDW');
@@ -675,7 +675,9 @@ test('calendar: the leave panel shows an allowance stored from the clerks’ she
     await expect(page.locator('#alLbEntitlement')).toHaveText('27');
 });
 
-test('calendar: offline, a stored allowance that cannot be read leaves the code’s figure, silently', async ({ page }) => {
+// …BUT NOT SILENTLY (review, 30 Nov 2026): the code's figure drawn as a confirmed balance, and saved over the copy that
+// held the clerks', never corrected itself. It is said to be unchecked, and not saved.
+test('calendar: offline, a stored allowance that cannot be read leaves the code’s figure, said to be unchecked', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
     await seedMemberSession(page);
     await page.addInitScript((rows) => {
@@ -689,7 +691,7 @@ test('calendar: offline, a stored allowance that cannot be read leaves the code�
     const name = await page.locator('#alLbWho').textContent();
     const member = /** @type {any} */ (teamMembers.find(m => m.name === name));
     await expect(page.locator('#alLbEntitlement')).toHaveText(String(entitlementFor(member, 2026, [])));
-    await expect(page.locator('#alLbError'), 'nothing to say: the figure is the code’s, as before').toBeHidden();
+    await expect(page.locator('#alLbError'), 'the code’s figure is not a confirmed balance').toHaveText('Couldn’t check the allowance on the clerks’ leave sheet');
 });
 
 // …AND IT WAITS FOR THEM, briefly, when they answer after the records: drawn first and redrawn never, a figures

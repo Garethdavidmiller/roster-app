@@ -95,7 +95,9 @@ import's leave. **The later upload wins**: a record an earlier upload wrote is n
 so the new record's `replacedType` comes from the base roster (`importReplacedType`, `roster-import-save.js`;
 `replacedFromState` carries the old record's `source`), and `leaveYear` is carried as before. A HAND-MADE
 record is still evidence — leave written over one through a conflict's "Use new roster" costs what leave over
-it always has.
+it always has. **Hand-booked leave already on such a rest day, free, stays `COVERED`** (decided, 30 Nov 2026): a
+conflict would show "AL" on both sides, so its cost is asked by the leave sheet and the week grid instead
+(`roster-review-states.js` says why).
 
 - A `GUARDED` row carries no tick, writes nothing, is excluded from the person's pending badge, and
   says which guard fired (`normaliseCellValue` returns `guarded`, so the reason is derived once rather

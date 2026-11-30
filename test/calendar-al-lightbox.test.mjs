@@ -114,6 +114,8 @@ const passes = (row, c) => {
 };
 /** The member's stored allowances, as the server holds them. @type {any[]} */
 const allowanceRows = [];
+/** When set, the allowances read fails with it, as offline or a refused read does. @type {any} */
+let allowanceFails = null;
 mock.module('../firebase-client.js', { namedExports: {
     db: {}, COLLECTIONS: { overrides: 'overrides', alAllowances: 'alAllowances' },
     collection: (/** @type {any} */ _db, /** @type {string} */ path) => ({ path }),
@@ -122,7 +124,7 @@ mock.module('../firebase-client.js', { namedExports: {
     // The member's stored allowances (al-allowance-read.js) are read beside their records, and answered at once
     // from `allowanceRows`, apart from `reads`, which the tests below settle by hand, one record read at a time.
     getDocs: (/** @type {{ path?: string, clauses?: Clause[] }} */ q) => (q?.path === 'alAllowances'
-        ? Promise.resolve({ metadata: { fromCache: false }, forEach: (/** @type {any} */ fn) => allowanceRows.forEach(r => fn({ id: `${r.year}_${r.memberName}`, data: () => r })) })
+        ? allowanceFails ? Promise.reject(allowanceFails) : Promise.resolve({ metadata: { fromCache: false }, forEach: (/** @type {any} */ fn) => allowanceRows.forEach(r => fn({ id: `${r.year}_${r.memberName}`, data: () => r })) })
         : new Promise((resolve, reject) => { reads.push({ resolve, reject, clauses: q?.clauses ?? [] }); })),
 } });
 
@@ -337,7 +339,7 @@ describe('the day panel', () => {
         openDayDetail(cell({ detailShiftValue: 'AL', detailShift: 'Annual Leave', detailBase: 'Early shift 06:00-14:00',
             detailBaseShift: '06:00-14:00', detailNowShift: 'AL', detailBy: 'Changed by A. Person' }));
         assert.equal(byId('dayDetailChangeSaid').textContent,
-            'Usual roster Early shift 06:00-14:00, changed to Annual Leave. Changed by A. Person');
+            'Base roster Early shift 06:00-14:00, changed to Annual Leave. Changed by A. Person');
         assert.equal(byId('dayDetailChange').getAttribute('aria-label'), null,
             'a label on a plain <div> names nothing, and a screen reader may skip it');
         const [from] = byId('dayDetailChangePair').children;
@@ -372,7 +374,7 @@ describe('the day panel', () => {
         openDayDetail(cell({ detailShiftValue: '07:00-16:00', detailShift: 'Early shift 07:00-16:00', detailBase: 'Spare day',
             detailBaseShift: 'SPARE', detailNowShift: '07:00-16:00' }));
         assert.equal(byId('dayDetailChangeFrom').textContent, CAPTION_BASE);
-        assert.equal(byId('dayDetailChangeSaid').textContent, 'Usual roster Spare day, changed to Early shift 07:00-16:00');
+        assert.equal(byId('dayDetailChangeSaid').textContent, 'Base roster Spare day, changed to Early shift 07:00-16:00');
     });
 
     test('the spoken sentence says the new value WITH its time, as the renderer hands it over', () => {
@@ -381,7 +383,7 @@ describe('the day panel', () => {
         openDayDetail(cell({ detailShiftValue: '06:00-14:00', detailShift: 'Late shift', detailPermanentShift: 'late',
             detailBase: 'Late shift 07:00-15:00', detailBaseShift: '07:00-15:00', detailNowShift: '06:00-14:00',
             detailNowSaid: 'Late shift 06:00-14:00' }));
-        assert.equal(byId('dayDetailChangeSaid').textContent, 'Usual roster Late shift 07:00-15:00, changed to Late shift 06:00-14:00');
+        assert.equal(byId('dayDetailChangeSaid').textContent, 'Base roster Late shift 07:00-15:00, changed to Late shift 06:00-14:00');
     });
 
     test('a pay cut-off says what one is, and which payday it feeds', () => {
@@ -589,6 +591,35 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
         } finally {
             allowanceRows.length = 0;
             clearAllowanceFigures();   // held for the page, so taken away for the tests after this one
+        }
+    });
+
+    // Review, 30 Nov 2026: a FAILED read of the stored figures drew the code's figure as a confirmed balance — the line
+    // under the figures cleared — and saved it over the copy that held the clerks' figure. A slow read corrected itself
+    // when it landed; a failed one never did.
+    test('the clerks’ figures could not be read: the code’s figure is said to be unchecked, and the saved copy is not overwritten', async () => {
+        saveLeaveBalance(PERSON.name, THIS_YEAR, { taken: 0, booked: 0, entitlement: 30, breakdown: 'From the clerks’ leave sheet' });
+        allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });
+        try {
+            openLeavePanel();
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '32', 'premise: the code’s figure is drawn, offline-first');
+            const note = byId('alLbError');
+            assert.equal(note.hidden, false, 'the code’s figure was labelled as checked');
+            assert.equal(note.textContent, 'Couldn’t check the allowance on the clerks’ leave sheet');
+            assert.equal(readLeaveBalance(PERSON.name, THIS_YEAR)?.entitlement, 30, 'the code’s figure was saved over the clerks’');
+        } finally { allowanceFails = null; }
+        // A later read that lands clears it: confirmed, and saved.
+        allowanceRows.push({ memberName: PERSON.name, year: THIS_YEAR, allowance: 30, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' });
+        try {
+            openLeavePanel();
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '30');
+            assert.equal(byId('alLbError').hidden, true, 'a read that landed is a confirmed balance again');
+            assert.equal(readLeaveBalance(PERSON.name, THIS_YEAR)?.entitlement, 30);
+        } finally {
+            allowanceRows.length = 0;
+            clearAllowanceFigures();
         }
     });
 

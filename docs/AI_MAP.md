@@ -1,6 +1,6 @@
 # AI_MAP.md — Claude routing guide for Marylebone Roster
 
-*Last updated: November 2026 — v27.60 · Updated every 0.10 version*
+*Last updated: November 2026 — v27.70 · Updated every 0.10 version*
 
 Use this file to decide which source file to read or edit for a given task.
 Read CLAUDE.md first for project identity, version bumping rules, and architecture constraints.
@@ -255,7 +255,7 @@ below, and run `npm run generate:ai-map`.
 - **Exports:** `dayOf` · `cardDate` · `isPastDay` · `ONWITH_WEEKS_AHEAD` · `lastOfferedDay` · `onWithOffered` · `colleaguesOf` · `rolesInOrder` · `noOverlapWords` · `buildOnWithCard`
 
 ### `team-overlap.js`
-- **Exports:** `DAY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
+- **Exports:** `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 
 ### `calendar-tips.js`
 - **Exports:** `CARD_TIPS`
@@ -578,7 +578,7 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 - **Exports:** `swapDecisionDates` · `restDayLeaveDates` · `replacedTypeForSwap` · `replacedTypeOnWrite` · `absenceHiddenDates` · `rangeWriteDates`
 
 ### `admin-al-projection.js`
-- **Exports:** `projectAlBooking` · `yearShiftWords` · `rangeSundayCorrections` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `projectAlOverage`
+- **Exports:** `projectAlBooking` · `yearShiftWords` · `rangeSkippedDays` · `rangeSundayCorrections` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `projectAlOverage`
 
 ### `admin-time-inputs.js`
 - **Exports:** `initTimeInputs`
@@ -617,7 +617,7 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 - **Exports:** `createPeriodDelete`
 
 ### `admin-confirm-bar.js`
-- **Exports:** `createConfirmBar`
+- **Exports:** `RECHECK_FITS` · `createConfirmBar`
 
 ### `two-tap.js`
 - **Exports:** `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm`
@@ -647,7 +647,7 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 - **Exports:** `initSavedChanges` · `resetTableMemberFilter` · `renderTable`
 
 ### `admin-override-store.js`
-- **Exports:** `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `mutateCache` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `removeFromCache` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
+- **Exports:** `ALLOWANCE_SAVE_WAIT_MS` · `allowanceFiguresState` · `whenAllowanceFigures` · `onAllowanceFiguresSettled` · `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `mutateCache` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `removeFromCache` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
 
 ### `override-id.js`
 - **Exports:** `manualOverrideId`

@@ -302,6 +302,17 @@ export function computeCellStates(parsedResult, existingOverrides) {
                 const incoming = swappedIn ? parsedShift : normParsed;
                 // A manual override exists — check if it already matches the PDF
                 if (normRest(existing.value) === incoming && rdwMatches) {
+                    // …INCLUDING HAND-BOOKED LEAVE ON A BASE REST DAY THAT COSTS NOTHING (review, 30 Nov 2026; kept
+                    // COVERED by decision, not changed). Since v27.61 the roster's own leave on a rest day with nothing
+                    // saved is written as leave that counts (`importReplacedType`), while a hand-made `annual_leave`
+                    // there with no `replacedType` stays free. It is reached only by legacy records (written before
+                    // the week grid's warning) or a `rosterChanges` move that made a booked working day a rest day.
+                    // Not a CONFLICT: both sides would read "AL" with nothing on the row to say the difference is
+                    // the COST, and a manager offered two identical answers is not deciding anything. Not a ticked
+                    // rewrite: a hand-made record outranks an import, the review never replaces one by default.
+                    // The cost question has two homes that ASK it in words: the leave sheet's comparison
+                    // (`swapDecisionDates`, al-swapped-days.js) and the week grid, where picking AL on the day again
+                    // warns, and "Use a leave day" makes it count. Pinned by admin-roster-upload.test.mjs (D2 block).
                     state = 'COVERED';   // manual is already correct — nothing to do
                 } else if (!swappedIn && (existing.value === 'SICK' || existing.value === 'AL') && normBase === 'RD' && normParsed === 'RD') {
                     // Absence OR annual leave on a base rest day AND the PDF also shows rest — not a

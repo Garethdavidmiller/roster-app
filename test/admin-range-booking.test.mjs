@@ -1467,3 +1467,123 @@ describe("R. a Dispatcher’s worked bank holiday: the receipt counts the day on
         assert.doesNotMatch(said, /taken back/, said);
     });
 });
+
+// S. THE PREVIEW AND THE RECEIPT NAME THE SAME DAYS, EACH KIND IN ITS OWN WORDS (review, 30 Nov 2026). The preview named
+// every day the projection skipped; the receipt only the rest days it ASKED about (`answeredFree`). So a working day
+// holding a rest day recorded on it (a `correction`) and a base-rest Sunday were named before Save and not after it, and
+// a rest day already holding free leave was "nothing recorded" in the preview but "the leave already recorded here
+// stays" in the receipt. One list now feeds both (`rangeSkippedDays`, admin-al-projection.js). An INVENTED member.
+describe('S. the leave card’s preview and receipt name the same skipped days, and a day holding leave differently', () => {
+    beforeEach(() => { _realWorkingDate = true; });
+    /** A Monday-to-Sunday week of `m`'s with two working weekdays, a rest weekday and a rest Sunday. @param {any} m */
+    const weekOf = (m) => {
+        for (let i = 0; i < 20; i++) {
+            const mon = new Date(2026, 8, 7 + i * 7);
+            const days = Array.from({ length: 7 }, (_, k) => iso10(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + k)));
+            const workDays = days.slice(0, 6).filter(d => works(m, d) && !isBankHoliday(parseISODate(d)));
+            const restDays = days.slice(0, 6).filter(d => isRestShift(getBaseShift(m, parseISODate(d))));
+            if (workDays.length >= 2 && restDays.length >= 1 && isRestShift(getBaseShift(m, parseISODate(days[6])))) {
+                return { days, work: workDays[0], setRest: workDays[1], freeLeave: restDays[0], sunday: days[6] };
+            }
+        }
+        return null;
+    };
+    const QS = inventedCea(m => weekOf(m) !== null);
+    const W = /** @type {any} */ (weekOf(QS));
+    onRosterForEachTest(QS);
+
+    test('premise: a week with two working weekdays, a rest weekday and a rest Sunday', () => { assert.ok(W); });
+
+    test('every day the preview names is named by the receipt, and leave already on a rest day is said to stay in both', async () => {
+        const rec = (/** @type {string} */ date, /** @type {any} */ o) => ({ id: `s-${date}`, memberName: QS.name, date, source: 'manual',
+            createdAt: { seconds: 1_790_000_000 }, ...o });
+        const setRest = rec(W.setRest, { type: 'correction', value: 'RD' });          // a rest day recorded on a working day
+        const freeLeave = rec(W.freeLeave, { type: 'annual_leave', value: 'AL' });     // leave on a base rest day, free
+        _allOv = [setRest, freeLeave];
+        _ovMap = new Map([[W.setRest, setRest], [W.freeLeave, freeLeave]]);
+        for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QS.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+            updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+        el('alFrom').value = W.days[0]; el('alTo').value = W.days[6];
+        for (const fn of el('alTo')._on.change ?? []) fn();
+        const preview = el('alPreview').innerHTML;
+        // The preview's two lists, by kind: the bare rest days, and those where leave already stands.
+        const listAfter = (/** @type {RegExp} */ head) => [...((preview.match(head)?.[1] ?? '').matchAll(/<span class="keep-whole">([^<]+)<\/span>/g))].map(x => x[1]);
+        const bare = listAfter(/not counted, nothing recorded: ((?:<span class="keep-whole">[^<]+<\/span>(?:, )?)+)/);
+        const kept = listAfter(/not counted, the leave already recorded there stays: ((?:<span class="keep-whole">[^<]+<\/span>(?:, )?)+)/);
+        assert.ok(bare.includes(fmtPeriodDate(W.setRest)) && bare.includes(fmtPeriodDate(W.sunday)), `premise: the preview names both — ${preview}`);
+        assert.deepEqual(kept, [fmtPeriodDate(W.freeLeave)], `the leave already on a rest day is named as staying — ${preview}`);
+        assert.ok(!bare.includes(fmtPeriodDate(W.freeLeave)), 'never "nothing recorded" of a day holding leave');
+
+        _record = async () => ({ workingCount: 1, sundayCount: 0 });
+        await save();
+        const said = el('alFeedback').textContent;
+        // Every day the preview named, the receipt names — the same kind in the same kind of words.
+        const isoOf = (/** @type {string} */ shown) => W.days.find((/** @type {string} */ d) => fmtPeriodDate(d) === shown);
+        for (const d of bare.map(isoOf)) assert.ok(said.includes(`${d} — rest day — no leave needed, nothing to record`), `${d} not in the receipt: ${said}`);
+        assert.ok(said.includes(`${W.freeLeave} — rest day — the leave already recorded here stays`), said);
+    });
+});
+
+// T. THE CLERKS' ALLOWANCES NOT YET KNOWN (review, 30 Nov 2026). A failed or slow read of the stored allowances left the
+// leave card checking a booking against the code's figure, so a stored LOWER figure let it go over with no bar; and the
+// member's records could be granted before the figures arrived. The REAL card, an INVENTED member, the page's two
+// answers about the figures stood in for (admin-override-store.js → `allowanceFiguresState`, `whenAllowanceFigures`).
+describe('T. the leave card on an allowance the page has not got', () => {
+    beforeEach(() => { _realWorkingDate = true; });
+    const QT = inventedCea();
+    onRosterForEachTest(QT);
+    const [day] = (() => {
+        for (const d = new Date(2027, 5, 1); ; d.setDate(d.getDate() + 1)) {
+            if (d.getDay() !== 0 && !isBankHoliday(d) && works(QT, iso10(d))) return [iso10(d)];
+        }
+    })();
+    /** The real card for QT with `state` as what the page knows; returns the bar's asks. @param {any} allowance */
+    const card = (allowance) => {
+        _allOv = []; _ovMap = new Map();
+        /** @type {any[][]} */ const asks = [];
+        for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(QT.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+            updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
+            showALConfirm: (/** @type {any[]} */ ...a) => { asks.push(a); }, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {}, allowance }));
+        el('alFrom').value = day; el('alTo').value = day;
+        for (const fn of el('alTo')._on.change ?? []) fn();
+        _record = async () => ({ workingCount: 1, sundayCount: 0 });
+        return asks;
+    };
+
+    test('known: a day well inside the allowance books with no bar', async () => {
+        const asks = card({ state: () => 'loaded', whenReady: async () => 'loaded' });
+        await save();
+        assert.deepEqual([asks.length, _writes.length], [0, 1]);
+    });
+
+    test('unchecked: the same day stops at the bar, which says the sheet could not be checked — and is asked again when it can be', async () => {
+        let state = 'unchecked';
+        const asks = card({ state: () => state, whenReady: async () => state });
+        await save();
+        assert.equal(_writes.length, 0, 'a booking checked against a figure the page has not got went through in silence');
+        assert.equal(asks.length, 1);
+        assert.equal(asks[0][0], `${QT.name}’s 2027 allowance couldn’t be checked against the clerks’ leave sheet`);
+        const recheck = asks[0][6];
+        assert.equal(typeof recheck, 'function', 'the bar is handed the check to run again');
+        state = 'loaded';
+        assert.equal(recheck(), null, 'on the figures once they land, it fits');
+    });
+
+    test('checking: the save waits for the figures, then checks on what arrived', async () => {
+        let state = 'checking';
+        /** @type {(s: string) => void} */ let land = () => {};
+        const asks = card({ state: () => state, whenReady: () => new Promise(r => { land = (s) => { state = s; r(s); }; }) });
+        const pressed = save();
+        await new Promise(r => setImmediate(r));
+        assert.equal(_writes.length, 0, 'nothing written while the figures are on their way');
+        assert.equal(el('alSaveBtn').disabled, true, 'and Save is locked meanwhile');
+        await save();
+        assert.equal(_writes.length, 0, 'a second press while waiting writes nothing');
+        land('loaded');
+        await pressed;
+        assert.deepEqual([asks.length, _writes.length], [0, 1], 'landed and inside the allowance: booked, once');
+    });
+});

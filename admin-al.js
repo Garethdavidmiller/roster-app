@@ -10,10 +10,9 @@
 
 import { escapeHtml, parseISODate } from './roster-data.js';
 import { fmtPeriodDate } from './admin-period-dates.js';
-import { isBeforeMemberStart } from './override-utils.js';
 import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
-import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, yearShiftWords, alsoNote } from './admin-al-projection.js';
+import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays } from './admin-al-projection.js';
 import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from './admin-al-spare-note.js';
 import { SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
 import { roleOn } from './roster-roles.js';
@@ -109,13 +108,16 @@ export function triggerConfirmedALSave() {
  * @param {Function}          deps.hideALConfirm       Hides the over-entitlement confirmation bar
  * @param {Function}          deps.showInChangeAShift  Jumps the Change a Shift section to a member + date
  * @param {Function}          deps.showSuccess         Shows the scroll-independent bottom success toast
+ * @param {{ state: () => string, whenReady: () => Promise<any> }} [deps.allowance] What the page knows of the
+ *   clerks' allowances (admin-override-store.js → `allowanceFiguresState`, `whenAllowanceFigures`). Omitted, they are
+ *   taken as known — as a page that reads none behaves.
  */
 export function initALSection({
     alMember,
     syncMemberDisplay,
     populateMemberDropdown, lastMember,
     updateALBanner, updateALBookedBox, refreshLeaveViews, setALPickerYear,
-    getCurrentUser, showALConfirm, hideALConfirm, showInChangeAShift, showSuccess,
+    getCurrentUser, showALConfirm, hideALConfirm, showInChangeAShift, showSuccess, allowance,
 }) {
     // Captured at the top of each save click (before the member/dates guard) so an early
     // return never leaves _alBookingConfirmed set true, which would silently skip the
@@ -129,23 +131,34 @@ export function initALSection({
      * the check cannot count a day the save skips or miss one it writes — the rest days this card skips
      * (owner, 30 Nov 2026) included.
      *
+     * …AND IT NEVER PASSES ON AN ALLOWANCE THE PAGE HAS NOT GOT (review, 30 Nov 2026): with the clerks' figures
+     * unread or failed, a booking that spends a day warns that the sheet could not be checked (`figuresUnchecked`),
+     * and the bar it raises is asked again when they arrive (`recheck`, admin-confirm-bar.js).
+     *
      * @param {{ member: string, dates: string[], memberObj: any }} ctx
      */
-    function checkEntitlement({ member, dates, memberObj }) {
+    function checkEntitlement(ctx) {
         if (confirmedOverLimit) return false;
+        const overage = overageFor(ctx);
+        if (overage) {
+            // null = AL booking path (not week editor); the last argument asks the bar to re-check on new figures.
+            showALConfirm(overage.headline, overage.detail, null, [], null, undefined, () => overageFor(ctx));
+            return true;
+        }
+        return false;
+    }
+
+    /** The over-allowance answer for a booking, on the figures the page holds now. @param {{ member: string, dates: string[], memberObj: any }} ctx */
+    function overageFor({ member, dates, memberObj }) {
         const ovByDate = buildMemberDateMap(member);
         const { consuming, writes } = projectAlBooking({ member: memberObj, dates, ovByDate, skipRestDays: true });
         // Against the allowance AFTER the save (6 Nov 2026 review): leave over a worked Boxing Day
         // takes back its day in lieu, so the same booking can fit before and not after.
-        const overage = projectAlOverage({
+        return projectAlOverage({
             member: memberObj, memberName: member, overrides: getAllOverrides(), consuming,
             after: overridesAfterSave(getAllOverrides(), { memberName: member, writes }),
+            figuresUnchecked: !!allowance && allowance.state() !== 'loaded',
         });
-        if (overage) {
-            showALConfirm(overage.headline, overage.detail, null); // null = AL booking path (not week editor)
-            return true;
-        }
-        return false;
     }
 
     /**
@@ -224,15 +237,16 @@ export function initALSection({
             // worked Sunday is not skipped either: the save sets it as a rest day (whole-app check).
             // Nor is a day before the member's start date a rest day: they had not started (whole-app
             // fix, 10 Nov 2026). The range writer never writes one, so it is skipped all the same.
-            const beforeStart = /** @type {string[]} */ (projection.skipped ?? []).filter(d =>
-                isBeforeMemberStart(memberObj, parseISODate(d)) && !projection.christmas.includes(d) && !sundays.includes(d)).length;
             // NAMED (owner, 30 Nov 2026): the card skips every rest day and asks nothing, so the preview says
-            // which — "Sat 13 Jun", as the range's own chips say it, the WEEKDAY being what tells a rest day.
-            const restDates = /** @type {string[]} */ (projection.skipped ?? []).filter(d => !projection.christmas.includes(d)
-                && !sundays.includes(d) && !isBeforeMemberStart(memberObj, parseISODate(d)));
-            const rest = restDates.length;
-            if (rest > 0)          parts.push(`${rest} rest day${rest > 1 ? 's' : ''} not counted, nothing recorded: `
-                + restDates.map(d => `<span class="keep-whole">${esc(fmtPeriodDate(d))}</span>`).join(', '));
+            // which — "Sat 13 Jun", as the range's own chips say it, the WEEKDAY being what tells a rest day. From the
+            // ONE list the receipt names too (`rangeSkippedDays`), and a rest day already holding leave apart: it stays.
+            const left = rangeSkippedDays({ projection, member: memberObj, sundays, ovByDate: memberOvByDate });
+            const beforeStart = left.beforeStart.length;
+            const named = (/** @type {string[]} */ ds) => ds.map(d => `<span class="keep-whole">${esc(fmtPeriodDate(d))}</span>`).join(', ');
+            const bare = left.rest.filter(d => !left.keptLeave.includes(d));
+            const kept = left.rest.filter(d => left.keptLeave.includes(d));
+            if (bare.length > 0)   parts.push(`${bare.length} rest day${bare.length > 1 ? 's' : ''} not counted, nothing recorded: ${named(bare)}`);
+            if (kept.length > 0)   parts.push(`${kept.length} rest day${kept.length > 1 ? 's' : ''} not counted, the leave already recorded there stays: ${named(kept)}`);
             if (beforeStart > 0)   parts.push(`${beforeStart} day${beforeStart > 1 ? 's' : ''} skipped before the start date`);
             if (sundayNote)        parts.push(sundayNote);
             if (c.christmas > 0) {
@@ -281,6 +295,11 @@ export function initALSection({
         // The SAME projection the over-entitlement check and the write use (admin-al-projection.js).
         project: ({ dates, memberObj, ovByDate }) =>
             projectAlBooking({ member: memberObj, dates, ovByDate, skipRestDays: true }),
+        // …and the receipt names the days the preview named, from the same list (`rangeSkippedDays`).
+        skippedDays: ({ projection, memberObj, ovByDate, sundays }) => {
+            const left = rangeSkippedDays({ projection, member: memberObj, sundays, ovByDate });
+            return { skipped: [...left.rest, ...left.christmas].sort(), keptLeave: left.keptLeave };
+        },
         afterDateChange: () => { updateALBanner(); updateALBookedBox(); },
         // The picker crossing into another year is a change of SUBJECT, not of selection: the
         // figures above it describe a year, and the reader is now looking at a different one.
@@ -292,6 +311,8 @@ export function initALSection({
         // the hand-typed list here left it drawn over the days just booked.
         afterSave: () => refreshLeaveViews(),
         onClick: () => { confirmedOverLimit = _alBookingConfirmed; _alBookingConfirmed = false; },
+        // The clerks' allowances still being read: the check waits for them, bounded (admin-override-store.js).
+        beforeCheck: () => allowance?.state() === 'checking' ? allowance.whenReady() : null,
         preSave: checkEntitlement,
     });
     _alSaveBtnRef = section.saveBtn;

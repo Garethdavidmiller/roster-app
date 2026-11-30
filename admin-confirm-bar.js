@@ -31,6 +31,14 @@
  * drop. They travel through `show` with the batch and are dropped with it: a later save answers for
  * itself, and a hidden bar cannot hand a stale list to the next one.
  *
+ * ── A QUESTION ASKED ON FIGURES THE PAGE HAD NOT GOT IS ASKED AGAIN WHEN THEY ARRIVE ───────────
+ *
+ * The clerks' allowances can land after the bar is up (admin-override-store.js → `onAllowanceFiguresSettled`),
+ * and a bar raised against the code's figure — over, or "couldn't be checked" — then states figures that are no
+ * longer the page's (review, 30 Nov 2026). The asker hands `recheck`, its own check run again; `recheck()` asks
+ * it and puts the new answer on the bar. When the booking now fits, the bar says so and keeps the save held:
+ * nothing is saved that the admin did not press for, and nothing they pressed for is thrown away.
+ *
  * ── THE BUTTON IS DISARMED WHILE THE BAR GOES ───────────────────────────────────────────────────
  *
  * The bar slides out over 0.25s and stays hit-testable meanwhile, so a tap would fall through to the
@@ -40,6 +48,10 @@
 
 /** @typedef {'week'|'al'|'sick'|'saved'} BarOwner */
 /** @typedef {{ toSave: any[], toDelete: any[], skipped?: string[], kept?: string[] }} HeldBatch */
+/** @typedef {() => ({ headline: string, detail: string }|null)} Recheck  the asker's check, run again */
+/** What the bar says when a question asked again finds the booking now fits. */
+export const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ leave sheet: within the allowance',
+    sub: 'Select Save anyway to record it, or Cancel.' });
 
 /**
  * Build the bar's controller and wire its two buttons.
@@ -58,8 +70,9 @@
  *   on a tap): the week's Save for a batch, else the asking range card's. `beforeShow` — an earlier
  *   success line's fade must not take the question down. `resumeDefault` — the Annual Leave card's
  *   "Save anyway" (admin-al.js), run when the asker handed no resume of its own.
- * @returns {{ show: (q: { msg: string, sub: string, batch?: HeldBatch|null, resume?: (() => void)|null, owner?: BarOwner }) => void,
- *            hide: (onlyFor?: BarOwner) => void, owner: () => BarOwner|null }}
+ * @returns {{ show: (q: { msg: string, sub: string, batch?: HeldBatch|null, resume?: (() => void)|null, owner?: BarOwner,
+ *              recheck?: Recheck|null }) => void,
+ *            hide: (onlyFor?: BarOwner) => void, owner: () => BarOwner|null, recheck: () => void }}
  */
 export function createConfirmBar(deps) {
     const { bar, msgEl, subEl, saveAnywayBtn, cancelBtn } = deps;
@@ -67,14 +80,16 @@ export function createConfirmBar(deps) {
     /** @type {HeldBatch|null} */ let batch = null;
     /** @type {(() => void)|null} */ let resume = null;
     /** @type {HTMLElement|null} */ let opener = null;
+    /** @type {Recheck|null} */ let again = null;
 
     /**
      * Ask. `batch` is the week grid's held save; without one, "Save anyway" runs `resume`, or the AL
      * card's own when there is none. `owner` defaults to the week grid for a batch, else the AL card.
-     * @param {{ msg: string, sub: string, batch?: HeldBatch|null, resume?: (() => void)|null, owner?: BarOwner }} q
+     * @param {{ msg: string, sub: string, batch?: HeldBatch|null, resume?: (() => void)|null, owner?: BarOwner, recheck?: Recheck|null }} q
      */
-    function show({ msg, sub, batch: held = null, resume: onAnyway = null, owner: asker }) {
+    function show({ msg, sub, batch: held = null, resume: onAnyway = null, owner: asker, recheck: check = null }) {
         owner = asker ?? (held ? 'week' : 'al');
+        again = check;
         deps.beforeShow?.();
         batch = held ? { toSave: held.toSave, toDelete: held.toDelete ?? [], skipped: held.skipped ?? [], kept: held.kept ?? [] } : null;
         resume = onAnyway;
@@ -96,6 +111,7 @@ export function createConfirmBar(deps) {
         bar.classList.remove('visible');
         batch = null;
         resume = null;
+        again = null;
         saveAnywayBtn.disabled = true;   // disarmed through the slide-out (header)
     }
 
@@ -123,5 +139,15 @@ export function createConfirmBar(deps) {
         if (opener?.isConnected && !(/** @type {any} */ (opener)).disabled) opener.focus();
     });
 
-    return { show, hide, owner: () => owner };
+    /** Ask the showing question again, on the figures the page holds now (header), and say its answer. A bar
+     *  that is down, or whose asker handed no re-check, is left as it is. */
+    function recheck() {
+        if (!owner || !again) return;
+        let q;
+        try { q = again(); } catch (err) { console.error('[Admin] re-check failed:', err); return; }
+        msgEl.textContent = q ? q.headline : RECHECK_FITS.msg;
+        subEl.textContent = q ? q.detail : RECHECK_FITS.sub;
+    }
+
+    return { show, hide, owner: () => owner, recheck };
 }

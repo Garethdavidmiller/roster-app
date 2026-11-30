@@ -211,6 +211,20 @@ describe('the card', () => {
         assert.match(section(html, 'Dispatcher').html, /<p class="tv-onwith-none">Nobody on at the same time<\/p>/);
     });
 
+    test('a colleague resting today who worked the night before, times not recorded, makes the line "No confirmed overlap"', () => {
+        // Review, 30 Nov 2026: only the day itself was asked whether a colleague worked, so an early member was told
+        // "Nobody on at the same time" beside somebody who may still be on from the night before.
+        shifts = new Map();
+        day(me, ISO, '05:00-13:00');
+        day(nightBefore, formatISO(dayOf(ISO, -1)), 'RDW');                       // worked last night, no time recorded
+        const cea = section(card(), 'CEA');
+        assert.deepEqual([cea.names, cea.unknown], [[], []], 'premise: nobody listed, and nobody "also working" today');
+        assert.match(cea.html, /<p class="tv-onwith-none">No confirmed overlap<\/p>/);
+        // The same colleague's untimed work does not reach an afternoon shift: the plain claim stands.
+        day(me, ISO, '14:00-22:30');
+        assert.match(section(card(), 'CEA').html, /<p class="tv-onwith-none">Nobody on at the same time<\/p>/);
+    });
+
     test('a role with somebody listed and somebody at unknown times draws neither line', () => {
         day(touching, ISO, 'RDW ');                                               // CEA: unknown, beside early and long
         const cea = section(card(), 'CEA');

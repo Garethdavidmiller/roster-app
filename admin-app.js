@@ -20,7 +20,7 @@ import { startPage } from './page-start.js';
 import { createDraftSlot, weekRestoredLine } from './unsaved-draft.js';
 import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from './session.js';
 import { navGatesFor } from './auth-policy.js';
-import { deleteIfUnchanged } from './admin-override-store.js';
+import { deleteIfUnchanged, allowanceFiguresState, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
 import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, validateShiftRules, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, setSaveInFlight, isSaveInFlight, whenOverridesReady, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays, NOT_ON_ROSTER_LINE, refusedLine } from './admin-overrides.js';
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft, _syncAlSwap } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
@@ -442,6 +442,13 @@ export function init() {
             if (note) breakdownEl.textContent = note;
             breakdownEl.hidden = !note;
         }
+        // …and whether it is the clerks' figure at all: unread, it is the app's own, said so (admin-override-store.js).
+        const figuresEl = document.getElementById('alBannerUnchecked');
+        if (figuresEl) {
+            const known = allowanceFiguresState();
+            figuresEl.textContent = known === 'checking' ? 'Checking the clerks’ leave sheet…' : 'Couldn’t check the clerks’ leave sheet';
+            figuresEl.hidden = known === 'loaded';
+        }
 
         banner.hidden = false;
         banner.classList.toggle('al-banner-warning', face.tone === 'none');
@@ -498,6 +505,7 @@ export function init() {
         // The finally restores it on every exit.
         setSaveInFlight(true);
         await whenOverridesReady();
+        await whenAllowanceFigures();   // the allowance check below must not run on figures still on their way (bounded)
         // …and refuse unless THIS MEMBER's records were read: an unread member reads as an empty week,
         // a rest gap missed and no leave taken.
         if (!hasOverrideAuthorityFor(fieldMember?.value)) return showError(globalThis.navigator?.onLine === false
@@ -511,11 +519,14 @@ export function init() {
         // ANNUAL LEAVE: what this save writes, leaves alone and over-books is `admin-al-week-save.js`'s (pure).
         // `buildMemberDateMap` makes a SWAPPED-IN day on record cost a day: its `shift` override is still
         // there, the leave not yet written. What stays here is the DOM half — the bar, or the commit.
-        const alPlan = planAlWeekSave({
+        const asked = toSave;   // the batch as collected: a re-check plans it again from the same rows
+        const planNow = () => planAlWeekSave({
             member: /** @type {any} */ (teamMembers.find(m => m.name === memberName)),
-            memberName, toSave, toDelete,
+            memberName, toSave: asked, toDelete,
             ovByDate: buildMemberDateMap(memberName), swapAnswers, overrides: getAllOverrides(),
+            figuresUnchecked: allowanceFiguresState() !== 'loaded',
         });
+        const alPlan = planNow();
         // The planner decides; this names the days. Ordinarily the per-row check above has already
         // refused and this never fires — it is reached when that check's input was stale (the
         // planner's own block explains). The rest-day warning is PUT on each row: the row was drawn before
@@ -541,7 +552,8 @@ export function init() {
         // will still see leave on; held with the batch while the bar asks (admin-confirm-bar.js).
         const skipped = alPlan.skipped, kept = alPlan.keptLeave;
         if (alPlan.overage) {
-            _confirmBar.show({ msg: alPlan.overage.headline, sub: alPlan.overage.detail, batch: { toSave, toDelete, skipped, kept } });
+            _confirmBar.show({ msg: alPlan.overage.headline, sub: alPlan.overage.detail, batch: { toSave, toDelete, skipped, kept },
+                recheck: () => planNow().overage });   // asked again when the clerks' allowances land (admin-confirm-bar.js)
             return;
         }
 
@@ -805,10 +817,13 @@ export function init() {
      * @param {any[]|null} pendingSave the week grid's batch, or null for a range card
      * @param {any[]} [pendingDelete] @param {(() => void)|null} [resume] what "Save anyway" runs for a range card
      * @param {'week'|'al'|'sick'|'saved'} [owner] the card asking (admin-confirm-bar.js)
+     * @param {(() => ({ headline: string, detail: string }|null))|null} [recheck] the asker's check, run again on new figures
      */
-    function showALConfirm(msg, sub, pendingSave, pendingDelete = [], resume = null, owner) {
-        _confirmBar.show({ msg, sub, batch: pendingSave ? { toSave: pendingSave, toDelete: pendingDelete } : null, resume, owner });
+    function showALConfirm(msg, sub, pendingSave, pendingDelete = [], resume = null, owner, recheck = null) {
+        _confirmBar.show({ msg, sub, batch: pendingSave ? { toSave: pendingSave, toDelete: pendingDelete } : null, resume, owner, recheck });
     }
+    // The clerks' allowances landing (or failing) late: a question already up is asked again on them.
+    onAllowanceFiguresSettled(() => _confirmBar.recheck());
     /** Take the question down — given a card, only that card's. @param {'week'|'al'|'sick'|'saved'} [onlyFor] */
     function hideALConfirm(onlyFor) { _confirmBar.hide(onlyFor); }
 
@@ -829,7 +844,7 @@ export function init() {
         // ONLY the AL picker feeds this: the Absence card has no per-year figure (admin-sick.js).
         setALPickerYear: (/** @type {number} */ y) => { alPickerViewYear = y; },
         getCurrentUser: () => currentUser, showALConfirm, hideALConfirm: () => hideALConfirm('al'), showInChangeAShift,
-        showSuccess,
+        showSuccess, allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures() },
     })?.updateAlPreview ?? null;
 
     // ── SICK DAYS RECORDING  (logic in admin-sick.js) ──

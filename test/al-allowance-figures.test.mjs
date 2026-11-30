@@ -129,6 +129,32 @@ describe('the line that explains an allowance', () => {
         assert.equal(entitlementNote({ member: DISPATCHER, year: 2026, overrides: [] }), 'From the clerks’ leave sheet');
     });
 
+    test('a Dispatcher JOINER’s stored figure above the code’s pro-rating is the clerks’ joiner figure, never days in lieu', () => {
+        // The reported case: started 1 June 2026, the code pro-rates to 12, the clerks' sheet says 13. The
+        // caption read "12 (pro-rated) + 1 day in lieu for bank holidays worked" — a lieu day nobody credited.
+        const joiner = { name: 'U. Invented', role: 'Dispatcher', rosterType: 'fixed', currentWeek: 2,
+            startDate: new Date(2026, 5, 1), proRatedAL: { 2026: 12 } };
+        hold(joiner.name, 2026, 13);
+        const split = /** @type {any} */ (dispatcherBreakdown({ member: joiner, year: 2026, overrides: [] }));
+        assert.equal(split.lieu, 0, 'no day in lieu is invented from the gap');
+        assert.equal(split.base + split.lieu + split.boxingDay, 13, 'the parts still add up to the whole');
+        assert.equal(split.proRated, true);
+        assert.equal(entitlementNote({ member: joiner, year: 2026, overrides: [] }),
+            'Pro-rated for starting part way through 2026, from the clerks’ leave sheet');
+        // …and one BELOW the code's pro-rating reads the same way.
+        hold(joiner.name, 2026, 11);
+        assert.equal(entitlementNote({ member: joiner, year: 2026, overrides: [] }),
+            'Pro-rated for starting part way through 2026, from the clerks’ leave sheet');
+        // A joining year is one the member table pro-rates, whether or not it carries the start date.
+        const undated = { ...joiner, name: 'V. Invented', startDate: undefined };
+        hold(undated.name, 2026, 13);
+        assert.equal(entitlementNote({ member: undated, year: 2026, overrides: [] }),
+            'Pro-rated for starting part way through 2026, from the clerks’ leave sheet');
+        // The year after is not a joining year: a stored 24 there is 22 and 2 days in lieu, as before.
+        hold(joiner.name, 2027, 24);
+        assert.equal(entitlementNote({ member: joiner, year: 2027, overrides: [] }), '22 + 2 days in lieu for bank holidays worked');
+    });
+
     test('a CEA whose stored figure differs from the grade’s says so, briefly; one that equals it says nothing', () => {
         hold(CEA.name, 2026, 30);
         assert.equal(entitlementNote({ member: CEA, year: 2026, overrides: [] }), 'From the clerks’ leave sheet');
@@ -224,6 +250,30 @@ describe('the reader: Firestore is an enhancement', () => {
         await new Promise(r => setTimeout(r, 10));
         assert.equal(late, 1);
         assert.equal(entitlementFor(CEA, 2026, []), 30);
+    });
+
+    // Review, 30 Nov 2026: a surface that drew the code's figure while the read was slow says it is being checked,
+    // so it must hear how the read ENDED — a late failure, and a late answer that changed nothing, included. Only a
+    // changed figure was reported, so "checking…" stayed for ever over a figure the sheet agreed with, and a failure
+    // after the wait went unsaid.
+    test('a slow read reports how it ended: a late failure, and a late answer that changed nothing', async () => {
+        /** @type {string[]} */ const states = [];
+        /** @type {() => void} */ let release = () => {};
+        held = new Promise(r => { release = r; });
+        assert.equal(await loadAllowanceFigures({ name: CEA.name }, { waitMs: 5, onLate: s => { states.push(s); } }), 'slow');
+        release();
+        await new Promise(r => setTimeout(r, 10));
+        assert.deepEqual(states, ['loaded'], 'nothing stored, nothing changed — and still reported');
+        held = new Promise(r => { release = r; });
+        failWith = Object.assign(new Error('unavailable'), { code: 'unavailable' });
+        assert.equal(await loadAllowanceFigures({ name: CEA.name }, { waitMs: 5, onLate: s => { states.push(s); } }), 'slow');
+        release();
+        await new Promise(r => setTimeout(r, 10));
+        assert.deepEqual(states, ['loaded', 'failed']);
+        // …and a read settled WITHIN the wait reports through its answer alone.
+        failWith = null; held = null;
+        assert.equal(await loadAllowanceFigures({ name: CEA.name }, { waitMs: 50, onLate: s => { states.push(s); } }), 'loaded');
+        assert.deepEqual(states, ['loaded', 'failed']);
     });
 });
 

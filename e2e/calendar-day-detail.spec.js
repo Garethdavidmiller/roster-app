@@ -79,7 +79,7 @@ test('day detail: names the roster it was changed from, and opens at full size',
     // one fact, and the arrow is not a word. Visually hidden TEXT, not an aria-label: a label on a
     // plain <div> names nothing, so a screen reader may skip it and read the fragments (17 Nov 2026).
     // Asserted on the accessibility tree itself, which is what a screen reader is given.
-    await expect(change.locator('#dayDetailChangeSaid')).toHaveText(/^Usual roster Spare day, changed to /);
+    await expect(change.locator('#dayDetailChangeSaid')).toHaveText(/^Base roster Spare day, changed to /);
     const said = (await change.locator('#dayDetailChangeSaid').textContent()) ?? '';
     expect(await change.ariaSnapshot(), 'the block is read as its parts as well as, or instead of, its one sentence')
         .toBe(`- text: ${said}`);

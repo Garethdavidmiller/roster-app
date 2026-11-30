@@ -150,7 +150,8 @@ function shiftChip(cellDisplay, member, date, sameDay = true) {
  * (listed beneath, "Also working, times not recorded") may well be on with them, so with even one of those the
  * line says only what is known, "No confirmed overlap" (review, 30 Nov 2026: the two lines read one above the
  * other contradicted each other). Asked per role, as the line is drawn per role.
- * @param {number} timesUnknown how many of the role's colleagues are working with no times recorded
+ * @param {number} timesUnknown how many of the role's colleagues are working with no times recorded, that day or on
+ *   a neighbouring day whose untimed work could reach the member's shift (team-overlap.js rule 8)
  * @returns {string}
  */
 export function noOverlapWords(timesUnknown) {
@@ -201,9 +202,10 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
 
     const people = colleaguesOf(shown, date);
     const days = new Map(people.map(m => [m, dates.map(d => effectiveDay(m, d))]));   // the day before, the day, the day after
-    const { together, timesUnknown } = whoIsOnWith(mine, people.map(m => {
+    const { together, timesUnknown, mayOverlap } = whoIsOnWith(mine, people.map(m => {
         const [prev, day, next] = /** @type {any[]} */ (days.get(m));
-        return { key: m, prev: workedTimes(prev), day: workedTimes(day), next: workedTimes(next), worksDay: isWorkedShift(day.shift) };
+        return { key: m, prev: workedTimes(prev), day: workedTimes(day), next: workedTimes(next), worksDay: isWorkedShift(day.shift),
+            worksPrev: isWorkedShift(prev.shift), worksNext: isWorkedShift(next.shift) };
     }));
 
     // One row a colleague; a colleague with two stretches (an overnight either side as well as the day's) has
@@ -218,7 +220,9 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
         const id = `tvOnWithRole-${escapeHtml(role)}`;
         return `<div class="tv-onwith-group"><h3 class="tv-onwith-role" id="${id}">${escapeHtml(role)}</h3>`
             + (on.length ? `<ul class="tv-onwith-list" aria-labelledby="${id}">${on.join('')}</ul>`
-                : `<p class="tv-onwith-none">${noOverlapWords(unknown.length)}</p>`)
+                // …and a colleague whose untimed work last night (or tomorrow) could reach the shift is not "nobody"
+                // either (team-overlap.js rule 8): named by no row, but the line says only what is known.
+                : `<p class="tv-onwith-none">${noOverlapWords(unknown.length + mayOverlap.filter(m => m.role === role).length)}</p>`)
             + (unknown.length ? '<p class="tv-onwith-sub">Also working, times not recorded</p>'
                 + `<ul class="tv-onwith-list">${unknown.join('')}</ul>` : '') + '</div>';
     }).join('');

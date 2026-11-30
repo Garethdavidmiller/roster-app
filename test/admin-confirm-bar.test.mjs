@@ -160,3 +160,36 @@ describe('Cancel', () => {
         assert.equal(page.active, t.els.weekSave);
     });
 });
+
+// Review, 30 Nov 2026: a bar raised against the code's allowance — over, or "couldn't be checked" — kept its old
+// figures when the clerks' allowances arrived, and only the leave views were redrawn.
+describe('a question asked on figures the page had not got is asked again when they arrive', () => {
+    it('the asker’s check runs again: a new answer replaces the words, and a booking that now fits says so, still held', async () => {
+        const t = setUp();
+        /** @type {any} */ let answer = { headline: 'Over by 1', detail: '23 of 22' };
+        const held = { toSave: [{ date: '2026-11-02' }], toDelete: [] };
+        t.bar.show({ msg: 'Couldn’t be checked', sub: 'app’s own figure', batch: held, recheck: () => answer });
+        t.bar.recheck();
+        assert.deepEqual([t.els.msg.textContent, t.els.sub.textContent], ['Over by 1', '23 of 22']);
+        answer = null;
+        t.bar.recheck();
+        assert.equal(t.els.msg.textContent, 'Now checked against the clerks’ leave sheet: within the allowance');
+        assert.equal(t.els.sub.textContent, 'Select Save anyway to record it, or Cancel.');
+        assert.ok(visible(t.els), 'the bar stays: nothing is saved that was not pressed for');
+        assert.equal(t.saved.length, 0);
+        await t.els.anyway.press();
+        assert.equal(t.saved.length, 1, 'and the press saves the held batch');
+    });
+
+    it('a bar that is down, or asked with no re-check, is left alone', () => {
+        const t = setUp();
+        let runs = 0;
+        t.bar.show({ msg: 'Over', sub: 'by 1', owner: 'al', recheck: () => { runs++; return null; } });
+        t.bar.hide();
+        t.bar.recheck();
+        assert.equal(runs, 0, 'a question taken down is not asked again');
+        t.bar.show({ msg: 'Over', sub: 'by 1', owner: 'sick' });
+        t.bar.recheck();
+        assert.equal(t.els.msg.textContent, 'Over', 'a card with no re-check keeps its words');
+    });
+});

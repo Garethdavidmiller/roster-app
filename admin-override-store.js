@@ -5,6 +5,19 @@
  * It is the coherent DATA part split out of `admin-overrides.js` at its size cap: the override
  * cache, what the cache knows, the Firestore reads that fill it, and the states those reads put on
  * screen. Everything else in that file draws or edits a week.
+ *
+ * ── THE CLERKS' ALLOWANCES ARE KNOWN, BEING READ, OR UNCHECKED — AND A SAVE ASKS WHICH ───────────
+ *
+ * Every load reads the stored allowances beside the records (al-allowance-read.js), waiting at most 1.5 s.
+ * A read that failed, or was still out, left the code's figure standing in silence (review, 30 Nov 2026):
+ * a member's records could be granted before the figures had arrived, and a range or week save was checked
+ * against the code's figure — so a stored LOWER figure let a booking go over with no bar. So the store
+ * keeps what it knows of them (`allowanceFiguresState`): 'loaded' once a read has landed this visit (a later
+ * failure does not take that back: the figures held are the server's), 'checking' while one is out, else
+ * 'unchecked'. A save waits for one still out, bounded (`whenAllowanceFigures`), and checks against figures
+ * it has not got only by warning (admin-al-projection.js → `projectAlOverage`'s `figuresUnchecked`); every
+ * settled read is announced (`onAllowanceFiguresSettled`), so an over-allowance bar already up is re-checked.
+ *
  * ── THE RENDERERS ARE INJECTED, AND THAT IS WHAT KEEPS IT ACYCLIC ───────────────────────────────
  *
  * A load finishes by repainting the table, the week grid and the AL/absence banners, all of which
@@ -38,6 +51,41 @@ import { loadAllowanceFigures, ADMIN_YEARS } from './al-allowance-read.js';
 
 /** @type {any[]} The cache itself. */
 let _allOverrides = [];
+
+// ── THE STORED ALLOWANCES' STATE (header) ────────────────────────────────────
+let _figuresLoaded = false;
+let _figuresInFlight = 0;
+/** @type {Set<() => void>} */ const _figuresWaiters = new Set();
+/** @type {Array<() => void>} */ const _figuresListeners = [];
+/** How long a save waits for an allowances read still out before it checks without it. */
+export const ALLOWANCE_SAVE_WAIT_MS = 5000;
+
+/** @returns {'loaded'|'checking'|'unchecked'} what this page knows of the clerks' allowances (header) */
+export function allowanceFiguresState() { return _figuresLoaded ? 'loaded' : _figuresInFlight > 0 ? 'checking' : 'unchecked'; }
+
+/**
+ * Wait for an allowances read still out — at most `maxMs` — and answer what is known then. Resolves at once
+ * when none is out. Never rejects. @param {number} [maxMs] @returns {Promise<'loaded'|'checking'|'unchecked'>}
+ */
+export function whenAllowanceFigures(maxMs = ALLOWANCE_SAVE_WAIT_MS) {
+    if (_figuresLoaded || _figuresInFlight === 0) return Promise.resolve(allowanceFiguresState());
+    return new Promise(resolve => {
+        const done = () => { clearTimeout(timer); _figuresWaiters.delete(done); resolve(allowanceFiguresState()); };
+        const timer = setTimeout(done, maxMs);
+        _figuresWaiters.add(done);
+    });
+}
+
+/** Call `fn` each time an allowances read settles, landed or failed — the over-allowance bar's re-check. @param {() => void} fn */
+export function onAllowanceFiguresSettled(fn) { _figuresListeners.push(fn); }
+
+/** One allowances read has settled. @param {'loaded'|'failed'} state */
+function _figuresSettled(state) {
+    _figuresInFlight = Math.max(0, _figuresInFlight - 1);
+    if (state === 'loaded') _figuresLoaded = true;
+    for (const w of [..._figuresWaiters]) w();
+    for (const fn of _figuresListeners) { try { fn(); } catch (err) { console.error('[Admin] allowance listener failed:', err); } }
+}
 
 // ── INJECTED RENDERERS ────────────────────────────────────────────────────────
 /** @type {() => void} */            let _renderTable    = () => {};
@@ -631,8 +679,12 @@ async function _loadOverridesInner(opts) {
     if (!everyone && !member) { _resolveOverridesReady(); return; }
     // THE ALLOWANCES FROM THE CLERKS' SHEET (owner, 30 Nov 2026; al-contract.js), every member's — the leave
     // cards can be pointed at anybody — read beside the records, and waited for only briefly: failed or
-    // slow, the code's figures stand (al-allowance-read.js), and a late answer redraws the banners.
-    const figures = loadAllowanceFigures({ years: [...ADMIN_YEARS] }, { waitMs: 1500, onLate: () => _onAfterLoad() });
+    // slow, the code's figures are drawn, said to be unchecked, and never trusted by a save (header); a late
+    // answer redraws the banners and re-checks a bar already up.
+    _figuresInFlight++;
+    const figures = loadAllowanceFigures({ years: [...ADMIN_YEARS] }, {
+        waitMs: 1500, onLate: (state) => { _figuresSettled(state); _onAfterLoad(); } });
+    figures.then(state => { if (state !== 'slow') _figuresSettled(state); });
     // Shimmer skeleton — three placeholder rows shaped like the cards being fetched.
     // role="status" + visually-hidden text keeps it announced for screen readers.
     if (tableBody) tableBody.innerHTML =
