@@ -130,8 +130,8 @@ describe('the Staff Guide teaches the same rule', () => {
     });
 
     test('and it sends a rest day that counts to Change a Shift, where the warning is taught', () => {
-        assert.match(section, /record that day in <strong>Change a Shift<\/strong>/);
-        assert.match(guide, /select <strong>Use a leave day<\/strong> to record it/i,
+        assert.match(section, /use <strong>Change a Shift<\/strong>/);
+        assert.match(guide, /select <strong>Use a leave day<\/strong>, or that day is not saved/i,
             'the Change a Shift section does not teach the warning');
     });
 });
