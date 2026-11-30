@@ -299,9 +299,11 @@ describe('timetablePhase — what the page calls things, on which day (v24.83)',
     // The page's own `phase` is the entry point: it must hand `timetablePhase` the calendar date as well as the railway day.
     test('the page\'s phase() counts its countdown from the calendar date', async (t) => {
         const { phase } = await import('../trains-cards.js');
-        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 13, 0, 30) });
+        // The page reads LONDON's clock (londonNow), so the instants are London's: December is GMT, so UTC.
+        // A local-time instant failed in the Los Angeles lane, where 00:30 there is 08:30 in London.
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(Date.UTC(2026, 11, 13, 0, 30)) });
         assert.deepEqual([phase().countdown, phase().phase], ['Starts today', 'before']);
-        t.mock.timers.setTime(new Date(2026, 11, 14, 1, 0).getTime());
+        t.mock.timers.setTime(Date.UTC(2026, 11, 14, 1, 0));
         assert.deepEqual([phase().countdown, phase().phase], ['Now running', 'running']);
     });
     test('dates are derived, never typed', () => {
