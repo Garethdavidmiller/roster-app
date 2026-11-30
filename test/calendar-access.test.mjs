@@ -294,6 +294,15 @@ function _panelIsDown() { return !!lastPanel()?._removed; }
 // task, not after an interval, so draining tasks is deterministic no matter how contended the CPU
 // is. `waitFor` additionally stops the moment its condition holds, so the common case is faster
 // than the old sleep as well as steadier.
+//
+// …BUT SOME WAITS ARE FOR THE MODULE'S OWN REAL TIMERS (30 Nov 2026), and a turn count alone is the
+// wrong bound for those: the come-back card comes after `SILENT_BEFORE_CARD_MS` (4 s), and 4000 turns
+// is barely 4 s on an idle machine. So `waitFor` never gives up before `minMs` has passed as well — a
+// failing wait reports later; a passing one still returns the moment its condition holds. And a test
+// never SLEEPS past a module timer and then asserts on what that timer drew: the skeleton's 400 ms timer
+// and a test's 450 ms sleep fire back to back on a stalled machine, so the test read the skeleton before
+// its spoken line was written a turn later (`speakAfterMount`). That was the "SLOW decision" flake,
+// reproduced by stalling the event loop for 500 ms. It now waits for what it checks.
 
 /** One macrotask turn — drains the microtask queue behind it too. */
 const turn = () => new Promise(r => setTimeout(r, 0));
@@ -308,17 +317,20 @@ async function drainTurns(n = 6) { for (let i = 0; i < n; i++) await turn(); }
 
 /**
  * Wait until `predicate()` holds, then return. Fails with what it was waiting for rather than with
- * whatever assertion happened to run next against a half-mounted card.
+ * whatever assertion happened to run next against a half-mounted card. It gives up only once BOTH
+ * `maxTurns` turns and `minMs` milliseconds have passed (above: some waits are for real timers).
  * @param {() => boolean} predicate
  * @param {string} what   named in the failure message
  * @param {number} [maxTurns]
+ * @param {number} [minMs]
  */
-async function waitFor(predicate, what, maxTurns = 400) {
-    for (let i = 0; i < maxTurns; i++) {
+async function waitFor(predicate, what, maxTurns = 400, minMs = 10_000) {
+    const start = Date.now();
+    for (let i = 0; i < maxTurns || Date.now() - start < minMs; i++) {
         if (predicate()) return;
         await turn();
     }
-    throw new Error(`waited ${maxTurns} task turns for ${what}, and it never happened`);
+    throw new Error(`waited ${maxTurns} task turns and ${minMs} ms for ${what}, and it never happened`);
 }
 
 beforeEach(async () => {
@@ -747,7 +759,10 @@ describe('initCalendarAccess', () => {
         reconcileGate = new Promise(r => { release = r; });
         const p = initCalendarAccess({ onGranted: () => {} });
 
-        await new Promise(r => setTimeout(r, 450));
+        // Wait for what is checked — the skeleton drawn and its one line written — never a sleep just past
+        // its 400 ms timer: on a stalled machine the two fire back to back and the line is not written yet.
+        await waitFor(() => lastPanel()?.querySelector?.('[role="status"]')?.textContent === 'Loading the roster…',
+            'the skeleton and its spoken line');
         const skeleton = lastPanelHtml();
         assert.ok(skeleton.includes('cal-boot-grid'), 'nothing was shown during a slow decision');
         assert.ok(!/\d{1,2}:\d{2}/.test(skeleton), 'a shift time reached a pre-access surface');
