@@ -6,11 +6,13 @@
  *
  * Owns: telling "nothing saved" apart from "could not read" for the payslip on screen (`unreadPart`),
  *   the status line's words for it (`unreadLine`), the note where the estimate would be
- *   (`unreadNote`), locking the controls that write to the payslip or the settings (`paintUnread`), and
- *   what a TOTAL says about the saved payslips it had to leave out (`skippedAdvice`).
+ *   (`unreadNote`), what a refused Settings write says (`notSavedWhileUnread`), locking the controls
+ *   that write to the payslip, the settings or the Year to Date card (`paintUnread`), and what a TOTAL
+ *   says about the saved payslips it had to leave out (`skippedAdvice`).
  * Does NOT own: the reads themselves or when they run (paycalc-app.js → `loadPeriodData`,
  *   paycalc-settings.js → `updateYtdForTaxYear` and `loadSettings`, paycalc-grade-setting.js →
- *   `loadGradeSetting`, paycalc-ytd-card.js → `refreshYtdSrc`), the Try again
+ *   `loadGradeSetting`, paycalc-ytd-card.js → `refreshYtdSrc`, and the premium a January payslip
+ *   carries, paycalc-app.js → `calculate`), the Try again
  *   (paycalc-save-line.js's Retry, which the coordinator points at a fresh load), or how a withheld
  *   estimate is drawn (paycalc-result-headline.js → `renderUnpricedPayslip`, the same "no figure" state a
  *   payslip with no confirmed rates uses).
@@ -32,12 +34,25 @@
  *    never guessed) — the result card says why instead.
  * 3. NEVER "SAVED" FOR FIGURES NOT READ. The status line says the payslip could not be loaded, with
  *    Try again beside it; it never says "Entries saved" or "No entries saved" for entries it has not seen.
- * 4. NOTHING WRITES UNTIL A READ HAS WORKED. The hours card is made `inert`, Clear and the payslip's
- *    pension box are disabled, and the Year to Date boxes are disabled — AND every writer refuses on its
- *    own (`_savePeriod`, `persistSetting`, `clearPeriod`, `saveSettings`'s Year to Date figures), so a
- *    path that reaches a writer without a tap (a dispatched event, a setting carried into the payslip)
- *    still writes nothing over the stored figures. Unread SETTINGS lock the Settings card as well, and
- *    `saveSettings` writes nothing at all: each edit there saves every setting, the unread ones included.
+ * 4. NOTHING WRITES UNTIL A READ HAS WORKED. While ANY part is unread, the hours card and the Settings
+ *    card are made `inert`, and Clear, the payslip's pension box and the whole Year to Date card — both
+ *    boxes and "From which payslip?" — are disabled. AND every writer refuses on its own (`_savePeriod`,
+ *    `persistSetting`, `clearPeriod`, `confirmSettings`, `saveSettings`'s Year to Date figures, the Year
+ *    to Date card's two writers, the Holiday Pay Premium card's stored estimate and confirmed figure),
+ *    so a path that reaches a writer without a tap (a dispatched event, a setting carried into the
+ *    payslip, the new-tax-year prompt opening Settings by itself) still writes nothing over the stored
+ *    figures. Unread SETTINGS make `saveSettings` write nothing at all: each edit there saves every
+ *    setting, the unread ones included.
+ *    THE WHOLE SETTINGS CARD, whatever is unread: with only the payslip unread, its pension box holds
+ *    the period DEFAULT painted over the empty form, and Save settings patched that into the payslip it
+ *    re-read a moment later — a member's own £200 became the default. With the settings unread behind
+ *    an unread payslip, the card stayed usable and every edit was dropped without a word. A refused
+ *    Settings write is SAID on the card (`notSavedWhileUnread`), never silent.
+ *    THE WHOLE YEAR TO DATE CARD: its "From which payslip?" list is rebuilt for the tax year on screen
+ *    even when the figures could not be read (a list left from another year stored one of THAT year's
+ *    payslips as this year's source), and no source is stamped for figures that were not stored.
+ *    THE HOLIDAY PAY PREMIUM CARD stores nothing while anything is unread: in "From Year to Date pay"
+ *    the blank, unread Taxable Pay box read as £0 and deleted the stored premium.
  * 5. TRY AGAIN IS A FRESH LOAD of the payslip, as opening it does — and of the settings, where they were
  *    unread: on success the stored figures and the estimate come back, and the line goes silently
  *    (paycalc-save-line.js rule 5).
@@ -50,8 +65,13 @@
 export const UNREAD_LINE = "⚠ We couldn't load this payslip — try again";
 /** The same line while the member's settings could not be loaded. */
 export const SETTINGS_UNREAD_LINE = "⚠ We couldn't load your settings — try again";
+/** The same line while the Holiday Pay Premium a January payslip carries could not be loaded. */
+export const HPP_UNREAD_LINE = "⚠ We couldn't load this payslip's Holiday Pay Premium — try again";
 
-/** @typedef {'entries'|'ytd'|'settings'} UnreadPart */
+/** 'hpp' — the premium the payslip on screen carries (its confirmed figure, its estimate, and whether
+ *  it is ticked into the take-home). calculate() reads it on every run, so a refusal there puts the page
+ *  into this state whenever it happens, never only at load.
+ *  @typedef {'entries'|'ytd'|'settings'|'hpp'} UnreadPart */
 
 /**
  * What of the payslip on screen could not be read, its own entries first — or null when every read
@@ -73,7 +93,7 @@ export function unreadPart({ entriesRead, ytdRead, settingsRead = true }) {
  * @returns {string}
  */
 export function unreadLine(part) {
-  return part === 'settings' ? SETTINGS_UNREAD_LINE : UNREAD_LINE;
+  return part === 'settings' ? SETTINGS_UNREAD_LINE : part === 'hpp' ? HPP_UNREAD_LINE : UNREAD_LINE;
 }
 
 /**
@@ -85,8 +105,24 @@ export function unreadNote(part) {
   if (part === 'entries') return "No estimate until this payslip's saved entries have loaded.";
   if (part === 'ytd') return "No estimate until this tax year's Year to Date figures have loaded.";
   if (part === 'settings') return 'No estimate until your settings have loaded.';
+  if (part === 'hpp') return "No estimate until this payslip's Holiday Pay Premium has loaded.";
   return '';
 }
+
+/**
+ * What the Settings card says when a write there is refused because something is unread (rule 4) —
+ * never silence. Try again sits beside the status line, which says what could not be loaded.
+ * @param {UnreadPart} part
+ * @returns {string}
+ */
+export function notSavedWhileUnread(part) {
+  const what = part === 'settings' ? 'your settings'
+    : part === 'hpp' ? 'this payslip’s Holiday Pay Premium' : 'this payslip';
+  return `⚠ Not saved — ${what} couldn’t be loaded. Select Try again first.`;
+}
+
+/** Every line `notSavedWhileUnread` says, so a read that has worked takes its own line down. */
+const NOT_SAVED_WHILE_UNREAD = new Set(/** @type {UnreadPart[]} */ (['entries', 'settings', 'hpp']).map(notSavedWhileUnread));
 
 /**
  * What to do about saved payslips a total had to leave out (the year so far, the Holiday Pay Premium,
@@ -106,10 +142,11 @@ export function skippedAdvice({ unread, damaged }, { noun = 'payslip', where = '
 }
 
 /**
- * Lock, or release, the controls that write to the payslip on screen (rule 4) — and, for unread
- * settings, the Settings card, whose every edit saves every setting. Releasing leaves the pension box
- * alone: whether it is locked is the pension opt-out's to say, and `loadPeriodData` has just said it
- * (`applyPensionOptOutUI`).
+ * Lock, or release, the controls that write to the payslip on screen, the Settings card (every edit
+ * there saves every setting, and its Save patches the payslip's pension) and the Year to Date card —
+ * for ANY unread part (rule 4). Releasing leaves the pension box alone: whether it is locked is the
+ * pension opt-out's to say, and `loadPeriodData` has just said it (`applyPensionOptOutUI`). Releasing
+ * also takes down a "Not saved" the Settings card said while something was unread: the read has worked.
  * @param {UnreadPart|null} part
  * @param {Document} [doc]
  */
@@ -118,11 +155,15 @@ export function paintUnread(part, doc = document) {
   const hours = doc.querySelector('#hoursCard > .card-body');
   if (hours) /** @type {HTMLElement} */ (hours).inert = lock;
   const settings = doc.getElementById('settingsBody');
-  if (settings) settings.inert = part === 'settings';
-  const clear = /** @type {HTMLButtonElement|null} */ (doc.getElementById('clearBtn'));
-  if (clear) clear.disabled = lock;
+  if (settings) settings.inert = lock;
+  for (const id of ['clearBtn', 'ytdPay', 'ytdTax', 'ytdSrcSelect']) {
+    const el = /** @type {HTMLButtonElement|HTMLInputElement|HTMLSelectElement|null} */ (doc.getElementById(id));
+    if (el) el.disabled = lock;
+  }
   const pension = /** @type {HTMLInputElement|null} */ (doc.getElementById('pensionAmt'));
   if (pension && lock) pension.disabled = true;
+  const said = doc.getElementById('settingsSaveFeedback');
+  if (said && !lock && NOT_SAVED_WHILE_UNREAD.has(said.textContent ?? '')) said.textContent = '';
   // NOT FADED (css-tokens.md → "opacity on a group is a contrast bug"): the row titles still teach, so
   // they keep their contrast; the status line beside Try again says why nothing on them answers.
 }

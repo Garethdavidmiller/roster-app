@@ -27,9 +27,10 @@ const UNREAD = "⚠ We couldn't load this payslip — try again";
  * @param {import('@playwright/test').Page} page
  * @param {Record<string, string>} stored  key → raw value, seeded once per context
  * @param {string[]} failFirst
+ * @param {{ url?: string, day?: Date }} [at]  another payslip, on another day
  */
-async function openOctober(page, stored, failFirst) {
-    await page.clock.setFixedTime(DAY);
+async function openOctober(page, stored, failFirst, { url = URL, day = DAY } = {}) {
+    await page.clock.setFixedTime(day);
     await seedSession(page);
     await page.addInitScript(([entries, fail]) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
@@ -44,7 +45,7 @@ async function openOctober(page, stored, failFirst) {
             return get.call(this, key);
         };
     }, /** @type {[Record<string, string>, string[]]} */ ([stored, failFirst]));
-    await page.goto(URL);
+    await page.goto(url);
 }
 
 /** What storage holds for the payslip, read without the page's help. @param {import('@playwright/test').Page} page */
@@ -77,7 +78,12 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
         /** @type {HTMLInputElement} */ (el).value = '5';
         el.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await page.locator('#pensionOptOutCheck').check();   // a setting carried into the payslip
+    /** The opt-out tick, changed past the locked Settings card. @param {boolean} on */
+    const optOut = (on) => page.locator('#pensionOptOutCheck').evaluate((el, v) => {
+        /** @type {HTMLInputElement} */ (el).checked = v;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    }, on);
+    await optOut(true);   // a setting carried into the payslip
     await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: null })));   // another tab's prompt
     const clear = page.locator('#clearBtn');   // and Clear, its lock taken off, taps through to the delete
     await clear.evaluate((b) => { /** @type {HTMLButtonElement} */ (b).disabled = false; });
@@ -88,7 +94,7 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
     expect(await storedRaw(page), 'the stored figures are untouched').toBe(JSON.stringify(SAVED));
     await expect(status).toHaveText(UNREAD);
     await expect(page.locator('#netDisplay')).toHaveText('£–');
-    await page.locator('#pensionOptOutCheck').uncheck();
+    await optOut(false);
 
     // Try again reads them: the member's own figures, the estimate, and "saved" — and still nothing written.
     await retry.click();
@@ -137,8 +143,10 @@ test('paycalc: Year to Date figures that could not be read withhold the estimate
     await expect(page.locator('#unpricedPayslipNote')).toHaveText("No estimate until this tax year's Year to Date figures have loaded.");
     await expect(page.locator('#ytdPay')).toBeDisabled();
     await expect(page.locator('#ytdTax')).toBeDisabled();
-    // Any Settings edit writes the two boxes — never their unread blank over the stored figures.
-    await page.locator('#taxCode').fill('1257L');
+    // Any Settings edit writes the two boxes — never their unread blank over the stored figures. The card
+    // is locked while they are unread; this one reaches it past the lock.
+    expect(await page.locator('#settingsBody').evaluate((el) => /** @type {HTMLElement} */ (el).inert)).toBe(true);
+    await page.locator('#taxCode').evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = '1257L'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     const held = await page.evaluate((ks) => ks.map((k) => localStorage.getItem(k)), [pay, tax, src]);
     expect(held, 'the Year to Date figures and their payslip are untouched').toEqual(['21000', '2845.20', '56']);
 
@@ -310,4 +318,173 @@ test('paycalc: a tax year\'s confirmed flag that could not be read marks no othe
     await openOctober(page, { [KEY]: JSON.stringify(SAVED), myb_pc_gmiller_setup: '1', [y26]: '1' }, [y26]);
     await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
     expect(await held(page, ['myb_pc_gmiller_setup_2025_26', 'myb_pc_gmiller_setup_years_migrated'])).toEqual([null, null]);
+});
+
+// ── WHILE ANYTHING IS UNREAD, NOTHING ELSE WRITES (paycalc-unread.js rule 4) ───────────────────────
+// Each writer below sat outside the lock: a Settings Save that patched the payslip's pension from a box
+// holding the DEFAULT, the Holiday Pay Premium card deleting a figure because the Year to Date box it
+// reads was blank, and the Year to Date card's "From which payslip?" storing a source from a list of
+// another tax year's payslips.
+
+/** The NEXT read of `key` fails, once. @param {import('@playwright/test').Page} page @param {string} key */
+const failNextRead = (page, key) => page.evaluate((k) => {
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (x) {
+        if (x === k) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
+        return get.call(this, x);
+    };
+}, key);
+const NOT_SAVED_PAYSLIP = '⚠ Not saved — this payslip couldn’t be loaded. Select Try again first.';
+const NOT_SAVED_SETTINGS = '⚠ Not saved — your settings couldn’t be loaded. Select Try again first.';
+
+test('paycalc: Save settings over a payslip that could not be read leaves its pension alone, and says so', async ({ page }) => {
+    const mine = JSON.stringify({ otH: 4, otM: 0, pension: 200 });
+    await openOctober(page, { [KEY]: mine }, [KEY]);   // a new member: the Settings card opens by itself
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    expect(await page.locator('#settingsBody').evaluate((el) => /** @type {HTMLElement} */ (el).inert),
+        'the Settings card is locked while the payslip is unread').toBe(true);
+    // Save, reached past the lock: the pension box holds the default painted over the empty form.
+    await page.locator('#saveSettingsBtn').evaluate((b) => /** @type {HTMLButtonElement} */ (b).click());
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText(NOT_SAVED_PAYSLIP);
+    expect(await storedRaw(page), 'the member\'s £200 is untouched').toBe(mine);
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_setup_2026_27')), 'nor is the year marked checked').toBeNull();
+
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#pensionAmt')).toHaveValue('200');
+    expect(await page.locator('#settingsBody').evaluate((el) => /** @type {HTMLElement} */ (el).inert)).toBe(false);
+    await page.locator('#saveSettingsBtn').click();
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText('✓ Settings saved');
+    expect(JSON.parse(await storedRaw(page) ?? 'null')).toMatchObject({ otH: 4, pension: 200 });
+});
+
+test('paycalc: settings unread behind an unread payslip lock the Settings card too, and an edit that reaches it says "Not saved"', async ({ page }) => {
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), [CODE]: '1100L' }, [KEY, CODE]);
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    expect(await page.locator('#settingsBody').evaluate((el) => /** @type {HTMLElement} */ (el).inert)).toBe(true);
+    await page.locator('#taxCode').evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = '1257L'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(page.locator('#settingsSaveFeedback'), 'never a silent drop').toHaveText(NOT_SAVED_SETTINGS);
+    expect(await held(page, [CODE])).toEqual(['1100L']);
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#taxCode')).toHaveValue('1100L');
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#settingsSaveFeedback'), 'the line goes once a read has worked').toHaveText('');
+});
+
+test('paycalc: Year to Date figures that could not be read never delete the Holiday Pay Premium worked out from them', async ({ page }) => {
+    const pay = 'myb_pc_gmiller_ytd_pay_2026_27', est = 'myb_pc_gmiller_hpp_est_2026_27';
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), [pay]: '30000', myb_pc_gmiller_ytd_tax_2026_27: '4200.00',
+        myb_pc_gmiller_ytd_src_2026_27: '56', myb_pc_gmiller_hpp_mode_2026_27: JSON.stringify({ mode: 'ytd', exact: '' }), [est]: '150.00' }, [pay]);
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    await expect(page.locator('#hppModeYtd')).toBeChecked();
+    await expect(page.locator('#hppAmount')).toHaveText('£–');
+    await expect(page.locator('#hppBasis'), 'never "fill in the card" over figures it holds').toHaveText("No estimate until this tax year's Year to Date figures have loaded.");
+    expect(await page.evaluate((k) => localStorage.getItem(k), est), 'the stored premium is kept').toBe('150.00');
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#hppBasis')).toContainText('Rough estimate from your Year to Date pay');
+});
+
+test('paycalc: Year to Date figures that could not be read lock the whole card, and its list is this tax year\'s', async ({ page }) => {
+    const pay = 'myb_pc_gmiller_ytd_pay_2026_27', src = 'myb_pc_gmiller_ytd_src_2026_27';
+    await openOctober(page, { [pay]: '1800', myb_pc_gmiller_ytd_tax_2026_27: '150', [src]: '50' }, [],
+        { url: '/paycalc.html?payday=2026-03-13' });   // last year's last payslip: its list is last year's
+    await expect(page.locator('#ytdSrcSelect option[value="49"]')).toBeAttached();
+    await failNextRead(page, pay);
+    await page.locator('#nextBtn').click();   // 10 Apr 2026, this year's first
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    const sel = page.locator('#ytdSrcSelect');
+    await expect(sel).toBeDisabled();
+    const values = await sel.evaluate((s) => [.../** @type {HTMLSelectElement} */ (s).options].map((o) => o.value).filter(Boolean).map(Number));
+    expect(values.length, 'a list is built').toBeGreaterThan(0);
+    expect(values.every((n) => n >= 50), `only 2026/27's payslips: ${values}`).toBe(true);
+    await sel.evaluate((s) => { /** @type {HTMLSelectElement} */ (s).value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(await held(page, [src]), 'a pick past the lock stores nothing').toEqual(['50']);
+});
+
+test('paycalc: with the settings unread, the Year to Date card is locked and typing past it stamps no source', async ({ page }) => {
+    const pay = 'myb_pc_gmiller_ytd_pay_2026_27', src = 'myb_pc_gmiller_ytd_src_2026_27';
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), [CODE]: '1100L' }, [CODE]);
+    await expect(page.locator('#saveStatus')).toHaveText(SETTINGS_UNREAD);
+    await expect(page.locator('#ytdPay')).toBeDisabled();
+    await expect(page.locator('#ytdTax')).toBeDisabled();
+    await expect(page.locator('#ytdSrcSelect')).toBeDisabled();
+    await page.locator('#ytdPay').evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = '21000'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(await held(page, [pay, src]), 'no figure, and no payslip for figures never stored').toEqual([null, null]);
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#ytdPay')).toBeEnabled();
+    await expect(page.locator('#ytdSrcSelect')).toBeEnabled();
+});
+
+test('paycalc: a January payslip whose Holiday Pay Premium could not be read shows no estimate, and Try again prices it', async ({ page }) => {
+    const actual = 'myb_pc_gmiller_hpp_actual_2025_26';
+    await page.addInitScript((k) => {   // every read of the confirmed premium fails until the test lets it
+        const get = Storage.prototype.getItem;
+        /** @type {any} */ (window).__failing = true;
+        Storage.prototype.getItem = function (x) {
+            if (x === k && /** @type {any} */ (window).__failing) throw new DOMException('busy', 'UnknownError');
+            return get.call(this, x);
+        };
+    }, actual);
+    await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', myb_pc_gmiller_hpp_inc_2025_26: '1', [actual]: '1843.01' }, [],
+        { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
+    await expect(page.locator('#saveStatus')).toHaveText("⚠ We couldn't load this payslip's Holiday Pay Premium — try again");
+    await expect(page.locator('#netDisplay'), 'never priced on the estimate in its place').toHaveText('£–');
+    await expect(page.locator('#unpricedPayslipNote')).toHaveText("No estimate until this payslip's Holiday Pay Premium has loaded.");
+    // The confirm box shows blank, as its read failed: locked, and a change that reaches it deletes nothing.
+    await page.locator('#hppCardToggle').click();
+    await expect(page.locator('#priorHppActualInput')).toBeDisabled();
+    await page.locator('#priorHppActualInput').evaluate((el) => { /** @type {HTMLInputElement} */ (el).value = ''; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(await page.evaluate((k) => { /** @type {any} */ (window).__failing = false; return localStorage.getItem(k); }, actual)).toBe('1843.01');
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#hppBannerText')).toContainText('Includes Holiday Pay Premium of £1,843.01');
+    await expect(page.locator('#netDisplay')).toHaveText(/^£\d/);
+});
+
+test('paycalc: a January payslip whose premium ESTIMATE could not be read prices nothing and stores no other estimate over it', async ({ page }) => {
+    const est = 'myb_pc_gmiller_hpp_est_2025_26';
+    await page.addInitScript((k) => {
+        const get = Storage.prototype.getItem;
+        /** @type {any} */ (window).__failing = true;
+        Storage.prototype.getItem = function (x) {
+            if (x === k && /** @type {any} */ (window).__failing) throw new DOMException('busy', 'UnknownError');
+            return get.call(this, x);
+        };
+    }, est);
+    // Last year's pay prices a premium of its own — the one the card would store over the unread figure.
+    // (This member's is read from the payslip figures a developer's device holds, not from saved hours.)
+    await openOctober(page, { [est]: '1700.00', myb_pc_gmiller_hpp_inc_2025_26: '1', myb_pc_gmiller_actuals: JSON.stringify({ '2025-11-21': { varPay: 500 } }) }, [],
+        { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
+    await expect(page.locator('#saveStatus')).toHaveText("⚠ We couldn't load this payslip's Holiday Pay Premium — try again");
+    await expect(page.locator('#netDisplay'), 'never priced with no premium in its place').toHaveText('£–');
+    expect(await page.evaluate((k) => { /** @type {any} */ (window).__failing = false; return localStorage.getItem(k); }, est),
+        'the stored estimate is kept').toBe('1700.00');
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#hppBannerText')).toContainText('Includes estimated Holiday Pay Premium of £1,700.00');
+});
+
+test('paycalc: a premium read that fails while re-pricing, not at the load, is the same: said, no estimate, and Try again', async ({ page }) => {
+    const inc = 'myb_pc_gmiller_hpp_inc_2025_26';
+    await openOctober(page, { myb_pc_gmiller_hpp_est_2025_26: '1700.00', [inc]: '1' }, [],
+        { url: '/paycalc.html?payday=2027-01-15', day: new Date('2027-01-16T10:00:00Z') });
+    await expect(page.locator('#hppBannerText')).toContainText('Includes estimated Holiday Pay Premium of £1,700.00');
+    await page.evaluate((k) => {   // the re-price reads the tick twice — before the premium card, then for the take-home — and the second fails
+        const get = Storage.prototype.getItem;
+        let n = 0;
+        Storage.prototype.getItem = function (x) {
+            if (x === k && ++n === 2) { Storage.prototype.getItem = get; throw new DOMException('busy', 'UnknownError'); }
+            return get.call(this, x);
+        };
+    }, inc);
+    await page.locator('#sunH').fill('2');
+    await expect(page.locator('#saveStatus')).toHaveText("⚠ We couldn't load this payslip's Holiday Pay Premium — try again");
+    await expect(page.locator('#netDisplay'), 'never priced as if the premium were not ticked in').toHaveText('£–');
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#hppBannerText')).toContainText('Includes estimated Holiday Pay Premium of £1,700.00');
+    await expect(page.locator('#sunH'), 'the 2 hours were saved before the read failed').toHaveValue('2');
+});
+
+test('paycalc: Year to Date figures half read stamp no payslip for them', async ({ page }) => {
+    const pay = 'myb_pc_gmiller_ytd_pay_2026_27', src = 'myb_pc_gmiller_ytd_src_2026_27';
+    await openOctober(page, { [KEY]: JSON.stringify(SAVED), [pay]: '21000', myb_pc_gmiller_ytd_tax_2026_27: '2845.20' }, [pay]);
+    await expect(page.locator('#saveStatus')).toHaveText(UNREAD);
+    expect(await held(page, [src]), 'nothing anchored to a pair it could not read').toEqual([null]);
 });

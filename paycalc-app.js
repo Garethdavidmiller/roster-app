@@ -53,12 +53,11 @@ import {
   fillCategoryFromRoster, fillFromRoster, refreshFromCalendarInBackground,
   clearRosterSuggestedAll, _restoreRosterSuggested, snapKey, HM_PAIRS, recordCalendarFigures,
 } from './paycalc-roster-hint.js';
-import { calcHPP, commitPriorHppActual, resolveHppForPeriod, applyHppMode, restoreHppState, saveHppState } from './paycalc-hpp.js';
+import { calcHPP, commitPriorHppActual, readPayslipHpp, applyHppMode, restoreHppState, saveHppState } from './paycalc-hpp.js';
 import {
   _bpAwardTaxYear, _backdatedFromPNum, applyBpMode, bpState, onBackPayChange,
   runCalcBackPay, applyBpRisePct, refreshBackPayCard, syncBackPayForViewedYear,
 } from './paycalc-backpay.js';
-import { hppTaxYearForPayslip } from './paycalc-hpp-schedule.js';
 import { initNavPanel } from './nav-panel.js';
 import { initCardCollapse, createLightbox, openCardNamedByHash, confirmDialog } from './overlay.js';
 import { registerServiceWorker } from './sw-register.js';
@@ -66,7 +65,7 @@ import { initErrorReporter } from './error-reporter.js';
 import { initPasswordForce } from './password-force.js';
 import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, clearLoginStart } from './perf-reporter.js';
-import { SK, pcPrefix, periodKey, hppEstKey, hppActualKey, hppIncKey, ytdSrcKey, runMigrations, readPayslipActuals, isActualsDev, parseSavedPeriod } from './paycalc-migrations.js';
+import { SK, pcPrefix, periodKey, ytdSrcKey, runMigrations, readPayslipActuals, isActualsDev, parseSavedPeriod } from './paycalc-migrations.js';
 import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js';
 import { fdShort, fdLong, fmt, minutesFieldText } from './paycalc-format.js';
 import { initYearCard, renderYearCard } from './paycalc-year-card.js';
@@ -284,8 +283,10 @@ export function init() {
       // The rate (pre-rise on a payslip before the year's award) and the year's Year to Date figures.
       updateRateForPeriod(ty, p);
       // Year to Date figures are stored per tax year WITH the payslip they came from (see calculate()).
-      // Both reads are CHECKED: unread figures withhold the estimate (paycalc-unread.js), never price it.
-      _ytdRead = updateYtdForTaxYear(ty) && refreshYtdSrc(ty);
+      // Both reads are CHECKED: unread figures withhold the estimate (paycalc-unread.js), never price it. The
+      // select is rebuilt for THIS year even then — never another year's list under unread figures.
+      const _figuresRead = updateYtdForTaxYear(ty);
+      _ytdRead = refreshYtdSrc(ty, { figuresRead: _figuresRead }) && _figuresRead;
 
       // This tax year's HPP amount source, restored BEFORE loadPeriodData() runs calculate() (calcHPP
       // reads the mode), so each year shows its own choice.
@@ -492,6 +493,13 @@ export function init() {
       if (!settingsRead() && loadSettings()) for (const repaint of Object.values(_sheets)) repaint();
       onPeriodChange();
     }
+    /** A read refused while PRICING (the January premium, `readPayslipHpp`): the page goes unread then, as
+     *  at a load — the line with Try again, the locks, no estimate (calculate()'s next run). @param {import('./paycalc-unread.js').UnreadPart} part */
+    function _becomeUnread(part) {
+      _unread = part; _periodLoadWasCorrupt = true;
+      _line.fail(unreadLine(part), { retry: _loadAgain });
+      paintUnread(part); updateSaveStatus(currentPeriodNum()); calculate();
+    }
 
     /** @param {number} pNum */
     function loadPeriodData(pNum) {
@@ -640,7 +648,8 @@ export function init() {
       const _unreadNote = _rate == null ? '' : unreadNote(_unread);
       renderUnpricedPayslip(_rate == null ? unpricedLineFor(_curP) : _unreadNote);
       // No estimate, so no Year to Date source is passed: never the last payslip's "in use" beside £–.
-      if (_rate == null || _unreadNote) { updateBadges(_rate == null ? null : Math.max(0, _rate)); calcHPP(); renderYtdLine(null); updateYtdNote(_ty, _curP, 0, false, ''); return; }
+      // calcHPP stores nothing while anything is unread (paycalc-hpp.js), and says when the Year to Date pay it reads is the part.
+      if (_rate == null || _unreadNote) { updateBadges(_rate == null ? null : Math.max(0, _rate)); calcHPP({ hold: !!_unread, ytdRead: _ytdRead }); renderYtdLine(null); updateYtdNote(_ty, _curP, 0, false, ''); return; }
       const rate = Math.max(0, _rate);
       updateBadges(rate);
       const r125 = rate * RATE_125;
@@ -666,14 +675,12 @@ export function init() {
 
       // The HPP card FIRST: it stores the premiums read below (via updatePriorHpp), or the January banner
       // paints from nothing. calcHPP takes no back-pay input (invariant 5), nor anything calculate() works out.
-      calcHPP();
-
-      // The HPP landing on THIS payslip: a January payslip's is the prior year's (paycalc-hpp-schedule.js).
-      const _hppTy = hppTaxYearForPayslip(_curP, getPeriods(), CONFIG.TAX_YEARS);
-      // A CONFIRMED actual (even £0) beats the estimate: resolveHppForPeriod, shared with the prior-year card.
-      const _hppRes = _hppTy
-          ? resolveHppForPeriod(lsGet(hppActualKey(_hppTy)), lsGet(hppEstKey(_hppTy)))
-          : { amount: 0, isEstimate: false, hasActual: false };
+      // The premium on THIS payslip (a January payslip's is the prior year's) is read CHECKED, before calcHPP
+      // too, which would store over a figure it could not read: refused either time, the page is unread.
+      const _hppReadFirst = readPayslipHpp(_curP).ok;
+      if (_hppReadFirst) calcHPP();
+      const _hppRes = readPayslipHpp(_curP), _hppTy = _hppRes.ty;   // a CONFIRMED actual (even £0) beats the estimate
+      if (!_hppReadFirst || !_hppRes.ok) { _becomeUnread('hpp'); return; }
       // The Year to Date card's January pointer shows ONLY on that payslip (owner), where the HPP confirm
       // box can take the figure: employed in the premium's year, and the payslip in hand or confirmed.
       const _janHint = document.getElementById('ytdJanHppHint');
@@ -681,8 +688,7 @@ export function init() {
           && (_hppRes.hasActual || payslipMayBeInHand(_curP)));
       const _hppAmount     = _hppRes.amount;      // the HPP figure landing on this January payslip
       const _hppIsEstimate = _hppRes.isEstimate;
-      // OPT-IN, like back pay: the member's tick for this premium's tax year (off by default).
-      const _hppIncluded   = !!_hppTy && lsGet(hppIncKey(_hppTy)) === '1';
+      const _hppIncluded   = _hppRes.included;   // OPT-IN, like back pay: the tick for this premium's tax year
 
       // The "updates automatically" hint is for first use: once this payslip has hours it hides, and
       // the provenance chips use the space for facts.
@@ -998,7 +1004,7 @@ export function init() {
     /** @type {HTMLElement} */ (document.getElementById('bpBreakdownBtn')).addEventListener('click', toggleBpBreakdown);
     /** @type {HTMLElement} */ (document.getElementById('backPayPeriod')).addEventListener('change', runCalcBackPay);
     /** @type {HTMLElement} */ (document.getElementById('bpIncludeTick')).addEventListener('change', runCalcBackPay);
-    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), () => confirmSettings(calculate), { releaseFocus: true });
+    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), () => confirmSettings(calculate, { unread: _unread }), { releaseFocus: true });
 
     /** @type {HTMLElement} */ (document.getElementById('hoursShowMore')).addEventListener('click', toggleHoursExtra);
 
@@ -1103,11 +1109,12 @@ export function init() {
 
     // The Year to Date card's figure boxes and its "From which payslip?" select: the source each
     // typing stamps or moves, and the pick that keeps or un-anchors it (paycalc-ytd-card.js).
-    wireYtdCard({ saveSettings, calculate });
+    wireYtdCard({ saveSettings, calculate, locked: () => !!_unread });
 
     // The prior year's confirmed premium commits on `change` (leaving the field), NEVER on `input`:
     // commitPriorHppActual (paycalc-hpp.js) says what per-keystroke commits did to a confirmed figure.
     /** @type {HTMLElement} */ (document.getElementById('priorHppActualInput')).addEventListener('change', () => {
+      if (_unread) { calculate(); return; }   // its box may be blank because its own read failed (paycalc-unread.js rule 4)
       const curP = viewedPeriod();
       commitPriorHppActual(taxYearForPeriod(curP), /** @type {HTMLInputElement} */ (document.getElementById('priorHppActualInput')).value);
       calculate();   // the January take-home, banner, chips and year block read the stored figure

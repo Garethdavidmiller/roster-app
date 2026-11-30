@@ -27,6 +27,7 @@ import { lsGet, lsSet, lsSetVerified, lsGetChecked } from './ls.js';
 import { fdShort } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
+import { notSavedWhileUnread } from './paycalc-unread.js';
 import {
   parsePensionTimeline, serialisePensionTimeline, isOptedOutAt,
   withOptOutStartAt, withRejoinAt, optOutStartsAt, migrateLegacyOptOut,
@@ -430,11 +431,12 @@ export const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t kee
 /**
  * Show or withdraw the not-saved line. Withdraws only its OWN line, never Save's confirmation.
  * @param {boolean} ok
+ * @param {string} [line]  what a refusal says (a refusal because something is unread says why)
  */
-function reportSettingsWrite(ok) {
+function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
   const fb = document.getElementById('settingsSaveFeedback');
   if (!fb) return;
-  if (!ok) setStatus(fb, SETTINGS_NOT_SAVED);
+  if (!ok) setStatus(fb, line);
   else if (fb.textContent === SETTINGS_NOT_SAVED) fb.textContent = '';
 }
 
@@ -444,8 +446,9 @@ function reportSettingsWrite(ok) {
  *  never silently, and Save does not report "saved" over it.
  *  @returns {boolean} true only when every write read back */
 export function saveSettings() {
-  // Settings this page could not read are never written back as the page's defaults (`loadSettings`).
-  if (!_settingsRead) return false;
+  // Settings this page could not read are never written back as the page's defaults (`loadSettings`) —
+  // and the card SAYS so: the edit that reached here past its lock is dropped (paycalc-unread.js rule 4).
+  if (!_settingsRead) { reportSettingsWrite(false, notSavedWhileUnread('settings')); return false; }
   let ok = true;
   /** @param {string} k @param {string} v */
   const put = (k, v) => { ok = lsSetVerified(k, v) && ok; };
@@ -501,12 +504,21 @@ export function saveSettings() {
 /**
  * Called by the Save button. Saves, marks this tax year as confirmed,
  * updates the card header hint, collapses the card.
+ *
+ * NOTHING while anything the payslip is priced on is unread (paycalc-unread.js rule 4) — not the
+ * settings, not the "checked" mark, and above all not the pension patch below: the pension box then
+ * holds the period DEFAULT painted over the empty form, and the payslip's read here can work a moment
+ * after the load's did not, so the member's own figure was replaced by the default. The card is locked
+ * then; this is for a Save that reaches here past it, and it says why.
  * @param {Function} calculate - Coordinator's calculate() callback.
+ * @param {{ unread?: import('./paycalc-unread.js').UnreadPart|null }} [o]  what of the page is unread
  */
-export function confirmSettings(calculate) {
+export function confirmSettings(calculate, { unread = null } = {}) {
   const fb = document.getElementById('settingsSaveFeedback');
-  // Nothing is marked confirmed, and the card stays open, over settings the device did not keep.
-  if (!saveSettings()) { if (fb) setStatus(fb, SETTINGS_NOT_SAVED); calculate(); return; }
+  if (unread) { if (fb) setStatus(fb, notSavedWhileUnread(unread)); calculate(); return; }
+  // Nothing is marked confirmed, and the card stays open, over settings the device did not keep
+  // (saveSettings has said so on the card).
+  if (!saveSettings()) { calculate(); return; }
   const pNum  = currentPeriodNum();
   const curP  = periodByNum(pNum);
   const curTy = taxYearForPeriod(curP);

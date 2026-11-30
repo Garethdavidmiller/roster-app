@@ -728,7 +728,7 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 - **Exports:** `saveStatusWords` · `createSaveLine`
 
 ### `paycalc-unread.js`
-- **Exports:** `UNREAD_LINE` · `SETTINGS_UNREAD_LINE` · `unreadPart` · `unreadLine` · `unreadNote` · `skippedAdvice` · `paintUnread`
+- **Exports:** `UNREAD_LINE` · `SETTINGS_UNREAD_LINE` · `HPP_UNREAD_LINE` · `unreadPart` · `unreadLine` · `unreadNote` · `notSavedWhileUnread` · `skippedAdvice` · `paintUnread`
 
 ### `paycalc-money-banner.js`
 - **Exports:** `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `wireBannerTicks`
@@ -755,7 +755,7 @@ Reads the stored allowances in for the Calendar and Admin; failed or slow, the c
 - **Exports:** `periodsInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear`
 
 ### `paycalc-hpp.js`
-- **Exports:** `resolveHppForPeriod` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `hppFromYtdTaxable` · `knownYtdLumps` · `applyHppMode` · `readHppState` · `saveHppState` · `restoreHppState` · `calcHPP` · `priorHppToStore` · `commitPriorHppActual` · `premiumStillToEstimate` · `updatePriorHpp`
+- **Exports:** `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `hppFromYtdTaxable` · `knownYtdLumps` · `applyHppMode` · `readHppState` · `saveHppState` · `restoreHppState` · `calcHPP` · `priorHppToStore` · `commitPriorHppActual` · `premiumStillToEstimate` · `updatePriorHpp`
 
 ### `paycalc-fill-year.js` / `paycalc-year-card.js`
 - **Exports of `paycalc-fill-year.js`:** `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`

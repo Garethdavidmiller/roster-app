@@ -43,10 +43,15 @@ export function ytdHasFigures() {
  * A CHECKED read (paycalc-unread.js): an unread source is not "no source", which the stamp below
  * would have written over the member's recorded one — or over their '0', the figures un-anchored.
  * Not read, nothing stamped, and the payslip's estimate is withheld until a read works.
- * @param {any} ty @param {{ typed?: boolean }} [o]
+ *
+ * `figuresRead` false is the FIGURES unread (paycalc-settings.js → `updateYtdForTaxYear`): the list is
+ * still rebuilt for THIS tax year — skipping the refresh left another year's payslips in it, and a pick
+ * stored one of them as this year's source — but nothing is stamped: the boxes are blank because they
+ * could not be read, not because the member has no figures.
+ * @param {any} ty @param {{ typed?: boolean, figuresRead?: boolean }} [o]
  * @returns {boolean} false when the source could not be read
  */
-export function refreshYtdSrc(ty, { typed = false } = {}) {
+export function refreshYtdSrc(ty, { typed = false, figuresRead = true } = {}) {
   const sel = /** @type {HTMLSelectElement|null} */ (document.getElementById('ytdSrcSelect'));
   if (!sel) return true;
   buildYtdSourceSelect(ty);
@@ -54,7 +59,7 @@ export function refreshYtdSrc(ty, { typed = false } = {}) {
   if (!read.ok) return false;
   const stored = read.value;
   const raw = typed && stored === YTD_SRC_EARLY ? null : stored;
-  const stamp = ytdSourceToStamp(raw, ytdHasFigures(), ty);
+  const stamp = figuresRead ? ytdSourceToStamp(raw, ytdHasFigures(), ty) : null;
   if (stamp != null) lsSet(ytdSrcKey(ty), String(stamp));
   const src = parseInt(String(stamp ?? raw ?? ''), 10) || 0;
   if (src) _setSelectPeriod(sel, src);
@@ -95,14 +100,19 @@ export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false) {
  * prices without them — as the note then says — and the un-anchor PERSISTS. Deleting the key instead
  * let the load-time stamp re-anchor them on the next change of payslip, as the figures remain; '0' is
  * a recorded value it leaves alone (ytdSourceToStamp).
- * @param {{ saveSettings: () => void, calculate: () => void }} deps
+ *
+ * NEITHER WRITES while anything the page is priced on is unread (`locked`, paycalc-unread.js rule 4):
+ * the card is disabled then, and this is for an event that reaches it past the lock. Nor is a source
+ * stamped or moved for figures `saveSettings` did not store (it refuses while the settings are unread,
+ * and says so on the Settings card): a source recorded for figures nobody kept anchors the next ones.
+ * @param {{ saveSettings: () => boolean, calculate: () => void, locked?: () => boolean }} deps
  */
-export function wireYtdCard({ saveSettings, calculate }) {
+export function wireYtdCard({ saveSettings, calculate, locked = () => false }) {
   let over = false;
   /** The tax years whose source was picked in the select this visit. @type {Set<string>} */
   const kept = new Set();
   const onFigures = () => {
-    saveSettings();
+    if (locked() || !saveSettings()) { calculate(); return; }
     const p  = viewedPeriod();
     const ty = taxYearForPeriod(p);
     const raw = lsGet(ytdSrcKey(ty));   // unread reads null: nothing to move, and refreshYtdSrc reads again, CHECKED
@@ -119,6 +129,7 @@ export function wireYtdCard({ saveSettings, calculate }) {
   }
   const sel = /** @type {HTMLSelectElement|null} */ (document.getElementById('ytdSrcSelect'));
   sel?.addEventListener('change', () => {
+    if (locked()) { calculate(); return; }
     const ty = taxYearForPeriod(viewedPeriod());
     kept.add(ty.label);
     lsSet(ytdSrcKey(ty), sel.value || '0');
