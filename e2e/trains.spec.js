@@ -2211,6 +2211,51 @@ test.describe('trains — Find a train', () => {
         expect(errors, errors.join('\n')).toEqual([]);
     });
 
+    // At 17:00, "Aylesbury by 17:15" offered the 16:11, the 15:57 and the 15:27 — all gone, each "Scheduled" (trains-journey.js →
+    // `journey`, `leaving`). Each instant is UTC: in November, London's own clock.
+    test('a deadline offers only trains still to leave, drops each as it leaves, and says when none can get there', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await open(page, '2026-11-30T15:26:30Z');   // Monday 30 November
+        const result = page.locator('#trLookupResult'), first = result.locator('.tr-jr-first'), said = page.locator('#trLookupStatus');
+        await ask(page, 'Aylesbury by 17:15');
+        await expect(first.locator('.tr-jr-time')).toHaveText('16:11');
+        await expect(result.locator('.tr-jr-list .tr-jr-time')).toHaveText(['15:57', '15:27']);
+        // The 15:27 leaves; nobody presses anything, and the answer lets it go on the minute.
+        await page.clock.setFixedTime(new Date('2026-11-30T15:28:00Z'));
+        await page.clock.runFor(60_000);
+        await expect(result.locator('.tr-jr-list .tr-jr-time')).toHaveText(['15:57']);
+
+        await page.clock.setFixedTime(new Date('2026-11-30T17:00:00Z'));
+        await ask(page, 'Aylesbury by 17:15');
+        await expect(result.locator('.tr-answer').first()).toHaveText('No train to Aylesbury still to leave today arrives by 17:15.');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Next train to Aylesbury');
+        await expect(first.locator('.tr-jr-line')).toHaveText('17:11 to Aylesbury, via Amersham');
+        await expect(first.locator('.tr-jr-arr')).toHaveText('Arrives at Aylesbury at 18:09');
+        for (const gone of ['16:11', '15:57', '15:27']) await expect(result).not.toContainText(gone);
+        await expect(said).toHaveText('No train to Aylesbury still to leave today arrives by 17:15. Next train to Aylesbury. 17:11 to Aylesbury, via Amersham. Arrives at Aylesbury at 18:09.');
+
+        // A deadline already gone today is tomorrow's, said first.
+        await page.clock.setFixedTime(new Date('2026-11-30T17:40:00Z'));
+        await ask(page, 'Aylesbury by 09:00');
+        await expect(result.locator('.tr-reading')).toHaveText('09:00 has passed today, so this answer is for tomorrow. For the next train from now, type “Aylesbury”.');
+        await expect(result.locator('.tr-jr-meta').first()).toContainText('Tuesday 1 December');
+        await expect(first.locator('.tr-jr-line')).toHaveText('07:57 to Aylesbury, via Amersham');
+        expect(errors, errors.join('\n')).toEqual([]);
+    });
+
+    // "Aylesbury arriving Marylebone by 9am" was a train going OUT, leaving Marylebone by 09:00 (trains-journey.js → `parseQuestion`).
+    test('"arriving Marylebone" and "in London" are a train coming back, by when it gets to London', async ({ page }) => {
+        await open(page, '2026-12-14T05:00:00Z');   // Monday 14 December, the new timetable
+        const result = page.locator('#trLookupResult'), first = result.locator('.tr-jr-first');
+        for (const typed of ['Aylesbury arriving Marylebone by 9am', 'Aylesbury in London by 9am']) {
+            await ask(page, typed);
+            await expect(result.locator('.tr-jr-ask')).toHaveText('Last train from Aylesbury to London Marylebone arriving by 09:00');
+            await expect(first.locator('.tr-jr-line')).toHaveText('07:58 from Aylesbury to London Marylebone, via Amersham');
+            await expect(first.locator('.tr-jr-arr')).toHaveText('Arrives at London Marylebone at 08:56');
+            await expect(result.locator('.tr-reading')).toHaveCount(0);
+        }
+    });
+
     // External review, v27.61: "Banbury 5.15 " typed over "Aylesbury" and Entered kept Aylesbury's 17:30 — the box waits for
     // an a.m. or p.m. after "5.15 ", and the answer it kept was another question's.
     test('Enter answers the box as it stands, and another question\'s answer is never left under a time still being typed', async ({ page }) => {

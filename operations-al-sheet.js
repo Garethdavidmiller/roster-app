@@ -73,7 +73,7 @@ import { confirmDialog } from './overlay.js';
 import { readLeaveFile, describeRefusal, leaveFileAgeDays, LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from './al-leave-file.js';
 import { compareLeaveFile, leaveRecordability, NEEDS_A_LOOK } from './al-leave-compare.js';
 import { dayLabel, sheetWords, appWords, figuresLine, personNotes, chipsFor, totalsEntries, ageWords, CARD_WORDS,
-    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, REPLACED_CHECK_ONLY, ASKED_CHECK_ONLY,
+    checkedWords, overallWords, oldWords, unplacedWords, appOnlyWords, removalNote, ASKED_CHECK_ONLY,
     SWAP_CHECK_ONLY, NEWER_NOT_ASKED, moreDaysWords, notComparedWords,
     beyondHeadWords, SAVE_WORDS, allowanceSetWords } from './al-leave-words.js';
 
@@ -402,11 +402,9 @@ function personBlock(p, file, review) {
     if (p.appOnly.length) {
         body.append(el('p', 'al-sheet-subhead', CARD_WORDS.appOnlyHead));
         // A card that cannot be saved is a check only (its note says so), so no line here may promise a Save,
-        // and leave over a swapped or changed day is not asked about there: no answer could be saved.
-        /** @param {string} v */
-        const note = v => (review?.refusal && v === 'remove' ? REMOVAL_CHECK_ONLY
-            : review?.refusal && v === 'replaced' ? REPLACED_CHECK_ONLY : REMOVAL_WORDS[v] ?? '');
-        body.append(extraList(p.appOnly.map(a => [a.date, appOnlyWords(a.chargedTo), note(a.removal), a.removal]), 'app-only',
+        // and leave over a swapped or changed day is not asked about there: no answer could be saved (`removalNote`).
+        const checkOnly = !!review?.refusal;
+        body.append(extraList(p.appOnly.map(a => [a.date, appOnlyWords(a.chargedTo), removalNote(a, { checkOnly }), a.removal]), 'app-only',
             review ? (date, li) => review.appOnlyDay(p, date, li) : null));
     }
     if (p.beyond.length) {
@@ -453,7 +451,7 @@ function dayList(days, year, onDay = null, asks = null) {
 
 /**
  * Days the sheet does not have, each with what the app says of it, and — for leave the app has — whether
- * a Save removes it (`REMOVAL_WORDS`). The verdict rides as a data attribute so a test can read it.
+ * a Save removes it (`removalNote`). The verdict rides as a data attribute so a test can read it.
  * @param {Array<[string, string, string?, string?]>} rows date, words, the Save's note, the verdict
  * @param {string} kind
  * @param {((date: string, li: HTMLElement) => void)|null} [onDay] what the review adds to a day's row: its question

@@ -18,7 +18,7 @@
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, JOURNEY_PLANNER_URL } from './trains-change.js';
-import { parseJourney, parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate } from './trains-journey.js';
+import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate } from './trains-journey.js';
 import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
@@ -73,7 +73,9 @@ export function renderOverview(p) {
     // No Chiltern train runs on Christmas Day (owner, 28 Nov 2026): said first, on the day, over the books' ordinary Friday.
     // Only inside the festive weeks this note is worded for: on a later Christmas Day it opened the note
     // again, still naming THIS year's further changes, which by then had ended a year before.
-    const christmas = p.festive && holidayOf(railwayToday()) === 'Christmas Day' ? `<strong>${NO_TRAINS_TODAY}</strong> ` : '';
+    // "Today" is the CALENDAR's: from 00:00 to 03:00 on the 26th the railway day is still the 25th, and the line stood on
+    // Boxing Day's calendar date — and was missing for the first three hours of Christmas Day itself.
+    const christmas = p.festive && holidayOf(londonNow()) === 'Christmas Day' ? `<strong>${NO_TRAINS_TODAY}</strong> ` : '';
     if (festive) { festive.hidden = !p.festive; setHTML(festive, christmas + renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL)); }
     // "What changed … from 13 December" read as a change still going on; it happened ON the day (words review, Nov 2026).
     setText('trOverviewHint', p.started ? `What changed at Marylebone on ${dateWords(CHANGE_DATE)}` : `What changes at Marylebone from ${dateWords(CHANGE_DATE)}`);
@@ -230,12 +232,16 @@ function answerLookup(state, submit) {
     lookupDay = state.day;
     answeredFor = typed;
     const ask = parseQuestion(typed);
+    const by = ask.cue === 'by';
     const now = londonNow(), today = railwayToday(now);
-    const date = journeyDateAt(now, state.day, ask.time);
+    const date = journeyDateAt(now, state.day, ask.time, by);
     const isToday = isoDate(date) === isoDate(today);
+    // A deadline gone today is tomorrow's question (`journeyDateAt`), and the answer says so.
+    const passed = by && isoDate(date) !== isoDate(journeyDateAt(now, state.day, ask.time));
     const p = phase();
-    // The calendar date too: "today" and "tomorrow" are the calendar's (`dayWord`), and turn at midnight.
-    const key = JSON.stringify([typed, state.day, isoDate(today), isoDate(now), isoDate(date), p.phase, ask.place && !ask.time && isToday ? hhmm(now) : '']);
+    // The calendar date too: "today" and "tomorrow" are the calendar's (`dayWord`), and turn at midnight. The minute, for
+    // the next train from now, and for a deadline today, whose trains go as they leave.
+    const key = JSON.stringify([typed, state.day, isoDate(today), isoDate(now), isoDate(date), p.phase, ask.place && (!ask.time || by) && isToday ? hhmm(now) : '']);
     if (key === lookupKey) return;   // nothing it answers from has changed: the answer on screen stands
     lookupKey = key;
     if (!typed) { setHTML(result, ''); return; }
@@ -253,16 +259,18 @@ function answerLookup(state, submit) {
     const at = ask.time ?? (isToday ? hhmm(now) : null);
     // Which way and what the time is, as typed (trains-journey.js → `parseQuestion`): "from Aylesbury" comes back to
     // Marylebone, "by 17:15" is a deadline. Leaf fall is the page's own (`LEAF_FALL`), as the station card's is.
-    const j = journey({ crs: found.crs, at, date, timetables: TIMETABLES, dates: DATES, dir: ask.dir, by: ask.cue === 'by', leafFall: LEAF_FALL });
+    // On today's railway day a deadline offers only trains still to leave (`leaving`: the clock now).
+    const j = journey({ crs: found.crs, at, date, timetables: TIMETABLES, dates: DATES, dir: ask.dir, by, leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL });
     setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time ? 'time' : isToday ? 'now' : 'day', now,
-        others: found.others, unused: found.unused, guessed: ask.cue === 'guess' }));
+        others: found.others, unused: found.unused, guessed: ask.cue === 'guess', passed }));
 }
 
-/** Whether the lookup's answer moves on with the minute: "the next train from now" — a station with no time — and, in the
- *  small hours, a station with a time, whose date turns once that time has passed (`journeyDateAt`). */
+/** Whether the lookup's answer moves on with the minute: "the next train from now" — a station with no time — and a
+ *  deadline, whose trains go as they leave and whose date turns once it has passed; and, in the small hours, a station
+ *  with a time, whose date turns once that time has passed (`journeyDateAt`). */
 export function lookupFollowsClock() {
-    const ask = parseJourney(/** @type {HTMLInputElement|null} */ (el('trLookupInput'))?.value ?? '');
-    return !!ask.place && (!ask.timeText || londonNow().getHours() < 3);
+    const ask = parseQuestion(/** @type {HTMLInputElement|null} */ (el('trLookupInput'))?.value ?? '');
+    return !!ask.place && (!ask.timeText || ask.cue === 'by' || londonNow().getHours() < 3);
 }
 
 /**

@@ -13,7 +13,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { UNREAD_LINE, SETTINGS_UNREAD_LINE, unreadPart, unreadLine, unreadNote, paintUnread, skippedAdvice } from '../paycalc-unread.js';
+import { UNREAD_LINE, SETTINGS_UNREAD_LINE, HPP_UNREAD_LINE, unreadPart, unreadLine, unreadNote, notSavedWhileUnread, paintUnread, skippedAdvice } from '../paycalc-unread.js';
 import { createSaveLine, saveStatusWords } from '../paycalc-save-line.js';
 
 describe('could not read is not nothing saved', () => {
@@ -31,6 +31,7 @@ describe('could not read is not nothing saved', () => {
         assert.equal(unreadLine('entries'), "⚠ We couldn't load this payslip — try again");
         assert.equal(unreadLine('ytd'), UNREAD_LINE);
         assert.equal(unreadLine('settings'), "⚠ We couldn't load your settings — try again");
+        assert.equal(unreadLine('hpp'), "⚠ We couldn't load this payslip's Holiday Pay Premium — try again");
     });
 });
 
@@ -39,10 +40,12 @@ describe('no estimate from figures nobody read — the note says why', () => {
         assert.equal(unreadNote('entries'), "No estimate until this payslip's saved entries have loaded.");
         assert.equal(unreadNote('ytd'), "No estimate until this tax year's Year to Date figures have loaded.");
         assert.equal(unreadNote('settings'), 'No estimate until your settings have loaded.');
+        assert.equal(unreadNote('hpp'), "No estimate until this payslip's Holiday Pay Premium has loaded.");
         assert.equal(unreadNote(null), '');
     });
     test('calm, and Year to Date spelled out', () => {
-        for (const s of [UNREAD_LINE, SETTINGS_UNREAD_LINE, unreadNote('entries'), unreadNote('ytd'), unreadNote('settings'),
+        for (const s of [UNREAD_LINE, SETTINGS_UNREAD_LINE, HPP_UNREAD_LINE, unreadNote('entries'), unreadNote('ytd'), unreadNote('settings'),
+            unreadNote('hpp'), notSavedWhileUnread('entries'), notSavedWhileUnread('settings'), notSavedWhileUnread('hpp'),
             skippedAdvice({ unread: 1, damaged: 1 })]) {
             assert.doesNotMatch(s, /!|\bYTD\b/, s);
         }
@@ -75,14 +78,17 @@ describe('never "saved" for entries not read', () => {
     });
 });
 
-/** A fake page: the hours card's body, the Settings card's, Clear and the pension box. */
+/** A fake page: the hours card's body, the Settings card's and its line, Clear, the pension box and the
+ *  Year to Date card's three controls. */
 function fakeDoc() {
     const hours = { inert: false }, clear = { disabled: false }, pension = { disabled: false }, settings = { inert: false };
+    const ytd = { ytdPay: { disabled: false }, ytdTax: { disabled: false }, ytdSrcSelect: { disabled: false } }, said = { textContent: '' };
+    /** @type {Record<string, any>} */ const byId = { clearBtn: clear, pensionAmt: pension, settingsBody: settings, settingsSaveFeedback: said, ...ytd };
     /** @type {any} */ const doc = {
         querySelector: (/** @type {string} */ s) => (s === '#hoursCard > .card-body' ? hours : null),
-        getElementById: (/** @type {string} */ id) => ({ clearBtn: clear, pensionAmt: pension, settingsBody: settings })[id] ?? null,
+        getElementById: (/** @type {string} */ id) => byId[id] ?? null,
     };
-    return { doc, hours, clear, pension, settings };
+    return { doc, hours, clear, pension, settings, ytd, said };
 }
 
 describe('nothing writes until a read has worked', () => {
@@ -92,7 +98,34 @@ describe('nothing writes until a read has worked', () => {
         assert.equal(f.hours.inert, true);
         assert.equal(f.clear.disabled, true);
         assert.equal(f.pension.disabled, true);
-        assert.equal(f.settings.inert, false, 'the settings were read: they stay usable');
+    });
+    // The Settings card's Save patched the unread payslip's pension from a box holding the DEFAULT, and
+    // the Year to Date card stored a source for figures nobody read: both lock for ANY part.
+    for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp'])) {
+        test(`unread ${part}: the Settings card and the whole Year to Date card are locked too`, () => {
+            const f = fakeDoc();
+            paintUnread(part, f.doc);
+            assert.equal(f.settings.inert, true);
+            for (const [id, c] of Object.entries(f.ytd)) assert.equal(c.disabled, true, id);
+            paintUnread(null, f.doc);
+            assert.equal(f.settings.inert, false);
+            for (const [id, c] of Object.entries(f.ytd)) assert.equal(c.disabled, false, id);
+        });
+    }
+    test('a refused Settings write is said — and the line goes once a read has worked, never Save\'s own', () => {
+        assert.equal(notSavedWhileUnread('entries'), '⚠ Not saved — this payslip couldn\u2019t be loaded. Select Try again first.');
+        assert.equal(notSavedWhileUnread('ytd'), notSavedWhileUnread('entries'), 'the status line calls both "this payslip"');
+        assert.equal(notSavedWhileUnread('settings'), '⚠ Not saved — your settings couldn\u2019t be loaded. Select Try again first.');
+        assert.equal(notSavedWhileUnread('hpp'), '⚠ Not saved — this payslip\u2019s Holiday Pay Premium couldn\u2019t be loaded. Select Try again first.');
+        const f = fakeDoc();
+        f.said.textContent = notSavedWhileUnread('settings');
+        paintUnread('settings', f.doc);
+        assert.equal(f.said.textContent, notSavedWhileUnread('settings'), 'kept while still unread');
+        paintUnread(null, f.doc);
+        assert.equal(f.said.textContent, '');
+        f.said.textContent = '✓ Settings saved';
+        paintUnread(null, f.doc);
+        assert.equal(f.said.textContent, '✓ Settings saved');
     });
     test('unread settings: the Settings card is locked too — each edit there saves every setting', () => {
         const f = fakeDoc();

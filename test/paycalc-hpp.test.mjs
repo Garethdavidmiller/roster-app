@@ -170,8 +170,8 @@ globalThis.document = /** @type {any} */ ({
 const { isDataEmpty } = await import('../paycalc-format.js');
 const { _decodeHours, _varPayForPeriod, resolveHppForPeriod, hppFromYtdTaxable, knownYtdLumps,
         priorHppToStore, updatePriorHpp, calcHPP, readHppState, restoreHppState, saveHppState,
-        savedPeriodPension, premiumStillToEstimate } = await import('../paycalc-hpp.js');
-const { periodKey, hppEstKey, hppActualKey, hppModeKey } = await import('../paycalc-migrations.js');
+        savedPeriodPension, premiumStillToEstimate, readPayslipHpp } = await import('../paycalc-hpp.js');
+const { periodKey, hppEstKey, hppActualKey, hppIncKey, hppModeKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG } = _realPeriods;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -1179,5 +1179,93 @@ describe('the January notice\'s dates and link are the payslip grid\'s own (v26.
         t.mock.timers.setTime(carrier.cutoff.getTime());
         assert.equal(_realPeriods.payslipMayBeInHand(carrier), true, 'the cut-off, on the 9th');
         assert.equal(carrier.cutoff.getDate(), 9);
+    });
+});
+
+// ── WHILE ANYTHING IS UNREAD, THE CARD STORES NOTHING (paycalc-unread.js rule 4) ─────────────────
+// calculate() still runs calcHPP while the payslip on screen is withheld, so the card keeps showing what
+// it can — but it is told to HOLD. In "From Year to Date pay" the Taxable Pay box is blank and locked
+// because its read failed, and the card read that blank as £0 and deleted the stored premium.
+
+describe('a calculation held by an unread read stores and deletes no premium', () => {
+    beforeEach(reset);
+
+    test('From Year to Date pay with the figures unread: the stored premium is kept, and the card says why', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
+        _viewPNum = 58;
+        _ls.set(hppEstKey(TY26), '150.00');
+        _els.hppModeYtd.checked = true;                       // the box is blank: its read failed
+        calcHPP({ hold: true, ytdRead: false });
+        assert.equal(_ls.get(hppEstKey(TY26)), '150.00', 'deleted because an unread box read as £0');
+        assert.equal(_els.hppAmount.textContent, '£–');
+        assert.equal(_els.hppBasis.textContent, "No estimate until this tax year's Year to Date figures have loaded.");
+    });
+
+    test('held with the figures read: a blank Taxable Pay box deletes nothing either', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
+        _viewPNum = 58;
+        _ls.set(hppEstKey(TY26), '150.00');
+        _els.hppModeYtd.checked = true;
+        calcHPP({ hold: true });
+        assert.equal(_ls.get(hppEstKey(TY26)), '150.00');
+        calcHPP();                                            // not held: as it always did
+        assert.equal(_ls.has(hppEstKey(TY26)), false);
+    });
+
+    test('Enter the figure yourself, held: the figure typed is not stored until a read has worked', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
+        _viewPNum = 58;
+        _ls.set(hppEstKey(TY26), '150.00');
+        _els.hppModeExact.checked = true;
+        _els.hppExactAmt.value = '';
+        calcHPP({ hold: true });
+        assert.equal(_ls.get(hppEstKey(TY26)), '150.00');
+    });
+
+    test('From my payslips, held: the estimate is shown and not stored', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
+        _viewPNum = 58;
+        saveHours(56, { otH: 10, otM: 0 });
+        restoreHppState(TY26);                                // nothing stored: "from my payslips", a choice that reads
+        calcHPP({ hold: true });
+        assert.match(_els.hppAmount.textContent, /^£\d/, 'the card still shows what it can');
+        assert.equal(_ls.has(hppEstKey(TY26)), false, 'stored while something on screen was unread');
+        calcHPP();
+        assert.equal(_ls.has(hppEstKey(TY26)), true);
+    });
+
+    test('last year\'s block, held: no estimate stored for it, and the confirm box is locked', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(JAN.payday.getTime() + 24 * HOUR) });
+        _viewPNum = JAN.num;
+        saveHours(45, { otH: 20, otM: 0 });                   // 2025/26 hours: an estimate it would store
+        updatePriorHpp(TY26, { hold: true });
+        assert.equal(_ls.has(hppEstKey(TY25)), false, 'stored over a figure that may be the unread one');
+        assert.equal(_els.priorHppActualInput.disabled, true, 'its blank may be its own failed read');
+        updatePriorHpp(TY26);
+        assert.equal(_ls.has(hppEstKey(TY25)), true);
+        assert.equal(_els.priorHppActualInput.disabled, false);
+    });
+
+    test('last year\'s block, held: a figure computed from hours beside "Enter the figure yourself" is not deleted', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(JAN.payday.getTime() + 24 * HOUR) });
+        _viewPNum = JAN.num;
+        _ls.set(hppEstKey(TY25), '900.00');
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'exact', exact: '' }));
+        updatePriorHpp(TY26, { hold: true });
+        assert.equal(_ls.get(hppEstKey(TY25)), '900.00');
+        updatePriorHpp(TY26);
+        assert.equal(_ls.has(hppEstKey(TY25)), false, 'not held: as it always did');
+    });
+
+    test('the premium a January payslip carries is read CHECKED: any of its three reads refused is unread', () => {
+        _ls.set(hppActualKey(TY25), '1843.01'); _ls.set(hppEstKey(TY25), '1700.00'); _ls.set(hppIncKey(TY25), '1');
+        assert.deepEqual(readPayslipHpp(JAN), { ok: true, ty: TY25, amount: 1843.01, isEstimate: false, hasActual: true, included: true });
+        for (const key of [hppActualKey(TY25), hppEstKey(TY25), hppIncKey(TY25)]) {
+            _fail.clear(); _fail.add(key);
+            assert.equal(readPayslipHpp(JAN).ok, false, key);
+        }
+        _fail.clear();
+        assert.deepEqual(readPayslipHpp(P(58)), { ok: true, ty: null, amount: 0, isEstimate: false, hasActual: false, included: false },
+            'a payslip carrying no premium reads nothing');
     });
 });

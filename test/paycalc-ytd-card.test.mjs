@@ -135,6 +135,18 @@ describe('the source anchor: a stamp worked out is a stamp recorded', () => {
         assert.equal(refreshYtdSrc(TY26), true, 'read, it answers as before');
         assert.equal(_ls.get(ytdSrcKey(TY26)), '0');
     });
+    // FIGURES UNREAD (paycalc-settings.js → updateYtdForTaxYear): the list is still this year's, as a
+    // list left from another year stored one of ITS payslips as this year's source — but what the boxes
+    // hold is not the member's (one box can be read and the other not), so nothing is stamped from it.
+    test('figures that could not be read: the list is rebuilt for this year, and nothing is stamped', () => {
+        els.ytdSrcSelect = el();
+        els.ytdTax.value = '2845.20';   // the Tax Paid box read; the Taxable Pay box did not
+        assert.equal(refreshYtdSrc(TY26, { figuresRead: false }), true, 'the source itself was read');
+        assert.equal(_ls.has(ytdSrcKey(TY26)), false, 'no source stamped from a half-read pair');
+        const nums = els.ytdSrcSelect.options.map((/** @type {any} */ o) => Number(o.value)).filter(Boolean);
+        assert.ok(nums.length > 0 && nums.every((/** @type {number} */ n) => n >= 48 + TY26.first && n <= 48 + TY26.last),
+            `only ${TY26.label}'s payslips: ${nums}`);
+    });
     test('without the card on the page, nothing is touched', () => {
         els.ytdPay.value = '21000';
         refreshYtdSrc(TY26);
@@ -147,11 +159,11 @@ describe('the source anchor: a stamp worked out is a stamp recorded', () => {
 // take-home line names to copy from is the 20 Nov payslip (P58) — the source a re-type moves to.
 describe('the card\'s wiring: what a typing or a pick leaves recorded', () => {
     /** Wire a fresh card over payslip 59 with `stored` as its source; returns the calls it made. */
-    const wired = (/** @type {string|null} */ stored) => {
+    const wired = (/** @type {string|null} */ stored, { kept = true, locked = false } = {}) => {
         els.ytdSrcSelect = el(); els.periodSelect = el('59');
         if (stored != null) _ls.set(ytdSrcKey(TY26), stored);
         const calls = { saved: 0, priced: 0 };
-        wireYtdCard({ saveSettings: () => { calls.saved++; }, calculate: () => { calls.priced++; } });
+        wireYtdCard({ saveSettings: () => { calls.saved++; return kept; }, calculate: () => { calls.priced++; }, locked: () => locked });
         return calls;
     };
     /** Type into the Taxable Pay box the way a member does: focus from outside the card, then input. */
@@ -200,6 +212,33 @@ describe('the card\'s wiring: what a typing or a pick leaves recorded', () => {
         els.ytdTax.fire('focus', { relatedTarget: { id: 'ytdPay' } });
         els.ytdTax.value = '2100'; els.ytdTax.fire('input');
         assert.equal(_ls.get(ytdSrcKey(TY26)), '55', 'the Tax Paid box is the same first entry');
+    });
+
+    // NOTHING WRITES WHILE ANYTHING IS UNREAD (paycalc-unread.js rule 4): the card is disabled then, and
+    // these are the events that reach it past the lock.
+    test('locked: typing saves nothing and stamps no source, a pick records nothing — and both still re-price', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 25, 12) });
+        const calls = wired(null, { locked: true });
+        type('21000');
+        assert.equal(_ls.has(ytdSrcKey(TY26)), false, 'no source for figures that were not stored');
+        els.ytdSrcSelect.value = '55'; els.ytdSrcSelect.fire('change');
+        assert.equal(_ls.has(ytdSrcKey(TY26)), false, 'no pick stored');
+        assert.deepEqual(calls, { saved: 0, priced: 2 });
+    });
+
+    test('figures the save did not keep get no source: one stamped for them would anchor the next ones', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 25, 12) });
+        const calls = wired(null, { kept: false });
+        type('21000');
+        assert.equal(_ls.has(ytdSrcKey(TY26)), false);
+        assert.deepEqual(calls, { saved: 1, priced: 1 }, 'the save was tried, and the payslip re-priced');
+    });
+    test('…nor is an older source moved for them', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 25, 12) });
+        wired('55', { kept: false });
+        els.ytdPay.value = '19000'; els.ytdTax.value = '1900';   // a re-type, which would move it
+        type('21000');
+        assert.equal(_ls.get(ytdSrcKey(TY26)), '55');
     });
 
     test('picking the blank placeholder records "not from a payslip", never deletes the record', () => {

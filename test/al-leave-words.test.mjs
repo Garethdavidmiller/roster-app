@@ -18,7 +18,7 @@ import {
     chipsFor, totalsEntries, reasonWords, ageWords, CARD_WORDS, checkedWords, overallWords, oldWords,
     unplacedWords, appOnlyWords, moreDaysWords, notComparedWords, beyondHeadWords, REMOVAL_WORDS, REMOVAL_CHECK_ONLY, REPLACED_CHECK_ONLY,
     replacedQuestionWords, keptReplacedWords, shiftQuestionWords, keptShiftWords, ASKED_CHECK_ONLY, SWAP_CHECK_ONLY, NEWER_NOT_ASKED,
-    answeredNoWords,
+    answeredNoWords, removalNote, ROSTER_WEEK_ASKED,
     SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords, saveButtonWords, savingWords,
     refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords, absenceQuestionWords, keptAbsenceWords,
 } from '../al-leave-words.js';
@@ -386,6 +386,10 @@ test('the Save’s question, confirmation and button, singular and plural', () =
     assert.equal(saveButtonWords({ days: 5, people: 2 }), 'Save 5 days for 2 people');
     assert.equal(savingWords(0, 1), 'Saving… 0 of 1 day');
     assert.equal(savingWords(2, 5), 'Saving… 2 of 5 days');
+    // A Save that sets only allowances writes no day: "0 of 0 days" told the admin nothing (review, 30 Nov 2026).
+    assert.equal(savingWords(0, 0, 1), 'Saving… 1 allowance');
+    assert.equal(savingWords(0, 0, 2), 'Saving… 2 allowances');
+    assert.equal(savingWords(2, 5, 1), 'Saving… 2 of 5 days', 'with days to write, the days are its progress');
     assert.equal(unansweredWords(1), '1 rest day above is still to answer, and won’t be saved until it is.');
     assert.equal(unansweredWords(2), '2 rest days above are still to answer, and won’t be saved until they are.');
     assert.equal(stillDiffersWords([{ text: '1 missing in the app' }, { text: '2 work recorded' }]),
@@ -527,6 +531,24 @@ test('leave the sheet lacks: every verdict has its own line, and only a removal 
     assert.match(REMOVAL_WORDS['roster-week'], /once the week has been worked/);
     assert.match(REMOVAL_WORDS['no-totals'], /^Kept: .*no totals row/);
     assert.match(SAVE_WORDS.intro, /removed/);
+});
+
+// Review, 30 Nov 2026: a roster week not yet worked said "It is removed once the week has been worked" of a day that,
+// once the week was over, was kept or asked about. Its line now follows the verdict it falls to (`afterWeek`).
+test('a roster week not yet worked says what its day becomes once the week has been worked — removed, or asked', () => {
+    assert.equal(removalNote({ removal: 'roster-week', afterWeek: 'remove' }), REMOVAL_WORDS['roster-week']);
+    assert.match(REMOVAL_WORDS['roster-week'], /A Save removes it once the week has been worked\.$/);
+    assert.equal(removalNote({ removal: 'roster-week', afterWeek: 'replaced' }), ROSTER_WEEK_ASKED);
+    assert.match(ROSTER_WEEK_ASKED, /a Save asks before removing it\.$/);
+    assert.doesNotMatch(ROSTER_WEEK_ASKED, /removes it|is removed|\?|!|'/, 'promises no removal, asks nothing yet, calm, curly apostrophes');
+    for (const a of [{ removal: 'roster-week', afterWeek: 'remove' }, { removal: 'roster-week', afterWeek: 'replaced' }]) {
+        assert.equal(removalNote(a, { checkOnly: true }), removalNote(a), 'a forecast, the same on a check-only card');
+    }
+    // Every other verdict says its own words, and a check-only card's two lines promise no Save.
+    for (const v of REMOVAL_VERDICTS.filter(x => x !== 'roster-week')) assert.equal(removalNote({ removal: v, afterWeek: null }), REMOVAL_WORDS[v], v);
+    assert.equal(removalNote({ removal: 'remove' }, { checkOnly: true }), REMOVAL_CHECK_ONLY);
+    assert.equal(removalNote({ removal: 'replaced' }, { checkOnly: true }), REPLACED_CHECK_ONLY);
+    assert.equal(removalNote({ removal: 'newer' }, { checkOnly: true }), REMOVAL_WORDS.newer);
 });
 
 test('on a card that cannot be saved, the removal line promises no Save — the card says it is a check only', () => {

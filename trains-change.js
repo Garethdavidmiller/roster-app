@@ -439,9 +439,11 @@ export function parseTypedTime(text) {
  * from date-format.js's `londonDate` and `londonClock`, which format through `Intl` in Europe/London.
  *
  * Its instant is not the real one on a device elsewhere — only its fields are read, never its time value. One hour a year
- * cannot be held: on a device whose OWN clock skips forward at that London wall time (Paris, 02:00 to 03:00 on the last
- * Sunday of March, when London reads 02:00–02:59), the field reads an hour on. A device on London time is never
- * affected, and the rest of the year London's field is exact.
+ * cannot be held: on the day a device's OWN clock skips forward, while London's wall clock reads a time that day skips,
+ * the field reads an hour on. On a device set to Paris that is the last Sunday of March (28 March 2027), the day London's
+ * clocks change too, while London reads 02:00–02:59; on one set to New York or Los Angeles it is the second Sunday of
+ * March (14 March 2027), while London reads 02:00–02:59 GMT. A device on London time is never affected, and the rest of
+ * the year London's field is exact.
  * @param {number|Date} [at]  the instant, now by default
  * @returns {Date}
  */

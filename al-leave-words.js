@@ -317,10 +317,33 @@ export const REMOVAL_WORDS = Object.freeze({
     newer: 'Kept: it was recorded or changed after the clerks saved this copy, so the sheet may not have it yet.',
     replaced: 'Remove this leave? It was recorded over a swapped or changed day, so the day goes back to the base roster.',
     'other-year': 'Kept: it comes out of another year’s allowance, so that year’s sheet is the one to check it against.',
-    'roster-week': 'Not removed yet: the weekly roster put it there, and that week isn’t over, so the next roster upload could put it back. It is removed once the week has been worked.',
+    'roster-week': 'Not removed yet: the weekly roster put it there, and that week isn’t over, so the next roster upload could put it back. A Save removes it once the week has been worked.',
     'no-totals': 'Kept: this person has no totals row on the sheet, so leave over the depot quota has nowhere to be recorded there, and this could be such a day.',
     undated: 'Kept: this person’s sheet has over-quota days with no dates, so this could be one of them.',
 });
+
+/**
+ * The `roster-week` verdict of a day that falls to `replaced` once its week has been worked (al-leave-compare.js →
+ * `afterWeek`): the roster upload wrote it over a rest day, or it is otherwise recorded over something, so after
+ * the week a Save asks before removing it — never removes it unasked, as `REMOVAL_WORDS['roster-week']` says of the rest.
+ */
+export const ROSTER_WEEK_ASKED = 'Not removed yet: the weekly roster put it there, and that week isn’t over, so the next roster upload could put it back. '
+    + 'It was recorded over a swapped or changed day, so once the week has been worked a Save asks before removing it.';
+
+/**
+ * The line under a day of leave the sheet lacks: its verdict's words — the words of the verdict a roster week not yet
+ * worked falls to, where that differs (review, 30 Nov 2026) — and, on a card that cannot be saved, words that promise
+ * no Save and ask nothing.
+ * @param {{ removal: string, afterWeek?: string|null }} a an app-only day (al-leave-compare.js)
+ * @param {{ checkOnly?: boolean }} [o]
+ * @returns {string}
+ */
+export function removalNote(a, { checkOnly = false } = {}) {
+    if (checkOnly && a.removal === 'remove') return REMOVAL_CHECK_ONLY;
+    if (checkOnly && a.removal === 'replaced') return REPLACED_CHECK_ONLY;
+    if (a.removal === 'roster-week' && a.afterWeek === 'replaced') return ROSTER_WEEK_ASKED;
+    return REMOVAL_WORDS[a.removal] ?? '';
+}
 
 /** The `remove` verdict on a card that cannot be saved (too old, an older copy, the logs unreadable…):
  *  the card says it is a check only, so the day's line must not promise a Save will happen. */
@@ -576,8 +599,14 @@ export function answeredNoWords({ leftFree = [], keptAbsence = [], keptShift = [
     return `As answered, nothing will be written for ${plural(n, 'this day', 'these days')}: ${parts.join('; ')}.`;
 }
 
-/** While the Save runs. @param {number} done @param {number} total */
-export const savingWords = (done, total) => `Saving… ${done} of ${total} ${plural(total, 'day', 'days')}`;
+/**
+ * While the Save runs: the days written so far — or, for a Save that sets only allowances, how many it is setting,
+ * because "0 of 0 days" was all it said (review, 30 Nov 2026).
+ * @param {number} done @param {number} total days @param {number} [allowances] how many allowances the Save sets
+ */
+export const savingWords = (done, total, allowances = 0) => (total === 0 && allowances > 0
+    ? `Saving… ${allowances} ${plural(allowances, 'allowance', 'allowances')}`
+    : `Saving… ${done} of ${total} ${plural(total, 'day', 'days')}`);
 
 
 /**
@@ -594,6 +623,27 @@ export function refusalWords(code, { maxAge, year, newest = null }) {
     const when = newest?.savedAt instanceof Date ? ` on ${dateOf(newest.savedAt)}` : '';
     return `A newer copy of this sheet, saved by the clerks on ${newest ? dateOf(newest.clerksLastSaved) : 'a later date'}, was saved here${when}. `
         + 'This copy is older, so it can’t be saved: it could put back leave cancelled since.';
+}
+
+/**
+ * What the receipt's first line counts, from the days a Save landed (al-leave-plan.js → `landedWrites`, or what it
+ * saw confirmed): how many, how many were removals, and for how many PEOPLE — those with a day among them. A person
+ * whose only change was an allowance has their own line: "Saved 3 days for 2 people" was said of one person's days
+ * and another's allowance (review, 30 Nov 2026).
+ * @param {{ plans: Array<{ name: string, writes: Array<{ kind: string, date: string }> }>, saved: Map<string, string[]> }} a
+ * @returns {{ days: number, people: number, removed: number }}
+ */
+export function savedCounts({ plans, saved }) {
+    let days = 0, people = 0, removed = 0;
+    for (const [name, dates] of saved) {
+        if (!dates.length) continue;
+        // A removed day is never also an added one, since it is not on the sheet.
+        const removes = new Set((plans.find(p => p.name === name)?.writes ?? []).filter(w => w.kind === 'remove').map(w => w.date));
+        days += dates.length;
+        people++;
+        removed += dates.filter(d => removes.has(d)).length;
+    }
+    return { days, people, removed };
 }
 
 /**
