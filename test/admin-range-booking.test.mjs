@@ -595,80 +595,33 @@ describe('what the admin is told', () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════
-// D. THE SWAP QUESTION'S ANSWERS REACH THE BUTTON AND THE BAR
+// D. NO REST-DAY QUESTION: THE PROJECTION ALONE DECIDES THE BUTTON (owner, 30 Nov 2026)
 // ════════════════════════════════════════════════════════════════════════════════════════════════
+//
+// The range card asked "was it a swapped working day?" from v23.75 and refused to save unanswered. The
+// owner retired it: "The multi-day annual leave pickers should continue to skip rest days." So the factory
+// draws no question whatever a card hands it, and whether Save has anything to record is the projection's.
 
-describe('the swap answers', () => {
+describe('D. the range asks no rest-day question', () => {
     const REST = '2026-10-09';
-    /** Tap one of the preview's answer buttons through the real delegated listener. */
-    const answer = (/** @type {string} */ date, /** @type {'yes'|'no'} */ a) => {
-        const target = { closest: () => ({ dataset: { date, answer: a } }) };
-        for (const fn of el('alPreview')._on.click ?? []) fn({ target });
-    };
-
-    // "This day is a rest day" over a five-day range read as though the whole booking were that one day;
-    // one rest day among several is "1 of these days", as the Spare note says it (whole-app review, 24 Nov 2026).
-    test('one rest day in a longer range is "1 of these days", and a one-day booking is "This day"', () => {
+    test('a card handing the retired `swapQuestion` gets no question drawn, and Save is not held for one', () => {
+        // The old hook, still passed: it must be inert, or a question with no answer path would hold Save.
         const { section } = wire({ cfg: { swapQuestion: () => [REST] } });
         setRange(section, '2026-10-05', REST);
-        assert.match(el('alPreview').innerHTML, /<strong>1 of these days is a rest day<\/strong>/);
-        assert.doesNotMatch(el('alPreview').innerHTML, /This day is a rest day/);
-        setRange(section, REST, REST);
-        assert.match(el('alPreview').innerHTML, /<strong>This day is a rest day<\/strong>/);
-    });
-
-    // The WEEKDAY is what tells somebody a day is a rest day, so each question names it as the range's date
-    // chips do ("Fri 9 Oct"), never "9 October 2026" (28 Nov 2026).
-    test('each rest day in the question is named with its weekday, as the date chips name it', () => {
-        const { section } = wire({ cfg: { swapQuestion: () => [REST] } });
-        setRange(section, '2026-10-05', REST);
-        assert.match(el('alPreview').innerHTML, /<span class="swapday-date">Fri 9 Oct<\/span>/);
-    });
-
-    test('changing an answer dismisses a showing over-limit bar (review A19)', () => {
-        // The bar was computed for the OLD answers; "Save anyway" then booked the new ones unchecked.
-        let dismissed = 0;
-        const { section } = wire({ cfg: { swapQuestion: () => [REST], beforePreview: () => { dismissed++; } } });
-        setRange(section, REST, REST);
-        answer(REST, 'yes');
-        assert.equal(dismissed, 1);
-    });
-
-    test('a REFRESH under a focused answer hands focus back too (48-hour review, Nov 2026)', () => {
-        // The preview is now also rebuilt when the member's records arrive — and a keyboard user on an
-        // answer button at that moment dropped to <body>; only the click path handed focus back.
-        const { section } = wire({ cfg: { swapQuestion: () => [REST] } });
-        setRange(section, REST, REST);
-        el('alPreview')._focused.length = 0;
-        /** @type {any} */ (fakeDocument).activeElement = { _in: 'alPreview', matches: (/** @type {string} */ q) => q === '.swapday-opt',
-            dataset: { date: REST, answer: 'yes' } };
-        try { section.updatePreview(); } finally { delete /** @type {any} */ (fakeDocument).activeElement; }
-        assert.deepEqual(el('alPreview')._focused,
-            [{ sel: `.swapday-opt[data-date="${REST}"][data-answer="yes"]`, opts: { preventScroll: true } }]);
-    });
-
-    test('an answer hands keyboard focus to the same answer in the rebuilt block (whole-app review)', () => {
-        // The preview is rebuilt under the pressed button, which dropped a keyboard user's focus to
-        // <body>. The hand-back must find the SAME day and the SAME answer, and must not scroll.
-        const { section } = wire({ cfg: { swapQuestion: () => [REST] } });
-        setRange(section, REST, REST);
-        answer(REST, 'no');
-        assert.deepEqual(el('alPreview')._focused,
-            [{ sel: `.swapday-opt[data-date="${REST}"][data-answer="no"]`, opts: { preventScroll: true } }]);
+        assert.doesNotMatch(el('alPreview').innerHTML, /swapday|swapped/, 'no question on screen');
+        assert.equal(el('alSaveBtn').disabled, false, 'nothing to answer: the working days are recordable');
     });
 
     test('Save stays off when every day resolves to nothing written (review A2)', () => {
-        // A rest day holding an absence passes `isWorkingDate` (its value is not a rest value), so
-        // the old "any working day?" test armed Save for a range that, answered "free", writes nothing.
-        const { section } = wire({ cfg: {
-            swapQuestion: () => [REST],
-            project: (/** @type {any} */ { swapAnswers }) => ({ counts: { writing: swapAnswers.get(REST) ? 1 : 0 } }),
-        } });
+        // A rest day holding an absence passes `isWorkingDate` (its value is not a rest value), so the old
+        // "any working day?" test armed Save for a range the projection writes nothing on.
+        let writing = 0;
+        const { section } = wire({ cfg: { project: () => ({ counts: { writing } }) } });
         setRange(section, REST, REST);
-        answer(REST, 'no');
-        assert.equal(el('alSaveBtn').disabled, true, 'answered free: nothing to record');
-        answer(REST, 'yes');
-        assert.equal(el('alSaveBtn').disabled, false, 'answered swapped: one day to record');
+        assert.equal(el('alSaveBtn').disabled, true, 'nothing written: nothing to record');
+        writing = 1;
+        section.updatePreview();
+        assert.equal(el('alSaveBtn').disabled, false, 'one day written: one to record');
     });
 });
 
@@ -676,14 +629,12 @@ describe('the swap answers', () => {
 // E. THE RECEIPT NAMES WHAT IT LEFT ALONE, AND WHO IT WAS FOR (polish round 2)
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 //
-// .claude/rules/admin.md → "AL on a rest day is ASKED about": "No — rest day, nothing recorded" means nothing is written, and the
-// save receipt NAMES the days it left alone — on BOTH surfaces. The week grid did (v23.88, and the
-// kept-leave wording at v23.93); this card said only "Recorded N days", so a rest day answered free
-// vanished from the one line the manager reads after pressing Save. These run the REAL projection
-// and the REAL swap question (`admin-al.js` wires exactly these two), through the real listener.
+// .claude/rules/admin.md → "AL on a rest day": the range SKIPS every rest day (owner, 30 Nov 2026) and the
+// save receipt NAMES the days it left alone. Before v23.88 this card said only "Recorded N days", so a skipped
+// rest day vanished from the one line the manager reads after pressing Save. These run the REAL projection,
+// wired as `admin-al.js` wires it (`skipRestDays`), through the real listener.
 
 const { projectAlBooking } = await import('../admin-al-projection.js');
-const { swapDecisionDates } = await import('../al-swapped-days.js');
 const { getBaseShift, parseISODate } = await import('../roster-data.js');
 const { isRestShift } = await import('../override-utils.js');
 
@@ -703,35 +654,27 @@ describe('the receipt names the rest days it left alone', () => {
     })();
 
     const realAlCfg = { cfg: {
-        swapQuestion: (/** @type {any} */ a) => swapDecisionDates(a),
-        project: (/** @type {any} */ { dates, memberObj, ovByDate, swapAnswers }) =>
-            projectAlBooking({ member: memberObj, dates, ovByDate, swapAnswers }),
+        project: (/** @type {any} */ { dates, memberObj, ovByDate }) =>
+            projectAlBooking({ member: memberObj, dates, ovByDate, skipRestDays: true }),
     } };
-    const answer = (/** @type {string} */ date, /** @type {'yes'|'no'} */ ans) => {
-        const target = { closest: () => ({ dataset: { date, answer: ans } }) };
-        for (const fn of el('alPreview')._on.click ?? []) fn({ target });
-    };
-    const answerFree = (/** @type {string} */ date) => answer(date, 'no');
-
     test('the roster offers the case (a working day followed by a rest day)', () => {
         assert.ok(pair, `no working day followed by a rest day for ${MEMBER} — the cases below prove nothing`);
     });
 
-    test('a rest day answered "free" is NAMED in the receipt, and was not written', async () => {
+    test('a rest day is skipped unasked, NAMED in the receipt, and not written', async () => {
         // Teeth: replacing `_showSaved(…, leftAlone)` with the old bare setStatus, or returning []
         // from `_leftAloneLines`, fails here — the receipt is back to the count alone.
         const { work, rest } = /** @type {any} */ (pair);
         const { section } = wire(realAlCfg);
         setRange(section, work, rest);
-        answerFree(rest);
-        assert.equal(el('alSaveBtn').disabled, false, 'answered: the working day is recordable');
+        assert.equal(el('alSaveBtn').disabled, false, 'nothing to answer: the working day is recordable');
         await save();
 
-        assert.deepEqual(_writes[0].swappedDates, [], 'answered free: nothing declared swapped');
+        assert.ok(!('swappedDates' in _writes[0]), 'the range declares no swap: the writer skips the rest day');
         const fb = el('alFeedback');
         assert.equal(fb.className, 'feedback success');
         assert.match(fb.textContent, new RegExp(`${rest} — rest day — no leave needed, nothing to record`),
-            "the left-alone day must be named, in the week grid's own words");
+            "the skipped day must be named, in the week grid's own words");
         assert.doesNotMatch(fb.textContent, new RegExp(`${work} — rest day`), 'the recorded day is not a rest day');
     });
 
@@ -741,37 +684,21 @@ describe('the receipt names the rest days it left alone', () => {
         _ovMap = new Map([[rest, { id: 'old1', date: rest, type: 'annual_leave', value: 'AL' }]]);
         const { section } = wire(realAlCfg);
         setRange(section, work, rest);
-        answerFree(rest);
         await save();
         const text = el('alFeedback').textContent;
         assert.match(text, new RegExp(`${rest} — rest day — the leave already recorded here stays`));
         assert.doesNotMatch(text, /no leave needed/);
     });
 
-    // THE MIRROR OF THE "FREE" CASE (test audit, 7 Nov 2026). Only "free" was ever saved, and it
-    // expects [] — so the write could send an empty list for every answer, and the toast would quietly
-    // count one day fewer than the preview and the allowance bar had just shown.
-    test('a rest day answered "swapped" is written AS swapped', async () => {
-        const { work, rest } = /** @type {any} */ (pair);
-        const { section } = wire(realAlCfg);
-        setRange(section, work, rest);
-        answer(rest, 'yes');
-        await save();
-        assert.equal(_writes.length, 1, 'premise: the save ran');
-        assert.deepEqual(_writes[0].swappedDates, [rest], 'the declared swap never reached the write');
-    });
-
-    test('the allowance check is handed the same answers the save is about to write', async () => {
-        // The check projects this save; until the write runs, a declared swap exists nowhere else.
-        // Handed an empty map, it under-counts by every swapped day — the v23.79 regression.
+    test('the allowance check is handed the booking alone — no answers to project', async () => {
+        // The check projects this save as the preview does (admin-al.js); with no question there are no answers.
         const { work, rest } = /** @type {any} */ (pair);
         /** @type {any[]} */ const seen = [];
         const { section } = wire({ ...realAlCfg, preSave: (/** @type {any} */ a) => { seen.push(a); return false; } });
         setRange(section, work, rest);
-        answer(rest, 'yes');
         await save();
         assert.equal(seen.length, 1, 'premise: the check ran once');
-        assert.equal(seen[0].swapAnswers.get(rest), true, 'the check was not told about the swap');
+        assert.ok(!('swapAnswers' in seen[0]), 'no swap answers exist to hand it');
         assert.deepEqual(seen[0].dates, [work, rest]);
     });
 
@@ -866,10 +793,11 @@ describe('F. a save on a member whose records have not been read is refused, not
     });
 });
 
-// G. THE CLICK ACTS ON THE RECORD AS IT STANDS NOW. A period deleted from the list under a drawn
-// preview turns a settled rest day into an unasked one; the old click wrote the other days and left
-// it out without a word. It is asked, by redrawing the question, and the save refuses until answered.
-describe('G. a rest day that needs the question at the click is asked, never silently left out', () => {
+// G. THE CLICK ACTS ON THE RECORD AS IT STANDS NOW. A period deleted from the list under a drawn preview
+// turns a rest day that counted (its leave recorded over a swapped-in shift) into a plain rest day. Until
+// 30 Nov 2026 the click asked about it; the card asks nothing now, so the click's own plan SKIPS it and the
+// receipt names it — the preview's stale count may not book it.
+describe('G. a rest day the record no longer settles is skipped at the click, and named', () => {
     const MEMBER_OBJ = /** @type {any} */ (teamMembers.find(m => m.name === MEMBER));
     const pair = (() => {
         for (let i = 0; i < 200; i++) {
@@ -880,33 +808,25 @@ describe('G. a rest day that needs the question at the click is asked, never sil
         return null;
     })();
     const realAlCfg = { cfg: {
-        swapQuestion: (/** @type {any} */ a) => swapDecisionDates(a),
-        project: (/** @type {any} */ { dates, memberObj, ovByDate, swapAnswers }) =>
-            projectAlBooking({ member: memberObj, dates, ovByDate, swapAnswers }),
+        project: (/** @type {any} */ { dates, memberObj, ovByDate }) =>
+            projectAlBooking({ member: memberObj, dates, ovByDate, skipRestDays: true }),
     } };
-    const answer = (/** @type {string} */ date, /** @type {'yes'|'no'} */ a) => {
-        const target = { closest: () => ({ dataset: { date, answer: a } }) };
-        for (const fn of el('alPreview')._on.click ?? []) fn({ target });
-    };
 
-    test('the record under the drawn preview goes, and the save asks instead of writing', async () => {
+    test('the record under the drawn preview goes, and the save skips the day and names it', async () => {
         assert.ok(pair, 'premise: a working day followed by a rest day');
         const { work, rest } = /** @type {any} */ (pair);
-        // The rest day holds a recorded swap, so nothing is asked and the preview counts it.
+        // The rest day holds leave over a swapped-in shift, so it counts and the preview writes it.
         _ovMap = new Map([[rest, { id: 'old', date: rest, type: 'annual_leave', value: 'AL', replacedType: 'shift' }]]);
         const { section } = wire(realAlCfg);
         setRange(section, work, rest);
-        assert.equal(el('alSaveBtn').disabled, false, 'premise: nothing to answer, so Save is live');
-        assert.doesNotMatch(el('alPreview').innerHTML, /swapday-ask/, 'premise: no question on screen');
+        assert.doesNotMatch(el('alPreview').innerHTML, /rest day not counted/, 'premise: the rest day is written');
         _ovMap = new Map();          // the period is deleted from the list below; the preview is not redrawn
+        _record = async () => ({ workingCount: 1 });
         await save();
-        assert.equal(_writes.length, 0, 'four days written and the fifth dropped without a word');
-        assert.match(el('alFeedback').textContent, new RegExp(`${rest}: say whether this rest day was a swapped working day`));
-        assert.match(el('alPreview').innerHTML, new RegExp(`swapday-ask[\\s\\S]*data-date="${rest}"`), 'the question is on screen now');
-        assert.equal(el('alSaveBtn').disabled, true, 'and Save waits for it');
-        answer(rest, 'yes');
-        await save();
-        assert.deepEqual(_writes[0]?.swappedDates, [rest], 'answered, it books');
+        assert.equal(_writes.length, 1, 'the working day books');
+        assert.ok(!('swappedDates' in _writes[0]), 'no swap is declared: the writer skips the rest day');
+        assert.match(el('alFeedback').textContent, new RegExp(`${rest} — rest day — no leave needed, nothing to record`),
+            'the day the click skipped is named — never left out without a word');
     });
 });
 
@@ -1183,7 +1103,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
     const leave = (/** @type {any} */ m, /** @type {string} */ date, /** @type {any} */ extra = {}) => ({ id: `n-${date}`, memberName: m.name, date,
         type: 'annual_leave', value: 'AL', source: 'manual', createdAt: { seconds: 1_790_000_000 }, ...extra });
 
-    test('Annual Leave: pressed while a deleted period has disabled Save, it saves nothing — and the next Save asks again', async () => {
+    test('Annual Leave: pressed while a changed record has disabled Save, it saves nothing — and the next Save asks again', async () => {
         const m = QX;
         // A working weekday followed by a non-Sunday rest day, in June 2027.
         let work = '', rest = '';
@@ -1192,7 +1112,7 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
             if (d.getDay() !== 0 && next.getDay() !== 0 && !isBankHoliday(d) && works(m, iso10(d)) && !works(m, iso10(next))) { work = iso10(d); rest = iso10(next); }
         }
         const allowance = /** @type {number} */ (entitlementFor(m, 2027, []));
-        // The year full: leave on every day the allowance has, the last of them a declared swap onto `rest`.
+        // The year full: leave on every day the allowance has, the last of them leave over a swapped-in shift on `rest`.
         const swapped = leave(m, rest, { replacedType: 'shift' });
         _allOv = [...workdays(m, new Date(2027, 1, 1), allowance - 1, [work]).map(d => leave(m, d)), swapped];
         _ovMap = new Map([[rest, swapped]]);
@@ -1205,16 +1125,18 @@ describe('N. "Save anyway" answers the press it is given, and no later one', () 
         for (const fn of el('alTo')._on.change ?? []) fn();
         await save();
         assert.equal(confirms.length, 1, 'premise: one day over, so Save stops at the bar');
-        // The period holding the swap is deleted from the list below, and the preview is drawn again: the rest day
-        // asks its question once more, so Save is disabled while the bar is still up.
-        _allOv = _allOv.filter(o => o !== swapped); _ovMap = new Map();
+        // The records change under the showing bar: the period holding the swap is deleted, and a colleague sets the
+        // working day as a rest day. Drawn again, the range writes nothing, so Save is disabled while the bar is up.
+        const setRest = { id: `n-${work}`, memberName: m.name, date: work, type: 'correction', value: 'RD', source: 'manual', createdAt: { seconds: 1_790_000_000 } };
+        _allOv = [..._allOv.filter(o => o !== swapped), setRest]; _ovMap = new Map([[work, setRest]]);
         card?.updateAlPreview?.();
         assert.equal(el('alSaveBtn').disabled, true, 'premise: Save is disabled under the showing bar');
         triggerConfirmedALSave();
         assert.equal(_writes.length, 0, 'a disabled Save records nothing, "Save anyway" or not');
-        // Answered "swapped", the day costs a day again, so the booking is still one over.
-        for (const fn of el('alPreview')._on.click ?? []) fn({ target: { closest: () => ({ dataset: { date: rest, answer: 'yes' } }) } });
-        assert.equal(el('alSaveBtn').disabled, false, 'premise: answered, Save is live');
+        // The records come back: the booking costs two days again, so it is still one over.
+        _allOv = [..._allOv.filter(o => o !== setRest), swapped]; _ovMap = new Map([[rest, swapped]]);
+        card?.updateAlPreview?.();
+        assert.equal(el('alSaveBtn').disabled, false, 'premise: Save is live again');
         await save();
         assert.equal(_writes.length, 0, 'the next ordinary Save must not go past the allowance unasked');
         assert.equal(confirms.length, 2, 'it stops at the bar again');

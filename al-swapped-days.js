@@ -49,6 +49,23 @@
 // Since v23.79 the grid sets `row.dataset.alSwapAsk` from `swapDecisionDates` for its one date, so
 // both surfaces ask about the same days for the same reason. A UI that offers a choice it cannot
 // honour is worse than one that does not offer it. (External review of v23.78.)
+//
+// ── THE QUESTION BECAME A WARNING, AND THE RANGE STOPPED ASKING (owner, 30 Nov 2026) ───────────
+//
+// The owner replaced the question on both Admin surfaces, and on the roster import:
+//
+//   · THE RANGE CARD SKIPS every rest day this module would have asked about — nothing is written,
+//     and the preview and the receipt name each one (`projectAlBooking`'s `skipRestDays`). "The
+//     multi-day annual leave pickers should continue to skip rest days."
+//   · THE WEEK GRID WARNS on one day — "this is a rest day; leave here uses a leave day" — and an
+//     accepted warning writes the leave as counting (`replacedType: 'shift'`, what "Yes, swapped" wrote).
+//     Unaccepted, the day is not saved. The days it warns about are `restDayLeaveDates`: these, AND a
+//     rest day RECORDED on the day (a `correction`), because the Calendar shows that day as rest too.
+//   · THE ROSTER IMPORT records leave the PDF shows on a base rest day as leave that counts, unasked
+//     (roster-import-save.js). The sheet said it was leave; nobody is left to ask.
+//
+// The LEAVE SHEET UPLOADER keeps its question (al-leave-compare.js reads `swapDecisionDates` through
+// `projectAlBooking`'s `asked`), so neither function's default answer moved.
 
 import { isSunday, getBaseShift, parseISODate } from './roster-data.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
@@ -88,6 +105,33 @@ export function swapDecisionDates({ dates, memberObj, ovByDate = null }) {
         if (isContractedWorkOverride(contractEvidence(ov)) !== null) return false;
         // Nothing informative on the day: the base roster decides, and only a REST answer is a question.
         return isRestShift(getBaseShift(memberObj, parseISODate(date)));
+    });
+}
+
+/**
+ * The days the WEEK GRID warns about before it writes leave (owner, 30 Nov 2026): every day the Calendar
+ * shows as a rest day. That is `swapDecisionDates` — a base rest day with nothing on record that settles
+ * it — AND a rest day recorded on the day (a `correction`), on a base working day or a base rest day
+ * alike. Leave written over the second carried `replacedType: 'correction'` and cost nothing, with no
+ * word on screen; accepted now, it records contracted work and counts (`replacedTypeForSwap` turns a
+ * carried `correction` into `shift`).
+ *
+ * The same exclusions as the question, and for the same reasons: never a Sunday, a day before the
+ * member's start date, or Christmas Day or Boxing Day. A rest day holding RDW, an Other day or a Spare
+ * turn is settled by its record and not warned about. NOT the range card's or the leave sheet's set:
+ * the range skips `swapDecisionDates`' days and the leave sheet asks about them.
+ *
+ * @param {{ dates: string[], memberObj: any, ovByDate?: Map<string, any>|null }} args as `swapDecisionDates`
+ * @returns {string[]} ISO dates, ascending
+ */
+export function restDayLeaveDates({ dates, memberObj, ovByDate = null }) {
+    if (!memberObj || !Array.isArray(dates)) return [];
+    const asked = new Set(swapDecisionDates({ dates, memberObj, ovByDate }));
+    return [...new Set(dates)].sort().filter(date => {
+        if (asked.has(date)) return true;
+        if (isSunday(date) || isBeforeMemberStart(memberObj, parseISODate(date)) || isChristmasClosureDate(date)) return false;
+        const ov = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(date) : null;
+        return ov?.type === 'correction';
     });
 }
 
@@ -148,7 +192,8 @@ const ABSENT = { type: 'sick', value: 'SICK' };
  * Calendar shows there is unchanged by this. Nor is a rest day already holding a hidden absence left
  * out: nothing on it shows, before or after.
  *
- * Only absences: leave on a rest day shows, and its question is `swapDecisionDates`'s.
+ * Only absences: leave on a rest day shows, and which days the leave paths treat as rest days is `swapDecisionDates`'s
+ * (the range skips them; the leave sheet asks) and `restDayLeaveDates`' (the week grid warns).
  * @param {{ dates: string[], memberObj: any, ovByDate?: Map<string, any>|null }} args
  * @returns {string[]} the dates, in the order given
  */
@@ -169,10 +214,10 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
 /**
  * Which dates of a RANGE booking are written — the range writer's filter (`recordRangeOverrides`).
  *
- * A date this module asks about is written ONLY when answered "swapped" (review A2). The old filter
- * was `isWorkingDate`, which reads the override's VALUE: a rest day holding an absence ('SICK') is
- * not a rest value, so it passed, and leave was written over the absence on a day the admin had
- * just answered "No — rest day, nothing recorded" — which means NOTHING IS WRITTEN, on both surfaces (CLAUDE.md).
+ * A date this module asks about is written ONLY when declared "swapped" (review A2) — and since 30 Nov 2026
+ * the leave card declares none (owner: the range skips rest days), so it is never written from there. The
+ * old filter was `isWorkingDate`, which reads the override's VALUE: a rest day holding an absence ('SICK')
+ * is not a rest value, so it passed, and leave was written over the absence on a day meant to be left alone.
  * Every other date is `isWorkingDate`'s, as before (Sundays never) — less, for an absence, a day where
  * it would never show (`absenceHiddenDates`). Absence is never asked about. A date before the member's
  * start date is never written, for either type — the Calendar shows nothing there (whole-app check,
@@ -183,7 +228,7 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
  * @param {string[]} args.dates every date in the range
  * @param {any} args.memberObj the team-member object; without it nothing is written
  * @param {Map<string, any>} args.ovByDate the member's overrides in play, keyed by date
- * @param {string[]} [args.swappedDates] the dates the admin answered "swapped"
+ * @param {string[]} [args.swappedDates] the dates declared "swapped" (the range card passes none since 30 Nov 2026)
  * @returns {string[]} the dates to write, in the order given
  */
 export function rangeWriteDates({ type, dates, memberObj, ovByDate, swappedDates = [] }) {

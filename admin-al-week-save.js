@@ -42,6 +42,15 @@
 // The days it leaves alone are RETURNED rather than dropped, because a save that silently discards a
 // staged row is the defect this whole area exists to end — the receipt names them (v23.88).
 //
+// ── FROM 30 NOV 2026 THE GRID ASKS NOTHING "FREE" (owner) ───────────────────────────────────────
+//
+// The grid's swap question became a WARNING with one answer, "Use a leave day": the collector hands this
+// only acceptances (`swapAnswers` true), so a rest day is either accepted — written, counting — or
+// unanswered, withheld and named (`unanswered`, below). The answered-"free" path is kept for what still
+// reaches it: Christmas Day and Boxing Day, which the projection drops unasked, and a `false` a caller
+// may pass. The grid's rest days are `restDayLeaveDates` (`askRecordedRest`): a rest day recorded on the
+// day is warned about too.
+//
 // ── AND "LEFT ALONE" IS TWO DIFFERENT DAYS (v23.93, external review of v23.92) ──────────────────
 //
 // A day answered "rest day — free" may already HOLD leave. That is not hypothetical: every
@@ -108,7 +117,9 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
             overage: projectAlOverage({ member, memberName, overrides, consuming: [], exclude: replaced([]), after: afterOf(toSave) }) };
     }
 
-    const proj = projectAlBooking({ member, dates: alInBatch.map(e => e.date), ovByDate, swapAnswers });
+    // The grid's rest days are `restDayLeaveDates` (owner, 30 Nov 2026): a rest day recorded on the day is
+    // warned about too, and an accepted warning (`swapAnswers` true) writes leave that counts.
+    const proj = projectAlBooking({ member, dates: alInBatch.map(e => e.date), ovByDate, swapAnswers, askRecordedRest: true });
 
     /** @type {string[]} */
     let skipped = [];

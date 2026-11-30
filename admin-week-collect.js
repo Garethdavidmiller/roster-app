@@ -6,13 +6,13 @@
 // It was 130 lines inside the Save click handler in `admin-app.js`, behind the session guard, the
 // login overlay and the Firestore client, so the only way to test it was to SLICE it out of the
 // source text and evaluate it (override-utils.test.mjs did, under fixed variable names). Here it is a
-// function that takes the rows and returns the batch, so the Sunday promotion, the swapped-day
+// function that takes the rows and returns the batch, so the Sunday promotion, the rest-day warning's
 // refusal and the Other grammar are tested by importing them (review, 21 Nov 2026).
 //
 // ── WHAT IT DOES AND DOES NOT DO ───────────────────────────────────────────────────────────────
 //
 // It reads each staged row and says what the save would write (`toSave`), which saved records the
-// grid has unset (`toDelete`), the swapped-day answers (`swapAnswers`) and why a row cannot be saved
+// grid has unset (`toDelete`), the accepted rest-day warnings (`swapAnswers`) and why a row cannot be saved
 // (`errors`, each starting with the row's date). It marks a refused row with `row-error`, because the
 // refusal and the red row are one fact — and that is ALL it touches: no read of the cache, no write.
 // What a batch then MEANS for annual leave is `admin-al-week-save.js`'s, and the days that take no
@@ -29,6 +29,32 @@ import { TYPES } from './admin-shift-types.js';
 import { composeOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { composeTimedValue } from './clock-input.js';
 
+// ── THE REST-DAY WARNING'S WORDS (owner, 30 Nov 2026) ─────────────────────────────────────────────
+// Leave picked on a day the Calendar shows as rest is saved only once the warning is accepted, and then
+// it uses a leave day. ONE home for its words: the row draws them (admin-week-editor.js), and this
+// module and the save's own check (admin-app.js) refuse a day with them.
+
+/** The warning's one answer — a toggle on the row. */
+export const USE_A_LEAVE_DAY = 'Use a leave day';
+
+/**
+ * The warning on the row. `recorded`: the base roster has the member at work and a rest day is
+ * recorded on the day, so "on the base roster" would be untrue.
+ * @param {boolean} recorded @param {string} their 'their' when a manager books for somebody, else 'your'
+ * @returns {string}
+ */
+export function restDayWarning(recorded, their) {
+    return `${recorded ? 'This day is recorded as a rest day' : `This is a rest day on ${their} base roster`}. Leave here uses a leave day.`;
+}
+
+/** What a day whose warning has not been accepted is waiting for — the line beside Save says it before Save does. */
+export const REST_DAY_WAITING = `a rest day — select “${USE_A_LEAVE_DAY}” to record leave on it`;
+
+/** The refusal, for a day whose warning has not been accepted. @param {string} dateText @returns {string} */
+export function restDayRefusal(dateText) {
+    return `${dateText}: this is ${REST_DAY_WAITING}`;
+}
+
 /** "Training, Induction, …, Meeting or Spare": every Other flavour, read from `OTHER_FLAVOURS`, then Spare. */
 const OTHER_DAY_KINDS = `${Object.values(OTHER_FLAVOURS).map(f => f.full).join(', ')} or Spare`;
 
@@ -42,7 +68,7 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
     /** @type {any[]} */
     const toSave = [];
     /** @type {Map<string, boolean>} */
-    const swapAnswers = new Map();   // date → was this rest day a swapped working day? (this save's)
+    const swapAnswers = new Map();   // date → true: this save's accepted rest-day warnings (leave that counts)
     /** @type {any[]} */
     const toDelete = [];
     /** @type {any[]} */
@@ -73,15 +99,15 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         // misses). 'shift' and 'rdw' share the same timed value composition, so this flows cleanly.
         if (type === 'shift' && isSunday(date)) type = 'rdw';
 
-        // ── THE SWAPPED-DAY ANSWER IS REQUIRED ───────────────────────────────────────────
-        // AL on a base REST day costs nothing unless the member was SWAPPED onto it, which only the
-        // person recording it knows. The row asks; this refuses to save it unanswered (al-swapped-days.js).
-        if (type === 'annual_leave' && row.dataset.alSwapAsk === '1' && !row.dataset.alSwap) {
+        // ── LEAVE ON A REST DAY IS SAVED ONLY ONCE ITS WARNING IS ACCEPTED (owner, 30 Nov 2026) ──────
+        // The row warns that leave on a day the Calendar shows as rest uses a leave day; accepted, it is
+        // written as counting (`swapped`, below). Unaccepted, this refuses the day and names it.
+        if (type === 'annual_leave' && row.dataset.alSwapAsk === '1' && row.dataset.alSwap !== 'yes') {
             row.classList.add('row-error');
-            errors.push(`${formatDate(date)}: say whether this rest day was a swapped working day`);
+            errors.push(restDayRefusal(formatDate(date)));
             return;
         }
-        if (type === 'annual_leave' && row.dataset.alSwap) swapAnswers.set(date, row.dataset.alSwap === 'yes');
+        if (type === 'annual_leave' && row.dataset.alSwap === 'yes') swapAnswers.set(date, true);
         // Sundays are uncontracted — AL and sick cannot be saved on a Sunday regardless of how it was set
         if (type === 'annual_leave' && isSunday(date)) {
             row.classList.add('row-error');

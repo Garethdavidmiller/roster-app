@@ -3481,6 +3481,46 @@ test('operations: the review HANDS OVER the original PDF to check against', asyn
 });
 
 
+// ── THE ROSTER'S LEAVE ON A REST DAY IS LEAVE, AND A LATER ROSTER CAN CANCEL IT (owner, 30 Nov 2026) ──────────────
+// "If an original roster upload has an annual leave on a rest day then that should be treated as annual leave. If a
+// later upload then puts it back to being a rest day it should be treated as an error or cancelled." Through the
+// real page to the payload: the unit tests pin the states, only this proves the review draws and saves them.
+test('operations: leave the roster prints on a rest day is a ticked change, written as leave that counts', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {},
+        parsed: [{ memberName: 'G. Miller', shifts: { ...ROSTER_REVIEW_PARSE.parsed[0].shifts, '2026-08-05': 'AL' } }] });
+    const row = page.locator('.roster-change-row[data-key="G. Miller|2026-08-05"]');
+    await expect(row).toHaveCount(1);
+    await expect(row, 'not held back, and asks nothing').not.toHaveClass(/roster-change-guarded/);
+    await expect(row.locator('[data-swap]')).toHaveCount(0);
+    await expect(row.locator('.roster-tick'), 'pre-ticked, as any change the roster makes').toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#rosterApplyBtn').click();
+    await expect(page.locator('#rosterApplyFeedback')).toContainText('Done —', { timeout: 15000 });
+    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || [])
+        .filter((/** @type {any} */ w) => w.date === '2026-08-05'));
+    expect(written).toMatchObject([{ type: 'annual_leave', value: 'AL', replacedType: 'shift', source: 'roster_import' }]);
+});
+
+test('operations: a later roster showing that rest day as rest removes the import\'s leave, and writes nothing there', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    const imported = { id: 'imp-al', memberName: 'G. Miller', date: '2026-08-05', type: 'annual_leave', value: 'AL',
+        replacedType: 'shift', note: '', source: 'roster_import' };
+    await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {},
+        parsed: [{ memberName: 'G. Miller', shifts: { ...ROSTER_REVIEW_PARSE.parsed[0].shifts, '2026-08-05': 'RD' } }] },
+        { extraDocs: [imported] });
+    const row = page.locator('.roster-change-row[data-key="G. Miller|2026-08-05"]');
+    await expect(row, 'the earlier upload\'s leave is offered for removal').toContainText('Back to normal');
+    await expect(row.locator('.roster-tick')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#rosterApplyBtn').click();
+    await expect(page.locator('#rosterApplyFeedback')).toContainText('Done —', { timeout: 15000 });
+    const deletes = await page.evaluate(() => /** @type {any} */ (window).__E2E.batchDeletes || []);
+    expect(deletes.some((/** @type {string} */ d) => d.endsWith('imp-al')), 'the import\'s leave is cancelled').toBe(true);
+    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || [])
+        .filter((/** @type {any} */ w) => w.date === '2026-08-05'));
+    expect(written, 'no rest-day record is written over a base rest day').toEqual([]);
+});
+
+
 // ── CHRISTMAS DAY AND BOXING DAY ARE THE APP'S CHRISTMAS LEAVE'S TO DECIDE (owner, 10 Nov 2026) ──
 // The rules are unit-tested (admin-roster-upload.test.mjs → "a Christmas-week import"). What only the
 // page shows is the row: unticked, saying why, asking no swap question — and a tick there written.
@@ -3518,25 +3558,26 @@ test('operations: a Christmas-week roster leaves 25 and 26 December unticked, an
 
 // ── A DAY THE IMPORT DECLINED TO RECORD MUST STILL APPEAR (v23.97) ────────────────────────────
 //
-// `computeCellStates` normalises leave or an absence on a base rest day to RD before it picks a
-// state, so the comparison saw `RD === RD` and returned MATCH — and MATCH rows are not rendered.
-// The PDF said annual leave; the admin was shown nothing at all for that day.
+// `computeCellStates` normalises an absence on a base rest day to RD before it picks a state, so the
+// comparison saw `RD === RD` and returned MATCH — and MATCH rows are not rendered. The PDF said
+// Absent; the admin was shown nothing at all for that day. (Leave did the same until 30 Nov 2026, when
+// the owner ruled the roster's leave on a rest day is leave: the next two tests.)
 //
 // The unit tests pin the state. Only a browser can answer the half that made it invisible: whether
 // a row is actually DRAWN, since the defect was never in the classification's value — it was in a
 // rendering predicate two hundred lines away that listed four states and not this one.
-test('operations: a rest day the roster marked as leave is shown, and writes nothing', async ({ page }) => {
+test('operations: a rest day the roster marked as Absent is shown, and writes nothing', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     // 2026-08-05 is a base REST day for this member and carries no saved override (2026-08-04 is
     // also a rest day, but the fixture seeds a manual entry there, so it is a CONFLICT and takes a
-    // different branch entirely). The PDF marking a rest day AL is the real case: a blanket block
-    // written across a week, which the app must not charge to anybody's entitlement.
+    // different branch entirely). The PDF marking a rest day Absent is the real case: a blanket block
+    // written across a week, which the full-pay absence rule must not record on a day nobody was due in.
     await openRosterReview(page, {
         ...ROSTER_REVIEW_PARSE,
         choices: {},
         parsed: [{
             memberName: 'G. Miller',
-            shifts: { ...ROSTER_REVIEW_PARSE.parsed[0].shifts, '2026-08-05': 'AL' },
+            shifts: { ...ROSTER_REVIEW_PARSE.parsed[0].shifts, '2026-08-05': 'SICK' },
         }],
     });
 
@@ -3828,7 +3869,8 @@ test('operations: an entered RDW is written as RDW, not as an ordinary shift', a
 // The summary is counted from the Save's own writes now (whole-app fix, Nov 2026), and the entry
 // control is the one that knows an unreadable cell was ANSWERED with nothing to record — it is handed
 // to the count. Without it, "Rest day — leave it" went on being reported as a cell nobody could read.
-test('operations: leave entered on a rest day and answered "Rest day" is an answer, not an unread cell', async ({ page }) => {
+// An ABSENCE, since 30 Nov 2026: leave entered on a rest day is recorded unasked (owner), so only an absence asks.
+test('operations: an absence entered on a rest day and answered "Rest day" is an answer, not an unread cell', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     const me = teamMembers.find(m => m.name === 'G. Miller');
     const base = (/** @type {string} */ d) => getBaseShift(me, new Date(d + 'T12:00:00'));
@@ -3843,10 +3885,13 @@ test('operations: leave entered on a rest day and answered "Rest day" is an answ
     await expect(outcome).toContainText("1 cell couldn't be read");
     const row = page.locator('.roster-change-row', { hasText: 'SEE CEM' });
     await row.locator('.roster-choice-btn--enter').click();
-    await row.locator('.roster-entry-pill', { hasText: /^AL$/ }).click();
+    await row.locator('.roster-entry-pill', { hasText: /^Absent$/ }).click();
     await row.locator('.roster-entry-swap-btn[data-entry-swap="no"]').click();
     await expect(row.locator('.roster-act')).toHaveText('Not recorded');
     await expect(outcome).not.toContainText("couldn't be read");
+    // …and leave entered there asks nothing: it is the entry, and will be saved.
+    await row.locator('.roster-entry-pill', { hasText: /^AL$/ }).click();
+    await expect(row.locator('.roster-entry-swap-btn')).toHaveCount(0);
 });
 
 test('operations: the entry control never offers a type Sunday forbids', async ({ page }) => {

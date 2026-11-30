@@ -10,29 +10,29 @@
 //   the shared preview guard chain (no member / no dates / bad range), rest-day counting
 //   via isWorkingDate, the change-listener wiring, and the whole save→feedback→refresh flow
 //   incl. the session-expired vs generic error split.
-// Does NOT own: the AL entitlement maths, the AL confirm-bar flag, the spare-shift warning or the
-//   swapped-day question — admin-al.js injects them via the preSave / renderReady / project /
-//   swapQuestion hooks (the rules themselves are admin-al-projection.js, admin-al-spare-note.js and
-//   al-swapped-days.js). The Absence card injects no question, so its rest days are skipped silently.
+// Does NOT own: the AL entitlement maths, the AL confirm-bar flag, the spare-shift warning or which
+//   rest days are skipped — admin-al.js injects them via the preSave / renderReady / project hooks (the
+//   rules themselves are admin-al-projection.js, admin-al-spare-note.js and al-swapped-days.js).
+//   NEITHER CARD ASKS ABOUT A REST DAY (owner, 30 Nov 2026): the leave card skips each one and its
+//   preview and receipt name them; the swap question it asked from v23.75 is gone.
 //
 // ── ONE PICTURE OF THE MEMBER, AND THE SAVE ACTS ON THE ONE ON SCREEN NOW ──────────────────────
 //
-// What a save will do is decided by `_plan` — the record as it stands, and the answers given — and
-// the preview draws it. The Save click decides AGAIN, at the click, and refuses on two answers the
-// preview may not have had (whole-app check, 10 Nov 2026):
+// What a save will do is decided by `_plan` — the record as it stands — and the preview draws it.
+// The Save click decides AGAIN, at the click, and refuses on what the preview may not have had
+// (whole-app check, 10 Nov 2026):
 //   · the member's records are not read yet (or the read failed). The over-allowance check, the
-//     swap answers and the receipt were decided from the cache as it stood, while the write waited
+//     skipped rest days and the receipt were decided from the cache as it stood, while the write waited
 //     for the read and decided again from what arrived — one save, two pictures of the member. The
 //     week grid refuses in the same state, in the same words.
-//   · a rest day needs the question and has not got it — the record changed under a drawn preview
-//     (a period deleted from the list below). It was left out of the save without a word; the rule
-//     is "ask, and refuse to save unanswered" (.claude/rules/admin.md), so the question is redrawn.
+//   · (until 30 Nov 2026) a rest day needing the swap question it had not been asked. The card no
+//     longer asks: a rest day is skipped and named, at the click as in the preview, from one plan.
 
 import { teamMembers } from './roster-data.js';
 import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate, isSaveInFlight, setSaveInFlight,
          hasOverrideAuthorityFor } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
-import { fmtPeriodDate, keepWholeHtml, keepWholeParts } from './admin-period-dates.js';
+import { keepWholeHtml, keepWholeParts } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
 import { rangeSundayCorrections, yearShiftWords, sundayShiftWords } from './admin-al-projection.js';
@@ -93,9 +93,8 @@ function unreadLine(member, { preview = false } = {}) {
  * @param {Function}          [cfg.afterSave]     Runs after a successful save (refresh banner/boxes).
  * @param {Function}          [cfg.onClick]       Runs at the very top of the save click, before the member/dates
  *   guard (AL: captures + resets the over-limit-confirmed flag, exactly as the old top-of-handler code did).
- * @param {(ctx: { member: string, dates: string[], memberObj: any, ovByDate: Map<string, any>|null,
- *   swapAnswers: Map<string, boolean> }) => any} [cfg.project]  WHAT THIS SAVE WILL DO (v23.79) —
- *   given the stored state AND the admin's current swap answers. Its result is handed to `renderReady`
+ * @param {(ctx: { member: string, dates: string[], memberObj: any, ovByDate: Map<string, any>|null })
+ *   => any} [cfg.project]  WHAT THIS SAVE WILL DO (v23.79) — given the stored state. Its result is handed to `renderReady`
  *   as `projection` so the preview can describe the save truthfully rather than describing the roster,
  *   and its `counts.writing` decides whether Save has anything to record. Both cards supply one (the
  *   Absence card since Nov 2026, so a range whose days are all left as they are cannot be saved);
@@ -104,15 +103,8 @@ function unreadLine(member, { preview = false } = {}) {
  *   lines for days this card's save leaves alone that the shared receipt does not word — the Absence
  *   card's rest days holding Rest Day Working or leave, where an absence would never show (admin-sick.js).
  *   Read from the plan the click checked, as every other receipt line is.
- * @param {(ctx: { member: string, dates: string[], memberObj: any, swapAnswers: Map<string, boolean> })
- *   => boolean} [cfg.preSave]  Runs after the
+ * @param {(ctx: { member: string, dates: string[], memberObj: any }) => boolean} [cfg.preSave]  Runs after the
  *   member/dates guard; return true to abort the save (AL: the over-entitlement check that shows the confirm bar; Absence: the same bar when it takes back a day in lieu).
- * @param {(ctx: { dates: string[], memberObj: any, ovByDate: Map<string, any>|null }) => string[]} [cfg.swapQuestion]
- *   THE SWAPPED-DAY QUESTION (v23.75, AL only). Returns the dates in the range whose base roster says REST and
- *   which therefore would not cost a day — the only case where leave on a rest day is real is a member who
- *   SWAPPED working days. Supplying this makes the section ASK, per day, and REFUSE TO SAVE until every question
- *   has an answer; the dates answered "swapped" are passed to `recordRangeOverrides` as `swappedDates`. Omit it
- *   (the absence card does) and rest days are skipped silently exactly as before.
  * @returns {{ updatePreview: () => void, saveBtn: HTMLButtonElement }}
  */
 export function createRangeBookingSection(cfg) {
@@ -121,22 +113,6 @@ export function createRangeBookingSection(cfg) {
     const previewEl  = /** @type {HTMLElement} */ (document.getElementById(cfg.prefix + 'Preview'));
     const saveBtn    = /** @type {HTMLButtonElement} */ (document.getElementById(cfg.prefix + 'SaveBtn'));
     const feedbackEl = /** @type {HTMLElement} */ (document.getElementById(cfg.prefix + 'Feedback'));
-
-    // ── THE SWAPPED-DAY ANSWERS ────────────────────────────────────────────────────────────────
-    //
-    // `true` = the admin says the member was swapped onto this rest day, so the leave costs a day.
-    // `false` = a genuine rest day, costing nothing (what the app always assumed, silently).
-    // A date ABSENT from the map is UNANSWERED, and that is the state that blocks the save — the
-    // owner's rule (14 Sep 2026): a question that appears must be answered, because a default is
-    // how this went wrong in the first place.
-    /** @type {Map<string, boolean>} */
-    const swapAnswers = new Map();
-    /** Answers are about ONE member over ONE range; changing either makes them meaningless. */
-    const resetSwapAnswers = () => swapAnswers.clear();
-    /** Who the current answers describe. The member can change without the RANGE changing — the top
-     *  bar re-points this card at somebody else — and a date that is a rest day for both people
-     *  would otherwise carry the previous member's answer into the new member's booking. */
-    let swapAnswersFor = '';
 
     cfg.populateMemberDropdown(cfg.memberSelect);
     // Through the options, not `.value`: a remembered member no longer listed leaves the dropdown as it was, where `.value` would empty it. (WebKit honours `.value` with <optgroup>s — measured 10 Nov 2026.)
@@ -181,8 +157,7 @@ export function createRangeBookingSection(cfg) {
 
     /**
      * What a save of `dates` for `member` would do NOW — the one computation the preview draws and
-     * the Save click checks (header). It also settles the swap answers: a new member drops them, and
-     * an answer for a day that no longer needs the question is forgotten.
+     * the Save click checks (header).
      * @param {string} member @param {string[]} dates
      */
     function _plan(member, dates) {
@@ -194,21 +169,13 @@ export function createRangeBookingSection(cfg) {
         let restCount = 0;
         if (memberObj && ovByDate) dates.forEach(d => { if (!isWorkingDate(memberObj, d, ovByDate)) restCount++; });
         const workDays = dates.length - restCount;
-        // Asked ONLY when the range actually contains such a day (the owner's rule 1) — no rest days,
-        // no block. Resolved BEFORE the projection (v23.79): nothing may call a date skipped when
-        // Save is going to record it, so the answers are settled first.
-        if (member !== swapAnswersFor) { resetSwapAnswers(); swapAnswersFor = member; }
-        const pending = cfg.swapQuestion ? cfg.swapQuestion({ dates, memberObj, ovByDate }) : [];
-        for (const d of [...swapAnswers.keys()]) if (!pending.includes(d)) swapAnswers.delete(d);
-        const projection = cfg.project ? cfg.project({ member, dates, memberObj, ovByDate, swapAnswers }) : null;
-        /** @type {string[]} the rest days still waiting for their answer */
-        const open = projection?.unanswered ?? pending.filter(d => !swapAnswers.has(d));
+        const projection = cfg.project ? cfg.project({ member, dates, memberObj, ovByDate }) : null;
         // With a projection, "anything to write?" is ITS answer: a rest day holding an absence passes
-        // `isWorkingDate` but, answered "free", writes nothing (review A2).
-        const toWrite = projection ? projection.counts.writing : workDays + pending.filter(d => swapAnswers.get(d) === true).length;
+        // `isWorkingDate` but is skipped, so writes nothing (review A2).
+        const toWrite = projection ? projection.counts.writing : workDays;
         // The worked Sundays the writer sets as rest days — only ever alongside a day of the booking.
         const sundays = toWrite > 0 ? rangeSundayCorrections({ dates, memberObj, ovByDate }) : [];
-        return { memberObj, ovByDate, restCount, workDays, pending, projection, open, toWrite, sundays };
+        return { memberObj, ovByDate, restCount, workDays, projection, toWrite, sundays };
     }
 
     function updatePreview() {
@@ -222,7 +189,7 @@ export function createRangeBookingSection(cfg) {
         const rangeErr = cfg.validateRange(dates);
         if (rangeErr) { _setError(rangeErr); return; }
         // NO FIGURES FROM RECORDS THAT HAVE NOT BEEN READ (admin-override-coverage.js): an unread member's records are
-        // an empty slice, so the preview would count no leave taken and ask nothing about a swapped-in day. The
+        // an empty slice, so the preview would count no leave taken and skip a swapped-in day as a rest day. The
         // banner and the Recorded dates list ask the same; the Save click refuses in the same state.
         if (!hasOverrideAuthorityFor(member)) { _setEmpty(unreadLine(member, { preview: true })); return; }
 
@@ -239,46 +206,17 @@ export function createRangeBookingSection(cfg) {
             workDays: p.workDays, restCount: p.restCount, projection: p.projection, sundays: p.sundays,
             sundayNote: sundayShiftWords(n),
         });
-        if (p.pending.length) previewEl.insertAdjacentHTML('beforeend', _swapBlock(p.pending, dates.length));
 
-        // Unanswered blocks the save outright (rule 2); otherwise "is there anything to write?".
-        // `saving` first (v24.26): this runs on a swap answer, a date change and admin-app's
+        // "Is there anything to write?". `saving` first (v24.26): this runs on a date change and admin-app's
         // _refreshAlPreview, so while a held save waits it would re-arm Save from the form alone — and
         // the held save's new documents are not in the cache yet, so a second tap books every day again.
-        saveBtn.disabled = saving || p.open.length > 0 || p.toWrite === 0;
-    }
-
-    /**
-     * The question, one row per affected day. Buttons rather than checkboxes because the answer is
-     * a CHOICE between two readings of the day, not a thing to opt into — and because an unticked
-     * checkbox looks answered, which is the one thing this must never look.
-     * @param {string[]} pending
-     * @param {number} rangeDays  the days in the range: one rest day among several is "1 of these days"
-     */
-    function _swapBlock(pending, rangeDays) {
-        const rows = pending.map(d => {
-            const yes = swapAnswers.get(d) === true;
-            const no  = swapAnswers.get(d) === false;
-            return `<div class="swapday-row" data-date="${d}">`
-                 // "Thu 9 Jul", as the range's own date chips say it: the WEEKDAY is what tells a rest day.
-                 + `<span class="swapday-date">${fmtPeriodDate(d)}</span>`
-                 + `<span class="swapday-opts">`
-                 + `<button type="button" class="swapday-opt" data-answer="yes" data-date="${d}" aria-pressed="${yes}">Yes, swapped — uses a leave day</button>`
-                 + `<button type="button" class="swapday-opt" data-answer="no"  data-date="${d}" aria-pressed="${no}">No — rest day, nothing recorded</button>`
-                 + `</span></div>`;
-        }).join('');
-        const n = pending.length;
-        return `<div class="swapday-ask" role="group" aria-label="Rest days in this range">`
-             // "This day" only for a one-day booking, as the Spare note words it (whole-app review, 24 Nov 2026).
-             + `<p class="swapday-lead"><strong>${n === 1 ? (rangeDays === 1 ? 'This day is a rest day' : '1 of these days is a rest day') : `${n} of these days are rest days`}</strong> on the roster. `
-             + `Leave on a rest day only costs a day if the member was <strong>swapped</strong> onto it. `
-             + `Answer each one — nothing is recorded until you do.</p>${rows}</div>`;
+        saveBtn.disabled = saving || p.toWrite === 0;
     }
 
     /**
      * The days this save changes or leaves alone that its headline does not say, as receipt lines:
-     * rest days answered "No — rest day, nothing recorded" (.claude/rules/admin.md → "AL on a rest day is ASKED
-     * about": the receipt names the days it left alone, on BOTH surfaces) — named differently when
+     * the rest days the leave card skips (.claude/rules/admin.md → "AL on a rest day": the receipt names
+     * the days it left alone) — named differently when
      * leave already stands on one — and the worked Sundays set as rest days (whole-app check: the
      * preview called those "skipped" and the receipt said nothing). A card adds lines of its own for
      * days only it knows how to word (`cfg.leftAloneLines`: the Absence card's, review Nov 2026).
@@ -344,26 +282,8 @@ export function createRangeBookingSection(cfg) {
         }
     }
 
-    // Delegated, because the block is rebuilt on every preview.
-    previewEl.addEventListener('click', e => {
-        const btn = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.swapday-opt'));
-        if (!btn) return;
-        const date = btn.dataset.date || '';
-        if (!date) return;
-        swapAnswers.set(date, btn.dataset.answer === 'yes');
-        // A changed answer changes what Save books, so a showing over-limit bar is stale — "Save
-        // anyway" would book the new answers unchecked (review A19; the week grid's v16.69 rule).
-        cfg.beforePreview?.();
-        updatePreview();
-        // The preview was rebuilt under the pressed button, which took a keyboard user's focus to
-        // <body> (whole-app review, Oct 2026) — hand it to the same answer in the new block.
-        /** @type {HTMLElement|null} */ (previewEl.querySelector(
-            `.swapday-opt[data-date="${date}"][data-answer="${btn.dataset.answer}"]`))?.focus({ preventScroll: true });
-    });
-
     function onDateChange() {
         cfg.beforePreview?.();
-        resetSwapAnswers();   // a different range is a different set of days to judge
         updatePreview();
         cfg.afterDateChange?.();
     }
@@ -386,24 +306,10 @@ export function createRangeBookingSection(cfg) {
 
         // NOT ON A RECORD THAT HAS NOT BEEN READ (header) — the week grid's refusal, in its words.
         if (!hasOverrideAuthorityFor(member)) { _say('error', `⚠ ${unreadLine(member)}`); return; }
-        // THE SAVE ACTS ON THIS MOMENT'S PLAN, NOT THE PREVIEW'S (header): a rest day that now needs
-        // the question is asked, by redrawing the preview, and named — never silently left out.
+        // THE SAVE ACTS ON THIS MOMENT'S PLAN, NOT THE PREVIEW'S (header): the receipt names what it skips.
         const plan = _plan(member, dates);
-        if (plan.open.length) {
-            updatePreview();
-            _say('error', '⚠ ' + plan.open.map(/** @param {string} d */ d =>
-                `${formatDisplay(d)}: say whether this rest day was a swapped working day`).join(' · '));
-            return;
-        }
 
-        // `swapAnswers` goes WITH the dates (v23.79). The over-entitlement check has to project what
-        // this save will do, and until the write runs a declared swap exists nowhere else — the
-        // override map still says REST, so a check built on it alone warns about the wrong number of
-        // days. Passed as a copy: the check must not be able to edit the admin's answers.
-        if (cfg.preSave && cfg.preSave({
-            member, dates, memberObj: plan.memberObj,
-            swapAnswers: new Map(swapAnswers),
-        })) return;
+        if (cfg.preSave && cfg.preSave({ member, dates, memberObj: plan.memberObj })) return;
 
         // ONE WRITE AT A TIME ON THIS PAGE (v24.38). This card and Change a Shift each read the same
         // day's existing record and each replace it; run together, both deleted the old document and
@@ -426,7 +332,6 @@ export function createRangeBookingSection(cfg) {
         try {
             const { workingCount, sundayCount, cleared = [] } = await recordRangeOverrides({
                 type: cfg.overrideType, value: cfg.overrideValue, memberName: member, dates, changedBy: cfg.getCurrentUser() ?? '',
-                swappedDates: [...swapAnswers].filter(([, yes]) => yes).map(([d]) => d),
             });
 
             if (!workingCount) {
@@ -530,16 +435,5 @@ export function createRangeBookingSection(cfg) {
         }
     });
 
-    /** A rebuild under a focused answer hands focus to the same answer in the new block — the click
-     *  path above did this since Oct 2026; a refresh when the member's records arrive did not, and a
-     *  keyboard user on an answer dropped to <body> (48-hour review, Nov 2026). */
-    function refreshKeepingFocus() {
-        const active = /** @type {HTMLElement|null} */ (previewEl.ownerDocument?.activeElement ?? null);
-        const keep = active && previewEl.contains(active) && active.matches?.('.swapday-opt')
-            ? `.swapday-opt[data-date="${active.dataset.date}"][data-answer="${active.dataset.answer}"]` : null;
-        updatePreview();
-        if (keep) /** @type {HTMLElement|null} */ (previewEl.querySelector(keep))?.focus({ preventScroll: true });
-    }
-
-    return { updatePreview: refreshKeepingFocus, saveBtn };
+    return { updatePreview, saveBtn };
 }

@@ -42,7 +42,7 @@ import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './admin-tips.js';
 import { mergeBookedPeriods } from './override-utils.js';
-import { collectWeekRows } from './admin-week-collect.js';
+import { collectWeekRows, restDayRefusal } from './admin-week-collect.js';
 import { alPosition, balanceFace, consumesEntitlement, costsWithoutSpareCap, entitlementNote, winningEntriesOfType } from './al-entitlement.js';
 import { christmasLeaveByYear, christmasLeaveDates } from './christmas-leave.js';
 import { planAlWeekSave } from './admin-al-week-save.js';
@@ -518,8 +518,8 @@ export function init() {
         });
         // The planner decides; this names the days. Ordinarily the per-row check above has already
         // refused and this never fires — it is reached when that check's input was stale (the
-        // planner's own block explains). The question is PUT on each row: the row was drawn before the
-        // record that settled it went, so the refusal would otherwise name a question nobody could see.
+        // planner's own block explains). The rest-day warning is PUT on each row: the row was drawn before
+        // the record that settled it went, so the refusal would otherwise name a warning nobody could see.
         if (alPlan.unanswered.length) {
             alPlan.unanswered.forEach(d => {
                 const row = /** @type {HTMLElement|null} */ (document.querySelector(`.day-row[data-date="${d}"]`));
@@ -528,9 +528,7 @@ export function init() {
                 row.dataset.alSwapAsk = '1';
                 _syncAlSwap(row);
             });
-            return showError(alPlan.unanswered
-                .map(d => `${formatDisplay(d)}: say whether this rest day was a swapped working day`)
-                .join(' · '));
+            return showError(alPlan.unanswered.map(d => restDayRefusal(formatDisplay(d))).join(' · '));
         }
         // …and a day answered about a record that has changed since, which the planner withholds too: refused
         // in the words the commit's own check uses for a day changed under the page (admin-overrides.js).

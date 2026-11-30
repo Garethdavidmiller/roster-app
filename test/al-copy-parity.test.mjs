@@ -14,11 +14,14 @@
  *
  * ── WHAT IT PINS, AND THE HALF THAT IS EASY TO GET WRONG ───────────────────────────────────────
  *
- * ANNUAL LEAVE may not claim rest days are handled automatically, and must name the question.
- * ABSENCE still skips rest days — that flow was deliberately never wired to the swap question
- * (CLAUDE.md: "Never wire it to the Absence card") — so its copy is RIGHT and this pins it too.
- * A sweep that "fixed" both would break the one that was true, which is exactly the shape of
- * mistake a find-and-replace makes.
+ * THE RULE MOVED AGAIN ON 30 NOV 2026 (owner): the leave card's RANGE now skips every rest day and asks
+ * nothing ("The multi-day annual leave pickers should continue to skip rest days"), naming each one; leave on
+ * ONE rest day that counts is Change a Shift's, behind a warning with one answer, "Use a leave day". So the
+ * leave copy must say the range skips a rest day, point to Change a Shift for the one that counts, and teach
+ * no question — and the Change a Shift copy must teach the warning.
+ * ABSENCE still skips rest days "automatically" and never mentions a swap — so its copy is pinned too. A
+ * sweep that "fixed" both would break the one that was true, which is exactly the shape of mistake a
+ * find-and-replace makes.
  *
  * The tips are SLICED OUT OF THE SOURCE by their `CARD_TIPS` keys rather than imported: they live
  * in a const inside a 1,700-line `init()` behind the session guard. The slice throws if the anchors
@@ -60,59 +63,47 @@ function tipsBlock(key) {
     return block;
 }
 
-/** The claims that stopped being true for LEAVE at v23.75. Matched loosely on purpose. */
-const AUTOMATIC_CLAIMS = [
-    /rest\s+days?[^.]{0,60}skipped\s+automatically/i,
-    /skipped\s+automatically[^.]{0,60}rest\s+days?/i,
-    /rest\s+days?[^.]{0,60}already\s+taken\s+out/i,
-];
-
-/** @param {string} text @param {string} where */
-function assertNoAutomaticClaim(text, where) {
-    for (const re of AUTOMATIC_CLAIMS) {
-        const m = re.exec(text);
-        assert.equal(m, null,
-            `${where} still says leave skips rest days automatically — the app ASKS since v23.75:\n  ${m?.[0]}`);
-    }
-}
-
 describe('Annual Leave copy states the rule the save follows', () => {
     const al = tipsBlock('annual-leave');
 
-    test('the Record Annual Leave tips do not claim rest days are handled automatically', () => {
-        assertNoAutomaticClaim(al, "admin-tips.js CARD_TIPS['annual-leave']");
+    test('the Record Annual Leave tips teach no rest-day question — the retired one, or any', () => {
+        assert.equal(/swapped working day|Yes, swapped|asked about/i.test(al), false,
+            "admin-tips.js CARD_TIPS['annual-leave'] still teaches the question the range no longer asks");
     });
 
-    test('and they NAME the question — both audiences, since each has its own line', () => {
-        // Guard on the guard: the slice must actually hold both variants, or "contains swapped"
-        // could pass on one line while the other still taught the old rule.
+    test('and they say a rest day is SKIPPED, and where leave on one that counts is recorded — both audiences', () => {
+        // Guard on the guard: the slice must actually hold both variants, or a match could pass on one line while
+        // the other still taught the old rule.
         assert.match(al, /adminOnly:\s*true/, 'the admin variant is missing from the slice');
         assert.match(al, /staffOnly:\s*true/, 'the self-service variant is missing from the slice');
         const lines = al.split('\n').filter(l => /adminOnly:\s*true|staffOnly:\s*true/.test(l));
         assert.equal(lines.length, 2, 'expected exactly the two audience variants');
         for (const line of lines) {
-            assert.match(line, /swapped/i, `this variant never mentions the swap question:\n  ${line.trim()}`);
+            assert.match(line, /rest day<\/strong> in the range is skipped/i, `this variant does not say a rest day is skipped:\n  ${line.trim()}`);
+            assert.match(line, /Change a Shift/, `this variant does not say where leave on a rest day is recorded:\n  ${line.trim()}`);
         }
     });
 
-    test('the PREVIEW tip does not promise a count with rest days already removed', () => {
-        // It used to say "with rest days and Sundays already taken out of that count", which is now
-        // only half true: a rest day answered "swapped" IS in the count, and that is the whole point.
+    test('the PREVIEW tip says rest days are never in the count, and are named', () => {
         const preview = al.split('\n').find(l => l.includes('how many days of leave'));
         assert.ok(preview, "the preview tip ('how many days of leave') is no longer in this block");
-        assertNoAutomaticClaim(preview, 'the AL preview tip');
-        assert.match(preview, /swapped/i, 'the preview tip does not say when a rest day IS counted');
+        assert.match(preview, /rest days are never in that count/i);
+        assert.match(preview, /named/i, 'the preview names each rest day it skips (admin-al.js), and the tip must say so');
     });
 
-    test("the card's own hint asks about rest days rather than claiming to skip them", () => {
+    test("the card's own hint says rest days never use a leave day, and asks nothing", () => {
         const hint = /<span class="hint">([^<]*)<\/span>/.exec(
             adminHtml.slice(adminHtml.indexOf('id="alToggleHeader"')));
         assert.ok(hint, 'the Annual Leave card hint is not where this test looks for it');
-        assertNoAutomaticClaim(hint[1], "admin.html's Annual Leave hint");
-        assert.match(hint[1], /rest day/i, 'the hint says nothing about a rest day at all');
-        // Nor that EVERY rest day is asked about (review, Nov 2026): a day before the start date, Christmas
-        // Day and Boxing Day, and a rest day its own record already settles never are (al-swapped-days.js).
-        assert.doesNotMatch(hint[1], /\b(any|every) rest day\b/i, 'the hint promises a question for every rest day');
+        assert.match(hint[1], /rest days? never use a leave day/i, 'the hint says nothing about a rest day');
+        assert.equal(/asked/i.test(hint[1]), false, 'the hint promises a question the card no longer asks');
+    });
+
+    test('the Change a Shift tips teach the warning and its one answer', () => {
+        const grid = tipsBlock('change-shift');
+        assert.match(grid, /AL on a rest day<\/strong> — the row warns that leave there uses a leave day/);
+        assert.match(grid, /Use a leave day/);
+        assert.match(grid, /until you do, that day is not saved/);
     });
 
     test('nothing REWRITES that hint at runtime — one sentence, one home', () => {
@@ -132,13 +123,16 @@ describe('the Staff Guide teaches the same rule', () => {
         assert.match(section, /Record Annual Leave/);
     });
 
-    test('it does not teach the automatic-skip rule for leave', () => {
-        assertNoAutomaticClaim(section, "staff-guide.html's Leave & Absence section");
+    test('it teaches the range skipping rest days, and no question', () => {
+        assert.match(section, /Rest days in a range are skipped/);
+        assert.equal(/Yes, swapped|No — rest day, nothing recorded|will not save until every one is answered/.test(section), false,
+            'the guide still teaches the question the range no longer asks');
     });
 
-    test('it names the swap question', () => {
-        assert.match(section, /swapped/i,
-            'the guide describes booking leave without mentioning the rest-day question');
+    test('and it sends a rest day that counts to Change a Shift, where the warning is taught', () => {
+        assert.match(section, /use <strong>Change a Shift<\/strong>/);
+        assert.match(guide, /select <strong>Use a leave day<\/strong>, or that day is not saved/i,
+            'the Change a Shift section does not teach the warning');
     });
 });
 

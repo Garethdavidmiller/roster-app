@@ -12,7 +12,7 @@
  *
  * ── THE PREVIEW IS THE SAVE'S OWN PLAN ──────────────────────────────────────────────────────────
  *
- * Leave staged on a rest day answered "No — rest day, nothing recorded" is not written (`planAlWeekSave`, admin-al-week-save.js),
+ * Leave staged on a day the plan leaves alone — Christmas Day or Boxing Day; until 30 Nov 2026 a rest day answered "No" — is not written (`planAlWeekSave`, admin-al-week-save.js),
  * and the preview once read the collector alone, so it promised "Rest day → Annual leave" over a save that wrote
  * nothing and a receipt that said "rest day, no leave recorded". The preview runs the same planner on the same
  * answers and says each day it leaves alone in the receipt's words (`leftAloneWords`) — .claude/rules/admin.md: the
@@ -23,7 +23,7 @@ import { isSunday, teamMembers, escapeHtml } from './roster-data.js';
 import { isChristmasOrBoxingDay, parseOtherValue } from './override-utils.js';
 import { resolveDayShift } from './christmas-leave.js';
 import { replacedTypeOnWrite } from './al-swapped-days.js';
-import { collectWeekRows } from './admin-week-collect.js';
+import { collectWeekRows, REST_DAY_WAITING } from './admin-week-collect.js';
 import { changeWords, hiddenAbsenceWords, leftAloneWords } from './admin-save-receipt.js';
 import { planAlWeekSave } from './admin-al-week-save.js';
 import { formatDisplay, keepWholeHtml } from './admin-period-dates.js';
@@ -111,6 +111,13 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
         const free = new Set(plan?.skipped ?? []), kept = new Set(plan?.keptLeave ?? []);
         const out = stagedDayChanges(grid, toSave);
         for (const d of free) out.set(d, leftAloneWords(d, kept.has(d)));   // the save writes no leave there
+        // …and a rest day whose warning is not accepted yet (owner, 30 Nov 2026), which Save refuses: said now, in
+        // the refusal's words, rather than listed as nothing — the collector leaves it out of `toSave`.
+        for (const r of rows) {
+            if (r.dataset.type === 'annual_leave' && r.dataset.alSwapAsk === '1' && r.dataset.alSwap !== 'yes' && r.dataset.date) {
+                out.set(r.dataset.date, REST_DAY_WAITING.charAt(0).toUpperCase() + REST_DAY_WAITING.slice(1));
+            }
+        }
         return { changes: out, leftAlone: [...free] };
     } catch (err) {
         console.error('[Admin] The change preview could not read the week grid:', err);
@@ -120,7 +127,7 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
 
 /**
  * The Unsaved bar's count: "3 days", "2 days, 1 to remove". It counts every STAGED day, because an answer the save
- * leaves alone ("No — rest day, nothing recorded") is still an unsaved choice that Save or Discard settles — but it
+ * leaves alone (Christmas Day or Boxing Day) is still an unsaved choice that Save or Discard settles — but it
  * may not contradict the preview above Save, which counts only what the save WRITES (`gridPreviewHtml`): "Unsaved:
  * 3 days" sat under "You're about to change 2 days" (28 Nov 2026). So where the two differ it says how many of the
  * staged days are recorded: "3 days (2 to record)", "1 day (nothing to record)".
@@ -146,7 +153,7 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0 }) {
  * every keystroke, so the caller rewrites it (and it is re-announced) only when `sig` changes.
  *
  * THE COUNT IS WHAT THE SAVE WRITES, not what is staged: a day the plan leaves alone (`leftAlone`, leave on a rest day
- * answered "No — rest day, nothing recorded") is staged and never written, so one such day said "You're about to
+ * on Christmas Day or Boxing Day) is staged and never written, so one such day said "You're about to
  * change 1 day" over a receipt saying "Nothing to record". With nothing written and nothing removed, it says so.
  * @param {{ saveCount: number, delCount: number, memberName: string, changes: Map<string, string>, leftAlone?: number }} args
  *   `saveCount` the staged rows; `leftAlone` how many of them the save's plan leaves alone

@@ -79,20 +79,32 @@ upload may have been leave, an absence or Spare, and the normal day may be a res
 
 ### A day the guards REFUSE to record is SHOWN — the `GUARDED` row
 
-Leave or an absence on a base REST day, and anything on a Sunday, is normalised to `RD` by
+An absence on a base REST day, and anything on a Sunday, is normalised to `RD` by
 `normaliseCellValue` BEFORE `computeCellStates` picks a state, so without this row the cell comes out
-`MATCH` and is never rendered — the PDF said leave and the admin would see nothing. **The write
+`MATCH` and is never rendered — the PDF said Absent and the admin would see nothing. **The write
 behaviour is right** (the overpay guard: full-pay absence applies only to days the member was rostered
-to WORK); what the row prevents is the app silently ANSWERING a question it asks a manager out loud
-everywhere else (`AL on a rest day is ASKED about, never defaulted`) just because the fact arrived by PDF.
+to WORK); what the row prevents is the app silently ANSWERING the swapped-day question just because the
+fact arrived by PDF.
+
+**ANNUAL LEAVE ON A BASE REST DAY IS LEAVE, AND COUNTS** (owner, 30 Nov 2026: "If an original roster upload
+has an annual leave on a rest day then that should be treated as annual leave. If a later upload then puts it
+back to being a rest day it should be treated as an error or cancelled"). It is not guarded (except on 25 and
+26 December, which the app's Christmas leave decides): a ticked DIFF, asking nothing, written with
+`replacedType: 'shift'`. A later upload printing a rest day there is a ticked `REMOVE_IMPORT` that deletes the
+import's leave. **The later upload wins**: a record an earlier upload wrote is no evidence of what the day was,
+so the new record's `replacedType` comes from the base roster (`importReplacedType`, `roster-import-save.js`;
+`replacedFromState` carries the old record's `source`), and `leaveYear` is carried as before. A HAND-MADE
+record is still evidence — leave written over one through a conflict's "Use new roster" costs what leave over
+it always has.
 
 - A `GUARDED` row carries no tick, writes nothing, is excluded from the person's pending badge, and
   says which guard fired (`normaliseCellValue` returns `guarded`, so the reason is derived once rather
   than re-inferred at the call site).
-- **A rest-day row ASKS** (owner: "why can't I enter the correct shift there?") — "Was it a swapped
+- **A rest-day ABSENCE row ASKS** (owner: "why can't I enter the correct shift there?") — "Was it a swapped
   working day?" with *Swapped — record it* / *Rest day — leave it*. Only "swapped" writes, and it
-  writes the roster's own `SICK`/`AL` stamped `replacedType` via `replacedTypeForSwap`, because
-  without that stamp `isOverrideDisplaySuppressed` hides an absence on a rest-day base.
+  writes the roster's own `SICK` stamped `replacedType` via `replacedTypeForSwap`, because
+  without that stamp `isOverrideDisplaySuppressed` hides an absence on a rest-day base. Leave asks
+  nothing (above), and so does entering it in the review's entry control.
 - **"Rest day — leave it" writes nothing new, but removes an earlier record on that day**, because the
   PDF now says it is not a working day (`guardedWrites`, `deleteOnly`).
 - **Unanswered writes nothing** — asked, never defaulted — and **Skip all takes an answer back** (an
@@ -129,8 +141,9 @@ maps it to an **UNREADABLE** review row.
   Sunday's `MEET 10:00-14:00` beside `10:00-14:00`). A lone rest day is not offered — written on a
   rostered Sunday it takes the shift away — and a Sunday training or meeting reading is never offered.
 - Unpicked is the default and writes nothing.
-- A reading of leave or an absence on a base REST day is not offered at all (the guard would show it
-  as "Rest"): the row shows what was read, and the entry below asks the swapped-day question. A rest
+- A reading of an absence on a base REST day is not offered at all (the guard would show it
+  as "Rest"): the row shows what was read, and the entry below asks the swapped-day question. A reading
+  of leave there IS offered, and written as leave that counts (30 Nov 2026). A rest
   day picked or entered over a base rest day writes nothing new, only clearing what the day held
   (`restOverRest`).
 - An EMPTY cell — nothing, `BLANK`, `EMPTY` or a lone dash, hyphen, en or em (`BLANK_READINGS`, the

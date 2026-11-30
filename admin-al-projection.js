@@ -38,6 +38,11 @@
 // the week grid did. A shared decision layer is the only version of this that stays true, because
 // there is no second copy to forget.
 //
+// From 30 Nov 2026 the two surfaces ask it two different ways, by option, through this one function
+// (owner): the range card SKIPS every rest day it would have asked about (`skipRestDays`), and the week grid
+// WARNS about each — a rest day recorded on the day included (`askRecordedRest`) — and counts an accepted
+// one. The leave sheet's comparison asks it with neither (al-leave-compare.js), so its question is unchanged.
+//
 // ── AND ONE RULE BOTH RANGE CARDS SHARE ────────────────────────────────────────────────────────
 //
 // `rangeSundayCorrections` is the leave AND absence cards' Sunday rule — which worked Sundays a range
@@ -47,7 +52,7 @@
 import { projectAnnualLeaveOverage, parseISODate, isSunday, getBaseShift } from './roster-data.js';
 import { isRestShift, isBeforeMemberStart, nextLeaveYear, shouldReplaceOverride } from './override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
-import { swapDecisionDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
+import { swapDecisionDates, restDayLeaveDates, rangeWriteDates, absenceHiddenDates, replacedTypeOnWrite } from './al-swapped-days.js';
 import { consumesEntitlement, countedAlDates, entitlementFor, isWorkingDate, winningEntriesOfType, lowersAllowance,
     spareWeekDays } from './al-entitlement.js';
 import { isChristmasClosureDate, allowanceYearsOf } from './christmas-leave.js';
@@ -124,6 +129,14 @@ import { carriedFrom, leaveYearOf } from './leave-year.js';
  * @param {Map<string, any>|null} [args.ovByDate] the overrides in play, keyed by date
  * @param {Map<string, boolean>|null} [args.swapAnswers] date → `true` (swapped, counts) /
  *        `false` (genuine rest, free). A date ABSENT is unanswered, which is a state, not a default.
+ * @param {boolean} [args.skipRestDays] THE RANGE CARD (owner, 30 Nov 2026: "The multi-day annual leave
+ *        pickers should continue to skip rest days"): every asked day is skipped, as one answered "free"
+ *        is — nothing written, named in `answeredFree` for the preview and the receipt — and none is
+ *        unanswered. `swapAnswers` is not read.
+ * @param {boolean} [args.askRecordedRest] THE WEEK GRID (owner, 30 Nov 2026): the asked days are
+ *        `restDayLeaveDates` — a rest day recorded on the day (a `correction`) is warned about too, and
+ *        an accepted warning (`true`) writes the leave as counting. Off, `asked` is `swapDecisionDates`'
+ *        days, which the leave sheet's comparison reads (al-leave-compare.js).
  * @returns {{asked: string[], unanswered: string[], consuming: string[], freeWritten: string[],
  *            skipped: string[], answeredFree: string[], christmas: string[], writing: string[], lieuLost: string[],
  *            alreadyBooked: string[], charged: number, spent: number, byYear: Array<{year: number, charged: number}>, capFreed: number,
@@ -132,7 +145,8 @@ import { carriedFrom, leaveYearOf } from './leave-year.js';
  *                     skipped:number, answeredFree:number, christmas:number, writing:number, lieuLost:number,
  *                     alreadyBooked:number}}}
  */
-export function projectAlBooking({ member, dates, ovByDate: given = null, swapAnswers = null }) {
+export function projectAlBooking({ member, dates, ovByDate: given = null, swapAnswers = null, skipRestDays = false,
+    askRecordedRest = false }) {
     const empty = { asked: [], unanswered: [], consuming: [], freeWritten: [], skipped: [], answeredFree: [], christmas: [], writing: [], lieuLost: [],
         alreadyBooked: [] };
     if (!member || !Array.isArray(dates)) return { ...empty, charged: 0, spent: 0, byYear: [], capFreed: 0, writes: [], counts: _counts(empty) };
@@ -141,7 +155,7 @@ export function projectAlBooking({ member, dates, ovByDate: given = null, swapAn
     const ovByDate = given ?? new Map();
 
     const all = [...new Set(dates)].sort();
-    const asked = swapDecisionDates({ dates: all, memberObj: member, ovByDate });
+    const asked = (askRecordedRest ? restDayLeaveDates : swapDecisionDates)({ dates: all, memberObj: member, ovByDate });
     const askedSet = new Set(asked);
 
     /** @type {string[]} */ const unanswered = [];
@@ -157,7 +171,9 @@ export function projectAlBooking({ member, dates, ovByDate: given = null, swapAn
 
     for (const date of all) {
         if (askedSet.has(date)) {
-            const answer = swapAnswers && typeof swapAnswers.get === 'function' ? swapAnswers.get(date) : undefined;
+            // The range card asks nothing: a rest day there is skipped, named as one answered "free" is.
+            const answer = skipRestDays ? false
+                : swapAnswers && typeof swapAnswers.get === 'function' ? swapAnswers.get(date) : undefined;
             if (answer === undefined) { unanswered.push(date); continue; }
             // "rest day — free": not written, by either surface. `answeredFree` is the half of
             // `skipped` that is an ANSWER rather than a range rule — see the block comment above.

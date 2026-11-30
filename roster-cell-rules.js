@@ -62,10 +62,12 @@ export const stripUnknown     = /** @param {any} v */ v => v.slice(UNKNOWN_PREFI
  *  · SUNDAY (CLAUDE.md): Sundays are non-contracted for every grade, so a PDF marking one as AL,
  *    Absent, or an Other-family day is invalid — it becomes RD, matches the rest-day base, and is
  *    never written. A worked Sunday TIME is untouched (it becomes RDW downstream).
- *  · BASE REST DAY (v16.19, owner Jul 2026): full-pay absence and AL apply only to days the member
- *    was rostered to WORK. This is the overpay guard for blanket Mon–Fri "OD" markings, and it stops
- *    a week-long "AL" scrawled across the paper roster consuming entitlement for the rest days
- *    inside it. The manual AL path already excludes rest days; this closes the import asymmetry.
+ *  · BASE REST DAY (v16.19, owner Jul 2026): full-pay absence applies only to days the member was
+ *    rostered to WORK. This is the overpay guard for blanket Mon–Fri "OD" markings.
+ *    ANNUAL LEAVE IS NO LONGER GUARDED HERE (owner, 30 Nov 2026): "If an original roster upload has an
+ *    annual leave on a rest day then that should be treated as annual leave." AL printed on a base rest
+ *    day passes as AL, and the save records it as leave that counts (roster-import-save.js). Only on
+ *    25 and 26 December is it still turned into a rest day: the app's Christmas leave decides those.
  *
  * `display` keeps the "RDW|" marker while `value` is stripped: the stripped form compares correctly
  * against stored plain-time docs (so re-imports don't churn), while the marked form is what gets
@@ -111,8 +113,8 @@ export function normaliseCellValue(rawShift, baseShift, date) {
     const christmasOther = isOtherValue(parsedValue) && isChristmasRD(parseISODate(date));
     const sundaySafe  = (christmasSpare || christmasOther) ? 'RD' : sundaySafe0;
     const normRest = /** @param {any} s */ s => (s === 'OFF' ? 'RD' : s);
-    const restSafe = ((normRest(sundaySafe) === 'SICK' || normRest(sundaySafe) === 'AL') && normRest(baseShift) === 'RD')
-        ? 'RD' : sundaySafe;
+    const restSafe = ((normRest(sundaySafe) === 'SICK' || (normRest(sundaySafe) === 'AL' && isChristmasRD(parseISODate(date))))
+        && normRest(baseShift) === 'RD') ? 'RD' : sundaySafe;
     // The Sunday guard REFUSED the value only where it made it a rest day. A timed Other day it
     // turns into Sunday work at those times is recorded, not refused (`sundaySafeValue`), so it is
     // not reported as guarded — a review row saying nothing is recorded would then be untrue.

@@ -92,6 +92,36 @@ describe('"rest day — free": not written, and NAMED', () => {
     });
 });
 
+// ── A REST DAY RECORDED ON THE DAY IS WARNED ABOUT TOO (owner, 30 Nov 2026) ─────────────────────────
+// The Calendar shows a working day with a `correction` on it as rest, so leave there is warned about: unaccepted
+// it is withheld and named, accepted it is written as counting, and the allowance check counts it.
+describe('leave over a rest day RECORDED on a working day: the warning, and what accepting it does', () => {
+    const setRest = { id: 'c-mon', memberName: 'F. Fixture', date: MON, type: 'correction', value: 'RD' };
+    const ov = new Map([[MON, setRest]]);
+
+    test('unaccepted: withheld from the batch and returned to be named', () => {
+        const plan = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave: [al(MON, { existingId: 'c-mon' })],
+            ovByDate: ov, swapAnswers: new Map(), overrides: [setRest] });
+        assert.deepEqual(plan.unanswered, [MON]);
+        assert.deepEqual(plan.toSave, [], 'never written free without a word');
+    });
+
+    test('accepted: written, and charged a day', () => {
+        const plan = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave: [al(MON, { existingId: 'c-mon', swapped: true })],
+            ovByDate: ov, swapAnswers: new Map([[MON, true]]), overrides: [setRest] });
+        assert.deepEqual(plan.unanswered, []);
+        assert.deepEqual(plan.changedUnder, []);
+        assert.deepEqual(plan.toSave.map(e => e.date), [MON]);
+    });
+
+    test('accepted at one day left, it is the day that tips the year over: the bar asks', () => {
+        const plan = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture',
+            toSave: [al('2026-06-16'), al(MON, { existingId: 'c-mon', swapped: true })],
+            ovByDate: ov, swapAnswers: new Map([[MON, true]]), overrides: [...oneDayLeft, setRest] });
+        assert.ok(plan.overage, 'two days charged against one left — the recorded rest day counts once accepted');
+    });
+});
+
 describe('UNANSWERED: the question the planner used to compute and throw away', () => {
     // `projectAlBooking`'s contract says an unanswered rest day "blocks the save". This planner
     // computed that set and discarded it, so the day was written while `consuming` excluded it —

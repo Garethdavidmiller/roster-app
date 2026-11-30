@@ -363,7 +363,7 @@ One line each (the reasoning is `.claude/rules/roster-import.md`):
 - **A blank cell means different things on different days.** A blank Sunday is `RD`, never a copy of Monday. **Mon–Sat is the opposite**: the rosters state an unworked weekday explicitly, so a blank is a cell nobody read and becomes an UNREADABLE review row. Expect a handful where a member works only part of the week on a SECOND roster — defaulting them to RD would overwrite the other import. Explicit `RD`s from the roster office make those rows go away. When a row's Monday to Saturday were all unread, its Sunday is a question too.
 - **A worked Sunday carries no RDW marker and is never suspicious for lacking one** — Sunday is uncontracted, so its work is inherently overtime.
 - **A code not in the table is never read as a rest day** — it reaches the admin as an UNREADABLE row with the raw text.
-- **Leave, an absence or an Other day on a Sunday is never recorded; a SPARE or an Other day on 25 or 26 December is never recorded (any year); and leave or an absence on a base REST day is recorded only when the admin answers that it was a swapped working day** — all arrive as GUARDED rows, never silently. Full-pay absence applies only to rostered days. Mirrors CLAUDE.md "Sundays are non-contracted".
+- **Leave, an absence or an Other day on a Sunday is never recorded; a SPARE or an Other day on 25 or 26 December is never recorded (any year); and an absence on a base REST day is recorded only when the admin answers that it was a swapped working day** — all arrive as GUARDED rows, never silently. **Leave on a base rest day is recorded, and counts** (owner, 30 Nov 2026: `replacedType: 'shift'`), and a later upload printing a rest day there removes it; a record an earlier upload wrote is no evidence of what the day was (`importReplacedType`). Full-pay absence applies only to rostered days. Mirrors CLAUDE.md "Sundays are non-contracted".
 
 ### Review pipeline
 
@@ -382,10 +382,10 @@ computeCellStates(parsedResult, existingOverrides)
     REMOVE_IMPORT = a stale previous PDF import whose day now matches base — approving DELETES the
                     stale doc and writes nothing (a fresh base-matching override would be redundant
                     and mask a future base-roster change)
-    GUARDED       = the PDF said something the app's rules refuse to record on that day — leave or an
-                    absence on a base REST day, anything on a Sunday, a training or meeting day on a
+    GUARDED       = the PDF said something the app's rules refuse to record on that day — an absence
+                    on a base REST day (leave there is a ticked DIFF from 30 Nov 2026), anything on a Sunday, a training or meeting day on a
                     Sunday, a SPARE or an Other day on Christmas Day or Boxing Day, or anything but a rest day before
-                    the member's start date. Shown and explained, never silently dropped. Leave or an absence on a rest
+                    the member's start date. Shown and explained, never silently dropped. An absence on a rest
                     day ASKS "Was it a swapped working day?": only "Swapped — record it" writes (stamped
                     `replacedType`); "Rest day — leave it" writes nothing and clears an earlier record
                     on that day; unanswered writes nothing. "Skip all" takes an answer back. On 25 and
@@ -1001,7 +1001,7 @@ is a quota grid and the app a leave record, and both can be right (AL_WORKBOOK.m
 | Chip | What it means | What to check |
 |---|---|---|
 | not in the app | the sheet has leave on a day the pattern has them working, and the app has nothing | whether the leave was booked |
-| rest day to ask about | the sheet has leave on a rest day, and the app has nothing | whether it was a swapped working day, which only whoever booked it knows. Admin's booking asks the same question (`.claude/rules/admin.md`) |
+| rest day to ask about | the sheet has leave on a rest day, and the app has nothing | whether it was a swapped working day, which only whoever booked it knows. Admin's range card skips such a day, and its week grid warns that leave there uses a leave day (`.claude/rules/admin.md`, 30 Nov 2026) |
 | costs nothing in the app | the app holds the leave on a rest day, so it costs nothing | where the day carries "Was it a swapped working day?", the same question from the other side. Without it, the record already says the day was a rest day (leave over RDW, a correction, an Other day or a Spare turn), and Admin never asks |
 | from another year's allowance | the app charges it to a different year's allowance | see "Which year's allowance", above |
 | differs | the app shows a shift, an absence or a rest day there instead | which of the two is right; a drawn absence asks "Was it leave?" (Step 3) |
@@ -1043,8 +1043,9 @@ taken from next year's allowance.
 
 **Step 3, the Save.** Under each person who needs a look:
 
-- **A rest day is asked about in Admin's words**: "Was it a swapped working day?" — *Yes, swapped — uses a leave day* or
-  *No — rest day, nothing recorded*. Nothing is pre-chosen; an unanswered rest day is not saved.
+- **A rest day is asked about**: "Was it a swapped working day?" — *Yes, swapped — uses a leave day* or
+  *No — rest day, nothing recorded*. Nothing is pre-chosen; an unanswered rest day is not saved. (Admin asked the
+  same until 30 Nov 2026; its range card now skips rest days and its week grid warns instead.)
 - **Sheet leave on a day the app draws as an absence** (owner, 29 Nov 2026) is asked the same way: "Was it
   leave?" — *Yes, leave — uses a leave day* writes leave over the absence, as Admin's leave card would;
   *No, keep the absence* writes nothing.

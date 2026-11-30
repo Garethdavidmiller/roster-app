@@ -22,7 +22,7 @@
  * roster-alignment.js are pure and imported for real.
  */
 
-import { test, describe, mock, beforeEach } from 'node:test';
+import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -592,6 +592,92 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
 // manual AL/absence/shift changes, so Save could silently overwrite/duplicate them. The fix:
 // fetchOverridesForWeek THROWS a tagged `conflictReadFailed` error (never returns []) so the
 // parse handler stops, hides the review, clears _cellStates, and shows the fail-closed message.
+// ── THE ROSTER'S LEAVE ON A REST DAY COUNTS, AND THE LATER UPLOAD WINS (owner, 30 Nov 2026) ─────────
+// Through the REAL review and the REAL save: what the PDF says, what the review collects, and the payload
+// written. An invented member on the fixed Mon–Fri line, put on the roster for the test and taken off again.
+describe('leave on a rest day, and an earlier upload under it, through the review to the payload', () => {
+    const who = { name: 'F. Fixture', role: 'CEA', rosterType: 'fixed', currentWeek: 1 };
+    const SAT = '2026-06-20', FRI = '2026-06-19';   // a rest Saturday and a working Friday on this line
+    /** Review `shifts` over `existing`, collect, save; the sets written. */
+    const through = async (/** @type {Record<string, string>} */ shifts, /** @type {any[]} */ existing = [], /** @type {(m: Map<string, any>) => void} */ choose = () => {}) => {
+        const states = computeCellStates({ parsed: [{ memberName: who.name, shifts }], dates: Object.keys(shifts) }, existing);
+        choose(states);
+        await _saveOverrideBatches(collectRosterWrites(states), 'A. Admin', new Map(existing.map(o => [o.id, o])));
+        return { states, ops: _batchOps.flat() };
+    };
+    beforeEach(() => {
+        _batchOps.length = 0; _txAttempts.length = 0; _txReads.length = 0; _serverDocs.clear();
+        _txRerunOnce = false; _commitBehavior = () => {}; _idTokenRefreshes = 0; _refreshShouldFail = false;
+        _ownWritesSent = () => Promise.resolve(true); _ownWritesAsked = 0; _ownWritesFor.length = 0;
+        teamMembers.push(/** @type {any} */ (who));
+    });
+    afterEach(() => { teamMembers.splice(teamMembers.indexOf(/** @type {any} */ (who)), 1); });
+
+    test('the premise: a rest Saturday and a working Friday', () => {
+        assert.equal(getBaseShift(who, new Date(SAT + 'T12:00:00')), 'RD');
+        assert.ok(!['RD', 'OFF'].includes(getBaseShift(who, new Date(FRI + 'T12:00:00'))));
+    });
+
+    test('AL the PDF shows on a base rest day is written as leave that COUNTS — unasked', async () => {
+        const { states, ops } = await through({ [SAT]: 'AL' });
+        assert.deepEqual([states.get(`${who.name}|${SAT}`).state, states.get(`${who.name}|${SAT}`).chosen], ['DIFF', true]);
+        const sets = ops.filter(o => o.op === 'set');
+        assert.deepEqual(sets.map(o => [o.data.date, o.data.type, o.data.value, o.data.replacedType, o.data.source]),
+            [[SAT, 'annual_leave', 'AL', 'shift', 'roster_import']], '`shift` under the leave is what makes it cost a day');
+    });
+
+    test('a LATER upload showing that day as a rest day removes the import\'s leave, and writes nothing', async () => {
+        const imported = { id: 'imp-al', memberName: who.name, date: SAT, type: 'annual_leave', value: 'AL', replacedType: 'shift', source: 'roster_import' };
+        const { states, ops } = await through({ [SAT]: 'RD' }, [imported]);
+        assert.deepEqual([states.get(`${who.name}|${SAT}`).state, states.get(`${who.name}|${SAT}`).chosen], ['REMOVE_IMPORT', true]);
+        assert.deepEqual(ops.map(o => o.op), ['delete'], 'the leave is cancelled; no rest-day record is written over a base rest day');
+    });
+
+    test('AL over an EARLIER UPLOAD\'s rest day on a base WORKING day counts: the earlier record is no evidence', async () => {
+        const earlier = { id: 'imp-rd', memberName: who.name, date: FRI, type: 'correction', value: 'RD', source: 'roster_import' };
+        const { states, ops } = await through({ [FRI]: 'AL' }, [earlier]);
+        assert.equal(states.get(`${who.name}|${FRI}`).state, 'DIFF');
+        const set = ops.find(o => o.op === 'set');
+        assert.equal(set?.data.replacedType, 'shift', 'carried, `correction` made the leave free');
+        assert.ok(ops.some(o => o.op === 'delete'), 'the earlier upload\'s record is replaced');
+    });
+
+    test('AL over an earlier upload\'s RDW on a base rest day counts too', async () => {
+        const earlier = { id: 'imp-rdw', memberName: who.name, date: SAT, type: 'rdw', value: '06:00-14:00', source: 'roster_import' };
+        const { ops } = await through({ [SAT]: 'AL' }, [earlier]);
+        assert.equal(ops.find(o => o.op === 'set')?.data.replacedType, 'shift');
+    });
+
+    test('CONTROL: over a HAND-MADE rest day, "Use new roster" carries what the hand recorded, as leave over it always has', async () => {
+        const manual = { id: 'man-rd', memberName: who.name, date: FRI, type: 'correction', value: 'RD', source: 'manual' };
+        const { ops } = await through({ [FRI]: 'AL' }, [manual], st => { st.get(`${who.name}|${FRI}`).chosen = 'pdf'; });
+        assert.equal(ops.find(o => o.op === 'set')?.data.replacedType, 'correction', 'hand-made evidence is not superseded');
+    });
+
+    test('CONTROL: over a HAND-MADE Rest Day Working on a base rest day, "Use new roster" leaves the leave free, as leave over RDW is', async () => {
+        // Owner, 10 Nov 2026 ("Free, like plain RDW"), and rule 5 of 30 Nov 2026: hand-made evidence stands.
+        const manual = { id: 'man-rdw', memberName: who.name, date: SAT, type: 'rdw', value: '06:00-14:00', source: 'manual' };
+        const { states, ops } = await through({ [SAT]: 'AL' }, [manual], st => { st.get(`${who.name}|${SAT}`).chosen = 'pdf'; });
+        assert.equal(states.get(`${who.name}|${SAT}`).state, 'CONFLICT', 'a hand-made record is reviewed, never overwritten by default');
+        assert.equal(ops.find(o => o.op === 'set')?.data.replacedType, 'rdw');
+    });
+
+    test('…but a hand-made ABSENCE says nothing about the contract, so the roster\'s leave over it on a rest day counts', async () => {
+        const manual = { id: 'man-sick', memberName: who.name, date: SAT, type: 'sick', value: 'SICK', source: 'manual' };
+        const { ops } = await through({ [SAT]: 'AL' }, [manual], st => { st.get(`${who.name}|${SAT}`).chosen = 'pdf'; });
+        assert.equal(ops.find(o => o.op === 'set')?.data.replacedType, 'shift');
+    });
+
+    test('leaveYear is carried from an earlier upload\'s leave as before — only its evidence is dropped', async () => {
+        const JAN = '2027-01-05';   // a Tuesday on this line
+        const earlier = { id: 'imp-jan', memberName: who.name, date: JAN, type: 'annual_leave', value: 'AL', replacedType: 'correction', leaveYear: 2026, source: 'roster_import' };
+        await _saveOverrideBatches([{ memberName: who.name, date: JAN, value: 'AL', baseShift: '06:00-14:00', replaceId: 'imp-jan',
+            replacedFrom: { type: 'annual_leave', replacedType: 'correction', leaveYear: 2026, source: 'roster_import' } }], 'A. Admin', new Map([['imp-jan', earlier]]));
+        const set = _batchOps.flat().find(o => o.op === 'set');
+        assert.deepEqual([set?.data.leaveYear, set?.data.replacedType], [2026, 'shift']);
+    });
+});
+
 describe('fetchOverridesForWeek — fail-closed conflict read (v16.25 regression)', () => {
     beforeEach(() => { _getDocsImpl = async () => ({ docs: [] }); });
 
@@ -790,8 +876,9 @@ describe('computeCellStates — review state machine', () => {
     // roster, nothing to do". The PDF said leave. The base says rest. Those do not match, and
     // MATCH rows are not RENDERED, so the day left the review entirely.
     //
-    // The write behaviour is unchanged and these tests pin that too: nothing is written, because
-    // the v16.19 overpay guard is right. What changed is that the admin is told.
+    // The write behaviour is unchanged for an ABSENCE and these tests pin that too: nothing is written,
+    // because the v16.19 overpay guard is right. What changed is that the admin is told. ANNUAL LEAVE is
+    // no longer guarded (owner, 30 Nov 2026): the roster's leave on a base rest day is leave, and counts.
     describe('a value the guards refuse to record is GUARDED, not MATCH', () => {
         const restMember = teamMembers.find(/** @param {any} m */ m =>
             !m.hidden && !m.managerOnly && getBaseShift(m, new Date(WD + 'T12:00:00')) === 'RD');
@@ -800,7 +887,7 @@ describe('computeCellStates — review state machine', () => {
             { parsed: [{ memberName: restMember.name, shifts: { [WD]: v } }], dates: [WD] }, [],
         ).get(`${restMember.name}|${WD}`);
 
-        for (const v of ['AL', 'SICK']) {
+        for (const v of ['SICK']) {
             test(`${v} on a base rest day → GUARDED, reason 'rest-day', writes nothing`, () => {
                 assert.ok(restMember, 'no member has a base rest day on the fixed test date');
                 const c = onRestDay(v);
@@ -813,6 +900,18 @@ describe('computeCellStates — review state machine', () => {
             });
         }
 
+        // OWNER, 30 Nov 2026: "If an original roster upload has an annual leave on a rest day then that should
+        // be treated as annual leave." Not GUARDED, not asked: a pre-ticked DIFF that writes the leave.
+        test('AL on a base rest day → a ticked DIFF that writes the leave, asking nothing', async () => {
+            const { swapQuestionApplies } = await import('../roster-review-states.js');
+            assert.ok(restMember, 'no member has a base rest day on the fixed test date');
+            const c = onRestDay('AL');
+            assert.deepEqual([c.state, c.guarded, c.chosen, c.displayShift], ['DIFF', null, true, 'AL']);
+            assert.equal(swapQuestionApplies(c), false, 'nothing is asked');
+            const writes = collectRosterWrites(new Map([[`${restMember.name}|${WD}`, c]]));
+            assert.deepEqual(writes.map(w => [w.date, w.value, w.baseShift]), [[WD, 'AL', 'RD']]);
+        });
+
         test('a Sunday value the Sunday rule strips → GUARDED, reason \'sunday\'', () => {
             const SUN = '2026-06-14';   // the Sunday before WD
             const c = computeCellStates(
@@ -824,20 +923,21 @@ describe('computeCellStates — review state machine', () => {
         });
 
         // ── …and the rest-day ones ASK whether the day was swapped (v24.42, owner) ──
-        test('the swap question: rest-day absence and leave only — never Sunday, never a blocked read', async () => {
+        test('the swap question: a rest-day absence only — never leave, never Sunday, never a blocked read', async () => {
             const { swapQuestionApplies } = await import('../roster-review-states.js');
             assert.ok(restMember);
             assert.equal(swapQuestionApplies(onRestDay('SICK')), true);
-            assert.equal(swapQuestionApplies(onRestDay('AL')), true);
-            assert.equal(swapQuestionApplies({ ...onRestDay('AL'), guarded: 'sunday' }), false);
-            assert.equal(swapQuestionApplies({ ...onRestDay('AL'), rosterBlocked: true }), false);
+            assert.equal(swapQuestionApplies(onRestDay('AL')), false, 'leave is recorded, not asked about (30 Nov 2026)');
+            assert.equal(swapQuestionApplies({ ...onRestDay('SICK'), parsedShift: 'AL' }), false, 'even a GUARDED leave row asks nothing');
+            assert.equal(swapQuestionApplies({ ...onRestDay('SICK'), guarded: 'sunday' }), false);
+            assert.equal(swapQuestionApplies({ ...onRestDay('SICK'), rosterBlocked: true }), false);
             assert.equal(swapQuestionApplies(run(base)), false, 'a MATCH row asks nothing');
             assert.equal(swapQuestionApplies(undefined), false);
         });
 
         test('the swap answer: only "swapped" writes, and it writes the ROSTER\'s value', async () => {
             const { guardedWriteValue } = await import('../roster-review-states.js');
-            for (const v of ['SICK', 'AL']) {
+            for (const v of ['SICK']) {
                 const c = onRestDay(v);
                 assert.equal(guardedWriteValue(c), null, 'unanswered writes nothing — asked, never defaulted');
                 assert.equal(guardedWriteValue({ ...c, chosen: 'free' }), null, '"rest day" writes nothing');
@@ -865,13 +965,13 @@ describe('computeCellStates — review state machine', () => {
             // "Rest day — leave it" deletes it and leaving the row keeps it, and the row used to show
             // neither: the tag said "Not recorded" either way.
             const { guardedRowHtml } = await import('../roster-review-states.js');
-            const c = { ...onRestDay('AL'), manualId: 'imp1', manualValue: '07:00-15:00' };
+            const c = { ...onRestDay('SICK'), manualId: 'imp1', manualValue: '07:00-15:00' };
             const html = (/** @type {any} */ s) => guardedRowHtml({ key: 'k', s, dayName: 'Mon', dateStr: '15 Jun', badgeHtml: 'B', esc: String });
             assert.match(html(c), /Saved now<\/span><span class="roster-guard-val">07:00-15:00/);
             assert.match(html(c), /Kept as saved/);
             assert.match(html({ ...c, chosen: 'free' }), /Will clear/);
             assert.match(html({ ...c, chosen: 'swapped' }), /Will record/);
-            assert.doesNotMatch(html(onRestDay('AL')), /Saved now/, 'nothing saved, nothing shown');
+            assert.doesNotMatch(html(onRestDay('SICK')), /Saved now/, 'nothing saved, nothing shown');
         });
 
         test('a value the guards leave ALONE is still MATCH — this does not fire on agreement', () => {
@@ -886,10 +986,10 @@ describe('computeCellStates — review state machine', () => {
         // confirmed leave: an answered swap is itself a roster_import, and the next upload of the
         // SAME PDF treated it as stale. A different old import on the day now asks the question;
         // the same one is COVERED. Neither is a default delete.
-        test('a different old import under a guarded leave day ASKS — it is never a default delete', () => {
+        test('a different old import under a guarded absence day ASKS — it is never a default delete', () => {
             assert.ok(restMember);
             const c = computeCellStates(
-                { parsed: [{ memberName: restMember.name, shifts: { [WD]: 'AL' } }], dates: [WD] },
+                { parsed: [{ memberName: restMember.name, shifts: { [WD]: 'SICK' } }], dates: [WD] },
                 [{ memberName: restMember.name, date: WD, value: '07:00-15:00', type: 'shift', source: 'roster_import', id: 'i9' }],
             ).get(`${restMember.name}|${WD}`);
             assert.equal(c.state, 'GUARDED');
@@ -897,13 +997,28 @@ describe('computeCellStates — review state machine', () => {
             assert.equal(c.manualId, 'i9', 'the answer must be able to replace or remove the old import');
         });
 
-        test('re-uploading the SAME PDF after "Swapped — record it" leaves the recorded leave alone', () => {
+        // LATER UPLOAD WINS (owner, 30 Nov 2026): the roster's leave over an earlier upload's record on a rest
+        // day REPLACES it — a ticked DIFF carrying the old import's id, never a delete of the leave.
+        test('leave over a different old import on a rest day replaces it: a ticked DIFF, the old id replaced', () => {
+            assert.ok(restMember);
+            const c = computeCellStates(
+                { parsed: [{ memberName: restMember.name, shifts: { [WD]: 'AL' } }], dates: [WD] },
+                [{ memberName: restMember.name, date: WD, value: '07:00-15:00', type: 'shift', source: 'roster_import', id: 'i9' }],
+            ).get(`${restMember.name}|${WD}`);
+            assert.deepEqual([c.state, c.chosen, c.manualId, c.manualSource], ['DIFF', true, 'i9', 'roster_import']);
+            const [w] = collectRosterWrites(new Map([[`${restMember.name}|${WD}`, c]]));
+            assert.equal(w.replaceId, 'i9');
+            assert.deepEqual(w.replacedFrom, { type: 'shift', replacedType: null, source: 'roster_import' },
+                'the save is told an UPLOAD wrote the record it replaces');
+        });
+
+        test('re-uploading the SAME PDF after the leave or absence was recorded leaves it alone', () => {
             assert.ok(restMember);
             for (const v of ['AL', 'SICK']) {
                 const first = computeCellStates(
                     { parsed: [{ memberName: restMember.name, shifts: { [WD]: v } }], dates: [WD] }, [],
                 ).get(`${restMember.name}|${WD}`);
-                assert.equal(first.state, 'GUARDED');
+                assert.equal(first.state, v === 'AL' ? 'DIFF' : 'GUARDED', 'leave is recorded unasked; an absence is asked');
                 const again = computeCellStates(
                     { parsed: [{ memberName: restMember.name, shifts: { [WD]: v } }], dates: [WD] },
                     [{ memberName: restMember.name, date: WD, value: v, type: v === 'AL' ? 'annual_leave' : 'sick',
@@ -927,11 +1042,11 @@ describe('computeCellStates — review state machine', () => {
         });
 
         test('what a guarded row SAVES: swapped replaces the old import, rest day removes it, unanswered writes nothing', () => {
-            const base = { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'AL', baseShift: 'RD', manualId: 'i9', manualType: 'shift', manualReplacedType: null };
+            const base = { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', baseShift: 'RD', manualId: 'i9', manualType: 'shift', manualReplacedType: null };
             assert.deepEqual(guardedWrites({ ...base, chosen: null }, 'X', WD), []);
             const sw = guardedWrites({ ...base, chosen: 'swapped' }, 'X', WD);
             assert.equal(sw.length, 1);
-            assert.equal(sw[0].value, 'AL');
+            assert.equal(sw[0].value, 'SICK');
             assert.equal(sw[0].swapped, true);
             assert.equal(sw[0].replaceId, 'i9', 'the old import would survive beside the new leave');
             const free = guardedWrites({ ...base, chosen: 'free' }, 'X', WD);
@@ -941,7 +1056,7 @@ describe('computeCellStates — review state machine', () => {
             assert.deepEqual(guardedWrites({ ...base, chosen: 'swapped', rosterBlocked: true }, 'X', WD), []);
             // ONE gate, the question's own: a row that asks nothing writes nothing, whichever answer it
             // carries — a Sunday, Christmas, a refused read, a reading that is not leave or an absence.
-            for (const asksNothing of [{ guarded: 'sunday' }, { christmas: true }, { rosterBlocked: true }, { parsedShift: 'RD' }]) {
+            for (const asksNothing of [{ guarded: 'sunday' }, { christmas: true }, { rosterBlocked: true }, { parsedShift: 'RD' }, { parsedShift: 'AL' }]) {
                 for (const chosen of ['swapped', 'free']) {
                     assert.deepEqual(guardedWrites({ ...base, ...asksNothing, chosen }, 'X', WD), [], `${JSON.stringify(asksNothing)} ${chosen}`);
                 }
@@ -1058,11 +1173,14 @@ describe('computeCellStates — review state machine', () => {
         assert.equal(c.options, null, 'both readings collapse to RD — nothing to choose between');
     });
 
-    test('a choice on a base REST DAY cannot smuggle AL past the rest-day guard', () => {
-        // Same guard, the other axis (v16.19): AL on a day the member was not rostered to work must
-        // not consume an entitlement day, whether the AL was parsed or picked.
+    test('a choice on a base REST DAY offers the leave as leave — picked or parsed, the same rule', () => {
+        // The other axis of the guard (v16.19) is gone for leave (owner, 30 Nov 2026: the roster's AL on a
+        // rest day "should be treated as annual leave"), and a picked reading gets the rule a parsed one
+        // does: AL stays AL, and the save records it as counting. An absence there is still not a pick.
         const c = runChoice('UNKNOWN|AL or Rest day? (PDF unclear)', ['AL', 'RD'], RESTDAY);
-        assert.equal(c.options, null, 'AL on a base rest day normalises to RD, so both readings agree');
+        assert.deepEqual(c.options?.map((/** @type {any} */ o) => o.display), ['AL', 'RD'], 'the leave is a reading to pick');
+        const sick = runChoice('UNKNOWN|Absent or Rest day? (PDF unclear)', ['SICK', 'RD'], RESTDAY);
+        assert.equal(sick.options, null, 'an absence on a base rest day normalises to RD, so both readings agree');
     });
 
     // ── RDW-parity is part of COVERED (v16.23; pinned v23.52) ────────────────────────────────
@@ -1231,7 +1349,7 @@ describe('collectRosterWrites — what one Save writes', () => {
             { state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', manualId: 'm1' },
             { state: 'UNREADABLE', chosen: 0, options: [{ display: '07:00-15:00' }] },
             { state: 'UNREADABLE', chosen: 'entered', entered: { display: 'AL' } },
-            { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'AL', chosen: 'swapped' },
+            { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'swapped' },
         ];
         for (const s of writers) {
             const what = `${s.state} ${String(s.chosen)}`;
@@ -1301,7 +1419,9 @@ describe('an unreadable cell on a base rest day', async () => {
 
     test('a reading the rest-day guard would rewrite offers no picks — the row shows what was read', () => {
         assert.ok(who, 'a member resting on a weekday of the fixture week');
-        for (const absence of ['SICK', 'AL']) {
+        // An absence only: leave on a base rest day is leave (owner, 30 Nov 2026), so it is offered as a pick.
+        assert.notEqual(read(['AL', '06:00-14:00']).get(key()).options, null, 'leave is a reading to pick');
+        for (const absence of ['SICK']) {
             const s = read([absence, '06:00-14:00']).get(key());
             assert.equal(s.state, 'UNREADABLE');
             assert.equal(s.options, null, `${absence}: never a "Rest" button`);
@@ -1418,7 +1538,7 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
             { state: 'DIFF', chosen: false, parsedShift: '07:00-15:00' },
             { state: 'REMOVE_IMPORT', chosen: true, manualId: 'i1' },
             // "Rest day — leave it" over an old import DELETES it: a clear, not a shift updated.
-            { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'AL', chosen: 'free', manualId: 'i2', manualValue: '10:00-18:00' },
+            { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'free', manualId: 'i2', manualValue: '10:00-18:00' },
             { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'swapped' },
             { state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', manualId: 'm1' },
             { state: 'CONFLICT', chosen: null, parsedShift: '07:00-15:00', manualId: 'm2' },
@@ -2613,8 +2733,20 @@ function restDayFixture() {
     throw new Error('no member has a weekday base rest day in the fixture week');
 }
 
-describe('leave or an absence ENTERED on a base rest day asks the swap question (D1)', () => {
-    for (const type of ['annual_leave', 'sick']) {
+describe('an absence ENTERED on a base rest day asks the swap question (D1); leave is recorded', () => {
+    // OWNER, 30 Nov 2026: the roster's leave on a rest day "should be treated as annual leave", so entering it
+    // is entering leave — no question, and the save records it as counting (importReplacedType). An absence keeps it.
+    test('annual_leave: entered on a base rest day it is the entry, at once, asking nothing', async () => {
+        const { commitEntry, entryControlHtml } = await import('../roster-entry-control.js');
+        const { date } = restDayFixture();
+        const s = { draft: { type: 'annual_leave', from: '', to: '', open: true }, baseShift: 'RD', date };
+        commitEntry(s);
+        assert.equal(s.chosen, 'entered');
+        assert.deepEqual({ value: s.entered.value, guarded: s.entered.guarded }, { value: 'AL', guarded: null });
+        assert.doesNotMatch(entryControlHtml(`X|${date}`, s, date), /swapped working day|data-entry-swap/, 'no question on screen');
+    });
+
+    for (const type of ['sick']) {
         test(`${type}: unanswered writes nothing and says so; "Swapped" writes the entry, marked as a swap`, async () => {
             const { commitEntry, entryControlHtml, entryClick, entryLeftAsRest } = await import('../roster-entry-control.js');
             const { date } = restDayFixture();
@@ -2630,7 +2762,7 @@ describe('leave or an absence ENTERED on a base rest day asks the swap question 
             assert.doesNotMatch(html, /this day will be saved<\/p>/);
 
             entryClick({ dataset: { entrySwap: 'yes' } }, s);
-            const want = type === 'annual_leave' ? 'AL' : 'SICK';
+            const want = 'SICK';
             assert.equal(s.chosen, 'entered');
             assert.deepEqual({ value: s.entered.value, display: s.entered.display, swapped: s.entered.swapped },
                 { value: want, display: want, swapped: true }, 'the admin\'s own value, marked as covering a swapped-in day');
@@ -2668,9 +2800,13 @@ describe('leave or an absence ENTERED on a base rest day asks the swap question 
     test('a new type takes the swap answer back — a second question is not answered by the first', async () => {
         const { commitEntry, entryClick } = await import('../roster-entry-control.js');
         const { date } = restDayFixture();
-        const s = { draft: { type: 'annual_leave', from: '', to: '', open: true, swap: 'yes' }, baseShift: 'RD', date };
+        const s = { draft: { type: 'sick', from: '', to: '', open: true, swap: 'yes' }, baseShift: 'RD', date };
         commitEntry(s);
         assert.equal(s.chosen, 'entered');
+        entryClick({ dataset: { entryType: 'annual_leave' } }, s);
+        assert.equal(s.draft.swap, undefined);
+        assert.equal(s.entered?.value, 'AL', 'leave on the same rest day is entered, asking nothing');
+        entryClick({ dataset: { entrySwap: 'yes' } }, s);
         entryClick({ dataset: { entryType: 'sick' } }, s);
         assert.equal(s.draft.swap, undefined);
         assert.equal(s.entered, null, 'Absent on the same rest day asks again');
@@ -2683,12 +2819,12 @@ describe('leave or an absence ENTERED on a base rest day asks the swap question 
         const { commitEntry, entryClick } = await import('../roster-entry-control.js');
         const { name, date } = restDayFixture();
         const s = { state: 'UNREADABLE', parsedShift: 'UNKNOWN|x', baseShift: 'RD', date, manualId: null, otherRecordIds: [],
-                    chosen: null, entered: null, draft: { type: 'annual_leave', from: '', to: '', open: true } };
+                    chosen: null, entered: null, draft: { type: 'sick', from: '', to: '', open: true } };
         commitEntry(s);
         assert.deepEqual(collectRosterWrites(new Map([[`${name}|${date}`, s]])), [], 'unanswered: nothing is written');
         entryClick({ dataset: { entrySwap: 'yes' } }, s);
         const ws = collectRosterWrites(new Map([[`${name}|${date}`, s]]));
-        assert.deepEqual(ws.map(w => [w.memberName, w.date, w.value, w.swapped]), [[name, date, 'AL', true]]);
+        assert.deepEqual(ws.map(w => [w.memberName, w.date, w.value, w.swapped]), [[name, date, 'SICK', true]]);
         entryClick({ dataset: { entrySwap: 'no' } }, s);
         assert.deepEqual(collectRosterWrites(new Map([[`${name}|${date}`, s]])), [], '"Rest day — leave it" writes nothing');
     });
@@ -2729,25 +2865,30 @@ describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as w
     });
 
     // roster-core-5 (owner, 10 Nov 2026): leave over an Other day or a Spare turn on a base rest day is
-    // free, like plain RDW — so neither is a swap, and the review treats the roster's leave there as it
-    // treats leave over an RDW: the guarded rest day, not leave that costs a day.
+    // free, like plain RDW — so neither is a swap, and the review treats the roster's leave or absence there
+    // as it treats them over an RDW. An absence: the guarded rest day. LEAVE, from 30 Nov 2026: leave, so a
+    // conflict with the hand-made record, whose "Use new roster" carries that record's evidence (free, like
+    // RDW: importReplacedType).
     for (const [type, value] of [['other', 'TRG'], ['other', 'MEET 10:00-14:00'], ['spare_shift', 'SPARE']]) {
         for (const parsed of ['AL', 'SICK']) {
             test(`PDF ${parsed} over a hand-recorded ${type} (${value}) on a rest day is handled like leave over an RDW`, () => {
                 const c = run(parsed, manual(type, value));
                 const rdw = run(parsed, manual('rdw', '06:00-14:00'));
-                assert.equal(c.guarded, 'rest-day', 'it was taken for a swapped-in working day');
+                assert.equal(c.guarded, parsed === 'AL' ? null : 'rest-day', 'it was taken for a swapped-in working day');
+                if (parsed === 'AL') assert.deepEqual([c.state, c.displayShift], ['CONFLICT', 'AL'], 'the roster\'s leave, shown as leave');
                 assert.equal(c.displayShift, rdw.displayShift);
                 assert.equal(c.state, rdw.state);
             });
         }
     }
 
-    test('unchanged: a previous IMPORT under the day still asks, and a bare manual absence is still covered', () => {
-        const imp = run('AL', [{ id: 'i1', memberName: name, date, type: 'shift', value: '23:00-06:00', source: 'roster_import' }]);
-        assert.equal(imp.state, 'GUARDED');
-        assert.equal(run('AL', manual('sick', 'SICK')).state, 'COVERED',
-            'no evidence of a swap: both say not working on a rest day, and neither costs anything');
+    test('a previous IMPORT under the day: an absence still asks, leave replaces it; a bare manual absence against leave is a conflict', () => {
+        const prev = [{ id: 'i1', memberName: name, date, type: 'shift', value: '23:00-06:00', source: 'roster_import' }];
+        assert.equal(run('SICK', prev).state, 'GUARDED');
+        assert.deepEqual([run('AL', prev).state, run('AL', prev).chosen], ['DIFF', true], 'the later upload wins (30 Nov 2026)');
+        assert.equal(run('SICK', manual('sick', 'SICK')).state, 'COVERED', 'the same absence: nothing to do');
+        assert.equal(run('AL', manual('sick', 'SICK')).state, 'CONFLICT',
+            'leave on a rest day counts now, an absence there does not: the admin decides, the hand-made record kept by default');
     });
 });
 
@@ -3055,9 +3196,13 @@ describe('a Christmas-week import (week ending Sat 26 Dec 2026)', async () => {
         const rest = teamMembers.find(/** @param {any} x */ x => !x.hidden && !x.managerOnly && !x.startDate
             && getBaseShift(x, at('2026-12-24')) === 'RD');
         assert.ok(rest, 'a member resting on Christmas Eve');
-        const eve = computeCellStates({ parsed: [{ memberName: rest.name, shifts: { '2026-12-24': 'AL' } }], dates: ['2026-12-24'] }, [])
+        const eve = computeCellStates({ parsed: [{ memberName: rest.name, shifts: { '2026-12-24': 'SICK' } }], dates: ['2026-12-24'] }, [])
             .get(`${rest.name}|2026-12-24`);
         assert.equal(rs.swapQuestionApplies(eve), true, 'Christmas Eve is an ordinary rest day');
+        // …and leave there is leave, as on any rest day (owner, 30 Nov 2026), where 25 December's is not.
+        const eveLeave = computeCellStates({ parsed: [{ memberName: rest.name, shifts: { '2026-12-24': 'AL' } }], dates: ['2026-12-24'] }, [])
+            .get(`${rest.name}|2026-12-24`);
+        assert.deepEqual([eveLeave.state, eveLeave.displayShift], ['DIFF', 'AL']);
         const old = computeCellStates({ parsed: [{ memberName: m.name, shifts: { '2025-12-25': 'AL' } }], dates: ['2025-12-25'] }, [])
             .get(`${m.name}|2025-12-25`);
         assert.equal(old.christmas, false, '2025 predates the Christmas leave (CHRISTMAS_LEAVE_FROM_YEAR)');

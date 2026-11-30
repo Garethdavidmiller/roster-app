@@ -599,8 +599,9 @@ test('admin: the over-entitlement question stays up past an earlier success mess
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
     await expect(page.locator('#formFeedback')).toContainText('Sunday skipped');   // the timed message
-    for (const btn of await page.locator('.day-row .al-swap-btn[data-swap="no"]').all()) {
-        if (await btn.isVisible()) await clickInView(btn);   // rest days: free, nothing written
+    // Rest days: the warning, accepted (owner, 30 Nov 2026) — each counts, so the week is further over still.
+    for (const btn of await page.locator('.day-row .al-swap-btn').all()) {
+        if (await btn.isVisible()) await clickInView(btn);
     }
     await clickInView(page.locator('#saveBtn'));
     const bar = page.locator('#alConfirmBar');
@@ -638,7 +639,7 @@ test('admin: picking a leave range leaves the week grid\'s over-allowance questi
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
-    for (const btn of await page.locator('.day-row .al-swap-btn[data-swap="no"]').all()) {
+    for (const btn of await page.locator('.day-row .al-swap-btn').all()) {   // rest days: the warning, accepted
         if (await btn.isVisible()) await clickInView(btn);
     }
     await clickInView(page.locator('#saveBtn'));
@@ -690,7 +691,7 @@ test('admin: "Save anyway" does not start while a booking is still sending', asy
     await page.locator('#bulkSelAll').click();
     await page.locator('#bulkTypePills .pill-annual_leave').click();
     await page.locator('#bulkApplyBtn').click();
-    for (const btn of await page.locator('.day-row .al-swap-btn[data-swap="no"]').all()) {
+    for (const btn of await page.locator('.day-row .al-swap-btn').all()) {   // rest days: the warning, accepted
         if (await btn.isVisible()) await clickInView(btn);
     }
     await clickInView(page.locator('#saveBtn'));
@@ -738,15 +739,16 @@ test('admin: a leave preview drawn before the member\'s records arrive is redraw
     await cell.click();
     const preview = page.locator('#alPreview');
     await expect(preview, 'drawn before the records arrived, it states nothing about them').toContainText('Loading this member\'s saved changes…');
-    await expect(preview).not.toContainText('rest day to answer');
+    await expect(preview).not.toContainText('rest day not counted');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });   // the records land
     await expect(preview).toContainText('recorded at no cost', { timeout: 8_000 });
-    await expect(preview).not.toContainText('rest day to answer');
+    await expect(preview, 'the worked rest day is written, not skipped').not.toContainText('rest day not counted');
 });
 
 // …AND ONE DRAWN BEFORE A RECORDED PERIOD IS DELETED IS REDRAWN AFTER IT (whole-app check, Nov 2026; admin-2-2).
 // Every other path that changes the records redraws both previews; the ✕ in the recorded dates did not, so a
-// swapped-in day whose leave was just deleted — a bare rest day now — was saved over without its question.
+// swapped-in day whose leave was just deleted — a bare rest day now — was saved over as a day that counts. Since
+// 30 Nov 2026 the range skips a bare rest day (owner), and the redrawn preview names it as skipped.
 test('admin: a leave preview is redrawn when a recorded period under it is deleted', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-08-27T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');   // a real user, so the delete is not refused
@@ -765,14 +767,14 @@ test('admin: a leave preview is redrawn when a recorded period under it is delet
     await cell.click();
     const preview = page.locator('#alPreview');
     await expect(preview).toBeVisible();
-    await expect(preview, 'premise: its record settles the question').not.toContainText('rest day to answer');
+    await expect(preview, 'premise: its record says it counts, so it is written').not.toContainText('rest day not counted');
     await page.locator('#alBookedToggle').click();
     const del = page.locator('#alBookedBody .btn-period-delete[aria-label*="7 Sep"]');
     await del.click();
     await pastDoubleTap(page);
     await del.click();
     await expect(page.locator('#saveToast')).toHaveText(/Deleted 1 day of Annual Leave for G\. Miller/);
-    await expect(preview, 'a bare rest day now: asked about again').toContainText('rest day to answer');
+    await expect(preview, 'a bare rest day now: skipped, and named').toContainText('1 rest day not counted, nothing recorded: Mon 7 Sep');
 });
 
 // THE ✕ TAKES THE OLDER COPY ITS RECORD OUTRANKS (review, Nov 2026), as every other Admin delete has since

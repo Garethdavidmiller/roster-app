@@ -77,8 +77,8 @@ export function hiddenAbsenceWords(before, after, date = '') {
 }
 
 /**
- * A staged day the save deliberately leaves alone — leave on a rest day answered "No — rest day, nothing recorded"
- * (v23.88) — in the words the receipt and the preview beside Save both say it in, so they are true BEFORE Save as
+ * A staged day the save deliberately leaves alone — leave on a rest day the leave card's range skips (owner, 30 Nov
+ * 2026; a week-grid day answered "No" from v23.88 until then) — in the words the receipt and the preview beside Save both say it in, so they are true BEFORE Save as
  * well as after it: never "was left". `kept`: the day already holds leave, which stands; tapping the day's lit AL
  * pill again stages its removal (admin-week-editor.js), which is what the bracket tells the reader.
  * CHRISTMAS DAY AND BOXING DAY are left alone for a different reason (v25.37): leave there is never counted, and a

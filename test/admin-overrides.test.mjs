@@ -896,6 +896,28 @@ describe('executeSave — a day answered "swapped" carries the contracted-work s
         assert.ok(w, 'premise: the day was written');
         assert.notEqual(w.replacedType, 'shift');
     });
+
+    // OWNER, 30 Nov 2026: the warning shows over a rest day RECORDED on the day too, and accepting it must count
+    // there as well — the `correction` the leave replaces would otherwise be carried, and the leave be free.
+    test('accepted over a recorded rest day, the leave writes "shift", not the "correction" it replaced', async () => {
+        const WORK_DAY = '2027-01-12';
+        const setRest = { id: 'c1', memberName: MEMBER, date: WORK_DAY, type: 'correction', value: 'RD', source: 'manual' };
+        setAllOverrides([setRest]);
+        await executeSave([{ memberName: MEMBER, date: WORK_DAY, type: 'annual_leave', value: 'AL', note: '', existingId: 'c1', swapped: true }]);
+        const w = _batchWrites.find(x => x.date === WORK_DAY && x.type === 'annual_leave');
+        assert.ok(w, 'premise: the day was written');
+        assert.equal(w.replacedType, 'shift');
+    });
+
+    test('CONTROL: over the recorded rest day without the acceptance, the correction is carried, and the leave is free', async () => {
+        const WORK_DAY = '2027-01-12';
+        const setRest = { id: 'c2', memberName: MEMBER, date: WORK_DAY, type: 'correction', value: 'RD', source: 'manual' };
+        setAllOverrides([setRest]);
+        await executeSave([{ memberName: MEMBER, date: WORK_DAY, type: 'annual_leave', value: 'AL', note: '', existingId: 'c2' }]);
+        const w = _batchWrites.find(x => x.date === WORK_DAY && x.type === 'annual_leave');
+        assert.ok(w, 'premise: the day was written');
+        assert.equal(w.replacedType, 'correction');
+    });
 });
 
 // ── getEffectiveShift ─────────────────────────────────────────────────────────

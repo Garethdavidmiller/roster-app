@@ -40,6 +40,8 @@ export const CARD_TIPS = {
             ]},
             { heading: 'What each type means', items: [
                 { icon: '🏖️', html: '<strong>AL</strong> — annual leave. <strong>Absent</strong> — away for any reason; only the dates are saved, never the reason.' },
+                // Owner, 30 Nov 2026: one warning, one accept — and an unaccepted day is not saved (admin-week-collect.js).
+                { icon: '⚠️', html: '<strong>AL on a rest day</strong> — the row warns that leave there uses a leave day. Select <strong>Use a leave day</strong> to record it; until you do, that day is not saved.' },
                 { icon: '📅', html: '<strong>Shift</strong> — a confirmed working shift. Use it to confirm a Spare week, change shift times, or record a swap with a colleague.' },
                 { icon: '💼', html: '<strong>RDW</strong> — Rest Day Working. Use it when somebody works a full shift on their rest day.' },
                 { icon: '✏️', html: '<strong>Rest Day</strong> — puts a working day back to a rest day.' },
@@ -53,10 +55,11 @@ export const CARD_TIPS = {
         title: 'Record Annual Leave',
         sections: [
             { items: [
-                { icon: '🏖️', html: 'Choose the <strong>staff member at the top of the page</strong>, then a date range. Sundays never use a leave day. A <strong>rest day</strong> in the range is asked about rather than assumed — it only counts if the member had swapped a working day onto it.', adminOnly: true },
-                { icon: '🏖️', html: 'Select a date range. Sundays never use a leave day. A <strong>rest day</strong> in the range is asked about rather than assumed — it only counts if you had swapped a working day onto it.', staffOnly: true },
+                // Owner, 30 Nov 2026: the range skips every rest day and asks nothing; one rest day of leave is Change a Shift's.
+                { icon: '🏖️', html: 'Choose the <strong>staff member at the top of the page</strong>, then a date range. Sundays never use a leave day. A <strong>rest day</strong> in the range is skipped: nothing is recorded there. If the member swapped a working day onto a rest day and is on leave on it, record that day in <strong>Change a Shift</strong>.', adminOnly: true },
+                { icon: '🏖️', html: 'Select a date range. Sundays never use a leave day. A <strong>rest day</strong> in the range is skipped: nothing is recorded there. If you swapped a working day onto a rest day and are on leave on it, record that day in <strong>Change a Shift</strong>.', staffOnly: true },
                 // The preview is a COUNT and a span, not a list of days: never invite a check of what is not on screen.
-                { icon: '👀', html: 'Before you save you are told <strong>how many days of leave</strong> the range uses and the dates it spans. Sundays are never in that count; a rest day is in it only where you have said it was a swapped working day. Check the number against what you meant to book.' },
+                { icon: '👀', html: 'Before you save you are told <strong>how many days of leave</strong> the range uses and the dates it spans. Sundays and rest days are never in that count, and each rest day skipped is named. Check the number against what you meant to book.' },
                 // Owner, 21 Nov 2026: a Spare week (CEA and CES) uses at most four days of leave (SPARE_WEEK_MAX_DAYS,
                 // al-entitlement.js) — a whole week, and a part week past its fourth day, alike — and owner, 22 Nov
                 // 2026: the week as rostered, so days the roster upload has given shifts are in the four too.
