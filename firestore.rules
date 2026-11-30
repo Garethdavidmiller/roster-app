@@ -1126,7 +1126,7 @@ service cloud.firestore {
       function logFields() {
         return ['year', 'fileDigest', 'workbookSha256', 'clerksLastSaved', 'lastSavedByClerk',
                 'savedAt', 'savedBy', 'appVersion', 'inLine', 'added', 'writesMarked', 'removed', 'fromAbsence',
-                'removedReplaced', 'fromShift'];
+                'removedReplaced', 'fromShift', 'allowances'];
       }
       allow read, delete: if isAdminSession();
       allow create: if isAdminSession() &&
@@ -1196,7 +1196,13 @@ service cloud.firestore {
         // shift back, times and all. OPTIONAL, a list, never longer than `added`. Backend-first.
         (!('fromShift' in request.resource.data) || (
           request.resource.data.fromShift is list &&
-          request.resource.data.fromShift.size() <= request.resource.data.added.size()));
+          request.resource.data.fromShift.size() <= request.resource.data.added.size())) &&
+        // `allowances` (owner, 30 Nov 2026): each allowance the Save set from the sheet, as
+        // "Name|YYYY|<old>|<new>" (<old> empty where the app had no stored figure), so the Undo puts the
+        // old one back. OPTIONAL, a list of at most 400 — one per person on the sheet, with room. Backend-first.
+        (!('allowances' in request.resource.data) || (
+          request.resource.data.allowances is list &&
+          request.resource.data.allowances.size() <= 400));
       allow update: if isAdminSession() &&
         !('undoneAt' in resource.data) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['undoneAt', 'undoneBy', 'undone', 'restored']) &&
@@ -1211,6 +1217,37 @@ service cloud.firestore {
         request.resource.data.undoneBy == memberName() &&
         request.resource.data.undone is list &&
         request.resource.data.undone.size() <= resource.data.added.size();
+    }
+
+    // ── alAllowances — a year's leave allowance, taken from the clerks' sheet (owner, 30 Nov 2026) ──
+    // One document per member per year, id "<year>_<memberName>". The leave sheet's Save writes the
+    // sheet's figure where it differs from the app's — a Dispatcher's days in lieu, a joiner's first
+    // year, any other allowance — and every surface that shows an allowance reads it ahead of the
+    // figures in the code (al-entitlement.js). Readable as `overrides` are, by every named member and
+    // the admin: a colleague's leave panel must agree with the member's own, and the same figure was
+    // public in the member table until now. Written and removed by the admin alone, `setBy` the
+    // writer's own bound name. Backend-first (CLAUDE.md → Workflows): accepted before the page writes it.
+    match /alAllowances/{docId} {
+      allow read: if request.auth != null && (isMember() || request.auth.token.admin == true);
+      allow delete: if request.auth != null && request.auth.token.admin == true;
+      allow create, update: if request.auth != null && request.auth.token.admin == true &&
+        request.resource.data.keys().hasOnly(['memberName', 'year', 'allowance', 'source', 'fileDigest', 'setAt', 'setBy']) &&
+        request.resource.data.memberName is string &&
+        request.resource.data.memberName.size() >= 3 &&
+        request.resource.data.memberName.size() <= 60 &&
+        request.resource.data.year is int &&
+        request.resource.data.year >= 2025 &&
+        request.resource.data.year <= 2035 &&
+        // The id IS the pair, so one member has one figure a year and a client cannot file it elsewhere.
+        docId == string(request.resource.data.year) + '_' + request.resource.data.memberName &&
+        request.resource.data.allowance is int &&
+        request.resource.data.allowance >= 0 &&
+        request.resource.data.allowance <= 60 &&
+        request.resource.data.source == 'leave_sheet' &&
+        request.resource.data.fileDigest is string &&
+        request.resource.data.fileDigest.size() <= 100 &&
+        request.resource.data.setAt == request.time &&
+        request.resource.data.setBy == memberName();
     }
 
     // ── overtimeWindows — Overtime Availability (OVERTIME_AVAILABILITY.md) ─────────────────────

@@ -485,8 +485,9 @@ describe('the upload log', () => {
         // Exact: every field the rules accept is written on every log, `removed`, `fromAbsence`, `removedReplaced`
         // and `fromShift` as `[]` when there are none. (A field the rules accept a release ahead of the Save —
         // backend-first, CLAUDE.md → Workflows — is excepted here for that release only; `fromAbsence` was, in
-        // v27.53, and `removedReplaced` and `fromShift` in v27.56.) Empty now: the pin is exact again.
-        /** @type {string[]} */ const ACCEPTED_AHEAD = [];
+        // v27.53, and `removedReplaced` and `fromShift` in v27.56.) `allowances`: v27.62 accepts it, the next release
+        // writes it and empties this list (owner, 30 Nov 2026).
+        /** @type {string[]} */ const ACCEPTED_AHEAD = ['allowances'];
         assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.filter(k => !ACCEPTED_AHEAD.includes(k)).sort());
     });
 
