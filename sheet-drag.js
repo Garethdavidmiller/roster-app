@@ -96,7 +96,9 @@ export function wireSheetDrag({ handle, panel, close }) {
     handle.addEventListener('pointermove', (e) => {
         if (e.pointerId !== pointer) return;
         dy = Math.max(0, e.clientY - startY);   // upward does nothing: the sheet is already as high as it goes
-        if (dy > 4) moved = true;
+        // …but it is still a DRAG, never a tap: travel either way past 4px swallows the click a mouse sends to the
+        // captured handle on release, or an upward-only drag closed the sheet on a desktop window (bug check, 30 Nov 2026).
+        if (Math.abs(e.clientY - startY) > 4) moved = true;
         trail.push({ y: e.clientY, t: e.timeStamp });
         while (trail.length > 2 && e.timeStamp - trail[0].t > 100) trail.shift();
         panel.style.setProperty('--sheet-drag', `${dy}px`);
