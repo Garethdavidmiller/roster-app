@@ -213,6 +213,47 @@ describe('projectAlOverage — the warning the manager did not get', () => {
         }), null);
     });
 
+    // Review, 30 Nov 2026: Admin checked a booking against the code's allowance when the clerks' figures could not be
+    // read, or had not arrived, so a stored LOWER figure let a booking go over with no bar. Unknown, it warns.
+    test('the clerks’ figures unchecked: a booking that spends a day WARNS, even inside the code’s allowance', () => {
+        const p = projectAlBooking({ member: fixedCea, dates: [MON], ovByDate: NO_OV });
+        const args = { member: fixedCea, memberName: 'F. Fixture', overrides: existing, consuming: p.consuming,
+            after: overridesAfterSave(existing, { memberName: 'F. Fixture', writes: p.writes }) };
+        assert.equal(projectAlOverage(args), null, 'premise: it fits the code’s figure');
+        const warned = /** @type {any} */ (projectAlOverage({ ...args, figuresUnchecked: true }));
+        assert.ok(warned, 'a booking checked against a figure the page has not got must not pass in silence');
+        assert.equal(warned.unchecked, true);
+        assert.equal(warned.over, 0);
+        assert.equal(warned.headline, 'F. Fixture’s 2026 allowance couldn’t be checked against the clerks’ leave sheet');
+        assert.equal(warned.detail, `By the app’s own figure: ${usedDates.length + 1} days used of ${usedDates.length + 1} allowed in 2026. The sheet’s figure may be different.`);
+        // …a real overage is said as one, unchecked or not.
+        const two = projectAlBooking({ member: fixedCea, dates: [MON, SAT], ovByDate: NO_OV, swapAnswers: new Map([[SAT, true]]) });
+        const over = /** @type {any} */ (projectAlOverage({ member: fixedCea, memberName: 'F. Fixture', overrides: existing, consuming: two.consuming,
+            after: overridesAfterSave(existing, { memberName: 'F. Fixture', writes: two.writes }), figuresUnchecked: true }));
+        assert.match(over.headline, /will be 1 day over/);
+    });
+
+    test('the week grid’s save is checked the same way: unchecked figures, a day spent, a warning', () => {
+        const toSave = [{ date: MON, type: 'annual_leave', value: 'AL' }];
+        const plan = (/** @type {boolean} */ figuresUnchecked) => planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave,
+            ovByDate: NO_OV, overrides: existing, figuresUnchecked });
+        assert.equal(plan(false).overage, null, 'premise: it fits the code’s figure');
+        assert.equal(plan(true).overage?.unchecked, true);
+    });
+
+    test('the clerks’ figures unchecked, but no allowance in question: never a bar', () => {
+        // Nothing charged (a shift change), and re-saving a day already booked: neither raises the year's count.
+        assert.equal(projectAlOverage({ member: fixedCea, memberName: 'F. Fixture', overrides: existing, consuming: [],
+            after: existing, figuresUnchecked: true }), null);
+        const again = projectAlBooking({ member: fixedCea, dates: [usedDates[0]], ovByDate: new Map([[usedDates[0], existing[0]]]) });
+        assert.equal(projectAlOverage({ member: fixedCea, memberName: 'F. Fixture', overrides: existing, consuming: again.consuming,
+            after: overridesAfterSave(existing, { memberName: 'F. Fixture', writes: again.writes, deleteIds: [existing[0].id] }),
+            figuresUnchecked: true }), null, 'the same day re-booked spends nothing new');
+        // …and no entitlement on record is still no figure to warn about.
+        const stranger = { name: 'X. Unknown', role: 'Management', rosterType: 'main', currentWeek: 1 };
+        assert.equal(projectAlOverage({ member: stranger, memberName: 'X. Unknown', overrides: [], consuming: [MON], figuresUnchecked: true }), null);
+    });
+
     test('nothing to charge → nothing to check', () => {
         assert.equal(projectAlOverage({
             member: fixedCea, memberName: 'F. Fixture', overrides: existing, consuming: [],

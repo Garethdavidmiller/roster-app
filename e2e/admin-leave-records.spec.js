@@ -1014,14 +1014,17 @@ test('admin: the leave banner reads an allowance stored from the clerks’ sheet
     await expect(page.locator('#alBannerEntitlement')).toHaveText('30');
     await expect(page.locator('#alBannerRemaining')).toHaveText('30');
     await expect(page.locator('#alBannerBreakdown')).toHaveText('From the clerks’ leave sheet');
+    await expect(page.locator('#alBannerUnchecked'), 'read: nothing to say about it').toBeHidden();
     const asked = await page.evaluate(() => (/** @type {any} */ (window).__E2E.whereCalls || []).filter((/** @type {any[]} */ w) => w[0] === 'year'));
     expect(asked.length, 'every member’s figures are read, by year').toBeGreaterThan(0);
 });
 
-test('admin: offline, a stored allowance that cannot be read leaves the code’s figure, silently', async ({ page }) => {
+// …said to be the app's own (review, 30 Nov 2026): silently, a stored LOWER figure let a booking go over with no bar.
+test('admin: offline, a stored allowance that cannot be read leaves the code’s figure, and the banner says it is unchecked', async ({ page }) => {
     const who = inventedCea();
     await openAdminOnAllowance(page, { docsByQuery: { alAllowances: [storedFor(who.name)] }, failGetDocsByQuery: { alAllowances: true } });
     await expect(page.locator('#alBannerEntitlement')).toHaveText(String(entitlementFor(who, 2026, [])));
     await expect(page.locator('#alBannerBreakdown')).toBeHidden();
+    await expect(page.locator('#alBannerUnchecked')).toHaveText('Couldn’t check the clerks’ leave sheet');
     await expect(page.locator('#overrideTableBody'), 'the records still load').not.toContainText('Couldn’t load');
 });

@@ -1153,6 +1153,13 @@ lieu, until AL_WORKBOOK.md §10 question 13 says whether the sheet already count
 stay** as the fallback for a page that cannot read the stored figures; a later release may retire them once every
 year's figures are stored.
 
+**The fallback is never silent** (review, 30 Nov 2026). A figures read that fails, or has not answered, draws the
+code's figure and SAYS so: the Calendar's leave panel labels it and does not save it over the balance it kept; Admin's
+banner says the sheet could not be checked, a leave booking that takes from a year warns rather than passing (the
+safe side: a stored figure may be lower), a save waits briefly for a read still out, and a bar already up is asked
+again when the figures land (`allowanceFiguresState`, admin-override-store.js). A Dispatcher joiner's stored figure
+is the clerks' joiner figure, never split into days in lieu (`dispatcherBreakdown`).
+
 
 ## The timetable notice goes up now, after the other notices, and first in its final week (owner, 16 Nov 2026)
 

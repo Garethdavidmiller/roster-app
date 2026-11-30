@@ -37,6 +37,13 @@
  *      Working with no time, a rest-day Other day ('RDW'), a Meeting with none — might overlap or might
  *      not, so it is its own group (`timesUnknown`), listed apart — never dropped with the colleagues whose
  *      times share no minute, whom the card leaves to the grid beneath it.
+ *   8. …AND THE SAME ON A NEIGHBOURING DAY (review, 30 Nov 2026). A colleague resting today who worked last night
+ *      with no times recorded may still be on this morning, and only the day itself was asked, so an early member
+ *      was told "Nobody on at the same time". Untimed work the day before can reach the member's shift only if it
+ *      starts before noon (`MAX_DUTY_MINUTES`: a working day is never planned past 12 hours, admin-week-editor.js),
+ *      and untimed work the day after only if the member's own shift runs past midnight (rule 3's reach). Such a
+ *      colleague, in no other group, is `mayOverlap`: the card names nobody from it, but says "No confirmed overlap"
+ *      rather than "Nobody on at the same time".
  *
  * The rules 2 and 3 need no special case in the arithmetic: a previous-day shift that does not cross
  * midnight ends at or before 0 once moved back, and a next-day shift starts at or after 1440, so either can
@@ -49,6 +56,9 @@ import { hoursSlotTime } from './override-utils.js';
 
 /** Minutes in a day. */
 export const DAY_MINUTES = 1440;
+/** The longest a working day is planned (12 hours, admin-week-editor.js's hint): how far into today a duty
+ *  begun yesterday can reach (rule 8). */
+export const MAX_DUTY_MINUTES = 720;
 
 /**
  * A 'HH:MM-HH:MM' shift as minutes from its own day's midnight, half-open [start, end). A shift whose end
@@ -94,9 +104,11 @@ export function clockAt(minutes) {
 
 /**
  * @template K
- * @typedef {{ key: K, prev?: string|null, day?: string|null, next?: string|null, worksDay?: boolean }} Colleague
+ * @typedef {{ key: K, prev?: string|null, day?: string|null, next?: string|null, worksDay?: boolean,
+ *   worksPrev?: boolean, worksNext?: boolean }} Colleague
  *   `prev`/`day`/`next` — the colleague's worked TIMES (`workedTimes`) on the day before, the day and the
- *   day after; `worksDay` — whether they are on a worked shift that day at all, times or not (rule 7).
+ *   day after; `worksDay` — whether they are on a worked shift that day at all, times or not (rule 7);
+ *   `worksPrev`/`worksNext` — the same of the day before and the day after (rule 8).
  */
 /**
  * @typedef {{ day: -1|0|1, time: string, from: string, to: string, minutes: number, at: number, starts: number }} Together
@@ -111,18 +123,24 @@ export function clockAt(minutes) {
  * @template K
  * @param {string} mine  the member's TIMES that day ('HH:MM-HH:MM')
  * @param {Colleague<K>[]} colleagues  in the order a tie should keep (the caller sorts by name)
- * @returns {{ together: { key: K, minutes: number, spans: Together[] }[], timesUnknown: K[] }}
+ * @returns {{ together: { key: K, minutes: number, spans: Together[] }[], timesUnknown: K[], mayOverlap: K[] }}
  *   `together` — every colleague who shares at least one minute, in order of their shift's start (rule 5);
- *   `timesUnknown` — the rest who are working that day with no times recorded, in the order given (rule 7).
- *   A colleague working at times that share no minute is in neither.
+ *   `timesUnknown` — the rest who are working that day with no times recorded, in the order given (rule 7);
+ *   `mayOverlap` — the rest whose untimed work on a neighbouring day could reach the member's shift (rule 8).
+ *   A colleague working at times that share no minute is in none.
  */
 export function whoIsOnWith(mine, colleagues) {
     const me = shiftSpan(mine);
-    if (!me) return { together: [], timesUnknown: [] };
+    if (!me) return { together: [], timesUnknown: [], mayOverlap: [] };
     /** @type {{ key: K, minutes: number, starts: number, ends: number, spans: Together[] }[]} */
     const together = [];
     /** @type {K[]} */
     const timesUnknown = [];
+    /** @type {K[]} */
+    const mayOverlap = [];
+    // Rule 8's reach: untimed work yesterday can still be on before noon; tomorrow's only past the member's midnight.
+    const prevReaches = me.start < MAX_DUTY_MINUTES;
+    const nextReaches = me.end > DAY_MINUTES;
     for (const c of colleagues) {
         /** @type {Together[]} */
         const spans = [];
@@ -142,11 +160,13 @@ export function whoIsOnWith(mine, colleagues) {
             together.push({ key: c.key, minutes: spans.reduce((n, s) => n + s.minutes, 0), starts: spans[0].starts, ends, spans });
         } else if (c.worksDay && !shiftSpan(c.day)) {
             timesUnknown.push(c.key);                       // rule 7
+        } else if ((prevReaches && c.worksPrev && !shiftSpan(c.prev)) || (nextReaches && c.worksNext && !shiftSpan(c.next))) {
+            mayOverlap.push(c.key);                         // rule 8
         }
     }
     // Rule 5. Array.prototype.sort is stable, so equal shifts keep the caller's (name) order.
     together.sort((a, b) => a.starts - b.starts || a.ends - b.ends);
-    return { together: together.map(({ key, minutes, spans }) => ({ key, minutes, spans })), timesUnknown };
+    return { together: together.map(({ key, minutes, spans }) => ({ key, minutes, spans })), timesUnknown, mayOverlap };
 }
 
 /**

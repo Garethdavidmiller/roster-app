@@ -77,6 +77,8 @@ import { projectAlBooking, projectAlOverage, overridesAfterSave } from './admin-
  * @param {Map<string, any>|null} [args.ovByDate] the member's overrides in play, keyed by date
  * @param {Map<string, boolean>|null} [args.swapAnswers] THIS SAVE's answers: date → swapped?
  * @param {any[]} [args.overrides] every override on record, for the year's existing leave
+ * @param {boolean} [args.figuresUnchecked] the clerks' allowances are not known: a save that takes from a year
+ *        warns rather than passing in silence (`projectAlOverage`)
  * @returns {{toSave: any[], skipped: string[], keptLeave: string[], unanswered: string[], changedUnder: string[], overage: any}}
  *   `toSave` is the batch to write — the SAME array when nothing was dropped. `unanswered` are the
  *   rest days whose question has not been answered: they are WITHHELD from the batch and the caller
@@ -88,7 +90,7 @@ import { projectAlBooking, projectAlOverage, overridesAfterSave } from './admin-
  *   Calendar is about to show leave on it. `overage` is the confirmation message, or `null`.
  */
 export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
-                                ovByDate = null, swapAnswers = null, overrides = [] }) {
+                                ovByDate = null, swapAnswers = null, overrides = [], figuresUnchecked = false }) {
     let alInBatch = toSave.filter(e => e.type === 'annual_leave');
     // The allowance AFTER this save (6 Nov 2026 review): recording or removing a worked Boxing Day
     // gives or takes its day in lieu, so the batch is costed against what the allowance will be.
@@ -114,7 +116,7 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
     // is checked (`projectAlOverage`), so an unrelated save never raises the bar.
     if (!alInBatch.length) {
         return { toSave, skipped: [], keptLeave: [], unanswered: [], changedUnder: [],
-            overage: projectAlOverage({ member, memberName, overrides, consuming: [], exclude: replaced([]), after: afterOf(toSave) }) };
+            overage: projectAlOverage({ member, memberName, overrides, consuming: [], exclude: replaced([]), after: afterOf(toSave), figuresUnchecked }) };
     }
 
     // The grid's rest days are `restDayLeaveDates` (owner, 30 Nov 2026): a rest day recorded on the day is
@@ -194,7 +196,8 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
         keptLeave,
         unanswered: proj.unanswered,
         changedUnder: stale,
-        overage: projectAlOverage({ member, memberName, overrides, consuming: proj.consuming.filter(d => !stale.includes(d)), exclude, after: afterOf(batch) }),
+        overage: projectAlOverage({ member, memberName, overrides, consuming: proj.consuming.filter(d => !stale.includes(d)), exclude, after: afterOf(batch),
+            figuresUnchecked }),
     };
 }
 

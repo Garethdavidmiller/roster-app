@@ -292,6 +292,33 @@ export function yearShiftWords(byYear) {
 }
 
 /**
+ * THE DAYS A LEAVE RANGE LEAVES ALONE, BY KIND — the one list the preview and the receipt both name
+ * (review, 30 Nov 2026). The preview named every day the projection skipped and the receipt only the days it
+ * had ASKED about (`answeredFree`), so a working day holding a rest day recorded on it (a `correction`) and a
+ * base-rest Sunday were named before Save and not after it. And a rest day already holding leave is a
+ * different day from a bare one: skipping never deletes, so the leave there stays, and both say so
+ * (.claude/rules/admin.md → "AL on a rest day").
+ *
+ *   `rest`        — rest days, Sundays and days set as rest included, that get nothing: in date order;
+ *   `keptLeave`   — the SUBSET of `rest` and `christmas` where leave already stands, and stays;
+ *   `christmas`   — Christmas Day and Boxing Day, never counted (`projection.christmas`);
+ *   `beforeStart` — days before the member's start date, never written.
+ * The worked Sundays the save SETS as rest days (`sundays`, `rangeSundayCorrections`) are none of these:
+ * they are changed, and named as that.
+ * @param {{ projection: any, member: any, sundays?: string[], ovByDate?: Map<string, any>|null }} args
+ * @returns {{ rest: string[], keptLeave: string[], christmas: string[], beforeStart: string[] }}
+ */
+export function rangeSkippedDays({ projection, member, sundays = [], ovByDate = null }) {
+    const skipped = /** @type {string[]} */ (projection?.skipped ?? []);
+    const christmas = /** @type {string[]} */ (projection?.christmas ?? []);
+    const other = skipped.filter(d => !christmas.includes(d) && !sundays.includes(d));
+    const before = (/** @type {string} */ d) => isBeforeMemberStart(member, parseISODate(d));
+    const rest = other.filter(d => !before(d));
+    const holdsLeave = (/** @type {string} */ d) => ovByDate?.get?.(d)?.type === 'annual_leave';
+    return { rest, keptLeave: [...rest, ...christmas].filter(holdsLeave).sort(), christmas, beforeStart: other.filter(before) };
+}
+
+/**
  * The Sundays a RANGE booking — leave or absence — sets as rest days. A Sunday in the range whose
  * BASE roster is a worked shift gets a `correction`/RD written beside the booking, so the shift does
  * not show through the leave on the Calendar (.claude/rules/admin.md → "Sunday RD corrections") —
@@ -459,9 +486,15 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
  *        (`overridesAfterSave`). The ALLOWANCE is read from these, because a save can move it — a
  *        worked Boxing Day's day in lieu comes and goes with the work — and a year whose allowance
  *        it moves is checked even when nothing in that year is spent. Omitted, the stored overrides.
- * @returns {{over:number, projectedTotal:number, headline:string, detail:string}|null}
+ * @param {boolean} [args.figuresUnchecked] the clerks' stored allowances could not be read, or have not
+ *        arrived (admin-override-store.js → `allowanceFiguresState`), so the entitlement is the code's own.
+ *        A save that fits it is then not passed in silence (review, 30 Nov 2026): a stored LOWER figure could
+ *        have it over. A year whose counted leave RISES, or whose allowance FALLS, returns a warning that says
+ *        the sheet could not be checked (`unchecked: true`, `over: 0`) — the safe side. A save that leaves every
+ *        year as it was (a shift change, a day re-booked) still raises nothing, and a real overage is said as one.
+ * @returns {{over:number, projectedTotal:number, headline:string, detail:string, unchecked?: boolean}|null}
  */
-export function projectAlOverage({ member, memberName, overrides, consuming, exclude = null, after = null }) {
+export function projectAlOverage({ member, memberName, overrides, consuming, exclude = null, after = null, figuresUnchecked = false }) {
     if (!member || !Array.isArray(consuming)) return null;
     // WHICH YEAR EACH DAY WILL SPEND (v25.18). Its own — unless it is a January day already moved to
     // the year before, which a re-save carries forward (`nextLeaveYear`), so it is charged there.
@@ -498,6 +531,8 @@ export function projectAlOverage({ member, memberName, overrides, consuming, exc
         }
     }
     const years = [...yearSet].sort();
+    /** @type {{over:number, projectedTotal:number, headline:string, detail:string, unchecked: boolean}|null} */
+    let unchecked = null;
     for (const yearStr of years) {
         const entitlement = entitlementFor(member, yearStr, allowance);
         if (entitlement === null) continue;
@@ -513,6 +548,18 @@ export function projectAlOverage({ member, memberName, overrides, consuming, exc
             name: memberName, year: yearStr, existingALDates, newALDates, entitlement,
         });
         if (overage) return overage;
+        // FIGURES NOT CHECKED (`figuresUnchecked`, above): the first year this save takes from, or whose allowance
+        // it lowers, is warned about — unless a later year is over outright, which is said first.
+        if (figuresUnchecked && !unchecked) {
+            const before = countedAlDates({ overrides, member, year: yearStr }).size;   // as it stands, nothing excluded
+            const projectedTotal = after ? existingALDates.size : existingALDates.size + newALDates.filter(d => !existingALDates.has(d)).length;
+            const was = entitlementFor(member, yearStr, overrides);
+            if (projectedTotal > before || (was !== null && entitlement < was)) {
+                unchecked = { over: 0, projectedTotal, unchecked: true,
+                    headline: `${memberName}’s ${yearStr} allowance couldn’t be checked against the clerks’ leave sheet`,
+                    detail: `By the app’s own figure: ${projectedTotal} days used of ${entitlement} allowed in ${yearStr}. The sheet’s figure may be different.` };
+            }
+        }
     }
-    return null;
+    return unchecked;
 }

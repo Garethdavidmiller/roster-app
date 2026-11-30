@@ -1307,6 +1307,46 @@ describe('the stored allowances ride with every load', () => {
         _allowanceHandler = async () => [];
     });
 
+    // Review, 30 Nov 2026: a failed or slow figures read left the code's figure standing IN SILENCE, and a save checked
+    // against it — so the store says what it knows, and a save can wait for a read still out.
+    test('what the store knows: unchecked after a failure, loaded once a read lands — and a later failure does not take that back', async () => {
+        const { store } = await freshStore();
+        assert.equal(store.allowanceFiguresState(), 'unchecked', 'nothing read yet');
+        _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        _allowanceHandler = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        await store.loadOverrides({ member: 'A. One' });
+        assert.equal(store.allowanceFiguresState(), 'unchecked', 'a failed read is no figure checked');
+        assert.equal(await store.whenAllowanceFigures(10), 'unchecked', 'and nothing is out to wait for');
+        _allowanceHandler = async () => [stored];
+        await store.loadOverrides({ member: 'B. Two' });
+        assert.equal(store.allowanceFiguresState(), 'loaded');
+        _allowanceHandler = async () => { throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+        await store.loadOverrides({ member: 'C. Three' });
+        assert.equal(store.allowanceFiguresState(), 'loaded', 'the figures held are still the server’s');
+        _allowanceHandler = async () => [];
+    });
+
+    test('the records granted before the figures land: a save’s wait answers "checking" at its bound, "loaded" once they land, and the settle is announced', async () => {
+        const { store } = await freshStore();
+        /** @type {string[]} */ const announced = [];
+        store.onAllowanceFiguresSettled(() => { announced.push(store.allowanceFiguresState()); });
+        const figuresGate = gate();
+        _allowanceHandler = async () => figuresGate.promise;
+        _handler = async () => [row('a1', 'A. One', '2026-09-01')];
+        const load = store.loadOverrides({ member: 'A. One' });
+        for (let i = 0; i < 5; i++) await tick();
+        assert.equal(store.hasOverrideAuthorityFor('A. One'), true, 'premise: the member is granted while the figures are out');
+        assert.equal(store.allowanceFiguresState(), 'checking');
+        assert.equal(await store.whenAllowanceFigures(5), 'checking', 'bounded: a save never waits for ever');
+        const waiting = store.whenAllowanceFigures(3_000);
+        figuresGate.release([stored]);
+        const first = await Promise.race([waiting, new Promise(r => setTimeout(() => r('still waiting'), 300))]);
+        assert.equal(first, 'loaded', 'the wait ends when they land, not at its bound');
+        await load;
+        assert.deepEqual(announced, ['loaded']);
+        _allowanceHandler = async () => [];
+    });
+
     test('a figures read that fails changes nothing: the load lands, the code’s figures stand', async () => {
         const figures = await import('../al-allowance-figures.js');
         figures.clearAllowanceFigures();

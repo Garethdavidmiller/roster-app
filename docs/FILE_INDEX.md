@@ -106,7 +106,7 @@ roster-app/
 ├── calendar-tips.js             ← CARD_TIPS for Team Week View's `?`, in the shared Tips panel (tips-lightbox.js). See also tips-content.test.mjs.
 ├── al-contract.js ← a member's CONTRACT leave allowance for a year (a Dispatcher's `lieuDays` too; a figure stored from the clerks' sheet replaces it); read it through `entitlementFor`. Pure; tested by al-entitlement.test.mjs
 ├── al-allowance-figures.js ← the allowances stored from the clerks' sheet (`alAllowances`) that this page has read, which `getALEntitlement` asks. Pure; tested by al-allowance-figures.test.mjs
-├── al-allowance-read.js ← reads those stored allowances in, never holding a surface up; failed or slow, the code's figures stand. Tested by al-allowance-figures.test.mjs
+├── al-allowance-read.js ← reads those stored allowances in, never holding a surface up; failed or slow, the code's figures are drawn, said to be unchecked. Tested by al-allowance-figures.test.mjs
 ├── al-entitlement.js ← which annual-leave days consume entitlement and where that leaves a member — the ONE answer every surface asks. Its header. Pure; tested by al-entitlement.test.mjs
 ├── al-leave-file.js ← THE LEAVE FILE: the sealed contract between the session that reads the clerks' workbook and the Operations card. Pure; tested by al-leave-file.test.mjs
 ├── al-leave-compare.js ← the leave sheet beside the app, person by person and day by day, judged by the app's own rules; writes nothing. Pure; tested by al-leave-compare.test.mjs. See also operations.spec.js.
@@ -135,7 +135,7 @@ roster-app/
 ├── admin-period-dates.js ← what a run of booked dates is and how it reads. **A gap is not a day off.** Pure; tested by admin-period-dates.test.mjs
 ├── admin-booked-periods.js ← the recorded-dates list on admin.html and which year of it is shown. Its header. Tested by admin-booked-periods.test.mjs
 ├── admin-period-delete.js ← a Recorded-dates row's ✕: what one period delete does, in order, every dependency injected. Its header. Tested by admin-period-delete.test.mjs
-├── admin-confirm-bar.js ← the over-allowance question's bar on admin.html: whose question it is, and what Save anyway does. Its header. Tested by admin-confirm-bar.test.mjs
+├── admin-confirm-bar.js ← the over-allowance question's bar on admin.html: whose question it is, what Save anyway does, asking it again. Its header. Tested by admin-confirm-bar.test.mjs
 ├── two-tap.js ← the two-tap destructive control (arm, then confirm), shared by Admin's lists and Operations. Its header. Tested by two-tap.test.mjs
 ├── feedback-line.js ← a feedback line's one fade, cancelled by every later write to it. Tested by two-tap.test.mjs
 ├── print-guard.js      ← whether `window.print()` can do anything here (it does nothing in an iOS home-screen app); every print control goes through `printOrExplain`. Tested by print-guard.test.mjs. See also print.spec.js.
@@ -177,7 +177,7 @@ roster-app/
 ├── admin-shift-types.js ← the shift-type table Change a Shift speaks. **`PILL_TYPES` is the ONE declaration of which pills exist and in what order.** Tested by admin-shift-types.test.mjs
 ├── admin-week-editor.js ← the seven-day grid, its pills and everything staged but not saved (the bulk bar is admin-bulk-bar.js). Its header. See also admin-week-editor.test.mjs, admin-week-grid.spec.js.
 ├── admin-saved-changes.js ← the Saved Changes list and both delete paths; it may not claim completeness it does not have. Its header. See also admin-saved-changes.test.mjs, admin-leave-records.spec.js, admin-saves.spec.js.
-├── admin-override-store.js ← the Admin override cache, its staged reads and their on-screen states. Its header
+├── admin-override-store.js ← the Admin override cache, its staged reads and their on-screen states, and whether the allowances are known. Its header
 ├── override-id.js ← the ONE document id a manual override for a member and date is written to. Pure; its header. See also override-utils.test.mjs, admin-overrides.test.mjs.
 ├── override-compare.js ← whether the server's copy of a day is still the record the page showed. Pure; its header. See also admin-override-store.test.mjs, admin-roster-upload.test.mjs, admin-overrides.test.mjs, signed-in.spec.js.
 ├── admin-override-coverage.js ← what the Admin override cache KNOWS: authority comes from what was REQUESTED, never from the data. Pure; tested by admin-override-coverage.test.mjs

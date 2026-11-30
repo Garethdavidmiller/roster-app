@@ -99,10 +99,16 @@ function unreadLine(member, { preview = false } = {}) {
  *   and its `counts.writing` decides whether Save has anything to record. Both cards supply one (the
  *   Absence card since Nov 2026, so a range whose days are all left as they are cannot be saved);
  *   omitted, `projection` is null and the rest-day count decides.
+ * @param {(ctx: { projection: any, memberObj: any, ovByDate: Map<string, any>|null, sundays: string[] })
+ *   => { skipped: string[], keptLeave: string[] }} [cfg.skippedDays]  The days this card's save leaves alone that
+ *   its preview names, and which of them already hold leave, for the receipt — so the two name the same days
+ *   (the leave card's `rangeSkippedDays`). Omitted, the projection's `answeredFree`.
  * @param {(projection: any, ovByDate: Map<string, any>|null) => string[]} [cfg.leftAloneLines]  Receipt
  *   lines for days this card's save leaves alone that the shared receipt does not word — the Absence
  *   card's rest days holding Rest Day Working or leave, where an absence would never show (admin-sick.js).
  *   Read from the plan the click checked, as every other receipt line is.
+ * @param {() => (Promise<any>|null)} [cfg.beforeCheck]  A wait the save needs before `preSave` may judge it, or
+ *   null for none — the leave card's, while the clerks' allowances are still being read (bounded by the caller).
  * @param {(ctx: { member: string, dates: string[], memberObj: any }) => boolean} [cfg.preSave]  Runs after the
  *   member/dates guard; return true to abort the save (AL: the over-entitlement check that shows the confirm bar; Absence: the same bar when it takes back a day in lieu).
  * @returns {{ updatePreview: () => void, saveBtn: HTMLButtonElement }}
@@ -228,8 +234,11 @@ export function createRangeBookingSection(cfg) {
      * @returns {{ leftAlone: string[], sundays: string[] }} receipt lines, each in date order
      */
     function _receipt(member, plan) {
-        const skipped = plan.projection?.answeredFree ?? [];
-        const keptLeave = skipped.filter(/** @param {string} d */ d => plan.ovByDate?.get(d)?.type === 'annual_leave');
+        // The card's own list of the days it leaves alone, which its preview names too (the leave card's
+        // `rangeSkippedDays`); a card without one names the days it asked about and was told are free.
+        const named = cfg.skippedDays?.({ projection: plan.projection, memberObj: plan.memberObj, ovByDate: plan.ovByDate, sundays: plan.sundays });
+        const skipped = named?.skipped ?? plan.projection?.answeredFree ?? [];
+        const keptLeave = named?.keptLeave ?? skipped.filter(/** @param {string} d */ d => plan.ovByDate?.get(d)?.type === 'annual_leave');
         // The week grid's own wording, from its own builder — never a second copy of it here.
         const lines = (/** @type {any} */ args) => buildSaveReceipt({ toSave: [], removed: [], memberName: member,
             formatDate: formatDisplay, describe: () => 'Sunday, set as a rest day', ...args }).lines;
@@ -306,6 +315,17 @@ export function createRangeBookingSection(cfg) {
 
         // NOT ON A RECORD THAT HAS NOT BEEN READ (header) — the week grid's refusal, in its words.
         if (!hasOverrideAuthorityFor(member)) { _say('error', `⚠ ${unreadLine(member)}`); return; }
+        // …NOR ON AN ALLOWANCE STILL BEING READ (review, 30 Nov 2026): the member's records can be granted before
+        // the clerks' allowances arrive, so the leave card hands a wait (`beforeCheck`), bounded, and its check
+        // then runs on what arrived. Locked meanwhile, as a save is; and the page may have moved on, so the save
+        // goes on only for the member and range still on screen.
+        const waitFor = cfg.beforeCheck?.();
+        if (waitFor) {
+            saving = true;
+            saveBtn.disabled = true;
+            try { await waitFor; } finally { saving = false; updatePreview(); }
+            if (cfg.memberSelect.value !== member || String(getDates()) !== String(dates)) return;
+        }
         // THE SAVE ACTS ON THIS MOMENT'S PLAN, NOT THE PREVIEW'S (header): the receipt names what it skips.
         const plan = _plan(member, dates);
 

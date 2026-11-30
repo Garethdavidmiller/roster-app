@@ -12,8 +12,18 @@
  * and then lets the surface draw with whatever it holds — on a page that has read nothing yet, the
  * figures in the code (`lieuDays`, `proRatedAL`), exactly as before the stored figures existed. A read
  * that fails, or is answered from this device's cache (which can be partial or empty: the rule every
- * Firestore read here follows), changes nothing. One that lands AFTER the wait fills the figures and
- * calls `onLate`, so the surface can draw again if it is still showing.
+ * Firestore read here follows), changes nothing. One that settles AFTER the wait — landing or failing —
+ * calls `onLate` with how it went, so the surface can draw again if it is still showing.
+ *
+ * ── BUT THE SURFACE MUST NOT CALL THE CODE'S FIGURE CHECKED (review, 30 Nov 2026) ───────────────
+ *
+ * Drawing with the code's figure is the offline-first half; saying nothing about it was the defect. A
+ * read that failed never corrected itself, so the Calendar labelled the code's figure as a confirmed
+ * balance and saved it over the copy that held the clerks' figure, and Admin checked a booking against it,
+ * where a stored LOWER figure would have raised the over-allowance bar. So the answer ('loaded', 'failed'
+ * or 'slow') is the surface's to act on: anything but 'loaded' is a figure NOT checked against the sheet,
+ * said as such (calendar-al-lightbox.js; admin-override-store.js → `allowanceFiguresState`), and a later
+ * 'loaded' clears it.
  *
  * Nothing here is written to storage: the figures live in memory for the visit. The Calendar's saved
  * copy of a member's own balance stores the computed allowance (calendar-snapshot.js), so a stored figure
@@ -48,19 +58,22 @@ export async function readAllowanceRows(scope) {
  * Load the stored figures for `scope` into al-allowance-figures.js, waiting at most `waitMs` (header).
  * Resolves 'loaded', 'failed' or 'slow'; never rejects.
  * @param {{ name?: string, years?: number[] }} scope
- * @param {{ waitMs?: number, onLate?: () => void }} [opts] `onLate`: the figures changed after the wait
+ * @param {{ waitMs?: number, onLate?: (state: 'loaded'|'failed') => void }} [opts] `onLate`: the read settled
+ *   after the wait, landing or failing — called whether or not a figure changed, so a surface that said its
+ *   figure was still being checked can say how that ended
  * @returns {Promise<'loaded'|'failed'|'slow'>}
  */
 export function loadAllowanceFigures(scope, { waitMs = 3000, onLate } = {}) {
     if (!scope.name && !scope.years?.length) return Promise.resolve('failed');
     let waited = false;
     const read = readAllowanceRows(scope).then(rows => {
-        const changed = setAllowanceFigures(rows, scope.name ? { names: [scope.name] } : { years: scope.years });
-        if (waited && changed) onLate?.();
+        setAllowanceFigures(rows, scope.name ? { names: [scope.name] } : { years: scope.years });
+        if (waited) onLate?.('loaded');
         return /** @type {'loaded'} */ ('loaded');
     }, (/** @type {any} */ err) => {
-        // Silent to the reader: the code's figures stand (header). The code only, never a name.
+        // The code's figures stand, and the surface says they are unchecked (header). The code only, never a name.
         console.warn('[AL] the stored allowances were not read:', err?.code ?? err?.name ?? 'unknown');
+        if (waited) onLate?.('failed');
         return /** @type {'failed'} */ ('failed');
     });
     /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;

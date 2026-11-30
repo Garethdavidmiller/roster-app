@@ -484,7 +484,9 @@ export function leaveYearChoices({ overrides, member, todayStr }) {
  * A FIGURE FROM THE CLERKS' SHEET (owner, 30 Nov 2026; al-contract.js) is split the same way, so "22 + 2
  * days in lieu for bank holidays worked" still reads right of a stored 24: the lieu count is what it
  * exceeds the base by. One BELOW the base has no days in lieu to show, so it is all base (`fromSheet`
- * says where it came from), and the parts still add up to the whole.
+ * says where it came from), and the parts still add up to the whole. And in a JOINING year (`proRatedAL`)
+ * a stored figure is never split at all: the base there is the code's own pro-rating, so the gap to the
+ * clerks' joiner figure is their arithmetic, not a bank holiday worked — the whole of it is base.
  *
  * @param {{ member: any, year: number|string, overrides: any[] }} args
  * @returns {{ base: number, lieu: number, boxingDay: number, boxingDayYears: number[], proRated: boolean, fromSheet: boolean } | null}
@@ -507,6 +509,13 @@ export function dispatcherBreakdown({ member, year, overrides }) {
     const boxingDay = split.carried + split.late;
     const proRated = member.proRatedAL?.[y] !== undefined;
     const fromSheet = storedAllowance(member.name, y) !== null;
+    // A JOINING YEAR'S STORED FIGURE IS ALL BASE (review, 30 Nov 2026). The base there is the code's own
+    // pro-rating, and the clerks pro-rate by their own sums, so a sheet figure of 13 beside the code's 12 is
+    // their joiner figure, not "12 (pro-rated) + 1 day in lieu" — a day in lieu nobody credited. No stored
+    // field says how the sheet splits it, so it is not split: the whole contract figure is the base.
+    if (fromSheet && proRated) {
+        return { base: entitlement - boxingDay, lieu: 0, boxingDay, boxingDayYears: boxingDayYearsOf(y, split), proRated: true, fromSheet };
+    }
     // The figure getALEntitlement starts from — one formula; a stored figure below it is all base (above).
     const base = Math.min(dispatcherBaseAL(member, y), fromSheet ? entitlement - boxingDay : Infinity);
     return { base, lieu: entitlement - base - boxingDay, boxingDay, boxingDayYears: boxingDayYearsOf(y, split),
@@ -553,7 +562,8 @@ export function entitlementNote({ member, year, overrides }) {
     /** @type {string[]} */ const parts = [];
     const stored = storedAllowance(member.name, y);
     const grade = gradeAllowance(member, y);
-    const joining = member.startDate instanceof Date && member.startDate.getFullYear() === y;
+    // A joining year: the start date's, or a year the member table pro-rates (a Dispatcher joiner's split above).
+    const joining = (member.startDate instanceof Date && member.startDate.getFullYear() === y) || member.proRatedAL?.[y] !== undefined;
     if (stored !== null) {
         if (stored !== grade) parts.push(`${joining && grade !== null && stored < grade ? `Pro-rated for starting part way through ${y}, from` : 'From'} the clerks’ leave sheet`);
     } else if (member.proRatedAL?.[y] !== undefined) parts.push(`Pro-rated for starting part way through ${y}`);
