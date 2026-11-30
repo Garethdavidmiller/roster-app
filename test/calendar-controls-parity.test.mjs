@@ -211,6 +211,22 @@ test('13. Team View\'s grade tabs and the leave panel\'s two links wear the butt
     assert.equal(corner('.al-lb-link'), 'var(--radius-button)', 'the leave panel\'s links are its two actions');
 });
 
+// "The buttons aren't consistent" (owner, 30 Nov 2026): "Leave dates" was a solid teal button on the day panel
+// and a white outline on the leave panel, one tap apart. The leave panel's two links now wear the day panel's
+// leave button, declaration for declaration — what an action looks like is said once, and both say it.
+test('15. the leave panel\'s links wear the day panel\'s leave button', () => {
+    const decl = (/** @type {string} */ sel, /** @type {string} */ prop) => NESTED
+        .filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
+        .map(r => declared(r.body, prop)).filter(Boolean).pop();
+    // The day panel's button takes its fill through --ddb; the leave button sets it to leave's teal.
+    assert.equal(decl('.day-detail-leave-btn', '--ddb'), 'var(--al)', 'premise: the day panel\'s leave button is teal');
+    assert.equal(decl('.al-lb-link', 'background'), 'var(--al)', 'the same teal fill');
+    for (const prop of ['color', 'font-weight', 'font-size', 'min-height', 'padding', 'border-radius', 'border']) {
+        assert.equal(decl('.al-lb-link', prop), decl('.day-detail-leave-btn', prop), prop);
+    }
+    assert.equal(decl('.al-lb-link:active', 'background'), 'var(--al-hover)', 'the same pressed rung');
+});
+
 // The overlay bands are `--z-*` tokens in shared.css. A literal there is a guess about everybody else's
 // layer: the month jump's 7000 sat under the drawer (7800) and the slow-save notice (7500). The small
 // literals left are stacking WITHIN a cell, a header or a table, and stay well under the bands.
