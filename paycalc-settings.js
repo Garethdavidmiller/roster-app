@@ -23,7 +23,7 @@ import {
   getGradeSetting, gradeDaysFor, getContr, getLoggedMember, gradeToOffer, renderGradePrompt,
   saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor,
 } from './paycalc-grade-setting.js';
-import { lsGet, lsSet, lsSetVerified } from './ls.js';
+import { lsGet, lsSet, lsSetVerified, lsGetChecked } from './ls.js';
 import { fdShort } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
@@ -393,14 +393,29 @@ export function updateRateForPeriod(ty, p) {
   }
 }
 
-/** Load the stored Year to Date figures for this tax year into the Year to Date Figures card. */
-/** @param {any} ty */
+/** The tax year whose Year to Date figures could not be read, or null: until a read works, no save
+ *  writes the two boxes over what storage holds (paycalc-unread.js rule 4). @type {string|null} */
+let _ytdUnreadYear = null;
+
+/**
+ * Load the stored Year to Date figures for this tax year into the Year to Date Figures card. CHECKED
+ * reads (paycalc-unread.js): a read storage refused leaves both boxes blank and DISABLED, and every
+ * Settings save leaves the stored figures alone, because a blank box there is not the member's — any
+ * edit in Settings writes the two boxes, and it wrote that blank over the real figures.
+ * @param {any} ty
+ * @returns {boolean} false when either read failed — the payslip's estimate is then withheld
+ */
 export function updateYtdForTaxYear(ty) {
   const payEl = /** @type {HTMLInputElement} */ (document.getElementById('ytdPay'));
   const taxEl = /** @type {HTMLInputElement} */ (document.getElementById('ytdTax'));
-  if (!payEl || !taxEl) return;
-  if (document.activeElement !== payEl) payEl.value = lsGet(ytdPayKey(ty)) || '';
-  if (document.activeElement !== taxEl) taxEl.value = lsGet(ytdTaxKey(ty)) || '';
+  if (!payEl || !taxEl) return true;
+  const pay = lsGetChecked(ytdPayKey(ty)), tax = lsGetChecked(ytdTaxKey(ty));
+  const ok = pay.ok && tax.ok;
+  _ytdUnreadYear = ok ? null : ty.label;
+  payEl.disabled = taxEl.disabled = !ok;
+  if (document.activeElement !== payEl) payEl.value = pay.value || '';
+  if (document.activeElement !== taxEl) taxEl.value = tax.value || '';
+  return ok;
 }
 
 // ── SETTINGS SAVE / LOAD ──────────────────────────────────────────────────────
@@ -460,17 +475,23 @@ export function saveSettings() {
   if (_optOut) {
     const _fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'));
     const _fromNum = parseInt(_fromEl?.value ?? '', 10);
-    const _tl = getPensionTimeline();
+    // A CHECKED read: an unread timeline parses as "contributing", and the rejoin below then wrote that
+    // over a member's opt-out spell. Not read, not written — the card says it was not saved.
+    const _tlRead = lsGetChecked(SK.pensionTimeline);
+    const _tl = parsePensionTimeline(_tlRead.value);
     // A select that names no payslip leaves a spell already ON RECORD where it began — falling back to
     // the payslip on screen would MOVE it (paycalc-3-8). A first tick or a rejoin uses the payslip on screen.
     const _recorded = _optOut.checked ? optOutStartsAt(_tl) : null;
     const _from = Number.isFinite(_fromNum) ? _fromNum : (_recorded ?? currentPeriodNum());
-    ok = savePensionTimeline(_optOut.checked ? withOptOutStartAt(_tl, _from) : withRejoinAt(_tl, _from)) && ok;
+    ok = _tlRead.ok && savePensionTimeline(_optOut.checked ? withOptOutStartAt(_tl, _from) : withRejoinAt(_tl, _from)) && ok;
   }
   // No member-level pension is stored (paycalc-3-15): each payslip keeps its own figure through the
   // form round trip, and a payslip with none takes its period default.
-  put(ytdPayKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdPay')).value);
-  put(ytdTaxKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdTax')).value);
+  // Figures this page could not read are never written back as blanks (`updateYtdForTaxYear`).
+  if (_ytdUnreadYear !== curTy?.label) {
+    put(ytdPayKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdPay')).value);
+    put(ytdTaxKey(curTy), /** @type {HTMLInputElement} */ (document.getElementById('ytdTax')).value);
+  }
   reportSettingsWrite(ok);
   return ok;
 }
@@ -488,12 +509,14 @@ export function confirmSettings(calculate) {
   const curP  = periodByNum(pNum);
   const curTy = taxYearForPeriod(curP);
   // If this period already has saved hours, patch its pension value in-place.
-  const existingRaw = lsGet(periodKey(pNum));
+  // A CHECKED read: one that failed is not "nothing saved", and no patch is said to have landed over it.
+  const _existing = lsGetChecked(periodKey(pNum));
+  const existingRaw = _existing.value;
   /** Did the in-place pension patch below fail on damaged storage? Drives the partial-success
    *  message at the end — see the catch for why a bare console.warn was not enough. */
   let _pensionPatchFailed = false;
   /** Did the patch's write itself not read back (storage refused it — the payslip is not damaged)? */
-  let _pensionPatchNotKept = false;
+  let _pensionPatchNotKept = !_existing.ok;
   if (existingRaw) {
     try {
       // `parseSavedPeriod`, the Pay screen's own reader — never a bare JSON.parse. A list is valid JSON:

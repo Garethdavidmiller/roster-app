@@ -719,6 +719,9 @@ The Rangers & Rovers guide's stylesheet: the ranger and rover area passes staff 
 ### `paycalc-save-line.js`
 - **Exports:** `saveStatusWords` · `createSaveLine`
 
+### `paycalc-unread.js`
+- **Exports:** `UNREAD_LINE` · `unreadPart` · `unreadNote` · `paintUnread`
+
 ### `paycalc-money-banner.js`
 - **Exports:** `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `wireBannerTicks`
 

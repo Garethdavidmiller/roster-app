@@ -192,9 +192,17 @@ export function parseSavedPeriod(raw) {
     return isSavedPeriodShape(data) ? { data, error: false } : { data: null, error: true };
 }
 
-/** Read + decode a saved period by number (composes lsGet + parseSavedPeriod). @param {number} pNum @returns {{ data:any, error:boolean }} */
+/**
+ * Read + decode a saved period by number (a CHECKED read + parseSavedPeriod). A read that storage
+ * refused is `error: true` — "something may be here that could not be read" — never the
+ * `{ data: null, error: false }` of a payslip with nothing saved: the year's fill wrote calendar hours
+ * over a payslip whose one read failed, and the year so far, the premium and back pay counted it as
+ * empty (review of v27.61). Every caller already refuses to write over, or total, an `error`.
+ * @param {number} pNum @returns {{ data:any, error:boolean }}
+ */
 export function readSavedPeriod(pNum) {
-    return parseSavedPeriod(lsGet(periodKey(pNum)));
+    const read = lsGetChecked(periodKey(pNum));
+    return read.ok ? parseSavedPeriod(read.value) : { data: null, error: true };
 }
 /** @param {{ label:string }} ty @returns {string} */
 export function hppEstKey(ty)     { return `${pcPrefix()}hpp_est_${ty.label.replace('/', '_')}`; }

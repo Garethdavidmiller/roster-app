@@ -82,7 +82,7 @@ const CAPS = {
     'docs/CALENDAR_DATA.md':                 16_000,
     'docs/DATA_MODEL.md':                    60_700,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    145_000,   // 29 Nov 2026: a new decision, desktop Safari nightly
-    'docs/FILE_INDEX.md':                   121_000,   // 29 Nov 2026: 1 new module (sheet-drag.js) and its two tests
+    'docs/FILE_INDEX.md':                   121_400,   // 30 Nov 2026: 1 new module (paycalc-unread.js) and its two tests
     'docs/GUIDE_SOURCES.md':                127_000,
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             92_000,

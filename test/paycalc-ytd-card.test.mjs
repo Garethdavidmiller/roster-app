@@ -14,11 +14,13 @@ import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 const _ls = new Map();
+/** Keys whose read storage refuses — `lsGetChecked` answers `ok: false` for them. */
+const _fail = new Set();
 mock.module('../ls.js', {
     namedExports: {
-        lsGet: (/** @type {string} */ k) => (_ls.has(k) ? _ls.get(k) : null),
+        lsGet: (/** @type {string} */ k) => (!_fail.has(k) && _ls.has(k) ? _ls.get(k) : null),   // a refused read answers null, as ls.js's
         lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
-        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => ({ ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
+        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
         lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
         lsMove: () => false,
     },
@@ -63,6 +65,7 @@ const P = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/*
 
 beforeEach(() => {
     _ls.clear();
+    _fail.clear();
     els = { ytdPay: el(), ytdTax: el(), ytdUptoNote: el(), ytdStatusChip: el() };
 });
 
@@ -119,6 +122,19 @@ describe('the source anchor: a stamp worked out is a stamp recorded', () => {
         const stored = _ls.get(ytdSrcKey(TY26));
         assert.ok(stored && Number(stored) >= 48 + TY26.first, `typed in now, they are a first entry (${stored})`);
     });
+    // UNREAD IS NOT "NO SOURCE" (review of v27.61): the stamp wrote a payslip over the member's recorded
+    // source — or over their '0', the figures un-anchored — whenever one read of it failed.
+    test('a source that could not be read: nothing is stamped, and the load says it did not read', () => {
+        els.ytdSrcSelect = el();
+        els.ytdPay.value = '21000';
+        _ls.set(ytdSrcKey(TY26), '0');
+        _fail.add(ytdSrcKey(TY26));
+        assert.equal(refreshYtdSrc(TY26), false);
+        assert.equal(_ls.get(ytdSrcKey(TY26)), '0', 'the un-anchor stands');
+        _fail.clear();
+        assert.equal(refreshYtdSrc(TY26), true, 'read, it answers as before');
+        assert.equal(_ls.get(ytdSrcKey(TY26)), '0');
+    });
     test('without the card on the page, nothing is touched', () => {
         els.ytdPay.value = '21000';
         refreshYtdSrc(TY26);
@@ -148,6 +164,16 @@ describe('the card\'s wiring: what a typing or a pick leaves recorded', () => {
         type('21000');
         assert.equal(_ls.get(ytdSrcKey(TY26)), '58');
         assert.deepEqual(calls, { saved: 1, priced: 1 }, 'the boxes are saved and the payslip re-priced');
+    });
+
+    test('figures typed while the source cannot be read move nothing, and are still priced', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 25, 12) });
+        const calls = wired('55');
+        els.ytdPay.value = '19000'; els.ytdTax.value = '1900';   // a re-type, which would move it
+        _fail.add(ytdSrcKey(TY26));
+        type('21000');
+        assert.equal(_ls.get(ytdSrcKey(TY26)), '55');
+        assert.deepEqual(calls, { saved: 1, priced: 1 });
     });
 
     test('…but typed into EMPTY boxes they come from the source already chosen', (t) => {
