@@ -43,7 +43,7 @@
  */
 
 import { WEEKDAYS, runsOn } from './trains-weekdays.js';
-import { MONTH_NAMES, DAY_NAMES_FULL } from './date-format.js';
+import { MONTH_NAMES, DAY_NAMES_FULL, londonDate, londonClock } from './date-format.js';
 
 /** The largest retiming still reported as "the same train, moved". See the header. */
 export const MAX_SHIFT_MIN = 20;
@@ -432,15 +432,37 @@ export function parseTypedTime(text) {
 }
 
 /**
+ * NOW, ON A LONDON CLOCK, WHATEVER THE DEVICE IS SET TO (external review, v27.61): at one instant a phone set to Paris
+ * answered "Aylesbury" with the 18:30 where London's gave the 17:30, because every time on this page — the next train,
+ * the railway day, the day tab it opens on — was read off the device's own clock. The timetables are London's, so the
+ * page reads London's: a Date whose LOCAL fields (`getHours`, `getDate`, `getDay`) are London's wall clock now, built
+ * from date-format.js's `londonDate` and `londonClock`, which format through `Intl` in Europe/London.
+ *
+ * Its instant is not the real one on a device elsewhere — only its fields are read, never its time value. One hour a year
+ * cannot be held: on a device whose OWN clock skips forward at that London wall time (Paris, 02:00 to 03:00 on the last
+ * Sunday of March, when London reads 02:00–02:59), the field reads an hour on. A device on London time is never
+ * affected, and the rest of the year London's field is exact.
+ * @param {number|Date} [at]  the instant, now by default
+ * @returns {Date}
+ */
+export function londonNow(at = Date.now()) {
+    const d = londonDate(at);
+    const [h, m] = londonClock(at).split(':').map(Number);
+    d.setHours(h, m, new Date(at).getSeconds(), 0);
+    return d;
+}
+
+/**
  * Today's date AS THE RAILWAY COUNTS IT: before 03:00 it is still yesterday (the header's rule). The
  * books file the 00:01, 00:05 and 00:10 departures under the evening before, so a page choosing its
  * day by the calendar answered from the wrong timetable for the first minutes after midnight — "no
  * Saturday train at 00:05" while Friday's 00:05 to Banbury had not gone (whole-app review, Oct
  * 2026). Wall-clock, not "now minus three hours", so a clock change cannot move the boundary.
+ * The clock is LONDON's (`londonNow`), whatever the device is set to.
  * @param {Date} [now]
  * @returns {Date}
  */
-export function railwayToday(now = new Date()) {
+export function railwayToday(now = londonNow()) {
     const d = new Date(now);
     if (d.getHours() < 3) d.setDate(d.getDate() - 1);
     return d;

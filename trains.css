@@ -78,8 +78,9 @@ body {
 @media (min-width: 1024px) { .tr-festive { max-width: calc(60ch + 2 * var(--space-4)); } }
 .tr-find-result .tr-festive { padding: 0; margin: 0 0 10px; }
 /* "…is not part of this answer" opens the answer too: the note's own 12px top margin doubled the gap above it and left
-   none under it, so it ran straight into the date (29 Nov 2026 polish). The Christmas line's spacing, for the same place. */
-.tr-find-result > .tr-unread { margin: 0 0 10px; }
+   none under it, so it ran straight into the date (29 Nov 2026 polish). The Christmas line's spacing, for the same place.
+   What the answer took a typed time to mean ("Answering for trains…", v27.61) opens it the same way. */
+.tr-find-result > .tr-unread, .tr-find-result > .tr-reading { margin: 0 0 10px; }
 /* The three days' totals: a small table under one label (one run-on line wrapped mid-sequence). A ROW a day,
    on the sunken surface. Not three cells side by side: "Weekdays" and its "+13" need 96px, a third of a phone
    gives 85–91. */

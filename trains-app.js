@@ -66,7 +66,7 @@ import { registerServiceWorker } from './sw-register.js';
 import { markPageReady } from './perf-reporter.js';
 import { STATIONS } from './trains-data.js';
 import { CARD_TIPS, tipsOn } from './trains-tips.js';
-import { railwayToday } from './trains-change.js';
+import { railwayToday, londonNow } from './trains-change.js';
 import { changesTitle, SIGN_IN_ABOUT, HEADLINES_SHOWN } from './trains-render.js';
 import { DEC_STOPS_KNOWN, LAST_STATION_KEY, phase, renderOverview, renderChanges, renderPattern, renderStationPicks, renderLast,
     renderStationCard, renderLookup, renderJump, lookupFollowsClock, chooseJourneyStation, setText, el } from './trains-cards.js';
@@ -88,7 +88,7 @@ let dayPinned = false;   // set once a day tab is pressed: the chosen day then s
 const drawn = { day: '', phase: '' };
 /** The day drawn for: the railway day (which timetable runs) AND the calendar date (the countdown's words), or
  *  a page left open over midnight says "Starts tomorrow" until 03:00 on the day itself. */
-const dayDrawn = () => `${railwayToday().toDateString()} · ${new Date().toDateString()}`;
+const dayDrawn = () => `${railwayToday().toDateString()} · ${londonNow().toDateString()}`;
 /** The overview's collapse, opened by `render` when the page turns to both timetables having ended. */
 let overviewCard = { setOpen(/** @type {boolean} */ _open) {} };
 
@@ -310,9 +310,11 @@ function wire(state) {
     // waits for typing to pause: "5.15pm" passed through 05:15 on its way, and a screen reader heard each.
     const SETTLE_MS = 300;
     let settle = 0, counted = 0;
-    const lookUp = () => { clearTimeout(settle); if (!turnIfNewDay(state)) renderLookup(state); };
-    el('trLookupInput')?.addEventListener('input', () => { clearTimeout(settle); settle = window.setTimeout(lookUp, SETTLE_MS); });
-    el('trLookupInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) lookUp(); });   // Enter answers now
+    // Enter answers the box as it stands, trimmed, at once: it never waits for an a.m. or p.m. (`submit`; external review,
+    // v27.61 — "Banbury 5.15 " Entered left Aylesbury's answer up).
+    const lookUp = (submit = false) => { clearTimeout(settle); if (!turnIfNewDay(state) || submit) renderLookup(state, { submit }); };
+    el('trLookupInput')?.addEventListener('input', () => { clearTimeout(settle); settle = window.setTimeout(() => lookUp(), SETTLE_MS); });
+    el('trLookupInput')?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) lookUp(true); });   // Enter answers now
     el('trStationInput')?.addEventListener('input', () => {   // the chips at once; how many match is SAID once typing pauses
         if (!turnIfNewDay(state)) renderStationPicks(state);
         clearTimeout(counted);
