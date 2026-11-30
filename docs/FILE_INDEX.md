@@ -112,7 +112,8 @@ roster-app/
 ├── al-entitlement.js ← which annual-leave days consume entitlement and where that leaves a member — the ONE answer every surface asks. Its header. Pure; tested by al-entitlement.test.mjs
 ├── al-leave-file.js ← THE LEAVE FILE: the sealed contract between the session that reads the clerks' workbook and the Operations card. Pure; tested by al-leave-file.test.mjs
 ├── al-leave-compare.js ← the leave sheet beside the app, person by person and day by day, judged by the app's own rules; writes nothing. Pure; tested by al-leave-compare.test.mjs. See also operations.spec.js.
-├── al-leave-plan.js ← what one Save of the Annual Leave sheet writes, its upload log and Undo. Pure; tested by al-leave-plan.test.mjs
+├── al-leave-plan.js ← what one Save of the Annual Leave sheet writes, person by person. Pure; tested by al-leave-plan.test.mjs
+├── al-leave-log.js ← that Save's upload log, and what its Undo takes back. Pure; tested by al-leave-plan.test.mjs
 ├── al-leave-save.js ← the Annual Leave sheet's Save against Firestore, the upload log and the Undo. Tested by al-leave-save.test.mjs
 ├── al-leave-words.js ← every sentence the Annual Leave sheet card says. Pure; tested by al-leave-words.test.mjs
 ├── christmas-leave.js ← Christmas Day and Boxing Day leave and the Boxing Day lieu day, derived, never stored; `resolveDayShift` is what every surface calls. Its header. Pure; tested by christmas-leave.test.mjs. See also CALENDAR_DATA.md, calendar-leave-panel.spec.js, admin-leave-records.spec.js.
@@ -120,6 +121,7 @@ roster-app/
 ├── admin-leave-year.js ← the Admin AL card's "Which year's allowance" panel; draws, decides nothing. Tested by admin-leave-year.test.mjs
 ├── admin-leave-year-save.js ← the save behind that panel, in one checked transaction. Tested in admin-overrides.test.mjs
 ├── admin-al-year.js ← WHICH YEAR the Admin AL figures describe. Pure; tested by admin-al-year.test.mjs
+├── admin-al-banner.js ← the AL card's allowance banner and its header chip. Tested by admin-al-banner.test.mjs
 ├── admin-al-projection.js ← WHAT AN AL BOOKING WILL DO, decided once for preview, warning and write. Its header. Tested by admin-al-projection.test.mjs. See also admin-overrides.test.mjs.
 ├── admin-week-row-state.js ← what a week-grid row looks like in each state, and a week's staged rows as draft data; works from the row element alone. See also admin-week-editor.test.mjs, admin-own-write.test.mjs, admin-overrides.test.mjs.
 ├── admin-day-pills.js ← which changes one week-grid day takes, refused at its pills (layer 1 of the Sunday rule). Its header. See also admin-day-pills.test.mjs.
@@ -128,6 +130,7 @@ roster-app/
 ├── admin-bulk-bar.js ← the week card's bulk bar: its type, count, tick buttons and the Apply press (layer 2 of the Sunday rule). Its header. See also admin-week-grid.spec.js.
 ├── admin-time-inputs.js ← the Admin week grid's time boxes. Its re-entry guard is load-bearing on iOS — the header says why. See also admin-week-grid.spec.js.
 ├── admin-week-collect.js ← what one press of the week grid's Save asks to write (Sunday rule layer 6). Its header. Tested by override-utils.test.mjs
+├── admin-week-save-flow.js ← one press of the week grid's Save: collect, refuse, wait, plan, commit. See also admin-saves.spec.js
 ├── admin-al-week-save.js ← what one week-grid save does about its annual leave, and the same for a Saved Changes delete. Its header. Pure; tested by admin-al-week-save.test.mjs
 ├── overtime-sunday-release.js ← asking to be taken off a rostered Sunday: a request that grants nothing. Pure; tested by overtime-sunday-release.test.mjs
 ├── overtime-phase.js ← where the Overtime week stands, in the member's terms (words for TIME); re-exported from overtime-format.js. Pinned by overtime-format.test.mjs. See also OVERTIME_AVAILABILITY.md.
@@ -472,6 +475,7 @@ roster-app/
 │   ├── leave-year.test.mjs ← which year's allowance a day comes out of, and the switch's shipped value. Part of test:hygiene
 │   ├── admin-leave-year.test.mjs ← the Admin leave-year panel's markup and wiring. Part of test:hygiene
 │   ├── admin-al-year.test.mjs ← which year the Admin AL figures state. Part of test:hygiene
+│   ├── admin-al-banner.test.mjs ← the AL banner draws alPosition's figures or nothing. Part of test:hygiene
 │   ├── admin-booked-periods.test.mjs ← the booked-periods year selector and its precedence. Part of test:hygiene
 │   ├── two-tap.test.mjs ← the two-tap control and a feedback line's fade, driven directly. Part of test:hygiene
 │   ├── admin-confirm-bar.test.mjs ← the over-allowance bar: a card may hide only its own question. Part of test:hygiene

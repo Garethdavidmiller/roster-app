@@ -43,7 +43,8 @@ const { storedAllowance, setAllowanceFigures, clearAllowanceFigures, withStoredA
     allowanceEntry, parseAllowanceEntry, undoAllowanceStep } = await import('../al-allowance-figures.js');
 const { loadAllowanceFigures, readAllowanceRows, ALLOWANCES_CACHED } = await import('../al-allowance-read.js');
 const { comparePerson } = await import('../al-leave-compare.js');
-const { planPerson, logLists, landedAllowances, changedDays } = await import('../al-leave-plan.js');
+const { planPerson } = await import('../al-leave-plan.js');
+const { logLists, landedAllowances, changedDays } = await import('../al-leave-log.js');
 const { teamMembers, getPatternShift } = await import('../roster-data.js');
 
 /** A stored figure as the leave sheet's Save writes it. @param {string} name @param {number} year @param {number} allowance */

@@ -5374,7 +5374,7 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     expect(logs[0].data.inLine, 'every sheet day the app now holds as leave, the days already right included').toEqual(
         [...added, `${fx.A.name}|${fx.dates.match}`, `${fx.B.name}|${fx.dates.bMatch}`].sort());
     // Every record carries the id of the Save's own log, minted before the first write, and the log says
-    // so: that mark, not a date, is how its Undo knows a day is still the Save's (al-leave-plan.js).
+    // so: that mark, not a date, is how its Undo knows a day is still the Save's (al-leave-log.js).
     const logId = String(logs[0].path).slice('alUploads/'.length);
     expect(logs[0].data.writesMarked, 'the log says its Save marked every record').toBe(true);
     for (const w of writes) expect(w.data.uploadId, `${w.data.date} carries the id of the Save’s log`).toBe(logId);
@@ -5450,7 +5450,7 @@ test('operations annual leave sheet: the Save removes leave the sheet lacks, log
     expect(back[0].data).toMatchObject({ memberName: fx.A.name, date: fx.dates.appOnly, type: 'annual_leave', value: 'AL', source: 'manual',
         changedBy: 'G. Miller' });
     // It carries the log's own mark, so a second press after an Undo cut short knows it for its own
-    // (al-leave-plan.js → planUndo's `already`).
+    // (al-leave-log.js → planUndo's `already`).
     expect(back[0].data.uploadId, 'a restored day carries the log’s mark').toBe(logs[0].path.slice('alUploads/'.length));
     const marks = await page.evaluate(() => /** @type {any} */ (window).__E2E.updateWrites || []);
     expect(marks).toHaveLength(1);
@@ -5816,7 +5816,7 @@ test('operations annual leave sheet: leave over a swapped day answered "No, keep
 
 // A SAVE WHERE ONLY SWAPS LANDED IS LOGGED WITH NOTHING ADDED, and as the newest log it hid the Undo of
 // the Save before it (review of v26.22). The Undo on offer is the latest Save that ADDED leave
-// (al-leave-plan.js → judgeUploads' `undoable`), and its line does not call it the last Save.
+// (al-leave-log.js → judgeUploads' `undoable`), and its line does not call it the last Save.
 test('operations annual leave sheet: a later Save that added no leave does not take the earlier Save’s Undo away (review of v26.22)', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const fx = await alSheetFixture();
@@ -5842,7 +5842,7 @@ test('operations annual leave sheet: a later Save that added no leave does not t
 
 // A SAVE FROM BEFORE THE APP MARKED ITS DAYS IS NAMED, WITH NO UNDO (review, 18 Nov 2026). Its records
 // carry no id, so its Undo could not tell its own days from a change made since; judged by date, it took
-// back the same admin's change (al-leave-plan.js header). The card says why, rather than show nothing.
+// back the same admin's change (al-leave-log.js header). The card says why, rather than show nothing.
 test('operations annual leave sheet: a Save from before the app marked its days is named, with no Undo, and says why (review, 18 Nov 2026)', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const fx = await alSheetFixture();
@@ -6009,7 +6009,7 @@ test('operations annual leave sheet: a Save the app could not read back is recor
 });
 
 // …AND ITS REMOVALS WITH IT, the days it sent (30 Nov 2026): a removal is logged only on a day the Save sent or
-// tried (al-leave-plan.js → `landedWrites`), and a Save recorded later carries those days to its log.
+// tried (al-leave-log.js → `landedWrites`), and a Save recorded later carries those days to its log.
 test('operations annual leave sheet: a Save that removed leave and could not be read back is recorded by the next check with its removal', async ({ page }) => {
     const fx = await alSheetFixture({ appOnlyRemovable: true });
     await openAlSheet(page, fx.records, { writesLand: true });
@@ -6052,7 +6052,7 @@ test('operations annual leave sheet: a Save whose answer is lost and which canno
 
 test('operations annual leave sheet: a Save whose answer is lost on the way back is reported from what landed, and recorded so it can be undone', async ({ page }) => {
     // The server committed and the answer never came: the Save itself saw a lost connection. The read
-    // after it is what says what was saved (al-leave-plan.js → landedWrites), and the log is written
+    // after it is what says what was saved (al-leave-log.js → landedWrites), and the log is written
     // from it — "Nothing was saved" here would be untrue, and an unrecorded Save could not be undone.
     const fx = await alSheetFixture();
     await openAlSheet(page, fx.records, { writesLand: true });
@@ -6309,7 +6309,7 @@ test('operations annual leave sheet: a rest day answered "No — rest day, nothi
 });
 
 test('operations annual leave sheet: leave the admin books by hand after the check is not counted as the Save’s, nor recorded for its Undo', async ({ page }) => {
-    // The read after the Save says what landed (al-leave-plan.js → landedWrites), and a record at a day's
+    // The read after the Save says what landed (al-leave-log.js → landedWrites), and a record at a day's
     // fixed id that the admin wrote looks like the Save's own. A day the Save was refused on never is.
     const fx = await alSheetFixture({ bMissing: true });
     await openAlSheet(page, fx.records, { writesLand: true });

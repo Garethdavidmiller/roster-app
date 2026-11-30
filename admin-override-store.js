@@ -104,7 +104,7 @@ export function whenAllowanceFigures(maxMs = ALLOWANCE_SAVE_WAIT_MS) {
 }
 
 /**
- * The line the leave banner shows under its figures about the clerks' sheet (admin-app.js, `#alBannerUnchecked`), or
+ * The line the leave banner shows under its figures about the clerks' sheet (admin-al-banner.js, `#alBannerUnchecked`), or
  * null once the latest read landed. Stale keeps the figure on screen but never as current: it names the allowance as
  * last checked. Pure, so every state's words are tested without a page.
  * @param {{ state: 'loaded'|'checking'|'stale'|'unchecked', held: boolean, entitlement: number }} known
@@ -666,7 +666,7 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
             if (shown?.id !== id) { items.push(id); mustBeAbsent.push(id); }
         }
         // The server already holds this save: every record as written (bar its stamp, which only the
-        // server knows), with the same leave-sheet Save's id or none (`uploadId`, al-leave-plan.js) —
+        // server knows), with the same leave-sheet Save's id or none (`uploadId`, al-leave-log.js) —
         // a record exactly like this save with another writer's mark, or without the mark this save
         // carries, is somebody else's write — and every deleted copy gone. Never true of an empty
         // save: an empty `every` would call a refusal done.

@@ -1030,7 +1030,7 @@ describe('uploadId in the builder', () => {
             ['changedBy', 'createdAt', 'date', 'memberName', 'note', 'source', 'type', 'value']);
     });
     // ONE WRITER MARKS A RECORD. The mark means "the leave sheet's Save wrote this, and nobody has rewritten
-    // it since" (al-leave-plan.js), which is true only while every other writer builds its record without
+    // it since" (al-leave-log.js), which is true only while every other writer builds its record without
     // it: a writer that passed one on would make its own rewrite look like the Save's, and the Save's Undo
     // would take that rewrite back.
     it('only the leave sheet’s Save hands the builder a third argument; every other writer passes two', () => {
@@ -1045,7 +1045,7 @@ describe('uploadId in the builder', () => {
         }
         // In order: the Save's write, marked; then its Undo putting back a day the Save removed — marked
         // with the SAME log's id, so a press after an Undo cut short knows the day for its own restore
-        // rather than a change since (al-leave-plan.js → planUndo's `already`). It is never taken back as
+        // rather than a change since (al-leave-log.js → planUndo's `already`). It is never taken back as
         // the Save's: a removed day is never in the log's `added`, and a log is undone once.
         assert.deepEqual(calls.get('al-leave-save.js'), [3, 3], 'the Save marks every record it writes, and its Undo’s put-back with the same log’s id');
         const others = [...calls].filter(([f]) => f !== 'al-leave-save.js');

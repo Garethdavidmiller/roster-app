@@ -83,7 +83,7 @@
  *   replaced     the leave was recorded over something (`replacedType`): a swap is the commonest, and the
  *                leave record is the only record of it. ASKED, never removed unasked (owner, 29 Nov 2026):
  *                the card asks "remove this leave?" per day, and only "remove" takes it, logged with what
- *                it replaced so an Undo puts it back whole (al-leave-plan.js → `planPerson`, `planUndo`).
+ *                it replaced so an Undo puts it back whole (al-leave-plan.js → `planPerson`; al-leave-log.js → `planUndo`).
  *   remove       none of the above: a confirmed Save removes it.
  *
  * So `newer`, `other-year`, `no-totals` and `undated` keep a day whatever is answered, `roster-week`
@@ -159,7 +159,7 @@ const WORK_TYPES = new Set(['rdw', 'other', 'spare_shift']);
 /**
  * A timed shift's value, "HH:MM-HH:MM" — the only shift a Save may write leave over (header). Bounded
  * exactly as firestore.rules' overrides create rule bounds a shift's value, so a legacy "25:00-26:00"
- * that the Undo's put-back would be refused is never asked about (al-leave-plan.js → `planUndo`).
+ * that the Undo's put-back would be refused is never asked about (al-leave-log.js → `planUndo`).
  */
 export const TIMED_SHIFT = /^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$/;
 

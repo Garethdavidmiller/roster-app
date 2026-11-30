@@ -1,0 +1,119 @@
+// @ts-check
+// @lane hygiene
+/**
+ * admin-al-banner.test.mjs — the Annual Leave card's banner says what `alPosition` says, for the member and
+ * year on screen, or says nothing at all.
+ * Run: node scripts/run-tests.mjs test/admin-al-banner.test.mjs   (part of `npm run test:hygiene`)
+ *
+ * The rules under the banner are tested where they live (al-entitlement.test.mjs, admin-al-year.test.mjs,
+ * admin-override-store.test.mjs → `allowanceSheetLine`). This is the WIRING: that the banner draws the
+ * figures those rules give for the member and year it was handed, hides the chip with the banner, and puts
+ * the clerks'-sheet line where the reader sees it. The page is a stand-in: elements by id, nothing else.
+ * e2e/admin-leave-booking.spec.js drives the real one.
+ *
+ * Every person here is INVENTED.
+ */
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { createAlBanner } from '../admin-al-banner.js';
+import { alPosition } from '../al-entitlement.js';
+import { formatISO } from '../roster-data.js';
+
+const NAME = 'A. Invented';
+const MEMBER = { name: NAME, role: 'CEA', rosterType: 'main', currentWeek: 1 };
+const SHIFT_DATE = '2026-06-10';   // the Change a Shift week: the year the figures describe, with no range picked
+
+/** The banner's elements, by id, each recording what it is given. */
+function fakePage() {
+    const ids = ['alBanner', 'alBannerRemaining', 'alBannerTaken', 'alBannerBooked', 'alBannerEntitlement', 'alBannerWarn',
+        'alHeaderBalance', 'alBannerLblRemaining', 'alBannerLblEntitlement', 'alBannerBreakdown', 'alBannerUnchecked',
+        'alHeaderRemaining', 'alHeaderWord', 'alHeaderYear'];
+    /** @type {Map<string, any>} */ const els = new Map();
+    for (const id of ids) {
+        /** @type {Set<string>} */ const classes = new Set();
+        els.set(id, { id, hidden: true, textContent: '', className: '',
+            classList: { toggle: (/** @type {string} */ c, /** @type {boolean} */ on) => { if (on) classes.add(c); else classes.delete(c); },
+                has: (/** @type {string} */ c) => classes.has(c) } });
+    }
+    return { els, doc: /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els.get(id) ?? null }) };
+}
+
+/**
+ * A banner over the stand-in page.
+ * @param {{ name?: string|null, read?: boolean, known?: boolean, state?: 'loaded'|'checking'|'stale'|'unchecked', line?: string|null }} [o]
+ */
+function bannerFor({ name = NAME, read = true, known = true, state = 'loaded', line = null } = {}) {
+    const page = fakePage();
+    const calls = { refresh: 0, /** @type {any[]} */ sheetLine: [] };
+    const banner = createAlBanner({
+        doc: page.doc,
+        getMemberName: () => name,
+        memberFor: (n) => (known && n === NAME ? MEMBER : undefined),
+        getShiftDate: () => SHIFT_DATE,
+        getPickerViewYear: () => null,
+        hasAuthority: (n) => read && n === NAME,
+        getOverrides: () => [],
+        leaveYearPanel: { refresh: () => { calls.refresh++; } },
+        allowance: { state: () => state, held: () => false, sheetLine: (k) => { calls.sheetLine.push(k); return line; } },
+    });
+    return { ...page, calls, update: banner.update };
+}
+
+describe('nothing truthful to say: the banner and its chip are both hidden', () => {
+    test('a member whose records were never read shows no figures — unread is not "no leave"', () => {
+        const b = bannerFor({ read: false });
+        b.els.get('alBanner').hidden = false;
+        b.els.get('alHeaderBalance').hidden = false;   // the previous member's figures, still up
+        b.update();
+        assert.equal(b.els.get('alBanner').hidden, true);
+        assert.equal(b.els.get('alHeaderBalance').hidden, true, 'the chip goes with the banner, or it names the last member');
+        assert.equal(b.calls.refresh, 1, 'the leave-year panel follows the banner, before any exit');
+    });
+
+    test('a name with no roster row shows nothing, as does no member chosen', () => {
+        for (const o of [{ known: false }, { name: '' }]) {
+            const b = bannerFor(o);
+            b.els.get('alBanner').hidden = false;
+            b.update();
+            assert.equal(b.els.get('alBanner').hidden, true, JSON.stringify(o));
+        }
+    });
+
+    test('with no AL card on the page it touches nothing, the leave-year panel included', () => {
+        const b = bannerFor({ name: null });
+        b.update();
+        assert.equal(b.calls.refresh, 0);
+        assert.equal(b.els.get('alBannerTaken').textContent, '');
+    });
+});
+
+describe('a read member: the figures are alPosition\'s, for the year on screen', () => {
+    test('taken, booked, remaining and the allowance are drawn as the rule gives them, and the chip names the year', () => {
+        const b = bannerFor();
+        b.update();
+        const want = alPosition({ overrides: [], member: MEMBER, year: '2026', todayStr: formatISO(new Date()) });
+        assert.ok(want.entitlement !== null, 'the premise: an invented CEA on the main line has an allowance');
+        assert.equal(b.els.get('alBanner').hidden, false);
+        assert.equal(b.els.get('alBannerTaken').textContent, String(want.taken));
+        assert.equal(b.els.get('alBannerBooked').textContent, String(want.booked));
+        assert.equal(b.els.get('alBannerEntitlement').textContent, String(want.entitlement));
+        assert.equal(b.els.get('alBannerLblEntitlement').textContent, '2026 allowance');
+        assert.equal(b.els.get('alHeaderYear').textContent, '2026');
+        assert.equal(b.els.get('alHeaderBalance').hidden, false);
+    });
+
+    test('the clerks\'-sheet line is the store\'s, asked with the state and the allowance, and hidden when it has none', () => {
+        const unchecked = bannerFor({ state: 'unchecked', line: 'An invented line about the sheet.' });
+        unchecked.update();
+        assert.equal(unchecked.els.get('alBannerUnchecked').textContent, 'An invented line about the sheet.');
+        assert.equal(unchecked.els.get('alBannerUnchecked').hidden, false);
+        assert.equal(unchecked.calls.sheetLine.length, 1);
+        assert.equal(unchecked.calls.sheetLine[0].state, 'unchecked');
+        assert.equal(String(unchecked.calls.sheetLine[0].entitlement), unchecked.els.get('alBannerEntitlement').textContent);
+
+        const loaded = bannerFor({ state: 'loaded', line: null });
+        loaded.els.get('alBannerUnchecked').hidden = false;
+        loaded.update();
+        assert.equal(loaded.els.get('alBannerUnchecked').hidden, true);
+    });
+});

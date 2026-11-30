@@ -2,7 +2,7 @@
 /**
  * al-leave-save.js — the Annual Leave sheet's Save, its upload log and its Undo, against Firestore.
  * Phase 2b of the annual leave uploader (docs/DECISIONS.md → The annual leave uploader). WHAT is written is
- * decided by al-leave-plan.js; this module sends it, checked, and reads back what landed. The card
+ * decided by al-leave-plan.js, and what is logged and undone by al-leave-log.js; this module sends it, checked, and reads back what landed. The card
  * (operations-al-save.js) wires it.
  *
  * ── EVERY PART IS CHECKED, ADDITIONS INCLUDED ───────────────────────────────────────────────────
@@ -61,7 +61,7 @@
  * ── UNDO TAKES BACK ONLY WHAT IS STILL THE SAVE'S OWN ───────────────────────────────────────────
  *
  * `planUndo` keeps any day changed since the Save: any rewrite of a day, by anybody, takes the Save's
- * id off its record (al-leave-plan.js → header). A colleague's change landing between that read and
+ * id off its record (al-leave-log.js → header). A colleague's change landing between that read and
  * the delete is refused by the check, and the refused days are kept while the rest of the person's
  * days still go — because the log can be marked undone only ONCE, so a refusal that kept a whole
  * person would leave their days with no Undo at all.
@@ -86,13 +86,13 @@
  * put back (`planUndo` → `already`), and the log is marked with it. Unmarked, the restored day read as
  * changed since, so an Undo of a Save that only removed found nothing to do, marked nothing, and said
  * nothing had been put back — for good. A day the log lists in `removedReplaced` comes back carrying the
- * `replacedType` its leave had (al-leave-plan.js → `planUndo`), so a day put back over a swap still costs a day.
+ * `replacedType` its leave had (al-leave-log.js → `planUndo`), so a day put back over a swap still costs a day.
  *
  * LEAVE A SAVE WROTE OVER AN ABSENCE (the log's `fromAbsence`, owner 29 Nov 2026) is not deleted but
  * rewritten as the absence, at its fixed id, checked to find the Save's leave row still there — a change
  * since refuses it and keeps the day, as a delete's would. It counts in `undone`: the Save no longer has
  * it. An absence carries no mark (the rules take one on leave alone), so a later press knows its own
- * rewrite by shape (al-leave-plan.js → `planUndo`). LEAVE IT WROTE OVER A SHIFT (`fromShift`) is rewritten
+ * rewrite by shape (al-leave-log.js → `planUndo`). LEAVE IT WROTE OVER A SHIFT (`fromShift`) is rewritten
  * as that shift the same way (`reshifted`), with no mark — one the roster upload wrote comes back manual.
  *
  * ── AN ALLOWANCE IS SET CHECKED TOO, AFTER ITS PERSON'S DAYS (owner, 30 Nov 2026) ───────────────
@@ -115,7 +115,7 @@
  * person stops, and the day stays out of the log (`exclude`). A re-run still takes gone as gone.
  * The refusal names only the days that changed, so the part's OTHER removals are kept out of the log too
  * unless the read after the Save finds a record of that part with this Save's id — proof the part
- * committed after all (al-leave-plan.js → `landedWrites`; review, 30 Nov 2026): otherwise leave a manager
+ * committed after all (al-leave-log.js → `landedWrites`; review, 30 Nov 2026): otherwise leave a manager
  * cancels between the refusal and that read would be logged as this Save's removal.
  *
  * ── NOTHING HERE QUOTES A NAME INTO A LOG ───────────────────────────────────────────────────────
@@ -130,7 +130,8 @@ import { db, collection, query, where, getDocs, doc, runTransaction, writeBatch,
     COLLECTIONS } from './firebase-client.js';
 import { buildOverrideWrite, chunkByWrites } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';
-import { saveParts, planUndo, dayKey } from './al-leave-plan.js';
+import { saveParts, dayKey } from './al-leave-plan.js';
+import { planUndo } from './al-leave-log.js';
 import { allowanceDocId, parseAllowanceEntry, undoAllowanceStep } from './al-allowance-figures.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE } from './claim-retry.js';
@@ -177,7 +178,7 @@ export async function readMemberRecords(names) {
  * Every upload log for a year AND the year before (header: last year's sheet runs into this January),
  * ids included — refused when answered from the cache, like a record read: a log this device has not
  * seen would let an older copy through.
- * @param {number} year @returns {Promise<Array<import('./al-leave-plan.js').UploadLog & { id: string }>>}
+ * @param {number} year @returns {Promise<Array<import('./al-leave-log.js').UploadLog & { id: string }>>}
  */
 export async function readUploadLogs(year) {
     const snap = await getDocs(query(collection(db, COLLECTIONS.alUploads), where('year', 'in', [year - 1, year])));
@@ -195,7 +196,7 @@ export async function readUploadLogs(year) {
  *   the check, so was not (header). A person whose allowance was tried is in `attempted`, with no dates of its own;
  *   `attempted`: each person's dates of every part handed to the checked commit — sent, or tried and refused
  *   or cut off. A part never reached (after its person was refused, or the Save stopped) is not in it, and
- *   only a removal in it may count as landed (al-leave-plan.js → `landedWrites`);
+ *   only a removal in it may count as landed (al-leave-log.js → `landedWrites`);
  *   `saved`: each person's dates whose part committed; `refused`: each person's dates a colleague
  *   changed after the check (nothing of that part was written, nor of their later parts); `stopped`:
  *   why the Save ended early, with the error's `code` — 'not-started' when the store could not load,
@@ -264,7 +265,7 @@ function stopFor(err, refused) {
 
 /**
  * Send the planned writes, person by person, part by part, each part checked (header). Every record
- * written carries `uploadId`, the id of the log this Save will write (al-leave-plan.js → header): it
+ * written carries `uploadId`, the id of the log this Save will write (al-leave-log.js → header): it
  * is how the Save's records are told from everybody else's, by its read-back and by its Undo.
  * @param {import('./al-leave-plan.js').PersonPlan[]} plans
  * @param {{ uploadId: string, onProgress?: (done: number, total: number) => void }} opts
@@ -275,7 +276,7 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
     const out = { saved: new Map(), refused: new Map(), attempted: new Map(), stopped: null, code: null, partial: false,
         allowancesSet: [], allowancesRefused: [] };
     // Never a record without the mark: nothing could tell it from the admin's own booking afterwards, so
-    // the read-back would call it not saved, and no Undo could take it back (al-leave-plan.js → header).
+    // the read-back would call it not saved, and no Undo could take it back (al-leave-log.js → header).
     if (typeof uploadId !== 'string' || !uploadId) return { ...out, stopped: 'not-started', code: NO_UPLOAD_ID };
     if (globalThis.navigator?.onLine === false) return { ...out, stopped: 'offline', code: 'unavailable' };
     /** @type {Awaited<ReturnType<typeof adminStore>>} */ let store;
@@ -346,7 +347,7 @@ export function newUploadLogId() {
 
 /**
  * Write the upload log, once: read first, and write only if it is not there.
- * @param {string} id @param {Omit<import('./al-leave-plan.js').UploadLog, 'savedAt'>} fields
+ * @param {string} id @param {Omit<import('./al-leave-log.js').UploadLog, 'savedAt'>} fields
  * @returns {Promise<'written'|'already'>}
  */
 export async function writeUploadLog(id, fields) {
@@ -386,7 +387,7 @@ export async function pruneUploadLogs(keepFrom) {
 }
 
 /**
- * Undo one Save (header; al-leave-plan.js header): delete each day it ADDED that is still its own, and put
+ * Undo one Save (header; al-leave-log.js header): delete each day it ADDED that is still its own, and put
  * back each day it REMOVED that nobody has written since — person by person, each part checked, a refused
  * day kept and the rest sent again — then mark the log, once: taken back, every day of the Save's now gone,
  * this press's and any earlier one's; restored, every removed day now back, this press's and any earlier
@@ -398,7 +399,7 @@ export async function pruneUploadLogs(keepFrom) {
  * `allowancesBack` names those put back now or by an earlier press, `allowancesKept` those set since by somebody.
  * The log has no field for them (the rules let an Undo write only its four), so a press after one cut short
  * knows its own by what the document holds.
- * @param {import('./al-leave-plan.js').UploadLog & { id: string }} log
+ * @param {import('./al-leave-log.js').UploadLog & { id: string }} log
  * @param {{ recordsByName: Map<string, any[]>, undoneBy: string }} a
  * @returns {Promise<{ removed: string[], kept: string[], gone: string[], restored: string[], reabsent: string[], reshifted: string[],
  *                     allowancesBack: Array<{ name: string, year: number, old: number|null }>, allowancesKept: Array<{ name: string, year: number }>,
@@ -445,7 +446,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
             }
         }
     }
-    // The days the Save removed, put back where nothing has been written since (al-leave-plan.js →
+    // The days the Save removed, put back where nothing has been written since (al-leave-log.js →
     // `planUndo`): a write to a day that held nothing is checked to find nothing still, like a Save's add.
     // Each carries the log's mark, so a press after one cut short knows it for its own (header); the days
     // an earlier press already put back are counted with this press's.
@@ -490,7 +491,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
         return done;
     };
     restored.push(...await sendWrites(plan.restore, log.id));
-    // Leave the Save wrote over an absence goes back to the absence (al-leave-plan.js → `planUndo`): a
+    // Leave the Save wrote over an absence goes back to the absence (al-leave-log.js → `planUndo`): a
     // rewrite at the fixed id, checked to find the Save's leave row still there, unchanged — so a change
     // since refuses it and the day is kept, as for a delete. No mark: the rules take one on leave alone.
     // The days an earlier press already rewrote are counted with this press's.
@@ -525,7 +526,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
  * what it holds then (`undoAllowanceStep`) — the old figure written back, by whoever undoes it, or the
  * document removed where there was none. A failure other than a refusal stops the Undo before its mark, as
  * a day's does, so pressing it again finishes it. An entry that does not parse is left alone.
- * @param {import('./al-leave-plan.js').UploadLog} log @param {string} undoneBy
+ * @param {import('./al-leave-log.js').UploadLog} log @param {string} undoneBy
  * @returns {Promise<{ back: Array<{ name: string, year: number, old: number|null }>, kept: Array<{ name: string, year: number }> }>}
  */
 async function putAllowancesBack(log, undoneBy) {

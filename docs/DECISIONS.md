@@ -976,7 +976,7 @@ later than the log — and the log is written after the leave and a read of it. 
 in another tab during that time passed the test and was undone (external review, 15 Nov 2026). Now the
 Save mints the log's id first and writes it onto every record (`uploadId`); every other writer builds
 its record without it, so any rewrite drops it, and the Undo takes back only what still carries it
-(`al-leave-plan.js` header). Rules first, the Save a release later (backend-first).
+(`al-leave-log.js` header). Rules first, the Save a release later (backend-first).
 
 **Considered and not done.** Keeping each added day's revision in the log, as the review put it, and
 undoing only records whose stamp still matches: the log is built from a read made AFTER the Save, so a
@@ -1585,7 +1585,7 @@ the service is the designers' judgement. The tool checks and shows; it does not 
 16386f9b:docs/AL_UPLOADER_PLAN.md`.** What is open — Phase 3 — is `ROADMAP.md` → Annual Leave
 uploader. What was built, and why each rule holds, is in the modules' headers: the file and its seal
 `al-leave-file.js`; the session's method `scripts/make-leave-file.mjs`; the day states
-`al-leave-compare.js`; what a Save writes, the log's meaning and the Undo's mark `al-leave-plan.js`;
+`al-leave-compare.js`; what a Save writes `al-leave-plan.js`; the log's meaning and the Undo's mark `al-leave-log.js`;
 the checked writes `al-leave-save.js`; the card `operations-al-sheet.js` and `operations-al-save.js`;
 the log's fields `DATA_MODEL.md` → `alUploads`; the procedure `OPERATIONS_REFERENCE.md` → "Checking
 the clerks' leave sheet against the app". These had no other home.
