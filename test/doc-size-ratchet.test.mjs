@@ -82,7 +82,7 @@ const CAPS = {
     'docs/CALENDAR_DATA.md':                 16_000,
     'docs/DATA_MODEL.md':                    60_700,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    145_000,   // 29 Nov 2026: a new decision, desktop Safari nightly
-    'docs/FILE_INDEX.md':                   123_400,   // 30 Nov 2026: 9 new modules from the size-cap splits (Pay ×3, Trains render journey, Team View ×2, the leave log, Admin's banner and week save)
+    'docs/FILE_INDEX.md':                   123_600,   // 30 Nov 2026: the Find a train question list and its test (after 9 new modules from the size-cap splits)
     'docs/GUIDE_SOURCES.md':                127_000,
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             92_000,

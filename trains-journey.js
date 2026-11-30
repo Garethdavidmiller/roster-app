@@ -66,40 +66,50 @@ import { WEEKDAYS, runsOn } from './trains-weekdays.js';
 /** @typedef {{ change: string, festiveUntil: string, validUntil: string }} TimetableDates  'YYYY-MM-DD' each, as `timetablePhase` takes them */
 
 /**
- * Words that join a place to a time — "to Aylesbury", "Aylesbury, after 17:15", "after 5pm to Wycombe", "from Aylesbury
- * by 17:15" — dropped where they open or close the place, never inside it: "Harrow-on-the-Hill" and "Chalfont & Latimer"
- * keep theirs. Dropped, but READ first (`parseQuestion`): "from" before a place and "by" before a time change the question.
+ * ── THE WORDS THE BOX READS: one row a word, every job it does (`parseQuestion`) ────────────────
+ *
+ * Every word here JOINS a place to a time — "to Aylesbury", "Aylesbury, after 17:15", "from Aylesbury by 17:15" — and is
+ * dropped where it opens or closes the place, never inside it: "Harrow-on-the-Hill" and "Chalfont & Latimer" keep theirs.
+ * Dropped, but READ first, for the jobs its row names:
+ *   origin  opening a place, the train comes FROM it: "from Aylesbury", "leaving Aylesbury";
+ *   into    before Marylebone or London, the train GOES there: "to Marylebone", "into London" — and "arriving
+ *           Marylebone", "in London", which were read as a train going OUT, by a time it left Marylebone (v27.65);
+ *   after   straight before a time, when the train LEAVES, at it or later: "after 17:15", "from 08:00", "leaving 17:15";
+ *   arrive  the time is when the train must GET THERE by: "arriving 17:15", "arrive Aylesbury 17:15";
+ *   limit   a deadline: "by", "before", "until", "till" (and "no later than", read as "by"). It says only that the time
+ *           is a limit — answered as leaving, "Aylesbury before 17:15" was the first train AFTER 17:15 (v27.69) — so a
+ *           `leave` or `arrive` word before it says which; with neither, "by" is arriving by and the others offer both;
+ *   leave   the train LEAVES: before a deadline, "departing before 17:15" is a deadline to leave by (v27.71);
+ *   get     with "to", "into" or "in" after it, an arrival said in two words ("get to London"), as "be in" and "be at" are;
+ *   onwards after a time, the time the train leaves at or after: "17:15 onwards".
+ * A word with no job is a joiner only. A new word is a new row, and test/trains-questions.mjs holds every question the
+ * box has been asked: a row that changes one of their readings fails there, with the question named.
+ * @type {ReadonlyMap<string, ReadonlySet<string>>}
  */
-const JOINERS = new Set(['after', 'from', 'at', 'leaving', 'departing', 'around', 'about', 'by', 'to', 'for', 'next', 'first',
-    'train', 'trains', 'the', 'and', 'then', 'please',
-    'arrive', 'arrives', 'arriving', 'arrival', 'reach', 'reaching', 'get', 'gets', 'getting', 'leave', 'leaves', 'depart', 'departs',
-    'into', 'towards', 'in', 'there', 'be', 'onwards', 'onward', 'coming', 'going', 'back', 'before', 'until', 'till']);
-
-/** Words that, opening a place, make it where the train comes FROM: "from Aylesbury", "leaving Aylesbury". */
-const ORIGIN = new Set(['from', 'leaving', 'departing', 'leave', 'leaves', 'depart', 'departs']);
-/** Words that, straight before a time, make it the time the train LEAVES: "after 17:15", "from 08:00", "leaving 17:15". */
-const LEAVE_CUES = new Set(['after', 'from', 'leaving', 'leave', 'leaves', 'departing', 'depart', 'departs']);
-/** Words that make a time the time the train must GET THERE by: "by 17:15", "arriving 17:15", "arrive Aylesbury 17:15" —
- *  and "before", "until" and "no later than" (read as "by"), which ask the same question: answered as leaving, "Aylesbury
- *  before 17:15" was the first train AFTER 17:15. */
-const ARRIVE_CUES = new Set(['by', 'arrive', 'arrives', 'arriving', 'arrival', 'reach', 'reaching', 'before', 'until', 'till']);
-/** The words of a deadline, which say only that the time is a limit — not whether the train must LEAVE or ARRIVE by it. */
-const DEADLINE = new Set(['by', 'before', 'until', 'till']);
-/** Words that say the train LEAVES: before a deadline word, "leaving before 17:15", the time is when it must leave by. */
-const LEAVE_WORDS = new Set(['leaving', 'leave', 'leaves', 'departing', 'depart', 'departs']);
-/** An arrival word that is not a deadline word: "arriving", "reach". @param {string} w */
-const arriveWord = (w) => ARRIVE_CUES.has(w) && !DEADLINE.has(w);
-/** "Get to", "be in", "be at": where the passenger must BE, so a time with them is a deadline to arrive by. */
-const GET = new Set(['get', 'gets', 'getting']);
+const WORDS = new Map(Object.entries({
+    from: 'origin after',
+    leaving: 'origin after leave', leave: 'origin after leave', leaves: 'origin after leave',
+    departing: 'origin after leave', depart: 'origin after leave', departs: 'origin after leave',
+    after: 'after',
+    arrive: 'arrive into', arrives: 'arrive into', arriving: 'arrive into', reach: 'arrive into', reaching: 'arrive into',
+    arrival: 'arrive',
+    by: 'limit', before: 'limit', until: 'limit', till: 'limit',
+    to: 'into', into: 'into', towards: 'into', for: 'into', in: 'into',
+    get: 'get', gets: 'get', getting: 'get',
+    onwards: 'onwards', onward: 'onwards',
+    at: '', around: '', about: '', next: '', first: '', train: '', trains: '', the: '', and: '', then: '', please: '',
+    there: '', be: '', coming: '', going: '', back: '',
+}).map(([w, jobs]) => [w, new Set(jobs.split(' '))]));
+/** Whether word `w` (lower case) does `job` (the table above). @param {string} w @param {string} job */
+const is = (w, job) => !!WORDS.get(w)?.has(job);
+/** Whether word `w` says what a time is: when the train leaves, when it gets there, or a deadline. @param {string} w */
+const timeWord = (w) => is(w, 'after') || is(w, 'arrive') || is(w, 'limit');
 /** Whether `a b` is "get to", "get into", "get in", "be in" or "be at" — an arrival said in two words. @param {string} a @param {string} b */
-const getsTo = (a, b) => (GET.has(a) && (b === 'to' || b === 'into' || b === 'in')) || (a === 'be' && (b === 'in' || b === 'at'));
+const getsTo = (a, b) => (is(a, 'get') && (b === 'to' || b === 'into' || b === 'in')) || (a === 'be' && (b === 'in' || b === 'at'));
 /** Whether a run of words holds an arrival said in two words (`getsTo`). @param {readonly string[]} words */
 const saysGetTo = (words) => words.some((w, i) => getsTo(w, words[i + 1] ?? ''));
 /** The London end, by name: "Marylebone", "London Marylebone", "London", "MYB". */
 const LONDON = new Set(['marylebone', 'myb', 'london']);
-/** Words that make the London end where the train GOES: "to Marylebone", "into London" — and "arriving Marylebone",
- *  "reaching London", "in London", which were read as a train going OUT, by a time it left Marylebone. */
-const INTO = new Set(['to', 'into', 'towards', 'for', 'arrive', 'arrives', 'arriving', 'reach', 'reaching', 'in']);
 
 /** A token that is part of a time: it holds a digit, or it is the a.m./p.m. after one ("5.15 pm"). */
 const HALF_DAY = /^[ap]\.?(?:m\.?)?$/i;
@@ -174,18 +184,18 @@ export function parseQuestion(text) {
         // to Aylesbury" — the train goes OUT; "London Marylebone from Banbury" — it comes IN. A cue word with a time after it
         // is the time's ("Marylebone from 17:15 to Aylesbury" is a time, then where the train goes).
         let k = end;
-        while (k < tokens.length && (isTime(k) || ((LEAVE_CUES.has(lc(tokens[k])) || ARRIVE_CUES.has(lc(tokens[k])) || lc(tokens[k]) === 'at') && isTime(k + 1)))) k++;
+        while (k < tokens.length && (isTime(k) || ((timeWord(lc(tokens[k])) || lc(tokens[k]) === 'at') && isTime(k + 1)))) k++;
         const after = lc(tokens[k]);
         /** @type {['to'|'from', number]|null} */
-        const span = INTO.has(before) || gets ? ['to', at - 1] : ORIGIN.has(before) ? ['from', at - 1]
-            : after === 'to' ? ['from', at] : ORIGIN.has(after) ? ['to', at] : null;
+        const span = is(before, 'into') || gets ? ['to', at - 1] : is(before, 'origin') ? ['from', at - 1]
+            : after === 'to' ? ['from', at] : is(after, 'origin') ? ['to', at] : null;
         const rest = span ? [...tokens.slice(0, span[1]), ...tokens.slice(end)] : tokens;
         // Only while another station is left: "Marylebone" alone, or "to Marylebone 17:15", stays the place, and the box
         // says it is where every train here starts or ends (trains-render-journey.js → `renderNoStation`).
-        if (span && rest.some(t => !JOINERS.has(lc(t)) && !/\d/.test(t) && !namedTime(t))) {
+        if (span && rest.some(t => !WORDS.has(lc(t)) && !/\d/.test(t) && !namedTime(t))) {
             london = span[0];
-            arriveLondon = span[0] === 'to' && (ARRIVE_CUES.has(before) || gets);
-            leaveLondon = span[0] === 'from' && LEAVE_WORDS.has(before);
+            arriveLondon = span[0] === 'to' && (is(before, 'arrive') || gets);
+            leaveLondon = span[0] === 'from' && is(before, 'leave');
             tokens = rest;
         }
     }
@@ -195,8 +205,8 @@ export function parseQuestion(text) {
     /** One side of the time: its joining words off each end, kept — `lead` before the place, `tail` after it. */
     const trim = (/** @type {string[]} */ words) => {
         let a = 0, b = words.length;
-        while (a < b && JOINERS.has(lc(words[a]))) a++;
-        while (b > a && JOINERS.has(lc(words[b - 1]))) b--;
+        while (a < b && WORDS.has(lc(words[a]))) a++;
+        while (b > a && WORDS.has(lc(words[b - 1]))) b--;
         return { lead: words.slice(0, a).map(lc), place: words.slice(a, b), tail: words.slice(b).map(lc) };
     };
     const sides = (first === -1 ? [tokens] : [tokens.slice(0, first), tokens.slice(last + 1)]).map(trim);
@@ -207,7 +217,7 @@ export function parseQuestion(text) {
     const time = named ? (!figures || /^12(?:[:.]?00)?$/.test(figures) ? named : null) : timeText ? parseTypedTime(timeText) : null;
     // Which way: a place opened by "from" is where the train comes from, as is one with "to Marylebone" after it.
     const lead = sides.find(s => s.place.length)?.lead ?? [];
-    const dir = london === 'to' || (london !== 'from' && lead.some(w => ORIGIN.has(w))) ? 'in' : 'out';
+    const dir = london === 'to' || (london !== 'from' && lead.some(w => is(w, 'origin'))) ? 'in' : 'out';
     // What the time is: the cue word nearest before it decides; then "onwards" after it; then "arrive" before the place.
     /** @type {Question['cue']} */
     let cue = '';
@@ -216,26 +226,26 @@ export function parseQuestion(text) {
     if (timeText) {
         const near = sides[0].place.length ? sides[0].tail : sides[0].lead;   // the words between the place and the time
         let k = near.length - 1;
-        while (k >= 0 && !LEAVE_CUES.has(near[k]) && !ARRIVE_CUES.has(near[k])) k--;
+        while (k >= 0 && !timeWord(near[k])) k--;
         const said = near[k];
         const next = sides[1]?.lead ?? [];
         // An arrival said elsewhere in the question: "arrive Aylesbury", "arriving Marylebone", "get to London", "be in Aylesbury".
-        const arrives = arriveLondon || lead.some(arriveWord) || saysGetTo(lead) || saysGetTo(near);
-        if (said && DEADLINE.has(said)) {
+        const arrives = arriveLondon || lead.some(w => is(w, 'arrive')) || saysGetTo(lead) || saysGetTo(near);
+        if (said && is(said, 'limit')) {
             // A deadline word says the time is a limit, not which kind: the nearest word before it that says decides —
             // "departing before 17:15", "arriving before 17:15" — then the rest of the question; else it is arriving by.
             let w = k - 1;
-            while (w >= 0 && !LEAVE_WORDS.has(near[w]) && !arriveWord(near[w])) w--;
+            while (w >= 0 && !is(near[w], 'leave') && !is(near[w], 'arrive')) w--;
             const how = near[w];
-            cue = how ? (LEAVE_WORDS.has(how) ? 'leaveBy' : 'by')
+            cue = how ? (is(how, 'leave') ? 'leaveBy' : 'by')
                 : arrives ? 'by'
-                : leaveLondon || lead.some(x => LEAVE_WORDS.has(x)) ? 'leaveBy'
+                : leaveLondon || lead.some(x => is(x, 'leave')) ? 'leaveBy'
                 : 'by';
             // "Before", "until" or "till" with nothing to say which: read as arriving by, and the answer offers leaving by.
             if (cue === 'by' && !how && !arrives && said !== 'by') either = /** @type {Question['either']} */ (said);
         } else {
-            cue = said ? (ARRIVE_CUES.has(said) ? 'by' : 'after')
-                : next[0] === 'onwards' || next[0] === 'onward' ? 'after'
+            cue = said ? (is(said, 'arrive') ? 'by' : 'after')
+                : is(next[0] ?? '', 'onwards') ? 'after'
                 : arrives ? 'by'
                 // "17:15 to Gerrards Cross", "the 17:15 to…": a train named by the time it leaves.
                 : !sides[0].place.length && next[0] === 'to' ? 'after'
