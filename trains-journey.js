@@ -34,7 +34,8 @@
  * Aylesbury, after 17:15", a train COMING BACK to Marylebone (`dir: 'in'`), from the books' trains to London
  * (`arr`), whose time at the station is when it leaves there. A time no word explains is read the first way
  * and the answer says so (trains-render.js → `renderJourney`). Where the books cannot answer the question
- * asked, the answer says that (`missing`) — it never answers a different question in its place.
+ * asked, the answer says that (`missing`) — it never answers a different question in its place. A deadline today offers
+ * only trains still to leave (`journey` → `leaving`), and one already gone today is tomorrow's (`journeyDateAt`).
  *
  * ── EVERY TIME IS WHEN THE TRAIN LEAVES, AND THE DAY IS THE RAILWAY'S ──────────────────────────
  *
@@ -71,18 +72,21 @@ import { WEEKDAYS, runsOn } from './trains-weekdays.js';
 const JOINERS = new Set(['after', 'from', 'at', 'leaving', 'departing', 'around', 'about', 'by', 'to', 'for', 'next', 'first',
     'train', 'trains', 'the', 'and', 'then', 'please',
     'arrive', 'arrives', 'arriving', 'arrival', 'reach', 'reaching', 'get', 'gets', 'getting', 'leave', 'leaves', 'depart', 'departs',
-    'into', 'towards', 'in', 'there', 'be', 'onwards', 'onward', 'coming', 'going', 'back']);
+    'into', 'towards', 'in', 'there', 'be', 'onwards', 'onward', 'coming', 'going', 'back', 'before', 'until', 'till']);
 
 /** Words that, opening a place, make it where the train comes FROM: "from Aylesbury", "leaving Aylesbury". */
 const ORIGIN = new Set(['from', 'leaving', 'departing', 'leave', 'leaves', 'depart', 'departs']);
 /** Words that, straight before a time, make it the time the train LEAVES: "after 17:15", "from 08:00", "leaving 17:15". */
 const LEAVE_CUES = new Set(['after', 'from', 'leaving', 'leave', 'leaves', 'departing', 'depart', 'departs']);
-/** Words that make a time the time the train must GET THERE by: "by 17:15", "arriving 17:15", "arrive Aylesbury 17:15". */
-const ARRIVE_CUES = new Set(['by', 'arrive', 'arrives', 'arriving', 'arrival', 'reach', 'reaching']);
+/** Words that make a time the time the train must GET THERE by: "by 17:15", "arriving 17:15", "arrive Aylesbury 17:15" —
+ *  and "before", "until" and "no later than" (read as "by"), which ask the same question: answered as leaving, "Aylesbury
+ *  before 17:15" was the first train AFTER 17:15. */
+const ARRIVE_CUES = new Set(['by', 'arrive', 'arrives', 'arriving', 'arrival', 'reach', 'reaching', 'before', 'until', 'till']);
 /** The London end, by name: "Marylebone", "London Marylebone", "London", "MYB". */
 const LONDON = new Set(['marylebone', 'myb', 'london']);
-/** Words that make the London end where the train GOES: "to Marylebone", "into London". */
-const INTO = new Set(['to', 'into', 'towards', 'for']);
+/** Words that make the London end where the train GOES: "to Marylebone", "into London" — and "arriving Marylebone",
+ *  "reaching London", "in London", which were read as a train going OUT, by a time it left Marylebone. */
+const INTO = new Set(['to', 'into', 'towards', 'for', 'arrive', 'arrives', 'arriving', 'reach', 'reaching', 'in']);
 
 /** A token that is part of a time: it holds a digit, or it is the a.m./p.m. after one ("5.15 pm"). */
 const HALF_DAY = /^[ap]\.?(?:m\.?)?$/i;
@@ -112,7 +116,13 @@ const namedTime = (t) => NAMED_TIMES[t.toLowerCase().replace(/[^a-z]/g, '')];
  *   - "by", "arriving" or "arrive" before the time — or "arrive" before the place — make it a DEADLINE: the last train
  *     that gets there by then (`cue: 'by'`);
  *   - "from" or "leaving" before the PLACE, or "to Marylebone" / "to London" after it, make it a train COMING BACK to
- *     Marylebone (`dir: 'in'`); "from Marylebone" and "Marylebone to Aylesbury" say the usual way out in words;
+ *     Marylebone (`dir: 'in'`); "from Marylebone" and "Marylebone to Aylesbury" say the usual way out in words, and
+ *     "Marylebone 17:15 to Aylesbury" too; "London Marylebone from Banbury" is a train coming back;
+ *   - "arriving", "reaching" or "in" before Marylebone or London — "Aylesbury, arriving Marylebone by 9am", "Aylesbury in
+ *     London by 9am" — make it a train coming back whose time is when it gets to London (`cue: 'by'`). They were read as a
+ *     train going OUT, leaving Marylebone by 09:00;
+ *   - "before", "until" and "no later than" before the time are "by": "Aylesbury before 17:15" was answered with the
+ *     first train after 17:15, the opposite question;
  *   - "after", "from" or "leaving" before the time make it the time the train leaves, as the box always read it. Any
  *     other time — "Aylesbury 17:15", "Aylesbury at 17:15" — is read the same way as a GUESS (`cue: 'guess'`), and the
  *     answer says what it took the question to mean (trains-render.js → `renderJourney`), so a wrong reading shows.
@@ -122,25 +132,37 @@ const namedTime = (t) => NAMED_TIMES[t.toLowerCase().replace(/[^a-z]/g, '')];
  * @returns {Question}
  */
 export function parseQuestion(text) {
-    let tokens = String(text ?? '').replace(/(\p{L})(?=\d)/gu, '$1 ').trim().split(/[\s,;]+/).filter(Boolean);
+    // "No later than" is "by", said at length: one word, so "later" and "than" are not left in the place.
+    let tokens = String(text ?? '').replace(/\bnot? later than\b/gi, ' by ').replace(/(\p{L})(?=\d)/gu, '$1 ').trim().split(/[\s,;]+/).filter(Boolean);
     const lc = (/** @type {string|undefined} */ t) => (t ?? '').toLowerCase();
+    /** Whether token `i` is part of a time (`timeAt`, below). @param {number} i */
+    const isTime = (i) => /\d/.test(tokens[i] ?? '') || !!namedTime(tokens[i] ?? '') || (HALF_DAY.test(tokens[i] ?? '') && /\d/.test(tokens[i - 1] ?? ''));
     // The London end named: which way it says the train goes; then taken out, so the place is the other station.
     let london = /** @type {'to'|'from'|null} */ (null);
+    let arriveLondon = false;   // "arriving Marylebone": the time is when the train gets there
     const at = tokens.findIndex(t => LONDON.has(lc(t)));
     if (at >= 0) {
         const end = lc(tokens[at]) === 'london' && lc(tokens[at + 1]) === 'marylebone' ? at + 2 : at + 1;
         const before = lc(tokens[at - 1]);
+        // The first word after the London end that is not its time: "Marylebone 17:15 to Aylesbury", "Marylebone, after 17:15,
+        // to Aylesbury" — the train goes OUT; "London Marylebone from Banbury" — it comes IN. A cue word with a time after it
+        // is the time's ("Marylebone from 17:15 to Aylesbury" is a time, then where the train goes).
+        let k = end;
+        while (k < tokens.length && (isTime(k) || ((LEAVE_CUES.has(lc(tokens[k])) || ARRIVE_CUES.has(lc(tokens[k])) || lc(tokens[k]) === 'at') && isTime(k + 1)))) k++;
+        const after = lc(tokens[k]);
         /** @type {['to'|'from', number]|null} */
-        const span = INTO.has(before) ? ['to', at - 1] : ORIGIN.has(before) ? ['from', at - 1] : lc(tokens[end]) === 'to' ? ['from', at] : null;
+        const span = INTO.has(before) ? ['to', at - 1] : ORIGIN.has(before) ? ['from', at - 1]
+            : after === 'to' ? ['from', at] : ORIGIN.has(after) ? ['to', at] : null;
         const rest = span ? [...tokens.slice(0, span[1]), ...tokens.slice(end)] : tokens;
         // Only while another station is left: "Marylebone" alone, or "to Marylebone 17:15", stays the place, and the box
         // says it is where every train here starts or ends (trains-render.js → `renderNoStation`).
         if (span && rest.some(t => !JOINERS.has(lc(t)) && !/\d/.test(t) && !namedTime(t))) {
             london = span[0];
+            arriveLondon = span[0] === 'to' && ARRIVE_CUES.has(before);
             tokens = rest;
         }
     }
-    const timeAt = tokens.map((t, i) => /\d/.test(t) || !!namedTime(t) || (HALF_DAY.test(t) && i > 0 && /\d/.test(tokens[i - 1])));
+    const timeAt = tokens.map((_, i) => isTime(i));
     const timeText = tokens.filter((_, i) => timeAt[i]).join(' ');
     const first = timeAt.indexOf(true), last = timeAt.lastIndexOf(true);
     /** One side of the time: its joining words off each end, kept — `lead` before the place, `tail` after it. */
@@ -168,7 +190,7 @@ export function parseQuestion(text) {
         const next = sides[1]?.lead ?? [];
         cue = said ? (ARRIVE_CUES.has(said) ? 'by' : 'after')
             : next[0] === 'onwards' || next[0] === 'onward' ? 'after'
-            : lead.some(w => ARRIVE_CUES.has(w)) ? 'by'
+            : arriveLondon || lead.some(w => ARRIVE_CUES.has(w)) ? 'by'
             // "17:15 to Gerrards Cross", "the 17:15 to…": a train named by the time it leaves.
             : !sides[0].place.length && next[0] === 'to' ? 'after'
             : 'guess';
@@ -278,14 +300,19 @@ const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getM
  * next time round: the coming calendar day's. The day tab still chooses the kind of day; the tab of the railway
  * day's own kind, which the page opens on, means "the next one" rather than a week on, so "after 08:00" at 01:00
  * on a Saturday is that Saturday morning's trains. The minute now has not passed: a train leaving now still counts.
+ *
+ * A DEADLINE THAT HAS PASSED IS THE NEXT ONE, AT ANY HOUR (`by`): no train still to leave today can get there by a time
+ * already gone, so "Aylesbury by 09:00" asked at 17:40 is tomorrow morning's question, and the answer says it moved
+ * (trains-render.js → `renderJourney`, `passed`). A time to leave at keeps today's trains, as the box always gave them.
  * @param {Date} now
  * @param {DayKind} kind  the day tab chosen
  * @param {string|null} at  the time typed, 'HH:MM', or null
+ * @param {boolean} [by]  `at` is when the train must get there
  * @returns {Date}
  */
-export function journeyDateAt(now, kind, at) {
+export function journeyDateAt(now, kind, at, by = false) {
     const today = railwayToday(now);
-    if (!at || isoDate(today) === isoDate(now) || serviceMinutes(at) >= serviceMinutes(clockOf(now))) return journeyDate(today, kind);
+    if (!at || (isoDate(today) === isoDate(now) && !by) || serviceMinutes(at) >= serviceMinutes(clockOf(now))) return journeyDate(today, kind);
     const coming = addDays(today, 1);
     return kind === dayKindOf(today) ? coming : journeyDate(coming, kind);
 }
@@ -411,8 +438,13 @@ export const JOURNEY_TRAINS = 3;
  * that GET THERE by `at`, the last to leave first, then the ones before it — the latest a customer can travel and still
  * be there in time.
  *
+ * A DEADLINE OFFERS NO TRAIN THAT HAS GONE (`leaving`): at 17:00, "Aylesbury by 17:15" was answered with the 16:11, the
+ * 15:57 and the 15:27, all gone and each marked "Scheduled". On today's railway day the page passes the clock as
+ * `leaving`, and a deadline's trains are those leaving then or later that still get there in time.
+ *
  * With none left that day, `next` is the first train the day after, from that day's own timetable; with none that gets
- * there by the time, the day's first train, which gets there later; otherwise null.
+ * there by the time, the day's first train — or, with `leaving`, the next to leave — which gets there later (the day
+ * after's first, when none is left to leave that day); otherwise null.
  *
  * EVERY TRAIN OFFERED IS ON A DATE THE BOOKS COVER (external review, v27.61): late on Saturday 15 May 2027, the last day,
  * Sunday's 08:00 to Banbury was offered as "Scheduled" — the question's date was checked, not the train's. A day past
@@ -422,13 +454,15 @@ export const JOURNEY_TRAINS = 3;
  * on, is `missing` and offers no train — never the trains leaving Marylebone in their place.
  * @param {{ crs: string, at: string|null, date: Date,
  *   timetables: Record<'now'|'dec', Record<DayKind, { dep: TrainRow[], arr?: TrainRow[] }>>,
- *   dates: TimetableDates, count?: number, dir?: 'out'|'in', by?: boolean,
+ *   dates: TimetableDates, count?: number, dir?: 'out'|'in', by?: boolean, leaving?: string|null,
  *   leafFall?: { until: string, minutes: number, stations: readonly string[] } }} o
- *   at — 'HH:MM', or null for the whole day · by — `at` is when the train must get there (ignored with no `at`)
- * @returns {JourneyDay & { at: string|null, dir: 'out'|'in', by: boolean, next: JourneyDay|null }}
+ *   at — 'HH:MM', or null for the whole day · by — `at` is when the train must get there (ignored with no `at`) ·
+ *   leaving — 'HH:MM', with `by`: the earliest a train may leave, the clock now on today's railway day; null on another day
+ * @returns {JourneyDay & { at: string|null, dir: 'out'|'in', by: boolean, leaving: string|null, next: JourneyDay|null }}
  */
-export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAINS, dir = 'out', by = false, leafFall }) {
+export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAINS, dir = 'out', by = false, leaving = null, leafFall }) {
     const deadline = by && at ? at : null;
+    const start = deadline && leaving ? leaving : '03:00';
     /** @returns {JourneyDay} */
     const on = (/** @type {Date} */ d, /** @type {string} */ from, /** @type {number} */ n, /** @type {string|null} */ until) => {
         const timetable = timetableOn(d, dates);
@@ -440,15 +474,16 @@ export function journey({ crs, at, date, timetables, dates, count = JOURNEY_TRAI
         // there, for a deadline. One not known, and the answer could be a train this page cannot see.
         const missing = all.some(t => !t.dep || (until && !t.arrives)) ? 'times' : null;
         const trains = missing || timetable.ended ? []
-            : until ? all.filter(t => mins(t.arrives) <= mins(until)).sort((a, b) => mins(b.dep) - mins(a.dep)).slice(0, n)
+            : until ? all.filter(t => mins(t.dep) >= serviceMinutes(from) && mins(t.arrives) <= mins(until)).sort((a, b) => mins(b.dep) - mins(a.dep)).slice(0, n)
             : all.filter(t => mins(t.dep) >= serviceMinutes(from)).sort((a, b) => mins(a.dep) - mins(b.dep)).slice(0, n);
         const leaf = leafFall && dir === 'in' && timetable.side === 'dec' && leafFall.stations.includes(crs)
             && isoDate(d) <= leafFall.until && trains.some(t => t.via !== 'H') ? { minutes: leafFall.minutes, until: leafFall.until } : null;
         return { ...base, trains, total: all.length, via: viaMatters(rows, crs), missing, leafFall: leaf };
     };
-    const day = on(date, at ?? '03:00', count, deadline);
+    const day = on(date, deadline ? start : at ?? '03:00', count, deadline);
+    const later = deadline && day.total ? on(date, start, 1, null) : null;   // a deadline missed: the next train to leave that day
     const next = day.trains.length || day.missing || day.beyond ? null
-        : deadline && day.total ? on(date, '03:00', 1, null)
+        : later?.trains.length ? later
         : on(addDays(date, 1), '03:00', 1, null);
-    return { ...day, at, dir, by: !!deadline, next };
+    return { ...day, at, dir, by: !!deadline, leaving: deadline ? leaving : null, next };
 }
