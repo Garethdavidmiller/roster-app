@@ -34,7 +34,8 @@
  * at every width — one box for "Aylesbury, after 17:15" (the first train there and the next two) or a
  * time alone (trains-cards.js → `renderLookup`). It follows the day tabs and the clock (a station with
  * no time is "the next train", redrawn as the minute turns — `lookupFollowsClock`), and an "Or did you
- * mean" chip puts that station in the box (`chooseJourneyStation`). Its chevron puts the cursor in the box.
+ * mean" chip puts that station in the box (`chooseJourneyStation`), and a "Leave by or arrive by?" chip that reading of
+ * the question (`askJourney`). Its chevron puts the cursor in the box.
  *
  * ── ON AND AFTER THE CHANGE ─────────────────────────────────────────────────────────────────────
  *
@@ -69,7 +70,7 @@ import { CARD_TIPS, tipsOn } from './trains-tips.js';
 import { railwayToday, londonNow } from './trains-change.js';
 import { changesTitle, SIGN_IN_ABOUT, HEADLINES_SHOWN } from './trains-render.js';
 import { DEC_STOPS_KNOWN, LAST_STATION_KEY, phase, renderOverview, renderChanges, renderPattern, renderStationPicks, renderLast,
-    renderStationCard, renderLookup, renderJump, lookupFollowsClock, chooseJourneyStation, setText, el } from './trains-cards.js';
+    renderStationCard, renderLookup, renderJump, lookupFollowsClock, chooseJourneyStation, askJourney, setText, el } from './trains-cards.js';
 import { dayKindOf } from './trains-journey.js';
 import { syncGridMirror } from './trains-grid-mirror.js';
 import { announce, statusLine, matchesLine } from './trains-status.js';
@@ -243,7 +244,7 @@ function wire(state) {
     let entryFrom = 'changes';
     el('trainsMain')?.addEventListener('click', (e) => {
         const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest(
-            'button[data-day],button[data-view],button[data-sdir],button[data-grid],button[data-station],button[data-col],button[data-journey],#trHeadsMore,#trAllTrains,#trGridAll,#trStationChange'));
+            'button[data-day],button[data-view],button[data-sdir],button[data-grid],button[data-station],button[data-col],button[data-journey],button[data-ask],#trHeadsMore,#trAllTrains,#trGridAll,#trStationChange'));
         if (!b) return;
         const was = state.view, scope = b.parentElement?.closest('[id]')?.id ?? '';
         // A column index names a train of one day's grid, so another day or the other timetable lets it go.
@@ -254,6 +255,7 @@ function wire(state) {
         if (b.dataset.col) { const i = Number(b.dataset.col); state.gridCol = state.gridCol === i ? null : i; }
         if (b.id === 'trGridAll') state.gridCol = null;
         if (b.dataset.journey) chooseJourneyStation(b.dataset.journey);   // "Or did you mean": that station, in the box
+        if (b.dataset.ask) askJourney(b.dataset.ask);                     // "Leave by or arrive by?": that question, in the box
         if (b.id === 'trHeadsMore') state.allHeads = true;
         if (b.id === 'trAllTrains') state.allTrains = true;
         if (b.id === 'trStationChange') {
@@ -284,9 +286,9 @@ function wire(state) {
             // the answer to what was pressed — and the card comes into view when the list was on screen.
             if (was !== 'stations') el('trViewStations')?.scrollIntoView({ block: 'nearest' });
             el('trStationTitle')?.focus();
-        } else if (b.id === 'trStationChange' || b.dataset.journey) {
-            // The chip pressed went with the answer it was in; the box now holds its station.
-            el(b.dataset.journey ? 'trLookupInput' : 'trStationInput')?.focus();
+        } else if (b.id === 'trStationChange' || b.dataset.journey || b.dataset.ask) {
+            // The chip pressed went with the answer it was in; the box now holds its station, or its question.
+            el(b.dataset.journey || b.dataset.ask ? 'trLookupInput' : 'trStationInput')?.focus();
         } else refocus(b, scope);
     });
     window.addEventListener('popstate', (e) => {

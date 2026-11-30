@@ -356,7 +356,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       // exactly what pro-rata replaces; the shared line takes the base from the member, so a joining
       // year now reads "(pro-rated)" instead of nothing, and a Boxing Day in lieu is named as one
       // rather than being folded into "BH lieu" (in 2026 Boxing Day is no bank holiday at all).
-      const breakdown = entitlementNote({ member, year, overrides: memberOverrides });
+      // A held figure this open could not refresh is the sheet's as last checked, not its figure now (al-entitlement.js).
+      const breakdown = entitlementNote({ member, year, overrides: memberOverrides, sheetLastChecked: figuresRead !== 'loaded' });
       // CHRISTMAS LEAVE (v25.37, owner 5 Nov 2026) — shown on the calendar and listed here, because
       // the figures above leave it out: it is never counted (al-entitlement.js).
       const christmas = christmasLeaveLine(christmasLeaveDates({ member, year, overrides: memberOverrides }));

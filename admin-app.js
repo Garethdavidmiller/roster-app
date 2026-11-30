@@ -20,7 +20,7 @@ import { startPage } from './page-start.js';
 import { createDraftSlot, weekRestoredLine } from './unsaved-draft.js';
 import { getSession, clearSession, sessionReady, reconcileExpiredIdentity } from './session.js';
 import { navGatesFor } from './auth-policy.js';
-import { deleteIfUnchanged, allowanceFiguresState, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
+import { deleteIfUnchanged, allowanceFiguresState, allowanceFiguresHeld, allowanceSheetLine, whenAllowanceFigures, onAllowanceFiguresSettled } from './admin-override-store.js';
 import { PILL_TYPES, getAllOverrides, buildMemberDateMap, removeFromCache, initOverrides, loadOverrides, renderWeekGrid, updateWeekNavLabel, renderTable, executeSave, validateShiftRules, formatDisplay, resetBulkPills, updateSaveBtn, resetTableMemberFilter, _hasStagedEdits, setSaveInFlight, isSaveInFlight, whenOverridesReady, hasOverrideAuthorityFor, ensureMemberLoaded, sendingDays, NOT_ON_ROSTER_LINE, refusedLine } from './admin-overrides.js';
 import { readWeekDraft, applyWeekDraft, unsavedWeekDraft, keptWeekDraft, _syncAlSwap } from './admin-week-row-state.js';
 import { typePillHtml } from './admin-shift-types.js';
@@ -438,16 +438,18 @@ export function init() {
         // (`entitlementNote`). Never `entitlement - 22`, which goes negative for a mid-year joiner.
         const breakdownEl = document.getElementById('alBannerBreakdown');
         if (breakdownEl) {
-            const note = entitlementNote({ member, year: yearStr, overrides: getAllOverrides() });
+            // A figure the latest read could not refresh is the sheet's as last checked, never its figure now (store header).
+            const note = entitlementNote({ member, year: yearStr, overrides: getAllOverrides(), sheetLastChecked: allowanceFiguresState() !== 'loaded' });
             if (note) breakdownEl.textContent = note;
             breakdownEl.hidden = !note;
         }
-        // …and whether it is the clerks' figure at all: unread, it is the app's own, said so (admin-override-store.js).
+        // …and whether it is the clerks' figure at all: unread, it is the app's own, said so; a refresh that failed
+        // keeps the last known figure, said to be as last checked (admin-override-store.js → `allowanceSheetLine`).
         const figuresEl = document.getElementById('alBannerUnchecked');
         if (figuresEl) {
-            const known = allowanceFiguresState();
-            figuresEl.textContent = known === 'checking' ? 'Checking the clerks’ leave sheet…' : 'Couldn’t check the clerks’ leave sheet';
-            figuresEl.hidden = known === 'loaded';
+            const line = allowanceSheetLine({ state: allowanceFiguresState(), held: allowanceFiguresHeld(), entitlement });
+            figuresEl.textContent = line ?? '';
+            figuresEl.hidden = line === null;
         }
 
         banner.hidden = false;
@@ -524,7 +526,8 @@ export function init() {
             member: /** @type {any} */ (teamMembers.find(m => m.name === memberName)),
             memberName, toSave: asked, toDelete,
             ovByDate: buildMemberDateMap(memberName), swapAnswers, overrides: getAllOverrides(),
-            figuresUnchecked: allowanceFiguresState() !== 'loaded',
+            figuresUnchecked: allowanceFiguresState() !== 'loaded',   // 'stale' included: a refresh that failed is not a check
+            figuresLastChecked: allowanceFiguresHeld(),
         });
         const alPlan = planNow();
         // The planner decides; this names the days. Ordinarily the per-row check above has already
@@ -844,7 +847,7 @@ export function init() {
         // ONLY the AL picker feeds this: the Absence card has no per-year figure (admin-sick.js).
         setALPickerYear: (/** @type {number} */ y) => { alPickerViewYear = y; },
         getCurrentUser: () => currentUser, showALConfirm, hideALConfirm: () => hideALConfirm('al'), showInChangeAShift,
-        showSuccess, allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures() },
+        showSuccess, allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures(), held: allowanceFiguresHeld },
     })?.updateAlPreview ?? null;
 
     // ── SICK DAYS RECORDING  (logic in admin-sick.js) ──

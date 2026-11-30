@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, seedMember, clickInView, seedMemberSession, pastDoubleTap } from './helpers.js';
+import { seedSession, seedMember, clickInView, seedMemberSession, pastDoubleTap, waitForReadsToLand } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, getPatternShift, parseISODate, CONFIG, isBankHoliday, formatISO } from '../roster-data.js';
 import { entitlementFor } from '../al-entitlement.js';
@@ -1027,4 +1027,55 @@ test('admin: offline, a stored allowance that cannot be read leaves the code’s
     await expect(page.locator('#alBannerBreakdown')).toBeHidden();
     await expect(page.locator('#alBannerUnchecked')).toHaveText('Couldn’t check the clerks’ leave sheet');
     await expect(page.locator('#overrideTableBody'), 'the records still load').not.toContainText('Couldn’t load');
+});
+
+// External review of v27.70: once ANY allowances read had landed, Admin called its figures checked for the rest of the
+// visit. The reviewer's sequence: load 30, the clerks lower it to 26, the next read fails while Admin refreshes — and
+// the banner went on showing 30 as the sheet's, with nothing said, and a booking was checked against it in silence.
+test('admin: a refresh of the clerks’ figures that fails keeps the last known one, says so, and a booking is warned', async ({ page }) => {
+    const who = inventedCea();
+    await openAdminOnAllowance(page, { docsByQuery: { alAllowances: [storedFor(who.name)] } });
+    await expect(page.locator('#alBannerEntitlement')).toHaveText('30');
+    await expect(page.locator('#alBannerBreakdown')).toHaveText('From the clerks’ leave sheet');
+    await expect(page.locator('#alBannerUnchecked'), 'premise: read and current').toBeHidden();
+    // The clerks lower it to 26, and the next read of the figures fails while the rest of Admin refreshes.
+    await page.evaluate(() => {
+        const e2e = /** @type {any} */ (window).__E2E;
+        e2e.docsByQuery.alAllowances[0].allowance = 26;
+        e2e.failGetDocsByQuery = { alAllowances: true };
+    });
+    await page.locator('#overridesToggleHeader').click();
+    await page.locator('#showAllOverridesBtn').click();
+    await waitForReadsToLand(page, 'the All staff read never landed');
+    await expect(page.locator('#alBannerUnchecked'), 'the 30 is no longer the sheet’s figure now')
+        .toHaveText('Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
+    await expect(page.locator('#alBannerEntitlement'), 'the last known figure is kept, offline-first').toHaveText('30');
+    await expect(page.locator('#alBannerBreakdown')).toHaveText('From the clerks’ leave sheet when last checked');
+    // A booking that spends a day, inside the 30: checked as unknown, so the bar warns, naming the last known figure.
+    const m = /** @type {any} */ (who);
+    let day = new Date(2026, 7, 28);
+    while (day.getMonth() === 7 && !timedOn(m, day)) day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+    expect(day.getMonth(), 'premise: a working day left in August, the month the picker opens on').toBe(7);
+    const iso = formatISO(day);
+    await expect(page.locator('#alRangePicker')).toBeVisible();
+    await page.locator(`#alRpGrid .rp-day[data-iso="${iso}"]`).click();
+    await page.locator(`#alRpGrid .rp-day[data-iso="${iso}"]`).click();
+    await expect(page.locator('#alPreview')).toBeVisible();
+    await clickInView(page.locator('#alSaveBtn'));
+    await expect(page.locator('#alConfirmBar')).toHaveClass(/visible/);
+    await expect(page.locator('#alConfirmMsg')).toHaveText(`${who.name}’s 2026 allowance couldn’t be checked against the clerks’ leave sheet`);
+    await expect(page.locator('#alConfirmSub')).toHaveText('By the allowance when last checked: 1 day used of 30 allowed in 2026. The sheet may have changed since.');
+    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).length), 'nothing saved unasked').toBe(0);
+    // …and the week grid's save is checked the same way.
+    await page.locator('#alConfirmCancelBtn').click();
+    await expect(page.locator('#alConfirmBar')).not.toHaveClass(/visible/);
+    const rows = page.locator('.week-panel .day-row');
+    const dates = await rows.evaluateAll(els => els.map(el => /** @type {HTMLElement} */ (el).dataset.date ?? ''));
+    const weekDay = dates.find(d => timedOn(m, parseISODate(d)));
+    expect(weekDay, 'premise: a working day in the week on screen').toBeTruthy();
+    const row = page.locator(`.week-panel .day-row[data-date="${weekDay}"]`);
+    await clickInView(row.locator('.type-pill-btn[data-type="annual_leave"]'));
+    await clickInView(page.locator('#saveBtn'));
+    await expect(page.locator('#alConfirmBar')).toHaveClass(/visible/);
+    await expect(page.locator('#alConfirmSub')).toHaveText('By the allowance when last checked: 1 day used of 30 allowed in 2026. The sheet may have changed since.');
 });

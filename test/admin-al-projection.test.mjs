@@ -239,6 +239,13 @@ describe('projectAlOverage — the warning the manager did not get', () => {
             ovByDate: NO_OV, overrides: existing, figuresUnchecked });
         assert.equal(plan(false).overage, null, 'premise: it fits the code’s figure');
         assert.equal(plan(true).overage?.unchecked, true);
+        // External review of v27.70: a figure held from an earlier read that the latest could not refresh ('stale') is
+        // warned about as that — the last known figure — never as the app's own.
+        const stale = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave, ovByDate: NO_OV, overrides: existing,
+            figuresUnchecked: true, figuresLastChecked: true }).overage;
+        assert.equal(stale?.unchecked, true);
+        assert.equal(stale?.headline, 'F. Fixture’s 2026 allowance couldn’t be checked against the clerks’ leave sheet');
+        assert.equal(stale?.detail, `By the allowance when last checked: ${usedDates.length + 1} days used of ${usedDates.length + 1} allowed in 2026. The sheet may have changed since.`);
     });
 
     test('the clerks’ figures unchecked, but no allowance in question: never a bar', () => {

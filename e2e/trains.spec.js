@@ -2256,6 +2256,65 @@ test.describe('trains — Find a train', () => {
         }
     });
 
+    // External review, v27.70: "departing before 17:15" was the 16:11, the last to ARRIVE by 17:15, when the passenger could
+    // still leave on the 17:11; "get to London at 9am" was a guess, the 09:18 leaving Aylesbury after 09:00 (`parseQuestion`).
+    // Each instant is UTC: in November, London's own clock.
+    test('"departing before 17:15" is the last train to LEAVE by then; "get to London at 9am" the last to ARRIVE by then', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await open(page, '2026-11-30T12:00:00Z');   // Monday 30 November
+        const result = page.locator('#trLookupResult'), first = result.locator('.tr-jr-first'), said = page.locator('#trLookupStatus');
+        await ask(page, 'Marylebone to Aylesbury departing before 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury leaving by 17:15');
+        await expect(first.locator('.tr-jr-line')).toHaveText('17:11 to Aylesbury, via Amersham');
+        await expect(first.locator('.tr-jr-arr')).toHaveText('Gets there at 18:09');
+        await expect(result.locator('.tr-jr-then')).toHaveText('Earlier trains');
+        await expect(result.locator('.tr-jr-list .tr-jr-time')).toHaveText(['16:41', '16:11']);
+        await expect(result.locator('.tr-reading, .tr-jr-ways')).toHaveCount(0);
+        await expect(said).toHaveText('Last train to Aylesbury leaving by 17:15. 17:11 to Aylesbury, via Amersham. Gets there at 18:09.');
+
+        await page.clock.setFixedTime(new Date('2026-11-30T05:00:00Z'));
+        await ask(page, 'get to London at 9am from Aylesbury');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train from Aylesbury to London Marylebone arriving by 09:00');
+        await expect(first.locator('.tr-jr-line')).toHaveText('07:58 from Aylesbury to London Marylebone, via Amersham');
+        await expect(first.locator('.tr-jr-arr')).toHaveText('Arrives at London Marylebone at 09:00');
+        await expect(result).not.toContainText('09:18');
+        await expect(result.locator('.tr-reading, .tr-jr-ways')).toHaveCount(0);
+        // Coming back, leaving by: the last train to leave Aylesbury by 09:00.
+        await ask(page, 'from Aylesbury leaving before 9am');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train from Aylesbury to London Marylebone leaving by 09:00');
+        await expect(first.locator('.tr-jr-time')).toHaveText('08:44');
+        expect(errors, errors.join('\n')).toEqual([]);
+    });
+
+    // A bare "before" says only that 17:15 is a limit: answered as arriving by, with both readings a press away.
+    test('"Aylesbury before 17:15" offers leave by or arrive by, and each chip asks again that way', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await open(page, '2026-11-30T12:00:00Z');
+        const box = page.locator('#trLookupInput'), result = page.locator('#trLookupResult'), first = result.locator('.tr-jr-first');
+        const ways = result.locator('.tr-jr-ways');
+        await ask(page, 'Aylesbury before 17:15');
+        await expect(result.locator('.tr-reading')).toHaveText('Answering for trains arriving at Aylesbury by 17:15.');
+        await expect(ways.locator('.tr-picks-label')).toHaveText('Leave by 17:15 or arrive by 17:15?');
+        await expect(ways.locator('.tr-pick')).toHaveText(['Leave by 17:15', 'Arrive by 17:15']);
+        await expect(first.locator('.tr-jr-time')).toHaveText('16:11');
+        await expect(page.locator('#trLookupStatus')).toHaveText(/^Answering for trains arriving at Aylesbury by 17:15\. Last train to Aylesbury arriving by 17:15\. 16:11 /);
+
+        await ways.locator('.tr-pick', { hasText: 'Leave by 17:15' }).click();
+        await expect(box).toHaveValue('Aylesbury, leaving by 17:15');
+        await expect(box).toBeFocused();
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury leaving by 17:15');
+        await expect(first.locator('.tr-jr-time')).toHaveText('17:11');
+        await expect(ways).toHaveCount(0);
+
+        await ask(page, 'Aylesbury till 17:15');
+        await ways.locator('.tr-pick', { hasText: 'Arrive by 17:15' }).click();
+        await expect(box).toHaveValue('Aylesbury, arriving by 17:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury arriving by 17:15');
+        await expect(first.locator('.tr-jr-time')).toHaveText('16:11');
+        await expect(ways).toHaveCount(0);
+        expect(errors, errors.join('\n')).toEqual([]);
+    });
+
     // External review, v27.61: "Banbury 5.15 " typed over "Aylesbury" and Entered kept Aylesbury's 17:30 — the box waits for
     // an a.m. or p.m. after "5.15 ", and the answer it kept was another question's.
     test('Enter answers the box as it stands, and another question\'s answer is never left under a time still being typed', async ({ page }) => {

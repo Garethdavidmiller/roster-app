@@ -108,9 +108,9 @@ export function triggerConfirmedALSave() {
  * @param {Function}          deps.hideALConfirm       Hides the over-entitlement confirmation bar
  * @param {Function}          deps.showInChangeAShift  Jumps the Change a Shift section to a member + date
  * @param {Function}          deps.showSuccess         Shows the scroll-independent bottom success toast
- * @param {{ state: () => string, whenReady: () => Promise<any> }} [deps.allowance] What the page knows of the
- *   clerks' allowances (admin-override-store.js → `allowanceFiguresState`, `whenAllowanceFigures`). Omitted, they are
- *   taken as known — as a page that reads none behaves.
+ * @param {{ state: () => string, whenReady: () => Promise<any>, held?: () => boolean }} [deps.allowance] What the page
+ *   knows of the clerks' allowances (admin-override-store.js → `allowanceFiguresState`, `whenAllowanceFigures`,
+ *   `allowanceFiguresHeld`). Omitted, they are taken as known — as a page that reads none behaves.
  */
 export function initALSection({
     alMember,
@@ -157,7 +157,9 @@ export function initALSection({
         return projectAlOverage({
             member: memberObj, memberName: member, overrides: getAllOverrides(), consuming,
             after: overridesAfterSave(getAllOverrides(), { memberName: member, writes }),
+            // Only 'loaded' is trusted: 'stale' (a refresh failed after a figure landed) warns too, naming the last known figure.
             figuresUnchecked: !!allowance && allowance.state() !== 'loaded',
+            figuresLastChecked: !!allowance?.held?.(),
         });
     }
 

@@ -541,14 +541,18 @@ export function dispatcherBreakdown({ member, year, overrides }) {
  * the clerks’ leave sheet" — because the member table no longer explains it. A Dispatcher's days in lieu
  * still read as days in lieu, whichever side holds them.
  *
+ * …AND A FIGURE THE PAGE COULD NOT REFRESH SAYS SO (external review of v27.70): `sheetLastChecked` — the latest
+ * read of the sheet's figures failed or is still out, and the one held is from an earlier read — reads "From the
+ * clerks’ leave sheet when last checked", never the plain words, which claim the sheet's figure NOW.
+ *
  * THE LINE NAMES THE BOXING DAY'S YEAR. The day is usually in the next year's allowance, so "for
  * working Boxing Day" alone, under 2027, reads as a Boxing Day yet to happen. One spent in its own
  * year says so (`lateWords`).
  *
- * @param {{ member: any, year: number|string, overrides: any[] }} args
+ * @param {{ member: any, year: number|string, overrides: any[], sheetLastChecked?: boolean }} args
  * @returns {string|null}
  */
-export function entitlementNote({ member, year, overrides }) {
+export function entitlementNote({ member, year, overrides, sheetLastChecked = false }) {
     if (!member) return null;
     const split = dispatcherBreakdown({ member, year, overrides });
     if (split && split.lieu > 0) {
@@ -565,7 +569,7 @@ export function entitlementNote({ member, year, overrides }) {
     // A joining year: the start date's, or a year the member table pro-rates (a Dispatcher joiner's split above).
     const joining = (member.startDate instanceof Date && member.startDate.getFullYear() === y) || member.proRatedAL?.[y] !== undefined;
     if (stored !== null) {
-        if (stored !== grade) parts.push(`${joining && grade !== null && stored < grade ? `Pro-rated for starting part way through ${y}, from` : 'From'} the clerks’ leave sheet`);
+        if (stored !== grade) parts.push(`${joining && grade !== null && stored < grade ? `Pro-rated for starting part way through ${y}, from` : 'From'} the clerks’ leave sheet${sheetLastChecked ? ' when last checked' : ''}`);
     } else if (member.proRatedAL?.[y] !== undefined) parts.push(`Pro-rated for starting part way through ${y}`);
     for (const by of boxingDayYearsOf(y, boxingDayLieuSplit(member, y, overrides))) {
         parts.push(`${parts.length ? 'includes' : 'Includes'} 1 day in lieu for working Boxing Day ${by}${lateWords(by, y)}`);

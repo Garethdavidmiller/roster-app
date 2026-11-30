@@ -12,11 +12,17 @@
  * A read that failed, or was still out, left the code's figure standing in silence (review, 30 Nov 2026):
  * a member's records could be granted before the figures had arrived, and a range or week save was checked
  * against the code's figure — so a stored LOWER figure let a booking go over with no bar. So the store
- * keeps what it knows of them (`allowanceFiguresState`): 'loaded' once a read has landed this visit (a later
- * failure does not take that back: the figures held are the server's), 'checking' while one is out, else
- * 'unchecked'. A save waits for one still out, bounded (`whenAllowanceFigures`), and checks against figures
- * it has not got only by warning (admin-al-projection.js → `projectAlOverage`'s `figuresUnchecked`); every
- * settled read is announced (`onAllowanceFiguresSettled`), so an over-allowance bar already up is re-checked.
+ * keeps what it knows of them (`allowanceFiguresState`), from the LATEST read to settle: 'loaded' when it
+ * landed, 'checking' while one is out and none has landed since, 'stale' when it failed after an earlier one
+ * landed, else 'unchecked'. A save waits for one still out, bounded (`whenAllowanceFigures`), and checks against
+ * figures it has not got only by warning (admin-al-projection.js → `projectAlOverage`'s `figuresUnchecked`);
+ * every settled read is announced (`onAllowanceFiguresSettled`), so an over-allowance bar already up is re-checked.
+ *
+ * STALE IS NOT LOADED (external review of v27.70). 'loaded' used to latch on the first read that landed, so a
+ * figure the clerks had since LOWERED (30 to 26), with the refresh failing, was shown as the sheet's and trusted by
+ * the over-allowance check. A failed read changes no figure (al-allowance-read.js), so the last known one is kept
+ * and drawn — offline-first — but said to be as last checked (`allowanceFiguresHeld`), and a save counts it as
+ * unchecked until a read lands again.
  *
  * ── THE RENDERERS ARE INJECTED, AND THAT IS WHAT KEEPS IT ACYCLIC ───────────────────────────────
  *
@@ -53,27 +59,62 @@ import { loadAllowanceFigures, ADMIN_YEARS } from './al-allowance-read.js';
 let _allOverrides = [];
 
 // ── THE STORED ALLOWANCES' STATE (header) ────────────────────────────────────
-let _figuresLoaded = false;
+/** Has any allowances read landed this visit? The figures it brought are held until another lands. */
+let _figuresLanded = false;
+/** How the LATEST allowances read to settle ended — never a latch on the first that landed (header). @type {'loaded'|'failed'|null} */
+let _figuresLatest = null;
 let _figuresInFlight = 0;
 /** @type {Set<() => void>} */ const _figuresWaiters = new Set();
 /** @type {Array<() => void>} */ const _figuresListeners = [];
 /** How long a save waits for an allowances read still out before it checks without it. */
 export const ALLOWANCE_SAVE_WAIT_MS = 5000;
 
-/** @returns {'loaded'|'checking'|'unchecked'} what this page knows of the clerks' allowances (header) */
-export function allowanceFiguresState() { return _figuresLoaded ? 'loaded' : _figuresInFlight > 0 ? 'checking' : 'unchecked'; }
+/**
+ * What this page knows of the clerks' allowances (header):
+ *   'loaded'    — the latest read to settle landed: the figures held are the server's;
+ *   'checking'  — none has landed since the last failure (or ever), and one is out — `allowanceFiguresHeld` says
+ *                 whether a figure from before is held meanwhile;
+ *   'stale'     — the latest read failed, but an earlier one this visit landed: its figures are held, as last checked;
+ *   'unchecked' — none has landed: the code's figures.
+ * Only 'loaded' may be trusted by a save. @returns {'loaded'|'checking'|'stale'|'unchecked'}
+ */
+export function allowanceFiguresState() {
+    if (_figuresLatest === 'loaded') return 'loaded';
+    if (_figuresInFlight > 0) return 'checking';
+    return _figuresLanded ? 'stale' : 'unchecked';
+}
+
+/** @returns {boolean} Does the page hold figures a read landed this visit — the clerks' as last checked, whatever came since? */
+export function allowanceFiguresHeld() { return _figuresLanded; }
 
 /**
  * Wait for an allowances read still out — at most `maxMs` — and answer what is known then. Resolves at once
- * when none is out. Never rejects. @param {number} [maxMs] @returns {Promise<'loaded'|'checking'|'unchecked'>}
+ * unless the state is 'checking': stale with a read out waits, as unchecked does. Never rejects.
+ * @param {number} [maxMs] @returns {Promise<'loaded'|'checking'|'stale'|'unchecked'>}
  */
 export function whenAllowanceFigures(maxMs = ALLOWANCE_SAVE_WAIT_MS) {
-    if (_figuresLoaded || _figuresInFlight === 0) return Promise.resolve(allowanceFiguresState());
+    if (allowanceFiguresState() !== 'checking') return Promise.resolve(allowanceFiguresState());
     return new Promise(resolve => {
-        const done = () => { clearTimeout(timer); _figuresWaiters.delete(done); resolve(allowanceFiguresState()); };
-        const timer = setTimeout(done, maxMs);
-        _figuresWaiters.add(done);
+        const finish = () => { clearTimeout(timer); _figuresWaiters.delete(settled); resolve(allowanceFiguresState()); };
+        // One read settling while another is still out answers nothing yet: wait for the last, within the bound.
+        const settled = () => { if (allowanceFiguresState() !== 'checking') finish(); };
+        const timer = setTimeout(finish, maxMs);
+        _figuresWaiters.add(settled);
     });
+}
+
+/**
+ * The line the leave banner shows under its figures about the clerks' sheet (admin-app.js, `#alBannerUnchecked`), or
+ * null once the latest read landed. Stale keeps the figure on screen but never as current: it names the allowance as
+ * last checked. Pure, so every state's words are tested without a page.
+ * @param {{ state: 'loaded'|'checking'|'stale'|'unchecked', held: boolean, entitlement: number }} known
+ * @returns {string|null}
+ */
+export function allowanceSheetLine({ state, held, entitlement }) {
+    if (state === 'loaded') return null;
+    if (state === 'checking') return held ? 'Checking the clerks’ leave sheet again…' : 'Checking the clerks’ leave sheet…';
+    if (state === 'stale') return `Couldn’t check the clerks’ leave sheet again — allowance when last checked: ${entitlement} ${entitlement === 1 ? 'day' : 'days'}`;
+    return 'Couldn’t check the clerks’ leave sheet';
 }
 
 /** Call `fn` each time an allowances read settles, landed or failed — the over-allowance bar's re-check. @param {() => void} fn */
@@ -82,7 +123,8 @@ export function onAllowanceFiguresSettled(fn) { _figuresListeners.push(fn); }
 /** One allowances read has settled. @param {'loaded'|'failed'} state */
 function _figuresSettled(state) {
     _figuresInFlight = Math.max(0, _figuresInFlight - 1);
-    if (state === 'loaded') _figuresLoaded = true;
+    _figuresLatest = state;
+    if (state === 'loaded') _figuresLanded = true;
     for (const w of [..._figuresWaiters]) w();
     for (const fn of _figuresListeners) { try { fn(); } catch (err) { console.error('[Admin] allowance listener failed:', err); } }
 }

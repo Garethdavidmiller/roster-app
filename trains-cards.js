@@ -232,7 +232,7 @@ function answerLookup(state, submit) {
     lookupDay = state.day;
     answeredFor = typed;
     const ask = parseQuestion(typed);
-    const by = ask.cue === 'by';
+    const by = ask.cue === 'by' || ask.cue === 'leaveBy';   // a deadline: to arrive by, or to leave by
     const now = londonNow(), today = railwayToday(now);
     const date = journeyDateAt(now, state.day, ask.time, by);
     const isToday = isoDate(date) === isoDate(today);
@@ -258,11 +258,13 @@ function answerLookup(state, submit) {
     if (ask.timeText && !ask.time) { setHTML(result, timeHint(ask.timeText)); return; }
     const at = ask.time ?? (isToday ? hhmm(now) : null);
     // Which way and what the time is, as typed (trains-journey.js → `parseQuestion`): "from Aylesbury" comes back to
-    // Marylebone, "by 17:15" is a deadline. Leaf fall is the page's own (`LEAF_FALL`), as the station card's is.
-    // On today's railway day a deadline offers only trains still to leave (`leaving`: the clock now).
-    const j = journey({ crs: found.crs, at, date, timetables: TIMETABLES, dates: DATES, dir: ask.dir, by, leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL });
+    // Marylebone, "by 17:15" is a deadline to arrive by, "leaving by 17:15" one to leave by, and a bare "before 17:15" is
+    // answered as arriving by with leaving by offered (`either`). Leaf fall is the page's own (`LEAF_FALL`), as the station
+    // card's is. On today's railway day a deadline offers only trains still to leave (`leaving`: the clock now).
+    const j = journey({ crs: found.crs, at, date, timetables: TIMETABLES, dates: DATES, dir: ask.dir, by: ask.cue === 'by', leaveBy: ask.cue === 'leaveBy',
+        leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL });
     setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time ? 'time' : isToday ? 'now' : 'day', now,
-        others: found.others, unused: found.unused, guessed: ask.cue === 'guess', passed }));
+        others: found.others, unused: found.unused, guessed: ask.cue === 'guess', passed, either: !!ask.either }));
 }
 
 /** Whether the lookup's answer moves on with the minute: "the next train from now" — a station with no time — and a
@@ -270,7 +272,7 @@ function answerLookup(state, submit) {
  *  with a time, whose date turns once that time has passed (`journeyDateAt`). */
 export function lookupFollowsClock() {
     const ask = parseQuestion(/** @type {HTMLInputElement|null} */ (el('trLookupInput'))?.value ?? '');
-    return !!ask.place && (!ask.timeText || ask.cue === 'by' || londonNow().getHours() < 3);
+    return !!ask.place && (!ask.timeText || ask.cue === 'by' || ask.cue === 'leaveBy' || londonNow().getHours() < 3);
 }
 
 /**
@@ -282,6 +284,16 @@ export function chooseJourneyStation(crs) {
     const box = /** @type {HTMLInputElement|null} */ (el('trLookupInput'));
     if (!box || !STATIONS[crs]) return;
     box.value = questionText(STATIONS[crs], parseQuestion(box.value));
+}
+
+/**
+ * "Leave by 17:15 or arrive by 17:15?": a chip under the answer to a bare "before 17:15" puts that reading of the question
+ * in the box (trains-render.js → `renderJourney`, `either`), written by `questionText`, so the box says what it answers.
+ * @param {string} question
+ */
+export function askJourney(question) {
+    const box = /** @type {HTMLInputElement|null} */ (el('trLookupInput'));
+    if (box && question) box.value = question;
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────────────────────────
