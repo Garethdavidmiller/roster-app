@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANSWERS, ABSENCE_ANSWERS, LOG_MAX_DAYS, HELD_STATES, WRITE_KINDS, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
+import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, LOG_MAX_DAYS, HELD_STATES, WRITE_KINDS, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
     writesFor, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, planUndo, landedWrites, oldestSaveableYear, changedDays } from '../al-leave-plan.js';
 import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
 import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
@@ -100,8 +100,10 @@ test('the premises: the found days are what their names say, and the lists agree
     assert.ok(NEXT_JAN_WORK.startsWith('2027-01-'));
     for (const s of HELD_STATES) assert.ok(DAY_STATES.includes(s), `${s} is a comparison state`);
     assert.deepEqual([...ANSWERS], ['swapped', 'free']);
-    assert.deepEqual([...WRITE_KINDS], ['add', 'add-swapped', 'add-over-absence', 'swap', 'remove']);
+    assert.deepEqual([...WRITE_KINDS], ['add', 'add-swapped', 'add-over-absence', 'add-over-shift', 'swap', 'remove']);
+    assert.deepEqual([...SHIFT_ANSWERS], ['leave', 'shift']);
     assert.deepEqual([...ABSENCE_ANSWERS], ['leave', 'absence']);
+    assert.deepEqual([...REPLACED_ANSWERS], ['remove', 'keep']);
 });
 
 describe('what a Save writes, day by day', () => {
@@ -241,7 +243,7 @@ describe('what a Save removes (owner, 29 Nov 2026: the workbook is the highest a
         assert.equal(w.fields, null, 'a removal writes nothing');
         assert.deepEqual(w.replaces.map(r => r.id).sort(), ['roster-week-copy', manualOverrideId(CEA.name, WORK)].sort());
         assert.equal(writesFor(w), 2, 'a delete for each record, and no write of its own');
-        assert.deepEqual(saveTotals([p]), { days: 1, people: 1, added: 0, swapped: 0, overAbsence: 0, rewritten: 0, removed: 1 });
+        assert.deepEqual(saveTotals([p]), { days: 1, people: 1, added: 0, swapped: 0, overAbsence: 0, overShift: 0, rewritten: 0, removed: 1 });
         assert.deepEqual(recordsAfter([manual, week], p), [], 'nothing of the day is left after it');
     });
 
@@ -347,11 +349,11 @@ describe('sheet leave over an absence: asked "was it leave?" (owner, 29 Nov 2026
         assert.deepEqual([w.shown, w.replaces], [absent, [absent]], 'the winner, at a random id, is deleted; the import copy under a manual one stays');
     });
 
-    test('never asked: a shift, an absence drawn as the rest day, a correction', () => {
-        const records = [rec(CEA, WORK, 'shift', '10:00-18:00'), rec(CEA, REST, 'sick', 'SICK'), rec(CEA, REST2, 'correction', 'RD')];
-        const person = compare(CEA, [WORK, REST, REST2].map(d => leave(CEA, d)), records);
-        assert.deepEqual([WORK, REST, REST2].map(d => stateOf(person, d)), ['differs', 'differs', 'differs']);
-        const p = plan(person, records, { answers: new Map([[WORK, 'leave'], [REST, 'leave'], [REST2, 'leave']]) });
+    test('never asked "was it leave?" over an absence: an absence drawn as the rest day, a correction (a shift has its own question, below)', () => {
+        const records = [rec(CEA, REST, 'sick', 'SICK'), rec(CEA, REST2, 'correction', 'RD')];
+        const person = compare(CEA, [REST, REST2].map(d => leave(CEA, d)), records);
+        assert.deepEqual([REST, REST2].map(d => stateOf(person, d)), ['differs', 'differs']);
+        const p = plan(person, records, { answers: new Map([[REST, 'leave'], [REST2, 'leave']]) });
         assert.deepEqual([p.questions, p.writes, p.unanswered], [[], [], []]);
     });
 
@@ -369,7 +371,200 @@ describe('sheet leave over an absence: asked "was it leave?" (owner, 29 Nov 2026
         const changed = [{ ...read[0], uploadId: undefined }, read[1]];
         const later = logLists({ after: [compare(CEA, days, changed)], plans: [p], recordsByName: new Map([[CEA.name, changed]]), savedBy: ADMIN, uploadId: UP });
         assert.deepEqual([later.added, later.fromAbsence], [[dayKey(CEA.name, WORK2)], []]);
-        assert.deepEqual(saveTotals([p]), { days: 2, people: 1, added: 1, swapped: 0, overAbsence: 1, rewritten: 0, removed: 0 });
+        assert.deepEqual(saveTotals([p]), { days: 2, people: 1, added: 1, swapped: 0, overAbsence: 1, overShift: 0, rewritten: 0, removed: 0 });
+    });
+});
+
+describe('sheet leave over a shift: asked "was it leave?" (owner, 29 Nov 2026)', () => {
+    /** A manager's shift at the day's fixed id, as Admin's Change a Shift writes one. @param {string} date @param {Record<string, any>} [o] */
+    const shiftAt = (date, o = {}) => rec(CEA, date, 'shift', '06:20-14:20', { id: manualOverrideId(CEA.name, date), ...o });
+
+    test('asked, never defaulted: unanswered and "shift" write nothing, "leave" writes leave over it as Admin’s leave card would', () => {
+        const shift = shiftAt(WORK);
+        const person = compare(CEA, [leave(CEA, WORK)], [shift]);
+        const d = person.days[0];
+        assert.deepEqual([d.state, d.shiftQuestion, d.absenceQuestion], ['differs', true, false], 'still a difference: its chip and count are as before');
+        assert.equal(isShiftQuestion(d), true);
+        assert.deepEqual(questionsFor(person), [WORK]);
+        const none = plan(person, [shift]);
+        assert.deepEqual([none.writes, none.unanswered, none.keptShift], [[], [WORK], []]);
+        const kept = plan(person, [shift], { answers: new Map([[WORK, 'shift']]) });
+        assert.deepEqual([kept.writes, kept.unanswered, kept.keptShift], [[], [], [WORK]], 'named on the receipt, written nowhere');
+        for (const other of ['swapped', 'free', 'absence', 'remove', 'keep']) {
+            const p = plan(person, [shift], { answers: new Map([[WORK, other]]) });
+            assert.deepEqual([p.writes, p.unanswered], [[], [WORK]], `another question’s answer (${other}) is not this one’s`);
+        }
+        const p = plan(person, [shift], { answers: new Map([[WORK, 'leave']]) });
+        assert.equal(p.writes.length, 1);
+        const w = p.writes[0];
+        assert.deepEqual([w.kind, w.fixedId, w.shown, w.replaces, w.shiftValue], ['add-over-shift', manualOverrideId(CEA.name, WORK), shift, [], '06:20-14:20'],
+            'overwrites the shift at the fixed id, which the checked commit requires to be there still');
+        assert.deepEqual(w.fields, { memberName: CEA.name, date: WORK, type: 'annual_leave', value: 'AL', note: '', source: 'manual',
+            changedBy: ADMIN, replacedType: 'shift', leaveYear: null }, 'replacedType shift, as Admin’s leave card writes leave over a shift');
+        assert.equal(stateOf(compare(CEA, [leave(CEA, WORK)], recordsAfter([shift], p)), WORK), 'match', 'so it costs a day');
+        assert.deepEqual(saveTotals([p]), { days: 1, people: 1, added: 0, swapped: 0, overAbsence: 0, overShift: 1, rewritten: 0, removed: 0 });
+        assert.deepEqual(planPerson({ person, records: [shift], answers: new Map([[WORK, 'leave']]), confirmed: false, changedBy: ADMIN }).writes, [],
+            'nothing for a person not confirmed');
+    });
+
+    test('a swapped-in shift on a rest day is asked too, and the leave written over it costs a day', () => {
+        const shift = shiftAt(REST);
+        const person = compare(CEA, [leave(CEA, REST)], [shift]);
+        assert.deepEqual([stateOf(person, REST), questionsFor(person)], ['differs', [REST]]);
+        const p = plan(person, [shift], { answers: new Map([[REST, 'leave']]) });
+        assert.equal(p.writes[0].fields?.replacedType, 'shift');
+        assert.equal(stateOf(compare(CEA, [leave(CEA, REST)], recordsAfter([shift], p)), REST), 'match', 'a rest day over a swap costs a day');
+    });
+
+    test('a roster upload’s shift is asked in a week already worked — and replaced with the day — but never in a week not yet over', () => {
+        const worked = rec(CEA, WORK, 'shift', '06:20-14:20', { id: 'roster-copy', source: 'roster_import' });
+        const person = compare(CEA, [leave(CEA, WORK)], [worked]);
+        assert.deepEqual(questionsFor(person), [WORK]);
+        const w = plan(person, [worked], { answers: new Map([[WORK, 'leave']]) }).writes[0];
+        assert.deepEqual([w.kind, w.shown, w.replaces, w.shiftValue], ['add-over-shift', worked, [worked], '06:20-14:20'],
+            'the upload’s record won the day, so it goes with the write');
+        // The week holding TODAY, and the next: the next upload of that week would put the shift back.
+        const thisWeek = find(CEA, TODAY, timed);
+        const notYet = rec(CEA, thisWeek, 'shift', '06:20-14:20', { source: 'roster_import' });
+        const pending = compare(CEA, [leave(CEA, thisWeek)], [notYet]);
+        assert.deepEqual([stateOf(pending, thisWeek), pending.days[0].shiftQuestion, questionsFor(pending)], ['differs', false, []]);
+        // A manager's own shift that week is theirs, and is asked about.
+        const manual = rec(CEA, thisWeek, 'shift', '06:20-14:20');
+        assert.deepEqual(questionsFor(compare(CEA, [leave(CEA, thisWeek)], [manual])), [thisWeek]);
+    });
+
+    test('never asked: RDW, an Other day, a Spare turn, a shift that is not timed, a record of another type with times, or a shift on the pattern with no record', () => {
+        const WORK3 = find(CEA, plus(WORK2, 1), timed);
+        // The last is shaped by hand — Admin writes a correction as 'RD' — so the TYPE is what decides, not the times.
+        const records = [rec(CEA, WORK, 'rdw', '06:00-14:00'), rec(CEA, WORK2, 'spare_shift', 'SPARE'),
+            rec(CEA, REST, 'other', 'TRG'), rec(CEA, REST2, 'shift', 'SPARE'), rec(CEA, WORK3, 'correction', '06:00-14:00')];
+        const dates = [WORK, WORK2, REST, REST2, WORK3];
+        const person = compare(CEA, dates.map(d => leave(CEA, d)), records);
+        assert.equal(stateOf(person, WORK3), 'differs', 'premise: the hand-shaped record is a difference');
+        assert.deepEqual(dates.map(d => person.days.find((/** @type {any} */ x) => x.date === d)?.shiftQuestion), [false, false, false, false, false]);
+        const p = plan(person, records, { answers: new Map(dates.map(d => [d, 'leave'])) });
+        assert.deepEqual([p.questions, p.writes], [[], []]);
+        // The pattern's own shift, nothing recorded: not a question, but a day the app is missing, added as before.
+        const bare = compare(CEA, [leave(CEA, WORK)], []);
+        assert.deepEqual([stateOf(bare, WORK), questionsFor(bare), plan(bare, []).writes.map(w => w.kind)], ['not-in-app', [], ['add']]);
+    });
+
+    test('never on a Sunday or at Christmas, from a hand-built day', () => {
+        const sunday = (() => { for (let d = '2026-03-01'; ; d = plus(d, 1)) if (isSunday(d)) return d; })();
+        for (const date of [sunday, '2026-12-25', '2026-12-26']) {
+            const person = /** @type {any} */ ({ name: CEA.name, appOnly: [], days: [{ date, kind: 'leave', foundIn: 'grid', countedBySheet: true,
+                state: 'differs', swapQuestion: false, absenceQuestion: false, shiftQuestion: true, app: null, pattern: '',
+                drawn: { shift: '', rdwTime: '', fromPattern: false, type: 'shift' }, appYear: null }] });
+            const p = plan(person, [rec(CEA, date, 'shift', '06:20-14:20')], { answers: new Map([[date, 'leave']]) });
+            assert.deepEqual([p.writes, p.questions, p.unanswered], [[], [], []], date);
+        }
+    });
+
+    test('logLists names the days written over a shift in fromShift, with the shift’s value — a part of added, by the same test', () => {
+        const shift = shiftAt(WORK);
+        const days = [leave(CEA, WORK), leave(CEA, WORK2)];
+        const p = plan(compare(CEA, days, [shift]), [shift], { answers: new Map([[WORK, 'leave']]) });
+        assert.deepEqual(p.writes.map(w => w.kind), ['add-over-shift', 'add']);
+        const read = p.writes.map((w, i) => ({ id: w.fixedId, ...w.fields, uploadId: UP, createdAt: { seconds: 900 + i } }));
+        const recordsByName = new Map([[CEA.name, read]]);
+        const lists = logLists({ after: [compare(CEA, days, read)], plans: [p], recordsByName, savedBy: ADMIN, uploadId: UP });
+        assert.deepEqual(lists.added, [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort());
+        assert.deepEqual([lists.fromShift, lists.fromAbsence], [[`${dayKey(CEA.name, WORK)}|06:20-14:20`], []]);
+        // Rewritten since by anybody, the day is not the Save's, and is in neither list; nor one it was refused on.
+        const changed = [{ ...read[0], uploadId: undefined }, read[1]];
+        const later = logLists({ after: [compare(CEA, days, changed)], plans: [p], recordsByName: new Map([[CEA.name, changed]]), savedBy: ADMIN, uploadId: UP });
+        assert.deepEqual([later.added, later.fromShift], [[dayKey(CEA.name, WORK2)], []]);
+        const refused = logLists({ after: [compare(CEA, days, read)], plans: [p], recordsByName, savedBy: ADMIN, uploadId: UP, exclude: new Map([[CEA.name, [WORK]]]) });
+        assert.deepEqual(refused.fromShift, []);
+        const fields = /** @type {any} */ (logFields({ file: { year: YEAR, digest: 'sha256:' + 'e'.repeat(64), source: { sha256: 'f'.repeat(64),
+            clerksLastSaved: CLERKS_SAVED } }, ...lists, savedBy: ADMIN, appVersion: '27.57' }));
+        assert.deepEqual(fields.fromShift, [`${dayKey(CEA.name, WORK)}|06:20-14:20`], 'and the log carries it');
+    });
+});
+
+describe('app-only leave over a swapped or changed day: asked "remove this leave?" (owner, 29 Nov 2026)', () => {
+    /** CEA's leave on WORK that the sheet lacks, recorded over a shift (the manual record at the fixed id), with a
+     *  past week's roster-upload copy under it that carries none. */
+    const swappedLeave = () => {
+        const manual = AL(CEA, WORK, { id: manualOverrideId(CEA.name, WORK), replacedType: 'shift' });
+        const copy = AL(CEA, WORK, { id: 'roster-week-copy', source: 'roster_import' });
+        return { records: [manual, copy], person: compare(CEA, [], [manual, copy], CLERKS_SAVED) };
+    };
+
+    test('asked, never defaulted: unanswered and "keep" write nothing, "remove" deletes every leave record of the day as a remove day', () => {
+        const { records, person } = swappedLeave();
+        assert.deepEqual(person.appOnly.map((/** @type {any} */ a) => [a.date, a.removal]), [[WORK, 'replaced']], 'premise: the verdict');
+        assert.equal(isReplacedQuestion(person.appOnly[0]), true);
+        assert.deepEqual(questionsFor(person), [WORK]);
+        const none = plan(person, records);
+        assert.deepEqual([none.writes, none.unanswered, none.removing, none.keptReplaced], [[], [WORK], [], []]);
+        const kept = plan(person, records, { answers: new Map([[WORK, 'keep']]) });
+        assert.deepEqual([kept.writes, kept.unanswered, kept.removing, kept.keptReplaced], [[], [], [], [WORK]], 'named on the receipt, written nowhere');
+        for (const other of ['leave', 'swapped', 'absence', 'free']) {
+            const p = plan(person, records, { answers: new Map([[WORK, other]]) });
+            assert.deepEqual([p.writes, p.unanswered], [[], [WORK]], `another question’s answer (${other}) is not this one’s`);
+        }
+        const p = plan(person, records, { answers: new Map([[WORK, 'remove']]) });
+        assert.deepEqual([p.removing, p.removingReplaced, p.unanswered], [[WORK], [WORK], []]);
+        assert.equal(p.writes.length, 1);
+        const w = p.writes[0];
+        assert.deepEqual([w.kind, w.fixedId, w.fields, w.shown], ['remove', manualOverrideId(CEA.name, WORK), null, records[0]],
+            'a removal, exactly as a remove day’s');
+        assert.deepEqual(w.replaces.map(r => r.id).sort(), ['roster-week-copy', manualOverrideId(CEA.name, WORK)].sort(),
+            'every leave record of the day goes with it, so the copy under it cannot surface as leave');
+        assert.equal(w.replacedFrom, 'shift', 'what the winning leave row replaced, for the log');
+        assert.deepEqual(saveTotals([p]), { days: 1, people: 1, added: 0, swapped: 0, overAbsence: 0, overShift: 0, rewritten: 0, removed: 1 });
+        assert.deepEqual(recordsAfter(records, p), [], 'nothing of the day is left after it');
+        const waiting = planPerson({ person, records, answers: new Map([[WORK, 'remove']]), confirmed: false, changedBy: ADMIN });
+        assert.deepEqual([waiting.writes, waiting.removing], [[], [WORK]], 'nothing for a person not confirmed');
+    });
+
+    test('what the log keeps is the WINNER’s replacedType: a copy under it that says otherwise is not what the day showed', () => {
+        const manual = AL(CEA, WORK, { id: manualOverrideId(CEA.name, WORK), replacedType: 'correction' });
+        const copy = AL(CEA, WORK, { id: 'roster-week-copy', source: 'roster_import', replacedType: 'shift' });
+        const answers = new Map([[WORK, 'remove']]);
+        assert.equal(plan(compare(CEA, [], [manual, copy], CLERKS_SAVED), [manual, copy], { answers }).writes[0].replacedFrom, 'correction');
+        // A plain winner over a copy that replaced something: still asked (a row carries it), but the day showed plain leave.
+        const plain = { ...manual, replacedType: undefined };
+        const person = compare(CEA, [], [plain, copy], CLERKS_SAVED);
+        assert.equal(person.appOnly[0].removal, 'replaced');
+        assert.equal(plan(person, [plain, copy], { answers }).writes[0].replacedFrom, null);
+        // And a remove verdict's rows carry nothing.
+        const bare = AL(CEA, WORK2);
+        assert.equal(plan(compare(CEA, [], [bare], CLERKS_SAVED), [bare]).writes[0].replacedFrom, null);
+    });
+
+    test('the two guards hold for a removal as for every write: never on a Sunday, never on 25 or 26 December', () => {
+        const sunday = (() => { for (let d = '2026-03-01'; ; d = plus(d, 1)) if (isSunday(d)) return d; })();
+        // Built by hand: no honest comparison lists app-only leave on such a day.
+        for (const date of [sunday, '2026-12-25', '2026-12-26']) {
+            for (const removal of ['replaced', 'remove']) {
+                const person = /** @type {any} */ ({ name: CEA.name, days: [], appOnly: [{ date, chargedTo: YEAR, source: 'manual', removal, rows: [] }] });
+                const p = plan(person, [AL(CEA, date)], { answers: new Map([[date, 'remove']]) });
+                assert.deepEqual([p.writes, p.questions, p.removing, p.unanswered], [[], [], [], []], `${removal} on ${date}`);
+            }
+        }
+    });
+
+    test('logLists names each removed day’s replaced type in removedReplaced — a part of removed, by the same test', () => {
+        const { records, person } = swappedLeave();
+        const bare = AL(CEA, WORK2);
+        const all = [...records, bare];
+        const both = compare(CEA, [], all, CLERKS_SAVED);
+        assert.deepEqual(both.appOnly.map((/** @type {any} */ a) => [a.date, a.removal]), [[WORK, 'replaced'], [WORK2, 'remove']], 'premise');
+        const p = plan(both, all, { answers: new Map([[WORK, 'remove']]) });
+        const gone = new Map([[CEA.name, []]]);
+        const lists = logLists({ after: [compare(CEA, [], [], CLERKS_SAVED)], plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP });
+        assert.deepEqual(lists.removed, [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)].sort());
+        assert.deepEqual(lists.removedReplaced, [`${dayKey(CEA.name, WORK)}|shift`]);
+        // A day still there did not land, so it is in neither list; nor is one the Save was refused on.
+        const still = logLists({ after: [person], plans: [p], recordsByName: new Map([[CEA.name, [records[0]]]]), savedBy: ADMIN, uploadId: UP });
+        assert.deepEqual([still.removed, still.removedReplaced], [[dayKey(CEA.name, WORK2)], []]);
+        const refused = logLists({ after: [person], plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP, exclude: new Map([[CEA.name, [WORK]]]) });
+        assert.deepEqual(refused.removedReplaced, []);
+        const fields = /** @type {any} */ (logFields({ file: { year: YEAR, digest: 'sha256:' + 'e'.repeat(64), source: { sha256: 'f'.repeat(64),
+            clerksLastSaved: CLERKS_SAVED } }, ...lists, inLine: ['x|2026-01-02'], savedBy: ADMIN, appVersion: '27.57' }));
+        assert.deepEqual(fields.removedReplaced, [`${dayKey(CEA.name, WORK)}|shift`], 'and the log carries it');
     });
 });
 
@@ -414,15 +609,16 @@ describe('the Save button and the "after" figures', () => {
     test('saveTotals counts the days written and the people they belong to, by kind', () => {
         const a = plan(compare(CEA, [leave(CEA, WORK), leave(CEA, REST)]), [], { answers: new Map([[REST, 'swapped']]) });
         const b = planPerson({ person: compare(CES, [leave(CES, find(CES, '2026-03-02', timed))]), records: [], confirmed: false, changedBy: ADMIN });
-        assert.deepEqual(saveTotals([a, b]), { days: 2, people: 1, added: 1, swapped: 1, overAbsence: 0, rewritten: 0, removed: 0 });
+        assert.deepEqual(saveTotals([a, b]), { days: 2, people: 1, added: 1, swapped: 1, overAbsence: 0, overShift: 0, rewritten: 0, removed: 0 });
     });
 
-    test('each kind is counted apart: three added, one swapped rest day, two over an absence, one stored day rewritten', () => {
+    test('each kind is counted apart: three added, one swapped rest day, two over an absence, four over a shift, one stored day rewritten', () => {
         // Built by hand, with UNEQUAL counts: above, one add beside one swapped rest day, a count of everything
         // that is NOT an add came out the same as the count of adds, so a reversed test went unseen.
         const w = (/** @type {string} */ kind) => ({ kind, replaces: [] });
-        const plans = [{ name: 'Q. Example', writes: [w('add'), w('add'), w('add'), w('add-swapped'), w('add-over-absence'), w('add-over-absence'), w('swap')] }, { name: 'P. Example', writes: [] }];
-        assert.deepEqual(saveTotals(/** @type {any} */ (plans)), { days: 7, people: 1, added: 3, swapped: 1, overAbsence: 2, rewritten: 1, removed: 0 });
+        const plans = [{ name: 'Q. Example', writes: [w('add'), w('add'), w('add'), w('add-swapped'), w('add-over-absence'), w('add-over-absence'),
+            w('add-over-shift'), w('add-over-shift'), w('add-over-shift'), w('add-over-shift'), w('swap')] }, { name: 'P. Example', writes: [] }];
+        assert.deepEqual(saveTotals(/** @type {any} */ (plans)), { days: 11, people: 1, added: 3, swapped: 1, overAbsence: 2, overShift: 4, rewritten: 1, removed: 0 });
     });
 
     test('recordsAfter keeps the replaced type and the leave year, and drops what the write replaces', () => {
@@ -681,7 +877,8 @@ describe('the log is built from what the app holds after the Save', () => {
             source: { sha256: 'f'.repeat(64), clerksLastSaved: '2026-11-06T10:00:00Z', lastSavedByClerk: null } };
         assert.deepEqual(logFields({ file, inLine: ['x|2026-01-02'], added: [], savedBy: ADMIN, appVersion: '26.12' }), {
             year: YEAR, fileDigest: file.digest, workbookSha256: file.source.sha256, clerksLastSaved: '2026-11-06T10:00:00Z',
-            lastSavedByClerk: null, savedBy: ADMIN, appVersion: '26.12', inLine: ['x|2026-01-02'], added: [], writesMarked: true, removed: [], fromAbsence: [] },
+            lastSavedByClerk: null, savedBy: ADMIN, appVersion: '26.12', inLine: ['x|2026-01-02'], added: [], writesMarked: true, removed: [], fromAbsence: [],
+            removedReplaced: [], fromShift: [] },
             'and it says its Save marked every record, so its Undo goes by the mark');
         assert.equal(logFields({ file, inLine: [], added: [], savedBy: ADMIN, appVersion: '26.12' }), null);
         const many = Array.from({ length: LOG_MAX_DAYS + 1 }, (_, i) => `x|${i}`);
@@ -868,6 +1065,79 @@ describe('what an Undo may take back', () => {
             ['not over an absence', [back], marked([dayKey(CEA.name, WORK)])]])) {
             const v = planUndo({ log: l, recordsByName: new Map([[CEA.name, records]]), undoneBy: 'B. Undoer' });
             assert.deepEqual([v.alreadyAbsent, v.kept], [[], [dayKey(CEA.name, WORK)]], why);
+        }
+    });
+
+    test('A REMOVED DAY THAT HAD REPLACED SOMETHING COMES BACK WITH IT: the log’s removedReplaced gives its replacedType (owner, 29 Nov 2026)', () => {
+        const removed = [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)];
+        const log = { ...marked([]), removed, removedReplaced: [`${dayKey(CEA.name, WORK)}|shift`] };
+        const u = planUndo({ log, recordsByName: new Map(), undoneBy: 'B. Undoer' });
+        assert.deepEqual(u.restore.map(w => [w.date, w.fields?.replacedType]), [[WORK, 'shift'], [WORK2, null]]);
+        assert.deepEqual(u.restore[0].fields, { memberName: CEA.name, date: WORK, type: 'annual_leave', value: 'AL', note: '', source: 'manual',
+            changedBy: 'B. Undoer', replacedType: 'shift', leaveYear: null }, 'everything else about the restore is as before');
+        assert.deepEqual([u.restore[0].shown, u.restore[0].replaces], [null, []], 'and checked as before');
+        // So a day put back over a swapped rest day costs a day again, as it did before the Save.
+        const restRemoved = { ...marked([]), removed: [dayKey(CEA.name, REST)], removedReplaced: [`${dayKey(CEA.name, REST)}|shift`] };
+        const back = planUndo({ log: restRemoved, recordsByName: new Map() }).restore.map(w => ({ id: w.fixedId, ...w.fields, createdAt: { seconds: 900 } }));
+        assert.equal(consumesEntitlement(CEA, REST, winnersByDate(back, CEA.name)), true);
+    });
+
+    test('a removedReplaced entry that does not parse, or names a day not removed, is ignored: that day comes back plain, as from a log without one', () => {
+        const removed = [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)];
+        const asBefore = planUndo({ log: { ...marked([]), removed }, recordsByName: new Map() });
+        assert.deepEqual(asBefore.restore.map(w => w.fields?.replacedType), [null, null], 'a log with no removedReplaced: every day plain');
+        for (const removedReplaced of [[], ['nonsense'], [dayKey(CEA.name, WORK)], [`${dayKey(CEA.name, WORK)}|`], [`${dayKey(CEA.name, WORK)}|Shift!`],
+            [`${dayKey(CEA.name, REST)}|shift`], [42, null, { a: 1 }], 'not a list', null]) {
+            const u = planUndo({ log: /** @type {any} */ ({ ...marked([]), removed, removedReplaced }), recordsByName: new Map() });
+            assert.deepEqual(u.restore, asBefore.restore, `ignored: ${JSON.stringify(removedReplaced)}`);
+        }
+        // A day named only there, and not in removed, is never put back.
+        const u = planUndo({ log: { ...marked([]), removed: [], removedReplaced: [`${dayKey(CEA.name, WORK)}|shift`] }, recordsByName: new Map() });
+        assert.deepEqual(u.restore, []);
+    });
+
+    test('LEAVE WRITTEN OVER A SHIFT GOES BACK TO THE SHIFT: rewritten at its fixed id, manual, by whoever undoes it, with no mark', () => {
+        const added = [dayKey(CEA.name, WORK), dayKey(CEA.name, WORK2)];
+        const log = { ...marked(added), fromShift: [`${dayKey(CEA.name, WORK)}|06:20-14:20`] };
+        const records = [own(WORK, { replacedType: 'shift' }), own(WORK2)];
+        const u = planUndo({ log, recordsByName: new Map([[CEA.name, records]]), undoneBy: 'B. Undoer' });
+        assert.deepEqual(u.remove.map(r => r.date), [WORK2], 'a day not over a shift is deleted, as before');
+        assert.deepEqual(u.reshift.map(w => [w.kind, w.date, w.fixedId, w.shown, w.replaces]),
+            [['reshift', WORK, manualOverrideId(CEA.name, WORK), records[0], []]], 'checked against the Save’s leave row');
+        assert.deepEqual(u.reshift[0].fields, { memberName: CEA.name, date: WORK, type: 'shift', value: '06:20-14:20', note: '', source: 'manual',
+            changedBy: 'B. Undoer', replacedType: null, leaveYear: null });
+        assert.deepEqual([u.reabsence, u.kept, u.gone, u.alreadyShift], [[], [], [], []]);
+        // Changed since by anybody, it is kept; and a log with no fromShift takes every day back exactly as before.
+        const changed = planUndo({ log, recordsByName: new Map([[CEA.name, [own(WORK, { uploadId: undefined, createdAt: { seconds: 600 } }), own(WORK2)]]]) });
+        assert.deepEqual([changed.reshift, changed.kept], [[], [dayKey(CEA.name, WORK)]]);
+        const asBefore = planUndo({ log: marked(added), recordsByName: new Map([[CEA.name, records]]), undoneBy: 'B. Undoer' });
+        assert.deepEqual([asBefore.remove.map(r => r.date), asBefore.reshift], [[WORK, WORK2], []]);
+    });
+
+    test('a fromShift entry that does not parse, or whose value is not a timed shift, is no entry: that day is deleted, as before', () => {
+        const added = [dayKey(CEA.name, WORK)];
+        const records = [own(WORK, { replacedType: 'shift' })];
+        for (const fromShift of [[], ['nonsense'], [dayKey(CEA.name, WORK)], [`${dayKey(CEA.name, WORK)}|`], [`${dayKey(CEA.name, WORK)}|SPARE`],
+            [`${dayKey(CEA.name, WORK)}|6:20-14:20`], [`${dayKey(CEA.name, WORK)}|06:20-14:20 RDW`], [`${dayKey(CEA.name, WORK2)}|06:20-14:20`],
+            [42, null, { a: 1 }], 'not a list', null]) {
+            const u = planUndo({ log: /** @type {any} */ ({ ...marked(added), fromShift }), recordsByName: new Map([[CEA.name, records]]), undoneBy: 'B. Undoer' });
+            assert.deepEqual([u.remove.map(r => r.date), u.reshift], [[WORK], []], `no entry: ${JSON.stringify(fromShift)}`);
+        }
+    });
+
+    test('A SHIFT AN EARLIER PRESS PUT BACK is already back — known by shape, since a shift carries no mark', () => {
+        const log = { ...marked([dayKey(CEA.name, WORK)]), fromShift: [`${dayKey(CEA.name, WORK)}|06:20-14:20`] };
+        const back = { id: manualOverrideId(CEA.name, WORK), memberName: CEA.name, date: WORK, type: 'shift', value: '06:20-14:20', note: '',
+            source: 'manual', changedBy: 'B. Undoer', createdAt: { seconds: 700 } };
+        const u = planUndo({ log, recordsByName: new Map([[CEA.name, [back]]]), undoneBy: 'B. Undoer' });
+        assert.deepEqual([u.alreadyShift, u.reshift, u.kept], [[dayKey(CEA.name, WORK)], [], []]);
+        for (const [why, records] of /** @type {Array<[string, any[]]>} */ ([
+            ['another writer', [{ ...back, changedBy: 'C. Manager' }]],
+            ['another time', [{ ...back, value: '14:00-22:00' }]],
+            ['before the Save', [{ ...back, createdAt: { seconds: 450 } }]],
+            ['a record written beside it since', [back, rec(CEA, WORK, 'sick', 'SICK', { createdAt: { seconds: 800 } })]]])) {
+            const v = planUndo({ log, recordsByName: new Map([[CEA.name, records]]), undoneBy: 'B. Undoer' });
+            assert.deepEqual([v.alreadyShift, v.kept], [[], [dayKey(CEA.name, WORK)]], why);
         }
     });
 

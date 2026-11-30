@@ -34,9 +34,13 @@
  *   differs       a shift, an absence or a rest day recorded there instead. Where the record is an
  *                 ABSENCE the Calendar draws as one (`absenceQuestion`: a working day on the pattern, or a
  *                 rest day the absence took contracted work from — `isOverrideDisplaySuppressed`), the Save
- *                 asks "was it leave?" (al-leave-plan.js; owner, 29 Nov 2026). It stays `differs`, so its
- *                 chip, its count and "Needs a look" are as before; an absence drawn as a rest day, a
- *                 shift and a correction are not asked about, and are changed in Admin
+ *                 asks "was it leave?" (al-leave-plan.js; owner, 29 Nov 2026). So does a timed SHIFT the
+ *                 Calendar draws (`shiftQuestion`; owner, 29 Nov 2026: "the app shows a shift instead should
+ *                 be able to be changed to AL") — a manual one, or a roster upload's in a week already worked:
+ *                 in a week not yet over the next upload of that week would put the shift back (`roster-week`,
+ *                 below), so it is not asked. Both stay `differs`, so their chip, count and "Needs a look"
+ *                 are as before; an absence drawn as a rest day, a correction, and a shift in a week not yet
+ *                 worked are not asked about, and are changed in Admin
  *   worked        RDW, an Other day or a Spare turn recorded there — work, and pay evidence
  *   before-start  before the member's start date, where the app shows and counts nothing
  *
@@ -62,8 +66,9 @@
  *                cannot be told): the sheet may simply not have it yet. Kept. `createdAt` is the LAST
  *                write, not the booking, so this keeps a little more than it must — the safe side.
  *   replaced     the leave was recorded over something (`replacedType`): a swap is the commonest, and the
- *                leave record is the only record of it. Flagged, never removed — Admin puts the day back
- *                as it should be.
+ *                leave record is the only record of it. ASKED, never removed unasked (owner, 29 Nov 2026):
+ *                the card asks "remove this leave?" per day, and only "remove" takes it, logged with what
+ *                it replaced so an Undo puts it back whole (al-leave-plan.js → `planPerson`, `planUndo`).
  *   other-year   charged to another year's allowance, or moved to another year on purpose (`leaveYear`):
  *                that year's sheet is the one to judge it. Kept.
  *   roster-week  written by the weekly roster upload in a week not yet over: the next upload of that
@@ -74,6 +79,9 @@
  *   undated      the person's sheet row has over-quota days with no dates, so any app-only day may be one
  *                of them. Kept, every one of theirs.
  *   remove       none of the above: a confirmed Save removes it.
+ *
+ * So `newer`, `other-year`, `no-totals` and `undated` keep a day whatever is answered, `roster-week`
+ * keeps it until its week is over, and `replaced` alone is the admin's to decide (owner, 29 Nov 2026).
  *
  * Every leave record on the day goes with a removal (`rows`), so a roster-upload copy under a manual
  * one cannot surface as leave the moment the manual one goes.
@@ -117,6 +125,8 @@ export const COUNT_KEYS = Object.freeze([...DAY_STATES, 'app-only', 'beyond', 'u
 export const REMOVAL_VERDICTS = Object.freeze(['newer', 'replaced', 'other-year', 'roster-week', 'no-totals', 'undated', 'remove']);
 /** Work recorded on a day: never overwritten by an upload, because it is pay evidence (DECISIONS.md → The annual leave uploader). */
 const WORK_TYPES = new Set(['rdw', 'other', 'spare_shift']);
+/** A timed shift's value, "HH:MM-HH:MM" — the only shift a Save may write leave over (header). */
+const TIMED = /^\d{2}:\d{2}-\d{2}:\d{2}$/;
 
 /**
  * Can the app record leave for this person in this year? `null` when it can; otherwise why not, as
@@ -162,10 +172,12 @@ export function winnersByDate(records, name) {
  *   (no record, or one no surface shows), and the type of the record it shows
  * @typedef {{ date: string, kind: string, foundIn: string, countedBySheet: boolean, state: string,
  *             app: { type: string, value: string, source: string|null }|null, pattern: string,
- *             drawn: DrawnDay, appYear: number|null, swapQuestion: boolean, absenceQuestion: boolean }} DayComparison
+ *             drawn: DrawnDay, appYear: number|null, swapQuestion: boolean, absenceQuestion: boolean,
+ *             shiftQuestion: boolean }} DayComparison
  *   `appYear` is the year whose allowance the app takes the day from (null when it costs nothing);
  *   `swapQuestion` is true where the Admin leave card would ask "was it a swapped working day?";
- *   `absenceQuestion` where a `differs` day's record is an absence the Calendar draws (header)
+ *   `absenceQuestion` where a `differs` day's record is an absence the Calendar draws, and
+ *   `shiftQuestion` where it is a timed shift the Calendar draws, outside a roster week not yet worked (header)
  * @typedef {{ name: string, grade: string, sheet: { allowance: number, carriedForward: number, used: number,
  *             columnE: number, remaining: number, corrected: number, undated: number, joinerReduction: number }|null,
  *             app: { entitlement: number|null, taken: number, booked: number, remaining: number|null, note: string|null },
@@ -222,6 +234,7 @@ export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart,
 export function comparePerson({ person, days, member, records, year, todayStr, firstDate, lastDate, clerksLastSaved = null }) {
     const winners = winnersByDate(records, member.name);
     const mine = (records || []).filter(r => r && r.memberName === member.name);
+    const weekStart = weekStartOf(todayStr);
     /** @type {DayComparison[]} */ const out = [];
     const sheetLeave = new Set();
     for (const d of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
@@ -240,7 +253,13 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         // An absence the Calendar DRAWS (header): `drawn.type` is the record shown, so an absence on a
         // Sunday or on a rest day it took no contracted work from — drawn as the rest day — is never asked.
         const absenceQuestion = s.state === 'differs' && ov?.type === 'sick' && drawn.type === 'sick';
-        out.push({ date: d.date, kind: d.kind, foundIn: d.foundIn, countedBySheet: d.countedBySheet, ...s, absenceQuestion, app, pattern, drawn });
+        // A timed shift — never RDW, an Other day or a Spare turn, which are `worked` — and not a roster upload's
+        // in a week not yet worked, which the next upload would put back (header). No display check, unlike an
+        // absence's: the display rule never hides a shift (`isOverrideDisplaySuppressed`), and a day before the
+        // start date is `before-start`, so one decided nothing (mutation check, 30 Nov 2026).
+        const shiftQuestion = s.state === 'differs' && ov?.type === 'shift' && TIMED.test(String(ov.value ?? ''))
+            && !(d.date >= weekStart && (ov.source ?? '') === 'roster_import');
+        out.push({ date: d.date, kind: d.kind, foundIn: d.foundIn, countedBySheet: d.countedBySheet, ...s, absenceQuestion, shiftQuestion, app, pattern, drawn });
     }
     // The carry-over (header): the earliest moved-back days first, as many as the sheet carries.
     const row = usedRow(person);
@@ -260,7 +279,6 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
     // was listed while the same leave shown from the pattern was not (review, 14 Nov 2026).
     const appOnly = [];
     const clerksMs = typeof clerksLastSaved === 'string' ? Date.parse(clerksLastSaved) : NaN;
-    const weekStart = weekStartOf(todayStr);
     const e0 = person.columnE;
     const undatedDays = e0 ? e0.lump + e0.unexplained : 0;
     for (const [date, w] of [...winners].sort(([a], [b]) => a.localeCompare(b))) {

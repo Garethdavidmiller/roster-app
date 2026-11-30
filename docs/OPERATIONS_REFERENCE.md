@@ -1043,16 +1043,24 @@ January's days taken from next year's allowance.
   *No — rest day, nothing recorded*. Nothing is pre-chosen; an unanswered rest day is not saved.
 - **Sheet leave on a day the app draws as an absence** (owner, 29 Nov 2026) is asked the same way: "Was it
   leave?" — *Yes, leave — uses a leave day* writes leave over the absence, as Admin's leave card would;
-  *No, keep the absence* writes nothing. A shift under the sheet's leave is still changed in Admin.
+  *No, keep the absence* writes nothing.
+- **Sheet leave on a day the app shows as a timed shift** (owner, 29 Nov 2026) is asked the same way:
+  *Yes, leave — uses a leave day* writes leave over the shift, as Admin's leave card would (it costs a day);
+  *No, keep the shift* writes nothing. A shift the weekly roster put in a week not yet worked is not asked
+  (the next roster upload would put it back): change it in Admin. RDW, an Other day or a Spare turn never is.
 - **Leave only the app has** carries a line saying whether the Save removes it. It is **kept** when a
   record of the day was written after the clerks saved this copy (the sheet may not have it yet), when
   it comes out of another year's allowance, and — every day of theirs — when the person's sheet has
-  over-quota days with no dates. It is **left for you** when it was booked over a swapped or changed day
-  (change it in Admin: removing it would lose the swap) and when the weekly roster put it in a week not
+  over-quota days with no dates. It is **not removed yet** when the weekly roster put it in a week not
   yet worked (the next roster upload would put it back). Otherwise the Save removes it, with every leave
   record of that day.
+- **Leave only the app has, booked over a swapped or changed day** (owner, 29 Nov 2026) is asked: "Remove
+  this leave?" — *Yes, remove it* removes it like any other, and the day goes back to its usual roster;
+  *No, keep it* removes nothing and is named on the receipt. Unanswered, nothing is removed. Its Undo puts
+  it back **with the swap**, so the day still costs a leave day.
 - **Confirm the person.** The box says what it does ("Add 2 days of leave for …", "…, count 1 booked rest
-  day as swapped, and remove 1 day of leave the sheet doesn't have for …"), beside that person's figures
+  day as swapped, and remove 1 day of leave the sheet doesn't have for …", "…, 1 of them recorded over a
+  swapped or changed day"), beside that person's figures
   **after** the Save and whatever would still differ. There is no "accept all".
 - **Press Save.** Each day is written as Admin's leave card writes it and checked as it is written: a day
   changed since the check — including one you booked by hand in Admin — is **refused, by name**, nothing
@@ -1074,8 +1082,11 @@ and which days it added and removed; a Save that landed nothing records nothing.
 read back, the receipt says so and the **next check of the same file** records it. The latest Save of the
 year that added or removed leave has an **Undo**, which takes back only its days nobody has changed since
 (each record carries the Save's mark, removed by any later save of that day), keeping and naming the
-rest, and **puts back each day it removed** that still holds nothing — as plain leave, written by you.
-Leave it wrote over an absence goes **back to the absence**, written by you. A counted swap is never taken back. It works once; an Undo that **stops part way** is finished by pressing
+rest, and **puts back each day it removed** that still holds nothing — as leave, written by you, over
+the swap or change it had been recorded over, where it had one (the log's `removedReplaced`).
+Leave it wrote over an absence goes **back to the absence**, written by you; leave it wrote over a shift
+goes **back to that shift** (the log's `fromShift`), written by you — so a shift the weekly roster had put
+there comes back as a **manual** one, which the next roster upload of that week will not replace. A counted swap is never taken back. It works once; an Undo that **stops part way** is finished by pressing
 it again, and one that could not read the records took nothing back and stays on screen. Saves made with
 v26.13 or v26.14 carry no marks, so they show **no Undo** — take their days back in Admin. Records are
 kept for this year's sheet and last year's; an earlier year's sheet is a check only.
