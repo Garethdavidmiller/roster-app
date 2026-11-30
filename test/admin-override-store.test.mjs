@@ -207,7 +207,12 @@ function gate() {
 
 let _n = 0;
 /** A store with its own cache and coverage record, plus the renderer spies it was initialised with. */
+/** The banner's words for each state are al-allowance-state.js's, shared with the Calendar's leave panel. */
+const sheetLine = await import('../al-allowance-state.js');
+
 async function freshStore() {
+    // What the page knows of the allowances is kept in al-allowance-state.js, one account per page: a fresh store is a fresh page.
+    sheetLine.resetAllowanceKnowledge();
     const store = await import(`../admin-override-store.js?n=${++_n}`);
     const calls = { table: 0, grid: 0, after: 0 };
     let staged = false;
@@ -1365,7 +1370,7 @@ describe('the stored allowances ride with every load', () => {
         assert.equal(overage.detail, 'By the allowance when last checked: 1 day used of 30 allowed in 2026. The sheet may have changed since.',
             'and it names the last known figure as that, never as the app’s own');
         // …and the banner says the same: the 30 kept, as last checked.
-        assert.equal(store.allowanceSheetLine({ state, held: store.allowanceFiguresHeld(), entitlement: 30 }),
+        assert.equal(sheetLine.allowanceSheetLine({ state, held: store.allowanceFiguresHeld(), entitlement: 30 }),
             'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
         _allowanceHandler = async () => [];
         figures.clearAllowanceFigures();
@@ -1409,13 +1414,13 @@ describe('the stored allowances ride with every load', () => {
 
     test('the banner’s line about the sheet, in every state', () => {
         return freshStore().then(({ store }) => {
-            const line = (/** @type {any} */ state, /** @type {boolean} */ held, entitlement = 30) => store.allowanceSheetLine({ state, held, entitlement });
+            const line = (/** @type {any} */ state, /** @type {boolean} */ held, entitlement = 30) => sheetLine.allowanceSheetLine({ state, held, entitlement });
             assert.equal(line('loaded', true), null);
-            assert.equal(line('checking', false), 'Checking the clerks’ leave sheet…');
-            assert.equal(line('checking', true), 'Checking the clerks’ leave sheet again…');
+            assert.equal(line('checking', false), 'Checking the allowance on the clerks’ leave sheet…');
+            assert.equal(line('checking', true), 'Checking the allowance on the clerks’ leave sheet again…');
             assert.equal(line('stale', true), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
             assert.equal(line('stale', true, 1), 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 1 day');
-            assert.equal(line('unchecked', false), 'Couldn’t check the clerks’ leave sheet');
+            assert.equal(line('unchecked', false), 'Couldn’t check the allowance on the clerks’ leave sheet');
         });
     });
 

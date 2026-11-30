@@ -109,6 +109,7 @@ roster-app/
 ├── al-contract.js ← a member's CONTRACT leave allowance for a year (a Dispatcher's `lieuDays` too; a figure stored from the clerks' sheet replaces it); read it through `entitlementFor`. Pure; tested by al-entitlement.test.mjs
 ├── al-allowance-figures.js ← the allowances stored from the clerks' sheet (`alAllowances`) that this page has read, which `getALEntitlement` asks. Pure; tested by al-allowance-figures.test.mjs
 ├── al-allowance-read.js ← reads those stored allowances in, never holding a surface up; failed or slow, the code's figures are drawn, said to be unchecked. Tested by al-allowance-figures.test.mjs
+├── al-allowance-state.js ← what a page knows of those allowances (loaded, checking, stale, unchecked) per scope, and the line for each — one account for Admin's banner and the Calendar's leave panel. Tested by al-allowance-state.test.mjs
 ├── al-entitlement.js ← which annual-leave days consume entitlement and where that leaves a member — the ONE answer every surface asks. Its header. Pure; tested by al-entitlement.test.mjs
 ├── al-leave-file.js ← THE LEAVE FILE: the sealed contract between the session that reads the clerks' workbook and the Operations card. Pure; tested by al-leave-file.test.mjs
 ├── al-leave-compare.js ← the leave sheet beside the app, person by person and day by day, judged by the app's own rules; writes nothing. Pure; tested by al-leave-compare.test.mjs. See also operations.spec.js.
