@@ -655,3 +655,19 @@ test('paycalc: "Use CES rates" whose save is refused says so, keeps the question
     await expect(page.locator('#gradePromptActions')).toBeHidden();
     expect(await held(page, [FM_GRADE])).toEqual(['roster']);
 });
+
+test('paycalc: "Use CES rates" refused, with the Grade box put back and SAVED, still says it was not saved', async ({ page }) => {
+    await openOctober(page, { ...FM_STORED, myb_pc_fmohamed_p57: JSON.stringify(SAVED) }, [], FM);
+    await expect(page.locator('#gradePrompt')).toBeVisible();
+    await page.evaluate((k) => {   // the "Use" write fails; the put-back write lands and clears the Settings line
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, v) { if (key === k && v === 'roster') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, key, v); };
+    }, FM_GRADE);
+    await page.locator('#gradePromptUse').click();
+    const done = page.locator('#gradePromptDone');
+    await expect(done, 'the refusal is said even though the put-back cleared the Settings line').toHaveText(/^⚠ Not saved/);
+    await expect(done).toBeVisible();
+    await expect(page.locator('#gradePromptActions'), 'the question stays').toBeVisible();
+    await expect(page.locator('#gradeSelect')).toHaveValue('cea');
+    expect(await held(page, [FM_GRADE])).toEqual(['cea']);
+});

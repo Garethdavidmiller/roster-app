@@ -252,11 +252,15 @@ function answerGradePrompt(box, answer) {
       sel.value = FROM_ROSTER;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
       if (!_gradeKept) {
+        // Read the refusal BEFORE restoring: a restore that saves clears the Settings card's line,
+        // and the member would be told nothing at all about the "Use" that did not happen.
+        const refused = document.getElementById('settingsSaveFeedback')?.textContent?.trim()
+          || '⚠ Not saved — your grade was not changed. Try again.';
         delete box.dataset.answered;
         sel.value = before;
         sel.dispatchEvent(new Event('change', { bubbles: true }));
-        setStatus(done, document.getElementById('settingsSaveFeedback')?.textContent ?? '');
-        done.hidden = !done.textContent;
+        setStatus(done, refused);
+        done.hidden = false;
         return;
       }
     }
