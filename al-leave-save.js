@@ -37,7 +37,7 @@
  *
  * ── ONE PERSON AT A TIME, IN PARTS UNDER FIRESTORE'S LIMIT ──────────────────────────────────────
  *
- * Each person's writes are cut into parts of at most 450 operations (`chunkByWrites`); a year of one
+ * Each person's writes are cut into parts of at most 450 operations (`saveParts`, al-leave-plan.js); a year of one
  * person's leave is one part. A part refused because a day changed stops THAT person, whose later
  * parts were planned from a check that is now wrong about them, and the others go on. Losing the
  * server, or the account, stops everybody.
@@ -113,6 +113,10 @@
  * cancelled leave back. So the rows a removal deletes must still be there on the FIRST attempt
  * (`mustExistFirst`, admin-override-store.js); gone, the part is refused by date like any change, its
  * person stops, and the day stays out of the log (`exclude`). A re-run still takes gone as gone.
+ * The refusal names only the days that changed, so the part's OTHER removals are kept out of the log too
+ * unless the read after the Save finds a record of that part with this Save's id — proof the part
+ * committed after all (al-leave-plan.js → `landedWrites`; review, 30 Nov 2026): otherwise leave a manager
+ * cancels between the refusal and that read would be logged as this Save's removal.
  *
  * ── NOTHING HERE QUOTES A NAME INTO A LOG ───────────────────────────────────────────────────────
  *
@@ -126,7 +130,7 @@ import { db, collection, query, where, getDocs, doc, runTransaction, writeBatch,
     COLLECTIONS } from './firebase-client.js';
 import { buildOverrideWrite, chunkByWrites } from './override-utils.js';
 import { overrideFromSnapshot } from './override-compare.js';
-import { writesFor, planUndo, dayKey } from './al-leave-plan.js';
+import { saveParts, planUndo, dayKey } from './al-leave-plan.js';
 import { allowanceDocId, parseAllowanceEntry, undoAllowanceStep } from './al-allowance-figures.js';
 import { withSlowSaveNotice } from './slow-save.js';
 import { SIGNED_OUT_CODE, UNCONFIRMED_CODE } from './claim-retry.js';
@@ -282,7 +286,7 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
     let done = 0;
     for (const plan of writing) {
         let personRefused = false;
-        for (const part of chunkByWrites(plan.writes, writesFor)) {
+        for (const part of saveParts(plan.writes)) {
             const shownByDate = new Map(part.map(w => [w.date, w.shown]));
             const removed = part.flatMap(w => w.replaces);
             // The rows a removal deletes, which must still be there when the check first reads (header) —

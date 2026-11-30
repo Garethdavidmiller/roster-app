@@ -6554,6 +6554,36 @@ test('operations annual leave sheet: an allowance that differs is set by the con
     expect(errors).toEqual([]);
 });
 
+// Review, 30 Nov 2026: the receipt counted the people whose allowance was set among the people the days were saved
+// for ("Saved 2 days for 2 people" of A's days and B's allowance), and a Save that set only an allowance said
+// "Saving… 0 of 0 days" while it ran (operations-al-save.js → runSave).
+test('operations annual leave sheet: one person’s days and another’s allowance — the days line counts only the days’ person', async ({ page }) => {
+    const fx = await alSheetFixture({ bAllowanceOff: 2 });
+    await openAlSheet(page, fx.records, { writesLand: true });
+    await confirmA(page, fx);
+    const app = /** @type {number} */ (entitlementFor(fx.B, fx.year));
+    const b = personRow(page, fx.B.name);
+    await b.locator('.al-sheet-person-head').click();
+    await b.getByRole('checkbox', { name: confirmWords({ name: fx.B.name, add: 0, swap: 0, allowance: { next: app + 2, app } }) }).check();
+    await page.locator('#alSheetSaveBtn').click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toContainText(`Set ${fx.B.name}’s ${fx.year} allowance to ${app + 2}, the sheet’s figure (the app had ${app}).`);
+    await expect(feedback).toContainText(receiptWords({ days: 2, people: 1, refused: new Map() })[0]);
+    await expect(feedback).not.toContainText('for 2 people');
+});
+
+test('operations annual leave sheet: a Save that sets only an allowance says so while it runs, not “0 of 0 days”', async ({ page }) => {
+    const fx = await alSheetFixture({ bAllowanceOff: 2 });
+    await openAlSheet(page, fx.records, { writesLand: true });
+    await confirmAllowance(page, fx);
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });
+    await page.locator('#alSheetSaveBtn').click();
+    const feedback = page.locator('#alSheetFeedback');
+    await expect(feedback).toHaveText(savingWords(0, 0, 1));
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.txHold = false; e._txGate = null; e.releaseTx?.(); });
+    await expect(feedback).toContainText(SAVE_WORDS.recorded);
+});
+
 test('operations annual leave sheet: an Undo keeps, and names, an allowance somebody has set since', async ({ page }) => {
     const fx = await alSheetFixture({ bAllowanceOff: 2 });
     await openAlSheet(page, fx.records, { writesLand: true });

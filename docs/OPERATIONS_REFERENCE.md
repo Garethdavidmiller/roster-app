@@ -1062,9 +1062,11 @@ taken from next year's allowance.
 - **Leave only the app has** carries a line saying whether the Save removes it. It is **kept** when a
   record of the day was written after the clerks saved this copy (the sheet may not have it yet), when
   it comes out of another year's allowance, and — every day of theirs — when the person's sheet has
-  over-quota days with no dates. It is **not removed yet** when the weekly roster put it in a week not
-  yet worked (the next roster upload would put it back). Otherwise the Save removes it, with every leave
-  record of that day.
+  over-quota days with no dates (or no totals row). It is **not removed yet** when the weekly roster put it
+  in a week not yet worked (the next roster upload would put it back), and the line says what happens once
+  the week has been worked: a Save removes it, or — where it was recorded over a swapped or changed day, as
+  the roster upload records leave on a rest day — a Save asks first. Otherwise the Save removes it, with
+  every leave record of that day.
 - **Leave only the app has, booked over a swapped or changed day** (owner, 29 Nov 2026) is asked: "Remove
   this leave?" — *Yes, remove it* removes it like any other, and the day goes back to the base roster;
   *No, keep it* removes nothing and is named on the receipt. Unanswered, nothing is removed. Its Undo puts

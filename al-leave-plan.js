@@ -124,6 +124,7 @@
  * receipt never counts a day for a person it says was refused. (A part refused on a re-run, after an
  * attempt whose answer was lost, can leave the Save's own record on such a day. It is not claimed, so an
  * Undo keeps it: the side to be wrong on, since a day kept can be removed by hand and one undone is gone.)
+ * A refused part's other REMOVALS are claimed only where a record of that part shows it committed (`landedWrites`).
  *
  * ── PROTECTION REACHES ACROSS THE NEW YEAR ──────────────────────────────────────────────────────
  *
@@ -135,7 +136,7 @@
  */
 
 import { manualOverrideId } from './override-id.js';
-import { nextReplacedType, isForbiddenOnSunday, shouldReplaceOverride, tsToMillis, isChristmasOrBoxingDay } from './override-utils.js';
+import { nextReplacedType, isForbiddenOnSunday, shouldReplaceOverride, tsToMillis, isChristmasOrBoxingDay, chunkByWrites } from './override-utils.js';
 import { replacedTypeForSwap } from './al-swapped-days.js';
 import { nextLeaveYear, isValidLeaveYear } from './leave-year.js';
 import { isSunday } from './roster-data.js';
@@ -442,6 +443,12 @@ function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
 export const writesFor = (w) => (w.kind === 'remove' ? 0 : 1) + w.replaces.length;
 
 /**
+ * One person's writes in the parts the Save commits, one transaction each (al-leave-save.js). Defined once,
+ * because the read-back judges a refused part by them too (`landedWrites`). @param {PlannedWrite[]} writes
+ */
+export const saveParts = (writes) => chunkByWrites(writes, writesFor);
+
+/**
  * What the Save button names: the days it changes, the allowances it sets, and for how many people.
  * @param {PersonPlan[]} plans
  * @returns {{ days: number, people: number, added: number, swapped: number, overAbsence: number, overShift: number, rewritten: number,
@@ -687,6 +694,13 @@ const ADDING = ['add', 'add-swapped', 'add-over-absence', 'add-over-shift'];
  * cancelled the leave. Logged as the Save's, its Undo would put the cancelled leave back. So a removal counts
  * only on a day in `attempted`, the days the Save sent or tried (al-leave-save.js → `attempted`); with no
  * `attempted`, none does — the side to be wrong on, since a day left out of the log stays removed, as the sheet says.
+ *
+ * NOR, IN A REFUSED PART, ONE THE READ CANNOT TELL WAS THE SAVE'S (review, 30 Nov 2026). The part is in `attempted`
+ * whole, `exclude` only the days its refusal named, so an unnamed removal whose leave a manager cancelled before
+ * the read was logged, and its Undo put the leave back. A part commits whole (one transaction) and a removal
+ * leaves nothing to mark, so the evidence is a record of the SAME part (`saveParts`) still carrying this Save's
+ * `uploadId`: the part committed on an attempt whose answer was lost. Without one the removal is left out — it
+ * stays removed, only the Undo loses it: the header's trade-off for the days a re-run's refusal names.
  * @param {{ plans: PersonPlan[], recordsByName: Map<string, any[]>, savedBy: string, uploadId: string,
  *           kinds?: string[], exclude?: Map<string, string[]>, attempted?: Map<string, string[]> }} a  `uploadId`: with none, nothing landed
  * @returns {Map<string, string[]>}
@@ -697,8 +711,13 @@ export function landedWrites({ plans, recordsByName, savedBy, uploadId, kinds, e
         const byId = new Map((recordsByName.get(plan.name) ?? []).map(r => [r.id, r]));
         const refused = new Set(exclude?.get(plan.name) ?? []);
         const sent = new Set(attempted?.get(plan.name) ?? []);
+        // The refused part, and whether a record of it shows it committed all the same (above).
+        const refusedPart = refused.size ? saveParts(plan.writes).find(part => part.some(w => refused.has(w.date))) ?? [] : [];
+        const partLanded = refusedPart.some(w => markedBy(byId.get(w.fixedId), uploadId));
+        const unproven = new Set(partLanded ? [] : refusedPart.map(w => w.date));
         const dates = plan.writes.filter(w => (!kinds || kinds.includes(w.kind)) && !refused.has(w.date)
-            && (w.kind === 'remove' ? sent.has(w.date) && w.replaces.every(r => !byId.has(r.id)) : landedAs(w, byId.get(w.fixedId), plan.name, savedBy, uploadId)))
+            && (w.kind === 'remove' ? sent.has(w.date) && !unproven.has(w.date) && w.replaces.every(r => !byId.has(r.id))
+                : landedAs(w, byId.get(w.fixedId), plan.name, savedBy, uploadId)))
             .map(w => w.date);
         if (dates.length) out.set(plan.name, dates);
     }

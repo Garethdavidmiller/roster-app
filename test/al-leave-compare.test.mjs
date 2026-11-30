@@ -126,11 +126,11 @@ const noRowPerson = m => ({ name: m.name, grade: 'DISP', sheetRows: [], columnE:
 /**
  * Compare one invented member.
  * @param {any} m @param {any[]} days @param {any[]} [records]
- * @param {{ person?: any, sheet?: Record<string, number>, lastDate?: string, clerksLastSaved?: string|null }} [o]
+ * @param {{ person?: any, sheet?: Record<string, number>, lastDate?: string, clerksLastSaved?: string|null, todayStr?: string }} [o]
  */
 function compare(m, days, records = [], o = {}) {
     return comparePerson({ person: o.person ?? sheetPerson(m, o.sheet), days, member: m, records,
-        year: YEAR, todayStr: TODAY, firstDate: FIRST, lastDate: o.lastDate ?? LAST, clerksLastSaved: o.clerksLastSaved ?? null });
+        year: YEAR, todayStr: o.todayStr ?? TODAY, firstDate: FIRST, lastDate: o.lastDate ?? LAST, clerksLastSaved: o.clerksLastSaved ?? null });
 }
 /** @param {any} res @param {string} date */
 const stateOf = (res, date) => res.days.find((/** @type {any} */ d) => d.date === date)?.state;
@@ -564,7 +564,7 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
         .map((/** @type {any} */ a) => [a.date, a.removal]);
 
     test('the verdicts, in the order the header gives them', () => {
-        assert.deepEqual([...REMOVAL_VERDICTS], ['newer', 'other-year', 'roster-week', 'no-totals', 'undated', 'replaced', 'remove']);
+        assert.deepEqual([...REMOVAL_VERDICTS], ['newer', 'other-year', 'no-totals', 'undated', 'roster-week', 'replaced', 'remove']);
         assert.ok(THIS_WEEK >= '2026-11-08' && THIS_WEEK < '2026-11-15', `the case needs a day in TODAY’s week, found ${THIS_WEEK}`);
     });
 
@@ -618,8 +618,33 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
         // No row, so no column E: the sheet has nowhere to record their leave over the depot quota.
         assert.deepEqual(verdicts([AL(CEA, PAST), AL(CEA, PAST2)], { person: noRowPerson(CEA) }),
             [[PAST, 'no-totals'], [PAST2, 'no-totals']].sort());
-        // Still after the roster upload's week, whose next upload would put the day back whatever the sheet says.
-        assert.deepEqual(verdicts([AL(CEA, LATER, { source: 'roster_import' })], { person: noRowPerson(CEA) }), [[LATER, 'roster-week']]);
+        // And in a roster upload's week not yet worked: the day is kept whatever the week does, so it says so, and
+        // never promises a removal its week's end would not bring (review, 30 Nov 2026).
+        assert.deepEqual(verdicts([AL(CEA, LATER, { source: 'roster_import' })], { person: noRowPerson(CEA) }), [[LATER, 'no-totals']]);
+    });
+
+    // Review, 30 Nov 2026: `roster-week` said "It is removed once the week has been worked", but it was asked ahead of
+    // `no-totals` and `undated`, so after the week such a day was KEPT — and one the import wrote over a rest day
+    // (`replacedType: 'shift'`, roster-import-save.js) became `replaced`, a question. A week not yet worked now says
+    // what its day WILL be once the week is over (`afterWeek`), and comes after every reason that keeps a day for good.
+    test('roster-week: only a day its week’s end would leave removable, and it says which way — removed, or asked', () => {
+        const roster = { source: 'roster_import' };
+        const overRest = { source: 'roster_import', replacedType: 'shift' };
+        const afterWeek = (/** @type {any[]} */ records, o = {}) => compare(CEA, [], records, { clerksLastSaved: SAVED, ...o }).appOnly
+            .map((/** @type {any} */ a) => [a.date, a.removal, a.afterWeek]);
+        assert.deepEqual(afterWeek([AL(CEA, LATER, roster)]), [[LATER, 'roster-week', 'remove']]);
+        assert.deepEqual(afterWeek([AL(CEA, LATER, overRest)]), [[LATER, 'roster-week', 'replaced']]);
+        assert.deepEqual(afterWeek([AL(CEA, LATER, roster)], { sheet: { lump: 1 } }), [[LATER, 'undated', null]]);
+        assert.deepEqual(afterWeek([AL(CEA, LATER, overRest)], { person: noRowPerson(CEA) }), [[LATER, 'no-totals', null]]);
+        assert.deepEqual(afterWeek([AL(CEA, PAST, roster)]), [[PAST, 'remove', null]], 'a week already worked carries no forecast');
+        // The forecast is the verdict itself, once the week is over: the same records, checked the week after.
+        const weekAfter = plus(LATER, 7);
+        for (const extra of [roster, overRest]) {
+            const [[, now, then]] = afterWeek([AL(CEA, LATER, { ...extra, id: 'same' })]);
+            const [[, later]] = afterWeek([AL(CEA, LATER, { ...extra, id: 'same' })], { todayStr: weekAfter });
+            assert.equal(now, 'roster-week');
+            assert.equal(later, then, `the week over, ${JSON.stringify(extra)} is what the forecast said`);
+        }
     });
 
     test('a removal carries EVERY leave record of the day, and nothing else of it', () => {
@@ -635,9 +660,9 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
         // `old` carries every reason at once, so each line takes one away and the next reason answers.
         assert.equal(removalVerdict({ ...base, rows: [{ ...old, createdAt: AFTER }] }), 'newer');
         assert.equal(removalVerdict({ ...base, rows: [old] }), 'other-year');
-        assert.equal(removalVerdict({ ...base, date: '2026-11-20', noTotals: true, rows: [{ ...old, leaveYear: null }] }), 'roster-week');
-        assert.equal(removalVerdict({ ...base, noTotals: true, rows: [{ ...old, leaveYear: null }] }), 'no-totals');
-        assert.equal(removalVerdict({ ...base, rows: [{ ...old, leaveYear: null }] }), 'undated');
+        assert.equal(removalVerdict({ ...base, date: '2026-11-20', noTotals: true, rows: [{ ...old, leaveYear: null }] }), 'no-totals');
+        assert.equal(removalVerdict({ ...base, date: '2026-11-20', rows: [{ ...old, leaveYear: null }] }), 'undated');
+        assert.equal(removalVerdict({ ...base, date: '2026-11-20', undated: 0, rows: [{ ...old, leaveYear: null }] }), 'roster-week');
         // The one verdict an answer can override comes after every one that keeps a day whatever is answered
         // (review, 30 Nov 2026): second, it offered to remove leave the sheet could never have held.
         assert.equal(removalVerdict({ ...base, undated: 0, rows: [{ ...old, leaveYear: null }] }), 'replaced');

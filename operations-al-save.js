@@ -88,7 +88,7 @@ import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, prun
     STORE_UNLOADED, CACHED_READ, LOG_UNREAD } from './al-leave-save.js';
 import { comparePerson } from './al-leave-compare.js';
 import { chipsFor, CARD_WORDS, SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords,
-    saveButtonWords, savingWords, refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords,
+    saveButtonWords, savingWords, refusalWords, receiptWords, savedCounts, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords,
     absenceQuestionWords, keptAbsenceWords, replacedQuestionWords, keptReplacedWords, shiftQuestionWords, keptShiftWords,
     answeredNoWords } from './al-leave-words.js';
 import { teamMembers, APP_VERSION } from './roster-data.js';
@@ -433,12 +433,13 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         try {
             // The log's id, before anything is sent: every record of this Save carries it (al-leave-plan.js).
             const id = newUploadLogId();
-            const total = saveTotals(chosen).days;
-            hooks.say([savingWords(0, total)], 'working');
+            // A Save that sets only allowances says so, not "0 of 0 days" (al-leave-words.js → `savingWords`).
+            const { days: total, allowances: setting } = saveTotals(chosen);
+            hooks.say([savingWords(0, total, setting)], 'working');
             /** @type {Awaited<ReturnType<typeof saveLeavePlans>>} */ let out;
             try {
                 out = await saveLeavePlans(chosen, { uploadId: id,
-                    onProgress: (done, n) => hooks.say([savingWords(done, n)], 'working') });
+                    onProgress: (done, n) => hooks.say([savingWords(done, n, setting)], 'working') });
             } catch (err) {
                 console.error('[AL sheet] the Save failed:', /** @type {any} */ (err)?.code ?? /** @type {any} */ (err)?.name ?? 'unknown');
                 out = { saved: new Map(), refused: new Map(), attempted: new Map(), stopped: 'failed', code: null, partial: true,
@@ -474,13 +475,12 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 : out.allowancesSet;
             const finished = !!reread && chosen.every(p => out.refused.has(p.name) || ((saved.get(p.name)?.length ?? 0) === p.writes.length
                 && (!p.allowance || setNames.includes(p.name) || out.allowancesRefused.includes(p.name))));
-            const days = [...saved.values()].reduce((n, d) => n + d.length, 0);
-            // The removals among them: a removed day is never also an added one, since it is not on the sheet.
-            const removes = new Map(chosen.map(p => [p.name, new Set(p.writes.filter(w => w.kind === 'remove').map(w => w.date))]));
-            const removed = [...saved].reduce((n, [name, ds]) => n + ds.filter(d => removes.get(name)?.has(d)).length, 0);
+            // The days, the removals among them, and the people they were saved for — never a person whose only
+            // change was an allowance, which has its own line (al-leave-words.js → `savedCounts`).
+            const { days, people: savedFor, removed } = savedCounts({ plans: chosen, saved });
             const allowances = { refused: out.allowancesRefused, set: chosen.flatMap(p => (p.allowance && setNames.includes(p.name)
                 ? [{ name: p.name, year: p.allowance.year, next: p.allowance.next, app: p.allowance.app }] : [])) };
-            receipt = receiptWords({ days, people: new Set([...saved.keys(), ...setNames]).size, refused: out.refused, unsure: !reread && out.partial,
+            receipt = receiptWords({ days, people: savedFor, refused: out.refused, unsure: !reread && out.partial,
                 landedFor: new Set(saved.keys()), removed, allowances });
             const stopped = finished ? null : out.stopped;   // read back whole, it did not stop part way
             if (stopped === 'offline') receipt.push(saved.size || out.partial ? SAVE_WORDS.lost : SAVE_WORDS.offlineNow);

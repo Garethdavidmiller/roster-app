@@ -70,13 +70,16 @@
  *                write, not the booking, so this keeps a little more than it must — the safe side.
  *   other-year   charged to another year's allowance, or moved to another year on purpose (`leaveYear`):
  *                that year's sheet is the one to judge it. Kept.
- *   roster-week  written by the weekly roster upload in a week not yet over: the next upload of that
- *                week would put it back. Flagged; a week already worked is removed like any other.
  *   no-totals    the person has grid days but no totals row (no column E: AL_WORKBOOK.md §8 defect 10), so
  *                the sheet has nowhere to record leave over the depot quota for them, and any app-only day
  *                may be such a day. Kept, every one of theirs.
  *   undated      the person's sheet row has over-quota days with no dates, so any app-only day may be one
  *                of them. Kept, every one of theirs.
+ *   roster-week  written by the weekly roster upload in a week not yet over: the next upload of that
+ *                week would put it back. Not removed yet; the day carries `afterWeek`, the verdict it
+ *                falls to once the week has been worked — `remove`, or `replaced` where the leave was
+ *                recorded over something (the import writes `replacedType: 'shift'` on leave over a rest
+ *                day, roster-import-save.js) — so its words say what will happen to it, never more.
  *   replaced     the leave was recorded over something (`replacedType`): a swap is the commonest, and the
  *                leave record is the only record of it. ASKED, never removed unasked (owner, 29 Nov 2026):
  *                the card asks "remove this leave?" per day, and only "remove" takes it, logged with what
@@ -85,6 +88,13 @@
  *
  * So `newer`, `other-year`, `no-totals` and `undated` keep a day whatever is answered, `roster-week`
  * keeps it until its week is over, and `replaced` alone is the admin's to decide (owner, 29 Nov 2026).
+ *
+ * `roster-week` COMES AFTER EVERY REASON THAT KEEPS A DAY FOR GOOD (review, 30 Nov 2026). It was third, and
+ * said "It is removed once the week has been worked" — but such a day of a person with no totals row, or
+ * with undated over-quota days, was kept once the week was over, and one the import wrote over a rest day
+ * became `replaced`, a question. A week's end can now only make the day removable, or asked about, and
+ * `afterWeek` says which: it is `removalVerdict` itself, asked as if the week were over. Still ahead of
+ * `replaced`, for that verdict's own reason (below): the next upload would put the day back whatever is answered.
  *
  * Every leave record on the day goes with a removal (`rows`), so a roster-upload copy under a manual
  * one cannot surface as leave the moment the manual one goes.
@@ -143,7 +153,7 @@ export const NEEDS_A_LOOK = Object.freeze(['not-in-app', 'rest-day', 'free-in-ap
 /** Every count a person (and the whole file) carries: the day states, then the reasons that are not days. */
 export const COUNT_KEYS = Object.freeze([...DAY_STATES, 'app-only', 'beyond', 'undated', 'figures']);
 /** Why a Save may or may not remove an app-only day, in the order they are asked (header). */
-export const REMOVAL_VERDICTS = Object.freeze(['newer', 'other-year', 'roster-week', 'no-totals', 'undated', 'replaced', 'remove']);
+export const REMOVAL_VERDICTS = Object.freeze(['newer', 'other-year', 'no-totals', 'undated', 'roster-week', 'replaced', 'remove']);
 /** Work recorded on a day: never overwritten by an upload, because it is pay evidence (DECISIONS.md → The annual leave uploader). */
 const WORK_TYPES = new Set(['rdw', 'other', 'spare_shift']);
 /**
@@ -209,7 +219,7 @@ export function winnersByDate(records, name) {
  *             columnE: number, remaining: number, corrected: number, undated: number, joinerReduction: number }|null,
  *             app: { entitlement: number|null, taken: number, booked: number, remaining: number|null, note: string|null },
  *             allowanceDiffers: boolean, carried: number, days: DayComparison[],
- *             appOnly: Array<{ date: string, chargedTo: number|null, source: string|null, removal: string, rows: any[] }>, beyond: string[],
+ *             appOnly: Array<{ date: string, chargedTo: number|null, source: string|null, removal: string, afterWeek: string|null, rows: any[] }>, beyond: string[],
  *             counts: Record<string, number>, figuresGap: number, needsALook: boolean, otherRows: number,
  *             otherCarry: number[], allowanceSet: AllowanceSet|null }} PersonComparison
  * @typedef {{ year: number, sheet: number, app: number, stored: number|null, reason: 'lieu'|'joiner'|'other', lieu: number,
@@ -220,6 +230,9 @@ export function winnersByDate(records, name) {
  *   `app.note` is the app's own word on its allowance (`entitlementNote`); `figuresGap` is the sheet's
  *   corrected figure less the app's, 0 when either is missing
  */
+
+/** A week start later than any date: asked with it, `removalVerdict` treats every week as worked (`afterWeek`). */
+const WEEK_NEVER = '9999-12-31';
 
 /**
  * The Sunday that starts the week holding `todayStr` — a week before it has been worked (header).
@@ -246,11 +259,13 @@ export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart,
     // `leaveYearOf`), and a next-January day left on its own year never reaches this list (above), so a
     // `chargedTo` check beside it could never decide anything (mutation check, 29 Nov 2026).
     if (rows.some(r => r.leaveYear != null && r.leaveYear !== year)) return 'other-year';
-    if (date >= weekStart && rows.some(r => (r.source ?? '') === 'roster_import')) return 'roster-week';
     // No totals row, so no column E: the sheet cannot hold their over-quota leave, and cannot be the
     // authority on a day it had nowhere to put (header; AL_WORKBOOK.md §8 defect 10).
     if (noTotals) return 'no-totals';
     if (undated > 0) return 'undated';
+    // After every reason that keeps a day for good, so the week's end can only make it removable or asked
+    // about — which `afterWeek` says (header; review, 30 Nov 2026).
+    if (date >= weekStart && rows.some(r => (r.source ?? '') === 'roster_import')) return 'roster-week';
     // LAST of the reasons, because it is the only one an answer can override: ahead of the four that keep a
     // day whatever is answered, it would offer to remove leave the sheet could never have held (review,
     // 30 Nov 2026 — it was second while it, too, only kept).
@@ -336,8 +351,11 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         // year a day, and "costs nothing" would say otherwise (review, 14 Nov 2026).
         const chargedTo = consumesEntitlement(member, date, winners) ? leaveYearOf({ ...w, date }) : null;
         const rows = mine.filter(r => r.date === date && r.type === 'annual_leave');
-        appOnly.push({ date, chargedTo, source: w.source ?? null, rows,
-                       removal: removalVerdict({ rows, date, year, clerksMs, undated: undatedDays, weekStart, noTotals: !e0 }) });
+        const verdict = { rows, date, year, clerksMs, undated: undatedDays, noTotals: !e0 };
+        const removal = removalVerdict({ ...verdict, weekStart });
+        // What a roster week not yet worked becomes once it has been: the same question, with the week over (header).
+        appOnly.push({ date, chargedTo, source: w.source ?? null, rows, removal,
+                       afterWeek: removal === 'roster-week' ? removalVerdict({ ...verdict, weekStart: WEEK_NEVER }) : null });
     }
     // Leave the app takes from this year's allowance after the sheet's last date — a January day
     // moved back (leave-year.js). The sheet cannot hold it, and `alPosition` counts it, so it is part

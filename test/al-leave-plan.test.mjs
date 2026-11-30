@@ -22,7 +22,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, LOG_MAX_DAYS, HELD_STATES, WRITE_KINDS, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
     writesFor, saveTotals, recordsAfter, judgeUploads, saveRefusal, logLists, logFields, planUndo, landedWrites, oldestSaveableYear, changedDays,
-    questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate } from '../al-leave-plan.js';
+    questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate, saveParts } from '../al-leave-plan.js';
+import { receiptWords, savedCounts } from '../al-leave-words.js';
 import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
 import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
 import { manualOverrideId } from '../override-id.js';
@@ -289,6 +290,61 @@ describe('what a Save removes (owner, 29 Nov 2026: the workbook is the highest a
         assert.deepEqual(lists.removed, [dayKey(CEA.name, WORK)], 'so the Undo can never put the cancelled leave back');
         assert.equal(landedWrites({ plans: [p], recordsByName: gone, savedBy: ADMIN, uploadId: UP }).size, 0,
             'with nothing said to be sent, no removal has landed: the side to be wrong on');
+    });
+
+    // Review, 30 Nov 2026: a refused part is in `attempted` whole, but the refusal names only the days that changed.
+    // A removal there that had NOT changed — so nothing of the part was written — whose leave a manager cancelled
+    // before the read-back was counted as landed and logged as the Save's, and its Undo would put the leave back.
+    test('A REFUSED PART’S OTHER REMOVALS ARE THE SAVE’S ONLY WHERE A RECORD OF THAT PART SHOWS IT COMMITTED', () => {
+        const ADD = find(CEA, plus(WORK2, 1), timed);
+        const old = AL(CEA, WORK, { id: manualOverrideId(CEA.name, WORK) });
+        const other = AL(CEA, WORK2, { id: manualOverrideId(CEA.name, WORK2) });
+        const p = plan(compare(CEA, [leave(CEA, ADD)], [old, other], CLERKS_SAVED), [old, other]);
+        assert.deepEqual(p.writes.map(w => [w.kind, w.date]).sort(), [['add', ADD], ['remove', WORK], ['remove', WORK2]].sort(), 'premise');
+        assert.equal(saveParts(p.writes).length, 1, 'premise: one part, one transaction');
+        // The whole part was tried and refused on WORK; WORK2 had not changed, so nothing of the part was written —
+        // and then a manager cancelled WORK2's leave in Admin before the Save read the records back.
+        const attempted = new Map([[CEA.name, p.writes.map(w => w.date)]]);
+        const exclude = new Map([[CEA.name, [WORK]]]);
+        const cancelled = new Map([[CEA.name, [old]]]);
+        const args = { plans: [p], savedBy: ADMIN, uploadId: UP, attempted, exclude };
+        assert.equal(landedWrites({ ...args, recordsByName: cancelled }).size, 0, 'nothing of a refused part is the Save’s on no evidence');
+        const lists = logLists({ after: [compare(CEA, [leave(CEA, ADD)], [old], CLERKS_SAVED)], ...args, recordsByName: cancelled });
+        assert.deepEqual(lists.removed, [], 'so its Undo can never put the cancelled leave back');
+        // A part refused on a RE-RUN may have committed on the attempt whose answer was lost: the add's record still
+        // carries this Save's id, so the part landed whole and its removal of WORK2 is the Save's own.
+        const add = /** @type {any} */ (p.writes.find(w => w.kind === 'add'));
+        const marked = { id: add.fixedId, ...add.fields, createdAt: { seconds: clock++ }, uploadId: UP };
+        const landed = new Map([[CEA.name, [old, marked]]]);
+        const sorted = (/** @type {Map<string, string[]>} */ m) => [...m].map(([n, ds]) => [n, [...ds].sort()]);
+        assert.deepEqual(sorted(landedWrites({ ...args, recordsByName: landed })), [[CEA.name, [ADD, WORK2].sort()]]);
+        // A record carrying ANOTHER Save's id, or none, is no evidence.
+        for (const r of [{ ...marked, uploadId: OTHER_UP }, { ...marked, uploadId: undefined }]) {
+            assert.deepEqual(landedWrites({ ...args, kinds: ['remove'], recordsByName: new Map([[CEA.name, [old, r]]]) }).size, 0);
+        }
+        // Removals alone leave nothing to mark: refused, none of them is claimed, as the side to be wrong on.
+        const third = AL(CEA, ADD, { id: manualOverrideId(CEA.name, ADD) });
+        const removals = plan(compare(CEA, [], [old, other, third], CLERKS_SAVED), [old, other, third]);
+        assert.deepEqual(removals.writes.map(w => w.kind), ['remove', 'remove', 'remove'], 'premise');
+        assert.equal(landedWrites({ plans: [removals], recordsByName: cancelled, savedBy: ADMIN, uploadId: UP, exclude,
+            attempted: new Map([[CEA.name, removals.writes.map(w => w.date)]]) }).size, 0);
+        // A part that COMMITTED is judged as before: a removal sent whose rows are gone landed (the test above).
+        assert.deepEqual(sorted(landedWrites({ ...args, exclude: undefined, recordsByName: new Map([[CEA.name, [marked]]]) })),
+            [[CEA.name, [ADD, WORK, WORK2].sort()]]);
+    });
+
+    // Review, 30 Nov 2026: the receipt counted the people the days were saved for AND the people whose allowance
+    // was set, so one person's days and another's allowance read "Saved 3 days for 2 people".
+    test('the receipt’s days are counted for the people they were saved for — never for an allowance alone', () => {
+        const plans = /** @type {any[]} */ ([
+            { name: CEA.name, writes: [{ kind: 'add', date: WORK }, { kind: 'add', date: WORK2 }, { kind: 'remove', date: REST }], allowance: null },
+            { name: CES.name, writes: [], allowance: { year: YEAR, next: 34, app: 32 } },
+        ]);
+        const saved = new Map([[CEA.name, [WORK, WORK2, REST]]]);
+        assert.deepEqual(savedCounts({ plans, saved }), { days: 3, people: 1, removed: 1 });
+        assert.equal(receiptWords({ ...savedCounts({ plans, saved }), refused: new Map() })[0], 'Saved 3 days for 1 person, 1 of them removed.');
+        assert.deepEqual(savedCounts({ plans, saved: new Map([[CEA.name, []]]) }), { days: 0, people: 0, removed: 0 }, 'no day, no person');
+        assert.deepEqual(savedCounts({ plans, saved: new Map([[CEA.name, [WORK]], [CES.name, ['2026-04-01']]]) }), { days: 2, people: 2, removed: 0 });
     });
 
     test('a Save that only removed leave is the one its Undo is offered for', () => {
