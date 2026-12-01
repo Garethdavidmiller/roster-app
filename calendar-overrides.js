@@ -33,25 +33,14 @@ export const READ_SUPERSEDED = 'read-superseded';
 // Cache keyed "memberName|YYYY-MM-DD".
 export const rosterOverridesCache = new Map();
 
-// ── THE ACCESS GATE (CALENDAR_DATA.md 3) ────────────────────────────────────────────────────────
-//
-// Every read in this module refuses to run until Calendar access has been established. That is a
-// SECOND gate — `calendar-app.js` does not even initialise the Calendar while locked — and the
-// duplication is the point: the coordinator's gate is a property of the call ORDER, which any edit
-// can quietly break with no test failing. This one is a refusal at the source.
-//
-// The read it exists for is `getDocsFromCache`. Firestore security rules are evaluated on the
-// SERVER, so a local IndexedDB cache hit never consults them: a browser signed in yesterday still
-// holds every override it saw — the annual leave and absence of fifty colleagues — and would paint
-// it for the next person at a shared device with no network request to notice.
-//
-// Deliberately NOT wired to `calendarAccessReady`: importing the access module here would make the
-// gate depend on the very promise a bypass would be trying to avoid, and add a Firebase-importing
-// dependency to a module the tests load in Node.
-//
-// THE ANSWER IS NOT KEPT HERE. It is read, each time, from calendar-access-state.js: the ONE copy
-// (CALENDAR_DATA.md 21), which imports nothing and loads shut. The grant number a read's ticket
-// carries (a read refused under an EARLIER grant says nothing about the current one) lives there too.
+// ── THE ACCESS GATE (CALENDAR_DATA.md 3) ── Every read here refuses until Calendar access is established — a
+// SECOND gate beside the coordinator's, which is only a property of call ORDER. The read it exists for is
+// `getDocsFromCache`: the rules run on the SERVER, so yesterday's grant leaves fifty colleagues' leave and
+// absences in IndexedDB for the next person at a shared device.
+// Deliberately NOT wired to `calendarAccessReady` (the gate would depend on the promise a bypass avoids, and
+// pull Firebase into a Node-tested module). THE ANSWER IS NOT KEPT HERE: it is read each time from
+// calendar-access-state.js, the ONE copy (CALENDAR_DATA.md 21), which also holds the grant number a read's
+// ticket carries.
 
 // A GRANT IS A FRESH START, AND A SHUT FORGETS. Told by the state on every write, so both hold for
 // every route that grants or loses access, with nothing for a route to remember.
@@ -124,19 +113,12 @@ export function addFetchedMonths(keys) { const now = Date.now(); keys.forEach(k 
 export function clearFetchedMonth(key) { fetchedMonths.delete(key); _settledAt.delete(key); _failureRepainted.delete(key); }
 
 /**
- * Release every SETTLED month older than `maxAgeMs`, so the next render re-reads it
- * (CALENDAR_DATA.md 18).
- *
- * Otherwise a shared office PC, or an iPhone resumed from the background, shows the morning's roster
- * as current in the afternoon. The caller runs this when the page comes back into view, and on a slow
- * timer while it stays in view, and re-renders; a re-read that FAILS keeps the grid on screen as the
- * labelled saved copy, no longer as current (the catch in `ensureOverridesCached`). A month still IN
- * FLIGHT is left alone, and nothing is released while the initial fetch runs — it owns its months
- * until it settles.
- *
- * A month whose last check failed over a saved copy is handed back too, WHATEVER ITS AGE: nothing
- * renders when a phone is simply picked up again, and without this the "couldn't check for changes"
- * label stayed until somebody pressed Try again, long after the signal had returned.
+ * Release every SETTLED month older than `maxAgeMs`, so the next render re-reads it (CALENDAR_DATA.md 18) —
+ * else a shared PC or a resumed iPhone shows the morning's roster as current. Run on coming into view and on
+ * a slow timer; a failed re-read keeps the grid as the labelled saved copy. In-flight months are left, and
+ * nothing is released while the initial fetch runs.
+ * A month whose last check failed over a saved copy is handed back WHATEVER ITS AGE, or "couldn't check for
+ * changes" stays until Try again.
  * @param {number} maxAgeMs
  * @param {number} [now]
  * @returns {string[]} the month keys the next render should read again
@@ -208,25 +190,15 @@ export function monthKey(year, month) {
     return `${year}-${String(month + 1).padStart(2, '0')}`;
 }
 
-// ── WHO OWNS A MONTH'S CACHE ENTRY (CALENDAR_DATA.md 5) ───────────────────────────────────────
-//
-// `reconcileRangeIntoCache` is AUTHORITATIVE for its range: it rebuilds each date's winner from the
-// snapshot alone and EVICTS in-range keys the snapshot omits. That is exactly right for one read and
-// wrong for two, because these reads overlap and settle out of order:
-//
+// ── WHO OWNS A MONTH'S CACHE ENTRY (CALENDAR_DATA.md 5) ── `reconcileRangeIntoCache` is AUTHORITATIVE for
+// its range, right for one read and wrong for two overlapping ones settling out of order:
 //     boot fetch A issued  ──────────────────────────────────────────────► lands (stale snapshot)
 //         retry B issued ─────────────► lands (current)   cache correct
 //                                                                          A evicts what B loaded
-//
-// The first load's ordering (calendar-initial-fetch.js → `standing`) stops the LATE one repainting,
-// but the cache underneath would still silently regress. Ordering the RENDER without ordering the
-// WRITE is half a fix. So every authoritative read takes a sequence number when it is ISSUED and,
-// when it lands, may only reconcile the months no NEWER read has already written.
-//
-// PER MONTH, not per read, deliberately: a three-month boot fetch superseded for one month by a
-// navigation read still holds the only data anybody has for the other two. Every caller reads a
-// whole month or a run of whole months, and the slices partition the range, so slicing changes no
-// eviction semantics: each part is authoritative over itself.
+// Ordering the RENDER (`standing`) without ordering the WRITE is half a fix, so every authoritative read
+// takes a sequence number at ISSUE and may reconcile only months no NEWER read has written. PER MONTH,
+// deliberately: a superseded three-month boot read still holds the only data for the other two, and month
+// slices partition the range.
 let _readSeq = 0;
 /** monthKey → the sequence number of the authoritative read that last wrote it. */
 const _monthOwner = new Map();
@@ -253,17 +225,10 @@ const _monthOwner = new Map();
 export function issueReadTicket() { return { grant: grantNumber(), seq: ++_readSeq }; }
 
 /**
- * Is the answer to the read holding this ticket still wanted? Only while the access it was issued
- * under is still the access held: the same grant, and not shut since. Never for a failure the read
- * itself reported as `READ_SUPERSEDED`.
- *
- * ONCE NO, ALWAYS NO. A shut is only undone by a new grant, and a new grant has a new number, so no
- * later moment can turn a no back into a yes. That is what lets a catch, a timer or a late paint ask
- * whenever it runs, and trust the answer.
- *
- * The "not shut since" half matters for failures: comparing the grant number alone recorded a read
- * that FAILED after access was shut, before anybody signed in again, against the locked Calendar —
- * which the next grant then drew first. A SUCCESS there is refused too (`fetchOverridesForRange`).
+ * Is the answer to the read holding this ticket still wanted? Only under the same grant and not shut since;
+ * never for `READ_SUPERSEDED`. ONCE NO, ALWAYS NO (a shut is undone only by a new grant, with a new number),
+ * so any catch, timer or late paint may ask and trust it. The "not shut since" half stopped a failure after a
+ * shut being drawn first by the next grant; a success there is refused too (`fetchOverridesForRange`).
  * @param {ReadTicket} ticket
  * @param {unknown} [err]  the read's failure, when it failed
  * @returns {boolean}
@@ -420,28 +385,15 @@ export async function fetchOverridesForRange(startStr, endStr, ticket = issueRea
 }
 
 /**
- * Paint from the LOCAL Firestore cache — no network. This is phase 1 of the calendar's two-phase
- * initial load (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"): it puts no sign-in round trip of its own in front of data the
- * device already holds — though it cannot beat the stored user's `accounts:lookup`, behind which
- * Firestore holds every operation (CALENDAR_DATA.md 10).
- *
- * **It is not "no auth".** Firestore rules are evaluated on the SERVER, so a cache hit never
- * consults them. The read is gated on Calendar access (THE ACCESS GATE, above): the rules stop the
- * NETWORK read, and that check stops this one. Phase 1 still runs before any network read of its
- * own; it runs after the access DECISION, which waits for Firebase to confirm the stored sign-in.
- *
- * **Merged additively — never authoritative.** A cache snapshot is a possibly-stale SUBSET, so an
- * absent key is not a delete. Only the server read (`fetchOverridesForRange`) may evict. See the
- * `authoritative` note on `reconcileRangeIntoCache`.
- *
- * Never throws: a cache miss (first visit, evicted IndexedDB) is the normal empty state, not a
- * failure, and must never reach the sync chip's error path.
- *
- * **Which months it knows is reported PER MONTH.** The boolean answers for the whole range, and the
- * boot window is three months, so one month with rows must not mark all three `cached`.
- * `monthsWithRows`, when passed, receives the key of each month whose slice held at least one cached
- * row AND that this device once held whole (`_heldWhole`), and only those may be called known.
- *
+ * Paint from the LOCAL Firestore cache — phase 1 of the two-phase load (AUTH_AND_SESSIONS.md → "The two-phase
+ * load (E1)"), with no sign-in round trip of its own (it cannot beat the stored user's `accounts:lookup`;
+ * CALENDAR_DATA.md 10).
+ * **It is not "no auth"**: a cache hit never consults the rules, so it is gated on Calendar access (THE
+ * ACCESS GATE).
+ * **Merged additively — never authoritative**: a possibly-stale SUBSET; only the server read evicts.
+ * Never throws: a cache miss is the normal empty state, never the sync chip's error.
+ * **Which months it knows is reported PER MONTH** (`monthsWithRows`): only a month with cached rows that this
+ * device once held whole (`_heldWhole`) may be called known.
  * @param {string} startStr - 'YYYY-MM-DD' inclusive start
  * @param {string} endStr   - 'YYYY-MM-DD' inclusive end
  * @param {string[]} [monthsWithRows] - filled with the month keys that had cached rows
