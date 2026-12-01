@@ -338,10 +338,10 @@ export function validateLeaveFile(file) {
     const refuse = r => { if (out.length < MAX_REFUSALS) out.push(r); else more++; };
     /** @param {string} field */
     const bad = field => refuse({ code: 'bad-field', field });
-    const isObj = (/** @type {any} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
-    const isName = (/** @type {any} */ v) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= NAME_MAX;
+    const isObj = (/** @type {unknown} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
+    const isName = (/** @type {unknown} */ v) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= NAME_MAX;
     const isCount = (/** @type {any} */ v) => Number.isInteger(v) && v >= 0 && v <= 1000;
-    const only = (/** @type {any} */ o, /** @type {string[]} */ keys) => Object.keys(o).every(k => keys.includes(k));
+    const only = (/** @type {object} */ o, /** @type {string[]} */ keys) => Object.keys(o).every(k => keys.includes(k));
 
     if (!isObj(file)) return [{ code: 'not-a-leave-file' }];
     for (const k of Object.keys(file)) if (!TOP_FIELDS.includes(k)) bad(k);

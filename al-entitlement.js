@@ -317,7 +317,7 @@ export function costsWithoutSpareCap(member, date, ovByDate) {
  *        page holds — filtered here, so no caller has to remember which fields matter. The AL docs
  *        among them carry `replacedType`, which is how a swapped-in day is still recognised as
  *        contracted work after the AL doc replaced the `shift` doc that said so.
- * @param {any} args.member the team-member OBJECT (needed for the base-shift lookup), not the name
+ * @param {TeamMember|null|undefined} args.member the team-member OBJECT (needed for the base-shift lookup), not the name
  * @param {string|number} args.year calendar year — the year whose ALLOWANCE is being counted, which
  *        is why next January's moved days are in the answer and this January's moved days are not
  * @param {Set<string>|null} [args.exclude] dates to leave out because the caller is re-accounting
@@ -367,7 +367,7 @@ export function countedAlDates({ overrides, member, year, exclude = null }) {
  *
  * @param {object} args
  * @param {Array<{memberName?:string, type?:string, date?:string}>} args.overrides
- * @param {any} args.member the team-member object
+ * @param {TeamMember|null|undefined} args.member the team-member object
  * @param {string|number} args.year
  * @param {string} args.todayStr today as `YYYY-MM-DD` — passed in, never read from a clock
  * @returns {{entitlement:number|null, taken:number, booked:number, remaining:number|null}}

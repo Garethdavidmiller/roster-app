@@ -70,7 +70,7 @@ const _OTHER_RE = new RegExp(
 /**
  * True when a stored override/shift value is an Other-family value (any flavour,
  * with or without the RDW marker and optional times).
- * @param {any} v
+ * @param {unknown} v
  * @returns {boolean}
  */
 export function isOtherValue(v) {
@@ -79,7 +79,7 @@ export function isOtherValue(v) {
 
 /**
  * Parse an Other-family value into its parts, or null when it isn't one.
- * @param {any} v
+ * @param {unknown} v
  * @returns {{ flavour: 'TRG'|'IND'|'ASSESS'|'TEAM'|'UNION'|'MEET', rdw: boolean, time: string|null } | null}
  */
 export function parseOtherValue(v) {

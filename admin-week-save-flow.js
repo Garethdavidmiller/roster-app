@@ -79,7 +79,7 @@ export function createWeekSave({ doc, weekGrid, fieldMember, showError, hideFeed
         // there, the leave not yet written. What stays here is the DOM half — the bar, or the commit.
         const asked = toSave;   // the batch as collected: a re-check plans it again from the same rows
         const planNow = () => planAlWeekSave({
-            member: /** @type {any} */ (teamMembers.find(m => m.name === memberName)),
+            member: /** @type {import('./roster-data.js').TeamMember} */ (teamMembers.find(m => m.name === memberName)),
             memberName, toSave: asked, toDelete,
             ovByDate: buildMemberDateMap(memberName), swapAnswers, overrides: getAllOverrides(),
             figuresUnchecked: allowanceFiguresState() !== 'loaded',   // 'stale' included: a refresh that failed is not a check

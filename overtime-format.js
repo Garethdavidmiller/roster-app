@@ -35,6 +35,13 @@ import { releaseRequestLine } from './overtime-sunday-release.js';
 import { printedStamp, londonDate, londonClock, MONTH_ABB, MONTH_NAMES, DAY_NAMES_FULL } from './date-format.js';
 
 /**
+ * One day's stored Overtime answer: what the form writes and the server canonicalises (`normaliseDay`,
+ * functions/overtime-core.js). Read from a document, so every reader below checks it before it reads.
+ * @typedef {{ mode?: string, until?: string, from?: string, start?: string, end?: string, nextDay?: boolean,
+ *             fullTwelve?: boolean, releaseRequested?: boolean }} OvertimeDay
+ */
+
+/**
  * Has this day been ANSWERED, or merely started?
  *
  * A picked mode with nothing behind it (a custom row with one time typed) is not answered:
@@ -148,7 +155,7 @@ export function shiftSpanMinutes(start, end) {
  *
  * Structural and order-independent: the form's transitions (overtime-answer.js) and the server's
  * canonicalised copy may differ in key ORDER while the answer does not.
- * @param {any} a @param {any} b
+ * @param {OvertimeDay|null|undefined} a @param {OvertimeDay|null|undefined} b
  */
 export function sameAnswer(a, b) {
     return stableStringify(a ?? null) === stableStringify(b ?? null);
@@ -398,7 +405,7 @@ export function submitFailureCopy(code, dayLabel) {
 
 /**
  * One day's stored answer, in words. The inverse of what the form writes.
- * @param {any} day
+ * @param {OvertimeDay|null|undefined} day
  */
 export function answerCopy(day) {
     const base = answerWindowCopy(day);
@@ -411,10 +418,11 @@ export function answerCopy(day) {
     return attaches ? `${base} · would work up to 12 hours` : base;
 }
 
-/** The modes that describe a window a duty could sit in — everything except "not available". */
+/** The modes that describe a window a duty could sit in — everything except "not available". Asked with a
+ *  day's mode, which a Sunday request alone does not carry. @type {Set<string|undefined>} */
 const WINDOW_MODES = new Set(['all_day', 'twelve_hours', 'before', 'after', 'before_after', 'custom']);
 
-/** The WINDOW half, alone. @param {any} day */
+/** The WINDOW half, alone. @param {OvertimeDay|null|undefined} day */
 function answerWindowCopy(day) {
     if (!day || typeof day !== 'object') return 'Not answered';
     switch (day.mode) {
@@ -442,7 +450,7 @@ function answerWindowCopy(day) {
  * browser reads the participant documents DIRECTLY from Firestore. Both are one field test against
  * `true` and neither may loosen to a truthiness check — a record wrongly read AS withdrawn removes a
  * person the reviewer is supposed to be chasing.
- * @param {any} participant
+ * @param {{ withdrawn?: boolean }|null|undefined} participant
  */
 export function isWithdrawn(participant) {
     return !!participant && participant.withdrawn === true;
@@ -456,7 +464,7 @@ export function isWithdrawn(participant) {
  * it must be attributable. Either half may be missing — the line simply says less. The words avoid
  * "withdrawn" on purpose: that is the field name; the reviewer's question is whether this person is
  * still being ASKED.
- * @param {any} participant
+ * @param {any} participant  a participant document's fields, or none
  */
 export function withdrawnLine(participant) {
     if (!isWithdrawn(participant)) return '';
@@ -484,7 +492,7 @@ export function putBackWindow(initialDeadlineAt, nowMs) {
 
 /**
  * True when a stored answer means the member offered nothing at all that day.
- * @param {any} day
+ * @param {OvertimeDay|null|undefined} day
  */
 export function isUnavailable(day) {
     return !!day && day.mode === 'unavailable';
@@ -496,7 +504,7 @@ export function isUnavailable(day) {
  * Never `!isUnavailable(day)`: that is true for a MISSING day, and would manufacture availability on
  * a list somebody rings round from. The answer must be a KNOWN mode that is not `unavailable` — a
  * mode this build cannot read (a newer release's, seen by a cached older client) is never positive.
- * @param {any} day
+ * @param {OvertimeDay|null|undefined} day
  */
 export function isAvailableAnswer(day) {
     if (!day || typeof day !== 'object' || typeof day.mode !== 'string') return false;
@@ -535,7 +543,7 @@ export function rosterBadge(ctx) {
  *
  * **Unknown roster is not a changed roster.** `shift` null (unreadable context) returns false.
  *
- * @param {any} day the stored answer
+ * @param {OvertimeDay|null|undefined} day the stored answer
  * @param {{hasTime?: boolean, start?: string, end?: string}|null} shift the CURRENT roster context
  * @returns {boolean}
  */
@@ -557,7 +565,7 @@ export function answerAnchorStale(day, shift) {
  *
  * THREE, not two: a person who said no and a person who said nothing are opposites. `none` is
  * unfilled rather than a third fill — an absent answer is not a quieter answer.
- * @param {any} day
+ * @param {OvertimeDay|null|undefined} day
  * @returns {'yes'|'no'|'none'}
  */
 export function answerTone(day) {

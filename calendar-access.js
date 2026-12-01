@@ -178,7 +178,7 @@ function watchForLateNamedIdentity() {
     let off = /** @type {null | (() => void)} */ (null);
     const stop = () => { if (off) { try { off(); } catch { /* noop */ } off = null; } };
     try {
-        off = onAuthStateChanged(auth, (/** @type {any} */ u) => {
+        off = onAuthStateChanged(auth, (/** @type {import('firebase/auth').User|null} */ u) => {
             // Only ever UPGRADES, and only from locked. A grant that already happened owns the
             // page; re-granting would run the workspace hooks a second time.
             if (getAccessType() !== 'none') { stop(); return; }

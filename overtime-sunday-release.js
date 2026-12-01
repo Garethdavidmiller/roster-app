@@ -81,7 +81,7 @@ export const SUNDAY_RELEASE_LABEL = 'Ask to be taken off this Sunday';
  * Deliberately not merged into `answerCopy`: invariant 1 of this feature is that two different
  * answers may never be collapsed into one, and this is a second, independent thing the member said
  * about a day whose overtime answer stands on its own.
- * @param {any} day one normalised day answer
+ * @param {import('./overtime-format.js').OvertimeDay|null|undefined} day one normalised day answer
  */
 export function releaseRequestLine(day) {
     return day?.releaseRequested === true ? 'Asked to come off this Sunday' : '';

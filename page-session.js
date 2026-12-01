@@ -485,7 +485,7 @@ export function guardNamedSession({ page, pageLabel, member, established, before
     const holdForLateIdentity = () => {
         showSignIn(false);
         const email = nameToEmail(member);
-        const stop = onAuthStateChanged(auth, (/** @type {any} */ user) => {
+        const stop = onAuthStateChanged(auth, (/** @type {import('firebase/auth').User|null} */ user) => {
             if (!user || user.isAnonymous || user.email !== email) return;
             stop();
             const may = lateReloadAllowed(Date.now());

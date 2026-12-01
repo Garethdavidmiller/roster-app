@@ -43,7 +43,7 @@ const stampOf = (t) => (typeof t === 'number' ? t : tsToMillis(t));
  */
 export function sameOverrideRecord(was, now) {
     if (!was || !now) return false;
-    const opt = (/** @type {any} */ v) => v ?? null;
+    const opt = (/** @type {unknown} */ v) => v ?? null;
     for (const k of ['memberName', 'date', 'type', 'value']) if (was[k] !== now[k]) return false;
     if ((was.note ?? '') !== (now.note ?? '')) return false;
     for (const k of ['source', 'replacedType', 'leaveYear']) if (opt(was[k]) !== opt(now[k])) return false;

@@ -117,7 +117,7 @@ export function bpFieldWrites(blob) {
  */
 export function resolveAuthoritativeRates(taxYear, award) {
     const settled = !taxYear?.rateUnconfirmed;
-    const on = (/** @type {any} */ v) => (settled && typeof v === 'number' ? v : null);
+    const on = (/** @type {unknown} */ v) => (settled && typeof v === 'number' ? v : null);
     return {
         oldRate:      on(award?.pre),
         newRateInput: on(award?.rate),
@@ -194,7 +194,7 @@ export function allRatesOnRecord(auth) {
  * @returns {number} the period number, or 0 when genuinely nothing is known
  */
 export function resolvePaidInPeriod({ awardDecided, derivedPNum, savedPNum, fallbackPNum }) {
-    const ok = (/** @type {any} */ n) => (typeof n === 'number' && n > 0 ? n : 0);
+    const ok = (/** @type {unknown} */ n) => (typeof n === 'number' && n > 0 ? n : 0);
     if (awardDecided && ok(derivedPNum)) return ok(derivedPNum);
     return ok(savedPNum) || ok(derivedPNum) || ok(fallbackPNum) || 0;
 }

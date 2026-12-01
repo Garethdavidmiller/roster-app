@@ -229,7 +229,7 @@ export function createTargetPanel(deps) {
 
     /** A frozen-enough copy for comparison — the table is edited in place, so this must not alias. */
     const _copyTable = () => ({
-        slots: genSlots.map((/** @type {any} */ sl) => ({ ...sl })), spareLines: genSpareLines,
+        slots: genSlots.map((/** @type {import('./link-designer-target-hours.js').TargetSlot} */ sl) => ({ ...sl })), spareLines: genSpareLines,
     });
     /** Has the table been changed since it was loaded? */
     const _tableChanged = () =>
@@ -662,7 +662,7 @@ export function createTargetPanel(deps) {
             if (!set || setWriteInFlight) return;   // a write on its way is about to name this table
             if (!await _confirmDiscard(`“${set.name}”`)) return;
             // Fresh copies — targetSets keeps its own snapshot, and the table edits in place.
-            _resetTargets({ slots: set.slots.map((/** @type {any} */ sl) => ({ ...sl })), spareLines: set.spareLines },
+            _resetTargets({ slots: set.slots.map((/** @type {import('./link-designer-target-hours.js').TargetSlot} */ sl) => ({ ...sl })), spareLines: set.spareLines },
                 'edited', set.name, set.id);
             refreshSetControls();
         });

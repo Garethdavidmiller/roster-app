@@ -109,7 +109,7 @@ export function onWithOffered(iso, today) {
  * and every picker filter: management and Other Staff logins are hidden rows (hidden-member-visibility.test.mjs
  * pins that coupling, and refuses a listing surface that grows a rule of its own). Sorted by name, which is
  * the order a tie keeps (team-overlap.js, rule 5). The card then groups them by `role`.
- * @param {any} shown @param {Date} date @returns {any[]}
+ * @param {import('./roster-data.js').TeamMember} shown @param {Date} date @returns {any[]}
  */
 export function colleaguesOf(shown, date) {
     return teamMembers
@@ -211,7 +211,7 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
 
     // One row a colleague; a colleague with two stretches (an overnight either side as well as the day's) has
     // a line for each, the name beside the first (`data-lines`, index.css).
-    const row = (/** @type {any} */ m, /** @type {string} */ cells, /** @type {number} */ lines) =>
+    const row = (/** @type {{ name: string }} */ m, /** @type {string} */ cells, /** @type {number} */ lines) =>
         `<li class="tv-onwith-row"${lines > 1 ? ` data-lines="${lines}"` : ''}><span class="tv-onwith-name">${escapeHtml(m.name)}</span>${cells}</li>`;
     const sections = rolesInOrder(shown.role).map(role => {
         const on = together.filter(t => t.key.role === role).map(({ key: m, spans }) => row(m, spans.map(sp =>

@@ -168,7 +168,7 @@ export function init() {
             return (ia === -1 ? Infinity : ia) - (ib === -1 ? Infinity : ib);
         });
 
-    /** @param {any} select */
+    /** @param {HTMLElement} select */
     function populateMemberDropdown(select) {
         roles.forEach(role => {
             const grp = document.createElement('optgroup');
@@ -183,7 +183,7 @@ export function init() {
     populateMemberDropdown(fieldMember);
 
     /** Select `val` and return true — or leave the select and return false when no option carries it,
-     *  where `.value` would empty it. @param {any} sel @param {any} val */
+     *  where `.value` would empty it. @param {HTMLSelectElement} sel @param {string|undefined} val */
     function _setSelectValue(sel, val) {
         for (const o of sel.options) if (o.value === val) {
             o.selected = true;

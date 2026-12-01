@@ -148,7 +148,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
         // show at most the cap; `truncated` only when the (cap+1)th row came back, i.e. > cap exist.
         const { shown: unresolvedDocs, truncated } = capUnresolvedErrors(unresolvedSnap.docs, UNRESOLVED_CAP);
         const { shown: resolvedDocs, truncated: resolvedTruncated } = capUnresolvedErrors(resolvedSnap.docs, RESOLVED_CAP);
-        /** @param {any} d */ const toRecord = d => ({ id: d.id, ...d.data() });
+        /** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ const toRecord = d => ({ id: d.id, ...d.data() });
         const unresolved = unresolvedDocs.map(toRecord);
         const resolved   = resolvedDocs.map(toRecord);
         const expired    = (expiredSnap?.docs ?? []).map(toRecord);
@@ -346,9 +346,9 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
         // here is as old as that copy — so it fails the card rather than reading "No opens recorded yet".
         // Before the prunes below, so neither works from the cache's copy.
         for (const snap of [pvSnap, pvPrevSnap, aaSnap, orgSnap]) refuseCachedRead(snap);
-        const pv = pvSnap.exists() ? /** @type {any} */ (pvSnap.data()) : { counts: {} };
-        const pvPrev = pvPrevSnap.exists() ? /** @type {any} */ (pvPrevSnap.data()) : { counts: {} };
-        const aa = aaSnap.exists() ? /** @type {any} */ (aaSnap.data()) : { months: {}, daily: {} };
+        const pv = pvSnap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (pvSnap.data()) : { counts: {} };
+        const pvPrev = pvPrevSnap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (pvPrevSnap.data()) : { counts: {} };
+        const aa = aaSnap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (aaSnap.data()) : { months: {}, daily: {} };
         const daily = aa.daily || {};
 
         // Best-effort prune of daily buckets past the retention window. Wrapped in try/catch
@@ -368,7 +368,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
 
         // Same prune for the per-address counters, on the same terms (FieldPath, never a dotted string —
         // an origin key contains hyphens AND a `|`, so a dotted path would throw synchronously).
-        const originDaily = (orgSnap && orgSnap.exists() ? /** @type {any} */ (orgSnap.data()).daily : null) || {};
+        const originDaily = (orgSnap && orgSnap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (orgSnap.data()).daily : null) || {};
         try {
             const staleO = pruneAt ? staleOriginKeys(originDaily, pruneAt) : [];
             if (staleO.length) {

@@ -332,7 +332,7 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
 
             /** @type {any[]} */
             const revisions = [];
-            /** @type {any} */
+            /** @type {import('firebase/firestore').QuerySnapshot|null} */
             let rSnap = null;
             try {
                 rSnap = await getDocs(collection(doc(windowRef, 'submissions', h.memberName), 'revisions'));
@@ -346,7 +346,7 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
             // then answers with nothing or with an OLDER history — beside a head the server just
             // sent. That is not an absent marker but a wrong one, painted under a fresh "as at".
             if (rSnap?.metadata?.fromCache) throw new Error('revision history served from the offline cache');
-            rSnap?.forEach((/** @type {any} */ d) => {
+            rSnap?.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => {
                 const r = d.data();
                 revisions.push({ ...r, acceptedAt: toMillis(r.acceptedAt) });
             });

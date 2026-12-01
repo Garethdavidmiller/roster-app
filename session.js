@@ -720,7 +720,7 @@ const TOKEN_FRESH_MS = 65 * 60_000;
  * refused only when its token next refreshes — which `getIdTokenResult` does when the one held has
  * expired. So a leaver's phone stops renewing within the hour of the account being disabled, and their
  * session then ends as it always did. Fire-and-forget; never throws.
- * @param {{ name: string, expiry: number }} live @param {any} u
+ * @param {{ name: string, expiry: number }} live @param {import('firebase/auth').User} u
  * @returns {Promise<boolean>} whether the session was renewed
  */
 export async function renewWhenServerVouches(live, u) {

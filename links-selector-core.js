@@ -399,7 +399,7 @@ export function initialChoice(search, stored) {
     // asks for one — a shared link, or a reload of one — and this device never remembers it.
     const asked = params.get(VIEW_PARAM);
     const view = asked === COMPARE_VIEW || asked === MINE_VIEW || asked === YEAR_VIEW ? asked : MONTH_VIEW;
-    return { proposalId: /** @type {any} */ (PROPOSALS.find(p => p.code === code)).id, line, ignored, view,
+    return { proposalId: /** @type {import('./link-designer-proposals.js').Proposal} */ (PROPOSALS.find(p => p.code === code)).id, line, ignored, view,
         month: parseMonthParam(params.get(MONTH_PARAM)) };
 }
 

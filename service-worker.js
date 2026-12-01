@@ -985,7 +985,7 @@ self.addEventListener("notificationclick", event => {
         })
     );
 
-    /** @param {any} focusedClient */
+    /** @param {WindowClient} focusedClient */
     function navigateOrOpen(focusedClient) {
         // ALWAYS navigate, never compare focusedClient.url first: Client.url is the CREATION url and
         // misses the huddle viewer's hash-strip, so a repeat #huddle tap compared equal and did nothing.
@@ -998,7 +998,7 @@ self.addEventListener("notificationclick", event => {
     }
 });
 
-/** Is a window holding unsaved work or a save in flight? Unanswered in 500 ms → false. @param {any} client @param {string} targetUrl */
+/** Is a window holding unsaved work or a save in flight? Unanswered in 500 ms → false. @param {Client} client @param {string} targetUrl */
 function askIfBusy(client, targetUrl) {
     return new Promise(resolve => {
         try {

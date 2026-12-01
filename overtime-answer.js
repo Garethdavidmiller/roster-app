@@ -47,11 +47,11 @@
  * Choose an availability MODE for a day, carrying forward whatever the member has said that the
  * new mode does not contradict.
  *
- * @param {any} previous     the day's current working answer, or undefined
+ * @param {import('./overtime-format.js').OvertimeDay|undefined} previous     the day's current working answer, or undefined
  * @param {string} mode      one of the AVAILABILITY modes
  * @param {{start?: string, end?: string}|null|undefined} shift  the day's roster context — the
  *        `before`/`after` boundaries are seeded from it
- * @returns {any} the new answer (the SAME object when the mode is unchanged)
+ * @returns {import('./overtime-format.js').OvertimeDay} the new answer (the SAME object when the mode is unchanged)
  */
 export function withMode(previous, mode, shift) {
     if (previous?.mode === mode) return previous;
@@ -83,8 +83,8 @@ export function withMode(previous, mode, shift) {
  * Tick or untick "I'd work up to a full 12-hour day". A refinement of an AVAILABLE answer, so on a
  * day with no mode, or with `unavailable`, it changes nothing — the form does not render the
  * control there, and the server would refuse the pairing.
- * @param {any} previous @param {boolean} on
- * @returns {any}
+ * @param {import('./overtime-format.js').OvertimeDay|undefined} previous @param {boolean} on
+ * @returns {import('./overtime-format.js').OvertimeDay|undefined}
  */
 export function withFullTwelve(previous, on) {
     if (!previous?.mode || previous.mode === 'unavailable') return previous;
@@ -98,8 +98,8 @@ export function withFullTwelve(previous, on) {
  * Tick or untick "Ask to be taken off this Sunday". Stands alone (rule 1): on a day with no answer
  * it creates a mode-less `{ releaseRequested: true }`, and unticking on such a day returns
  * `undefined` — the day is exactly unanswered again, not answered "unavailable".
- * @param {any} previous @param {boolean} on
- * @returns {any} the new answer, or `undefined` when nothing is left of it
+ * @param {import('./overtime-format.js').OvertimeDay|undefined} previous @param {boolean} on
+ * @returns {import('./overtime-format.js').OvertimeDay|undefined} the new answer, or `undefined` when nothing is left of it
  */
 export function withRelease(previous, on) {
     if (on) return previous?.releaseRequested === true ? previous : { ...(previous || {}), releaseRequested: true };

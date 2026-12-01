@@ -155,7 +155,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      * applying any cached Firestore overrides over the base roster.
      * @returns {{ text: string, cls: string, label?: string }}
      */
-    function getTeamCellDisplay(/** @type {any} */ member, /** @type {any} */ date) {
+    function getTeamCellDisplay(/** @type {TeamMember} */ member, /** @type {Date} */ date) {
         const dateStr  = formatISO(date);
         // ONE shared override→effective-shift ladder (calendar renderer + month legend use it too,
         // v16.48) so the Team view can never disagree with them — including the non-contracted

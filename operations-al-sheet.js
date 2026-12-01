@@ -209,7 +209,7 @@ export function initAlSheetCard(opts = {}) {
             if (!read.ok) { clearResult(); say(read.refusals.map(describeRefusal), 'err'); return; }
             const file = read.file;
             await sessionReady;
-            const names = file.people.map((/** @type {any} */ p) => p.name)
+            const names = file.people.map((/** @type {import('./al-leave-file.js').LeavePerson} */ p) => p.name)
                 .filter((/** @type {string} */ n) => leaveRecordability(teamMembers.find(m => m.name === n), file.year) === null);
             /** @type {Map<string, any[]>} */ let records;
             try {
@@ -303,7 +303,7 @@ export function initAlSheetCard(opts = {}) {
 /**
  * Draw the comparison, and the Save's controls where the review puts them (operations-al-save.js).
  * Text only — every name, date and word goes in through `textContent`.
- * @param {HTMLElement} root @param {any} file
+ * @param {HTMLElement} root @param {import('./al-leave-file.js').LeaveFile} file
  * @param {ReturnType<typeof compareLeaveFile>} c @param {string} todayStr
  * @param {ReturnType<typeof createReview>} review
  */
@@ -373,7 +373,7 @@ function render(root, file, c, todayStr, review) {
 /**
  * One person: their figures and chips on the summary row, their days inside — and, for a person who
  * needs a look, the review's question on each day it asks about and their confirmation at the foot.
- * @param {import('./al-leave-compare.js').PersonComparison} p @param {any} file
+ * @param {import('./al-leave-compare.js').PersonComparison} p @param {import('./al-leave-file.js').LeaveFile} file
  * @param {ReturnType<typeof createReview>|null} review
  */
 function personBlock(p, file, review) {

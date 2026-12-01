@@ -31,9 +31,9 @@ function docRowLabel(label, kind) {
 }
 
 /** Build and inject the overlay + drawer HTML into document.body (nav-panel.js calls it once per `initNavPanel`).
- * @param {any} currentPage
- * @param {any} memberName
- * @param {any} onSignOut
+ * @param {string} currentPage
+ * @param {string|null|undefined} memberName
+ * @param {(() => void)|null|undefined} onSignOut
  * @param {import('./nav-destinations.js').NavGates} gates  the pill gates, as `visiblePills` reads them
  */
 export function injectNavPanel(currentPage, memberName, onSignOut, gates) {

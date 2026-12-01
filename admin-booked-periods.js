@@ -181,7 +181,7 @@ export function bookedYears(periods) {
  * @returns {string|null} a year present in `years`, or null if there are none
  */
 export function pickBookedYear({ pinned, preferred, years }) {
-    const has = /** @param {any} y */ y => typeof y === 'string' && years.includes(y);
+    const has = /** @param {unknown} y */ y => typeof y === 'string' && years.includes(y);
     if (has(pinned))    return /** @type {string} */ (pinned);
     if (has(preferred)) return /** @type {string} */ (preferred);
     return years.length ? years[years.length - 1] : null;
@@ -241,7 +241,7 @@ export function createBookedPeriods(deps) {
         const box  = deps.doc.getElementById(boxId);
         const body = deps.doc.getElementById(bodyId);
         if (!box || !body) return;
-        const hide = () => { /** @type {any} */ (box).hidden = true; };
+        const hide = () => { /** @type {HTMLElement} */ (box).hidden = true; };
 
         if (!memberName) return hide();
         // NOT READ IS NOT NOTHING BOOKED. An unread member also falls through the empty
@@ -576,8 +576,8 @@ export function createBookedPeriods(deps) {
             foot.textContent = `Also from ${year}’s allowance: ${lent === 1 ? '1 day' : `${lent} days`} in January ${next}, listed under ${next}.`;
             body.appendChild(foot);
         }
-        if (refocusChip) /** @type {any} */ (bar.querySelector('.al-year-chip.is-active'))?.focus();
-        /** @type {any} */ (box).hidden = false;
+        if (refocusChip) /** @type {HTMLElement|null} */ (bar.querySelector('.al-year-chip.is-active'))?.focus();
+        /** @type {HTMLElement} */ (box).hidden = false;
         // The box now has a height for the first time, which is the one moment a deep link can
         // land on it. No-op unless somebody arrived by one.
         deps.onRendered?.(boxId);

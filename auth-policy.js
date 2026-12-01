@@ -131,7 +131,7 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
     // 1b. An "Other Staff" login opens only the pages marked for it (`otherStaff` above): the Calendar, Trains and
     //     Settings. Asked BEFORE the soft rule, so the Pay Calculator refuses them too — it never prices a grade
     //     it has no rates for, and its own role card says so on the page (paycalc-role-card.js).
-    if (status === 'named' && /** @type {any} */ (roles).otherStaff && !p.otherStaff) {
+    if (status === 'named' && /** @type {{ otherStaff?: boolean }} */ (roles).otherStaff && !p.otherStaff) {
         return decide('forbidden', 'named Other Staff — not a page for that grade');
     }
 
@@ -148,7 +148,7 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
     switch (status) {
         case 'named': {
             if (!p.role || p.role.length === 0) return decide('allow', 'named, no role required');
-            const ok = p.role.some(r => /** @type {any} */ (roles)[r]);
+            const ok = p.role.some(r => /** @type {Record<string, boolean|undefined>} */ (roles)[r]);
             return ok
                 ? decide('allow', `named with required role [${p.role.join('|')}]`)
                 : decide('forbidden', `named but lacks role [${p.role.join('|')}]`);
