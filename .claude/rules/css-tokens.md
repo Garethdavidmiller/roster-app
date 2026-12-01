@@ -635,7 +635,8 @@ A class defined only in another page's stylesheet renders unstyled on this page 
 and colour, no line-height — and nothing throws, warns or fails a behavioural test. A class used by two
 pages belongs in `shared.css` (as `.card-explainer` does). `page-css-parity.test.mjs` fails on exactly
 that cross-page borrowing, and is deliberately **not** a general "every class exists somewhere" check
-(its header says why).
+(its header says why). The other direction — a rule no page of its own emits any more — is
+`unused-css.test.mjs`, whose allowlist holds the few kept on purpose, each with its reason.
 
 **A button under a field matches the field** — full width, as the login overlay and the mobile layout
 already do. A button capped narrower than the field above it leaves every card ending with a gutter.

@@ -662,7 +662,9 @@ lines to about 1,860, with the Build press, one shared analysis, the grid cells,
 preparation each in a Node-tested module of its own (`FILE_INDEX.md`). Its ratchet cap moved down with it.
 `admin-app.js` and `paycalc-app.js` each lost a second seam in v27.72, split at their size caps with no
 behaviour change: Admin's leave banner (`admin-al-banner.js`) and one press of Save (`admin-week-save-flow.js`),
-and Pay's payslip header (`paycalc-payslip-header.js`). Both remain, each for its own next change.
+and Pay's payslip header (`paycalc-payslip-header.js`). v27.83 moved the rest that had a seam, with no behaviour change:
+Calendar 1,068 → 853 lines, Pay 1,185 → 909 (`calculate()` whole), Link Designer 1,365 → 1,216. What is left of the
+Link Designer shares one working state; the next cut there is that state, a refactor rather than a move.
 
 ### Build tooling — trigger-based; no action currently
 **Status:** Conditional · **Do nothing until a trigger occurs**
