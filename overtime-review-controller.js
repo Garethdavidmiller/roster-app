@@ -1,73 +1,34 @@
 // @ts-check
 /**
- * overtime-review-controller.js — the REVIEWER's side of the Overtime page.
+ * overtime-review-controller.js — the REVIEWER's side of the Overtime page. One page carries both surfaces
+ * (one subject, two sides), but the reviewer's planning horizon, week workspace, grade and day lenses,
+ * creation preview and confirm bar are a different application from the member's form, so they have their own
+ * coordinator.
  *
- * ── WHY THIS IS ITS OWN MODULE ──────────────────────────────────────────────────────────────────
+ * THE PLANNING HORIZON IS THE POINT OF THE PAGE: the one catastrophic failure is that nobody creates the
+ * window — then nobody is outstanding, no reminder fires, and "no window" looks like "no overtime needed". So
+ * the horizon renders FIRST, from the CALENDAR not Firestore, and a missed week keeps its row until its
+ * Saturday has passed. Anything making these rows less prominent makes the feature less safe.
  *
- * `overtime.html` deliberately carries both surfaces — a member's own form and the reviewer
- * workspace — because they are the same subject seen from two sides, and a second page would double
- * every contract the feature has. That was, and remains, the right call for the PAGE.
+ * WHICH READ IS LATEST, NOT MERELY WHICH WEEK IS SELECTED: two reads of the SAME week (Refresh, the
+ * visibility refetch, a week press) can land out of order, painting an older snapshot under a newer "as at" —
+ * behind while saying current. Hence `detailGeneration`: only the newest ticket paints. Coalescing would hand
+ * Refresh the stale read it exists to replace.
  *
- * It is not the right call for one coordinator. The two are different applications sharing a
- * header: the member has a window, a form, a submission and a deadline; the reviewer has a planning
- * horizon, a week selection, a detail workspace, grade and day lenses, a creation preview and a
- * confirm bar. Nothing in the second is reachable from the first, and none of its state means
- * anything to a member.
- *
- * ── THE PLANNING HORIZON IS THE POINT OF THE PAGE, NOT A CONVENIENCE ────────────────────────────
- *
- * A weekly-window system has exactly one catastrophic failure, and it happens before any document
- * exists: nobody creates the window. Then no participants exist, so nobody is outstanding, so no
- * reminder can fire, so staff see nothing — and "no window" is indistinguishable from "no overtime
- * needed this week". The clerk plans a roster from a page that is quietly empty.
- *
- * So the horizon is rendered FIRST, above the week detail, from the CALENDAR rather than from
- * Firestore, and a missed week keeps its row until its Saturday has passed. Anything that makes
- * these rows less prominent makes the feature less safe.
- *
- * ── WHICH READ IS LATEST, NOT MERELY WHICH WEEK IS SELECTED ─────────────────────────────────────
- *
- * `renderWeekDetail` guards on the selected WEEK, so two reads of the SAME week both satisfy it —
- * and three things start one (Refresh, the visibility refetch, a week press). If the second returns
- * first, the first lands after it and paints the OLDER snapshot beneath the NEWER "as at" time.
- * Every other stale render is a page that is behind; this is a page that is behind while saying it
- * is current, on the surface a clerk rings people from. Hence `detailGeneration`: a ticket per call,
- * and only the newest may paint. Coalescing into one in-flight promise is worse — it would hand a
- * Refresh press the answer to the read already running, which is the stale data the press exists
- * to replace.
- *
- * ── WHAT IT OWNS, AND WHY THAT IS ALL ONE THING ─────────────────────────────────────────────────
- *
- * Every piece of state here exists to keep several asynchronous reads from disagreeing about which
- * week the reviewer is looking at:
- *
- *   · `horizonGeneration` / `detailGeneration` — the two GENERATION TICKETS. Three actions and
- *     every refresh reload the horizon, and two in quick succession put two reads in flight; the
- *     older one painting LAST showed pre-action counts and repopulated `horizonByWeek` with the
- *     stale rows the next detail read takes its milestones from.
- *   · `selectedWeek` — checked again after every await, because painting an older week's answers
- *     over a newer selection is the classic late-read bug.
- *   · `horizonByWeek` — where a week's milestones come from when the detail read needs them.
- *   · `reviewGrade` / `reviewDay` — held ACROSS a re-render, which is the only reason they are not
- *     inside the workspace: it is rebuilt from scratch on every week change, so anything it owned
- *     would be reset by the act of changing week. They differ from each other deliberately (grade
- *     survives a week switch, day does not — its values are one window's dates).
- *   · `pendingWeek` — what the Create button is armed for, and nothing else.
- *   · `detailFetchedAt` / `horizonFetchedAt` — what the visibility refresh debounces on.
- *   · `weekShown` / `horizonShown` — the newest snapshot each card drew, so a re-read that fails can
- *     put it back, with its own age, rather than an error card (overtime-ui-3, -11).
- *
- * They have to agree with each other and with nothing else on the page. That is the invariant, and
- * this module is the one owner of it.
- *
- * ── WHAT IT DOES NOT OWN ────────────────────────────────────────────────────────────────────────
- *
- * Session, identity, tabs, nav, the member's form, and the page's own chrome. It renders through
- * `overtime-manager.js` and reads through `overtime-data.js`, exactly as the coordinator did — the
- * layer that was missing was this one, between them.
- *
- * The four DOM helpers it shares with the coordinator (`el`, `esc`, `renderLoading`, `renderError`)
- * are injected rather than duplicated: they are the page's, not the reviewer's.
+ * Its state keeps several async reads agreeing about which week is shown — that is the invariant, owned here
+ * alone:
+ *   · `horizonGeneration` / `detailGeneration` — GENERATION TICKETS (an older horizon read painting last
+ *   showed pre-action counts and stale milestones).
+ *   · `selectedWeek` — re-checked after every await.
+ *   · `horizonByWeek` — a week's milestones for the detail read.
+ *   · `reviewGrade` / `reviewDay` — held ACROSS re-renders (the workspace is rebuilt per week); grade
+ *   survives a week switch, day does not.
+ *   · `pendingWeek` — what Create is armed for, nothing else.
+ *   · `detailFetchedAt` / `horizonFetchedAt` — the visibility refresh's debounce.
+ *   · `weekShown` / `horizonShown` — the newest snapshot drawn, restored with its age when a re-read fails
+ *   (overtime-ui-3, -11).
+ * Not session, identity, tabs, nav, the member's form or chrome. Renders via `overtime-manager.js`, reads via
+ * `overtime-data.js`; the page's four DOM helpers are injected.
  */
 
 import * as OTD from './overtime-data.js';
@@ -165,31 +126,11 @@ async function loadHorizon({ quiet = false } = {}) {
     horizonShown = { weeks, past, readAt: OTD.correctedNow() };
     paintHorizon(host, horizonShown, false);
 
-    // OPEN THE WEEK BEING PLANNED, rather than making the reviewer ask for it.
-    //
-    // The horizon used to be a gate: land on a list, press View, then see availability. That is
-    // the same step removed from the member's side at v20.64 — tapping through an index to reach
-    // the thing you came for exists for the code's benefit, not the person's — and it should
-    // have been removed from both surfaces at once, since they are the same rows rendered by the
-    // same coordinator.
-    //
-    // View stops being a gate and becomes what it always should have been: how you switch week.
-    // Only on first load — a reviewer who has since chosen another week keeps it across a
-    // refresh of this card.
-    //
-    // ── THE EARLIEST WEEK WITH A FORM IS THE WRONG ONE ──────────────────────────────────────
-    //
-    // That is what this did until v20.69, and it was wrong every single time rather than
-    // occasionally: the horizon's FIRST row is always the current week, whose final deadline is
-    // eleven days behind it and whose roster has already been published. So a reviewer opening
-    // the page landed on a finished week, and had to press View to reach the one they were
-    // actually planning — the gate this change was supposed to have removed, still there, just
-    // less visible.
-    //
-    // The week being planned is the earliest one still OPEN. If none is (every horizon week has
-    // closed — possible only when creation has fallen a long way behind), fall back to the most
-    // recent created week, because a reviewer looking at a closed week is still better served
-    // than a reviewer looking at an empty card.
+    // OPEN THE WEEK BEING PLANNED rather than gating on a list (View is how you switch week). First load only
+    // — a chosen week survives a refresh.
+    // NOT THE EARLIEST WEEK WITH A FORM: the first horizon row is always the current week, already closed and
+    // rostered. The week being planned is the earliest still OPEN; if none, the most recent created week
+    // (better than an empty card).
     if (!selectedWeek) {
         const created = weeks.filter((/** @type {any} */ w) => w.exists);
         const lead = created.find((/** @type {any} */ w) => w.state === 'created')
@@ -290,27 +231,12 @@ function renderPastWeekRow(w) {
 // ── Creating a window ───────────────────────────────────────────────────────────────────────
 
 /**
- * Preview first, always. The server runs the SAME code for the preview and the commit, so what
- * a reviewer approves here is exactly what gets created — and the participant count is the part
- * worth approving, because during the restricted beta it is one rather than the whole team.
- *
- * ── A PRESS THAT SHOWS NOTHING HAS NOT HAPPENED ─────────────────────────────────────────────
- *
- * This used to go straight to the network. The dry run is a Cloud Function call — on 4G, from
- * cold, seconds — and for every one of those seconds the page was byte-for-byte unchanged: the
- * button still read "Open now", nothing spun, nothing greyed. Measured in a browser at 390px
- * with a 2.5s response, the entire viewport was identical before and during.
- *
- * So the press read as a dead control, and the reasonable thing to do with a dead control is
- * press it again. That is exactly what was reported — "it still keeps saying Open now" — and it
- * is the worst possible failure for THIS button, because a reviewer concludes the feature does
- * not work while the only thing missing is a label change.
- *
- * The busy state disables every other create button too, not just this one. A second week
- * previewed mid-flight would resolve into the same single confirm bar, and the bar names only
- * the week it is armed for — so the reviewer would be looking at a question about a week they
- * pressed first and an answer about a week they pressed second.
- *
+ * Preview first, always: the server runs the SAME code for preview and commit, so what is approved is what is
+ * created — and the participant count is the part worth approving.
+ * A PRESS THAT SHOWS NOTHING HAS NOT HAPPENED: the dry run takes seconds on 4G and the page was unchanged
+ * throughout, so reviewers pressed again ("it still keeps saying Open now"). The busy state disables EVERY
+ * create button: a second preview would resolve into the one confirm bar, which names only the week it is
+ * armed for.
  * @param {string} weekEnding
  * @param {HTMLElement} btn the button pressed — it is the thing that has to change
  */
@@ -488,19 +414,8 @@ function wireConfirmBar() {
 }
 
 /**
- * The pending auto-hide from the last SUCCESS flash.
- *
- * ── A TIMER FROM ONE MESSAGE MUST NOT CLOSE THE NEXT ONE ───────────────────────────
- *
- * A success flash hides itself after 2.5 seconds, and that timer used to be untracked. Every
- * success is followed by `loadHorizon()`, so the reviewer is back in a live list with up to two
- * seconds still on a clock nothing is watching — and the very next thing they do is often press
- * "Open now" on another week. The preview lands, the bar is shown with the question on it, and
- * the old timer hides it again, leaving an ARMED create with nothing on screen.
- *
- * The reviewer sees a button that took a press and did nothing, which is precisely the failure
- * v20.73 exists to prevent, arriving from the other end: there the press showed nothing while it
- * worked, here it shows nothing after it worked.
+ * The pending auto-hide from the last SUCCESS flash. A TIMER FROM ONE MESSAGE MUST NOT CLOSE THE NEXT ONE:
+ * untracked, it hid the confirm bar of the next "Open now", leaving an ARMED create with nothing on screen.
  */
 /** @type {ReturnType<typeof setTimeout>|null} */
 let confirmHideTimer = null;

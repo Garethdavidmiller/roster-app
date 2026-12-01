@@ -1,46 +1,22 @@
 // @ts-check
 // admin-al-projection.js — what an Annual Leave booking WILL do, decided once for every surface.
 //
-// ── THE PROBLEM THIS EXISTS FOR ────────────────────────────────────────────────────────────────
+// One pure answer to "what will this save mean?", from the stored state AND the admin's current answers, so
+// the preview, the over-allowance warning and the write cannot disagree (they once each asked a different
+// question: the preview called a day "skipped" that Save then counted). It decides; it does not render or
+// touch Firestore.
 //
-// A booking's preview, its over-allowance warning and its write each read a day differently unless they
-// share one answer: the PREVIEW said "1 rest day skipped" about a day Save was about to count, the
-// WARNING projected the year without the day, and the WRITE recorded it and left the balance negative.
-// The maths was right at every step; each layer asked a DIFFERENT QUESTION — what the roster says,
-// what is on record, what the admin answered — and only the last knew about the rest-day answer.
+// The rule it adds to `consumesEntitlement`: a day consumes entitlement if the admin has DECLARED it swapped,
+// or the record already says it is contracted work. Without the first a swapped day is invisible until
+// written; without the second the week grid would re-ask a question its `shift` override already answered.
 //
-// ── WHAT THIS MODULE IS ────────────────────────────────────────────────────────────────────────
+// Both surfaces ask this one module (they had drifted once). From 30 Nov 2026 by option (owner): the range
+// card SKIPS every rest day it would have asked about (`skipRestDays`); the week grid WARNS about each, a
+// recorded rest day included (`askRecordedRest`), and counts an accepted one; the leave sheet's comparison
+// passes neither (al-leave-compare.js).
 //
-// One pure answer to "what will this save mean?", taking the stored state AND the admin's current
-// answers, so preview, warning and write cannot disagree again. It decides; it does not render, read
-// the DOM, or touch Firestore.
-//
-// The rule it adds to `consumesEntitlement` is one line, and it is the whole fix:
-//
-//     a day consumes entitlement if the admin has DECLARED it swapped, or if the record already
-//     says it is contracted work.
-//
-// Both halves are needed. Without the first, a swapped day is invisible until it is written. Without
-// the second, a day whose `shift` override is still on record — the week grid's case, where the AL
-// that replaces it has not been written yet — would need an answer it has already given.
-//
-// ── WHY BOTH SURFACES ASK THE SAME MODULE ──────────────────────────────────────────────────────
-//
-// The range card and the week grid are different UIs over one decision, and they had already drifted
-// once: the range path did not re-ask a question an existing `replacedType: 'shift'` had settled, and
-// the week grid did. A shared decision layer is the only version of this that stays true, because
-// there is no second copy to forget.
-//
-// From 30 Nov 2026 the two surfaces ask it two different ways, by option, through this one function
-// (owner): the range card SKIPS every rest day it would have asked about (`skipRestDays`), and the week grid
-// WARNS about each — a rest day recorded on the day included (`askRecordedRest`) — and counts an accepted
-// one. The leave sheet's comparison asks it with neither (al-leave-compare.js), so its question is unchanged.
-//
-// ── AND ONE RULE BOTH RANGE CARDS SHARE ────────────────────────────────────────────────────────
-//
-// `rangeSundayCorrections` is the leave AND absence cards' Sunday rule — which worked Sundays a range
-// booking sets as rest days. It lives here, beside what a save will do, so the preview and the receipt
-// can name those days before the write instead of calling them "skipped" (whole-app check, 10 Nov 2026).
+// `rangeSundayCorrections` is both range cards' Sunday rule (which worked Sundays a booking sets as rest),
+// here so the preview and receipt name those days before the write rather than calling them "skipped".
 
 import { projectAnnualLeaveOverage, parseISODate, isSunday, getBaseShift } from './roster-data.js';
 import { isRestShift, isBeforeMemberStart, nextLeaveYear, shouldReplaceOverride } from './override-utils.js';
@@ -52,70 +28,28 @@ import { isChristmasClosureDate, allowanceYearsOf } from './christmas-leave.js';
 import { carriedFrom, leaveYearOf } from './leave-year.js';
 
 /**
- * What a booking of `dates` for `member` will actually do.
- *
- * Four sets, because four things can be true of a date and the preview has been wrong precisely
- * where it collapsed them:
- *
+ * What a booking of `dates` for `member` will actually do — four sets, because the preview was wrong
+ * precisely where it collapsed them:
  *   `unanswered`  — a rest day whose question has not been answered. Blocks the save.
  *   `consuming`   — will be written AND will cost a day.
- *   `freeWritten` — will be written and will cost nothing (an `rdw` day: worked, but declining
- *                   overtime is not leave).
+ *   `freeWritten` — will be written and cost nothing (an `rdw` day: declining overtime is not leave).
  *   `skipped`     — not written at all: Sundays, and rest days answered "free".
- *
- * And one SUBSET of the last, because the two surfaces need different halves of it:
- *
- *   `answeredFree` — asked, and answered "rest day — free". Nothing is written on either surface:
- *                    the day is a rest day, the leave costs nothing, and there is nothing to record.
- *                    CHRISTMAS DAY AND BOXING DAY with no work recorded join it unasked:
- *                    their answer is fixed, because leave there never costs a day, so both surfaces
- *                    drop them as they drop a day answered "free", and every receipt names them.
- *   `christmas`    — that subset, so the preview can call them Christmas days, not rest days.
- *
- * The two halves of `skipped` are decided by different things, which is why the subset is named.
- * `answeredFree` is an ANSWER the surface asked for and got; the rest is a rule about days nobody
- * was asked about — a Sunday, or a rest day whose own record already settles it. The week grid is a
- * per-day edit and acts on the answer: it drops `answeredFree` from its batch and writes everything
- * else it was told to write. Reading `skipped` instead would let a rule about RANGES decide what a
- * single deliberate row edit does, and would change silently the next time that rule moves.
- *
- * `skipped` is the one that must never include a date from `consuming`, which is exactly the bug
- * this module was written for: nothing may say "skipped" about a day Save is about to count.
- *
- * And one subset of `writing`, because a day can cost nothing to SPEND and still cost a day:
- *
- *   `lieuLost`   — a day whose WORK earns a day in lieu and that this write turns into leave: a
- *                  worked Boxing Day (christmas-leave.js), for every grade. The day in lieu goes with
- *                  the work, so the allowance drops by one (6 Nov 2026 review: the preview called a
- *                  Boxing Day "recorded at no cost" and the warning missed it). Read off the allowance
- *                  itself (`lowersAllowance`), so it is the rule that grants the day that answers. A
- *                  Dispatcher's bank holiday is no longer one (owner, 29 Nov 2026): its days in lieu
- *                  are the clerks' figure, `lieuDays` (al-contract.js), which no day's record moves.
- *                  `projectAlOverage` costs it through the allowance; this names it for the preview.
- *
- * And one more subset of `writing`, because a day can be written and change nothing:
- *
- *   `alreadyBooked` — a day that already HOLDS leave, which the save only writes again at the same
- *                  cost it had (both costing a day, or both free). Counted in `consuming` or
- *                  `freeWritten` as before, so the over-allowance check is unchanged (it never
- *                  charged an existing day twice); named so the preview and the receipt can say
- *                  "2 new days, 3 already booked" where they said "5 days" and the balance fell by 2
- *                  (review, Nov 2026). A rest day's free leave answered "swapped" is NOT in it: its
- *                  cost changes, so it is a new day spent.
- *
- * And the answers about the whole save (review, 21 Nov 2026):
- *
- *   `charged` — how far the balance moves: the cost of every day it can change, after less before.
- *                  The new days charged, except where a Spare week's four moved between days already
- *                  booked and days booked now — the figure the preview and the receipt say.
- *   `byYear`  — `charged` split by the year each day counts in, years that do not move left out. Different from
- *                  `charged` only when a Spare week over New Year moves a charge between December and January.
- *   `spent`   — the sum of the years that rise: what the save takes, a day given back to another year apart.
- *   `capFreed` — how many of the NEW days charged leave THEIR YEAR'S balance where it was, because charging them
- *                  freed a day of the same Spare week already booked: new days charged less `charged`.
- *                  Said "at no cost" with the days written free, so no surface charges them twice.
- *   `writes`  — the leave records as the save will write them, with `swapped`, for `overridesAfterSave`.
- *
+ *   `answeredFree` — the subset of `skipped` asked and answered "rest day — free"; CHRISTMAS DAY AND BOXING DAY
+ *                   with no work recorded join it unasked (leave there never costs). `christmas` names those.
+ * The week grid acts on the ANSWER (`answeredFree`), never on `skipped`: a rule about RANGES must not decide
+ * a deliberate row edit. `skipped` must never include a `consuming` date — the bug this module exists for.
+ *   `lieuLost`    — a written day whose WORK earned a day in lieu (a worked Boxing Day, every grade): the allowance
+ *                   drops by one. Read off the allowance itself (`lowersAllowance`). A Dispatcher's bank holiday is
+ *                   not one (owner, 29 Nov 2026: `lieuDays` is the clerks' figure).
+ *   `alreadyBooked` — a day already holding leave, written again at the same cost; still in `consuming`/`freeWritten`
+ *                   (the check never charged it twice), named so the preview says "2 new days, 3 already booked".
+ *                   A free rest day answered "swapped" is NOT in it: its cost changes.
+ *   `charged`  — how far the balance moves (after less before) — the figure the preview and receipt say.
+ *   `byYear`   — `charged` per year, unmoved years left out (differs only when a Spare week spans New Year).
+ *   `spent`    — the sum of the years that rise.
+ *   `capFreed` — new days charged that leave their year's balance unchanged because they freed a day of the same
+ *                Spare week already booked; said "at no cost", so no surface charges them twice.
+ *   `writes`   — the leave records as the save will write them, with `swapped`, for `overridesAfterSave`.
  * @param {object} args
  * @param {import('./roster-data.js').TeamMember|null|undefined} args.member the team-member object; without it nothing can be judged
  * @param {string[]} args.dates every date the booking covers
@@ -285,18 +219,12 @@ export function yearShiftWords(byYear) {
 }
 
 /**
- * WHAT A LEAVE BOOKING RECORDS, COUNTED ONCE — the one tally the range preview beside Save and the receipt after it
- * both say, so they cannot give two counts for one booking. A worked Boxing Day in a range is the case that split
- * them: its leave is charged nothing, and the preview said "1 day" while the receipt added the Boxing Day back in
- * and said "Recorded 2 days".
- *
- *   `held`        the days that already hold leave: written again at the cost they had, so never new days
- *   `charged`     what the save takes, by the years that rise (`spent`); null for a projection with no leave
- *                 lists (the Absence card's), whose caller counts the days written instead
- *   `free`        new days written at no cost — RDW days, a Spare day past its week's four, and a new day charged
- *                 that only moves the week's four (`capFreed`) — never a day that takes a day in lieu back
- *   `lieuWritten` the new days that take a day in lieu back (`lieuLost`): NAMED beside the count, never added to it
- *                 (a lieu day the booking also charges is in `charged` already)
+ * WHAT A LEAVE BOOKING RECORDS, COUNTED ONCE — the tally both the range preview and the receipt say (a worked
+ * Boxing Day once made them differ).
+ *   `held`        days already holding leave, written again at their cost — never new
+ *   `charged`     what the save takes (`spent`); null for a projection with no leave lists (the Absence card's)
+ *   `free`        new days at no cost (RDW, a Spare day past four, `capFreed`) — never a day taking a lieu day back
+ *   `lieuWritten` new days taking a day in lieu back (`lieuLost`): NAMED beside the count, never added to it
  *   `recorded`    the headline's count: `charged` + `held.length`
  * @param {any} projection `projectAlBooking`'s answer
  * @returns {{ held: string[], charged: number|null, free: number, capFreed: number, lieuWritten: string[], recorded: number|null }}
@@ -313,19 +241,14 @@ export function bookingTally(projection) {
 }
 
 /**
- * THE DAYS A LEAVE RANGE LEAVES ALONE, BY KIND — the one list the preview and the receipt both name
- * (review, 30 Nov 2026). The preview named every day the projection skipped and the receipt only the days it
- * had ASKED about (`answeredFree`), so a working day holding a rest day recorded on it (a `correction`) and a
- * base-rest Sunday were named before Save and not after it. And a rest day already holding leave is a
- * different day from a bare one: skipping never deletes, so the leave there stays, and both say so
- * (.claude/rules/admin.md → "AL on a rest day").
- *
- *   `rest`        — rest days, Sundays and days set as rest included, that get nothing: in date order;
- *   `keptLeave`   — the SUBSET of `rest` and `christmas` where leave already stands, and stays;
+ * THE DAYS A LEAVE RANGE LEAVES ALONE, BY KIND — one list for the preview and the receipt (30 Nov 2026),
+ * which once named different days. A rest day already holding leave keeps it — skipping never deletes — and
+ * both say so (.claude/rules/admin.md → "AL on a rest day").
+ *   `rest`        — rest days, Sundays and days set as rest, that get nothing, in date order;
+ *   `keptLeave`   — the subset of `rest` and `christmas` where leave already stands, and stays;
  *   `christmas`   — Christmas Day and Boxing Day, never counted (`projection.christmas`);
  *   `beforeStart` — days before the member's start date, never written.
- * The worked Sundays the save SETS as rest days (`sundays`, `rangeSundayCorrections`) are none of these:
- * they are changed, and named as that.
+ * The worked Sundays the save SETS as rest (`rangeSundayCorrections`) are none of these: they are changed.
  * @param {{ projection: any, member: any, sundays?: string[], ovByDate?: Map<string, any>|null }} args
  * @returns {{ rest: string[], keptLeave: string[], christmas: string[], beforeStart: string[] }}
  */
@@ -360,23 +283,14 @@ export function rangeSundayCorrections({ dates, memberObj, ovByDate = null }) {
 }
 
 /**
- * What an ABSENCE range does to the leave ALLOWANCE (review of v26.22). An absence spends no leave,
- * but written over a day whose WORK earned a day in lieu — a worked Boxing Day (whose day is spent in
- * that December or the next year, `boxingDayLieuYear`) — it takes that day back, exactly as
- * leave over it does: the day is no longer worked. The Absence card checked nothing, so the allowance
- * fell without a word, while the week grid already asked (`planAlWeekSave`'s no-leave path).
- *
- * This is that same check for a range, with no second copy of any rule in it: the dates are the
- * writer's own (`rangeWriteDates`, and the Sundays `rangeSundayCorrections` sets), the allowance after
- * the save is `overridesAfterSave`, and `projectAlOverage` is given NOTHING spent — so only a year
- * whose allowance FALLS is checked, and an absence elsewhere never raises the bar. `exclude` is every
- * written date: leave the absence replaces is no longer counted.
- *
- * …AND THE DAYS IT LEAVES AS THEY ARE, BECAUSE AN ABSENCE WOULD NOT SHOW THERE (review, Nov 2026):
- * `leftAlone`, the rest days holding a record the Calendar DOES show — Rest Day Working, leave — which
- * the writer passes over (`absenceHiddenDates`, al-swapped-days.js), named so the manager can deal
- * with each in Change a Shift.
- *
+ * What an ABSENCE range does to the ALLOWANCE. An absence spends no leave, but over a day whose WORK earned a
+ * day in lieu (a worked Boxing Day) it takes that day back, as leave does — the Absence card once let the
+ * allowance fall without a word.
+ * No second copy of any rule: the writer's own dates (`rangeWriteDates`, `rangeSundayCorrections`),
+ * `overridesAfterSave`, and `projectAlOverage` given NOTHING spent — so only a year whose allowance FALLS is
+ * checked. `exclude` is every written date.
+ * `leftAlone`: the rest days holding a record the Calendar DOES show (RDW, leave), which the writer passes
+ * over (`absenceHiddenDates`), named so the manager can deal with each.
  * @param {object} args
  * @param {import('./roster-data.js').TeamMember|null|undefined} args.member the team-member object; without it nothing is judged
  * @param {string} args.memberName the name, for the message
@@ -453,18 +367,10 @@ function _counts(sets) {
 }
 
 /**
- * The overrides as they will stand once a save lands — what the ALLOWANCE is read from.
- *
- * A save can move the allowance as well as spend it (6 Nov 2026 review). Working a Boxing Day the
- * pattern was due to work earns a day in lieu (`boxingDayLieuDays`), so leave written over that work
- * takes the day back, deleting the work does the same, and recording it gives the day. Costed against
- * the allowance BEFORE the save, the range card let a member with two days left book two days and end
- * one over, and the week grid raised "1 day over" about a save that left them exactly at their limit.
- *
- * The writes are added as the newest records on their dates, so `shouldReplaceOverride` makes them
- * the winners there exactly as the real documents will be: a manual write is the newest manual
- * record, and manual beats a roster import whatever its age.
- *
+ * The overrides as they will stand once a save lands — what the ALLOWANCE is read from. A save can move the
+ * allowance as well as spend it (a worked Boxing Day's day in lieu): costed against the allowance BEFORE the
+ * save, a member with two days left could book two and end one over. The writes are added as the newest
+ * records on their dates, so `shouldReplaceOverride` makes them winners as the real documents will be.
  * @param {Array<any>} overrides every override in play
  * @param {object} save
  * @param {string} save.memberName whose records the writes are
@@ -487,19 +393,12 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
 }
 
 /**
- * Would these consuming dates put the member over their entitlement in any year they touch?
- *
- * Runs per calendar YEAR because a booking can span New Year and each year caps separately. Returns
- * the FIRST overage found, or null.
- *
- * **`consuming` is the caller's projection, not a re-derivation.** That is the point: the range card
- * builds it from `projectAlBooking`, the week grid from its batch plus each row's answer, and both
- * therefore warn about exactly what they are going to write.
- *
- * A null entitlement means no figure is on record, and a bar raised against a number the app does not
- * have is worse than no bar — the year is skipped and the write still goes ahead. Refusing
- * to judge is not refusing to record.
- *
+ * Would these consuming dates put the member over entitlement in any year they touch? Per calendar YEAR (a
+ * booking can span New Year); returns the FIRST overage, or null.
+ * **`consuming` is the caller's projection, not a re-derivation**, so each surface warns about exactly what
+ * it will write.
+ * A null entitlement skips the year and the write goes ahead: a bar against a figure the app does not have is
+ * worse than none. Refusing to judge is not refusing to record.
  * @param {object} args
  * @param {import('./roster-data.js').TeamMember|null|undefined} args.member the team-member object
  * @param {string} args.memberName the name, for the message

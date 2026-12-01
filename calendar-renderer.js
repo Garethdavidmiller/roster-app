@@ -36,23 +36,11 @@ const fullDayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'F
 
 
 /**
- * WHO changed a day, in one short line — or nothing.
- *
- * The two answers are not the same shape. A ROSTER UPLOAD is the weekly roster arriving: the
- * `changedBy` on those documents is whoever ran the upload, and naming them would say they chose
- * the shift, which they did not. A MANUAL change is a person's decision, and that person is the one
- * to ask about it.
- *
- * Returns '' when the document cannot say — legacy rows written before `changedBy` existed. An
- * absent line is honest; a guessed name is not, and this one names a colleague.
- *
- * **"LAST SAVED BY", NOT "CHANGED BY".** `changedBy` is whoever wrote the document that is currently
- * winning — the LATEST writer, not always the person who made the substantive change: a second
- * manager whose range booking lands the same 07:00 on a day rewrites the document and takes over the
- * name. "Changed by" claimed authorship and was wrong in exactly that case; "Last saved by" is true in
- * both, and its "last" says there may have been earlier edits. Where the app cannot say the stronger
- * thing, it says the weaker one.
- *
+ * WHO changed a day, in one short line — or nothing. A ROSTER UPLOAD's `changedBy` is whoever ran it, and
+ * naming them would say they chose the shift; a MANUAL change names its person. '' for legacy rows without
+ * `changedBy`: an absent line is honest, a guessed colleague's name is not.
+ * **"LAST SAVED BY", NOT "CHANGED BY"**: `changedBy` is the LATEST writer (a second manager's range booking
+ * rewrites the document), so the app says the weaker, true thing.
  * @param {string|undefined} source     'manual' | 'roster_import'
  * @param {string|undefined} changedBy  the writer's member name
  * @returns {string}
@@ -63,23 +51,12 @@ export function changeProvenance(source, changedBy) {
 }
 
 /**
- * WHAT IS TRUE OF THIS DATE — the day markers, as icon + name, in one authority.
- *
- * The icons are the calendar cell's OWN markers, not a second vocabulary invented for the panel:
- * ⭐ bank holiday, 💷 payday, ✂️ cut-off, 🐣 Easter Sunday, 🎄 Christmas Day, all declared as
- * `::before`/`::after` content in `index.css` — the panel is where a member asks "what is that star?".
- *
- * `Today` gets a glyph of its own: it is the only marker with no cell icon, and a chip row where one
- * chip alone had no icon would read as a chip that failed to load.
- *
- * The ORDER is deliberate and is not the cell's z-order: the date's own identity first (Christmas,
- * Easter, bank holiday), then Today, then the pay facts — what the day IS before what it PAYS.
- * Boxing Day is deliberately absent, matching the cell, which is left plain so 26 December still
- * reads as an overtime opportunity (index.css says so beside the 🎄).
- *
- * Pure — it takes booleans, not a date, so it cannot disagree with the classes the same call sites
- * set on the cell.
- *
+ * WHAT IS TRUE OF THIS DATE — the day markers as icon + name, one authority, using the cell's OWN
+ * `::before`/`::after` icons from `index.css` (⭐ 💷 ✂️ 🐣 🎄) — the panel is where a member asks "what is
+ * that star?". `Today` gets a glyph of its own (a lone iconless chip reads as one that failed to load).
+ * ORDER: what the day IS (Christmas, Easter, bank holiday), then Today, then what it PAYS. Boxing Day
+ * deliberately absent, as in the cell (26 December reads as an overtime opportunity). Pure — booleans, so it
+ * cannot disagree with the cell's classes.
  * @param {{isToday?:boolean, isBH?:boolean, isXmas?:boolean, isEaster?:boolean, isPay?:boolean, isCutoff?:boolean}} f
  * @returns {{icon:string, label:string}[]}
  */
@@ -95,22 +72,13 @@ export function dayMarkers(f) {
 }
 
 /**
- * WHICH ROSTER WEEK THIS DATE FALLS IN — the panel's half of the header's week note.
- *
- * The month header carries "CEA Weeks 12–16", and on a phone that context is gone the moment the
- * day panel opens over it. One DATE resolves to exactly one week.
- *
- * TWO THINGS THIS MUST NOT DO, both of them one careless line away:
- *
- *   · **Never state a week for a FIXED line.** `getWeekNumberForDate` returns `currentWeek` for a
- *     fixed roster — WHICH FIXED PATTERN the member sits on, not a position in a rotation; "Week 2"
- *     would read as a cycle that does not exist. `weekPrefix` is `''` for exactly those members, the
- *     same test the header makes, so the two surfaces cannot disagree about who has a week at all.
- *   · **Resolve per DATE, never from the member's base fields.** Both calls below apply
- *     `resolveMemberRoster`, so a scheduled `rosterChanges` move gives the roster of that day. In a
- *     transition month the header suppresses the week label altogether (`isTransitionMonth`), and
- *     the panel is then the only place the week is available.
- *
+ * WHICH ROSTER WEEK THIS DATE FALLS IN — the panel's half of the header's week note (lost on a phone once the
+ * panel opens).
+ *   · **Never state a week for a FIXED line**: `currentWeek` there is WHICH pattern, not a rotation position.
+ *   `weekPrefix` is `''` for exactly those members, the header's own test.
+ *   · **Resolve per DATE**: both calls apply `resolveMemberRoster`, so a `rosterChanges` move gives that
+ *   day's roster. In a transition month the header drops the label (`isTransitionMonth`) and the panel is the
+ *   only place it shows.
  * @param {TeamMember|null|undefined} member the team member record
  * @param {Date} date  the date whose week is wanted
  * @returns {string} e.g. `'CEA Week 15'` — or `''` where the member has no rotating week
@@ -294,20 +262,12 @@ let _snapshotSource = null;
 export function setSnapshotSource(fn) { _snapshotSource = fn; }
 
 /**
- * WHAT A MONTH SHOWS ON SCREEN — the one rule, asked by the grid AND by the legend.
- *
- * ── THE MEMBER'S OWN COPY STANDS IN FOR A MONTH STILL LOADING (CALENDAR_DATA.md 17) ─────────────
- *
- * Only `loading` — a month that failed keeps its failure panel, and a month with real data draws
- * that. The copy is drawn as `stale` (no "As rostered" claims) and LABELLED, and it is read here,
- * never merged into `rosterOverridesCache`, so nothing else can mistake it for what the server said.
- * Whether a copy may be offered at all — own calendar, signed in by name, not Team View — is the
- * source's decision (calendar-own-copy.js), not this view's.
- *
- * ONE function because two hand-written copies in the legend could forget the stored copy (an 🏖️ day
- * with no AL key) or disagree with the grid. The ready metric in calendar-app.js deliberately does
- * NOT ask this: its own comment says why.
- *
+ * WHAT A MONTH SHOWS ON SCREEN — the one rule, asked by the grid AND the legend (two copies could forget the
+ * stored copy or disagree).
+ * THE MEMBER'S OWN COPY STANDS IN FOR A MONTH STILL LOADING (CALENDAR_DATA.md 17) — `loading` only; a failed
+ * month keeps its failure panel. Drawn `stale` and LABELLED, read here, never merged into
+ * `rosterOverridesCache`. Whether a copy may be offered is calendar-own-copy.js's decision. The ready metric
+ * (calendar-app.js) deliberately does not ask this.
  * @param {TeamMember|null|undefined} member - whose month; null or undefined means no stored copy can apply
  * @param {number} year
  * @param {number} month - 0-indexed
@@ -325,8 +285,8 @@ export function monthOnScreen(member, year, month, given) {
 }
 
 /**
- * Builds and returns a fully populated calendar-container div.
- * Accepts explicit month/year so callers never need to mutate global display state.
+ * Build and return a populated calendar-container div for an explicit month/year (no global display state
+ * mutated).
  * @param {number} month - 0-indexed JS month
  * @param {number} year
  * @param {{ onDayDetail?: Function, onRetryMonth?: Function, member?: any, snapshot?: Map<string, any>|null, checking?: boolean }} [opts]
@@ -608,24 +568,13 @@ export function buildCalendarContainer(month, year, opts = {}) {
             const by = christmasLeave ? '' : changeProvenance(override?.source, override?.changedBy);
             if (by) dayCell.dataset.detailBy = by;
         } else if (_display === 'render' && !preStart) {
-            // NOTHING WAS CHANGED — AND WE ACTUALLY KNOW THAT.
-            //
-            // "No change is on record" and "nobody has looked yet" must not be the same blank. The
-            // answer is earned only on `render`, the ONE display state backed by a settled server read.
-            // On a `stale` month — last-known-good data, which the grid still draws — the flag is
-            // withheld and the panel stays blank: turning the absence of an override in a possibly-
-            // superseded cache into "As rostered" is precisely the claim calendar-data-state.js exists
-            // to stop. Silence is not the opposite claim; it is the absence of one.
-            //
-            // Decided HERE rather than in the panel because both halves are already in hand at this
-            // line — the base-vs-effective comparison and the month's knowledge — and a second copy
-            // of the knowledge rule in a view module is how the two would come to disagree.
-            //
-            // `preStart` is the other way the claim can be unearned: before a start date `getBaseShift`
-            // suppresses every shift to `RD`, so base and effective match, and the panel would confirm
-            // a rest day nobody was ever rostered for. "We do not know" and "there is nothing to know"
-            // are different silences. The roster WEEK is deliberately still stated on such a day: the
-            // month header states it too, and `weekContext`'s design is that the two cannot disagree.
+            // NOTHING WAS CHANGED — AND WE ACTUALLY KNOW THAT: "As rostered" is earned only on `render`, the
+            // one state backed by a settled server read. On a `stale` month the flag is withheld (the claim
+            // calendar-data-state.js exists to stop); silence is not the opposite claim. Decided here, where
+            // the comparison and the knowledge are both in hand.
+            // `preStart` is the other unearned case: before a start date everything is `RD`, so the panel
+            // would confirm a rest day nobody was rostered for. The roster WEEK is still stated (as the
+            // header does; `weekContext`).
             dayCell.dataset.detailAsRostered = '1';
         }
         // A January leave day that comes out of LAST year's allowance (leave-year.js). Asked of the

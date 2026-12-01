@@ -1,52 +1,23 @@
 // @ts-check
 /**
- * admin-booked-periods.js — THE RECORDED-DATES LIST, AND WHICH YEAR OF IT YOU ARE LOOKING AT.
+ * admin-booked-periods.js — THE RECORDED-DATES LIST, AND WHICH YEAR OF IT YOU ARE LOOKING AT: the "Recorded
+ * Annual Leave dates" and "Recorded absence dates" sub-cards on admin.html, one renderer with an injected
+ * config. Out of the coordinator because choosing a year has precedence in it, which must be testable without
+ * a DOM.
  *
- * The "Recorded Annual Leave dates" and "Recorded absence dates" sub-cards on admin.html. Both are
- * the same list of the same shape, differing only in the type they filter on and the colour of
- * their count pill, so they are one renderer with an injected config — as they were when this lived
- * inside admin-app.js.
+ * ── EVERY DATE APPEARS IN THE YEAR IT FALLS IN, EXACTLY ONCE (owner decision) ── A booking Mon 28 Dec → Fri
+ * 1 Jan is SPLIT at the year end: leave is counted, capped and asked about PER YEAR (filed under its start
+ * year, 1 January was missing from the year it belongs to). No total is printed here: the banner above owns
+ * the figures, this the dates. ONE KIND OF DAY IS FILED APART FROM ITS ALLOWANCE: a January day moved to the
+ * previous year's allowance (leave-year.js) stays under its own year while the banner counts it the year
+ * before; the row names the year it comes from, and that year's list ends with a line naming the days it
+ * lends.
  *
- * ── WHY IT LEFT THE COORDINATOR ────────────────────────────────────────────────────────
+ * `bookedYears` and `pickBookedYear` are the whole decision. Showing a year with nothing in it reads as "no
+ * leave recorded", so `pickBookedYear` only ever returns a year IN its list, or null.
  *
- * Because it grew a RULE. A list of every date a member has ever booked is fine at four rows and
- * unusable at fifteen: the owner's own card ran January 2026 to June 2027 in one scroll, and every
- * month header had to repeat the year because nothing else on the card said which year a row
- * belonged to. Choosing a year is a decision with precedence in it — a pinned choice, an inferred
- * one, and what to do when neither exists in the data — and precedence is exactly the kind of thing
- * that must be testable without a DOM. `coordinator-ratchet.test.mjs` had named this function as
- * the next extraction candidate; the feature is what made it due.
- *
- * ── EVERY DATE APPEARS IN THE YEAR IT FALLS IN, EXACTLY ONCE (v23.11, owner decision) ────────────
- *
- * A booking that runs Mon 28 Dec → Fri 1 Jan is SPLIT at the year end: 28–31 Dec under 2026,
- * 1 Jan under 2027. The first cut filed the whole booking under the year it started in, on the
- * reasoning that it is one booking made once — and the owner's own leave showed why that is the
- * wrong axis: a member opening 2027 to see what leave they have in it found no 1 January, because
- * the day was filed under a year they had no reason to open. Leave is counted, capped and asked
- * about PER YEAR; the list has to be cut the way the question is asked.
- *
- * The consequence worth stating: each year's list holds the dates of that year the AL banner counts.
- * There is still no total printed here — the banner directly above owns the figures and this owns
- * the dates, one fact one home. ONE KIND OF DAY IS FILED APART FROM ITS ALLOWANCE: a
- * January day moved to the previous year's allowance (leave-year.js) stays under its own date's
- * year, as the Calendar shows it, while the banner counts it the year before. So the two can differ
- * by exactly the moved days, and each says so — the row holding one names the year it comes out
- * of, and that year's list ends with a line naming the days it lends.
- *
- * ── WHAT THE PURE HALF IS FOR ───────────────────────────────────────────────────────────────────
- *
- * `bookedYears` and `pickBookedYear` are the whole decision, and they are separated because the way
- * to get this wrong is silent: show a year with nothing in it and the card reads as "no leave
- * recorded" — the same false statement v23.08 fixed one layer up, arrived at from a different
- * direction. `pickBookedYear` may therefore only ever return a year that is IN the list it was
- * handed, or null when the list is empty.
- *
- * ── THE TWO CONTROLS A DELETING LIST NEEDS live in two-tap.js and feedback-line.js ──
- *
- * The two-tap ✕ (`twoTap` / `disarmConfirm`) and the feedback line's fade (`fadeFeedback` /
- * `holdFeedback`) are shared with Saved Changes, the range cards and Operations, so they are modules
- * of their own rather than exports of this list; their headers carry the reasoning that came with them.
+ * The two-tap ✕ (two-tap.js) and the feedback fade (feedback-line.js) are shared modules; their headers carry
+ * their reasoning.
  */
 
 import { carriedFrom } from './leave-year.js';
@@ -56,23 +27,15 @@ import { namedDays } from './admin-period-dates.js';
 import { twoTap, disarmConfirm } from './two-tap.js';
 
 /**
- * What a row's ✕ deletes, and the line that then says so (review, Nov 2026). The records are
- * `computePeriodDeleteIds`' — less a leave record STORED ON CHRISTMAS DAY OR BOXING DAY unless the row
- * is the Christmas row: that record has a row and a ✕ of its own, and a December period spanning it
- * took it unsaid. The line counts the days the row LISTED, and names the uncounted days of the same
- * type the delete takes with them (leave on a rest day, which costs nothing and so is not listed; a
- * Sunday's), which it used to leave out.
- *
- * …AND THE OLDER COPIES THOSE RECORDS OUTRANK GO WITH THEM (review, Nov 2026), as in every other Admin
- * delete since v24.48 (`withOutrankedManualCopies`). Left behind, a copy from before the fixed per-day
- * ids shows as the day's value the moment the record above it goes: an absence deleted from over an
- * older leave copy brought the leave back, and the allowance fell by a day under "Deleted 1 absence
- * day". The line names the days those copies were on.
- *
- * …AND A SUNDAY THE BOOKING SET AS A REST DAY IS SAID TO BE BACK (review, Nov 2026). A booking over a
- * worked Sunday wrote a rest-day correction beside it, and its receipt named that Sunday; deleting the
- * period deletes the correction too, so the rostered shift shows on the Calendar again, and the line
- * said only "Deleted 5 AL days".
+ * What a row's ✕ deletes, and the line that says so. The records are `computePeriodDeleteIds`' — less leave
+ * STORED ON CHRISTMAS DAY OR BOXING DAY unless this is the Christmas row (it has its own ✕). The line counts
+ * the days the row LISTED and names the uncounted days of the same type it takes too (free leave on a rest
+ * day, a Sunday's).
+ * …AND THE OLDER COPIES THOSE RECORDS OUTRANK GO WITH THEM (`withOutrankedManualCopies`), as in every Admin
+ * delete: left behind, a copy resurfaces as the day's value (an older leave copy came back under "Deleted 1
+ * absence day"). The line names their days.
+ * …AND A SUNDAY THE BOOKING SET AS A REST DAY IS SAID TO BE BACK: its correction goes too, so the rostered
+ * shift shows again.
  * @param {{ overrides: any[], type: string, memberName: string, start: string, end: string,
  *           isRestGap: (d: string) => boolean, listedCount?: number }} args
  * @returns {{ ids: string[], said: string }}
@@ -105,15 +68,9 @@ export function periodDelete({ overrides, type, memberName, start, end, isRestGa
 }
 
 /**
- * Split merged booking periods at every year end, so no segment crosses 31 Dec → 1 Jan.
- *
- * Each segment carries its own `count` — the number of booked DATES inside it — recomputed from
- * `dateList` rather than divided out of the parent's, because a period bridges rest days that are
- * not booked dates and a naive split would count them. A segment's `start` and `end` are always
- * booked dates: the last booked date on or before 31 Dec closes the old year's segment, the first
- * booked date on or after 1 Jan opens the new one. A period that does not span a year end is
- * returned as it came.
- *
+ * Split merged periods at every year end. Each segment's `count` is recomputed from `dateList` (a period
+ * bridges unbooked rest days), and its `start`/`end` are always booked dates. A period not spanning a year
+ * end is returned as it came.
  * @param {{ start: string, end: string, count: number }[]} periods
  * @param {string[]} dateList  the sorted booked ISO dates the periods were merged from
  * @returns {{ start: string, end: string, count: number, splitFrom?: string, splitTo?: string }[]}
@@ -163,20 +120,12 @@ export function bookedYears(periods) {
 }
 
 /**
- * Which year the list should show.
- *
- * The precedence is the point, and each rung answers a different question:
- *   1. `pinned`    — the reader tapped a year chip. An explicit choice outranks anything inferred,
- *                    and it is dropped on a member change by the caller, never here.
- *   2. `preferred` — the year the rest of the card is talking about (the AL banner's year, which
- *                    follows the date picker). Landing on the year you are already working in is
- *                    the difference between a selector you never touch and one you always do.
- *   3. the most recent year with data — for a member whose bookings are all in the past, where
- *                    both of the above name a year that is simply not there.
- *
- * A year is only ever returned if `years` contains it. That is the whole safety property: every
- * other outcome renders an empty list, and an empty list on this card reads as "nothing booked".
- *
+ * Which year the list shows — the precedence is the point:
+ *   1. `pinned` — the reader tapped a year chip; explicit outranks inferred (the caller drops it on a member
+ *      change).
+ *   2. `preferred` — the year the rest of the card is about (the AL banner's, following the date picker).
+ *   3. the most recent year with data — for a member whose bookings are all past.
+ * Only ever a year in `years`: anything else renders an empty list, which reads as "nothing booked".
  * @param {{ pinned?: string|null, preferred?: string|null, years: string[] }} o
  * @returns {string|null} a year present in `years`, or null if there are none
  */
@@ -189,10 +138,8 @@ export function pickBookedYear({ pinned, preferred, years }) {
 
 
 /**
- * Build the renderer. Every handle it needs is INJECTED — this module imports only leave-year.js, and
- * for `periodDelete` the delete-set builder (override-utils.js) and the Christmas closure rule
- * (christmas-leave.js), none of which reaches a DOM or Firebase — so the whole of it is tested in Node.
- *
+ * Build the renderer. Every handle is INJECTED; its imports (leave-year.js, override-utils.js,
+ * christmas-leave.js) reach no DOM or Firebase, so all of it is tested in Node.
  * @param {{
  *   doc: Document,
  *   getEntries: (memberName: string, type: string) => any[],
@@ -220,15 +167,10 @@ export function createBookedPeriods(deps) {
     function resetPinned() { for (const k of Object.keys(pinned)) delete pinned[k]; }
 
     /**
-     * `consumes` is optional and per-list: the predicate deciding whether a recorded date actually
-     * counts as a day. The AL card passes `consumesEntitlement` so the list and the banner answer
-     * with one rule; omit it and every non-Sunday recorded date is listed, which is what the
-     * absence card still does.
-     *
-     * `listed` (optional) is which recorded dates are SHOWN when that differs from which are counted:
-     * a Spare day past its week's four is leave the member is on, and costs nothing (owner, 21 Nov
-     * 2026), so it is listed in its period while the period's pill counts only what is charged.
-     *
+     * `consumes` (optional, per list): whether a recorded date counts. The AL card passes
+     * `consumesEntitlement`, so list and banner share one rule; the absence card passes none.
+     * `listed` (optional): which dates are SHOWN where that differs — a Spare day past its week's four is
+     * listed while the pill counts only what is charged (owner, 21 Nov 2026).
      * @param {{ type: string, memberName: string, boxId: string, bodyId: string,
      *           consumes?: (memberObj: any, dateStr: string, ovByDate: Map<string, any>|null) => boolean,
      *           listed?: (memberObj: any, dateStr: string, ovByDate: Map<string, any>|null) => boolean,
@@ -272,24 +214,13 @@ export function createBookedPeriods(deps) {
         if (!entries.length && !hasXmas) return hide();
 
         const memberObj = deps.memberFor(memberName);
-        // WHAT THE LIST COUNTS MUST BE WHAT THE ENTITLEMENT COUNTS. This filtered Sundays
-        // and nothing else, so a day the member was not contracted to work — a REST DAY carrying an
-        // AL override — was listed and counted, while `consumesEntitlement` (which the AL banner
-        // above it uses) correctly ignored it. One card, two disagreeing counts of the same thing:
-        // one member's chips summed to 33 against a banner reading 32 of 32, and their December period
-        // began a day before their leave did. Reported by the owner from the roster office's own
-        // spreadsheet, which agreed with the banner.
-        //
-        // `cfg.consumes` is the ENTITLEMENT rule itself, injected rather than re-derived, so the two
-        // can no longer drift. It is per-list because the question is not the same for both: for
-        // annual leave it is "does this day spend entitlement", and the absence list has no
-        // entitlement to spend — so that list passes no predicate and is unchanged here.
-        //
-        // The map is built ONCE per render. `consumesEntitlement` needs it to read `replacedType`,
-        // which is the only surviving record of what an AL doc replaced — without it a swapped-in
-        // day reads as a rest day and would be filtered out of a list it belongs in. The MERGE reads it
-        // too: a rest day the member WORKED splits two runs of leave (review, Nov 2026). The ✕'s reach
-        // below does not — it walks out over the rest days the booking itself spanned, worked since or not.
+        // WHAT THE LIST COUNTS MUST BE WHAT THE ENTITLEMENT COUNTS: filtering only Sundays listed AL on rest
+        // days the banner ignored (chips summed to 33 against "32 of 32" — reported by the owner).
+        // `cfg.consumes` is the entitlement rule INJECTED, so they cannot drift; the absence list has no
+        // entitlement, so passes none.
+        // The map is built ONCE per render: `consumesEntitlement` reads `replacedType` from it (else a
+        // swapped-in day reads as rest), and the MERGE reads it too (a WORKED rest day splits two runs). The
+        // ✕'s reach does not: it walks out over the rest days the booking spanned.
         const ovByDate  = deps.memberDateMap ? deps.memberDateMap(memberName) : null;
         const shows     = cfg.listed ?? cfg.consumes;
         const dateList  = [...new Set(entries.map(e => e.date))]
@@ -342,24 +273,15 @@ export function createBookedPeriods(deps) {
         const xmasDates = xmas[year] || [];
         const xmasKey = `${year}-12`;
         if (xmasDates.length && !byMonth[xmasKey]) byMonth[xmasKey] = [];
-        /** The Christmas leave row, in date order inside December: listed so it is on record, and
-         *  outside every count. Mostly nothing is stored to delete; it comes from the roster.
-         *
-         *  UNLESS A LEAVE RECORD IS STORED ON ONE OF ITS DAYS (6 Nov 2026 review) — one booked before
-         *  v25.37, or a swapped day. The ordinary list leaves that date out (it costs nothing, so
-         *  `consumes` says no) and this row had no ✕, so the record could not be deleted from the
-         *  list at all; the week grid and Saved Changes were the only ways. It now carries the same
-         *  two-tap ✕ as every other row, for the stored days only: what the roster gives is not
-         *  stored, and deleting the record leaves it as it was.
-         *
-         *  LAID OUT LIKE EVERY OTHER ROW (v25.38, owner: it "doesn't look aesthetically right compared
-         *  to the rest of the table"). v25.37 put a 🎄 before the dates and a "Not counted" pill where
-         *  the count goes; the pill was 35px wider than a day pill, so at 375px it pushed the range onto
-         *  two lines and stood out of the pill column, and the tree moved the dates off the edge every
-         *  other row's dates share. Now the dates are the dates, the pill is the same day count in the
-         *  same column, and what is different is said on a quiet second line — 🎄 Not counted.
-         *  The pill is the leave colour HOLLOW rather than filled: leave on record, nothing
-         *  taken from the allowance. */
+        /**
+         * The Christmas leave row, in date order in December: listed for the record, outside every count;
+         * mostly nothing is stored.
+         * UNLESS A LEAVE RECORD IS STORED ON ONE OF ITS DAYS (an old booking or a swapped day): the ordinary
+         * list leaves it out (it costs nothing), so this row carries the two-tap ✕ for the stored days only.
+         * LAID OUT LIKE EVERY OTHER ROW (owner): the same day-count pill in the same column, HOLLOW in the
+         * leave colour (on record, nothing taken), with "🎄 Not counted" on a quiet second line — a wider
+         * pill wrapped at 375px.
+         */
         const christmasRow = () => {
             const row = deps.doc.createElement('div');
             row.className = 'al-period-row al-period-row--christmas';

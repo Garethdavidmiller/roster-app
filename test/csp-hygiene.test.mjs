@@ -31,7 +31,7 @@ const ROOT = fileURLToPath(REPO_ROOT_URL);
 const DYNAMIC_HOSTS = ['firebasestorage.googleapis.com'];
 // apis.google.com and the myb-roster.firebaseapp.com frame left this list, and the policy, in Oct
 // 2026: they were the popup/redirect helper's script and iframe, which `initializeAuth` without a
-// popup resolver never loads (auth-init-parity.test.mjs pins that). The test below now REFUSES them.
+// popup resolver never loads (firebase-client.test.mjs pins that). The test below now REFUSES them.
 
 test('the Google sign-in helper hosts stay out of the policy', () => {
     const csp = cspValue();

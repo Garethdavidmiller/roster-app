@@ -2,115 +2,52 @@
 /**
  * link-designer-limits.js — HARD limits: the ones a design either meets or does not (owner).
  *
- * ── WHY THIS IS A SEPARATE MODULE FROM link-designer-fatigue.js ────────────────────────────────────────
+ * SEPARATE FROM link-designer-fatigue.js, whose rule is that it never passes or fails a design (the ORR's p3
+ * factors are not prescriptive limits: amber, never red). A design over a HARD limit cannot be run; the same
+ * amber would understate it as much as red would overstate the ORR rows.
  *
- * That module's governing rule is that it **reports factors present and never passes or fails a
- * design**, because the ORR is explicit its p3 factors are not prescriptive limits. Everything
- * about it is built on that: amber and never red, `standing` counted apart from `present`, "this
- * panel is an aid to a conversation, not a fatigue risk assessment".
+ * WHOSE LIMIT IT IS: **CHILTERN's roster limit** (owner, Aug 2026: carried in company policy). Its ORIGIN is
+ * the post-**Hidden report** working-hours standard (Clapham Junction, 12 December 1988). **That industry
+ * standard was WITHDRAWN in 2007, and this row must not imply otherwise**: the ORR now expects risk-based
+ * fatigue management and company standards, and RAIB's London Bridge report calls the "Hidden limits"
+ * historic, kept only by operators who choose to. Chiltern is such an operator — so **a company limit with a
+ * named historic origin**, never "the current industry limit" (an assessing manager checking that citation
+ * would discount the whole sheet).
  *
- * A HARD limit is the opposite kind of statement: a design that exceeds one is not "featuring a
- * factor worth justifying" — it is one that cannot be run. Rendering that in the same amber, inside
- * the same "not pass/fail" framing, would understate it exactly as much as recolouring the ORR rows
- * red would overstate them.
- *
- * ── WHOSE LIMIT IT IS (the fourth and, one hopes, final attribution) ───────────────────
- *
- * **It is CHILTERN's roster limit** (owner, Aug 2026: at Chiltern these limits are carried in
- * company policy). Its ORIGIN is the working-hours standard the industry adopted after the **Hidden
- * report** — Anthony Hidden QC's inquiry into the Clapham Junction crash of 12 December 1988, in
- * which 35 people died; excessive working hours were among its findings, the technician whose
- * wiring error caused the crash having worked thirteen consecutive weeks without a rest day.
- *
- * **But that industry standard was WITHDRAWN in 2007, and this row must not imply otherwise.** The
- * ORR's current fatigue guidance says the post-Clapham limits were based heavily on what was
- * operationally achievable at the time rather than on fatigue science, that the group standard
- * carrying them was withdrawn, and that it now expects duty holders to run a risk-based fatigue
- * management system and set their own suitable company standards. RAIB's London Bridge report
- * describes the "Hidden limits" the same way — historic, superseded by a risk-based approach, and
- * retained by an individual operator only where that operator chooses to keep them alongside legal
- * requirements and local agreements.
- *
- * Which is precisely the situation here: Chiltern is such an operator. So the row is defensible as
- * **a company limit with a named historic origin**, and indefensible as *"the current industry
- * limit"* — the claim it made from v19.90 to v19.95, when the section was headed "Industry limits ·
- * Hidden report — must be met". An external review could not substantiate that, and it was right
- * not to: an assessing manager who checked the citation would have found a standard withdrawn
- * nineteen years ago and reasonably discounted everything else on the sheet.
- *
- * ⚠️ **IT IS NOT LEGISLATION, AND THE WORDING MUST NOT DRIFT THERE.** Four attributions now, each
- * corrected in turn, which is why the claim is pinned by tests as hard as the number is:
- *
+ * ⚠️ **IT IS NOT LEGISLATION, AND THE WORDING MUST NOT DRIFT THERE.** Four attributions, each corrected,
+ * which is why the claim is test-pinned as hard as the number:
  *   v19.80  "the UK railway legal maximum"     — unsubstantiable; printed "cannot be run" in red
  *   v19.85  "Chiltern company limit"           — true and safe, but understated the provenance
  *   v19.90  "Hidden report", industry limit    — right source, wrong tense: presented as current
  *   v19.96  Chiltern policy, Hidden origin     — whose limit it is, and where the number came from
+ * The ORR's FF11 (more than 13 shifts WITHOUT A 48h BREAK) is a different measurement, done by
+ * `link-designer-fatigue.js`. Same number, different question.
  *
- * Note the ORR's own use of the same number is different again, and the two must not be conflated:
- * it treats more than 13 shifts WITHOUT A 48h BREAK as advisory fatigue factor FF11 — a different
- * measurement, which `link-designer-fatigue.js` does separately and correctly. Same number, different
- * question, different kind of answer.
+ * "13 CONSECUTIVE DAYS" vs THE HISTORIC "13 SHIFTS IN 14 DAYS": equivalent both ways for a one-duty-per-day
+ * roster, which Marylebone CEAs work. An ASSUMPTION, not an identity — two duties in a day would make the run
+ * check silently pass what the rolling rule refuses.
  *
- * ── "13 CONSECUTIVE DAYS" vs THE HISTORIC "13 SHIFTS IN 14 DAYS" ───────────────────────────────
+ * ⚠️ **THE EXACT POLICY CITATION IS STILL OUTSTANDING** (title, clause, staff group, dates). `basis` names
+ * the policy so a manager can ask for it (KNOWN_LIMITATIONS.md → Link Designer). Until it is in hand THE
+ * SHEET SAYS SO: ROADMAP.md's evidence gate needs class A or B for "must be met", and this is class C (the
+ * owner's account). So the limit is shown as **configured here** from Chiltern practice, source
+ * **outstanding** — the number, the separation and the red are not softened.
  *
- * The historic formulation is *no more than 13 shifts in any 14 consecutive days*. This module
- * measures the longest run of consecutive worked days. **For a one-duty-per-day roster the two are
- * equivalent**, in both directions: a maximum run of 13 forces at least one rest day into every
- * 14-day window (so at most 13 shifts in it), and conversely 14 consecutive worked days is 14
- * shifts in 14 days. Marylebone CEAs work at most one duty a day, so the substitution holds here.
+ * ⚠️ **`POLICY_SOURCE_CONFIRMED` IS THE SWITCH, AND THE WORDING IS DERIVED FROM IT — never edited to match.**
+ * Every earlier correction left a copy behind; the claim's strength now has one home. When the citation
+ * arrives, flip the flag and fill `basis`; a test fails if wording and flag disagree.
  *
- * It is written down because it is an ASSUMPTION, not an identity — it would stop holding the day
- * anyone works two duties in a day, and the failure would be silent: the run check would still pass
- * a design that the rolling formulation refuses.
+ * THE SEPARATION IS STRUCTURAL: own module, own function, own total, own section. Inside `assessFatigue`'s
+ * `results` it would be tallied as "present", edged amber and collapsed when passing — none of which would
+ * look wrong.
  *
- * ⚠️ **THE EXACT POLICY CITATION IS STILL OUTSTANDING** — title, clause, which staff group it
- * covers, and its effective/review date. `basis` names the policy so a manager can ask for it,
- * which is the minimum bar; a row that says "must be met" ought to be able to say *where*. See
- * KNOWN_LIMITATIONS.md → Link Designer.
- *
- * ── AND UNTIL IT IS IN HAND, THE SHEET SAYS SO (external review P1) ─────────────────────
- *
- * ROADMAP.md's evidence gate is explicit: *anything rendered to a manager as "must be met" requires
- * class A or B evidence* — an authoritative external source, or a controlled internal document. What
- * this limit actually has is class **C**: the owner's account of Chiltern practice. So from v19.96
- * to v20.07 the panel was breaking the app's own rule, in its loudest place — a section headed
- * "must be met" over a row that printed *"It cannot be run as drawn."* in red.
- *
- * The fix is NOT to soften the number, the separation, or the red. It is to say what is known: the
- * limit is **configured here** from Chiltern practice, and its policy source is **outstanding**. A
- * manager reading that can still act on it — and can see exactly what to ask for.
- *
- * ⚠️ **`POLICY_SOURCE_CONFIRMED` IS THE SWITCH, AND THE WORDING IS DERIVED FROM IT — never edited
- * to match.** That is the structural half of this fix, and it is the lesson of the four attributions
- * above: every one of them was corrected by editing strings in two or three files, and every one of
- * them left a copy behind somewhere nobody was looking. The claim's STRENGTH now has exactly one
- * home. When the citation arrives, flip the flag, put the document in `basis`, and the heading, the
- * note and the prose all move together; a test fails if the wording and the flag ever disagree in
- * either direction.
- *
- * So the separation is STRUCTURAL, not a label. A hard-limit check lives in a different module, is
- * returned by a different function, is counted in a different total and is rendered in its own
- * section. That is deliberate: put a hard limit into `assessFatigue`'s `results` array and within a
- * release it is being tallied into "3 present · 2 standing", carrying an amber left edge, and
- * collapsing into the quiet-rows disclosure when it passes. None of those would look wrong.
- *
- * ── THREE RULES THAT MUST SURVIVE ANY EDIT ─────────────────────────────────────────────────────
- *
- * 1. **The answer is a WORST CASE, and that is what makes it a hard-limit check rather than a
- *    description.** A spare week is four duties whose placement the roster clerk chooses week by
- *    week, so if any placement reaches 14 the LINK PERMITS a breach — it does not matter that it
- *    usually works out. A check that reported the typical case would be answering a question
- *    nobody asked.
- *
- * 2. **It fails to `unknown`, never to `ok`.** An empty or part-built design has nothing to
- *    measure, and "no breach found" over a design with no lines in it is the most dangerous
- *    sentence this file could produce. Same principle as the fatigue module's insistence that
- *    silence must never be the same shape as compliance — with more riding on it.
- *
- * 3. **A passing hard-limit check still renders.** The fatigue panel hides `clear` rows behind a
- *    disclosure, which is right for 24 advisory factors and wrong here: the printed sheet goes to
- *    the assessing manager, and "the limit was checked and met" is a thing that must be
- *    visible on it, not a thing they have to expand a disclosure to discover.
+ * ── THREE RULES THAT MUST SURVIVE ANY EDIT ──
+ * 1. **The answer is a WORST CASE**: spare-week duties are placed by the clerk week by week, so if any
+ *    placement reaches 14 the LINK PERMITS a breach.
+ * 2. **It fails to `unknown`, never to `ok`**: "no breach found" over an empty design is the most dangerous
+ *    sentence this file could produce.
+ * 3. **A passing hard-limit check still renders**: "checked and met" must be visible on the sheet the
+ *    assessing manager receives, not behind a disclosure.
  */
 
 import { ROTATING_LINES, worstCaseWorkedRun, DAYS, SPARE_WORKED_DAYS, isCoverWeek } from './link-designer-design.js';

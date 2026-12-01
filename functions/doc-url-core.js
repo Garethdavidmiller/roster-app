@@ -1,58 +1,29 @@
 'use strict';
 
 /**
- * functions/doc-url-core.js — who may be handed a document URL, for which document, and for how
- * long. No Firebase, no HTTP, no clock of its own, and nothing from functions/node_modules (its two
- * requires load none), which keeps `doc-url-core.test.mjs` in test:hygiene. Imported by
- * `functions/documents.js` (`getDocumentUrl`), and by `functions/doc-link-rotation.js` for `DOC_KINDS`.
+ * functions/doc-url-core.js — who may be handed a document URL, for which document, and for how long. No
+ * Firebase, HTTP, clock or node_modules, keeping `doc-url-core.test.mjs` in test:hygiene. Imported by
+ * `functions/documents.js` (`getDocumentUrl`) and `functions/doc-link-rotation.js` (`DOC_KINDS`).
  *
- * ── WHY THIS EXISTS (v24.16, owner decision 19 Sep 2026) ────────────────────────────────────────
+ * WHY (owner, 19 Sep 2026): the documents opened through a PERMANENT tokenised URL that bypasses
+ * `storage.rules`, so whoever held one kept the file until retention (AUTH_AND_SESSIONS.md → "The document
+ * files (E6)", ARCHITECTURE.md EXC-007). Converting `.docx` to HTML was REFUSED (a designed Circular would
+ * degrade), and requiring PDF too (**they arrive as `.docx`**). So the Office viewer stays and its URL is
+ * SHORT-LIVED.
  *
- * The Huddle, the Weekly Retail Circular and the Marylebone Newsletter are opened through the
- * PERMANENT tokenised download URL saved in their Firestore document. That URL carries its own
- * access token and bypasses `storage.rules` entirely, so whoever has ever held one keeps the file
- * until retention deletes the object — 3 months for a Huddle, 6 for the other two — and a partial
- * prune failure orphans an object whose URL then lives for ever. `AUTH_AND_SESSIONS.md` → "The document files (E6)",
- * `ARCHITECTURE.md` EXC-007.
+ * THE THREE RULES:
+ * 1. WHO. `mayReceiveDocumentUrl` MIRRORS `firestore.rules` for `huddles`, `circulars`, `newsletters`: the
+ *    BOUND member (`memberNameFromClaims`) or `admin`. The retired staff PIN's `calendarViewer` is refused.
+ *    It must never be more permissive than the rule; `doc-url-core.test.mjs` reads `firestore.rules` itself
+ *    to pin them together.
+ * 2. WHICH. `resolveKind` answers from a FIXED allowlist: never a storage path, collection or document id
+ *    from the caller (a signer that signs what it is told is an arbitrary-read hole). The caller names a KIND
+ *    ('huddle' | 'circular' | 'newsletter').
+ * 3. HOW LONG. `signedUrlExpiry` must outlive mint → render → tap → MICROSOFT's server-side fetch of a
+ *    `.docx`; fifteen minutes is short enough to matter and long enough that no ordinary open misses it.
  *
- * Four routes were costed. Converting `.docx` to HTML was REFUSED by the owner: a Circular is a
- * designed document and flattening it through Mammoth would degrade what staff read. Requiring PDF
- * was refused too, on a fact only the owner had — **they arrive as `.docx`**, so that would be a
- * manual export on every weekly issue, for ever. What remains is to keep the Office viewer and make
- * the URL it is given SHORT-LIVED: the exposure goes from "until retention" to "the signing window",
- * and nothing a member sees or an admin does changes.
- *
- * ── THE THREE RULES, AND WHY EACH IS HERE RATHER THAN IN THE HANDLER ────────────────────────────
- *
- * 1. WHO. `mayReceiveDocumentUrl` is a MIRROR of `firestore.rules` for `huddles`, `circulars` and
- *    `newsletters`: the BOUND member (`memberNameFromClaims` — a `name` on its own password account,
- *    carrying the server's `member` claim) or `admin`. The retired staff PIN's `calendarViewer`
- *    capability was a third door until its server release (Nov 2026), and it went from here in the
- *    same change as from the rules: a token still carrying the claim is refused. This must never be
- *    more permissive than the rule — if it were, this endpoint would become a way to read a document
- *    the rules refuse, which is the opposite of its purpose.
- *    `doc-url-core.test.mjs` pins the two together by reading `firestore.rules` itself, because two
- *    copies of an access rule that drift are exactly how this repo has been bitten before.
- *
- * 2. WHICH. `resolveKind` answers from a FIXED allowlist and nothing else. The handler must never
- *    accept a storage path, a collection name or a document id from the caller: a signing endpoint
- *    that signs what it is told is an arbitrary-read hole into the whole bucket. The caller names a
- *    KIND ('huddle' | 'circular' | 'newsletter'); the server decides everything else.
- *
- * 3. HOW LONG. `signedUrlExpiry` is a deliberate compromise and the reasoning is the load-bearing
- *    part. The window must outlive the whole chain — mint, render the button, the member's tap, and
- *    then MICROSOFT's server-side fetch, because a `.docx` still opens through the Office Online
- *    viewer. Too short and a document that was open in front of somebody fails when they tap it;
- *    too long and the bound this whole change buys is weakened. Fifteen minutes is short enough to
- *    matter and long enough that no ordinary open can miss it.
- *
- * ── WHAT THIS DOES NOT DO, STATED SO NOBODY CLAIMS IT LATER ─────────────────────────────────────
- *
- * It does NOT remove Microsoft. A `.docx` still reaches the Office Online viewer, which still
- * fetches it server-side, and if Microsoft caches what it fetched then the signing window bounds
- * THIS app's leak and not their copy. That was understood and accepted when the option was chosen.
- * It also does nothing for URLs already in circulation: those stay live until the objects are
- * rotated or pruned.
+ * NOT DONE, stated so nobody claims it: it does NOT remove Microsoft (the Office viewer still fetches, and
+ * may cache — accepted), and URLs already in circulation stay live until rotated or pruned.
  */
 
 /**
@@ -74,17 +45,9 @@ const DOC_KINDS = Object.freeze({
 const SIGNED_URL_TTL_MS = 15 * 60 * 1000;
 
 /**
- * Is this caller allowed a URL at all?
- *
- * MIRRORS `firestore.rules` for the three document collections. Two doors, and `request.auth !=
- * null` is implied here by having a decoded token at all. NOT the retired staff PIN's
- * `calendarViewer` claim, on any sign-in method: a leftover PIN session is refused here exactly as
- * the rules refuse it.
- *
- * Fails closed on anything that is not exactly what it expects: a missing token, a null, a string
- * where an object belongs. `admin` is compared with `=== true` rather than truthiness, matching the
- * rules' `== true`, so a claim of `"yes"` or `1` grants nothing.
- *
+ * Is this caller allowed a URL at all? MIRRORS `firestore.rules` (two doors; a decoded token implies
+ * `request.auth != null`); never `calendarViewer`. Fails closed on anything unexpected; `admin === true`, as
+ * the rules' `== true`, so `"yes"` or `1` grants nothing.
  * @param {any} claims decoded ID-token claims
  * @returns {boolean}
  */
@@ -126,25 +89,11 @@ function resolveKind(raw) {
 }
 
 /**
- * Pull the requested kind out of a request body, whatever shape it arrived in.
- *
- * ── WHY THIS IS NOT JUST `body.kind` ────────────────────────────────────────────────────────────
- *
- * firebase-functions v2 parses `req.body` into an object ONLY when the caller sent
- * `Content-Type: application/json`. Without it the body arrives as a Buffer or a string, and
- * `body.kind` is `undefined` — which `resolveKind` then correctly refuses as "unknown kind".
- *
- * That refusal is the problem: the kind was fine, and the caller is told the one thing that is not
- * true. `setupRosterAuth` carries a comment about this same trap and hands its raw-body fallback to
- * `parseSetupActionFlags`; this is the same fix in the same shape. Found by a 48-hour review of
- * v24.16 (19 Sep 2026) before any client depended on it — probed, not assumed: a Buffer body
- * answered 400 "Unknown document kind" with a valid `huddle` inside it.
- *
- * Malformed JSON is NOT an error here. It yields `undefined`, `resolveKind` refuses it, and the
- * caller gets the same 400 as any other unusable kind — there is nothing a caller could do
- * differently on being told which of the two it was. The reading itself is `jsonBodyOf`
- * (request-helpers.js), the one copy every endpoint now shares (functions-core-8).
- *
+ * The requested kind from a request body, whatever its shape: firebase-functions v2 parses `req.body` only
+ * for `Content-Type: application/json`, so `body.kind` was undefined and a valid `huddle` answered 400
+ * "Unknown document kind" — telling the caller the one untrue thing. Malformed JSON yields `undefined` and
+ * the same 400. The reading is `jsonBodyOf` (request-helpers.js), shared by every endpoint
+ * (functions-core-8).
  * @param {any} body      req.body, in any of the shapes the runtime may hand over
  * @param {any} [rawBody] req.rawBody, read when the body itself carries nothing
  * @returns {unknown} the raw kind value, for `resolveKind` to accept or refuse
@@ -167,30 +116,11 @@ function signedUrlExpiry(nowMs) {
 }
 
 /**
- * Is a storage path one this endpoint is willing to sign FOR THIS KIND?
- *
- * ── WHY THE KIND IS AN ARGUMENT, AND NOT A COMMENT (v24.18, external review of v24.17) ──────────
- *
- * The first version took the path alone and asked only whether it was well-formed: a non-empty
- * string, not absolute, no `..`. That was written when the worst a bad `storagePath` could do was
- * produce a broken link, and it says so — "a belt-and-braces check on our own data".
- *
- * THE SIGNER CHANGED THAT ARITHMETIC. This module now hands a path to the Admin Storage API, which
- * bypasses `storage.rules` entirely and returns a working read URL for WHATEVER it is given. So a
- * `storagePath` of `roster/2026-09-19.pdf` sitting in a `circulars` document is no longer malformed
- * metadata — it is a privileged server turning one field into a genuine signed read of a different
- * object. The precondition is still strong (an admin write or a defect would have to put it there,
- * and `firestore.rules` now binds the field to its collection prefix as defence in depth), which is
- * why this was fixed while the endpoint is young rather than treated as an incident.
- *
- * The fix is the SHAPE of the question. `isSignablePath(path)` cannot be asked correctly, because
- * the answer depends on something the caller was not made to supply; `isSignablePathForKind` cannot
- * be called without stating which kind the path is supposed to belong to. Passing the wrong kind is
- * then a visible mistake at the call site rather than an invisible absence at this one.
- *
- * The path still comes from the SERVER's own Firestore read, never from the caller. Both halves
- * matter: the caller cannot name a path, and a path the server read cannot escape its own kind.
- *
+ * Is a storage path one this endpoint will sign FOR THIS KIND? The signer bypasses `storage.rules` and
+ * returns a working URL for whatever it is given, so a `roster/…` path in a `circulars` document would become
+ * a genuine read of another object (`firestore.rules` also binds the field to its prefix).
+ * `isSignablePath(path)` could not be asked correctly; with the kind an argument, a wrong kind is visible at
+ * the call site. The path still comes from the SERVER's own Firestore read, never the caller.
  * @param {unknown} kind  a resolved kind key from DOC_KINDS — 'huddle' | 'circular' | 'newsletter'
  * @param {unknown} path  the `storagePath` field of the document that kind resolved to
  * @returns {boolean}

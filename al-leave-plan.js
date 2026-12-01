@@ -1,103 +1,59 @@
 // @ts-check
 /**
  * al-leave-plan.js — what one Save of the Annual Leave sheet would write, person by person: the questions
- * each person's days raise, and the writes their answers make. Phase 2b of the annual leave uploader
- * (docs/DECISIONS.md → The annual leave uploader). Pure: no DOM, no Firebase. Its upload log and the Undo are
- * al-leave-log.js; the writer is al-leave-save.js and the card is operations-al-sheet.js.
+ * each person's days raise and the writes their answers make (docs/DECISIONS.md → The annual leave uploader,
+ * phase 2b). Pure. The log and Undo are al-leave-log.js's (`judgeUploads`, `logLists`, `landedWrites`,
+ * `logFields`, `planUndo` live there); the writer is al-leave-save.js, the card operations-al-sheet.js.
  *
- * ── THE DAYS IT WRITES, AND THE ONES IT NEVER DOES ──────────────────────────────────────────────
- *
- * It starts from the comparison (al-leave-compare.js), which has already asked the app's own rules
- * what each day is, and adds only what is specific to a Save:
- *
+ * ── THE DAYS IT WRITES, AND THE ONES IT NEVER DOES ── From the comparison (al-leave-compare.js), adding only
+ * what is specific to a Save:
  *   not-in-app    ADD leave, for a person the admin has confirmed
  *   rest-day      ASKED, as the Admin leave card asks: "swapped" adds leave that costs a day,
  *                 "free" writes nothing and is named on the receipt, unanswered writes nothing
  *   free-in-app   asked only where Admin asks (`swapQuestion`): "swapped" rewrites the leave with the
  *                 swap recorded, so it costs a day; otherwise nothing
- *   differs, over an absence the Calendar draws (`absenceQuestion`; owner, 29 Nov 2026) — ASKED "was it
- *                 leave?": "leave" writes leave over the absence ('add-over-absence'), exactly as an 'add'
- *                 and as Admin's leave card writes it over an absence — it replaces the absence and its
- *                 manual copies, and carries `replacedType` from `nextReplacedType` ('sick', or what the
- *                 absence itself replaced: a swapped shift underneath is kept), so it costs a day as
- *                 Admin's would; "absence" writes nothing and is named on the receipt (`keptAbsence`);
- *                 unanswered writes nothing. Its log lists the day in `fromAbsence`, so the Undo puts the
- *                 absence back rather than leave the day empty (`planUndo`). Never "removed in the app
- *                 since": an absence there means the app holds the day, so nobody has cancelled anything
- *   differs, over a timed shift the Calendar draws (`shiftQuestion`; owner, 29 Nov 2026) — ASKED "was it
- *                 leave?" in the same way: "leave" writes leave over the shift ('add-over-shift'), as an 'add'
- *                 and as Admin's leave card writes it over a shift (`replacedTypeOnWrite` → `nextReplacedType`:
- *                 `replacedType: 'shift'`, so it costs a day); "shift" writes nothing and is named on the
- *                 receipt (`keptShift`); unanswered writes nothing. Its log lists the day in `fromShift` with
- *                 the shift's value, so the Undo puts the shift back (`planUndo`). A roster upload's shift in
- *                 a week not yet worked is not asked (al-leave-compare.js): the next upload would put it back.
- *                 Nor is a shift or an absence recorded after the clerks saved their copy (al-leave-compare.js →
- *                 `newerRecord`), nor one on a day an earlier Save brought into line (`changedSince`): that day
- *                 held leave after the Save, so somebody changed it in the app since — the same reasoning as a day
- *                 "removed in the app since" (below). Either is changed in Admin, with Change a Shift
- *   anything else NOTHING. Leave that already agrees needs nothing; a shift in a roster week not yet
- *                 worked, an absence drawn as a rest day or a correction there is a conflict, which is Phase 3;
- *                 and RDW, an Other day or a Spare
- *                 turn is work and pay evidence, which an upload never overwrites (DECISIONS.md → The annual leave uploader)
- *
- * And for leave the app holds that the sheet does not (`appOnly`), by its verdict
- * (al-leave-compare.js → "App-only leave"; owner, 29 Nov 2026: "the workbook is the highest authority"):
- *
+ *   differs/absence (`absenceQuestion`; owner, 29 Nov 2026) — ASKED "was it leave?": "leave" writes leave over the
+ *                 absence ('add-over-absence') as Admin's card does — replacing it and its manual copies, carrying
+ *                 `replacedType` from `nextReplacedType` (a swapped shift underneath is kept) — logged in `fromAbsence`
+ *                 so Undo restores the absence; "absence" writes nothing (`keptAbsence`); unanswered nothing
+ *   differs/shift (`shiftQuestion`; owner, 29 Nov 2026) — the same: "leave" writes 'add-over-shift' (`replacedType:
+ *                 'shift'`, costs a day), logged in `fromShift` with the shift's value; "shift" → `keptShift`
+ *                 Not asked: a roster shift in a week not yet worked, a record newer than the sheet (`newerRecord`),
+ *                 or a day an earlier Save brought into line (`changedSince` — changed in the app since)
+ *   anything else NOTHING: agreed leave needs nothing; other conflicts are Phase 3; RDW, an Other day or a
+ *                 Spare turn is work and pay evidence, never overwritten (DECISIONS.md → The annual leave uploader)
+ * For app-only leave (`appOnly`), by its verdict (al-leave-compare.js → "App-only leave"; owner, 29 Nov
+ * 2026):
  *   remove        DELETE every leave record of the person's on that day, checked like every other write
- *   replaced      ASKED, per day (owner, 29 Nov 2026): leave recorded over a swapped or changed day is the
- *                 only record of the swap, so only the admin can say it should go. "remove" deletes it
- *                 exactly as a `remove` day ('remove', `removeFor`), and the write carries the winning leave
- *                 row's `replacedType` (`replacedFrom`), which the log keeps in `removedReplaced` so the
- *                 Undo puts the leave back WITH it; "keep" writes nothing and is named on the receipt
- *                 (`keptReplaced`); unanswered writes nothing
+ *   replaced      ASKED per day: "remove" deletes it as `remove` does, carrying the winning row's `replacedType`
+ *                 (`replacedFrom`) into the log's `removedReplaced` so Undo restores it WITH it; "keep" writes
+ *                 nothing (`keptReplaced`); unanswered nothing
  *   anything else KEPT, as its verdict says
+ * And the ALLOWANCE (owner, 30 Nov 2026): where it differs on the contract figure (`allowanceSet`), a
+ * confirmed Save sets the sheet's figure in `alAllowances`, logging "Name|YYYY|<old>|<new>" (<old> empty if
+ * none) so Undo restores it (al-allowance-figures.js → `allowanceEntry`, `undoAllowanceStep`). Never where
+ * `blocked`; never without a totals row.
+ * Nothing is written for an unconfirmed person: their answers wait.
  *
- * And one figure that is not a day (owner, 30 Nov 2026): where the person's ALLOWANCE differs on the
- * contract figure (al-leave-compare.js → `allowanceSet`), a confirmed Save sets it — the sheet's figure, in
- * Firestore `alAllowances` (al-contract.js) — and its log keeps the figure it replaced ("Name|YYYY|<old>|<new>",
- * <old> empty where none was stored), so the Undo puts that back (al-allowance-figures.js → `allowanceEntry`, `undoAllowanceStep`).
- * Never where the comparison says it cannot be (`blocked`): a Boxing Day's day the sheet may already hold,
- * or a figure the rules would refuse. A person with no totals row has no `allowanceSet`, so is never set.
+ * Two guards no comparison state stands in for (a mistake on either is silent):
+ *   · NEVER ON A SUNDAY (`SUNDAY_FORBIDDEN_TYPES`): the Sunday rule's SEVENTH enforcement layer (CLAUDE.md
+ *   numbers them; append, never renumber). A tagged Sunday is Phase 3's.
+ *   · NEVER ON 25 OR 26 DECEMBER: from 2026 Christmas leave decides those days and a stored record counts for
+ *   nothing (`writableDate`); and a REMOVAL never touches them in ANY year (`removableDate`) — the leave file
+ *   refuses leave there (al-leave-file.js → `isChristmasIso`), so a sheet lacking it says nothing.
  *
- * Nothing at all is written for a person whose row is not confirmed: their answers wait with them.
+ * ── LEAVE CANCELLED IN THE APP MUST NOT COME BACK ── A sheet day an earlier log called in line that the app
+ * now holds nothing on was REMOVED IN THE APP SINCE: shown, never written; Admin's leave card restores it if
+ * it should be there.
  *
- * Two guards that no comparison state stands in for, because a mistake on either is silent:
- *   · NEVER ON A SUNDAY. Annual Leave cannot be recorded on a Sunday (`SUNDAY_FORBIDDEN_TYPES`,
- *     override-utils.js). This is that rule's SEVENTH enforcement layer (CLAUDE.md numbers them, and
- *     says to append rather than renumber). A Sunday the sheet tags is Phase 3's, never leave.
- *   · NEVER ON 25 OR 26 DECEMBER. From 2026 the app's own Christmas leave decides those days
- *     (christmas-leave.js), and a stored record there is one nothing counts (`writableDate`). And a
- *     REMOVAL never touches 25 or 26 December in ANY year (`removableDate`): the leave file refuses leave
- *     on either day in every year (al-leave-file.js → `isChristmasIso`), so no sheet could have held a
- *     day there, and its lacking one says nothing (al-leave-compare.js → "App-only leave").
- *
- * ── LEAVE CANCELLED IN THE APP MUST NOT COME BACK ────────────────────────────────────────────────
- *
- * The workbook is always older than the upload, and a deletion leaves no trace. So a sheet day that
- * an earlier Save's log says was in line, and that the app now holds nothing on, was REMOVED IN THE
- * APP SINCE: it is shown and never written, and Admin's leave card puts it back if it should be there.
- * That is narrower than the plan of record (now in git), which left such a day unticked for the admin to tick: this release
- * has no tick on a single day, and never writing one is the safe half of that choice.
- *
- * ── EACH WRITE IS THE ADMIN LEAVE CARD'S OWN WRITE OF THE DAY ───────────────────────────────────
- *
- * A manual record at the day's fixed id (`manualOverrideId`), exactly as `recordRangeOverrides` writes
- * one (admin-overrides.js):
- *   · `replacedType` from `nextReplacedType`, or from `replacedTypeForSwap` for an answered swap;
- *   · `leaveYear` from `nextLeaveYear` for a rewrite, or the file's own for a next-January day the
- *     sheet charges to this year;
- *   · the records it replaces deleted with it: whatever won the day, and every other manual copy of
- *     it, never the fixed id itself (`idsReplacedBy`'s rule).
- * Every record a write replaces, and the one it overwrites, travels as the ROW the check loaded. The
- * checked commit compares rows (`commitChecked`, admin-override-store.js), and Operations has no Admin
- * cache to look an id up in: there, an id given without its row must hold nothing at all.
- *
- * ── THE UPLOAD LOG AND THE UNDO ARE al-leave-log.js's ──────────────────────────────────────────────
- *
- * Every record a Save writes carries that Save's id; the log is written from what the server says, not
- * from what was sent; and the protection reaches across the New Year. Those sections, and the code they
- * argue — `judgeUploads`, `logLists`, `landedWrites`, `logFields` and `planUndo` — are al-leave-log.js's
- * (moved there verbatim, 30 Nov 2026). Where this header names `planUndo` or `landedWrites`, it is there.
+ * ── EACH WRITE IS THE ADMIN LEAVE CARD'S OWN WRITE OF THE DAY ── A manual record at the fixed id
+ * (`manualOverrideId`), as `recordRangeOverrides` writes one:
+ *   · `replacedType` from `nextReplacedType`, or `replacedTypeForSwap` for an answered swap;
+ *   · `leaveYear` from `nextLeaveYear` for a rewrite, or the file's own for a next-January day charged to
+ *   this year;
+ *   · the records it replaces deleted with it (`idsReplacedBy`'s rule), never the fixed id itself.
+ * Every replaced or overwritten record travels as the ROW the check loaded: `commitChecked` compares rows,
+ * and Operations has no Admin cache (an id alone must hold nothing).
  */
 
 import { manualOverrideId } from './override-id.js';
@@ -163,9 +119,9 @@ export function writableDate(date) {
 export const removableDate = date => writableDate(date) && !isChristmasOrBoxingDay(date);
 
 /**
- * What a Save writes on a day — leave added, leave added on a rest day answered “Use a leave day”, leave written over
- * an absence or a shift answered "leave", a stored day of leave rewritten with the swap recorded, or leave the sheet
- * lacks removed — and what an Undo writes back: the absence (`reabsence`) or the shift (`reshift`) the leave replaced.
+ * What a Save writes on a day — leave added (also on a rest day answered "Use a leave day", or over an
+ * absence or shift answered "leave"), a stored day rewritten with the swap recorded, or leave the sheet lacks
+ * removed — and what an Undo writes back: the absence (`reabsence`) or shift (`reshift`) the leave replaced.
  * @typedef {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|'remove'|'reabsence'|'reshift', date: string, fixedId: string, shown: any|null,
  *             replaces: any[], fields: { memberName: string, date: string, type: string, value: string,
  *             note: string, source: string, changedBy: string, replacedType: string|null, leaveYear: number|null }|null,

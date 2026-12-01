@@ -174,7 +174,7 @@ test('7. every transition takes its times and curves from the motion tokens', ()
 // "An overlay never wears the card radius" — the document viewer did, on --radius-lg, the corner of the
 // cards beneath it. The panels are read from the markup, so a new one is held to this without being named.
 // And the other way round: --radius-xl is a dialog's corner, which the grade tabs and the leave panel's
-// links borrowed to look like pills (chip-radius-parity.test.mjs reads names, and theirs say neither).
+// links borrowed to look like pills (css-scale-parity.test.mjs reads names, and theirs say neither).
 test('8. every overlay panel wears a dialog\'s or a glass sheet\'s corner, never the card\'s — and only a panel wears a dialog\'s', () => {
     const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
     const panels = [...html.matchAll(/<[a-z]+\b[^>]*\bclass="[^"]*\blb-content\b[^"]*"[^>]*>/g)]

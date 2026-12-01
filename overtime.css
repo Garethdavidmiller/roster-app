@@ -4,7 +4,7 @@
    Loaded after shared.css, which supplies the canvas, cards, card headers,
    buttons, chips and every design token used below. Nothing here re-declares a
    colour, radius, type size or focus recipe that shared.css already owns — the
-   parity suites (focus-ring, type-scale, chip-radius, page-css) enforce that,
+   parity suites (focus-ring, css-scale, page-css) enforce that,
    and the point of them is that a new page joins the system rather than starting
    a second one.
 

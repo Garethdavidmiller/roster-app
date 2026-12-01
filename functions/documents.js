@@ -1,25 +1,17 @@
 /**
- * functions/documents.js — the DOCUMENT-AND-NOTIFICATION domain of the Cloud Functions.
+ * functions/documents.js — the DOCUMENT-AND-NOTIFICATION domain of the Cloud Functions: ingestHuddle (Power
+ * Automate; ./huddle-ingest.js), getDocumentUrl, rotateDocumentLinks (./doc-link-rotation.js), the three
+ * onDocumentCreated triggers, the scheduled pay reminder (./pay-reminder.js), the one-off timetable reminder
+ * (sendTimetableReminder), the admin's Error Log notification (./error-log-notify.js), and their helpers (the
+ * Huddle prune is ./huddle-retention.js).
  *
- * Owns: ingestHuddle (the Power Automate upload — built from ./huddle-ingest.js), getDocumentUrl
- * (the short-lived document url), rotateDocumentLinks (new keys for the permanent links — the work is
- * ./doc-link-rotation.js), the three onDocumentCreated notification triggers, the scheduled pay
- * reminder (its audience and send: ./pay-reminder.js), the one-off timetable reminder
- * (sendTimetableReminder), the admin's Error Log notification (sendErrorLogNotification — its work:
- * ./error-log-notify.js), and their private helpers (the fan-out wrappers; the Huddle prune is
- * ./huddle-retention.js). Everything DOCUMENT-shaped: a file arrives or a doc is created, staff are
- * told, old copies are reclaimed, and a member is handed a link to open one.
+ * A FACTORY: `buildDocumentEndpoints(deps)` takes the shared infrastructure (secrets, VAPID public key,
+ * STAFF_SITE_URL, readRawBody, size caps) as ARGUMENTS, so index.js stays the COMPOSITION ROOT
+ * (sw-asset-check reads the VAPID literal there) and a Node test can pass a FAKE admin SDK. Its own tools it
+ * requires directly (the module cache shares index.js's `admin`).
  *
- * ── WHY A FACTORY, NOT A PLAIN MODULE ──────────────────────────────────────────────────────────
- * `buildDocumentEndpoints(deps)` takes its shared infrastructure (the secrets, the VAPID public key,
- * STAFF_SITE_URL, readRawBody, the size caps) as ARGUMENTS: index.js stays the COMPOSITION ROOT, where
- * sw-asset-check reads the VAPID literal, and a Node test can call the factory with a FAKE admin SDK and
- * no emulator. Its own tools (admin, crypto, the helpers, the push transport) it requires directly;
- * Node's module cache makes `admin` the instance index.js initialised.
- *
- * Deploy surface: index.js re-exports the returned handlers under the SAME names, so
- * `firebase deploy` sees an unchanged function list. Do not export anything from here
- * directly — a handler that is not re-exported from index.js does not exist to Firebase.
+ * Deploy surface: index.js re-exports the handlers under the SAME names. Never export from here directly — a
+ * handler not re-exported from index.js does not exist to Firebase.
  */
 
 const { onRequest }         = require('firebase-functions/v2/https');
@@ -69,13 +61,9 @@ function buildDocumentEndpoints({
     const HUDDLE_PUSH_PAUSED = false;
 
     /**
-     * Is the document just written under `date` the one a tap would now open — the LATEST of its
-     * kind? Every arrival notice says "Latest …" and every viewer opens the newest `date`, so a
-     * back-filled older document announced as "Latest" sends staff to the newer one they had already
-     * read. Asked with the viewer's own query, so the two cannot disagree.
-     *
-     * A read that FAILS answers true — announce, as before. A missed arrival is the failure nobody
-     * sees; a wrongly-announced back-fill is one extra buzz.
+     * Is the document just written under `date` the LATEST of its kind (what a tap opens)? A back-filled
+     * older document announced as "Latest …" sends staff to one they had read. Asked with the viewer's own
+     * query. A FAILED read answers true: a missed arrival is invisible, a wrong buzz is one extra buzz.
      * @param {string} collectionName  'huddles' | 'circulars' | 'newsletters'
      * @param {string} date            YYYY-MM-DD — the document just written
      * @returns {Promise<boolean>}
@@ -369,42 +357,21 @@ const sendErrorLogNotification = onSchedule(
 );
 
     /**
-     * POST /getDocumentUrl  — a SHORT-LIVED URL for the latest document of one kind.
-     *
-     * ── WHY THIS ENDPOINT EXISTS (owner decision, 19 Sep 2026) ──────────────────────────────────
-     *
-     * The stored PERMANENT tokenised URL bypasses `storage.rules` and outlives any access change; the
-     * four ways out are costed in `AUTH_AND_SESSIONS.md` → "The document files (E6)". The documents
-     * ARRIVE as `.docx` and a Circular must not be flattened into HTML, so the Office viewer stays and
-     * the URL it is handed becomes short-lived — no change a member sees or an admin does.
-     *
-     * ── FIVE PROPERTIES, EACH LOAD-BEARING ────────────────────────────────────────────────────
-     *
-     * 1. THE CALLER NAMES A KIND, NEVER A PATH. `resolveKind` answers from a frozen allowlist; the
-     *    collection, the document and the storage path are all resolved HERE. An endpoint that
-     *    signs what it is told is an arbitrary-read hole into the whole bucket, and that is the one
-     *    mistake this design cannot make.
-     * 2. THE DOOR MIRRORS `firestore.rules`. `mayReceiveDocumentUrl` is the same two doors the
-     *    read rule allows, pinned to the rules text by `doc-url-core.test.mjs`. If this were more
-     *    permissive it would be a way to read a document the rules refuse.
-     * 3. `checkRevoked: true`. A member who has been disabled must not keep minting URLs for up to
-     *    an hour on a cached token — the same reasoning `setupRosterAuth` records.
-     * 4. IT SIGNS THE LATEST, exactly as the viewer opens the latest. Nothing is taken from the
-     *    caller about WHICH document, so there is no id to tamper with.
-     * 5. AND THE PATH IS BOUND TO THE KIND. Properties 1 and 4 mean the caller cannot
-     *    choose a document; this one means a document cannot choose a FILE outside its own
-     *    collection. The signer bypasses `storage.rules` and will sign whatever object it is
-     *    handed, so a `circulars` doc carrying `roster/…` would be this server turning one field
-     *    into a real read of something else. `firestore.rules` now refuses to store such a path and
-     *    `isSignablePathForKind` refuses to act on one — the second layer matters because the first
-     *    cannot reach a document written before it existed.
-     *
-     * ⚠️ DEPLOY PREREQUISITE — this endpoint cannot work without an IAM grant. `getSignedUrl` needs
-     * to sign as the runtime service account, which on Cloud Functions means that account holds
-     * `roles/iam.serviceAccountTokenCreator` ON ITSELF. Without it every call fails at the signing
-     * line with a permission error, and the client must fall back to the stored URL rather than
-     * show a member a dead button. RECOVERY_RUNBOOK.md records the grant.
-     *
+     * POST /getDocumentUrl — a SHORT-LIVED URL for the latest document of one kind (owner, 19 Sep 2026; the
+     * options costed in `AUTH_AND_SESSIONS.md` → "The document files (E6)").
+     * FIVE PROPERTIES, EACH LOAD-BEARING:
+     * 1. THE CALLER NAMES A KIND, NEVER A PATH (`resolveKind`, a frozen allowlist) — a signer that signs what
+     *    it is told is an arbitrary-read hole.
+     * 2. THE DOOR MIRRORS `firestore.rules` (`mayReceiveDocumentUrl`, pinned to the rules text by
+     *    `doc-url-core.test.mjs`).
+     * 3. `checkRevoked: true` — a disabled member must not mint URLs for an hour on a cached token.
+     * 4. IT SIGNS THE LATEST, as the viewer opens the latest — no id to tamper with.
+     * 5. THE PATH IS BOUND TO THE KIND: the signer bypasses `storage.rules`, so `firestore.rules` refuses a
+     *    foreign path and `isSignablePathForKind` refuses to act on one (for documents written before the
+     *    rule).
+     * ⚠️ DEPLOY PREREQUISITE: `getSignedUrl` signs as the runtime service account, which must hold
+     * `roles/iam.serviceAccountTokenCreator` ON ITSELF, or every call fails at signing and the client falls
+     * back to the stored URL. RECOVERY_RUNBOOK.md records the grant.
      * Request:  POST { "kind": "huddle" | "circular" | "newsletter" }, Authorization: Bearer <ID token>
      * Success:  200 { url, expiresAt, fileType, storagePath }   (storagePath: the file signed — see below)
      * Refusals: 405 method · 401 no/!valid token · 403 no door · 400 unknown kind
@@ -491,14 +458,9 @@ const sendErrorLogNotification = onSchedule(
     );
 
     /**
-     * POST /rotateDocumentLinks — a NEW key for the permanent link of every stored Huddle, Circular
-     * and Newsletter file, so every copy of an old link stops opening it (owner, 12 Nov 2026 —
-     * ARCHITECTURE.md EXC-007). Admin only. The work, its three steps and what it leaves alone are
-     * ./doc-link-rotation.js; this handler is the door and the log line.
-     *
-     * A PREVIEW unless the body says `rotate: true`, exactly: a missing, malformed or unparsed body
-     * only counts. The card asks for the preview first and shows it before offering the real run.
-     *
+     * POST /rotateDocumentLinks — a NEW key for every stored document file's permanent link (owner, 12 Nov
+     * 2026 — ARCHITECTURE.md EXC-007). Admin only; the work is ./doc-link-rotation.js, this is the door and
+     * the log line. A PREVIEW unless the body says exactly `rotate: true`.
      * Request:  POST { "rotate": true } to change anything, Authorization: Bearer <ID token>
      * Success:  200 RotationReport (doc-link-rotation.js)
      * Refusals: 405 method · 401 no/invalid/revoked token · 403 not admin

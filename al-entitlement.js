@@ -1,44 +1,25 @@
 // @ts-check
 /**
- * Which annual-leave days count against a member's entitlement for a year — and, from that, where
- * they stand: taken, booked, remaining.
+ * al-entitlement.js — Which annual-leave days count against a member's entitlement for a year, and where they
+ * stand: taken, booked, remaining.
  *
- * ── WHY THIS IS A MODULE AND NOT FOUR FILTERS ───────────────────────────────────────────────────
+ * ONE MODULE, NOT FOUR FILTERS: the existing-AL set feeding `projectAnnualLeaveOverage` was once built in
+ * four places with different rules, so the banner and the save path disagreed.
  *
- * `projectAnnualLeaveOverage` (roster-data.js) is shared; the set of existing AL dates FEEDING it
- * was once built by hand in four places (the Admin banner, the week-grid save, admin-al.js's cap
- * check, the Calendar's leave panel), each holding a different subset of the rules. So the banner
- * could say "0 left" while the save path believed otherwise. One module answers the question once.
+ * **A Sunday never counts** — the read-side face of `SUNDAY_FORBIDDEN_TYPES`: a document that got past the
+ * write paths cannot spend a day.
+ * **A day whose BASE shift is a rest day never counts.** New dates pass `isWorkingDate`; an existing set that
+ * kept rest days would raise a spurious "over entitlement" bar.
+ * **A day before the member joined never counts — a rule of its own**: a record carrying its OWN evidence
+ * (`replacedType`) is answered before the base is asked, so `isBeforeMemberStart` comes first (as the
+ * calendar and al-leave-compare.js do; the test pins both halves).
  *
- * ── THE TWO RULES, AND THE THIRD THAT IS ALREADY IMPLIED ────────────────────────────────────────
+ * A January day carrying `leaveYear` counts against the year before (leave-year.js), so `countedAlDates`
+ * reads the NEXT January too and counts every day to `leaveYearOf` its winning record — a date-prefix filter
+ * would count a moved day twice.
  *
- * **A Sunday never counts.** Sundays are uncontracted for every grade. This is the read-side face of
- * `SUNDAY_FORBIDDEN_TYPES` (override-utils.js): the write paths refuse, and this makes sure a document
- * that got in before they did cannot spend a day.
- *
- * **A day whose BASE shift is a rest day never counts.** A member does not spend annual leave on a
- * day they were not working. NEW dates are filtered through `isWorkingDate`, which already excludes
- * rest days, so an existing-AL set that kept them would compare unlike with unlike and meet a
- * spurious "over entitlement" confirm bar.
- *
- * **A day before the member joined never counts — and it needs a rule of its own.** `getBaseShift`
- * returns `'RD'` before `startDate`, which answers a bare record. But a record carrying its OWN
- * evidence (leave over a swapped working day, `replacedType`) is answered from that evidence BEFORE
- * the base is asked. So `isBeforeMemberStart` is asked first, as the calendar and the leave sheet's
- * card (al-leave-compare.js) do, and the test pins both halves.
- *
- * ── WHICH YEAR A DAY BELONGS TO IS ITS OWN — UNLESS IT IS A JANUARY DAY MOVED BACK ─────────────
- *
- * A January leave day carrying `leaveYear` counts against the year before (leave-year.js has the
- * owner's decision). So `countedAlDates` for a year reads the NEXT January too, and every day is
- * counted towards `leaveYearOf` its winning record — never the year its date merely starts with. A
- * surface that still filtered by date prefix would count a moved day twice, once in each year.
- *
- * ── THE TAKEN / BOOKED SPLIT IS TODAY, NOT THE DEADLINE ─────────────────────────────────────────
- *
- * `alPosition` splits the counted days at `todayStr` — on or before today is TAKEN, after is BOOKED.
- * Both consume entitlement. The date is passed in rather than read from a clock, which keeps the
- * module pure and lets the boundary (a day that is today) be tested.
+ * `alPosition` splits at `todayStr`: on or before today TAKEN, after BOOKED; both consume. The date is passed
+ * in, keeping this pure and the boundary testable.
  */
 
 import { getBaseShift, isSunday, isChristmasRD, parseISODate, formatISO } from './roster-data.js';
@@ -51,14 +32,11 @@ import { roleOn } from './roster-roles.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
- * A member's WHOLE annual-leave allowance for a year — the one door every surface reads it through.
- * The contract figure is `getALEntitlement` (al-contract.js); on top of it goes the day in lieu
- * earned by working a Boxing Day the member was due to work, in whichever year it is SPENT
- * (`boxingDayLieuYear`, below). No entitlement on record stays `null` — a day is not added to nothing.
- *
- * It is not inside `getALEntitlement` because christmas-leave.js imports al-contract.js, so
- * al-contract.js cannot import it back. christmas-leave.test.mjs fails if any module but this one
- * calls `getALEntitlement`, since a second door would quietly leave the earned day out.
+ * A member's WHOLE allowance for a year — the one door every surface reads. The contract figure
+ * (`getALEntitlement`) plus the day in lieu for a worked Boxing Day, in the year it is SPENT
+ * (`boxingDayLieuYear`). No entitlement stays `null`.
+ * Not inside `getALEntitlement` because christmas-leave.js imports al-contract.js; christmas-leave.test.mjs
+ * fails if any other module calls `getALEntitlement`, as a second door would leave the earned day out.
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {number|string} year
  * @param {Array<any>} [overrides] the member's overrides
@@ -73,22 +51,14 @@ export function entitlementFor(member, year, overrides = []) {
 }
 
 /**
- * WHICH ALLOWANCE HOLDS THE DAY IN LIEU FOR WORKING BOXING DAY `boxingYear` — that year's, the next
- * year's, or `null` when none was earned (owner, 25 Nov 2026).
- *
- * The roster clerk says the day is valid for a year. It can be taken from 27 December, and it is
- * SPENT WHERE IT IS NEEDED: in its own year when that year has leave counted from 27 December on (a
- * January day charged back to it included, leave-year.js) and the year's allowance without it cannot
- * cover the year's leave; otherwise in the next year, to 31 December (owner: "keep it to 31 December").
- *
- * The year's own leave goes FIRST, the day in lieu only on what is left over: unused leave is lost at
- * the year's end and the day in lieu keeps, so that order keeps every day a member has. Nothing is
- * asked or stored — it derives from what is on record (christmas-leave.js, "derived, never stored").
- *
- * THE COST IS A CHAIN, AND EVERY SURFACE MUST READ IT WHOLE. Whether one year's allowance "cannot cover"
- * its leave depends on the day carried in from the Boxing Day before, and so on back to the first
- * Christmas these rules apply to — a surface needs the member's records from that year on (the
- * Calendar's leave panel reads from it). Every grade alike, a Dispatcher included (owner, 29 Nov 2026).
+ * WHICH ALLOWANCE HOLDS THE DAY IN LIEU FOR WORKING BOXING DAY `boxingYear` — that year's, the next, or
+ * `null` (owner, 25 Nov 2026). Valid for a year from 27 December and SPENT WHERE IT IS NEEDED: its own year
+ * when leave from 27 December on (a January day charged back included) is more than the year's allowance
+ * covers without it; otherwise the next year, to 31 December. The year's own leave goes FIRST (unused leave
+ * is lost; the day in lieu keeps). Derived, never stored.
+ * THE COST IS A CHAIN, AND EVERY SURFACE MUST READ IT WHOLE: each year depends on the day carried from the
+ * Boxing Day before, back to the first Christmas these rules apply to, so a surface needs the member's
+ * records from then on. Every grade alike, Dispatchers included (owner, 29 Nov 2026).
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {number|string} boxingYear  the Boxing Day's year
  * @param {Array<any>} [overrides] the member's overrides
@@ -107,9 +77,8 @@ export function boxingDayLieuYear(member, boxingYear, overrides = []) {
 }
 
 /**
- * The days in lieu for working Boxing Day that `year`'s allowance holds, by where they came from:
- * `carried`, the Boxing Day before, unless it was spent that December; `late`, this year's own,
- * spent on leave after it (`boxingDayLieuYear`). Each 0 or 1.
+ * `year`'s Boxing Day days in lieu by origin: `carried` (the Boxing Day before, unless spent that December)
+ * and `late` (this year's own, spent on later leave). Each 0 or 1.
  * @param {TeamMember|null|undefined} member @param {number|string} year @param {Array<any>} [overrides]
  * @returns {{ carried: number, late: number }}
  */
@@ -122,10 +91,9 @@ function boxingDayLieuSplit(member, year, overrides = []) {
 }
 
 /**
- * The days in lieu for working Boxing Day that `year`'s allowance holds (0, 1 or 2): what `entitlementFor`
- * adds to the contract figure. The leave sheet's comparison takes it off the app's figure to compare the
- * contract alone with the sheet's (al-leave-compare.js → `allowanceSet`), because a stored figure never
- * holds it (al-contract.js header). @param {TeamMember|null|undefined} member @param {number|string} year @param {Array<any>} [overrides]
+ * `year`'s Boxing Day days in lieu (0–2): what `entitlementFor` adds. The leave sheet's comparison takes it
+ * off to compare the contract alone (al-leave-compare.js → `allowanceSet`), as a stored figure never holds
+ * it. @param {TeamMember|null|undefined} member @param {number|string} year @param {Array<any>} [overrides]
  * @returns {number}
  */
 export function boxingDayLieuIn(member, year, overrides = []) {
@@ -134,19 +102,13 @@ export function boxingDayLieuIn(member, year, overrides = []) {
 }
 
 /**
- * Does a record written on `date` lower the member's allowance — the day in lieu its work earned going
- * with the work? Asked of `entitlementFor` with and without the record, so the rule that earns a day
- * in lieu (a worked Boxing Day) answers through the one that grants it, rather than a second copy of it.
- * A Dispatcher's bank holiday earns nothing here since 29 Nov 2026: its days in lieu are the clerks'
- * figure (`lieuDays`, al-contract.js), which no record on a day can move.
- *
- * Across EVERY year the day can reach (`allowanceYearsOf`, christmas-leave.js), as a TOTAL: a worked
- * Boxing Day's day in lieu sits in its own year or the next, and late-December leave can move it
- * between them, which lowers neither the member's days nor this answer.
- *
- * `written` is the record the save puts there — leave by default; an absence takes the day in lieu
- * back exactly as leave does (`projectAbsenceRange`, admin-al-projection.js). It lives here because
- * the Absence range's writer asks it too, and that module imports the writer's (al-swapped-days.js).
+ * Does a record on `date` lower the allowance (the day in lieu its work earned going with the work)? Asked of
+ * `entitlementFor` with and without it, so no second copy of the earning rule. A Dispatcher's bank holiday
+ * earns nothing here since 29 Nov 2026 (`lieuDays` is the clerks' figure).
+ * A TOTAL across every year the day can reach (`allowanceYearsOf`): December leave can move the day between
+ * years without lowering anything.
+ * `written` defaults to leave; an absence takes it back the same way (`projectAbsenceRange`). Here because
+ * the Absence writer's module (al-swapped-days.js) is imported by that one.
  * @param {TeamMember} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @param {{type: string, value: string}} [written]
  * @returns {boolean}
@@ -165,12 +127,8 @@ export function lowersAllowance(member, date, ovByDate, written = { type: 'annua
 }
 
 /**
- * Does a single date consume `member`'s entitlement if AL is recorded on it?
- *
- * Exported because BOTH halves of the overage projection have to ask it: filtering only the existing
- * set makes a rest day on record free while the identical day being booked is not. `admin-al.js`
- * routes new dates through `isWorkingDate`; the week-grid save has no such filter, so it calls this.
- *
+ * Does AL on this date consume `member`'s entitlement? Exported because BOTH halves of the overage projection
+ * must ask: the week-grid save has no `isWorkingDate` filter, so it calls this.
  * @param {TeamMember|null|undefined} member the team-member object
  * @param {string} date ISO `YYYY-MM-DD`
  * @param {Map<string, any>|null} [ovByDate] the overrides in play, keyed by date. Omit only where
@@ -185,23 +143,17 @@ export function consumesEntitlement(member, date, ovByDate = null) {
 }
 
 /**
- * The most leave in one Spare week costs (owner, 21 Nov 2026). A Spare week is four days' work of
- * 35 hours, but the roster marks Monday to Saturday Spare, so a whole week off was charged six. Each
- * day still costs one; the week stops costing at four.
- *
- * THE CAP FOLLOWS THE WEEK AS ROSTERED (owner, 22 Nov 2026): a week the BASE roster makes Spare costs
- * at most four however many of its days a roster upload has since given named shifts (`rosteredSpareDay`).
+ * The most leave one Spare week costs (owner, 21 Nov 2026): four days' work of 35 hours, rostered Monday to
+ * Saturday, so a whole week off was charged six. Each day costs one; the week stops at four.
+ * THE CAP FOLLOWS THE WEEK AS ROSTERED (owner, 22 Nov 2026), however many days a roster upload has since
+ * named (`rosteredSpareDay`).
  */
 export const SPARE_WEEK_MAX_DAYS = 4;
 
 /**
- * Is the work underneath `date` still a SPARE turn — on standby, the shift not yet assigned? Read
- * as `consumesEntitlement` reads what was underneath: a record's own evidence first (leave or an
- * absence carries what it replaced, `contractEvidence`), else the base roster. A Spare day a roster
- * upload has since given a named shift is not Spare any more.
- *
- * This is what the booking preview CALLS the day (admin-al-spare-note.js). It is NOT what the week's
- * cap counts: that is the week as rostered, assigned days included (`rosteredSpareDay`).
+ * Is the work under `date` still a SPARE turn? Read as `consumesEntitlement` reads it: a record's own
+ * evidence first (`contractEvidence`), else the base. What the booking preview CALLS the day
+ * (admin-al-spare-note.js) — not what the cap counts (`rosteredSpareDay`).
  * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @returns {boolean}
  */
@@ -219,21 +171,13 @@ export function spareUnderneath(member, date, ovByDate) {
 }
 
 /**
- * Is `date` a day of a SPARE WEEK as the base roster has it — the days the week's cap of four counts
- * (owner, 22 Nov 2026: the cap follows the week as rostered, not how many of its days were assigned)?
- *
- * WHY THE BASE ROSTER, NOT THE RECORD. A roster upload that assigns a Spare day writes a `shift`, and
- * leave over it keeps only `replacedType: 'shift'` — the same evidence a swapped-in working day leaves,
- * so the record cannot tell an assigned Spare day from any other shift. The base line can: the week is
- * Spare because the member's line says so, whatever was assigned. Read a DAY at a time, so a line Spare
- * only Monday to Thursday caps those days, a mid-week `rosterChanges` move is honoured (`getBaseShift`),
- * and 25 and 26 December (base rest days) are not in it. A Spare turn saved over a day the base roster
- * has at work is therefore NOT a Spare week, and costs a day as that work does.
- *
- * CEA AND CES ONLY, BY THE GRADE HELD ON THE DAY (owner, 21 Nov 2026). Their Spare week is four days'
- * work of 35 hours, which is what the cap is for; a Dispatcher's Spare days each cost one day.
- *
- * Exported so the booking preview's Spare line counts the same days the cap does (admin-al-spare-note.js).
+ * Is `date` in a SPARE WEEK as the base roster has it — the days the cap of four counts (owner, 22 Nov 2026)?
+ * THE BASE ROSTER, NOT THE RECORD: leave over an assigned Spare day keeps only `replacedType: 'shift'`, like
+ * any swapped-in day; the member's line knows the week was Spare. Read a day at a time, so partial Spare
+ * lines, mid-week `rosterChanges` and 25/26 December (rest) behave. A Spare turn saved over a base working
+ * day is NOT a Spare week.
+ * CEA AND CES ONLY, BY THE GRADE HELD ON THE DAY (owner, 21 Nov 2026); a Dispatcher's Spare days each cost
+ * one. Exported for the booking preview's Spare line.
  * @param {TeamMember|null|undefined} member @param {string} date
  * @returns {boolean}
  */
@@ -245,8 +189,8 @@ export function rosteredSpareDay(member, date) {
 }
 
 /**
- * The Monday to Saturday of the week holding `date`, as ISO dates. A roster week runs Sunday to
- * Saturday and a Sunday never costs a day, so the days that can cost are the same either way.
+ * Monday to Saturday of the week holding `date` (a Sunday never costs, so either week convention gives the
+ * same days).
  * @param {string} date @returns {string[]}
  */
 export function spareWeekDays(date) {
@@ -256,10 +200,9 @@ export function spareWeekDays(date) {
 }
 
 /**
- * Has this Spare week already spent its four days BEFORE `date`? The first four days with leave in a
- * week cost a day each, in date order, and any after them cost nothing (owner, 21 Nov 2026: "1 a day,
- * at most 4"). Every day of the week as rostered counts (`rosteredSpareDay`), and only a day that
- * would cost on its own.
+ * Has this Spare week spent its four days BEFORE `date`? The first four leave days in date order cost one
+ * each, the rest nothing (owner, 21 Nov 2026: "1 a day, at most 4"); only days that would cost on their own
+ * count.
  * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @returns {boolean}
  */
@@ -275,8 +218,8 @@ function pastSpareWeekCap(member, date, ovByDate) {
 }
 
 /**
- * Would leave on `date` cost a day ON ITS OWN — every rule but the Spare week's? `consumesEntitlement`
- * is this plus the week's cap; the cap asks this of the week's earlier days, so it cannot recurse.
+ * Would leave on `date` cost a day ON ITS OWN, ignoring the Spare cap? The cap asks this of earlier days, so
+ * it cannot recurse.
  * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @returns {boolean}
  */
@@ -285,22 +228,18 @@ export function costsWithoutSpareCap(member, date, ovByDate) {
     if (isSunday(date)) return false;
     // Before the member joined, nothing costs a day — a record's own evidence included (header).
     if (isBeforeMemberStart(member, parseISODate(date))) return false;
-    // CHRISTMAS DAY AND BOXING DAY NEVER COST A DAY, FROM 2026 (owner, 5 Nov 2026): the station is
-    // closed. The derived Christmas leave (`isChristmasLeaveDay`) writes nothing and never reaches this;
-    // this line is for a DOCUMENT recorded there — including one booked as a swapped working day, which
-    // the `replacedType` test below would otherwise charge. Earlier years keep the counts they had.
+    // CHRISTMAS DAY AND BOXING DAY NEVER COST A DAY, FROM 2026 (owner, 5 Nov 2026): the station is closed.
+    // For a DOCUMENT recorded there, including one over a swapped working day; derived Christmas leave never
+    // reaches this. Earlier years keep their counts.
     if (isChristmasClosureDate(date)) return false;
 
     // The day is (or is about to be) AL-overridden, so the question is what is UNDERNEATH it.
     const ov = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(date) : null;
     const base = getBaseShift(member, parseISODate(date));
-    // An AL doc has already replaced whatever it covered, so `replacedType` is the only surviving
-    // record of it — and so has an ABSENCE carrying a chain, whose `replacedType` the leave written
-    // over it will inherit; any other override IS the thing underneath and answers directly.
-    // Type alone classifies a reconstructed override: no write path preserves the replaced VALUE, and
-    // every type whose value could matter has it pinned by the rules (`correction` is always 'RD').
-    // The BASE goes in too: an Other day or a Spare turn on a base rest day is rest-day working, and
-    // leave over it is free, like leave over RDW (owner, 10 Nov 2026 — isContractedWorkOverride).
+    // AL has replaced what it covered, so `replacedType` is the only record of it — as for an ABSENCE
+    // carrying a chain; any other override answers directly. Type alone classifies (no path keeps the
+    // replaced VALUE; `correction` is always 'RD'). The BASE goes in too: Other/Spare on a base rest day is
+    // rest-day working, free like RDW (owner, 10 Nov 2026).
     const contracted = isContractedWorkOverride(contractEvidence(ov), base);
     if (contracted !== null) return contracted;
 
@@ -311,7 +250,6 @@ export function costsWithoutSpareCap(member, date, ovByDate) {
 
 /**
  * The AL dates that consume `member`'s entitlement in `year`.
- *
  * @param {object} args
  * @param {Array<{memberName?:string, type?:string, date?:string}>} args.overrides every override the
  *        page holds — filtered here, so no caller has to remember which fields matter. The AL docs
@@ -332,10 +270,9 @@ export function countedAlDates({ overrides, member, year, exclude = null }) {
     const out = /** @type {Set<string>} */ (new Set());
     if (!member || !Array.isArray(overrides) || !Number.isFinite(y)) return out;
 
-    // ONE WINNER PER DATE, resolved across ALL of the member's overrides — not the AL docs alone.
-    // Duplicate docs for one date are real (two devices, an offline retry): an orphan AL beside a
-    // NEWER non-AL winner must not count. `shouldReplaceOverride` is the resolution every other
-    // consumer applies, so this module cannot disagree with them.
+    // ONE WINNER PER DATE across ALL the member's overrides: duplicates are real (two devices, an offline
+    // retry), and an orphan AL beside a newer non-AL winner must not count. `shouldReplaceOverride`, as
+    // everywhere else.
     const winnerByDate = /** @type {Map<string, any>} */ (new Map());
     for (const o of overrides) {
         if (!o || o.memberName !== member.name) continue;
@@ -359,12 +296,8 @@ export function countedAlDates({ overrides, member, year, exclude = null }) {
 }
 
 /**
- * Where a member stands on annual leave for a year.
- *
- * `taken + booked` is the number of days consumed; `remaining` is the entitlement less that total,
- * and may be NEGATIVE — an over-booked member is a real state the banner renders as "N over allowance",
- * so it is reported rather than clamped at zero.
- *
+ * Where a member stands on annual leave for a year. `remaining` may be NEGATIVE — over-booked is a real state
+ * the banner shows as "N over allowance", never clamped.
  * @param {object} args
  * @param {Array<{memberName?:string, type?:string, date?:string}>} args.overrides
  * @param {TeamMember|null|undefined} args.member the team-member object
@@ -391,18 +324,10 @@ export function alPosition({ overrides, member, year, todayStr }) {
 }
 
 /**
- * How a `remaining` figure is SHOWN — one rule for every surface that prints a balance: the
- * Calendar's leave panel, and Admin's AL banner and its collapsed card's chip.
- *
- * OVER, NOT MINUS (owner: Admin says "3 over" like the Calendar). "-16 REMAINING" read as an error
- * code, so past the allowance the figure is shown WITHOUT its minus and the words say "over"; the
- * tone is the same red.
- *
- * The tone thresholds are the ones every surface already used: nothing left (0 or over) is `none`,
- * one to five days is `low`, anything more is `ok`. Each surface maps the tone onto its own class.
- *
- * Give it a number: a null `remaining` means no entitlement on record (`alPosition`), and the caller
- * shows no figure at all rather than asking for one.
+ * How a `remaining` figure is SHOWN on every surface. OVER, NOT MINUS (owner): past the allowance the figure
+ * loses its minus and the words say "over" ("-16 REMAINING" read as an error code), same red. Tones: 0 or
+ * over `none`, 1–5 `low`, more `ok`. Give it a number — null means no entitlement and the caller shows no
+ * figure.
  * @param {number} remaining entitlement less taken and booked — may be negative
  * @returns {{ tone: 'none'|'low'|'ok', over: boolean, figure: string, label: 'Remaining'|'Over', short: 'left'|'over' }}
  *   `figure` the number to print (never with a minus); `label` the figure's caption ("Remaining" /
@@ -420,20 +345,11 @@ export function balanceFace(remaining) {
 }
 
 /**
- * The January leave days that may come out of the PREVIOUS year's allowance, grouped by January,
- * with where both years stand (the owner's decisions are in leave-year.js's header).
- *
- * A day is listed when its WINNING record is annual leave on a January the choice covers
- * (`offeredJanuaries`) and the day actually spends leave (`consumesEntitlement`). A rest day, a
- * Sunday or a day before the member joined costs nothing in either year, so there is no choice to
- * make and it is not listed.
- *
- * `prevOpen` is the cap — "no more than the previous year has left". A day may move back only while
- * the previous year has at least one day left; a day already moved may always move forward again.
- * Both positions come from `alPosition`, the function the banner reads, so the two cannot disagree.
- * A January whose member has no entitlement on record for either year is left out: there is no
- * figure to judge the cap by.
- *
+ * The January leave days that may come out of the PREVIOUS year's allowance, grouped by January, with both
+ * years' positions (leave-year.js has the owner's decisions). Listed when the WINNING record is AL on an
+ * offered January and the day spends leave. `prevOpen` is the cap: a day moves back only while the previous
+ * year has a day left; a moved day may always move forward. Positions come from `alPosition`, as the
+ * banner's. No entitlement on record for either year → left out.
  * @param {{ overrides: any[], member: any, todayStr: string }} args
  * @returns {Array<{ january: number, prev: number,
  *                   days: Array<{ date: string, from: number }>,
@@ -467,28 +383,14 @@ export function leaveYearChoices({ overrides, member, todayStr }) {
 }
 
 /**
- * A Dispatcher's entitlement split into the things it is made of — `{ base, lieu, boxingDay }` — or
- * `null` for anybody else, and for a Dispatcher with no entitlement on record. `lieu` is the days in
- * lieu for bank holidays worked as the roster clerks credit them (`dispatcherLieuDays`, al-contract.js).
- *
- * ── WHY THIS IS NOT `entitlement - 22` ──────────────────────────────────────────────────────────
- *
- * The Admin AL banner once subtracted a literal 22 to recover the lieu count, which is right only
- * while the base IS 22: a mid-year joiner's card read `22 base + -8 BH lieu`. The split is DERIVED
- * from the figure `entitlementFor` returns: the base is what a pro-rated year replaces it with, and
- * the lieu count is what the total exceeds it by. `al-entitlement.test.mjs` pins `base + lieu +
- * boxingDay === entitlement` so the parts cannot drift apart in silence.
- *
- * `proRated` is reported because the caption needs to SAY so: "12 base" reads like a mistake beside
- * a colleague's 22 unless it explains itself.
- *
- * A FIGURE FROM THE CLERKS' SHEET (owner, 30 Nov 2026; al-contract.js) is split the same way, so "22 + 2
- * days in lieu for bank holidays worked" still reads right of a stored 24: the lieu count is what it
- * exceeds the base by. One BELOW the base has no days in lieu to show, so it is all base (`fromSheet`
- * says where it came from), and the parts still add up to the whole. And in a JOINING year (`proRatedAL`)
- * a stored figure is never split at all: the base there is the code's own pro-rating, so the gap to the
- * clerks' joiner figure is their arithmetic, not a bank holiday worked — the whole of it is base.
- *
+ * A Dispatcher's entitlement as `{ base, lieu, boxingDay }`, or `null` for anybody else or no entitlement.
+ * `lieu` is the clerks' bank-holiday days in lieu (`dispatcherLieuDays`).
+ * NOT `entitlement - 22`: that gave a mid-year joiner "22 base + -8 BH lieu". The parts are DERIVED from
+ * `entitlementFor`; `al-entitlement.test.mjs` pins `base + lieu + boxingDay === entitlement`. `proRated` lets
+ * the caption explain a "12 base".
+ * A FIGURE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) splits the same way (lieu = what it exceeds the base
+ * by; below the base, all base, `fromSheet`) — except in a JOINING year, where it is never split: the gap to
+ * the code's pro-rating is the clerks' arithmetic, not a bank holiday worked.
  * @param {{ member: any, year: number|string, overrides: any[] }} args
  * @returns {{ base: number, lieu: number, boxingDay: number, boxingDayYears: number[], proRated: boolean, fromSheet: boolean } | null}
  */
@@ -502,18 +404,14 @@ export function dispatcherBreakdown({ member, year, overrides }) {
     // is nothing to split — without this, `entitlement - base` would invent a lieu count from null.
     if (entitlement === null) return null;
 
-    // A BOXING DAY IN LIEU IS NOT A BANK-HOLIDAY DAY: it was earned on the year before's Boxing Day
-    // (christmas-leave.js), the app's own rule for every grade, so it is kept out of `lieu`, the clerks'
-    // days "for bank holidays worked". `base + lieu + boxingDay === entitlement` is what the test pins,
-    // so `lieu` is read off the total rather than off the row a second time.
+    // A BOXING DAY IN LIEU IS NOT A BANK-HOLIDAY DAY (it is the app's own rule, christmas-leave.js), so it
+    // stays out of `lieu`, which is read off the total.
     const split = boxingDayLieuSplit(member, y, overrides);
     const boxingDay = split.carried + split.late;
     const proRated = member.proRatedAL?.[y] !== undefined;
     const fromSheet = storedAllowance(member.name, y) !== null;
-    // A JOINING YEAR'S STORED FIGURE IS ALL BASE (review, 30 Nov 2026). The base there is the code's own
-    // pro-rating, and the clerks pro-rate by their own sums, so a sheet figure of 13 beside the code's 12 is
-    // their joiner figure, not "12 (pro-rated) + 1 day in lieu" — a day in lieu nobody credited. No stored
-    // field says how the sheet splits it, so it is not split: the whole contract figure is the base.
+    // A JOINING YEAR'S STORED FIGURE IS ALL BASE (30 Nov 2026): a sheet 13 beside the code's 12 is the
+    // clerks' joiner figure, not a day in lieu nobody credited.
     if (fromSheet && proRated) {
         return { base: entitlement - boxingDay, lieu: 0, boxingDay, boxingDayYears: boxingDayYearsOf(y, split), proRated: true, fromSheet };
     }
@@ -524,33 +422,17 @@ export function dispatcherBreakdown({ member, year, overrides }) {
 }
 
 /**
- * The one line that explains what a member's entitlement is made of, or `null` when it is the plain
- * contract figure and there is nothing to explain. The Admin banner and the Calendar's leave panel
- * both print it, so the two cannot describe the same number differently.
- *
- * A Dispatcher the roster clerks credit days in lieu to (`lieuDays`): `22 + 2 days in lieu for bank
- * holidays worked`, with `(pro-rated)` after the 22 for a joining year and `+ 1 for working Boxing Day
- * 2026` when earned — words, not "base" and "BH lieu", because colleagues have not met the
- * abbreviations. Anybody else, a Dispatcher with none credited included: a line only when the figure
- * differs from every colleague's on their grade — a joining year's `proRatedAL` ("Pro-rated for
- * starting part way through 2026"), or a Boxing Day day earned — because a figure unlike everybody
- * else's needs its reason beside it. A Dispatcher's "+ 0 for bank holidays worked" said nothing, and
- * since 29 Nov 2026 the app does not count them, so it would say something untrue.
- *
- * A FIGURE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) that differs from the grade's says so, briefly —
- * "From the clerks’ leave sheet", or for a joining year "Pro-rated for starting part way through 2026, from
- * the clerks’ leave sheet" — because the member table no longer explains it. A Dispatcher's days in lieu
- * still read as days in lieu, whichever side holds them.
- *
- * …AND A FIGURE THE PAGE COULD NOT REFRESH SAYS SO (external review of v27.70): `sheetLastChecked` — the latest
- * read of the sheet's figures failed or is still out, and the one held is from an earlier read — reads "From the
- * clerks’ leave sheet when last checked", never the plain words, which claim the sheet's figure NOW. A Dispatcher's
- * days in lieu held by the sheet add ", from the clerks’ leave sheet when last checked" to their line.
- *
- * THE LINE NAMES THE BOXING DAY'S YEAR. The day is usually in the next year's allowance, so "for
- * working Boxing Day" alone, under 2027, reads as a Boxing Day yet to happen. One spent in its own
- * year says so (`lateWords`).
- *
+ * The one line explaining what an entitlement is made of, or `null` for the plain contract figure — printed
+ * by the Admin banner and the Calendar's leave panel alike.
+ * A Dispatcher with credited `lieuDays`: `22 + 2 days in lieu for bank holidays worked`, `(pro-rated)` in a
+ * joining year, `+ 1 for working Boxing Day 2026` when earned — words, not abbreviations. Anybody else: a
+ * line only when the figure differs from the grade's (a joining year, a Boxing Day earned). "+ 0 for bank
+ * holidays worked" would now be untrue (the app stopped counting them, 29 Nov 2026).
+ * A FIGURE FROM THE CLERKS' SHEET that differs says so ("From the clerks’ leave sheet"; owner, 30 Nov 2026).
+ * One the page could not REFRESH (`sheetLastChecked`) says "…when last checked" — the plain words claim the
+ * sheet's figure NOW.
+ * THE LINE NAMES THE BOXING DAY'S YEAR: under 2027, "for working Boxing Day" alone reads as one yet to happen
+ * (`lateWords`).
  * @param {{ member: any, year: number|string, overrides: any[], sheetLastChecked?: boolean }} args
  * @returns {string|null}
  */
@@ -593,17 +475,9 @@ function lateWords(boxingYear, year) {
 }
 
 /**
- * The member's overrides of one `type`, AFTER resolving which document actually wins each date.
- *
- * ── WHY A LIST CANNOT BE BUILT BY FILTERING ───────────────────────────────────────────────────
- *
- * Duplicate documents for one date are real — two devices, an offline retry. A list that FILTERED
- * the raw collection finds an old orphan `annual_leave` doc under a NEWER `shift` doc, asks only
- * "does this date consume?" — which the winning shift answers yes to — and lists as leave a day whose
- * override no longer is, while the banner beside it correctly leaves it out.
- *
- * The rule is order, not arithmetic: **resolve the winner FIRST, and only then ask what it is.**
- *
+ * The member's overrides of one `type` AFTER resolving which document wins each date. Filtering the raw
+ * collection lists an orphan `annual_leave` under a NEWER `shift` as leave, while the banner correctly leaves
+ * it out. **Resolve the winner FIRST, then ask what it is.**
  * @param {Array<any>} overrides every override the page holds
  * @param {string} memberName
  * @param {string} type `'annual_leave'` | `'sick'` | …
@@ -617,14 +491,9 @@ export function winningEntriesOfType(overrides, memberName, type) {
 }
 
 /**
- * SINGLE SOURCE: is `dateStr` a WORKING day for the member? Used by every AL/absence range
- * operation — the two previews (AL/sick rest-day counts) AND the save/entitlement/write paths.
- * Rule (Sunday -> override -> base): Sundays are never worked (uncontracted, CLAUDE.md); an existing
- * override decides the day (worked iff its value is not a rest shift, so a non-rest override like
- * RDW on a base-RD day IS worked); otherwise the base shift decides.
- *
- * Previously reimplemented four times, and the previews counted a base-RD day with an RDW override
- * as REST while the save paths counted it as WORKED. This is the save/write rule, for both.
+ * SINGLE SOURCE: is `dateStr` a WORKING day for the member? For every AL/absence range operation — previews
+ * and save/write paths alike (they once disagreed on RDW over a base rest day). Sunday → never; an override →
+ * worked iff its value is not a rest shift; else the base shift.
  * @param {TeamMember|null|undefined} memberObj  teamMembers entry
  * @param {string} dateStr  YYYY-MM-DD
  * @param {Map<string, any>|null} [ovByDate]  from buildMemberDateMap. Omit only where there are none to

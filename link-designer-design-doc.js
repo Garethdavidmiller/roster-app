@@ -1,38 +1,17 @@
 // @ts-check
 /**
- * link-designer-design-doc.js — the SHAPE of a link design, in memory and in Firestore, and every
- * conversion between the two (extracted from link-designer-app.js, v19.94).
+ * link-designer-design-doc.js — the SHAPE of a link design, in memory and in Firestore, and every conversion
+ * between the two. One home, because hand-assembled design objects fail silently: a field left out is a
+ * design that quietly loses something (the bin once dropped `window`, and the next save wrote the app default
+ * over the design's moved boundary; the `combined-28` migration had the same gap — `LEGACY_DOC_ID`).
  *
- * ── WHY ────────────────────────────────────────────────────────────────────────────────────────
- *
- * Eleven sites in the coordinator hand-assembled a design object, in four different shapes, and two
- * of them (the save transaction and its offline fallback) were near-identical copies of the same
- * write payload. Nothing checked that they agreed, and the way they fail is silent: a field left
- * out of one site is not an error, it is a design that quietly loses something.
- *
- * That has happened. v19.55: the bin kept `patterns` but not `window`, so a restore handed back a
- * design wearing the app default — and the next save wrote that default straight over the moved
- * boundary the design had actually been built to. The proposal still looked fine; it was simply no
- * longer the proposal.
- *
- * The extraction found a second, older instance immediately, in the one path nobody looks at — the
- * one-time `combined-28` legacy migration. See `LEGACY_DOC_ID` below.
- *
- * ── THE THREE RULES ────────────────────────────────────────────────────────────────────────────
- *
- * 1. **Every shape carries `window`.** It is not optional metadata; it is what the coverage heat map
- *    measures gaps against, so a design that loses it is assessed against a span nobody chose.
- *
- * 2. **Everything arriving FROM Firestore is normalised; nothing already in memory is re-normalised.**
- *    That asymmetry is deliberate and is why this is a design job rather than a sweep. Canonicalising
- *    on the way in means exactly one time format exists in memory — a legacy unpadded `"6:00-14:00"`
- *    classified as a worked early (so it counted in the day totals) while `startMinutes` returned
- *    null, making it invisible in the heat map and exempt from every turnaround check. In-memory
- *    values have already been through that gate.
- *
- * 3. **The live working copy DEEP COPIES its patterns.** The grid mutates it cell by cell; sharing
- *    the row objects with the `designs[]` entry would mean the concurrency baseline is compared
- *    against data that has already changed underneath it.
+ * THE THREE RULES:
+ * 1. **Every shape carries `window`** — what the heat map measures gaps against.
+ * 2. **Everything arriving FROM Firestore is normalised; nothing already in memory is re-normalised** — so
+ *    exactly one time format exists in memory (a legacy "6:00-14:00" once counted in day totals while
+ *    invisible to the heat map and turnaround checks).
+ * 3. **The live working copy DEEP COPIES its patterns**: the grid mutates it cell by cell, and shared rows
+ *    would move the concurrency baseline underneath it.
  */
 
 import { formatDayMonth, formatDayMonthYear, formatClock } from './date-format.js';
@@ -76,18 +55,13 @@ export const LINK_26_FROM = Date.UTC(2026, 9, 3);
 export const PREVIOUS_LINK_LENGTH = 24;
 
 /**
- * Was this live design drawn for the 24-line link? ALL THREE must hold, and each guards the others:
- *
- *   · last saved BEFORE the release — so a design anybody has saved since, including one RESTORED
- *     from the bin (a restore stamps `updatedAt`), is never moved again: restoring is a decision,
- *     and binning it on the next page open would undo it silently, forever;
- *   · nothing on the lines past 24 — so a design drawn at the new length on the release day (a
- *     generated one fills every line) is never mistaken for an old one by the clock alone;
- *   · something ON the first 24 — so a BLANK design, which says nothing about its link, is left alone.
- *
- * A timestamp that has not resolved yet (`null`, the writer's own pending save) is NOT old: when in
- * doubt, leave the design where it is — the safe direction for a move nobody pressed.
- *
+ * Was this live design drawn for the 24-line link? ALL THREE must hold:
+ *   · last saved BEFORE the release — anything saved since, a bin RESTORE included (it stamps `updatedAt`),
+ *   is never moved again: restoring is a decision;
+ *   · nothing on the lines past 24 — a design drawn at the new length on release day is not mistaken by the
+ *   clock;
+ *   · something ON the first 24 — a BLANK design is left alone.
+ * An unresolved timestamp (`null`, a pending save) is NOT old: leave the design where it is.
  * @param {{ patterns?: Record<string, any>, updatedAt?: any }} entry
  * @param {number} [lines=ROTATING_LINES]
  */
@@ -247,27 +221,14 @@ export function restoredEntryFrom(entry, { updatedAt, updatedBy, revision = null
 }
 
 /**
- * Refresh the live-list entry for the design a save WROTE, from the payload actually written.
- * Moved out of `link-designer-app.js` (Sep 2026 re-review, against its line ratchet); it mutates the entry.
- *
- * UNCONDITIONAL on the saved patterns: they are authoritative whether or not the server
- * timestamp came back. This used to sit inside the read-back's try, so a failed read left the
- * entry holding STALE patterns while `design.patterns` held the new ones — switching away and
- * back then reverted the grid to the pre-save state (v16.19). The WINDOW and the REVISION were
- * still left behind until the Sep 2026 review: switching back rebuilt the working copy on the
- * old window, which the next save wrote over the saved one, and on the old revision, which
- * prompted "someone else saved" about your own save.
- *
- * THE SAVE'S TIME, FOR DISPLAY, IS A SEPARATE FIELD FROM THE SERVER STAMP (Sep 2026 polish).
- * `updatedAt` is the server's stamp and is also read as a concurrency BASELINE (the rename path
- * compares its millis), so it only ever takes a value the server returned — a local clock there
- * would weaken, or falsely trip, the conflict guard. But a save whose read-back failed, and every
- * QUEUED (offline) save, returns no stamp, and the masthead — which read `updatedAt` — went on
- * saying "Saved 24 Jun at 16:40" beside a save row saying "Last saved … at 09:00". So a stampless
- * save records `savedAt`, this device's time, which the DISPLAY reads (`lastSaveTime` in
- * link-designer-design-header.js) — and `baselineFromEntry`, only to know there WAS an unconfirmed save, so
- * the baseline reads unknown; it never compares its value. A stamped save clears it so the server's
- * time is the one shown whenever there is one. It never reaches Firestore: `docPayload` names its keys.
+ * Refresh the live-list entry for the design a save WROTE, from the payload written (mutates it).
+ * UNCONDITIONAL for patterns, window and revision — left stale, switching back reverted the grid, rebuilt on
+ * the old window, and prompted "someone else saved" about your own save.
+ * THE SAVE'S DISPLAY TIME IS A SEPARATE FIELD FROM THE SERVER STAMP: `updatedAt` is also a concurrency
+ * BASELINE, so it only takes a server value. A stampless save (read-back failed, or queued offline) records
+ * `savedAt`, this device's time, which the DISPLAY reads (`lastSaveTime`) and `baselineFromEntry` reads only
+ * to know there WAS an unconfirmed save (baseline unknown). A stamped save clears it. Never reaches Firestore
+ * (`docPayload` names its keys).
  * @param {{patterns?: any, window?: any, updatedBy?: string, updatedAt?: any, savedAt?: Date, revision?: number|null}|null|undefined} entry
  * @param {{patterns: Record<string, any>, window: any}|null} written  the payload that went
  * @param {string} by  whoever saved
@@ -286,19 +247,9 @@ export function recordSave(entry, written, by, updatedAt, revision, savedAt = ne
 }
 
 /**
- * "Last saved by …" for the sticky save row (v21.08).
- *
- * It used to print the TIME alone — "Last saved by G. Miller at 15:06" — which is right for the
- * common case and quietly wrong for the one that matters: a design last touched three days ago says
- * "at 15:06" and reads as today. The line exists so you can tell a design you have just been
- * working on from one you opened out of the list, and without a date it cannot. The print header
- * has always carried the full date; this is the same fact, on screen.
- *
- * TODAY is stated as a time, because that is what "today" means to somebody reading it — adding
- * today's date to every save would be noise on every save. Anything older gains the day and month,
- * and a different year gains the year, since a design proposed for December 2026 may well be read
- * the following spring.
- *
+ * "Last saved by …" for the sticky save row. A time alone made a three-day-old save read as today; TODAY is a
+ * time, older gains day and month, another year gains the year (a December 2026 proposal may be read next
+ * spring).
  * @param {string|null|undefined} updatedBy
  * @param {Date|null|undefined} when   the save time, or null if unknown
  * @param {Date} [now]                 injected so the today/not-today boundary is testable

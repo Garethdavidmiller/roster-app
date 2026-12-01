@@ -1,8 +1,6 @@
 // @ts-check
-// Override priority, member-start, and shift-classification helpers.
-// Shared by calendar-app.js, calendar-team-view.js, and the admin modules.
-// Pure: no DOM, no Firestore. The Other-day grammar and `isRestShift` live in other-day.js and are
-// re-exported here, so every importer reads them from this module.
+// override-utils.js — Override priority, member-start and shift-classification helpers. Pure: no DOM, no
+// Firestore. The Other-day grammar and `isRestShift` (other-day.js) are re-exported here.
 
 import { isClockTime } from './clock-input.js';   // the entry control's boxes are text
 import { isValidLeaveYear } from './leave-year.js';   // which year's allowance a January leave day is
@@ -13,21 +11,19 @@ export {
 } from './other-day.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
-/** Retired override types: no record is of these TYPES since the 4 Nov 2026 conversion (DATA_MODEL.md). THE NAMES
- *  SURVIVE AS A HISTORIC `replacedType` on leave and absences recorded over those days, and decide whether that leave
- *  cost a day (`contractEvidence`), so the sets below still classify them and firestore.rules still accepts them.
- *  Dropping them would quietly move leave balances. override-utils.test.mjs holds both sets and the rules' list to
- *  this declaration. */
+/**
+ * Retired override types: no record has them since the 4 Nov 2026 conversion (DATA_MODEL.md), but THE NAMES
+ * SURVIVE AS A HISTORIC `replacedType` on leave and absences and decide whether that leave cost a day
+ * (`contractEvidence`) — so the sets below still classify them and firestore.rules accepts them. Dropping
+ * them would quietly move balances. override-utils.test.mjs holds both sets and the rules' list to this.
+ */
 export const LEGACY_OVERRIDE_TYPES = Object.freeze(['allocated', 'overtime', 'swap']);
 
 /**
- * The override types that put CONTRACTED work on a day, as opposed to work the member volunteered for.
- *
- * `rdw` IS DELIBERATELY ABSENT. `WORKED_OVERRIDE_TYPES` (admin-shift-types.js) asks "is somebody at
- * work that day?", where `rdw` and `shift` are the same. For ANNUAL LEAVE they are opposites: `shift`
- * on a base rest day is a SWAP (leave there spends a day of entitlement); `rdw` there is VOLUNTARY
- * OVERTIME (declining it is not leave). Reusing that set would charge leave for declining overtime.
- * The retired type names split the same way — see `LEGACY_OVERRIDE_TYPES`.
+ * The override types that put CONTRACTED work on a day. `rdw` IS DELIBERATELY ABSENT: `WORKED_OVERRIDE_TYPES`
+ * (admin-shift-types.js) asks "is somebody at work?", where `rdw` and `shift` agree; for ANNUAL LEAVE they
+ * are opposites — `shift` on a base rest day is a SWAP (leave there costs a day), `rdw` is VOLUNTARY OVERTIME
+ * (declining it is not leave). Reusing that set would charge leave for declining overtime.
  */
 export const CONTRACTED_WORK_TYPES = new Set([
     'shift', 'spare_shift', 'other',  // the last two only on a ROSTERED day — isContractedWorkOverride
@@ -40,16 +36,11 @@ export const CONTRACTED_WORK_TYPES = new Set([
 export const VOLUNTARY_WORK_TYPES = new Set(['rdw', 'overtime']);
 
 /**
- * Was the member CONTRACTED to work the day this override describes?
- *
- * Answers from the override, so it is the one place the swap-vs-overtime distinction lives.
- * A rest-valued override (`correction`/RD — the other half of a swap) is not work whatever its
- * type, which is checked first because it is the stronger statement.
- *
+ * Was the member CONTRACTED to work the day this override describes? The one home of the swap-vs-overtime
+ * distinction. A rest-valued override (`correction`/RD) is not work, checked first.
  * AN OTHER DAY OR A SPARE TURN ON A BASE REST DAY IS NOT CONTRACTED (owner, 10 Nov 2026: "Free, like plain
- * RDW"): there it is rest-day working (composeOtherValue forces the marker), so leave over it is free, as
- * over `rdw`. Only its TYPE survives leave, so the base roster is the witness: the leave paths pass it.
- *
+ * RDW"), so leave over it is free; only its TYPE survives leave, so the base roster is the witness (the leave
+ * paths pass it).
  * @param {{type?:string, value?:string}|null|undefined} ov
  * @param {string} [baseShift] the day's base shift; without one (display suppression, `contractEvidence`,
  *        the swap question in al-swapped-days.js) both count. The leave paths and the roster review pass it
@@ -71,11 +62,8 @@ export function isContractedWorkOverride(ov, baseShift) {
 }
 
 /**
- * The override whose TYPE answers "was the member contracted to work this day?", given the one on it.
- *
- * Annual Leave and an absence say nothing about the contract, so what they REPLACED — carried in
- * `replacedType` — is the evidence; any other override is its own. This is the unwrapping
- * `nextReplacedType` does when it WRITES, so readers and writer agree.
+ * The override whose TYPE answers "was the member contracted?": for Annual Leave or an absence, what they
+ * REPLACED (`replacedType`); otherwise itself — the unwrapping `nextReplacedType` does when writing.
  * @param {{type?:string, value?:string, replacedType?:string|null}|null|undefined} ov
  * @returns {{type?:string, value?:string}|null} pass to `isContractedWorkOverride`
  */
@@ -87,18 +75,14 @@ export function contractEvidence(ov) {
 }
 
 /**
- * Display-suppression rule (CLAUDE.md "Sundays are non-contracted", layer 5) — SINGLE SOURCE for the
- * calendar renderer, Team Week View, and month legend so they can never disagree. True when an
- * override must NOT replace the base shift on the calendar: a `sick` override on a rest-day base
- * (unless it replaced contracted work — a swapped-in day) OR any Sunday, and `annual_leave` / Other-family
- * (`other`) on any Sunday. A Sunday AL/Absent is legacy or hand-written data — every write path refuses
- * it. An absence on a rest-day base is not refused (the week grid and the Absence card can record one)
- * but is hidden all the same (`absenceHiddenDates`, al-swapped-days.js). `rdw`, `correction` and plain
- * `shift` are never suppressed; `spare_shift` and `other` only on 25 or 26 December, in any year: the two
- * days cannot be spare days (owner, 19 Nov 2026), so a legacy record there shows the day as it would be
- * without it (owner, 20 Nov 2026: "Fix").
- * Takes `sunday` and `christmasDay` as booleans (not the date) so this module needs no roster-data
- * import — that would be a cycle. Both are REQUIRED, so a caller that leaves one out fails the typecheck.
+ * Display-suppression rule (CLAUDE.md "Sundays are non-contracted", layer 5) — SINGLE SOURCE for the calendar
+ * renderer, Team Week View and month legend. True when an override must NOT replace the base shift: `sick` on
+ * a rest-day base (unless it replaced contracted work) or any Sunday; `annual_leave` / `other` on any Sunday
+ * (legacy data — every write path refuses it). A rest-day absence is recordable but hidden
+ * (`absenceHiddenDates`, al-swapped-days.js). `rdw`, `correction` and `shift` never suppressed; `spare_shift`
+ * and `other` only on 25/26 December in any year (owner, 19 and 20 Nov 2026).
+ * Takes booleans, not the date, so this module needs no roster-data import (a cycle); both REQUIRED, so an
+ * omission fails the typecheck.
  * @param {{type: string, replacedType?: string|null}} override
  * @param {string} baseShift  the member's base roster shift for that date
  * @param {boolean} sunday    whether the date is a Sunday
@@ -120,9 +104,8 @@ export function isOverrideDisplaySuppressed(override, baseShift, sunday, christm
 }
 
 /**
- * Is `dateStr` 25 or 26 December, in ANY year? The display rule's `christmasDay` input — any year,
- * unlike Christmas leave (`isChristmasClosureDate`, from 2026), because the no-Spare rule is one Save
- * enforces in any year too (`checkDayRules`). Pure string test, so this module needs no date import.
+ * 25 or 26 December in ANY year — unlike Christmas leave (`isChristmasClosureDate`, from 2026), because
+ * Save's no-Spare rule applies in any year (`checkDayRules`). Pure string test.
  * @param {string} dateStr  "YYYY-MM-DD"
  * @returns {boolean}
  */
@@ -131,11 +114,9 @@ export function isChristmasOrBoxingDay(dateStr) {
 }
 
 /**
- * Group a sorted, Sunday-excluded list of AL/absence dates into contiguous "periods" for the admin
- * booked-dates boxes, merging two dates into ONE period when every calendar day BETWEEN them is a
- * "rest gap" (a Sunday or a base rest day) — so e.g. a Fri + the following Mon reads as one period
- * across the weekend. Pure: the day-of-week / base-roster knowledge stays with the caller, which
- * supplies `isRestGap(dateStr)` and `addDay(dateStr)`.
+ * Group a sorted, Sunday-excluded list of AL/absence dates into contiguous periods for the booked-dates
+ * boxes, merging two dates when every day BETWEEN them is a rest gap (so Fri + Mon is one period). The caller
+ * supplies `isRestGap` and `addDay`.
  * @param {string[]} dateList  sorted ascending "YYYY-MM-DD", already Sunday-filtered
  * @param {(dateStr: string) => boolean} isRestGap  true if the date is a skippable rest gap
  * @param {(dateStr: string) => string} addDay      the next calendar day after `dateStr`
@@ -171,8 +152,7 @@ export function mergeBookedPeriods(dateList, isRestGap, addDay) {
 }
 
 /**
- * Converts a Firestore Timestamp or plain {seconds} object to milliseconds.
- * Returns 0 for null/undefined or unrecognised shapes.
+ * A Firestore Timestamp or {seconds} → milliseconds; 0 for anything else.
  * @param {any} ts  any of the three shapes, or anything else: the checks below are the narrowing
  * @returns {number}
  */
@@ -187,11 +167,8 @@ export function tsToMillis(ts) {
 }
 
 /**
- * Returns true if `date` falls before the member's contracted start date.
- * Overrides should be suppressed before a member's start date — getBaseShift
- * already returns 'RD' for those dates; allowing an override would undo that.
- * Returns false if the member has no startDate.
- * Always call this helper — never inline the date comparison at a call site.
+ * True if `date` is before the member's startDate (false without one). getBaseShift already returns 'RD'
+ * there, and an override would undo that. Always call this — never inline the comparison.
  * @param {TeamMember} member
  * @param {Date} date
  * @returns {boolean}
@@ -203,12 +180,10 @@ export function isBeforeMemberStart(member, date) {
 }
 
 /**
- * Normalise a raw Firestore override document into the cache record shape that the display
- * layer + `shouldReplaceOverride` consume. Single source for every write into `rosterOverridesCache`
- * — divergent defaults would produce precedence bugs, since shouldReplaceOverride keys off
- * source/createdAt. There is exactly ONE writer, calendar-overrides.js — do not add a second: its reads
- * clear the month legend's memo where they write, and a second authoritative reconciler racing them is
- * the Team View eviction bug (CALENDAR_DATA.md invariant 6).
+ * Normalise a Firestore override document into the cache record shape — the single source, since
+ * `shouldReplaceOverride` keys off source/createdAt and divergent defaults are precedence bugs. ONE writer
+ * only, calendar-overrides.js: a second reconciler racing it is the Team View eviction bug (CALENDAR_DATA.md
+ * invariant 6).
  * @param {import('firebase/firestore').DocumentData} data - a Firestore override doc's `.data()`
  * @returns {{ value: any, note: string, type: string, source: any, createdAt: any, changedBy?: string }}
  */
@@ -229,10 +204,9 @@ export function toOverrideRecord(data) {
 }
 
 /**
- * Collect validated override records from a Firestore range-query snapshot, ready for
- * `reconcileRangeIntoCache`. The SINGLE source for the required-field validation. Malformed docs
- * (missing memberName/date/value) are skipped; only the doc **id** is logged — never the doc body,
- * which can carry a member name / free-text note.
+ * Validated records from a range-query snapshot, for `reconcileRangeIntoCache` — the single home of the
+ * required-field check. Malformed docs are skipped and only the doc **id** logged — never the body (names,
+ * free text).
  * @param {{ forEach: (cb: (doc: any) => void) => void }} snapshot - a Firestore QuerySnapshot
  * @returns {Array<{ memberName: string, date: string, record: ReturnType<typeof toOverrideRecord> }>}
  */
@@ -251,20 +225,15 @@ export function collectOverrideRecords(snapshot) {
 }
 
 /**
- * Assemble an override's Firestore WRITE document — the SINGLE source for the exact field set the
- * Firestore rules require, for every save path (a field hand-built on one path is a silent
- * `permission-denied` on that path alone). `createdAt` is INJECTED (the caller passes
- * `serverTimestamp()`) so this module stays Firebase-free. Extra fields on `f` are dropped.
- *
- * `note` IS WRITE-ONLY AND ALWAYS '': nothing offers or displays it — free text about a named colleague
- * is a GDPR exposure — but `firestore.rules` requires `note is string`, so dropping it here alone would
- * permission-deny every write. Retiring it is three backend-first pushes, in this order only: (1) rules
- * drop `is string`/`size()`, keeping `note` in `hasOnly`; (2) the client stops writing it; (3) rules drop
- * it from `hasOnly` (docs/DATA_MODEL.md → overrides).
- *
- * `uploadId` comes ONLY from the third argument, never from `f`: the leave sheet Save's Undo trusts a
- * record carrying it as that Save's own write, which holds only while every other save drops it. Sent
- * unchecked: a bad id is the Save's fault, and dropping it would lose the Undo.
+ * An override's Firestore WRITE document — the SINGLE source for the field set the rules require (a field
+ * hand-built on one path is a silent `permission-denied` there). `createdAt` is INJECTED
+ * (`serverTimestamp()`), keeping this Firebase-free. Extra fields are dropped.
+ * `note` IS WRITE-ONLY AND ALWAYS '': free text about a colleague is a GDPR exposure, but the rules require
+ * `note is string`. Retiring it is three backend-first pushes, in order: (1) rules drop `is string`/`size()`,
+ * keeping it in `hasOnly`; (2) the client stops writing it; (3) rules drop it from `hasOnly`
+ * (docs/DATA_MODEL.md → overrides).
+ * `uploadId` comes ONLY from the third argument: the leave sheet's Undo trusts a record carrying it as that
+ * Save's own, which holds only while every other save drops it.
  * @param {{memberName:string, date:string, type:string, value:any, note?:string, source:string, changedBy:string, replacedType?:string|null, leaveYear?:number|null}} f
  * @param {*} createdAt  a Firestore serverTimestamp() sentinel for the write
  * @param {{ uploadId?: string|null }} [opts]  `uploadId`: the leave sheet Save's log id, from that Save alone
@@ -290,10 +259,8 @@ export function buildOverrideWrite(f, createdAt, { uploadId = null } = {}) {
 }
 
 /**
- * Assemble the OPTIMISTIC in-memory cache record for a just-written override (the admin `_allOverrides`
- * mirror that avoids a Firestore round-trip). Same field set as the write MINUS `changedBy`, PLUS the
- * new doc `id`, and a real `Date` for `createdAt` (so `tsToMillis` ranks a just-saved override
- * correctly). Single source so no write path can drift its mirror.
+ * The OPTIMISTIC cache record for a just-written override: the write's fields minus `changedBy`, plus the doc
+ * `id` and a real `Date` `createdAt` (so it ranks correctly). Single source so no mirror drifts.
  * @param {string} id  the new Firestore doc id
  * @param {{memberName:string, date:string, type:string, value:any, note?:string, source:string, replacedType?:string|null, leaveYear?:number|null}} f
  * @param {Date} createdAt  `new Date()` — the optimistic local timestamp
@@ -316,17 +283,11 @@ export function buildOverrideCacheRecord(id, f, createdAt) {
 }
 
 /**
- * What `replacedType` a new override should carry, given the one it is about to delete.
- *
- * STORED, NOT DERIVED: a write is `batch.delete(existing)` then `batch.set(new)`, so recording leave
- * DESTROYS the override that said what the day was. For a swapped-in day (a `shift` on a base rest
- * day) that doc was the only record of the contract; without it `consumesEntitlement` sees a rest day
- * and the leave goes free. It is a FACT being preserved.
- *
- * THE INHERIT RULE: re-saving a booking replaces an AL doc with another AL doc. Recording
- * `annual_leave` as what it replaced would erase the original on the second save. Same type in, same
- * type out ⇒ carry the original forward.
- *
+ * The `replacedType` a new override should carry, given the one it deletes.
+ * STORED, NOT DERIVED: recording leave DESTROYS the override that said what the day was; for a swapped-in day
+ * it was the only record of the contract, and without it the leave goes free.
+ * THE INHERIT RULE: re-saving a booking replaces AL with AL — same type in, same type out ⇒ carry the
+ * original forward, or the second save erases it.
  * @param {{type?:string, replacedType?:string|null}|null|undefined} existing the doc being deleted
  * @param {string} newType the type being written
  * @returns {string|null}
@@ -344,23 +305,14 @@ export function nextReplacedType(existing, newType) {
 }
 
 /**
- * An override of any shape the app holds (a Firestore document's fields, a cache record, a pending
- * write), as far as `shouldReplaceOverride` ranks it: by `source` and `createdAt`, which is whatever
- * `tsToMillis` reads. The other fields are named so every such shape is recognised as one.
+ * An override of any shape the app holds, as `shouldReplaceOverride` ranks it (by `source` and `createdAt`).
  * @typedef {{ source?: string|null, createdAt?: unknown, memberName?: string, date?: string, type?: string,
  *   value?: string }} OverrideRanking
  */
 
 /**
- * Returns true if `incoming` should replace `existing` in the override cache.
- *
- * Priority rules (highest first):
- *   1. Manual overrides (source !== 'roster_import') always beat roster_import.
- *   2. Among entries of equal source-class, the newer createdAt wins.
- *
- * This ensures a human-entered correction survives a roster re-upload, and
- * that if two imports exist for the same date the most recent one is used.
- *
+ * Should `incoming` replace `existing` in the cache? (1) A manual override always beats roster_import — a
+ * human correction survives a re-upload; (2) within a source class, the newer createdAt wins.
  * @param {OverrideRanking|null|undefined} existing
  * @param {OverrideRanking} incoming
  * @returns {boolean}
@@ -375,9 +327,8 @@ export function shouldReplaceOverride(existing, incoming) {
 }
 
 /**
- * The record that wins each date, across ALL of one member's records — not only their leave: an orphaned leave
- * copy beside a newer shift must not win. `shouldReplaceOverride` decided once per date, as every surface reads a
- * day; use this rather than a loop of its own.
+ * The record that wins each date across ALL of one member's records (an orphaned leave copy beside a newer
+ * shift must not win). Use this rather than a loop of its own.
  * @param {any[]|null|undefined} records @param {string} name
  * @returns {Map<string, any>}
  */
@@ -391,11 +342,10 @@ export function winnersByDate(records, name) {
 }
 
 /**
- * Ids being DELETED, widened by the MANUAL copies of the same member's day that each one OUTRANKS:
- * older duplicates from before the fixed per-day ids, which would otherwise surface the moment the
- * record above them went. Only those — deleting a stale copy must never take the one on screen with
- * it — and an exact tie goes to the larger id, one way. An import is deleted alone. Pure; shared by
- * `withManualDuplicates` (admin-override-store.js) and `periodDelete` (admin-booked-periods.js).
+ * Ids being DELETED, widened by the MANUAL copies of the same day each OUTRANKS (older duplicates from before
+ * fixed per-day ids, which would surface once the record above went). Only those — never the one on screen;
+ * an exact tie goes to the larger id. An import is deleted alone. Shared by `withManualDuplicates` and
+ * `periodDelete`.
  * @param {any[]} rows every record the caller holds
  * @param {Iterable<string>} ids the records being deleted
  * @returns {Set<string>} `ids` and every copy they outrank
@@ -415,23 +365,12 @@ export function withOutrankedManualCopies(rows, ids) {
 }
 
 /**
- * Reconcile a Firestore date-range snapshot into the shared override cache AUTHORITATIVELY.
- *
- * A range query for [startStr, endStr] is the single source of truth for those dates, so the winner
- * for each in-range key must be rebuilt from the SNAPSHOT RECORDS ALONE (deduped by
- * `shouldReplaceOverride`), never merged against the possibly-stale cache: a per-doc merge keeps a
- * deleted higher-priority record alive (a deleted manual override over a surviving import). Any
- * in-range key the snapshot omits is a genuine delete.
- *
- * The cache is mutated in place. Returns whether any in-range slot's DISPLAY changed (added, removed,
- * or type/value/note differs) so a caller can gate a re-render; metadata-only differences (a new
- * winner with the same visible shift) still update the cache but don't force a repaint.
- *
- * **`authoritative: false`** — merge the snapshot in but evict NOTHING. Required for a read whose
- * snapshot is not the truth for the range: a LOCAL-CACHE read (`getDocsFromCache`) returns a
- * possibly-stale SUBSET, so treating an absent key as a delete would wipe live overrides. Only a server
- * range query may evict.
- *
+ * Reconcile a date-range snapshot into the shared cache AUTHORITATIVELY: each in-range key's winner is
+ * rebuilt from the SNAPSHOT ALONE, never merged with the stale cache (a merge kept a deleted manual override
+ * alive over an import), and an omitted key is a genuine delete. Mutates in place; returns whether any slot's
+ * DISPLAY changed, so a caller can gate a repaint.
+ * **`authoritative: false`** — merge but evict NOTHING: a local-cache read (`getDocsFromCache`) is a
+ * possibly-stale SUBSET. Only a server range query may evict.
  * @param {Map<string, any>} cache     the shared rosterOverridesCache (mutated in place)
  * @param {Array<{ memberName: string, date: string, record: any }>} records  validated snapshot rows
  * @param {string} startStr  'YYYY-MM-DD' inclusive range start
@@ -486,31 +425,17 @@ function _shiftISODate(dateStr, deltaDays) {
 }
 
 /**
- * Decide which override document IDs to delete when removing one AL/sick range,
- * correctly scoping the Sunday RD-correction deletes so an overlapping range's shared
- * Sunday correction is not stripped.
- *
- * A range spanning a Sunday writes the leave type on the working days and a
- * `correction`/`RD` on the Sunday (Sundays are non-contracted, so AL/sick is never
- * written on a Sunday). Two ranges — same OR different type — that overlap the same
- * worked Sunday share ONE correction doc. When deleting one range, that correction must
- * be kept if a REMAINING AL/sick override still spans the Sunday.
- *
- * "Still spans" is detected by a remaining leave override within TWO days either side of the
- * Sunday: the adjacent Saturday is often a rest day with no leave written, so ±1 day alone would
- * delete the shared correction and resurrect the worked Sunday in the MIDDLE of remaining leave.
- *
- * THE EDGE SUNDAY. The Recorded-dates list never shows a Sunday, so a booking that ENDS (or starts)
- * on one is listed short of it. The Sunday straight after `end` or before `start`, reached only
- * through rest days (`isRestGap`; without it only the adjacent Sunday counts), is treated as part of
- * the range for its correction, under the same "still spanned?" protection.
- *
- * …BUT ONLY A CORRECTION THAT BOOKING WROTE. A manager's own "Rest Day" on an edge Sunday is not the
- * booking's to delete. The proof is the timestamp: `recordRangeOverrides` commits the leave days and
- * their Sunday corrections in one batch, whose `serverTimestamp()`s resolve to one instant. An edge
- * correction whose `createdAt` equals a deleted leave day's is that booking's; any other is kept (the
- * safe direction). INTERIOR Sundays go with the period.
- *
+ * The override ids to delete when removing one AL/absence range, scoping the Sunday RD-corrections so an
+ * overlapping range's shared correction survives. A range over a Sunday writes `correction`/`RD` there (never
+ * leave), and overlapping ranges share ONE correction doc; it is kept while a remaining leave override is
+ * within TWO days either side (the adjacent Saturday is often a rest day, so ±1 would resurrect the worked
+ * Sunday in the middle of remaining leave).
+ * THE EDGE SUNDAY: the Recorded-dates list never shows a Sunday, so a booking ending or starting on one is
+ * listed short of it. The Sunday straight after `end` / before `start`, reached through rest days
+ * (`isRestGap`), counts as part of the range under the same protection —
+ * …BUT ONLY A CORRECTION THAT BOOKING WROTE: `recordRangeOverrides` commits leave and corrections in one
+ * batch, so their `createdAt`s are one instant; an edge correction with another stamp (a manager's own Rest
+ * Day) is kept. INTERIOR Sundays go with the period.
  * @param {Array<{id:string,memberName:string,date:string,type:string,value:string,createdAt?:any}>} allOverrides
  * @param {{type:string, memberName:string, start:string, end:string,
  *          isRestGap?: (dateStr: string) => boolean}} range  type is 'annual_leave' | 'sick'; start/end
@@ -528,10 +453,9 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
                 (o.type === 'annual_leave' || o.type === 'sick') && !leaveIds.has(o.id))
             .map(o => o.date)
     );
-    // A surviving range covers the Sunday iff it has a leave override within 2 days either side.
-    // ACCEPTED TRADE-OFF: docs carry no booking identity, so this can FALSE-KEEP (an unrelated absence
-    // at Sunday±2 keeps a stale RD). Biased toward keeping: the opposite error resurrects a WORKED
-    // shift in the middle of someone's remaining leave, which is worse.
+    // A surviving range covers the Sunday iff it has leave within 2 days either side. ACCEPTED TRADE-OFF:
+    // docs carry no booking identity, so this can FALSE-KEEP a stale RD — the opposite error resurrects a
+    // WORKED shift inside someone's leave.
     const _spansSunday = (/** @type {string} */ sundayISO) =>
         [-2, -1, 1, 2].some(off => remainingLeaveDates.has(_shiftISODate(sundayISO, off)));
     /** The first Sunday stepping `dir` from `from`, if only rest days lie between. @param {string} from @param {number} dir */
@@ -558,12 +482,9 @@ const SHIFT_RANGE_RE = /^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/;
 const SUNDAY_RDW_DISPLAY_TYPES = new Set(['shift']);
 
 /**
- * Resolve a Firestore override onto a base shift into ONE canonical display descriptor.
- *
- * The single source for the "apply override onto base shift" ladder, so the calendar renderer,
- * Team Week View and month legend can never disagree. Pure; the caller passes the already-fetched
- * override and base shift (and must pass `null` for a before-member-start / absent override).
- *
+ * Resolve an override onto a base shift into ONE canonical display descriptor — the single ladder for the
+ * calendar renderer, Team Week View and month legend. Pure; the caller passes `null` for a before-start /
+ * absent override.
  * @param {any}     override  The override for this member+date, or null/undefined.
  * @param {string}  baseShift The base shift from getBaseShift (Christmas/startDate already applied).
  * @param {boolean} sunday    isSunday(dateStr) — Sundays are non-contracted (suppression input).
@@ -604,12 +525,10 @@ export function resolveEffectiveShift(override, baseShift, sunday, christmasDay)
 }
 
 /**
- * THE TIME A DAY'S HOURS SLOT HOLDS — the one reading of `resolveEffectiveShift`'s answer that the
- * Calendar cell prints under its badge (`dayCellParts`) and "Who's on with me" counts (`workedTimes`,
- * team-overlap.js), so the two cannot disagree. Rest Day Working and an Other day carry it in `rdwTime`,
- * because their `shift` is a sentinel ('RDW', 'TRG', 'TRG RDW'): an Other day with no time of its own on
- * a working day carries the BASE shift's time there. Every other day is its own value. Unfiltered: it may
- * be 'RDW' (a rest-day Other with no time), '' or a non-time value — the caller decides what it shows.
+ * THE TIME A DAY'S HOURS SLOT HOLDS — read by the Calendar cell (`dayCellParts`) and "Who's on with me"
+ * (`workedTimes`, team-overlap.js) alike. RDW and Other days carry it in `rdwTime` (their `shift` is a
+ * sentinel); an Other day on a working day with no time of its own carries the BASE time. Unfiltered: may be
+ * 'RDW', '' or a non-time — the caller decides.
  * @param {string} shift  the resolved `shift`
  * @param {string} [rdwTime]  the resolved `rdwTime`
  * @returns {string}
@@ -618,31 +537,20 @@ export function hoursSlotTime(shift, rdwTime = '') {
     return (shift === 'RDW' || isOtherValue(shift)) ? (rdwTime || '') : shift;
 }
 
-// ── WHAT MAY NOT BE RECORDED ON A SUNDAY ───────────────────────────────────────────────
-//
-// Sundays are not contracted for any grade here, so annual leave, an absence and an "Other" day
-// cannot apply to one — and a worked Sunday is always RDW (overtime), never a plain shift.
-//
-// Enforced at SEVERAL points on purpose (defence in depth — a failure writes leave against a day
-// nobody was contracted to work), but the POLICY is declared once, here.
-//
-// The write paths CONSULT this declaration (`isForbiddenOnSunday`, `sundaySafeValue`) — the bulk
-// apply (admin-bulk-apply.js, admin-bulk-bar.js), the leave sheet (al-leave-plan.js) and the
-// roster import with its entry control (roster-cell-rules.js, roster-entry-control.js). Two keep a
-// bespoke copy for a reason, and are pinned to this list by override-utils.test.mjs instead — a
-// fifth forbidden type added here fails those tests rather than being silently writable:
-//
-//   · the week-grid PILLS (`admin-day-pills.js`) carry per-pill wording, which one shared message
-//     would make vaguer.
-//   · the single-row SAVE (`collectWeekRows`, admin-week-collect.js): a plain `shift` is PROMOTED to
-//     `rdw`, an "Other" day is refused unless its flavour is Spare, leave and absence are refused.
-//
-// NOT wired to this list: `isOverrideDisplaySuppressed`, which asks what may be SHOWN, not WRITTEN —
-// a legacy Sunday `shift` is still displayed, because hiding a day somebody worked is the worse error.
-//
-// TWO VOCABULARIES, DELIBERATELY NOT COLLAPSED: the admin surfaces reason in override TYPE ids; the
-// roster import in parsed VALUES. Forcing one on the other means translating at the point of use —
-// which is where a translation gets skipped.
+// ── WHAT MAY NOT BE RECORDED ON A SUNDAY ── Sundays are not contracted for any grade, so leave, an absence
+// and an "Other" day cannot apply, and a worked Sunday is always RDW. Enforced at SEVERAL points on purpose
+// (defence in depth), but the POLICY is declared once, here.
+// The write paths CONSULT it (`isForbiddenOnSunday`, `sundaySafeValue`): the bulk apply, the leave sheet
+// (al-leave-plan.js) and the roster import (roster-cell-rules.js, roster-entry-control.js). Two keep a
+// bespoke copy, pinned to this list by override-utils.test.mjs so a new forbidden type fails rather than
+// slipping through:
+//   · the week-grid PILLS (`admin-day-pills.js`) — per-pill wording.
+//   · the single-row SAVE (`collectWeekRows`): `shift` PROMOTED to `rdw`, Other refused unless Spare, leave
+//   and absence refused.
+// NOT wired here: `isOverrideDisplaySuppressed` asks what may be SHOWN — a legacy Sunday `shift` still shows;
+// hiding a worked day is worse.
+// TWO VOCABULARIES, DELIBERATELY NOT COLLAPSED: admin reasons in override TYPE ids, the import in parsed
+// VALUES; translating at the point of use is where a translation gets skipped.
 
 /** Override TYPES that may never be written to a Sunday. `rdw` is deliberately absent: Sunday work
  *  is overtime, so RDW is the one thing that BELONGS there. @type {readonly string[]} */
@@ -652,16 +560,10 @@ export const SUNDAY_FORBIDDEN_TYPES = Object.freeze(['annual_leave', 'sick', 'ot
 export function isForbiddenOnSunday(type) { return SUNDAY_FORBIDDEN_TYPES.includes(type); }
 
 /**
- * Compose the parsed-roster VALUE a chosen override TYPE plus optional times amounts to.
- *
- * The roster review answers an unreadable cell in place: the admin picks a type and this turns it
- * into the parsed-value alphabet, so the entry goes through `normaliseCellValue` and every guard an
- * ordinary parsed value gets — the translation above, written once. Null when the type needs times and
- * has no usable pair.
- *
- * `other` is deliberately NOT handled here: a second partial implementation of its grammar is where a
- * wrong value would come from, so the entry control uses `composeOtherValue` (roster-entry-control.js).
- *
+ * The parsed-roster VALUE a chosen override TYPE (plus times) amounts to — so a cell the review answers by
+ * hand goes through `normaliseCellValue` and every guard. Null when times are needed and missing. `other` is
+ * deliberately NOT handled: the entry control uses `composeOtherValue`, the one implementation of its
+ * grammar.
  * @param {string} type an override type id (`PILL_TYPES` vocabulary)
  * @param {string} [from] `HH:MM`
  * @param {string} [to] `HH:MM`
@@ -688,12 +590,9 @@ export function sundaySafeValue(value) {
 }
 
 /**
- * Split an ordered list of override writes into batches Firestore will accept — its hard cap is 500
- * writes a batch. Counted in WRITES, not items (one item can be a set plus several deletes), and
- * closed at `max` (450: the import's headroom). An item
- * `keepWithPrevious` names never STARTS a batch while the hard cap still holds: a Sunday correction
- * must share the server stamp of the leave beside it, which is how deleting the period later knows
- * the edge Sunday was the booking's (`computePeriodDeleteIds`). Order kept, every item once. Pure.
+ * Split ordered override writes into batches under Firestore's 500-write cap, counted in WRITES and closed at
+ * `max` (450). An item `keepWithPrevious` names never STARTS a batch: a Sunday correction must share its
+ * leave's server stamp (`computePeriodDeleteIds`). Order kept, every item once. Pure.
  * @template T
  * @param {T[]} items
  * @param {(item: T) => number} writesFor

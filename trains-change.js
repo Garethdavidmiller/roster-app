@@ -1,45 +1,23 @@
 // @ts-check
 /**
- * trains-change.js — PURE: what changes at Marylebone when the December 2026 timetable starts.
+ * trains-change.js — PURE: what changes at Marylebone when the December 2026 timetable starts. Every
+ * judgement about two timetables; the page only renders. No clock — `today` is passed in.
  *
- * Owns every judgement the Trains page makes about two timetables; the page only renders. No DOM,
- * no Firebase, no clock — `today` is always passed in, so every answer here is testable.
+ * WHAT "THE SAME TRAIN" MEANS: no identity survives a timetable change, so "the 17:15 to Aylesbury" is its
+ * SLOT. Each route's two lists are ALIGNED — in order, never crossing, at the lowest total shift — and a time
+ * is unpaired (new, or gone) only when pairing would cost more than `MAX_SHIFT_MIN` (20: a retimed train
+ * stays recognisable without pairing a half-hourly service an hour on). A greedy nearest-time match would
+ * show trains swapping places.
  *
- * ── WHAT "THE SAME TRAIN" MEANS, AND WHY IT IS AN ALIGNMENT ─────────────────────────────────────
+ * THE ROUTE IS PART OF WHERE A TRAIN GOES: via High Wycombe and via Amersham differ by most of an hour, so a
+ * route change is one gone and one new.
  *
- * Neither source carries an identity that survives a timetable change, so a train cannot be
- * looked up in December by name. What a member of staff means by "the 17:15 to Aylesbury" is the
- * train in that SLOT — the one leaving for the same place at about the same time. So each route's
- * two lists of times are ALIGNED: paired in order, never crossing, at the lowest total shift, and
- * a time is left unpaired — new, or no longer running — only when pairing it would cost more than
- * `MAX_SHIFT_MIN`. Order-preserving matters: a greedy nearest-time match can pair the 17:10 with
- * the 17:20 and the 17:20 with the 17:08, which reads as two trains swapping places when nothing
- * of the kind happened.
+ * A LINE THAT RUNS ON IS ONE LINE (owner, 7 Oct 2026): AVP trains are Amersham-line Aylesbury trains one stop
+ * further; Snow Hill and Stourbridge trains are Moor Street trains run on. `LINES` folds onward stops into
+ * the line, so a train whose time holds but end moves is a 'terminus' change ("Will end at Aylesbury",
+ * `changeLabel`); each train still says where it ends.
  *
- * The threshold is a judgement, stated once here. Twenty minutes keeps a retimed train recognisable
- * ("6 minutes later") without pairing a half-hourly service with a different train an hour on.
- *
- * ── THE ROUTE IS PART OF WHERE A TRAIN GOES ─────────────────────────────────────────────────────
- *
- * Aylesbury is reached via High Wycombe or via Amersham, and the journeys differ by most of an
- * hour, so the two are different routes here. A train that keeps its time but changes route is
- * therefore reported as one gone and one new, which is what it is to the person on it.
- *
- * ── A LINE THAT RUNS ON IS ONE LINE ─────────────────────────────────────────────────────────────
- *
- * Aylesbury Vale Parkway trains are the Amersham-line Aylesbury trains running one stop further,
- * and Birmingham Snow Hill and Stourbridge Junction trains are Birmingham Moor Street trains run on
- * (owner, 7 Oct 2026). Treated as destinations of their own, a train cut back from the Parkway to
- * Aylesbury read as one train removed and another added, and the basic hour showed a half-hourly
- * line as two unrelated hourly services. So `LINES` folds a line's onward stops into the line: the
- * trains are compared as one list, and a train whose time holds but whose end moves is a
- * 'terminus' change — "Will end at Aylesbury", "Will go on to Stourbridge Junction" (`changeLabel`).
- * Each train still says where it actually ends; nothing about the destination is lost.
- *
- * ── THE RAILWAY DAY STARTS AT 03:00 ─────────────────────────────────────────────────────────────
- *
- * A 00:15 departure is the last train of the evening, not the first of the morning, so every
- * ordering here counts minutes from 03:00 (`serviceMinutes`).
+ * THE RAILWAY DAY STARTS AT 03:00: every ordering counts minutes from 03:00 (`serviceMinutes`).
  */
 
 import { WEEKDAYS, runsOn } from './trains-weekdays.js';
@@ -238,22 +216,14 @@ export function restatePair(p) {
 }
 
 /**
- * ONE SLOT'S TWO WEEKDAY VERSIONS, ON TWO ROUTES — `foldWeekdayVariants` read at a station. Nothing in either book
- * names a train across the change (the header: a train is its SLOT), and the one thing the books say that ties two
- * rows into one slot is the weekday exception: a Mondays-and-Fridays train and a not-Mondays-and-Fridays one at
- * about the same time are its two versions. `foldWeekdayVariants` reads that within a route; at a station the two
- * can be on DIFFERENT routes. Coming back from Princes Risborough at 07:21, Tuesday to Thursday's train starts there
- * (the 08:07 into Marylebone) and Monday and Friday's is the Oxford train (the 08:03), at the same stops and
- * minutes. December's 07:13 from there runs every weekday, and a Monday's card said the 07:21 "Will no longer stop
- * here" and listed the 07:13 as "New train" — one train lost and one added, two in the tally — where Tuesday to
- * Thursday read "8 mins earlier" (review of v26.60, Nov 2026).
- *
- * So a train that stops calling here (no December partner here), carrying MFO or MFX, takes a December train that
- * calls here when THAT train is paired with the opposite version — which calls here too, so the two are one slot
- * HERE — and with nothing on this one's days, within MAX_SHIFT_MIN where the passenger gets on, on the same
- * Aylesbury route ("the route is part of where a train goes"), the nearest first. Time alone is never the
- * evidence. It is then said as a re-paired train is (`restatePair`): "8 mins earlier, will start here". The line's
- * own pairing, which the time lookup reads at Marylebone, is unchanged.
+ * ONE SLOT'S TWO WEEKDAY VERSIONS, ON TWO ROUTES — `foldWeekdayVariants` read at a station. The only thing
+ * tying two rows into one slot is the weekday exception (an MFO and an MFX train at about the same time), and
+ * at a station the two can be on DIFFERENT routes (Princes Risborough's 07:21: Tue–Thu starts there, Mon/Fri
+ * is the Oxford train), so a Monday read one train lost and one added where Tue–Thu read "8 mins earlier".
+ * So a train that stops calling here, carrying MFO or MFX, takes a December train calling here when THAT
+ * train is paired with the opposite version (also calling here) and nothing runs on this one's days — within
+ * MAX_SHIFT_MIN at the boarding station, on the same Aylesbury route, nearest first. Time alone is never the
+ * evidence. Said as a re-paired train (`restatePair`). The line's own pairing is unchanged.
  * @param {StationPair[]} pairs  changed in place
  * @param {TrainRow[]} decRows
  * @param {(row: TrainRow|undefined) => boolean} here  whether a row calls at the station
@@ -432,18 +402,12 @@ export function parseTypedTime(text) {
 }
 
 /**
- * NOW, ON A LONDON CLOCK, WHATEVER THE DEVICE IS SET TO (external review, v27.61): at one instant a phone set to Paris
- * answered "Aylesbury" with the 18:30 where London's gave the 17:30, because every time on this page — the next train,
- * the railway day, the day tab it opens on — was read off the device's own clock. The timetables are London's, so the
- * page reads London's: a Date whose LOCAL fields (`getHours`, `getDate`, `getDay`) are London's wall clock now, built
- * from date-format.js's `londonDate` and `londonClock`, which format through `Intl` in Europe/London.
- *
- * Its instant is not the real one on a device elsewhere — only its fields are read, never its time value. One hour a year
- * cannot be held: on the day a device's OWN clock skips forward, while London's wall clock reads a time that day skips,
- * the field reads an hour on. On a device set to Paris that is the last Sunday of March (28 March 2027), the day London's
- * clocks change too, while London reads 02:00–02:59; on one set to New York or Los Angeles it is the second Sunday of
- * March (14 March 2027), while London reads 02:00–02:59 GMT. A device on London time is never affected, and the rest of
- * the year London's field is exact.
+ * NOW, ON A LONDON CLOCK, WHATEVER THE DEVICE IS SET TO (v27.61): a phone set to Paris answered with the
+ * 18:30 where London's gave the 17:30. A Date whose LOCAL fields are London's wall clock (`londonDate`,
+ * `londonClock`, via `Intl` Europe/London); only its fields are read, never its time value.
+ * One hour a year cannot be held: when the device's OWN zone skips forward (Paris: last Sunday of March; New
+ * York/LA: second Sunday of March) while London reads 02:00–02:59, the field reads an hour on. A device on
+ * London time is never affected.
  * @param {number|Date} [at]  the instant, now by default
  * @returns {Date}
  */
@@ -494,24 +458,13 @@ export function daysUntil(today, changeDate) {
 export const minsWords = (n) => `${Math.abs(n)} min${Math.abs(n) === 1 ? '' : 's'}`;
 
 /**
- * The wording for one paired train's change: the chip beside a train on a station card, and the
- * lookup's answer. Not the only place the page writes change words — the Last trains panel's chips
- * (trains-render.js → `renderLastTrains`), the lookup's own small print and the headline chips
- * (trains-headlines.js → `headlineChip`) write theirs — but the one place a PAIRED TRAIN's are.
- * Every count of minutes in them is `minsWords`'s.
- *
- * TENSE FOLLOWS THE CHANGE DATE. Before it, a new end is "Will go on to …": the page's first column
- * is TODAY, so "Now runs to" read as a fact about the current timetable. From the change, the same
- * train "Now goes on to …" — until v24.83 it said "Will" for weeks after it had happened. The
- * caller says which (`started`); nothing here reads a clock.
- *
- * A STATION CARD SAYS "HERE". A train whose new end is the card's own station said "Will end at
- * Aylesbury" on Aylesbury's card and "7 mins later, will come from High Wycombe" on High Wycombe's
- * (Trains review, Nov 2026): the card names its station once, in its title, and a row naming it again
- * read as somewhere else. Given `here`, an end there is "Will end here" / "Now ends here" leaving
- * London, "Will start here" / "Now starts here" coming back. The lookup is timed at Marylebone, where
- * no station is "here", and passes none.
- *
+ * The wording for one PAIRED train's change (station-card chip and lookup answer); other change words live in
+ * `renderLastTrains` and `headlineChip`. Minutes are `minsWords`'s.
+ * TENSE FOLLOWS THE CHANGE DATE (`started`, from the caller; no clock here): before it "Will go on to …" (the
+ * first column is TODAY); from it "Now goes on to …".
+ * A STATION CARD SAYS "HERE": the card names its station in its title, so given `here` an end there is "Will
+ * end here" / "Now ends here" (out) and "Will start here" / "Now starts here" (back). The lookup, timed at
+ * Marylebone, passes none.
  * @param {PairedTrain & { farShift?: number, atShift?: number }} t
  * @param {Readonly<Record<string, string>>} [stations]  names for a rerouted train's other route
  * @param {'dep'|'arr'} [dir]  leaving Marylebone ("runs to") or arriving ("comes from")
@@ -563,20 +516,15 @@ export function changeLabel(t, stations = {}, dir = 'dep', { started = false, wi
 }
 
 /**
- * Where the page is in the timetable's life, and the words that follow from it — one pure answer, so
- * the coordinator's date decisions are tested rather than read (v24.83).
+ * Where the page is in the timetable's life, and the words that follow — one pure, tested answer:
  *   - before the change: the first column is "Now", the countdown counts down;
  *   - from the change: the first column is "Until <the day before>", and "today" means December;
- *   - after December's books expire: both timetables have ended, and the page says so.
- * `festive` keeps the Christmas note up until the last day of Chiltern's further changes.
- *
- * THE COUNTDOWN COUNTS CALENDAR DAYS. Everything else here follows the railway day (`railwayToday`),
- * because that is what says which timetable is running. The chip's words name a day — "today",
- * "tomorrow", "2 days to go" — and a member reads those against the calendar, so they count from
- * `calendarDay`: counted from the railway day, 00:30 on Sunday 13 December said "Starts tomorrow"
- * (read as the Monday) and 01:00 on the Monday "Starts today" (whole-app check, Nov 2026). The page
- * passes both (trains-cards.js → `phase`); given one date, both answers come from it.
- * And "Timetables ended" is plural because both columns' books have ended — the overview's own words.
+ *   - after December's books expire: both timetables have ended, and the page says so ("Timetables ended",
+ *     plural).
+ * `festive` keeps the Christmas note up until Chiltern's further changes end.
+ * THE COUNTDOWN COUNTS CALENDAR DAYS (`calendarDay`) — its words name days a member reads against the
+ * calendar (from the railway day, 00:30 Sunday said "Starts tomorrow"). Everything else follows the railway
+ * day (`railwayToday`). The page passes both (trains-cards.js → `phase`).
  * @param {Date} today  the RAILWAY day (`railwayToday`)
  * @param {{ change: string, festiveUntil: string, validUntil: string }} dates  'YYYY-MM-DD' each
  * @param {Date} [calendarDay]  the calendar date the countdown's words count from (default `today`)

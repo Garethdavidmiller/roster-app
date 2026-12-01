@@ -550,7 +550,6 @@ roster-app/
 │   ├── sw-notification-tap.test.mjs   ← the worker's `notificationclick`, run as the real script
 │   ├── sw-fetch-doc.test.mjs   ← the worker's document and JS/CSS fetch branches
 │   ├── sw-lifecycle.test.mjs ← the worker's install and activate steps
-│   ├── auth-init-parity.test.mjs ← Firebase Auth initialised with no popup/redirect resolver
 │   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
@@ -638,8 +637,7 @@ roster-app/
 │   ├── file-index-generator.test.mjs ← `npm run generate:file-index` adds and removes module rows and touches nothing else; the real index needs nothing
 │   ├── guide-sources.test.mjs ← GUIDE_SOURCES.md's structure and its two-way contract with the pages
 │   ├── app-name-parity.test.mjs ← **"MYB" may name the STATION, never the SOFTWARE** ("Marylebone Roster")
-│   ├── rdw-term-parity.test.mjs ← **RDW has one name on screen: "Rest Day Working"**
-│   ├── uk-english-parity.test.mjs ← **the app speaks UK English**; its word list: its header
+│   ├── staff-wording-parity.test.mjs ← **the app speaks UK English** (its word list: its header), and **RDW has one name on screen: "Rest Day Working"**
 │   ├── welcome-email-parity.test.mjs ← the rules the welcome email's generated copies follow (grade, Pay Calculator section, phone fit)
 │   ├── al-copy-parity.test.mjs ← the Annual Leave help teaches the rule the save follows
 │   ├── admin-al-week-save.test.mjs ← a week-grid save's annual leave
@@ -730,12 +728,8 @@ roster-app/
 │   ├── css-hex-parity.test.mjs ← the "never hardcode hex" rule; the exemptions: its header
 │   ├── firestore-contract-parity.test.mjs ← the client's lists match the literals `firestore.rules` restates
 │   ├── focus-ring-parity.test.mjs ← the focus ring: tokens only, and an indicator wherever the outline is removed
-│   ├── type-scale-parity.test.mjs ← the `--type-*` scale is the scale
-│   ├── radius-scale-parity.test.mjs ← corners are `--radius-*` tokens
-│   ├── error-text-parity.test.mjs ← error words are `--error-text`
-│   ├── shadow-parity.test.mjs ← the box-shadow count may only come down
+│   ├── css-scale-parity.test.mjs ← the design scales: `--type-*` sizes and 16px fields, `--radius-*` corners, the dialog corner off chips, the box-shadow count only down, error words in `--error-text`
 │   ├── lightbox-transform-parity.test.mjs ← **the lightbox entry animation must not be frozen by SPECIFICITY**
-│   ├── chip-radius-parity.test.mjs ← a chip must not wear the lightbox/panel corner
 │   ├── auth-plan-parity.test.mjs ← the security plan written once: SECURITY_RELEASE_PLAN.md's Track E phase list whole and agreeing with its status table, the canonical rollout line, C5's unadopted second route marked in both places, the invariants for unbuilt work routed to the plan, and the folded sign-in documents kept gone
 │   ├── tips-content.test.mjs ← every page's tips and HELP_CONTENT in the shape their renderers require
 │   ├── glossary.test.mjs ← the glossary's words, one line each, and the test that decides which panels link to it

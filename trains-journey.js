@@ -1,60 +1,33 @@
 // @ts-check
 /**
- * trains-journey.js — PURE: "Aylesbury, after 17:15" — where a customer is going and when, typed as one
- * line, read, and answered with the first train from Marylebone that stops there and the two after it.
+ * trains-journey.js — PURE: "Aylesbury, after 17:15" — a destination and a time typed as one line, answered
+ * with the first train from Marylebone that stops there and the two after it.
  *
- * The question at the barrier (owner, Nov 2026): "a colleague should be able to enter 'Aylesbury, after
- * 17:15' and get the first useful answer: departure time, via Amersham or via High Wycombe, then the
- * next alternative." So this module answers ONE date, the way a departure board does — not the two
- * timetables side by side, which is the time-alone lookup's job (trains-render.js → `renderLookup`),
- * kept for "what happens to the 17:15?".
+ * The question at the barrier (owner, Nov 2026). It answers ONE date, as a departure board does; the two
+ * timetables side by side are the time-alone lookup's job (trains-render.js → `renderLookup`).
  *
- * ── NOTHING HERE IS A SECOND COPY ──────────────────────────────────────────────────────────────
+ * NOTHING HERE IS A SECOND COPY: the time is `parseTypedTime` (trains-change.js), the place `matchStations`
+ * (trains-stations.js), the timetable `timetablePhase` (`timetableOn`), and weekday running `runsOn`
+ * (trains-weekdays.js). This module only splits the line (`parseQuestion`).
  *
- * The time is read by `parseTypedTime` (trains-change.js), the one parser the time box has always used,
- * and the place by `matchStations` (trains-stations.js), the Stations tab's search — its aliases, short
- * forms, initials and codes. This module only splits the line into the two (`parseQuestion`). The
- * timetable a date uses is `timetablePhase`'s, the switch the whole page turns by (`timetableOn`), and
- * which weekday trains run is `runsOn` (trains-weekdays.js): a Monday is answered from Monday's trains,
- * not from "one real day", because this answer is for a date and not a count.
+ * THE ROUTE IS SAID ONLY WHERE THE DATA TELLS TWO APART: only Aylesbury's trains carry one (via High Wycombe
+ * 'H' / Amersham 'A'; AVP trains take their line's, `LINES`), read as `LINES[routeKey(row)]?.via ?? row[2]`,
+ * and said only where trains of BOTH routes reach (`viaMatters`). "Via Amersham" names the route; whether it
+ * stops at Amersham is in its stops.
  *
- * ── THE ROUTE IS SAID ONLY WHERE THE DATA TELLS TWO APART ──────────────────────────────────────
+ * FOUR QUESTIONS (`parseQuestion`): "after 17:15" (leaving Marylebone then or later), "by 17:15" (last to GET
+ * THERE by, `by`), "leaving by 17:15" (last to LEAVE by, `leaveBy`), "from Aylesbury, after 17:15" (coming
+ * BACK, `dir: 'in'`). An unexplained time is read the first way, a bare "before" the second, and the answer
+ * says so (`renderJourney`). Where the books cannot answer the question asked it says so (`missing`) — never
+ * another question's answer. A deadline today offers only trains still to leave.
  *
- * The books give a route only to Aylesbury's trains — via High Wycombe ('H') or via Amersham ('A'), and a
- * train run on to Aylesbury Vale Parkway takes its line's (`LINES` in trains-change.js) — so a train's
- * route is `LINES[routeKey(row)]?.via ?? row[2]`, as the station cards read it. It is said for a
- * destination that trains of BOTH routes reach (`viaMatters`): Aylesbury today. Said of Gerrards Cross, a
- * via-High-Wycombe Aylesbury train's code would read as a route to a station before High Wycombe. A train
- * "via Amersham" is on Chiltern's route of that name; whether it stops at Amersham is in its stops.
+ * EVERY TIME IS WHEN THE TRAIN LEAVES, AND THE DAY IS THE RAILWAY'S: compared in service minutes from 03:00
+ * (`serviceMinutes`), dated by `railwayToday`. With none left that day, the next day's first — from that
+ * date's own timetable.
  *
- * ── THE QUESTION AS ASKED: WHICH WAY, AND WHAT THE TIME IS ───────────
- *
- * Four questions, told apart by their words (`parseQuestion`): "Aylesbury, after 17:15", the train leaving
- * Marylebone then or later; "Aylesbury by 17:15", the last train that GETS THERE by then (`by`); "Aylesbury,
- * leaving by 17:15", the last train that LEAVES by then (`leaveBy`); and "from Aylesbury, after 17:15", a train
- * COMING BACK to Marylebone (`dir: 'in'`), from the books' trains to London (`arr`), whose time at the station is
- * when it leaves there. A time no word explains is read the first way, and a bare "before 17:15" the second, and
- * the answer says so (trains-render-journey.js → `renderJourney`). Where the books cannot answer the question
- * asked, the answer says that (`missing`) — it never answers a different question in its place. A deadline today offers
- * only trains still to leave (`journey` → `leaving`), and one already gone today is tomorrow's (`journeyDateAt`).
- *
- * ── EVERY TIME IS WHEN THE TRAIN LEAVES, AND THE DAY IS THE RAILWAY'S ──────────────────────────
- *
- * "After 17:15" is the time the train leaves Marylebone (or, coming back, the station), at or after it. Times are compared in service
- * minutes from 03:00 (`serviceMinutes`), so "after 23:30" reaches the 00:10, and the date is the
- * railway's (`railwayToday`): at 00:30 the trains still to come are the evening's. No train left that
- * day, and the answer is the first one the next day — from that date's own timetable, so Saturday
- * 12 December's late question is answered from the timetable that starts on the Sunday.
- *
- * ── A TIME TYPED IN THE SMALL HOURS IS THE NEXT ONE TO COME ────────────────────────────────────
- *
- * Between 00:00 and 03:00 the railway day is still yesterday's, and every time from 03:00 on in it has
- * gone. Answered from it, "Aylesbury, after 08:00" at 01:00 on Sunday 13 December gave Saturday's 08:27,
- * from the old timetable — a train nobody can catch — when the customer wants Sunday's (Nov 2026). So a
- * time typed then means the next time that clock time comes round (`journeyDateAt`): from 03:00 on, the
- * coming calendar day; before 03:00, tonight while it has not passed, else the next night. And the words
- * "today" and "tomorrow" count from the calendar, not the railway day (`dayWord`), as the countdown's do
- * (`timetablePhase`): at 00:30 on a Tuesday, the morning's first train is "today", not "tomorrow".
+ * A TIME TYPED IN THE SMALL HOURS IS THE NEXT ONE TO COME (`journeyDateAt`): between 00:00 and 03:00 every
+ * time from 03:00 on the railway day has gone (it once offered Saturday's 08:27 from the old timetable at
+ * 01:00 on Sunday). "Today"/"tomorrow" count from the calendar (`dayWord`), as the countdown's do.
  */
 
 import { parseTypedTime, serviceMinutes, timetablePhase, dateWords, routeKey, LINES, railwayToday } from './trains-change.js';
@@ -67,29 +40,23 @@ import { DAY_NAMES_FULL } from './date-format.js';
 /** @typedef {{ change: string, festiveUntil: string, validUntil: string }} TimetableDates  'YYYY-MM-DD' each, as `timetablePhase` takes them */
 
 /**
- * ── THE WORDS THE BOX READS: one row a word, every job it does (`parseQuestion`) ────────────────
- *
- * Every word here JOINS a place to a time — "to Aylesbury", "Aylesbury, after 17:15", "from Aylesbury by 17:15" — and is
- * dropped where it opens or closes the place, never inside it: "Harrow-on-the-Hill" and "Chalfont & Latimer" keep theirs.
- * Dropped, but READ first, for the jobs its row names:
- *   origin  opening a place, the train comes FROM it: "from Aylesbury", "leaving Aylesbury" (and "return from Aylesbury");
- *   into    before Marylebone or London, the train GOES there: "to Marylebone", "into London" — and "arriving
- *           Marylebone", "in London", which were read as a train going OUT, by a time it left Marylebone;
- *   after   straight before a time, when the train LEAVES, at it or later: "after 17:15", "from 08:00", "leaving 17:15";
- *   arrive  the time is when the train must GET THERE by: "arriving 17:15", "arr 17:15", "arrive Aylesbury 17:15";
- *   due     STRAIGHT before the time only, the same: "Aylesbury for 17:15" is there by 17:15, as "be in … for" reads —
- *           but "Aylesbury for the 17:15" names a train, and "for Aylesbury" is only where it goes;
- *   limit   a deadline: "by", "before", "until", "till", "latest" (and "no later than", read as "by"). It says only that
- *           the time is a limit — answered as leaving, "Aylesbury before 17:15" was the first train AFTER 17:15 —
- *           so a `leave` or `arrive` word before it says which; with neither, "by" is arriving by and "before", "until"
- *           and "till" offer both (`EITHER`);
- *   leave   the train LEAVES: before a deadline, "departing before 17:15" is a deadline to leave by;
- *   get     with "to", "into" or "in" after it, an arrival said in two words ("get to London"), as "be in" and "be at" are;
+ * ── THE WORDS THE BOX READS: one row a word, every job it does (`parseQuestion`) ── Every word JOINS a place
+ * to a time and is dropped where it opens or closes the place, never inside it ("Harrow-on-the-Hill",
+ * "Chalfont & Latimer"). Read first, for its row's jobs:
+ *   origin  opening a place, the train comes FROM it: "from Aylesbury", "leaving Aylesbury";
+ *   into    before Marylebone or London, the train GOES there: "to Marylebone", "arriving Marylebone", "in London";
+ *   after   straight before a time, the train LEAVES at it or later: "after 17:15", "from 08:00", "leaving 17:15";
+ *   arrive  the time is when the train must GET THERE by: "arriving 17:15", "arr 17:15";
+ *   due     STRAIGHT before the time only, the same: "Aylesbury for 17:15" — but "for the 17:15" names a train;
+ *   limit   a deadline: "by", "before", "until", "till", "latest", "no later than". A `leave`/`arrive` word before it
+ *           says which; with neither, "by" is arriving by and "before"/"until"/"till" offer both (`EITHER`);
+ *   leave   the train LEAVES: "departing before 17:15" is a deadline to leave by;
+ *   get     with "to"/"into"/"in" after it, an arrival in two words ("get to London"), as "be in"/"be at";
  *   onwards after a time, the time the train leaves at or after: "17:15 onwards";
  *   latest  after a time, the time it must get there by: "17:15 latest", "17:15 at the latest".
- * A word with no job is a joiner only — among them the words a question is put in, "need to be in", "customer wants to
- * get to", "heading to". A new word is a new row, and test/trains-questions.mjs holds every question the box has been
- * asked: a row that changes one of their readings fails there, with the question named.
+ * A word with no job is a joiner only ("need to be in", "heading to"). A new word is a new row;
+ * test/trains-questions.mjs holds every question the box has been asked and fails, naming the question, on a
+ * changed reading.
  * @type {ReadonlyMap<string, ReadonlySet<string>>}
  */
 const WORDS = new Map(Object.entries({
@@ -131,13 +98,10 @@ const NAMED_TIMES = Object.freeze({ noon: '12:00', midday: '12:00', midnight: '0
 const namedTime = (t) => NAMED_TIMES[t.toLowerCase().replace(/[^a-z]/g, '')];
 
 /**
- * ── A TIME SAID IN WORDS: "half five", "quarter past 5", "ten past five", "twenty to six", "five o'clock", "five thirty" ─
- *
- * Each is written as the figures it means ("5:30") before the line is read, so every rule below reads it as it reads
- * "5:30" — and it is a 12-hour time, read as the next one to come (`readTime`). The hour is a figure or a word, one to
- * twelve; a word alone ("Aylesbury at five") is no time, as a bare "5" is not. "Quarter" alone is not one: Jewellery
- * Quarter is a station. "Ten past five" was two figures with a word between them, joined as 01:05 — so minutes past or
- * to an hour are read here, and figures parted by any other word are no time (`parseQuestion`).
+ * ── A TIME SAID IN WORDS: "half five", "quarter past 5", "twenty to six", "five o'clock" ── Written as
+ * figures ("5:30") before the line is read, so every rule reads it as "5:30" — a 12-hour time (`readTime`). A
+ * word alone ("at five") is no time, nor "Quarter" alone (Jewellery Quarter). Minutes past/to an hour are
+ * read here, and figures parted by any other word are no time ("ten past five" once read as 01:05).
  */
 const HOUR_WORDS = Object.freeze(/** @type {Record<string, number>} */ ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
     seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }));
@@ -147,8 +111,8 @@ const HOUR = `(?<h>\\d{1,2}|${Object.keys(HOUR_WORDS).join('|')})`;
 const WORD_HOUR = `(?<h>${Object.keys(HOUR_WORDS).join('|')})`;
 const ENDS = '(?=$|[\\s,;!?]|[ap]\\.?m\\b)';   // the hour ends there, or runs into its a.m./p.m.
 /**
- * Each way of saying a time: its pattern, with the hour as `h`, and the hour and minutes it means — or null when the
- * figures cannot be one ("40 past 5"). A minute of -1 is the hour alone, with its a.m. or p.m. still to read.
+ * Each spoken form: its pattern (hour as `h`) and the hour and minutes it means, or null ("40 past 5").
+ * Minute -1 is the hour alone, a.m./p.m. still to read.
  * @type {ReadonlyArray<[RegExp, (h: number, g: Record<string, string|undefined>) => [number, number]|null]>}
  */
 const SPOKEN = [
@@ -166,7 +130,7 @@ const SPOKEN = [
     [new RegExp(`\\b${WORD_HOUR}(?=\\s*[ap]\\.?m\\b)`, 'i'), (h) => [h, -1]],   // "five pm"
 ];
 /**
- * A time said in words, written as figures: the line with its first spoken time replaced, and the words replaced.
+ * The line with its first spoken time written as figures, and the words replaced.
  * @param {string} text @returns {{ text: string, said: string, as: string }}  said — the words, '' when none; as — the figures
  */
 function spokenTime(text) {
@@ -184,12 +148,9 @@ function spokenTime(text) {
 }
 
 /**
- * ── A DAY NAMED: "tomorrow", "on Saturday", "next Tuesday", "today", "tonight" ─────────────────────────────────
- *
- * Read, and taken out of the place, so "Aylesbury tomorrow after 9am" is Aylesbury, on tomorrow's trains — it was
- * answered from today's, which on another kind of day are different trains. The date is `dayDate`'s, counted on the
- * calendar as "today" and "tomorrow" are (`dayWord`); the timetables answer any date they cover, and say so of one
- * they do not (`journey` → `beyond`). "Today" and "tonight" are the date the box answers anyway.
+ * ── A DAY NAMED: "tomorrow", "on Saturday", "next Tuesday", "today", "tonight" ── Read and taken out of the
+ * place, so the answer comes from that day's trains (`dayDate`, counted on the calendar as `dayWord`); a date
+ * the books do not cover says so (`journey` → `beyond`).
  */
 /** The weekday names, Sunday first, as `Date.getDay` counts them (date-format.js's, in lower case). */
 const WEEKDAY_NAMES = DAY_NAMES_FULL.map(d => d.toLowerCase());
@@ -199,8 +160,8 @@ export const NAMED_DAYS = Object.freeze(/** @type {Record<string, string>} */ ({
     tue: 'tuesday', tues: 'tuesday', weds: 'wednesday', thur: 'thursday', thurs: 'thursday' }));
 
 /**
- * The date a question's day names, or null when it names none, or today's ("today", "tonight", whose kind of day is
- * `dayKindAsked`'s): "tomorrow" is the calendar's next date, and a weekday the next date that is one — today, when today is.
+ * The date a question's day names, or null for none / today ("today", "tonight" — kind from `dayKindAsked`):
+ * "tomorrow" is the calendar's next date; a weekday the next date that is one (today, when today is).
  * @param {string} day  `Question.day`
  * @param {Date} now
  * @returns {Date|null}
@@ -212,18 +173,13 @@ export function dayDate(day, now) {
 }
 
 /**
- * ── A 12-HOUR TIME IS THE NEXT ONE TO COME (owner, 30 Nov 2026) ───────────────────────────────────────────────
- *
- * "Aylesbury 5.15", asked at 14:00, was the 05:15 — gone nine hours — when the customer meant 17:15. A time from 1:00 to
- * 7:59 typed with no a.m. or p.m. and no leading zero ("5.15", "5:15", "half five") is read as the next time it comes
- * round from now, within twelve hours: at 14:00 "5.15" is 17:15, at 04:00 it is 05:15 — and the answer says which it
- * took (trains-render-journey.js → `renderJourney`, `readAs`), so a wrong guess shows. Only for a station's journey,
- * and only today's: a time alone is the time lookup's "what happens to the 05:15?", and "tomorrow at 5.15" has no now.
- *
- * NOT FROM 8:00 TO 12:59: "by 8:30", "9:00" and "till 9:00" are the commuter's morning, and every question in the list
- * (test/trains-questions.mjs) read them so — read as the next to come, at midday they would have been 20:30 and 21:00.
- * There a time said in words is still said back ("half nine" read as 09:30), and "tonight" makes it the evening's.
- * "05:15", "17:15" and "5.15pm" are exact, as they always were.
+ * ── A 12-HOUR TIME IS THE NEXT ONE TO COME (owner, 30 Nov 2026) ── A time 1:00–7:59 typed with no a.m./p.m.
+ * and no leading zero ("5.15", "half five") is the next time it comes round within twelve hours (at 14:00
+ * "5.15" is 17:15), and the answer says which it took (`renderJourney`, `readAs`). Only for a station's
+ * journey, and only today's.
+ * NOT FROM 8:00 TO 12:59: those are the commuter's morning in every recorded question
+ * (test/trains-questions.mjs). Words are still said back, and "tonight" makes it evening. "05:15", "17:15"
+ * and "5.15pm" are exact.
  * @param {string} time  the time as read exactly, 'HH:MM'
  * @param {''|'figures'|'words'} twelve  how it was typed on a 12-hour clock with no a.m. or p.m. ("5.15", "half five"); '' otherwise
  * @param {string} day    `Question.day`
@@ -263,44 +219,30 @@ function readTime(time, twelve, day, now) {
  */
 
 /**
- * One typed line, read as a question: the place, the time, which way the train goes, and what the time means.
- *
- * ── THE QUESTIONS IT TELLS APART ─────────────────────────────────────
- *
- * "Aylesbury by 17:15" and "From Aylesbury at 17:15" were both answered with the 17:30 FROM Marylebone, arriving 18:21:
- * "by" and "from" were joining words, dropped and forgotten, and a colleague would have repeated that to a passenger. So:
- *   - "by", "arriving" or "arrive" before the time — or "arrive" before the place — make it a DEADLINE: the last train
- *     that gets there by then (`cue: 'by'`);
- *   - "from" or "leaving" before the PLACE, or "to Marylebone" / "to London" after it, make it a train COMING BACK to
- *     Marylebone (`dir: 'in'`); "from Marylebone" and "Marylebone to Aylesbury" say the usual way out in words, and
- *     "Marylebone 17:15 to Aylesbury" too; "London Marylebone from Banbury" is a train coming back;
- *   - "arriving", "reaching" or "in" before Marylebone or London — "Aylesbury, arriving Marylebone by 9am", "Aylesbury in
- *     London by 9am" — make it a train coming back whose time is when it gets to London (`cue: 'by'`). They were read as a
- *     train going OUT, leaving Marylebone by 09:00;
- *   - "before", "until" and "no later than" before the time are "by": "Aylesbury before 17:15" was answered with the
- *     first train after 17:15, the opposite question. But "before", "until" and "till" ALONE say only that the time is a
- *     limit, not whether to leave or arrive by it, so the answer offers the other reading too (`either`); "by" alone stays arriving by, as people say it, and "no later than" is "by";
- *   - "leaving", "departing", "leave" or "depart" before "before", "by", "until" or "till" make it a deadline to LEAVE by
- *     (`cue: 'leaveBy'`): "Marylebone to Aylesbury departing before 17:15" was answered with the 16:11, arriving by 17:15,
- *     when the passenger wanted to leave by then, on the 17:11 — the deadline word nearest the time decided alone. So do a
- *     place opened by "leaving" ("leaving Aylesbury before 9am") and "leaving Marylebone", with no word of arriving;
- *   - "get to", "be in" or "be at" before a place, or before London, make the time a deadline to arrive by: "get to
- *     London at 9am from Aylesbury" was a guess, answered with the 09:18, the first to leave Aylesbury after 09:00;
- *   - "after", "from" or "leaving" before the time make it the time the train leaves, as the box always read it. Any
- *     other time — "Aylesbury 17:15", "Aylesbury at 17:15" — is read the same way as a GUESS (`cue: 'guess'`), and the
- *     answer says what it took the question to mean (trains-render-journey.js → `renderJourney`), so a wrong reading shows.
- * "From" straight before the TIME is still a time ("Chalfont and Latimer, from 0800"): only opening a place is it where
- * the train comes from.
- *
- * ── AND THE WAYS A QUESTION IS PUT (owner, 30 Nov 2026) ──────────────────────────────────────────
- *
- *   - "for 17:15", "arr 17:15" and "17:15 latest" are there by 17:15 (`WORDS`: `due`, `arrive`, `latest`);
- *   - a dash between two places is "to": "Aylesbury - Marylebone" comes back, "Marylebone - Aylesbury" goes out. A dash
- *     inside a name ("Harrow-on-the-Hill") or beside a time is not one;
+ * One typed line read as a question: place, time, direction, and what the time means. ("by" and "from" were
+ * once dropped as joiners and both questions answered with a train FROM Marylebone.)
+ *   - "by", "arriving", "arrive" before the time — or "arrive" before the place — a DEADLINE: last train
+ *     there by then (`cue: 'by'`);
+ *   - "from"/"leaving" before the PLACE, or "to Marylebone"/"to London" after it — COMING BACK (`dir: 'in'`);
+ *     "from Marylebone" / "Marylebone to Aylesbury" (and "Marylebone 17:15 to Aylesbury") are the usual way
+ *     out; "London Marylebone from Banbury" comes back;
+ *   - "arriving"/"reaching"/"in" before Marylebone or London — coming back, the time when it reaches London
+ *     (`cue: 'by'`);
+ *   - "before", "until", "no later than" before the time are "by"; but "before", "until", "till" ALONE do not
+ *     say leave or arrive, so the answer offers both (`either`); "by" alone stays arriving by;
+ *   - "leaving"/"departing"/"leave"/"depart" before a deadline word — a deadline to LEAVE by (`cue:
+ *     'leaveBy'`), as are "leaving Aylesbury before 9am" and "leaving Marylebone" with no arriving word;
+ *   - "get to", "be in", "be at" before a place or London — a deadline to arrive by;
+ *   - "after"/"from"/"leaving" before the time — the time it leaves. Any other time ("Aylesbury 17:15") is
+ *     read so as a GUESS (`cue: 'guess'`) and the answer says what it took (`renderJourney`).
+ * "From" straight before the TIME is still a time ("Chalfont and Latimer, from 0800").
+ * AND THE WAYS A QUESTION IS PUT (owner, 30 Nov 2026):
+ *   - "for 17:15", "arr 17:15", "17:15 latest" are there by 17:15 (`WORDS`);
+ *   - a dash between two places is "to" — not one inside a name or beside a time;
  *   - "last train to Aylesbury" is the day's last train (`last`); "last" without "train" is not read;
- *   - the words a question is put in — "need to be in", "customer wants to get to", "heading to", "return from" — are
- *     joiners, and "get to … before" is arriving by, as it always was;
- *   - a time in words ("half five"), a 12-hour time (`readTime`) and a day (`dayDate`), each above.
+ *   - "need to be in", "customer wants to get to", "heading to", "return from" are joiners; "get to … before"
+ *     is arriving by;
+ *   - a time in words, a 12-hour time (`readTime`) and a day (`dayDate`), above.
  * @param {string} text
  * @param {Date|null} [now]  the clock, London's: a 12-hour time is read as the next to come from it (`readTime`); without
  *   one it is read exactly, as "5.15" is 05:15
@@ -431,8 +373,8 @@ export function parseQuestion(text, now = null) {
 }
 
 /**
- * The question written back the way the box reads it best, for a station chip ("Or did you mean") to put in the box:
- * the station, which way, and the time with its cue — so choosing a station keeps the question, not only the time.
+ * The question written back as the box reads it best, for a station chip ("Or did you mean"): station,
+ * direction, time and cue.
  * @param {string} name  the station's name
  * @param {Pick<Question, 'dir'|'cue'|'timeText'> & Partial<Pick<Question, 'either'|'last'|'dayText'>>} q
  * @returns {string}
@@ -449,21 +391,14 @@ export function questionText(name, q) {
 const nameWords = (s) => s.toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').split(/[\s-]+/).filter(Boolean).join(' ');
 
 /**
- * The station a place names, by the Stations tab's search (`matchStations`): its first match, which is what
- * Enter opens there, and the other matches, for "or did you mean".
- *
- * A STATION'S FULL NAME, THEN WORDS THE BOX DOES NOT READ — "Aylesbury tomorrow", "Aylesbury, after 17:15 via
- * Amersham" — is that station, and the words after it are `unused`, so the answer can say it has not used them
- * (trains-render-journey.js → `renderJourney`). Only a name typed in FULL, or a code: "west ruislop" is not taken for
- * whichever West the search ranks first.
- *
- * A TOWN WITH TWO STATIONS IS ASKED, NEVER CHOSEN (owner, 1 December 2026): "bicester" is no station, but Bicester North
- * and Bicester Village (`townStations`), offered as `which` for the colleague to choose. Ranked equal, the search chose by
- * how busy each is, and the busiest turned with the timetable.
- *
- * When nothing matches, the CLOSEST: the matches of the longest beginning of what was typed, three letters or
- * more, that finds any — "aylsbury" finds nothing, "ayl" finds both Aylesburys — so a slip in the middle of a
- * word still offers the station. Never Marylebone, which the search leaves out: every train here leaves from it.
+ * The station a place names by the Stations tab's search (`matchStations`): its first match (what Enter opens
+ * there), and the rest for "or did you mean".
+ * A STATION'S FULL NAME (or code), THEN WORDS THE BOX DOES NOT READ, is that station with the rest `unused`,
+ * and the answer says so (`renderJourney`).
+ * A TOWN WITH TWO STATIONS IS ASKED, NEVER CHOSEN (owner, 1 December 2026): "bicester" offers both
+ * (`townStations`, `which`) — the search's busyness ranking turned with the timetable.
+ * Nothing matches → the CLOSEST: the matches of the longest beginning of three letters or more that finds any
+ * ("aylsbury" → "ayl"). Never Marylebone: every train leaves from it.
  * @param {string} place
  * @param {Readonly<Record<string, string>>} stations
  * @param {readonly string[]} [prefer]  station codes, busiest first (the page passes the running timetable's: `searchOrder`)
@@ -496,9 +431,8 @@ export function findStation(place, stations, prefer = []) {
 export const dayKindOf = (date) => { const dow = date.getDay(); return dow === 6 ? 'SO' : dow === 0 ? 'SU' : 'SX'; };
 
 /**
- * The kind of day a question is about: the day it names (`dayDate`), else the day tab chosen. "Today" and "tonight" are
- * the railway day's kind whatever tab is pressed: with the Saturdays tab pressed, "Aylesbury today" on a Tuesday was
- * answered from Saturday's trains. A time alone ("Sunday 9am") is asked of this kind too.
+ * The kind of day asked about: the day named (`dayDate`), else the chosen tab. "Today"/"tonight" are the
+ * railway day's kind whatever tab is pressed. A time alone is asked of this kind too.
  * @param {string} day  `Question.day`
  * @param {Date} now
  * @param {DayKind} chosen  the day tab
@@ -517,8 +451,7 @@ export const isoDate = (date) =>
 export const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, 12);
 
 /**
- * The date a journey is answered for: `today` (the railway day) when it is the kind of day chosen, else the
- * next date of that kind — the Saturdays tab, on a Friday, asks about tomorrow; on a Sunday, about six days on.
+ * `today` (the railway day) when it is the chosen kind, else the next date of that kind.
  * @param {Date} today
  * @param {DayKind} kind
  * @returns {Date}
@@ -535,17 +468,12 @@ export function journeyDate(today, kind) {
 const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /**
- * The date a journey is answered for, from the clock and the time typed (the header's "small hours"). Outside
- * 00:00–03:00, and with no time typed, it is `journeyDate` on the railway day. In the small hours a typed time
- * that has passed on the railway day — every time from 03:00, and a small-hours time before now — means its
- * next time round: the coming calendar day's. The day tab still chooses the kind of day; the tab of the railway
- * day's own kind, which the page opens on, means "the next one" rather than a week on, so "after 08:00" at 01:00
- * on a Saturday is that Saturday morning's trains. The minute now has not passed: a train leaving now still counts.
- *
- * A DEADLINE THAT HAS PASSED IS THE NEXT ONE, AT ANY HOUR (`by`): no train still to leave today can get there — or
- * leave — by a time already gone, so "Aylesbury by 09:00" asked at 17:40 is tomorrow morning's question, and the answer
- * says it moved (trains-render-journey.js → `renderJourney`, `passed`). A time to leave at keeps today's trains, as the box always
- * gave them.
+ * The date a journey is answered for from the clock and the typed time (the header's "small hours"). Outside
+ * 00:00–03:00, or with no time, `journeyDate` on the railway day. In the small hours a typed time already
+ * passed on the railway day means its next time round; the tab of the railway day's own kind means "the next
+ * one", not a week on. The minute now has not passed.
+ * A DEADLINE THAT HAS PASSED IS THE NEXT ONE, AT ANY HOUR (`by`): "by 09:00" at 17:40 is tomorrow's question,
+ * and the answer says it moved (`renderJourney`, `passed`). A time to leave at keeps today's trains.
  * @param {Date} now
  * @param {DayKind} kind  the day tab chosen
  * @param {string|null} at  the time typed, 'HH:MM', or null
@@ -560,9 +488,8 @@ export function journeyDateAt(now, kind, at, by = false) {
 }
 
 /**
- * A date in the words a member reads against the calendar (the header): 'today', 'tomorrow', or 'tonight' for the
- * railway day still running after midnight — else null, for the caller to name the date. Never from the railway
- * day: at 00:30 on Tuesday 1 December the first train, at 06:35, is today's.
+ * 'today', 'tomorrow', or 'tonight' (the railway day still running after midnight), else null. From the
+ * calendar, never the railway day.
  * @param {Date} date
  * @param {Date} now  the clock, whose calendar date the words count from
  * @returns {'today'|'tomorrow'|'tonight'|null}
@@ -575,10 +502,8 @@ export function dayWord(date, now) {
 }
 
 /**
- * The timetable a date runs on, by the page's own switch (`timetablePhase`): today's until the change, the new
- * one from it. Its label names it by its date, which is how a colleague tells a customer which one it is. And
- * `festive`: the date falls in the weeks after the change that Chiltern says it is still changing — the page's
- * own `#trFestive` window, from the same switch — so an answer for one carries that caveat (`renderJourney`).
+ * The timetable a date runs on (`timetablePhase`), labelled by its date — how a colleague names it to a
+ * customer. `festive`: the date is in the page's `#trFestive` window, so the answer carries that caveat.
  * @param {Date} date
  * @param {TimetableDates} dates
  * @returns {{ side: 'now'|'dec', ended: boolean, festive: boolean, label: string }}  ended — both timetables' books have run out
@@ -598,7 +523,7 @@ export function timetableOn(date, dates) {
 const viaOf = (row) => LINES[routeKey(row)]?.via ?? row[2];
 
 /**
- * One train, as the passenger asking makes the journey.
+ * One train, as the passenger makes the journey.
  * @typedef {object} Departure
  * @property {string|null} dep   when it leaves where the passenger gets on, 'HH:MM': London Marylebone going out, the
  *   station asked about coming back — null only coming back, when its stops are not known
@@ -612,9 +537,9 @@ const viaOf = (row) => LINES[routeKey(row)]?.via ?? row[2];
  */
 
 /**
- * Every train on `date` that calls at `crs`, the way asked, as the passenger makes the journey (`Departure`), in the
- * books' order. Coming back, the station's own time in a train's stops is when it leaves there — "the time … must be on
- * the train coming back" (trains-data.js) — and the row's own time is when it reaches Marylebone.
+ * Every train on `date` calling at `crs` the way asked (`Departure`), in the books' order. Coming back, the
+ * station's own time in a train's stops is when it leaves there (trains-data.js), and the row's time is its
+ * arrival at Marylebone.
  * @param {TrainRow[]} rows  the date's kind of day, from the date's timetable: `dep` going out, `arr` coming back
  * @param {string} crs
  * @param {Date} date        for its weekday: a Monday runs Monday's trains
@@ -635,7 +560,7 @@ export function legs(rows, crs, date, dir) {
 const mins = (t) => serviceMinutes(/** @type {string} */ (t));
 
 /**
- * Whether the route is worth saying for `crs`: trains of both Aylesbury routes reach it (the header).
+ * Whether the route is worth saying for `crs` (the header).
  * @param {TrainRow[]} rows
  * @param {string} crs
  */
@@ -662,32 +587,18 @@ export const JOURNEY_TRAINS = 3;
  */
 
 /**
- * "Aylesbury, after 17:15": the first train at or after `at` that stops at `crs` on `date`, then the next ones — leaving
- * Marylebone (`dir: 'out'`), or leaving `crs` for Marylebone (`dir: 'in'`). With `by`, "Aylesbury by 17:15": the trains
- * that GET THERE by `at`, the last to leave first, then the ones before it — the latest a customer can travel and still
- * be there in time.
- *
- * A DEADLINE OFFERS NO TRAIN THAT HAS GONE (`leaving`): at 17:00, "Aylesbury by 17:15" was answered with the 16:11, the
- * 15:57 and the 15:27, all gone and each marked "Scheduled". On today's railway day the page passes the clock as
- * `leaving`, and a deadline's trains are those leaving then or later that still get there in time.
- *
- * With `leaveBy`, "Aylesbury, leaving by 17:15": the trains that LEAVE by `at` — from Marylebone going out, from `crs`
- * coming back — the last first, then the ones before it. "Departing before 17:15" was answered with the 16:11, the last
- * to ARRIVE by 17:15, when the passenger could still catch the 17:11. Still to leave, as `by`.
- *
- * With `last`, "last train to Aylesbury": the day's last trains, the last first, then the ones before it — on today's
- * railway day still to leave (`leaving`), and at or after `at` when one is given.
- *
- * With none left that day, `next` is the first train the day after (with `last`, its last), from that day's own timetable; with none that gets
- * there (or leaves) by the time, the day's first train — or, with `leaving`, the next to leave — which is later (the day
- * after's first, when none is left to leave that day); otherwise null.
- *
- * EVERY TRAIN OFFERED IS ON A DATE THE BOOKS COVER: late on Saturday 15 May 2027, the last day,
- * Sunday's 08:00 to Banbury was offered as "Scheduled" — the question's date was checked, not the train's. A day past
- * the books' end is `beyond`, with no trains, and so is a `next` that falls there.
- *
- * NEVER ANOTHER QUESTION'S ANSWER: a day whose books hold no trains the way asked, or not the times the question turns
- * on, is `missing` and offers no train — never the trains leaving Marylebone in their place.
+ * "Aylesbury, after 17:15": the first train at or after `at` stopping at `crs` on `date`, then the next —
+ * leaving Marylebone (`out`) or leaving `crs` for Marylebone (`in`).
+ * `by`: the trains that GET THERE by `at`, last first. `leaveBy`: those that LEAVE by `at`, last first.
+ * `last`: the day's last trains (at or after `at` if given).
+ * A DEADLINE OFFERS NO TRAIN THAT HAS GONE: on today's railway day the page passes the clock as `leaving`
+ * (trains already gone were once offered as "Scheduled").
+ * `next`, with none left that day: the next day's first (with `last`, its last) from its own timetable; with
+ * none by the time, the day's first (or with `leaving`, the next to leave); else null.
+ * EVERY TRAIN OFFERED IS ON A DATE THE BOOKS COVER (the train's date, not just the question's): past the end
+ * is `beyond`, with no trains.
+ * NEVER ANOTHER QUESTION'S ANSWER: books without trains the way asked, or the times the question turns on,
+ * are `missing`.
  * @param {{ crs: string, at: string|null, date: Date,
  *   timetables: Record<'now'|'dec', Record<DayKind, { dep: TrainRow[], arr?: TrainRow[] }>>,
  *   dates: TimetableDates, count?: number, dir?: 'out'|'in', by?: boolean, leaveBy?: boolean, last?: boolean, leaving?: string|null,

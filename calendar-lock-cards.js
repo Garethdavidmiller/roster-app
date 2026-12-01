@@ -1,40 +1,20 @@
 // @ts-check
 /**
- * calendar-lock-cards.js — the cards that can stand where the Calendar goes.
+ * calendar-lock-cards.js — the cards that can stand where the Calendar goes: the member SIGN-IN card (the
+ * front door), the member's COME BACK card for a session that outlived its identity, and the front door's
+ * fallback when its form cannot load. The DECISION and the grant are `calendar-access.js`'s (injected); the
+ * sign-in is `login-overlay.js`'s. The gate DECIDES, this DRAWS. The staff PIN and its cards are retired
+ * (owner, 23 Nov 2026).
  *
- * Owns: the member SIGN-IN card (the front door), the member's COME BACK card for a session that
- *   outlived its identity, and the front door's fallback when its form cannot load — their markup,
- *   their wiring, and taking whichever is up back off the page.
- * Does NOT own: the access DECISION, the grant, or the sign-in itself. The first two stay in
- *   `calendar-access.js` and arrive here as injected functions; the third is `login-overlay.js`'s.
- * Edit here for: what a card says, what its controls do, which card follows which.
- *
- * ── WHY IT IS ITS OWN MODULE ──────────────────────────────────────────────────────────
- *
- * `calendar-access.js` said so itself: its header's "Does NOT own" line read *"any rendering"* while
- * near a third of the file was card markup and event wiring. The gate DECIDES and this DRAWS, along
- * the line the gate's own header had already drawn.
- *
- * ── THE STAFF PIN IS RETIRED (owner, 23 Nov 2026) ──────────────────────────────────────────────
- *
- * The PIN card, "Use the staff PIN instead" and the member card's "Sign out and use the staff PIN"
- * are gone with the PIN: a member's own sign-in is the only way in, and nothing here offers a PIN box.
- *
- * ── THE THREE THINGS AN EDIT CAN SILENTLY BREAK ────────────────────────────────────────────────
- *
- *   1. A CARD REPLACES, IT NEVER STACKS — and the SLOT is what guarantees it (`mountLockCard` calls
- *      `unmountLockCard` itself). "A panel is already up" is never a reason to leave the WRONG one
- *      there: the sign-in → member direction is exactly what a re-lock followed by a fresh decision
- *      produces.
- *   2. THE SIGN-IN CARD MUST NOT MOUNT OVER A GRANTED CALENDAR. It awaits a dynamic import, and
- *      access can arrive while that is in flight (the late-identity watcher, a silent re-auth), so
- *      it re-reads `getAccessType()` afterwards and gives up if the answer changed.
- *   3. THE FRONT DOOR ALWAYS LEAVES A WAY FORWARD. When its form's module cannot load (a first visit
- *      on a connection that drops mid-boot), a short card says so and offers a reload
- *      (`showSignInUnavailable`) — never an empty slot. It was the PIN card until the PIN went.
- *
- * Tested through `calendar-access.test.mjs` (which drives these from `initCalendarAccess`, the real
- * entry point, not from the builders) and `e2e/calendar-access.spec.js`.
+ * THE THREE THINGS AN EDIT CAN SILENTLY BREAK:
+ *   1. A CARD REPLACES, IT NEVER STACKS — guaranteed by the SLOT (`mountLockCard` unmounts first). "A panel
+ *      is already up" is never a reason to leave the WRONG one.
+ *   2. THE SIGN-IN CARD MUST NOT MOUNT OVER A GRANTED CALENDAR: after its dynamic import it re-reads
+ *      `getAccessType()` and gives up if access arrived meanwhile.
+ *   3. THE FRONT DOOR ALWAYS LEAVES A WAY FORWARD: if its form cannot load, a short card offers a reload
+ *      (`showSignInUnavailable`) — never an empty slot.
+ * Tested through `calendar-access.test.mjs` (via `initCalendarAccess`, the real entry point) and
+ * `e2e/calendar-access.spec.js`.
  */
 
 import { mountLockCard, unmountLockCard } from './calendar-lock-slot.js';
@@ -42,11 +22,8 @@ import { speakAfterMount } from './status-text.js';
 import { lazyImport } from './sw-register.js';
 
 /**
- * Wire the cards to their collaborators. Called ONCE, at module scope in `calendar-access.js`, so
- * the deps are in place long before any card can be shown. Injected rather than imported because
- * the gate imports this module: reaching back for them would be a cycle, and `import-graph.test.mjs`
- * refuses one.
- *
+ * Wire the cards to their collaborators, ONCE at module scope in `calendar-access.js`. Injected because the
+ * gate imports this module (a cycle otherwise; `import-graph.test.mjs`).
  * @param {object} deps
  * @param {() => string} deps.getAccessType  Asked LIVE, never captured — see rule 2 in the header.
  * @param {(hidden: boolean) => void} deps.setWorkspaceHidden  The gate's own workspace switch.
@@ -120,24 +97,12 @@ export function dismissSignInForm({ evenMidSignIn = false } = {}) {
 }
 
 /**
- * The FRONT DOOR: the member sign-in card, for a browser that holds nothing.
- *
- * It is the shared `login-overlay.js` card mounted INLINE in the lock slot — the same grade / name /
- * password form, the same sign-in core, the same lockout and reset request as the five sub-pages —
- * with the modal behaviours left out (no scroll lock, no focus trap, no Escape-to-roster: the roster
- * is this page, and the drawer beside the card must stay reachable). One sign-in mounted two ways,
- * rather than a second card written for the Calendar that would drift from the first.
- *
- * On success it hands over to `finishSignIn` (calendar-access.js), which grants in place on a page
- * that has never been granted, and otherwise reloads so the boot decides — either way through the
- * one grant the boot uses, so there is no second code path for "signed in from the front door".
- * `#loginCard`'s recipe is shared with `.cal-lock-card` in shared.css, so the cards this slot can show
- * are the same size, in the same place, in the same family.
- *
- * It has no alternative beneath it any more: "Use the staff PIN instead" went with the PIN (owner,
- * 23 Nov 2026). The card says the PIN has been retired, once, on a device the gate's teardown has
- * just taken a PIN session from — the form listens for that itself (login-overlay.js).
- *
+ * The FRONT DOOR: the shared `login-overlay.js` card mounted INLINE in the lock slot — the same form, core,
+ * lockout and reset request as the sub-pages, minus the modal behaviours (no scroll lock, focus trap or
+ * Escape; the drawer must stay reachable). One sign-in mounted two ways, never a second card to drift.
+ * On success, `finishSignIn` (calendar-access.js) grants in place or reloads — the one grant path.
+ * `#loginCard` shares `.cal-lock-card`'s recipe (shared.css). It says once that the PIN has been retired, on
+ * a device just stripped of a PIN session (login-overlay.js listens).
  * @param {string} [notice]  One line under the subtitle saying why the card is up, when the reason
  *   is not "you have not signed in" — an expired session, say.
  */
@@ -198,27 +163,11 @@ function showSignInUnavailable() {
 }
 
 /**
- * The MEMBER's way back in — shown instead of the PIN card when a live local session has outlived
- * its Firebase identity.
- *
- * ── WHY THIS IS A SEPARATE SCREEN ───────────────────────────────────────────────────────────────
- *
- * `decideAccess` needs BOTH a local session and a restored Firebase user, and holding one without
- * the other is not a bug: a member with a 60-day local session can lose the identity behind it while
- * still being, as far as they and the app are concerned, signed in. (It is not Safari's seven-day
- * rule, as this said until 7 Nov 2026 — that deletes the local session WITH the identity;
- * KNOWN_LIMITATIONS → "One interaction to expect on iOS" has the likelier route.) Answering that
- * with the front door would ask a member the app already knows to start again from their grade.
- *
- * So the ONE thing this screen does is get their own identity back, through the app's real sign-in
- * overlay. The SILENT attempt no longer lives here: the boot path runs `trySilentReauth`
- * behind the skeleton BEFORE this card exists, so by the time it is built, silence has already
- * failed (or is hanging past its defer bound) and the card renders immediately actionable — no
- * disabled "Signing you in…" limbo state. A shared PC where somebody left a session behind does not
- * strand the next person: the form's grade and name can be changed (the preset is a convenience, never
- * a gate), and the drawer's Sign out is there too. ("Sign out and use the staff PIN" went with the
- * PIN, 23 Nov 2026.)
- *
+ * The MEMBER's way back in when a live local session has outlived its Firebase identity (`decideAccess` needs
+ * both; KNOWN_LIMITATIONS → "One interaction to expect on iOS"). The front door would make a known member
+ * start again from their grade. The SILENT attempt (`trySilentReauth`) has already run before this card
+ * exists, so it renders actionable at once. On a shared PC the preset grade and name can be changed, and the
+ * drawer's Sign out is there.
  * @param {string} name
  * @param {string} [why]  The explanation line. Defaults to the evicted-identity case; `handleAccessLost`
  *   passes the expired-session one.

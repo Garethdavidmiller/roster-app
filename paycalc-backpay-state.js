@@ -1,35 +1,18 @@
 // @ts-check
 /**
- * paycalc-backpay-state.js — which figure ends up in which back-pay box, and which of them the
- * member is allowed to change.
- *
- * ── WHAT IT PROTECTS ───────────────────────────────────────────────────────────────────────────
- *
- * The card's ASSEMBLY around the per-period accrual. Every defect it has had is the same shape:
- * **a money figure ends up wrong, and nothing says so.**
- *
- *   1. The card's state must survive a reload, or the paid-in payslip's take-home loses the lump
- *      until the card is reopened.
- *   2. A year switch CLEARS every box before the new year's blob applies, or a box the blob does
- *      not mention keeps the previous year's figure (the CES 2025/26 old-rate box inheriting the
- *      2026/27 rate). A restored blob is only as safe as the clear that precedes it.
- *   3. A saved paid-in that is missing or no longer valid for the year's window must not leave the
- *      lump at £0 — on a decided award the selector is hidden, so there is no control to fix it.
- *   4. The lock decision reads the RECORD, never the box's contents, or it fires on the first
- *      keystroke of a recompute and freezes a half-typed fragment.
- *   5. Locking a box WRITES the recorded figure into it, or a stale value sits behind a padlock
- *      looking as if it were on record.
- *
- * 2 and 4 are round-trip and ordering properties — about what happens ACROSS two operations — so
- * only a write→read→write test sees them; hence pure functions here, as in `paycalc-form-data.js`.
- *
- * ── WHAT IS AND IS NOT HERE ────────────────────────────────────────────────────────────────────
- *
- * Here: the three decisions, all pure. Which fields make up the saved blob and how a restore must
- * clear before it applies; which of the four rate boxes are ON RECORD and therefore locked; and
- * which period the lump is paid in. Not here: the accrual maths (`_accrueBackPayPeriod`), the
- * rendering, and every DOM read/write — `paycalc-backpay.js` keeps all of that and passes plain
- * values in, so this module needs no `document` and no module mocks.
+ * paycalc-backpay-state.js — which figure ends up in which back-pay box, and which the member may change.
+ * Every defect here had one shape: **a money figure ends up wrong, and nothing says so.**
+ *   1. The card's state must survive a reload, or the paid-in payslip's take-home loses the lump.
+ *   2. A year switch CLEARS every box before the new year's blob applies, or an unmentioned box keeps the
+ *      previous year's figure.
+ *   3. A missing or invalid saved paid-in must not leave the lump at £0 — on a decided award the selector is
+ *      hidden.
+ *   4. The lock decision reads the RECORD, never the box, or it freezes a half-typed fragment.
+ *   5. Locking a box WRITES the recorded figure into it, or a stale value sits behind a padlock.
+ * 2 and 4 are cross-operation properties only a write→read→write test sees — hence pure functions (as
+ * `paycalc-form-data.js`). Here: the saved blob and its clear-then-apply, which rate boxes are ON RECORD
+ * (locked), and the paid-in period. The accrual (`_accrueBackPayPeriod`) and all DOM work are
+ * `paycalc-backpay.js`'s.
  */
 
 /**
@@ -93,24 +76,10 @@ export function bpFieldWrites(blob) {
 }
 
 /**
- * Which of the four rate boxes carry a figure that is ON RECORD, and what that figure is.
- *
- * `null` means "not recorded" — the box stays permanently editable, because the member is the only
- * source for it. The live example is the CES 2025/26 old rate, which the app has never held.
- *
- * TWO RULES, one per historical defect, and both are easy to undo:
- *
- * **The decision never looks at what the box contains** (defect 4). An earlier version locked a box
- * when its value was non-empty, so a recompute triggered mid-typing froze the fragment the member
- * had got as far as. Whether a figure is on record is a property of the award, not of the form.
- *
- * **A locked box is WRITTEN, not merely disabled** (defect 5). Returning the value alongside the
- * lock is what makes that possible in one step: a caller that locks without writing leaves a stale
- * restored figure behind a padlock, which reads to the member as the app confirming it.
- *
- * An UNSETTLED award (`rateUnconfirmed`) records nothing at all — the figures are estimates until
- * the payslip lands, so every box stays open.
- *
+ * Which of the four rate boxes are ON RECORD, and their figures; `null` = not recorded, so permanently
+ * editable (CES 2025/26's old rate). **The decision never looks at what the box contains** (defect 4). **A
+ * locked box is WRITTEN, not merely disabled** (defect 5) — hence the value is returned with the lock. An
+ * UNSETTLED award (`rateUnconfirmed`) records nothing.
  * @param {{rateUnconfirmed?: boolean, londonAllow?: number|null, londonAllowPre?: number|null}|null|undefined} taxYear
  * @param {{rate?: number|null, pre?: number|null}|null|undefined} award - awardRatesFor(grade, label)
  * @returns {{oldRate: number|null, newRateInput: number|null, oldLondon: number|null, newLondon: number|null}}
@@ -127,18 +96,11 @@ export function resolveAuthoritativeRates(taxYear, award) {
 }
 
 /**
- * Was a saved blob written under the grade now in force? (paycalc-2-9)
- *
- * A box with no figure on record keeps whatever the blob holds, because the member is its only
- * source — so a blob saved under ANOTHER grade carries that grade's figure into a box the record says
- * nothing about, unlocked, and the lump is priced from it: CEA's old rate against CES's new one, a
- * rise nobody was given. That is defect 2 above arriving by grade instead of by year.
- *
- * A blob saved since this rule carries its `grade`. One saved before it is recognised by its LOCKED
- * boxes, which were written with the record of the grade it was saved under: a recorded figure that
- * disagrees with this grade's record means another grade wrote the blob. Agreement, or nothing to
- * compare, reads as a fit — a member's own typed figure is never thrown away on a guess.
- *
+ * Was a saved blob written under the grade now in force? (paycalc-2-9) Unrecorded boxes keep the blob's
+ * figures, so another grade's blob would price the lump at a rise nobody was given — defect 2 by grade. A
+ * newer blob carries `grade`; an older one is judged by its LOCKED boxes (a recorded figure disagreeing with
+ * this grade's record means another grade). Agreement, or nothing to compare, is a fit: a typed figure is
+ * never thrown away on a guess.
  * @param {Record<string, any>|null|undefined} blob
  * @param {string} grade - the grade now in force
  * @param {Record<string, number|null>} auth - resolveAuthoritativeRates for this grade and year
@@ -169,23 +131,14 @@ export function allRatesOnRecord(auth) {
 }
 
 /**
- * Which payslip period the back-pay lump is paid in.
- *
- * THE LADDER, and why it is in this order:
- *
- * 1. **A DECIDED award derives, and never trusts what was saved** (defect 1 / v18.12). The award's
- *    payment date is on record, so the payslip is deterministic — and its selector is HIDDEN, so a
- *    saved value from before an award-date move (the 3.6% award, deferred 31 Jul → 28 Aug) would pin
- *    the lump to a payslip the member can no longer see or change.
- * 2. Otherwise the member's own saved choice, which for an undecided award is the only answer there
- *    is.
- * 3. Otherwise the derived period, if there is one.
+ * Which payslip period the back-pay lump is paid in — THE LADDER:
+ * 1. **A DECIDED award derives, never trusting what was saved** (defect 1): the date is on record and the
+ *    selector HIDDEN, so a value saved before an award-date move would pin the lump out of reach.
+ * 2. Otherwise the member's saved choice (the only answer for an undecided award).
+ * 3. Otherwise the derived period, if any.
  * 4. Otherwise the fallback (today's period).
- *
- * **It must not return 0 while any candidate exists** (defect 3). Zero means "no paid-in period",
- * which drops the lump to £0 — and on a decided award there is no visible control to put it back.
- * That is the assertion worth keeping if the ladder is ever reordered.
- *
+ * **It must not return 0 while any candidate exists** (defect 3) — keep that assertion if the ladder is ever
+ * reordered.
  * @param {object} o
  * @param {boolean} o.awardDecided - the award's payment date is on record
  * @param {number|null|undefined} o.derivedPNum - paidInPeriodNum(periods, awardFrom)

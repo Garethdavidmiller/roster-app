@@ -1,25 +1,8 @@
 // @ts-check
-// overtime-phase.js — WHERE THE WEEK STANDS, in the member's terms, and the deadlines that decide it.
-//
-// ── WHY THIS IS ITS OWN MODULE ─────────────────────────────────────────────────────────────────
-//
-// Extracted from overtime-format.js at v23.84, which had reached its 1030-line ratchet for the
-// second time in three releases (coordinator-ratchet.test.mjs). The ratchet offers EXTRACT, SPLIT or
-// RAISE, and this repo's answer is the first unless there is an argument for the others; the
-// argument for this seam is that the functions here are ONE subject and the rest of that file is
-// another. overtime-format.js formats ANSWERS — what a member said, how it reads on a chip, how
-// old it is. This file formats TIME: which phase the week is in, what that phase is called (as a
-// sentence, as a two-word chip, as a tone), and the two deadlines that define it. `deadlineLabel`
-// comes with them because `deadlineLines` is built from it.
-//
-// Every name here is imported from this module directly — overtime-format.js hands none of them on, so
-// there is one door to each.
-//
-// The reasoning each function carries is in its own header below and was moved, not rewritten:
-// the v20.70 rule that these lines describe the member's position and never name a document they
-// do not receive; the v20.86 finding that the deadline which mattered was the one not on screen;
-// the v23.83 split of each date into a label and a value; and the v23.84 decision that a STATE is
-// worn as a badge, not said as a sentence.
+// overtime-phase.js — WHERE THE WEEK STANDS, in the member's terms, and the deadlines that decide it: which
+// phase the week is in, what that phase is called (sentence, chip, tone) and the two deadlines.
+// overtime-format.js formats ANSWERS; this formats TIME. Every name is imported from here directly (one door
+// each).
 
 import { formatWeekdayDate, londonDate } from './date-format.js';
 
@@ -66,26 +49,13 @@ export function phaseAt(win, nowMs) {
 
 /**
  * Staff-facing copy for a submission phase. Calm and factual — never a countdown.
- *
- * ── IT MAY NOT NAME A DOCUMENT THE MEMBER NEVER SEES ────────────────────────────────────────────
- *
- * This said "your answers go to the draft roster" and "the draft roster has been planned", and the
- * second one was read — correctly — as wrong. The DATES were right: for a week ending Sat 22 Aug the
- * draft is Thu 6 Aug and the final roster Thu 13 Aug, so on 11 Aug the draft genuinely had been
- * planned. The problem is that "the draft roster" is an internal artefact of the roster office. Staff
- * do not receive it. What they call "the roster" is the one that comes out on Thursday — the FINAL
- * one — so a line announcing that the roster has been planned, five days before they see anything,
- * reads as a straightforward untruth about the document they are waiting for.
- *
- * So these lines now describe the MEMBER'S OWN POSITION and name nothing they cannot see:
- *
+ * IT MAY NOT NAME A DOCUMENT THE MEMBER NEVER SEES: "the draft roster has been planned" was read, rightly, as
+ * untrue — staff never receive the draft; "the roster" to them is the final one. So the lines describe the
+ * MEMBER'S OWN POSITION:
  *   before the first deadline   answering now gets you counted from the start
  *   after it, before the final  you can still change it, and later is worse
- *
- * "Planning has started" is safe to say because that is the definition of the first deadline, not a
- * claim about any document. The lines beneath state the dates, so this one names none — and that
- * rule still holds after v20.86 added the second date: what it forbids is two lines naming the SAME
- * Tuesday, which is how a member stops reading either.
+ * "Planning has started" is safe (it defines the first deadline). This line names no date — the lines beneath
+ * do; two lines naming the SAME Tuesday is how a member stops reading either.
  * @param {string} phase
  */
 export function phaseCopy(phase) {
@@ -95,25 +65,11 @@ export function phaseCopy(phase) {
 }
 
 /**
- * The phase as a CHIP — two words at most.
- *
- * ── STATE IS A BADGE, NOT A SENTENCE ────────────────────────────────────────────────────────────
- *
- * `phaseCopy` above is a sentence, and the form head rendered it as one: "Open — answer now to be
- * included when this week is planned", in the same 12px grey as the date span above it and the
- * deadlines below. Owner, from a phone (15 Sep 2026): "it looks wordy because of the design of the
- * top … perhaps it lacks the use of colour to break it up like admin." Admin never states a state
- * in prose; it wears one — the roster-state badge, the AL-left chip, the coloured left edge on a
- * horizon row. So the member's week now wears its phase the same way, and the reviewer's horizon
- * and the member's form describe one week with one visual grammar.
- *
- * The sentence is not lost. For INITIAL_OPEN its second half ("to be included when this week is
- * planned") is what the ANSWERS DUE label already names and what the ? panel already explains, so
- * the head no longer repeats it. For FINAL_OPEN the sentence IS a warning — a change now may not
- * fit — and a warning earns a line where a normal state does not: `deadlineLines` marks that one
- * `warn`, and the head renders only prose so marked. Asymmetric on purpose. Every member should not
- * read a paragraph about the ordinary case so that the exceptional one has somewhere to go.
- *
+ * The phase as a CHIP — two words at most. STATE IS A BADGE, NOT A SENTENCE (owner, 15 Sep 2026: "it looks
+ * wordy… perhaps it lacks the use of colour to break it up like admin") — the reviewer's horizon and the
+ * member's form share one visual grammar. INITIAL_OPEN's sentence is already the ANSWERS DUE label and the ?
+ * panel; FINAL_OPEN's IS a warning, so `deadlineLines` marks it `warn` and the head renders only prose so
+ * marked. Asymmetric on purpose.
  * @param {string} phase
  * @returns {string}
  */
@@ -137,48 +93,18 @@ export function phaseTone(phase) {
 }
 
 /**
- * Every line a member's form head carries about time, in order.
- *
- * ── THE DEADLINE THAT MATTERS WAS THE ONE NOT ON SCREEN ─────────────────────────────────────────
- *
- * A window has two deadlines and they are eleven and eighteen days out, a week apart. Until v20.86
- * the form printed the FINAL one — "Closes Tue 25 Aug · 12:00" — and left the first to be inferred
- * from "answer now to be included when this week is planned". So the only date on the page was the
- * later one, and a member reading it would reasonably conclude they had until then.
- *
- * They do, technically: a submission at the final deadline is accepted. But it arrives after the
- * week has been planned, which is the whole distinction the two deadlines exist to draw, and the
- * page was quietly pointing at the wrong one. An answer that is accepted and too late to be used is
- * the worst outcome this feature can produce — everyone believes it worked.
- *
- * Both dates now show, in the order they arrive, with the live one first. After the first deadline
- * the same line stays and turns past-tense rather than vanishing: "answers were due" tells a member
- * where they stand, where dropping the line would leave them thinking they had never missed
- * anything. Neither line is a countdown, and neither names a document (see phaseCopy).
- *
- * ── A DATE NEEDS A NAME BESIDE IT, NOT A SENTENCE AROUND IT ────────────────────────────
- *
- * Reported from a phone: "this section is not good at all. Where is the clarity." The card head was
- * eight lines of near-identical grey text — week title, date span, a phase sentence, two deadlines,
- * a standing 12-hour rule, a question, a button — before the member reached the first day. The one
- * fact they came for was bold in the middle of that stack, which makes the bolding read as
- * arbitrary rather than as emphasis.
- *
- * So each line now carries its own `label` and `value` as well as the `text` it always had. The
- * renderer sets the label as a micro eyebrow above the value, which is the app's existing idiom for
- * a named figure (`.field-eyebrow`), and gets hierarchy from structure rather than from weight.
- * NOTHING IS REWORDED: `text` is still exactly `label + ' ' + value`, so every rule pinned against
- * it — both dates present, one `lead`, "were due" once it has passed, "Closed" on a closed week,
- * and the v20.70 no-named-document rule — holds unchanged, and the split is additive.
- *
- * The phase sentence keeps no label, because it is a sentence rather than a named value. It is
- * rendered BELOW the dates now instead of above them: it explains the deadline, so it reads as a
- * caption to one rather than as another fact competing with it.
- *
- * A form that OPENED after its first deadline (a week created late) names only the live one: "Answers
- * were due" a date that passed before the form existed tells the member they missed something they
- * were never asked. `openedAt` absent (an older server) keeps the two-deadline head.
- *
+ * Every line the form head carries about time, in order.
+ * THE DEADLINE THAT MATTERS WAS THE ONE NOT ON SCREEN: printing only the FINAL deadline let members conclude
+ * they had until then — accepted, but after the week was planned: an answer accepted and too late to be used,
+ * while everyone believes it worked. Both dates now show in arrival order, the live one first; after the
+ * first deadline its line stays in the past tense ("answers were due"). No countdown, no named document
+ * (phaseCopy).
+ * A DATE NEEDS A NAME BESIDE IT, NOT A SENTENCE AROUND IT: each line carries `label` and `value` (rendered as
+ * a `.field-eyebrow` over the value) as well as `text`, which is still exactly `label + ' ' + value`, so
+ * every rule pinned against it holds. The phase sentence has no label and renders BELOW the dates, as their
+ * caption.
+ * A form OPENED after its first deadline names only the live one ("were due" for a date before it existed
+ * says they missed something never asked). No `openedAt` (an older server) keeps the two-deadline head.
  * @param {string} phase
  * @param {number} initialDeadlineAt
  * @param {number} finalDeadlineAt

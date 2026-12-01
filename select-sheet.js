@@ -1,59 +1,35 @@
 // @ts-check
 /**
- * select-sheet.js — the app's designed replacement for a native `<select>` popup.
+ * select-sheet.js — the app's designed replacement for a native `<select>` popup: the argument date-picker.js
+ * made for `<input type="date">`, carried across (on Android the native popup is a full-bleed Material sheet
+ * the app cannot style, and a ~50-name roster arrives as fifty oversized ungrouped rows).
  *
- * WHY THIS EXISTS, and why it is not a new idea: `date-picker.js` already made this
- * exact argument about `<input type="date">` — "the internal glyph/popup are drawn by
- * the browser and can't be themed — the one off-brand spot in an app that custom-styles
- * every other field." Every word of that is true of `<select>` too, and the decision
- * simply never got carried across. It cost nothing on a desktop, where a select's popup
- * is a tidy grouped list; it costs the whole design on Android, where the popup is a
- * full-bleed Material radio sheet with its own type scale, and a ~50-name roster then
- * arrives as fifty oversized rows with no grouping the app can influence.
+ * PROGRESSIVE ENHANCEMENT, NOT A REWRITE: the native `<select>` STAYS as the value holder; picking a row sets
+ * `select.value` and dispatches `input` + `change` as a user's choice would, so every consumer works
+ * untouched.
  *
- * PROGRESSIVE ENHANCEMENT, NOT A REWRITE — the same contract date-picker.js keeps:
- *   The native `<select>` STAYS IN THE DOM as the value holder. Every consumer keeps
- *   working untouched: code that reads `.value`, rebuilds `.options`, or listens for
- *   `change` is unaffected, because picking a row sets `select.value` and dispatches
- *   `input` + `change` exactly as a user's own choice would. That is what makes this
- *   safe to apply to controls as load-bearing as "whose roster am I reading".
+ * THE OPTIONS ARE READ ON EVERY OPEN, never cached: many lists are built or rebuilt after boot, and a
+ * snapshot would silently be the wrong names.
  *
- * THE OPTIONS ARE READ ON EVERY OPEN, never cached. Half these selects are populated by
- * JavaScript after boot (the member lists from `teamMembers`, the period list from the
- * pay grid) and several are rebuilt when something else changes. A snapshot taken at
- * enhancement time would be a list of the wrong names, and it would be wrong silently.
+ * ACCESSIBILITY: the select leaves the a11y tree (`aria-hidden`, `tabindex=-1`) and the trigger carries the
+ * name (else two controls for one value). The sheet is a `createLightbox` dialog of plain `<button>` rows
+ * (Tab, Escape, focus trap, Android Back from the canonical lifecycle); `aria-current` plus a tick marks the
+ * chosen row, never colour alone. No `role="listbox"`.
  *
- * ACCESSIBILITY: the select is removed from the a11y tree (`aria-hidden`, `tabindex=-1`)
- * and the trigger button carries the name — otherwise a screen reader would find two
- * controls for one value, one of them unreachable. The sheet is a `createLightbox`
- * dialog of plain `<button>` rows, so Tab, Escape, the focus trap and Android Back all
- * come from the canonical lifecycle; `aria-current` plus a tick marks the chosen row, so
- * it never rests on colour alone. No `role="listbox"` machinery is needed or wanted.
+ * It does not restyle the closed control: the trigger takes the page's own field classes.
  *
- * WHAT IT DELIBERATELY DOES NOT DO: it does not restyle the closed control. The trigger
- * takes the classes the page already gives its fields, so each page keeps its own field
- * design and this module owns only the popup — the part that was never ours before.
+ * TWO ENTRY POINTS, ONE SHEET: `enhanceSelect` (a real `<select>`) and `openOptionSheet` (the caller holds
+ * the value — the Link Designer grid's cell editor), the second lifted out of the first, so there is one
+ * dropdown in the app.
  *
- * TWO ENTRY POINTS, ONE SHEET: `enhanceSelect` for a control backed by a real
- * `<select>`, `openOptionSheet` for a caller that holds the value itself — the Link Designer grid's
- * cell editor, whose control is a grid cell. The second is the first's own popup, lifted out
- * rather than copied, so there is still exactly one dropdown in this app.
+ * A LONG SHEET EARNS A FILTER (rules at `SEARCH_FROM`).
  *
- * A LONG SHEET EARNS A FILTER. From 16 options the sheet grows a search box; below that
- * it does not, because a four-item list is better without one. The rules, the threshold and the
- * reasons — including why it is deliberately not `guide-search.js`, and why it never takes focus —
- * are in the block above `SEARCH_FROM`, beside the code.
+ * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner, 29 Nov 2026), via shared.css's `.lb-sheet`, with a
+ * pointer-only drag handle in `.picker-top` that closes through the lightbox's own close (sheet-drag.js) — a
+ * dismissal, nothing picked. Wider, a centred dialog.
  *
- * ON A PHONE THE SHEET RISES FROM THE BOTTOM EDGE (owner, 29 Nov 2026: "Do the pickers too"), shaped and
- * slid by shared.css's `.lb-sheet` as the Calendar's day panel is, under a pointer-only handle whose drag
- * closes it through the lightbox's own close (sheet-drag.js) — a dismissal, so nothing is picked. The handle
- * sits in `.picker-top`, so it stays with the title and the ✕ while a long list scrolls. Wider, the
- * centred dialog it always was.
- *
- * `createLightbox` is INJECTED rather than imported, for the reason link-designer-design-header.js
- * injects it: `overlay.js` touches `window` at import, and a module that cannot load in Node
- * cannot have its readers unit-tested. The first caller to supply it wins and it is remembered,
- * so the second and third enhanced select on a page need not repeat themselves.
+ * `createLightbox` is INJECTED (as link-designer-design-header.js does): `overlay.js` touches `window` at
+ * import, and this must load in Node for its tests. The first caller's is remembered.
  */
 
 import { wireSheetDrag } from './sheet-drag.js';
@@ -118,16 +94,9 @@ export function triggerLabel(select, placeholder = 'Choose…') {
 }
 
 /**
- * The LONGEST label the select could show — what the trigger is sized to, so its width does not
- * move when the value does. Reads the same option text `triggerLabel` does, from the same list,
- * so the two can never disagree about what a row says.
- *
- * Longest by CHARACTER COUNT, which is an approximation and a deliberate one: the exact answer is
- * a text measurement per option in the trigger's own font, and it would have to be redone on every
- * font load, text-scale change and rebuild. The names, periods and grades these selects hold are
- * one typeface at one size, where character count and rendered width agree closely enough that the
- * control stops moving — which is the whole ask. The `max-width` cap catches any case where it
- * does not, exactly as it did for the native select.
+ * The LONGEST option label — the trigger's sizing, so its width does not move with the value; the same text
+ * `triggerLabel` reads. By CHARACTER COUNT, deliberately: exact measurement would need redoing on every font
+ * load and rebuild, and one face at one size is close enough; the `max-width` cap catches the rest.
  * @param {HTMLSelectElement} select
  * @param {string} [placeholder]
  * @returns {string}
@@ -175,30 +144,17 @@ function optionRow(/** @type {SheetOption} */ o, /** @type {boolean} */ current)
 /** The one sheet every enhanced select on a page shares. Built on first use.
  *  @type {Sheet|null} */
 let _sheet = null;
-/* ── FILTERING A LONG SHEET ──────────────────────────────────────────────────────────────────────
-   A four-row sheet is better without a search box; a ~50-name roster is materially worse without
-   one (external review, v23.68). So the box appears from `SEARCH_FROM` rows and not before, and
-   the threshold counts the OPTIONS, not the groups — a reader scrolling past fifty names does not
-   care that they were in three optgroups.
-
-   **It never takes focus, on any platform.** The review asked for no autofocus on mobile — a
-   keyboard covering the list the sheet just opened is worse than the scroll it saves — and the
-   same answer is taken for desktop rather than branching on pointer type, because this app's own
-   rule is that `hover`/`pointer` queries are unreliable on Android (CLAUDE.md) and a sheet that
-   sometimes grabs focus is harder to trust than one that never does. The list is browsable the
-   instant it opens, which is what it was before; the box is one tap away for anyone who wants it.
-
-   Once it IS tapped, the keyboard is the problem: a sheet with a box
-   opens at the top of the screen rather than centred, so a shrinking list cannot slide the box and
-   its matches down under the keyboard, and the keyboard's Search key puts the keyboard away. Both
-   are beside the code, in `openOptionSheet` and `ensureSheet`.
-
-   NOT `guide-search.js`. That module is a real search engine — tokenised, AND across terms, title
-   weighted over body, results ranked — because it answers a question across five documents. This
-   is a FILTER over a list already on screen: a substring, in order, with nothing ranked and
-   nothing dropped for relevance. Reusing the tokeniser would make "S. Sil" stop matching
-   "S. Silva" (a prefix on the LAST token only) and would reorder a roster somebody reads
-   alphabetically. Different question, deliberately different rule. */
+/*
+ * ── FILTERING A LONG SHEET ── A search box from `SEARCH_FROM` OPTIONS (not groups): a four-row sheet is
+ * better without one, a ~50-name roster worse.
+ * **It never takes focus, on any platform**: a keyboard covering the list just opened is worse than the
+ * scroll it saves, and branching on `hover`/`pointer` is unreliable on Android (CLAUDE.md). Once tapped, a
+ * sheet with a box opens at the top (so matches never slide under the keyboard), and the keyboard's Search
+ * key dismisses it — beside the code in `openOptionSheet` and `ensureSheet`.
+ * NOT `guide-search.js`, a ranked tokenised search engine: this is a FILTER over a list on screen — a
+ * substring, in order, nothing ranked or dropped ("S. Sil" must match "S. Silva", and a roster stays
+ * alphabetical).
+ */
 const SEARCH_FROM = 16;
 
 /** Lower-case and strip diacritics, so "B. Toth" is found by typing "toth" and by "tóth". */
@@ -209,23 +165,11 @@ const fold = (/** @type {string} */ s) =>
 export function shouldOfferSearch(count) { return count >= SEARCH_FROM; }
 
 /**
- * What the search box is CALLED to a screen reader.
- *
- * A sheet title is an instruction — "Choose a staff member" — and a search box is a thing, so
- * `Search ${title}` welded the two into "Search choose a staff member" (v23.68, external review).
- * It passed every accessibility rule and still read like a machine, which is the class of defect
- * no automated check will ever raise: the name is PRESENT, it is just not English.
- *
- * So the leading instruction verb is dropped and the noun kept — "Search staff member" — which is
- * what a person would say. A title that is already a noun ("Tax year") is left alone; the rule only
- * fires on a recognised opener, because inventing a name is worse than repeating one.
- *
- * AND ONLY A NOUN IS WELDED ON. The titles the app really passes are
- * mostly QUESTIONS, and "Search whose roster are you reading?" is the same defect again; the Link Designer
- * cell editor's "Line 3 · Mon" is no better. A title that is not plain words has no noun to keep, so
- * its box is called "Search" — and a caller that can say what the list holds passes `searchLabel`
- * ("Search pay periods") to `enhanceSelect`, `openOptionSheet` or an `initSelectSheets` spec.
- *
+ * What the search box is CALLED to a screen reader. `Search ${title}` gave "Search choose a staff member" —
+ * present, passing every rule, and not English. So a leading instruction verb is dropped ("Search staff
+ * member"); a noun title is kept; and a title that is not plain words (mostly QUESTIONS, or "Line 3 · Mon")
+ * gives just "Search" — a caller that can say what the list holds passes `searchLabel` ("Search pay
+ * periods").
  * @param {string} title  the sheet's own heading
  * @returns {string}
  */
@@ -349,24 +293,12 @@ export function enhanceSelect(select, opts = {}) {
     if (opts.createLightbox) _createLightbox = opts.createLightbox;
     if (!select || select.dataset.sheetEnhanced) return () => {};
 
-    // ── A HIDDEN SELECT IS A VALUE HOLDER, NOT A CONTROL ───────────────────────────────────────
-    //
-    // Enhancing one used to CREATE a visible control where the page had deliberately removed it:
-    // the trigger is a new element and inherits nothing from the select but its classes, so
-    // `hidden` did not carry. Admin's `#alMember` and `#sickMember` are exactly that — retired
-    // dropdowns kept only so the save path has something to read, with the member set once from
-    // the top bar — and from v23.33 each card grew a second member picker that LOOKED like the
-    // page's own field and pointed nowhere. Picking a name in it moved `alMember.value`, which is
-    // what the save writes to, while the top bar, "Recording for", the AL banner, the week grid and
-    // Saved Changes all stayed on the previous member: the card would have recorded leave against
-    // one person under another person's name and entitlement figures. Reported by the owner,
-    // 14 Sep 2026.
-    //
-    // Refusing outright would be the wrong guard — a page may legitimately hide a real field and
-    // reveal it later — so the trigger simply mirrors the state it is standing in for, here and on
-    // every later change. A hidden select shows a hidden trigger; reveal the select and the control
-    // appears. `select-sheet-parity.test.mjs` separately refuses a hidden select in an
-    // `initSelectSheets` list, because a control nobody can see is not one worth building.
+    // ── A HIDDEN SELECT IS A VALUE HOLDER, NOT A CONTROL ── The trigger inherits nothing but classes, so
+    // `hidden` did not carry: Admin's retired `#alMember`/`#sickMember` each grew a visible picker that
+    // changed the saved member while every other surface stayed on the old one — leave recorded against one
+    // person under another's name (owner, 14 Sep 2026). Refusing outright is wrong (a page may hide a field
+    // and reveal it later), so the trigger MIRRORS the select's hidden state, now and on every change.
+    // `select-sheet-parity.test.mjs` refuses a hidden select in an `initSelectSheets` list.
     select.dataset.sheetEnhanced = '1';
 
     const title = opts.title || select.getAttribute('data-sheet-title') || 'Choose an option';
@@ -389,22 +321,12 @@ export function enhanceSelect(select, opts = {}) {
 
     const face = document.createElement('span');
     face.className = 'fieldpick-face';
-    // THE SIZER — why the trigger is not allowed to size itself to the name it is showing.
-    //
-    // A `<select>` takes its intrinsic width from its WIDEST option, so the control is the same
-    // width whoever is selected. A button sizes to its own text, so from v23.33 the Calendar's
-    // name picker changed width as you switched member and the whole control row re-centred
-    // around it — the arrows moving in and out under your thumb. That was recorded in index.css
-    // as "the change not a regression"; the owner's call is that consistency is the point
-    // and they are right: a control that resizes when its VALUE changes is not the
-    // control this replaced.
-    //
-    // So the button carries a hidden copy of the widest option and is laid out as a grid with
-    // both children in the same cell — its intrinsic width is then the max of the two, which is
-    // the widest option, which is what a `<select>` does. No percentage anywhere: index.css's
-    // own comment is the record of a percentage width against a shrink-to-fit parent being the
-    // cyclic case Chromium resolves as `none`, throwing the `max-width` cap away. The cap still
-    // applies here, and the face still ellipsises under it.
+    // THE SIZER: a `<select>` is as wide as its WIDEST option whoever is selected; a button sizes to its
+    // text, so the Calendar's name picker changed width per member and the control row re-centred under the
+    // thumb (owner: consistency is the point). The button carries a hidden copy of the widest option in the
+    // same grid cell, so its intrinsic width is the widest option. No percentage: a percentage against a
+    // shrink-to-fit parent is the cyclic case Chromium resolves as `none`, dropping the `max-width` cap
+    // (index.css). The face still ellipsises under the cap.
     const sizer = document.createElement('span');
     sizer.className = 'fieldpick-sizer';
     sizer.setAttribute('aria-hidden', 'true');
@@ -432,22 +354,13 @@ export function enhanceSelect(select, opts = {}) {
     // member select falls back to a default). Re-painting on `change` means the face shows
     // what the select ACTUALLY holds, never what we asked it to hold.
     select.addEventListener('change', paint);
-    // AND on `input`, which is the OTHER half of what a user's own pick fires — and the only
-    // signal a PROGRAMMATIC selection can give us. `option.selected = true` and `selectedIndex = n`
-    // change what the select holds while mutating NO attribute (`selected` is not reflected to the
-    // content attribute) and firing NO event, so neither the listener above nor the observer below
-    // can see them. That is not a hypothetical shape: two pages set their selects through a helper
-    // built on it — `_setSelectPeriod` (paycalc-periods.js) and `_setSelectValue` (admin-app.js) —
-    // because there a value the select does not offer leaves it as it was, where `.value` would
-    // empty it. (They were written believing iOS Safari ignores `.value` with `<optgroup>`s. WebKit
-    // does not: measured 10 Nov 2026, desktop and iPhone emulation, `.value` selects an option inside
-    // an optgroup exactly as Chromium does — and `onPick` below has always relied on it.) Those
-    // helpers say so by dispatching `input`; this is the ear for it.
-    // WHAT IT LOOKS LIKE WHEN THIS IS MISSING (v23.42, moved here from CLAUDE.md's row when that
-    // row hit its length cap): the trigger keeps the label of the PREVIOUS value while the select
-    // holds the new one. The pay-period picker named the wrong TAX YEAR, and the AL and Absence
-    // pickers named the wrong PERSON — three controls stating something false, with nothing
-    // thrown and nothing to see in any test.
+    // AND on `input` — the only signal a PROGRAMMATIC selection gives: `option.selected = true` /
+    // `selectedIndex = n` mutate no attribute and fire no event. `_setSelectPeriod` (paycalc-periods.js) and
+    // `_setSelectValue` (admin-app.js) select that way (an unoffered value leaves the select as it was, where
+    // `.value` would empty it) and dispatch `input`. (WebKit does honour `.value` inside optgroups — measured
+    // 10 Nov 2026 — and `onPick` relies on it.)
+    // MISSING, the trigger kept the PREVIOUS value's label: the pay-period picker named the wrong TAX YEAR
+    // and the AL and Absence pickers the wrong PERSON, with nothing thrown and nothing any test saw.
     select.addEventListener('input', paint);
     // AND on any rebuild or disable, because those do NOT fire `change`. Half these selects are
     // repopulated after boot and several are disabled by an access change; without this the face
@@ -489,32 +402,17 @@ export function enhanceSelect(select, opts = {}) {
 }
 
 /**
- * Open the shared sheet over an arbitrary set of options and report the pick.
- *
- * Exported for the caller that has NO persistent `<select>` to enhance — the Link Designer
- * grid's cell editor, where the control is a grid cell and the old dropdown was created,
- * focused and destroyed per edit. `enhanceSelect` is the case where a select exists and holds
- * the value; this is the case where the caller holds it. Both draw the same sheet, which is the
- * point: one popup implementation, so the app's dropdown cannot become two that resemble each
- * other. Same split as `date-picker.js`'s `initDatePickers` / `openDatePicker`.
- *
- * `onPick` fires once the sheet's close has LANDED — the fade finished and the popstate echo of
- * its `history.back()` arrived — for the reason every sheet action in this app waits: a dialog
- * opened from the callback before that echo would race the traversal and pop itself (the Link Designer
- * grid editor opens `promptDialog` from exactly this callback). Until v23.61 that wait was a fixed
- * 320 ms timer, 120 ms past a 200 ms fade and no guarantee of the echo at all; it is now
- * `createLightbox`'s own `close()` promise, so under reduced motion it is a frame rather than a
- * third of a second. `onPreview` fires SYNCHRONOUSLY on the tap for the caller that wants to
- * repaint its control while the sheet fades. Neither is called when the sheet is dismissed — a
- * cancel is not a pick.
- *
- * `focusOnPick` returns the field to type into next, and it is focused INSIDE THE TAP (iPhone
- * audit, 7 Nov 2026). iOS raises its keyboard only for a focus made synchronously inside the user's
- * gesture, and `onPick` — where a caller's `change` handler would focus that field — runs after the
- * close has landed, long after the gesture: the sign-in card focused its password box there, and
- * an iPhone got a caret and no keyboard. It runs AFTER `close()` has begun, because the close hands
- * focus back to the control that opened the sheet, synchronously, and a focus made before it would
- * be undone. A callback that throws costs the focus, never the pick.
+ * Open the shared sheet over arbitrary options and report the pick — for a caller with NO persistent
+ * `<select>` (the Link Designer cell editor). One popup implementation either way (as `initDatePickers` /
+ * `openDatePicker`).
+ * `onPick` fires once the close has LANDED (fade done, `history.back()`'s popstate echo arrived —
+ * `createLightbox`'s `close()` promise): a dialog opened before the echo would race the traversal and pop
+ * itself (the cell editor opens `promptDialog` here). `onPreview` fires SYNCHRONOUSLY on the tap. A dismissal
+ * calls neither.
+ * `focusOnPick` returns the field to type into next, focused INSIDE THE TAP (iPhone audit, 7 Nov 2026): iOS
+ * raises its keyboard only for a focus inside the gesture, and `onPick` is long after it. It runs AFTER
+ * `close()` begins, which synchronously returns focus to the opener. A throwing callback costs the focus,
+ * never the pick.
  * @param {{ title: string, groups: SheetGroup[], current?: string, subtitle?: string,
  *           searchPlaceholder?: string, searchLabel?: string,
  *           onPick: (value: string) => void, onPreview?: (value: string) => void,

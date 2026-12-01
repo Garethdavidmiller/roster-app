@@ -2,42 +2,22 @@
 /**
  * calendar-access.js — the Calendar's access gate: decide, hold the answer, and re-lock.
  *
- * Owns: the access decision at boot, the `calendarAccessReady` promise every Calendar subsystem
- *   waits on, the sign-in cards' grant (`finishSignIn`), and re-locking.
- * Does NOT own: the RULES (calendar-access-core.js — pure, tested in Node), override fetching
- *   (calendar-overrides.js), any rendering (calendar-renderer.js / calendar-app.js), or named
- *   member authentication (session.js, which remains the sole authority on who the member is).
- *   Nor the ANSWER once decided: whether access is held is kept ONCE, in calendar-access-state.js,
- *   which this module WRITES (`grant`, `handleAccessLost`) and the two gates read.
- * Edit here for: the access bootstrap order, what a lost grant shows.
+ * Owns: the boot decision, the `calendarAccessReady` promise every subsystem waits on, the sign-in cards'
+ * grant (`finishSignIn`), and re-locking. Not the RULES (calendar-access-core.js, pure), fetching
+ * (calendar-overrides.js), rendering, or who the member is (session.js). Whether access is HELD is kept ONCE
+ * in calendar-access-state.js, which this WRITES (`grant`, `handleAccessLost`).
  *
- * ── THE POINT OF THE WHOLE MODULE ───────────────────────────────────────────────────────────────
+ * THE POINT: `overrides` needs a real member `name` claim, and that is only safe if NOTHING puts roster data
+ * on screen first — the danger is the LOCAL FIRESTORE CACHE (`getDocsFromCache` never consults the rules;
+ * yesterday's grant left every override there). So the gate is structural: until first granted,
+ * `calendar-app.js` does not initialise the Calendar AT ALL; after a re-lock the workspace is hidden and the
+ * grid emptied; and `calendar-overrides.js` independently refuses the cache. Two gates: a call-order property
+ * an edit could break, and a hard refusal it could not.
  *
- * `overrides` used to be world-readable (`allow read;`) because the Calendar had no session. It now
- * requires a real member `name` claim. That change is only safe if NOTHING can put roster data on
- * screen before this module has said yes — and the dangerous path is not the network read, which the
- * rules now stop. It is the LOCAL FIRESTORE CACHE: `getDocsFromCache` is served from IndexedDB without
- * contacting the server, so security rules are never consulted. A browser that was granted yesterday
- * still holds every override it saw.
- *
- * So the gate is structural, not cosmetic: until access is first granted, `calendar-app.js` does not
- * initialise the Calendar AT ALL — no member dropdown, no fetch, no render, no Team View — and after a
- * re-lock (`handleAccessLost`), which cannot un-build it, the workspace is hidden and the grid the
- * grant drew is emptied; and `calendar-overrides.js` independently refuses to serve the cache. Two
- * gates, because the first is a call-order property that a future edit could quietly break and the
- * second is a hard refusal that it could not.
- *
- * ── ONLY A NAMED SIGN-IN OPENS IT: THE STAFF PIN IS RETIRED (owner, 23 Nov 2026) ─────────────────
- *
- * A browser holding nothing is shown the member SIGN-IN card (`showSignInPanel` — the shared
- * `login-overlay.js` card, mounted inline), and a browser holding a member's session whose identity
- * did not restore is shown that member's own way back (`showMemberPanel`). There is no second door.
- *
- * The shared staff-PIN viewer's account is deleted, and the code that signed a leftover viewer
- * session out went with it in the cleanup release. A `#staff-pin` left in an address or
- * a bookmark means nothing: nothing reads it, and the page opens on the sign-in card as it would anyway.
- *
- * The cards share ONE slot (`calendar-lock-slot.js`) so at most one of them can exist at a time.
+ * ONLY A NAMED SIGN-IN OPENS IT: THE STAFF PIN IS RETIRED (owner, 23 Nov 2026). Nothing held → the member
+ * SIGN-IN card (`showSignInPanel`, login-overlay.js inline); a session whose identity did not restore → that
+ * member's way back (`showMemberPanel`). No second door; a leftover `#staff-pin` means nothing. The cards
+ * share ONE slot (`calendar-lock-slot.js`).
  */
 
 import { auth, onAuthStateChanged, currentUserAfterBoot } from './firebase-client.js';
@@ -56,19 +36,11 @@ import { hasCalendarAccess, setCalendarAccess } from './calendar-access-state.js
 // when an identity lands.
 
 /**
- * WHICH access the grant in force is: the kind, and only the kind — `named`, the only one since the
- * staff PIN was retired, kept as a kind so the page's `=== 'named'` questions read as
- * before.
- *
- * Whether access is HELD is not kept here. That is `hasCalendarAccess()`, the one copy the roster
- * and document gates read too (calendar-access-state.js), so this module cannot report `named`
- * over gates that have shut: `getAccessType` asks the state every time. A `'none'` never
- * goes in this variable: it would be a second copy of that fact.
- *
- * Null until the first grant, and again once this module has put a lock card up for an access that
- * has gone. That second null is what `handleAccessLost` goes by. A refused month read shuts the
- * state BEFORE it calls here (calendar-overrides.js), so by then the state can no longer say whether
- * a card is owed, or already up.
+ * WHICH access the grant in force is — only `named` now, kept as a kind so `=== 'named'` reads as before.
+ * Whether access is HELD is `hasCalendarAccess()` (calendar-access-state.js), asked every time by
+ * `getAccessType`; a `'none'` never goes here (a second copy). Null until the first grant, and again once a
+ * lock card is up for a lost access — what `handleAccessLost` goes by (a refused month read shuts the state
+ * BEFORE calling here).
  * @type {'named'|null}
  */
 let _grantedAs = null;
@@ -159,20 +131,11 @@ async function resolveAccess() {
 }
 
 /**
- * Keep watching after the decision, and GRANT the moment a named identity turns up.
- *
- * ── THE DECISION WAS MADE ONCE, AND THAT WAS THE BUG ────────────────────────────────────────────
- *
- * `resolveAccess` gives the restore a bounded wait — it has to, or a wedged auth layer holds the
- * Calendar at a blank screen for ever. But a bound alone is a CLIFF: a restore landing a millisecond
- * late would leave a signed-in member in front of a sign-in card until a reload. This turns the cliff
- * into a window: the bound decides what to SHOW promptly, and a late identity corrects it. A grant
- * still requires exactly what `decideAccess` required, and the listener is dropped the moment it
- * fires or access is granted by any other route. Deliberately NOT time-limited.
- *
- * A leftover staff-PIN session that restores late is NOT granted (it was, as the viewer, until the PIN
- * was retired on 23 Nov 2026): `decideAccess` answers `none` for it, and the teardown still running
- * from `resolveAccess` signs it out when it lands.
+ * Keep watching after the decision and GRANT the moment a named identity turns up. `resolveAccess`'s bounded
+ * wait alone is a CLIFF (a restore a millisecond late leaves a signed-in member on a sign-in card); this
+ * makes it a window. A grant still needs exactly what `decideAccess` needs; the listener drops once it fires
+ * or access is granted otherwise. Deliberately NOT time-limited. A late leftover staff-PIN session is NOT
+ * granted (`decideAccess` answers `none`).
  */
 function watchForLateNamedIdentity() {
     let off = /** @type {null | (() => void)} */ (null);
@@ -227,19 +190,14 @@ function grant() {
 }
 
 /**
- * A sign-in on one of the cards has succeeded: grant IN PLACE, or reload (v26.40; `.claude/rules/calendar.md`
- * → "A sign-in on a lock card grants IN PLACE"). Until v26.40 it always reloaded, and the reload did three jobs.
- *
- * IN PLACE when this page has never been granted and the live session and identity decide `named`.
- * Nothing has been built for anybody, so the grant builds the Calendar for this member exactly as the
- * reload's boot would, and does the three jobs: `onSignedInInPlace` rebuilds what the page built at
- * load for nobody (the menu, the Back guard's owner); the first grant's `onGranted` runs the forced
- * set-password step, whose marker the sign-in wrote before calling here; and the grant's one write
- * opens a document a locked tap was holding.
- *
- * A RELOAD otherwise, as before: a page granted once (to a member whose access
- * lapsed mid-visit) holds a Calendar built for that grant, which no in-place repaint is sure to reach;
- * and a decision that is not `named` is the boot's to make from ground truth.
+ * A sign-in on a card succeeded: grant IN PLACE, or reload (`.claude/rules/calendar.md` → "A sign-in on a
+ * lock card grants IN PLACE").
+ * IN PLACE when never granted and the live session decides `named`: the grant builds the Calendar as boot
+ * would — `onSignedInInPlace` rebuilds what load built for nobody (menu, Back guard owner), the first grant's
+ * `onGranted` runs the forced set-password step (marker already written), and the grant opens a document a
+ * locked tap was holding.
+ * A RELOAD otherwise: a page granted once holds a Calendar built for that grant, and a non-`named` decision
+ * is boot's to make from ground truth.
  * @returns {'in-place'|'reload'}
  */
 export function finishSignIn() {
@@ -285,17 +243,10 @@ function grantNamedOnceFree() {
 }
 
 /**
- * Re-establish the member's own Firebase identity with nothing typed, if that is possible.
- *
- * `ensureNamedSession` with no password tries ONLY the derived surname (AUTH_AND_SESSIONS.md → "Re-establishing on page load"), which
- * is what makes this safe to fire unprompted: for a member still on the default it restores the exact
- * identity they already had, and for a migrated member it fails cleanly against a password nobody
- * chose. It is the same page-load re-establishment every other coordinator already performs — the
- * Calendar simply never had a reason to until access depended on it.
- *
- * The RESULT is read from `decideAccess`, never from the boolean: the ground truth is the live user,
- * and an anonymous identity must never be granted `named` access here.
- *
+ * Re-establish the member's own identity with nothing typed: `ensureNamedSession` with no password tries ONLY
+ * the surname (AUTH_AND_SESSIONS.md → "Re-establishing on page load"), so it restores a default-password
+ * member and fails cleanly for a migrated one. The RESULT is read from `decideAccess` (the live user), never
+ * the boolean — an anonymous identity is never granted.
  * @param {string} name
  * @returns {Promise<boolean>}
  */
@@ -350,7 +301,6 @@ export function handleAccessLost() {
 
 /**
  * Decide access and either start the Calendar or show a sign-in card.
- *
  * @param {{ onGranted: () => void, onEveryGrant?: (() => void)|null, paintBeforeDecision?: (() => boolean)|null, onAwaitingInput?: (() => void)|null, onSignedInInPlace?: (() => void)|null }} deps
  *   onGranted runs ONCE, the first time access is granted. It is how `calendar-app.js` defers every
  *   piece of Calendar initialisation — the member dropdown, the render, the fetch, the swipe handler

@@ -1,84 +1,32 @@
 // @ts-check
 /**
- * link-designer-design-header.js — the design MASTHEAD on link-designer.html: which design is open, whose it is,
- * whether it is saved, and the one Save button (v23.30, owner request).
- *
- * WHY A MASTHEAD AND NOT A ROW OF PILLS. The picker was a strip of grey pills — one per design —
- * with ✎ and ✕ glyphs inside the active one, and five more buttons (New, Duplicate, Import,
- * Compare, Recently deleted) at the same visual weight beside them. Nothing on the card stated the
- * design's NAME as a title, who had saved it lived in fine print two screens down in the sticky save
- * row, and a design fresh from the generator was silently called "Design 1" and left unsaved. Three
- * designers found it unreadable; the owner's words were "really not user friendly or obvious".
- *
- * The masthead is the shape every document editor uses: the name as the heading, the owner beside
- * it, the saved state as a coloured dot, one primary Save, and everything else behind one "More"
- * control. It answers the three questions in the order a reader asks them — which, whose, saved? —
- * and it does so at the top of the card, where the eye lands.
+ * link-designer-design-header.js — the design MASTHEAD on link-designer.html: which design is open, whose it
+ * is, whether it is saved, and the one Save button (owner request) — the document-editor shape: name as
+ * heading, the saver beside it, a coloured saved dot, one primary Save, everything else behind "More". (A row
+ * of pills was "really not user friendly or obvious", owner.)
  *
  * FOUR RULES AN EDIT CAN SILENTLY BREAK:
- *
- * 1. **The picker is a SHEET of buttons, and the `<select>` it replaced is the argument to read
- *    first (v23.35).** Until now this was a native select sitting invisibly over the heading, and
- *    the case for it was good: free grouping, free keyboard handling, real screen-reader semantics,
- *    one focus-trap fewer, and the one control every colleague already knows. This very rule said
- *    "do not replace it with a hand-rolled list."
- *
- *    It was wrong about the only thing that decides a control — what it looks like where it runs.
- *    A select's popup is drawn by the OS and no page CSS can reach it, so on Android it is a
- *    full-bleed Material radio list: the app's own design disappears at the exact moment a designer
- *    is choosing between designs, and a real name ("By the Book — Dec 2026 (BB-24-D7 · 0f14abce)")
- *    wraps to three lines of oversized type per row. Reported from a phone, which is the only place
- *    it is visible — the desktop select renders as a tidy grouped dropdown and hides the fault.
- *
- *    It is now a `createLightbox` dialog of plain `<button>` rows, the SAME construction as the
- *    ··· More sheet one button along, and it emits the SHARED `.picker-opt` classes that
- *    `select-sheet.js` uses for every other dropdown in the app, so there is one dropdown rather
- *    than several that resemble each other. Buttons in a modal dialog need no `role="listbox"`
- *    machinery to be operable: createLightbox already supplies Tab, Escape and the focus trap, and
- *    `aria-current` plus a tick marks the open design without relying on colour. What is given up
- *    is the OS picker's familiarity and its native type-ahead — and the face, being aria-hidden,
- *    needs an `aria-label` naming the open design, which the select announced for free.
- *
- *    ONE BUG CLASS WENT WITH IT. A `<select>` holds a value, so `change` moved it the instant the
- *    reader picked and a DECLINED switch left the picker naming a design nobody had opened — fixed
- *    at v23.33 by re-pointing the select on every render. The sheet holds no value at all: it
- *    reports an id and closes, and the face is rendered from `design`/`activeId`. The coordinator
- *    still re-renders on the decline path, which is right for its own reasons, but the desync it
- *    was patching can no longer happen here.
- *
- * 2. **Grouped by designer, your own designs first, newest first within a group.** `groupDesigns`
- *    is the one ordering; the face, the picker sheet and the More sheet read it. It groups by
- *    `updatedBy`, which is LAST SAVED BY, not creator — a design moves group when a colleague saves
- *    it. That is a known wobble and the owner chose to live with it rather than add a `createdBy`
- *    field (a rules change, backend-first). **The LABELS now say that** (v23.66, external review):
- *    they read "Last saved by you" / "Last saved by S. Silva", not "Your designs" / "S. Silva's
- *    designs", because the old wording claimed OWNERSHIP the grouping cannot support — your own
- *    design silently moved into a colleague's group the moment they saved it, and the heading then
- *    stated something untrue about who it belongs to rather than something true about who touched
- *    it last. The fix is the words, not the schema. If `createdBy` ever arrives, this is still the
- *    one function to change — and the labels would go back to ownership, because then they could. There is deliberately NO filter-by-designer step in front of the list: a two-step
- *    picker costs a tap on every switch and buys nothing below a few dozen designs.
- *
- * 3. **An unsaved design has no name until its FIRST SAVE.** The generator used to hand every new
- *    design the name "Design 1", so the first thing a designer saw was a thing they had not named,
- *    with no sign it was not on the server. Now the face reads "Untitled design", the status is the
- *    gold "Not saved yet", and the Save button reads "Save as…" — the coordinator's `saveChanges`
- *    asks for the name at that moment and pre-fills `proposeNewDesignName`, so a blank field never
- *    blocks anyone. `saveButtonLabel` owns the three labels; do not write them at the call sites.
- *
- * 4. **The picker list is rebuilt only when its CONTENT changes.** `render` runs on every dirty flip
- *    and `applyShift` fires once per cell during a paint drag, so an unconditional rebuild would
- *    tear down and re-create every row dozens of times a second — and would destroy the row under
- *    a reader's finger while the sheet is open. The signature compares ids, names, saved-dates and
- *    the active id — the same shape the brush bar uses for the same reason — and, for an open
- *    PROPOSAL only, whether it has been edited: its row is the one whose words follow `dirty`, and
- *    that flips once per edit session, not once per cell. The click handler is DELEGATED to the
- *    list for the same reason: a rebuild can then never orphan a listener.
- *
- * What it deliberately does NOT own: the decision to save, the conflict protocol, naming validation
- * (`link-designer-design-naming.js`), compare mode, the bin. Every handle is injected; the module reaches for
- * no id of its own, so it loads in Node and `link-designer-design-header.test.mjs` drives the copy rules and
- * the render against a fake DOM.
+ * 1. **The picker is a SHEET of buttons, not a `<select>`.** A select's popup is drawn by the OS: on Android
+ *    a full-bleed Material list wrapping a long design name to three oversized lines (the desktop dropdown
+ *    hides the fault). It is a `createLightbox` dialog of `<button>` rows, like the More sheet, emitting the
+ *    SHARED `.picker-opt` classes of `select-sheet.js` — one dropdown in the app. `aria-current` plus a tick
+ *    marks the open design; the aria-hidden face needs an `aria-label`. The sheet holds no value (it reports
+ *    an id and closes), so a DECLINED switch cannot leave it naming a design nobody opened.
+ * 2. **Grouped by designer, your own first, newest first within a group.** `groupDesigns` is the one
+ *    ordering. It groups by `updatedBy` — LAST SAVED BY, not creator (owner accepted the wobble rather than a
+ *    `createdBy` field, a backend-first rules change) — so **the LABELS say so**: "Last saved by you" / "Last
+ *    saved by S. Silva", never an ownership claim the grouping cannot support. No filter-by-designer step: a
+ *    tap on every switch for nothing.
+ * 3. **An unsaved design has no name until its FIRST SAVE**: "Untitled design", gold "Not saved yet", and
+ *    "Save as…", which asks for the name then (pre-filled by `proposeNewDesignName`). `saveButtonLabel` owns
+ *    the three labels; never write them at call sites.
+ * 4. **The picker list is rebuilt only when its CONTENT changes**: `render` runs per dirty flip and per
+ *    painted cell, and a rebuild would destroy the row under a finger. The signature is ids, names,
+ *    saved-dates, the active id and — for an open PROPOSAL only — `dirty`. The click handler is DELEGATED, so
+ *    a rebuild cannot orphan it.
+ * Not owned: the decision to save, the conflict protocol, naming validation
+ * (`link-designer-design-naming.js`), compare, the bin. Everything is injected, so it loads in Node
+ * (`link-designer-design-header.test.mjs`).
  */
 
 import { avatarInitials, avatarHue } from './roster-data.js';
@@ -320,16 +268,9 @@ function pickRow({ id, name, meta, current }) {
 }
 
 /**
- * Wire the masthead once and return its renderer. Every element is injected; a missing one is
- * skipped, so the module cannot throw on a page that lacks part of the markup.
- *
- * BOTH sheets are built here, from injected elements, and every action closes its sheet first and
- * runs once the close has landed — the pattern `#linksHowBtn` established for the About panel.
- * Stacking a dialog over an open sheet leaves the sheet behind a finished action, and acting in the
- * same tick as close() races the sheet's history.back() against the dialog's pushState. One action
- * per opening (`closeThen`); with no sheet injected at all there is no fade to wait out, so the
- * action runs at once.
- *
+ * Wire the masthead once and return its renderer; a missing injected element is skipped. BOTH sheets: every
+ * action closes its sheet and runs once the close has LANDED (`closeThen`, as `#linksHowBtn`) — acting in the
+ * same tick races history.back() against the dialog's pushState. Without a sheet the action runs at once.
  * @typedef {{ overlay: HTMLElement|null, content: HTMLElement|null, closeBtn?: HTMLElement|null,
  *             initialFocus?: HTMLElement|null,
  *             create: (opts: any) => { open: () => void, close: () => void } }} SheetCfg

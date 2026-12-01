@@ -1,75 +1,38 @@
 // @ts-check
 /**
- * password-force.js — the MANDATORY "set your own password" overlay (AUTH_AND_SESSIONS.md → "The forced password overlay").
+ * password-force.js — the MANDATORY "set your own password" overlay (AUTH_AND_SESSIONS.md → "The forced
+ * password overlay"): compelling an un-migrated member to replace their surname password. Injects its own
+ * markup (the `login-overlay.js` pattern). Not the candidate ladder (session.js), the rules
+ * (`validateNewPassword`, auth-identity.js), the migration flag (`passwordStatus`, stamped by
+ * `changeOwnPassword`) or the admin reset.
  *
- * Owns: compelling an un-migrated member to replace their surname-derived password with one only they
- *   know, at the moment they next sign in. Injects its own overlay markup (the `login-overlay.js` /
- *   `nav-panel.js` pattern) so the pages it runs on need no HTML of their own.
- * Does NOT own: the sign-in candidate ladder (session.js), the password rules
- *   (`validateNewPassword` in auth-identity.js — shared with the Settings card), the migration flag
- *   (`passwordStatus`, stamped by `changeOwnPassword`), or the admin reset (a Cloud Function).
+ * ── WHY IT IS SAFE TO BLOCK ── (a dismissible nudge migrated about one member a day)
+ *  1. **The roster is not behind this on a sub-page** (the marker is consumed here, so the Calendar still
+ *     shows their shifts). On the Calendar itself, property 3 is what keeps it from being a lockout.
+ *  2. **It fails open BEFORE showing**: a slow or failed `getPasswordStatus`, a non-`named` identity, or a
+ *     member this device knows has their own password → it does not appear, and tries next open.
+ *  3. **It fails open AFTER showing too**: on any auth failure typing cannot fix (`too-many-requests`,
+ *     network, a TIMEOUT), and after three failed attempts of any kind, "Continue for now" appears; it stamps
+ *     nothing, so they are asked again next open. A HANG is not a rejection — `SAVE_TIMEOUT_MS`
+ *     (own-password.js) converts it. When adding any await inside the overlay, time-box it or this property
+ *     is void.
  *
- * ── WHY IT IS SAFE TO BLOCK ───────────────────────────────────────────────────────────────────
- * Blocking a member is the whole point — a dismissible prompt is the Phase-1 nudge, which produced
- * roughly one migration a day. Three properties keep a block from becoming a lockout:
+ * ── WHEN IT ASKS: AFTER A SIGN-IN, AND ON AN ORDINARY OPEN ── The installed app now stays signed in
+ * (`renewInstalledSession`), and the owner's condition was "you should still be made to reset the surname
+ * password" (26 Nov 2026). So it also asks once a page has loaded, for a member this device has not seen
+ * confirmed as having their own password (`PW_OWN_KNOWN_PREFIX`, sparing a read every open), asking for the
+ * current password from the start (`askCurrent`).
  *
- *  1. **The roster is not behind this on a sub-page**: the sign-in's marker is consumed here, so a
- *     member stopped on a sub-page can still open the Calendar and see their own shifts, losing only
- *     AL recording and the pay calculator. The Calendar runs this overlay too (v23.21, below), and
- *     there property 3 is what keeps it from being a lockout.
- *  2. **It fails open BEFORE showing.** A slow/failed `getPasswordStatus`, a non-`named` identity, or
- *     a member this device knows to have their own password means it simply doesn't appear, and
- *     tries again on the next open.
- *  3. **It fails open AFTER showing too.** This is the part a "mandatory overlay" gets wrong: once
- *     it is up, a rate-limit or a dropped connection would otherwise leave the member facing a
- *     dialogue they cannot satisfy and cannot dismiss. On any auth-layer failure they can't fix by
- *     typing (`too-many-requests`, network, or a TIMEOUT), and after three failed attempts of any
- *     other kind, a "Continue for now" escape appears. It stamps nothing, so they are compelled again
- *     on the next open of the app, not only the next sign-in ("WHEN IT ASKS", below).
- *     · v18.92 shipped this covering REJECTIONS only. A promise that never settles is not a rejection:
- *       it reached neither the catch nor the close, so a dead-air connection left "Saving…" up with the
- *       escape still hidden — the exact trap. `SAVE_TIMEOUT_MS` (own-password.js) converts a hang into a rejection
- * When adding any await inside the overlay, time-box it or this property is void.
+ * ── THE SIGN-IN MARKER ── `login-overlay.js` sets a one-shot `myb_pw_force_pending_<member>` on a CONFIRMED
+ * sign-in; it says the sign-in was RECENT, so `updatePassword` needs no old password (else
+ * `requires-recent-login` asks and reauthenticates). It is consumed EVEN WHEN not shown, so it never
+ * resurfaces on a later load as a sign-in.
  *
- * ── WHEN IT ASKS: AFTER A SIGN-IN, AND ON AN ORDINARY OPEN ──────────────────────────────────────
- * Until 26 Nov 2026 it asked only after a sign-in, and the 60-day session limit was what brought every
- * member back to one. The installed app now stays signed in (session.js → `renewInstalledSession`), so
- * a member on their surname could have gone for ever without being asked — and the owner's condition
- * for that change was "you should still be made to reset the surname password". So it also asks on an
- * ordinary open: once the page has loaded, before the member has started anything, for a member this
- * device has not seen the server confirm has their own password (`PW_OWN_KNOWN_PREFIX`, which keeps
- * that from costing a read on every open). On that occasion the last sign-in may be weeks old, so the
- * current password is asked for from the start (`askCurrent`). Everything below still holds.
- *
- * ── THE SIGN-IN MARKER ─────────────────────────────────────────────────────────────────────────
- * `login-overlay.js` sets a one-shot `myb_pw_force_pending_<member>` marker on a CONFIRMED sign-in;
- * this module consumes it as soon as it decides. Two reasons that matters:
- *   · A fresh sign-in is what makes `updatePassword` legal without re-entering the old password —
- *     Firebase requires a recent login, which a sign-in seconds ago satisfies. (If it doesn't, the
- *     `requires-recent-login` path below asks for the current password and reauthenticates.)
- *   · It says the sign-in was RECENT, so the current password is not asked for up front. The v14.77
- *     "Fix 4" defect was a stale marker opening an overlay meant for a sign-in on a later load; an
- *     ordinary open now asks on purpose (above), and says so by asking for the current password too.
- * The marker is consumed EVEN WHEN we then decide not to show (or fail to read the status), so it can
- * never resurface on a later load as if that load were a sign-in.
- *
- * Coverage note: this reaches anyone who signs in AND anyone who opens the app signed in, so it no
- * longer waits for a session to run out (it did until 26 Nov 2026, when the installed app stopped
- * running out).
- * A member who only ever viewed the roster with the staff PIN never signed in anywhere and was never
- * compelled — the reason the calendar was put behind a login (Track E; the PIN retired, 23 Nov 2026).
- *
- * ── THE CALENDAR RUNS IT TOO ─────────────────────────────────────────────────────────────
- * Since v23.19 the Calendar's front door IS a sign-in (calendar-access.js → `showSignInPanel`), and
- * from then on most members sign in there rather than on a sub-page — so the marker set by that
- * sign-in was being consumed nowhere until they happened to open Admin or Settings. calendar-app.js
- * now runs this after a `named` grant when the marker is present. Property 1 above changes shape and
- * keeps its force: the overlay CAN now stand in front of the roster, and what stops that being a
- * lockout is property 3 — the "Continue for now" escape after any failure the member cannot type
- * their way out of. The calendar first runs `ensureNamedSession` and passes it as `ready`, because
- * its own boot confirms an identity WITHOUT feeding the auth store: `authStatus` would otherwise
- * read as unresolved, the gate would refuse, and the marker — consumed before the gate on purpose —
- * would be gone for good, so the member would never be asked anywhere.
+ * ── THE CALENDAR RUNS IT TOO ── Its front door is a sign-in (`showSignInPanel`), so calendar-app.js runs
+ * this after a `named` grant when the marker is present; property 3 keeps it from being a lockout. The
+ * Calendar passes `ensureNamedSession` as `ready`: its boot confirms an identity without feeding the auth
+ * store, so the gate would otherwise refuse after the marker was consumed, and the member would never be
+ * asked.
  */
 
 import { lsGet, lsSet, lsDel } from './ls.js';
@@ -95,17 +58,13 @@ const ESCAPE_AFTER_FAILURES = 3;
 
 
 /**
- * PURE gate decision — no DOM, no Firebase, no storage (so it is unit-testable).
- *
- * All four conditions are load-bearing:
- *  · `flagOn`      — CONFIG.FORCE_PASSWORD_SET, the one-line kill switch.
- *  · `occasion`    — a confirmed sign-in, or an ordinary open (since 26 Nov 2026, see the header);
- *                    never anything else.
- *  · `authStatus`  — must be exactly `'named'`. NOT "an auth user exists": on paycalc (a `soft` policy
- *                    page) a member can be locally signed in with a FAILED Firebase session. Then
- *                    `updatePassword` cannot succeed, so a hard block would trap them with no way through.
- *  · `!migrated`   — nothing to compel once they have their own password.
- *
+ * PURE gate decision. All four conditions are load-bearing:
+ *  · `flagOn` — CONFIG.FORCE_PASSWORD_SET, the one-line kill switch.
+ *  · `occasion` — a confirmed sign-in, or an ordinary open; never anything else.
+ *  · `authStatus` — exactly `'named'`. NOT "an auth user exists": on paycalc (`soft`) a member can be locally
+ *  signed in with a FAILED Firebase session, and `updatePassword` cannot succeed — a hard block would trap
+ *  them.
+ *  · `!migrated` — nothing to compel once they have their own password.
  * @param {{ flagOn: boolean, occasion: 'sign-in'|'open'|null, authStatus: string, migrated: boolean }} input
  * @returns {boolean}
  */
@@ -419,9 +378,8 @@ function _show(member, { askCurrent = false } = {}) {
 
 /**
  * Compel a member still on the surname to set their own password: after a confirmed sign-in, and on an
- * ordinary open unless this device has seen the server say they have their own (owner, 26 Nov 2026).
- * Fire-and-forget from a coordinator's authorised path — never awaited on the login critical path.
- *
+ * ordinary open unless this device has seen the server confirm their own (owner, 26 Nov 2026).
+ * Fire-and-forget; never awaited on the login path.
  * @param {string|null|undefined} member
  * @param {{ ready?: Promise<any> }} [opts]  `ready` is a barrier that resolves once the Firebase session is
  *   settled. The named pages call this as they open and pass their `sessionReady`, so the marker is spent

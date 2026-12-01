@@ -1,74 +1,32 @@
 // @ts-check
 /**
- * link-designer-design-store.js — the PERSISTENCE LIFECYCLE of a link design, and the concurrency
- * protocol that goes with it.
+ * link-designer-design-store.js — the PERSISTENCE LIFECYCLE of a link design, and the concurrency protocol
+ * that goes with it (several people edit one collection; a protocol spread across eight functions once let
+ * two silent overwrites through).
  *
- * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ * **1. A read that a write depends on happens INSIDE the write's transaction** — re-run on any change
+ * underneath, so the decision is true at COMMIT.
+ * **2. There is no weaker fallback while online.** Offline is a different kind of thing (no competing writer
+ * to lose to); an online transaction failure is reported and the caller keeps its unsaved state.
+ * **3. The local baseline only advances to a revision this module verified.** Otherwise `baselineUnknown`,
+ * and the next save prompts: once too often costs a tap; once too seldom, somebody's afternoon.
+ * **4. A queued (offline) write is started, not awaited, and never stamps a revision a colleague's online
+ * save could also produce** (`sendWrite`, `queuedRevision`). Save, rename and delete are transactions (an
+ * unreachable server fails them, and they queue); the create is a plain write given `SLOW_SAVE_MS`, then
+ * called queued.
+ * **5. A transaction waits for this device's own queued writes first** — it reads the SERVER, and a queued
+ * save would land on top later (a rename undone, a binned design back). `runTx` waits through the injected
+ * `ownWritesSent` (firebase-client.js → `whenOwnWritesSentFor`; claim-retry.js → `ownWritesSentFor`): the
+ * design's own record clear, asked first online, or the whole queue drained. Still queued → `unavailable`:
+ * save, rename and delete queue BEHIND it; restore, purge and the automatic bin fail.
+ * **6. A queued save says how it ENDED.** In a SECOND tab the cache is memory-only, so a queued write can die
+ * with the page. A queued create or save carries `settled`: `'acked'`, `'held'` (signed out with it queued)
+ * or `'failed'` — never rejects. link-designer-app.js keeps the work until `'acked'` (unsaved-draft.js rule
+ * 6). Rename and delete do not carry it (small, visible losses).
  *
- * The rules for writing a design to a collection several people edit at once used to be spread
- * across eight functions, each with its own variant of the protocol, and an external audit (Aug
- * 2026) found two silent overwrites of the same shape — fixing them where they lay would not stop a
- * third:
- *
- *   · RENAME read the current revision, decided its baseline was fresh, and then wrote. A
- *     co-editor's save landing in that gap survived the rename (a merge) but left our baseline
- *     pointing at a revision whose CONTENT we had never taken in — so our next save saw
- *     server == baseline, raised no conflict, and wrote our stale copy over theirs.
- *   · SAVE used a transaction and then fell back to `getDoc` → check → `setDoc` on any
- *     non-conflict failure, including online ones.
- *
- * ── THE RULES THIS MODULE OWNS, AND WHICH IT MAKES UNWRITABLE ───────────────────────────────────
- *
- * **1. A read that a write depends on happens INSIDE the write's transaction.** Not before it: a
- * transaction re-runs its callback when anything lands underneath, so a decision made inside one is
- * true at COMMIT.
- *
- * **2. There is no weaker fallback while online.** Offline is a different kind of thing, not a
- * lesser degree of online: transactions need the server, this app is deliberately offline-first,
- * and a device with no connection has no competing writer to lose a race to. An online transaction
- * failure is reported, and the caller keeps its unsaved state.
- *
- * **3. The local baseline only advances to a revision this module verified.** Everything else is
- * `baselineUnknown`, which makes the next save prompt. Being asked once too often costs a tap;
- * being asked once too seldom costs somebody else's afternoon.
- *
- * **4. A queued (offline) write is started, not awaited, and never stamps a revision a colleague's
- * online save could also produce.** See `sendWrite` and `queuedRevision`. A save, a rename, a delete
- * and a create alike — the create names its document with an auto-id reference so it can be queued
- * too. Online, the save, the rename and the delete are transactions, so a server the device cannot
- * reach FAILS them and they are queued; the create, a plain write, is given `SLOW_SAVE_MS` to be
- * answered and is called queued after that.
- *
- * **5. A transaction waits for this device's own queued writes first.** A transaction reads the
- * SERVER, and rule 4's queued writes are not there yet: an online save read the older copy, and the
- * queued save then landed on top — older work over newer, silently (a rename undone, a binned design
- * back). So every transaction starts only once this device has nothing of its own on the way to the
- * design it touches (`runTx`, through the injected `ownWritesSent` — firebase-client.js →
- * `whenOwnWritesSentFor`, whose reasoning is claim-retry.js → `ownWritesSentFor`): that design's own
- * record clear of this account's unsent writes, asked first while online (so another account's
- * leftover write holds up no transaction), or the whole queue drained. A design of ours still on its way ends as
- * `unavailable`: a save, a rename and a delete then queue BEHIND what is waiting, so the writes land
- * in the order they were made; a restore, a purge and the automatic bin fail, as they do offline.
- *
- * **6. A queued save says how it ENDED.** `queued` is not `saved`: in a SECOND tab Firestore's cache
- * lives only in memory, so a write queued there dies with the page. So a queued create or save
- * carries `settled`, a promise that resolves `'acked'` when the server has the write, `'held'` when the
- * designer signed out with it still queued (the SDK keeps it for that account), and `'failed'` when the
- * server refused it. It never rejects. link-designer-app.js keeps the designer's copy of the work until it
- * hears `'acked'` (unsaved-draft.js rule 6). A rename and a delete do not carry it: a lost rename or
- * bin is small and visible, where a lost save is an afternoon's grid.
- *
- * ── WHAT IS DELIBERATELY NOT HERE ───────────────────────────────────────────────────────────────
- *
- * No DOM, no dialogs, no confirm, no picker, no generator, no status text, and no decision about
- * what the user should SEE. A conflict comes back as `{ status: 'conflict', conflict }` and the
- * workspace decides whether to ask, overwrite or fork — which lets this file be tested against a
- * fake Firestore, the only way the interleavings above can be exercised.
- *
- * Deliberately NOT a generic repository: design revisions, soft deletion and conflict results are
- * Link Designer concepts.
- *
- * Every Firebase handle is INJECTED (`createDesignStore`). `link-designer-app.js` passes the real ones.
+ * No DOM, dialogs, status text or decisions about what the user SEES: a conflict returns `{ status:
+ * 'conflict', conflict }` and the workspace decides — so this is testable against a fake Firestore. Not a
+ * generic repository. Every Firebase handle is INJECTED (`createDesignStore`).
  */
 
 import { conflictOf, baselineAfterWrite, baselineAfterCommit, canAdvanceBaseline, nextRevision } from './link-designer-concurrency.js';
@@ -162,20 +120,11 @@ export function createDesignStore(deps) {
     const refFor = (/** @type {string} */ id) => doc(db, designsCol.path, id);
 
     /**
-     * RULE 4 — send a write, and wait for the server's acknowledgement for at most `waitMs`.
-     *
-     * Firestore resolves a write only when the server acknowledges it — offline, "not until the
-     * connection returns" — so awaiting one held the page on "Saving…" instead of reporting the queue.
-     * Resolves `'acked'` when the answer comes in time and `'queued'` when it does not: the write is
-     * issued and the SDK owns the queue, so a later rejection (a rules refusal on sync) is logged, the
-     * one place left to see it.
-     *
-     * It REJECTS with any answer that comes in time, including a refusal before anything was issued
-     * (the page's unconfirmed-write gate refuses inside `withClaimRetry`, so there is nothing queued).
-     * The bound starts when the write is ISSUED, so it can never outrun a refusal.
-     *
-     * `onSettle` hears how the write ENDED, whenever that is (rule 6) — an hour later, on a page that
-     * has long moved on: `'acked'`, `'held'` (signed out with it queued) or `'failed'`.
+     * RULE 4 — send a write; wait at most `waitMs` for the server's acknowledgement (offline, Firestore
+     * resolves only when the connection returns, which held "Saving…"). `'acked'` in time, `'queued'`
+     * otherwise (a later sync refusal is logged — the one place to see it). REJECTS with any answer in time,
+     * including a refusal before issue (the unconfirmed-write gate in `withClaimRetry`); the bound starts at
+     * ISSUE. `onSettle` hears the end whenever it comes (rule 6).
      * @param {() => Promise<any>} write
      * @param {number} waitMs  0 to issue and move on, for a device known to be offline
      * @param {(how: Settled) => void} [onSettle]
@@ -245,20 +194,14 @@ export function createDesignStore(deps) {
     };
 
     /**
-     * OUR OWN QUEUED RENAMES, per design: the revision each stamped, and the revision the cache held
-     * under it. Offline, the cache shows our queued rename on top — its revision, but the last saver's
-     * name — so a save after our own rename read as a colleague's version. The cache is judged on the
-     * revision UNDER our rename instead; a colleague's save that reached this device first is still
-     * caught, because then that revision is not the one we hold.
-     *
-     * …AND ON WHO SAVED THE CONTENT UNDER IT, AND WHEN. Our queued rename merges only name and
-     * revision, so a colleague's save while we were offline syncs as OUR revision over THEIR content,
-     * stamp and name. A rename writes neither stamp nor name, so while both still match the ones we
-     * cached, the content is the one we held.
-     *
-     * …AND ONLINE, ONCE THE RENAME HAS SYNCED: the server then holds what the cache did, so every save,
-     * forced save and rename reads through it, and a colleague's save — under our rename or after it —
-     * is still caught by the same checks.
+     * OUR OWN QUEUED RENAMES, per design: the revision each stamped and the one the cache held under it.
+     * Offline, the cache shows our rename on top, so a save after it read as a colleague's version; the cache
+     * is judged on the revision UNDER our rename (a colleague's save reaching us first still differs).
+     * …AND WHO SAVED THE CONTENT UNDER IT, AND WHEN: our rename merges only name and revision, so a
+     * colleague's offline-era save syncs as OUR revision over THEIR content; while stamp and name still match
+     * ours, the content is ours.
+     * …AND ONLINE, ONCE SYNCED, every save and rename reads through the server, and the same checks catch a
+     * colleague.
      * @type {Map<string, {rev: number, before: number|null, stamp: number|null, by: string|null}>}
      */
     const ownRenames = new Map();
@@ -309,8 +252,7 @@ export function createDesignStore(deps) {
         },
 
         /**
-         * Save the open design, honouring the concurrency protocol.
-         *
+         * Save the open design under the concurrency protocol.
          * @param {object} o
          * @param {string} o.id
          * @param {() => any} o.buildPayload   called fresh inside each attempt
@@ -336,25 +278,14 @@ export function createDesignStore(deps) {
              *  baseline needs no read-back and has no window in it. */
             let committed = 0;
             if (forcing) {
-                // ── WHAT THE USER ACTUALLY CONSENTED TO ─────────────────────────────────────
-                // "Replace THE VERSION I WAS SHOWN", not "replace whatever exists whenever I get
-                // round to pressing the button" — an unconditional write ignores the think-time:
-                //
-                //     Alice loads R1. Bob saves R2. Alice saves; the dialog names Bob's R2.
-                //     Charlie saves R3 while Alice reads it. Alice presses Replace.
-                //     R3 is destroyed. Alice never saw it and never agreed to replace it.
-                //
-                // So the approved revision is re-checked INSIDE the transaction, and anything else
-                // comes back as a fresh conflict for the user to consent to on its own terms. That
-                // is the same rule as the first attempt, with a different baseline — which is why
-                // this is a compare-and-set and not a second kind of write.
-                //
-                // A DELETE is a different consent again, and was never given: `docPayload`
-                // carries no `deletedAt`, so an unguarded force STRIPS the deletion and the design
-                // reappears in the picker with its deleter never told. A document that has gone
-                // ENTIRELY (purged from the bin while the dialog sat open) takes the same exit with
-                // no data — the workspace's offer, "save mine as new", is right for both, and only
-                // one line of its copy assumes the bin.
+                // ── WHAT THE USER ACTUALLY CONSENTED TO ── "Replace THE VERSION I WAS SHOWN", not whatever
+                // exists when the button is pressed (Alice approves replacing Bob's R2 while Charlie saves
+                // R3; an unconditional write destroys R3 unseen). So the approved revision is re-checked
+                // INSIDE the transaction — a compare-and-set, not a second kind of write — and anything else
+                // is a fresh conflict.
+                // A DELETE was never consented to: `docPayload` has no `deletedAt`, so an unguarded force
+                // would resurrect a binned design. A document gone ENTIRELY (purged meanwhile) takes the same
+                // exit; "save mine as new" is right for both.
                 let deletedData = null;
                 let gone = false;
                 /** @type {{by: string, at: any, rev: number|null}|null} */

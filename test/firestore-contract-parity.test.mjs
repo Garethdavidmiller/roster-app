@@ -18,6 +18,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { NAV_GUIDES } from '../nav-destinations.js';
+import { OTHER_FLAVOURS } from '../other-day.js';
+import { PILL_TYPES } from '../admin-shift-types.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -136,11 +138,9 @@ test('the firestore.rules sweep line is not older than any version the file cite
 // claim problem rather than a grammar one. Not hypothetical: this family gained Union at v18.56 and
 // Meeting at v18.61, so it changes roughly every other month.
 test('the Other-family flavours in firestore.rules match OTHER_FLAVOURS exactly', () => {
-    const src = read('other-day.js');
-    const of = src.match(/export const OTHER_FLAVOURS = \{([\s\S]*?)\n\};/);
-    assert.ok(of, 'OTHER_FLAVOURS not found in other-day.js — has it been renamed or moved?');
-    // Keys are the sentinels: TRG, IND, ASSESS, … (uppercase, at the start of a line).
-    const clientFlavours = [...of[1].matchAll(/^\s{4}([A-Z]+):/gm)].map(x => x[1]).sort();
+    // The client's side is the module's own value (imported), so a flavour however it is written —
+    // quoted, spread in, built — is counted; the rules are text, so their side is read.
+    const clientFlavours = Object.keys(OTHER_FLAVOURS).sort();
     assert.ok(clientFlavours.length >= 6, `expected the Other flavours, found ${clientFlavours.join(',')}`);
 
     const rm = RULES.match(/\(((?:[A-Z]+\|){2,}[A-Z]+)\)\( RDW\)\?/);
@@ -157,9 +157,8 @@ test('the Other-family flavours in firestore.rules match OTHER_FLAVOURS exactly'
 // produce must be creatable under the rules, or the save fails with a permission error that looks
 // like an auth problem.
 test('every override type the client can create is permitted by firestore.rules', () => {
-    const pt = read('admin-shift-types.js').match(/export const PILL_TYPES = \[([^\]]*)\]/);
-    assert.ok(pt, 'PILL_TYPES not found in admin-shift-types.js');
-    const pillTypes = [...pt[1].matchAll(/'([a-z_]+)'/g)].map(x => x[1]);
+    const pillTypes = [...PILL_TYPES];   // the module's own list, imported rather than read as text
+    assert.ok(pillTypes.length >= 5, `expected the pill list, found ${pillTypes.join(',')}`);
 
     const rt = RULES.match(/request\.resource\.data\.type in \[([\s\S]*?)\]/);
     assert.ok(rt, 'the creatable override-type list was not found in firestore.rules');

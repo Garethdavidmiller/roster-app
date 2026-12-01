@@ -1,80 +1,38 @@
 // @ts-check
 /**
- * documents-client.js — the browser's side of the three date-keyed document collections
- * (Daily Huddle · Weekly Retail Circular · Marylebone Newsletter).
+ * documents-client.js — the browser's side of the three date-keyed document collections (Daily Huddle ·
+ * Weekly Retail Circular · Marylebone Newsletter).
  *
- * ── THE ONE INVARIANT ───────────────────────────────────────────────────────────────────────────
+ * **A live document must never point at a file that is not there.** An upload writes to Storage and Firestore
+ * with no transaction across them, so:
+ * · the file is signature-checked BEFORE anything is written (no renamed non-PDF behind a trusted link);
+ * · the new object goes to a VERSIONED path, so the old file stays readable until Firestore commits (a
+ * PDF↔DOCX swap cannot orphan it);
+ * · a failed `setDoc` rolls the new object back ONLY when the failure is definite — a retriable final error
+ * is commit-AMBIGUOUS, and deleting there leaves a committed document pointing at nothing (an orphaned file
+ * is recoverable, a 404 behind the Huddle button is not);
+ * · a retriable failure RESOLVES BY READING, never a blind re-issue (`resolveUploadCommit`):
+ * `deadline-exceeded` can follow a commit, and a blind retry can overwrite a competing upload's reference
+ * with a path it already deleted;
+ * · when that READ fails we write NOTHING: reported unconfirmed, both systems left exactly as they are.
  *
- * **A live document must never point at a file that is not there.** An upload writes to TWO
- * systems — the bytes go to Storage, the metadata to Firestore — and there is no transaction
- * across them. Every rule in this module exists to keep those two in step across a failure:
+ * ── THE SDK'S OWN RE-SEND: REFUSED BY THE RULES, AND READ BACK HERE ── The first `setDoc` can be re-sent by
+ * the SDK on reconnecting, hours later; if Operations → Document links moved the record to a new key
+ * meanwhile, the re-send put the old link back. (A transaction would recognise its own write but cannot wait
+ * offline.) Two halves, neither enough alone:
+ * · firestore.rules refuses a browser write that keeps `storagePath` and changes `storageUrl`
+ * (`linkChangesOnlyWithFile`);
+ * · that refusal reaches THIS `setDoc` as `permission-denied` although it committed, so a refusal is read
+ * back from the SERVER first (`settleRefusal`, `getDocFromServer`) and judged by `resolveUploadCommit`: our
+ * path live → success, superseded file swept; read fails → `upload/unconfirmed`, nothing undone; otherwise
+ * the refusal stands and the new file is rolled back. Nothing is written again after a refusal.
+ * Not reached: a re-send after ANOTHER upload replaced the record (indistinguishable from a deliberate
+ * re-upload). Document links → Check counts such a record, and re-uploading that date mends it.
  *
- * · the file is signature-checked BEFORE anything is written, so a renamed non-PDF never reaches
- *   Storage behind a trusted in-app link;
- * · the new object goes to a VERSIONED path, so the old file stays readable until Firestore
- *   commits — a re-upload (including a PDF↔DOCX swap, which changes the extension) cannot orphan
- *   the document mid-commit;
- * · a failed `setDoc` rolls the new object back ONLY when the failure is definite. A still-retriable
- *   final error is commit-AMBIGUOUS, and deleting there would leave a committed document pointing
- *   at nothing — one orphaned file is recoverable, a 404 behind the staff Huddle button is not. Nor
- *   is a refusal definite until the server's record says it is not ours (the re-send, below);
- * · a retriable failure RESOLVES BY READING rather than re-issuing blind (`resolveUploadCommit`),
- *   because a `deadline-exceeded` can be raised after the server committed, and a blind retry can
- *   overwrite a competing upload's file reference with a path that upload has already deleted;
- * · and when that READ itself fails we write NOTHING. The upload is reported unconfirmed
- *   and both systems are left exactly as they are — no second `setDoc`, no rollback — because an
- *   unreadable Firestore tells us neither whether we committed nor whether somebody superseded us.
- *
- * Those five are one argument, and they were previously spread through the middle of
- * `firebase-client.js` between the auth bootstrap, the push-subscription writers, the password
- * timestamps, the analytics counters and the error log — five domains that have nothing to do with
- * each other and no reason to be read together.
- *
- * ── THE SDK'S OWN RE-SEND: REFUSED BY THE RULES, AND READ BACK HERE ───────────────
- *
- * The retry below re-reads first and writes nothing when the record already names our path — the
- * same guard ingestHuddle's re-run has. But the FIRST `setDoc` is sent at least once: when the
- * connection drops after the server committed and before its acknowledgement arrived, the SDK sends
- * the same write again on reconnecting, which may be hours later. If Operations → Document links moved
- * the record onto a new key in between, the re-send put our first link back, and once that run had
- * taken the old key away the stored link opened nothing. A transaction would recognise its own write,
- * but it cannot wait offline as a `setDoc` does: in a weak signal it would turn an upload that saves
- * on reconnecting into one reported as unconfirmed. So the guard is in two halves, and neither is
- * enough alone:
- *
- * · firestore.rules refuses a browser write that keeps a record's `storagePath` and changes its
- *   `storageUrl` (`linkChangesOnlyWithFile`). A real upload names a new path, and an identical
- *   re-send with no run between changes no link, so neither is refused.
- * · That refusal arrives on THIS upload's `setDoc` as `permission-denied`, although its first send
- *   committed. Taken as a definite non-commit, the rollback below would delete the very file the live
- *   record names. So a refusal is read back before it is believed (`settleRefusal`), from the SERVER
- *   (`getDocFromServer`: this device's cache can still hold the record as it was before the upload),
- *   and `resolveUploadCommit` judges what the read found: our path live is our commit, and the upload
- *   ends as a success, the superseded file swept; a read that fails is `upload/unconfirmed`, and
- *   nothing is undone; any other answer leaves the refusal standing, and the new file is rolled back
- *   as before. Nothing is written again after a refusal.
- *
- * What neither half reaches: a re-send that arrives after ANOTHER upload has replaced the record names
- * a different path, which no rule can tell from a deliberate re-upload, so it puts back a file that
- * upload has already deleted. It needs a second upload for the same date — another admin's, or the
- * automatic Huddle — to land between our first send and its re-send; Document links → Check counts
- * such a record among those whose file is gone, and uploading that date again mends it.
- *
- * ── WHY IT IS A FACTORY, AND NOT A MODULE THAT IMPORTS `db` ─────────────────────────────────────
- *
- * Two reasons, and the second is the one that earns it:
- *
- * 1. `firebase-client.js` re-exports these functions, so a module importing `db` back from it would
- *    be a cycle — `import-graph.test.mjs` refuses that, and rightly.
- * 2. With every Firebase handle INJECTED, this file imports nothing from the gstatic CDN and so
- *    **loads in Node**. That is what `doc-retention.js` gained at v21.86 and what this module was
- *    missing: the ordering rules above are the highest-risk code in the upload path and the least
- *    reachable — you cannot force a Firestore failure between two real calls, but you can hand a
- *    fake `setDoc` that throws `deadline-exceeded` and assert what happened to the file.
- *
- * The pure DECISION behind the ambiguous commit already lives, tested, in `upload-commit.js`; the
- * six-month sweep in `doc-retention.js`. This module ORCHESTRATES them — it owns the sequence, not
- * the rules.
+ * A FACTORY, NOT A MODULE THAT IMPORTS `db`: (1) firebase-client.js re-exports these, so importing back would
+ * be a cycle (`import-graph.test.mjs`); (2) with every handle INJECTED it **loads in Node**, so a fake
+ * `setDoc` throwing `deadline-exceeded` can test the ordering — the highest-risk, least reachable code here.
+ * The ambiguous-commit decision is `upload-commit.js`, the sweep `doc-retention.js`; this owns the sequence.
  */
 
 import { SIGNED_OUT_CODE } from './claim-retry.js';
@@ -89,18 +47,9 @@ const RETRIABLE_FIRESTORE_CODES = new Set(['unavailable', 'deadline-exceeded', '
 const CACHE_ONLY_EMPTY = 'documents/cache-only-empty';
 
 /**
- * Verify a chosen file's leading bytes (magic number) actually match its declared type before it is
- * uploaded. Browser uploads otherwise trust only the file extension / reported MIME, so a renamed
- * non-PDF (e.g. a `.txt` saved as `.pdf`) would be stored behind a trusted in-app document link.
- * This mirrors the server-side `fileSignatureMatches` check the Cloud Function ingest path already
- * performs (`functions/roster-parse-helpers.js`) — PDF must start with `%PDF-`, DOCX (a ZIP
- * container) with `PK\x03\x04`.
- *
- * **Fails CLOSED**: a file that can't be read, or is shorter than the 5-byte signature
- * window, can't be a genuine PDF/DOCX — a real one is always ≥5 bytes and reads fine — so reject it
- * rather than wave it through. This is an admin-only manual-upload path, so a rejection is
- * retryable (it never affects the server-side daily Huddle ingest, which runs its own check).
- *
+ * Check a file's leading bytes match its declared type before upload (PDF `%PDF-`, DOCX `PK\x03\x04`) —
+ * mirroring the server's `fileSignatureMatches` (`functions/roster-parse-helpers.js`). **Fails CLOSED**:
+ * unreadable or under 5 bytes cannot be genuine. Admin-only manual path, so a rejection is retryable.
  * @param {File}         file         the chosen file
  * @param {'pdf'|'docx'} expectedType the type derived from the filename
  * @returns {Promise<void>} resolves when valid; throws `Error('SIGNATURE_MISMATCH')` when invalid/unreadable
@@ -124,11 +73,8 @@ export async function assertFileSignature(file, expectedType) {
 
 
 /**
- * Build the document-collection client.
- *
- * Every Firebase handle arrives here — nothing is imported from the SDK — which is what lets the
- * whole upload sequence be replayed in Node against fakes.
- *
+ * Build the document-collection client. Every Firebase handle arrives here, so the whole upload sequence
+ * replays in Node against fakes.
  * @param {object} deps
  * @param {import('firebase/firestore').Firestore} deps.db  the Firestore instance
  * @param {Record<string,string>} deps.collections   COLLECTIONS (huddles/circulars/newsletters)
@@ -412,19 +358,11 @@ export function buildDocumentClient({
     }
 
     /**
-     * Read the most recent document in a date-keyed collection (one-shot).
-     * A row with no `storageUrl` is treated as absent — it points at nothing.
-     *
-     * ONLY THE SERVER CAN SAY "NONE" (whole-app review, 10 Nov 2026) — the Huddle listener's rule
-     * (`subscribeToLatestHuddle` below, and its viewer), which these one-shot reads never got. Offline,
-     * `getDocs` resolves from this device's cache (CALENDAR_DATA.md 16), and an EMPTY cache is a read
-     * that could not be made, not a document that does not exist. It is thrown, so both callers — the
-     * drawer and the in-app viewer — say they could not connect, with a way to try again, instead of
-     * "No … has been uploaded yet".
-     *
-     * A document the cache DOES hold is returned, marked `fromCache: true` (v26.60 review, D-L1): it is
-     * the latest this device has SEEN, which may not be the latest there is, so the in-app viewer labels
-     * it a saved copy, as the Huddle viewer does. A server answer is marked `fromCache: false`.
+     * The latest document in a date-keyed collection (one-shot); a row with no `storageUrl` is absent.
+     * ONLY THE SERVER CAN SAY "NONE" (10 Nov 2026), as the Huddle listener's rule: offline `getDocs` resolves
+     * from cache (CALENDAR_DATA.md 16), and an EMPTY cache is a read that could not be made — thrown, so the
+     * drawer and viewer say they could not connect, with a retry. A cached document is returned `fromCache:
+     * true` (the latest SEEN, labelled a saved copy); a server answer `fromCache: false`.
      * @param {string} collectionName
      * @returns {Promise<any>} the latest document's data with `fromCache`, or null
      */

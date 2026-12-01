@@ -322,10 +322,10 @@ const CAPS = {
     // pinned in link-designer-design.test.mjs. Nothing in it is coordination. At the measured size.
     // 1513 → 870 (25 Nov 2026, at 1511 of 1513): the generator left for link-designer-generate.js, its comments with it, and the
     // turnaround formula's second copy became a call to `restBetween`. The ceiling comes down to the new size plus room.
-    'link-designer-design.js':          870,   // a DOMAIN module: large is less alarming here, but still capped
+    'link-designer-design.js':          650,   // a DOMAIN module: large is less alarming here, but still capped
     // NEW 25 Nov 2026: the generator moved out of link-designer-design.js whole (`generateLink`, the two constructions, the rest
     // repair), its long argued comments included. A pure DOMAIN module, so capped at the measured size plus room.
-    'link-designer-generate.js':        740,
+    'link-designer-generate.js':        600,
     // NEW at v25.48, a decision rather than a discovery: `chunkByWrites` (the range booking's batches,
     // counted in writes so none crosses Firestore's 500) took it from 900 to 928. It joined the other
     // override WRITE helpers (`buildOverrideWrite`, `buildOverrideCacheRecord`) because it is the same
@@ -335,7 +335,7 @@ const CAPS = {
     // its reason (git log keeps the history), 928 lines down to 847 — the ceiling comes down with them.
     // 900 → 775 (25 Nov 2026, at 745 of 899): the Other-day grammar and its pay resolver left for other-day.js,
     // re-exported here so no importer changed. Measured plus about 30.
-    'override-utils.js':        775,
+    'override-utils.js':        700,
     // 1350 → 1100 at v21.90. The three date-keyed document collections left for
     // documents-client.js — 1,308 measured lines down to 1,033 — taking the upload SEQUENCE with
     // them: signature check, versioned path, and what a failed or ambiguous commit does to the
@@ -371,7 +371,7 @@ const CAPS = {
     // measured lines down to 909 with the reset refusal's own error code added.
     // 960 → 900 on 23 Nov 2026, a LOWER: the staff PIN left the client (owner) — `holdsStaffPin`, the late-viewer
     // watcher, `signOutStaffPin` and the teardown's preserve flag went, 852 measured lines.
-    'session.js':               900,
+    'session.js':               750,
     // 1300 → 1350 at v21.29, deliberately and after extracting first. The page-ready fix added the
     // surface-selection logic, the cache-first-paint race and their reasoning; the RULE it carried
     // ("is a roster on screen?") went to calendar-data-state.js as `showsRoster`, beside the four
@@ -394,7 +394,7 @@ const CAPS = {
     // WHEN each runs stayed here. Measured + 50, rounded up.
     'calendar-app.js':         950,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
-    'roster-data.js':          1200,   // mostly data, not logic
+    'roster-data.js':          1050,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,
     // taken. The leave allowance — `getALEntitlement`, `dispatcherBaseAL` and the bank-holiday count it could
     // not leave without — went to al-contract.js, where the owner's "role at the time" rule then landed. Measured
@@ -509,7 +509,7 @@ const CAPS = {
     // the scroll fade and pinned ✕ for overlay-panel-scroll.js — all re-exported, so no import moved. The scroll lock,
     // createLightbox and the dialogs built on it stay (overlay.js's header says why the dialogs cannot leave). Measured
     // plus about 35.
-    'overlay.js':               690,
+    'overlay.js':               650,
     // settings-app.js crossed 900 on 18 Nov 2026, 900 → 908: the Work Email card's slow-load branch now marks the card
     // saved as an ordinary load does. Wiring, not a rule. 908 measured, plus 50, to the next 50.
     // 1000 → 580 (25 Nov 2026, at 552 of 1,000), a SPLIT at the cap: the `?` panels' content left for
@@ -538,7 +538,7 @@ const CAPS = {
     // 750 → 762 on 7 Nov 2026 (desktop audit), a deliberate RAISE: the tab strip is this file's own declared subject, and the
     // growth is its WIRING — the panels are tabpanels and Tab stops only while the strip shows — which no Node test could hold
     // (e2e/overtime.spec.js does), plus the paused card's own title.
-    'overtime-app.js':          762,   // the young one — this is the cap that matters most
+    'overtime-app.js':          750,   // the young one — this is the cap that matters most
     // NEW at v24.71 with the page, at its measured size plus the standard fix-sized headroom. Every
     // judgement about the timetables is trains-change.js; growth here should be rendering only.
     // 330 → 400 at v24.84, a deliberate RAISE: the station PIN reads the page now, and what that
@@ -590,7 +590,7 @@ const CAPS = {
     // 1030 → 950 at the v24.28 review: measured 888, so the old ceiling had banked 142 lines of
     // headroom the file never needed — the loosening the v21.87 note above refuses.
     // 950 → 800 (26 Nov 2026): comments trimmed; measured 747, plus 50, rounded up to the next 50.
-    'overtime-format.js':       800,   // ← 1070 until v23.69, when the CLOCK left for overtime-clock.js.
+    'overtime-format.js':       700,   // ← 1070 until v23.69, when the CLOCK left for overtime-clock.js.
                                        //   The words are the seam if this needs raising again
     // 1200 → 1250 at v21.54, and this one is a RAISE rather than an extraction, which the note
     // above says must be argued rather than assumed. The growth is the same-week read guard from
@@ -730,7 +730,7 @@ const CAPS = {
     // functions/reset-request-rules.js and the push transport guards for functions/push-guards.js
     // (962 measured after). Brought down with the code, measured + ~30 rather than the usual round
     // fifty, so the room the split made is not banked as headroom for the next rule to land here.
-    'functions/roster-parse-helpers.js':  820,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
+    'functions/roster-parse-helpers.js':  800,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
                                                  //   day-drift defence is among them. The clearest
                                                  //   candidate in this block for a rule to leave.
     // 1400 → 1250 (26 Nov 2026): comments trimmed; measured 1,199, plus 50, rounded up to the next 50.
@@ -750,14 +750,14 @@ const CAPS = {
     // It was the headroom, which goes from 0 to 74 — back inside the 50–99 band this file's header
     // says every capped module is owed, so the next one-line Overtime fix no longer fails here.
     // 1150 → 1000 (26 Nov 2026): comments trimmed; measured 950, plus 50, rounded up to the next 50.
-    'functions/overtime-core.js':        1000,   // every Overtime RULE, already pure and tested
+    'functions/overtime-core.js':        900,   // every Overtime RULE, already pure and tested
     // Stays at 1100 in Nov 2026 (review fixes), measured 1,048 from 1,097: the throttle sweep left for
     // functions/pin-lockout.js with the PIN lockout's alert, and the streamed body reader for
     // request-helpers.js, so the alert's hook landed with headroom to spare rather than a raise.
     // 1100 → 900 in the staff PIN's server release (Nov 2026): `unlockCalendarViewer` went, and with it
     // a quarter of the file (806 measured after). Brought down with the code — measured + 50, to the
     // next 50 — and kept rather than dropped, so crossing LARGE_THRESHOLD again is still a decision.
-    'functions/index.js':                 720,   // the composition root; its exports ARE the deploy surface
+    'functions/index.js':                 700,   // the composition root; its exports ARE the deploy surface
     // NEW at the v24.28 review, three lines under LARGE_THRESHOLD (897): the auth endpoints — the
     // password reset, account set-up — are the security-sensitive half of the
     // Functions, and a module that close to the line would otherwise cross it with nobody deciding
@@ -770,7 +770,7 @@ const CAPS = {
     // 750 → 660 in Nov 2026 (review fixes), a SPLIT at 743 of 750 with a field still to add: the two
     // admin READS — getSignInStats and getAccountSetupGaps, which change nothing — left for
     // functions/account-reads.js with the account-list loop the file wrote out three times. 607 after.
-    'functions/auth-endpoints.js':        660,
+    'functions/auth-endpoints.js':        650,
     // NEW at v25.88, when the document-link rotation's door joined (885 → 937). Its RULES left for
     // functions/doc-link-rotation.js before they arrived — pure, and tested in the no-install lane —
     // so what crossed the line is an endpoint: method, admin check, body, the 503, one log line. The

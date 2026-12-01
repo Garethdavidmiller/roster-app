@@ -1,59 +1,29 @@
 // @ts-check
 /**
- * link-designer-demand.js — the SERVICE a link design has to cover: trains per hour at Marylebone.
+ * link-designer-demand.js — the SERVICE a link design has to cover: trains per hour at Marylebone. Pure
+ * (DECISIONS.md → The new CEA link, package 3). The heat map shows people per hour against nothing; "does
+ * this meet business requirements" is cover versus service.
  *
- * Package 3 of the December 2026 plan (DECISIONS.md → The new CEA link). Pure — no DOM, no Firebase.
+ * WHAT COUNTS AS DEMAND (owner, Aug 2026): **arrivals as well as departures, weighted by train length** — two
+ * figures per hour, `mv` and `cars`. **Keeping both is not indecision**: the weekday peak ties at 23
+ * movements but by cars the evening is ~10% heavier and moves 08:00 → 17:00 — the most useful thing this data
+ * says, which a blended score would destroy. `cars` shades; `mv` is stated.
  *
- * WHY THIS EXISTS. The coverage heat map shows people on duty per hour against *nothing*. It can
- * tell you the shape of a design; it cannot tell you whether that shape is right, because the thing
- * it would have to be right ABOUT was never in the tool. "Does this meet business requirements" is
- * precisely cover versus service, so the service has to be in here too.
+ * It does not score a design: no "covers 87%" — cover versus service is a judgement (show, do not decide, as
+ * `link-designer-fatigue.js`).
  *
- * WHAT COUNTS AS DEMAND (owner, Aug 2026 — this settled open question 1 of the plan):
- * **arrivals as well as departures, weighted by the length of those trains.** An arrival is a full
- * detrain and a departure is a dispatch; a 9-car train is not the same job as a 3-car one either
- * way. So every hour carries TWO figures — `mv` (movements) and `cars` — and both are kept.
- *
- * **Keeping both is not indecision.** They disagree about the weekday peak: by movement count the
- * morning and evening tie at 23, but by cars the evening is ~10% heavier (140 v 127) and the peak
- * hour moves from 08:00 to 17:00. That disagreement is the single most useful thing this data says,
- * and it is exactly what a blended score would destroy. `cars` drives the shading; `mv` is carried
- * so the panel can state it.
- *
- * WHAT THIS MODULE DELIBERATELY DOES NOT DO — it does not score a design. There is no "covers 87%
- * of demand" figure and there should not be: cover-versus-service is a judgement with real
- * trade-offs (a quiet hour with an awkward turnaround may be the right call), and a percentage
- * invites it to be settled by a number. Same principle as `link-designer-fatigue.js`: show, do not decide.
- *
- * THE ONE THING THAT MUST NOT CRY WOLF. Trains run at 00:0x and 05:5x on days the CEA link does not
- * staff, by design and not by oversight. If those render as uncovered demand, they do so on EVERY
- * design forever, the reader learns to skip the row, and the genuine finding underneath it goes with
- * it. So `summariseDemand` splits the two cases and names them differently: service while the
- * station is SHUT is reported as a neutral fact (`outside`), and only service inside the staffed
- * window at a minute nobody is on duty is a finding (`uncovered`). The window that separates them is
- * the per-design one from `link-designer-window.js` — which is why package 1 had to land before this.
- *
- * That split is also what keeps the live Sunday question visible rather than buried: five December
- * 2026 movements fall after the current 23:25 finish, so Sunday's `outside` figure is large and the
- * hours are named. It is stated, not scored, because moving a boundary is a business decision.
+ * THE ONE THING THAT MUST NOT CRY WOLF: trains at 00:0x and 05:5x run while the CEA link is shut, on every
+ * design. As uncovered demand they would teach readers to skip the row. So `summariseDemand` reports service
+ * while SHUT as a neutral fact (`outside`), and only service inside the staffed window
+ * (`link-designer-window.js`, per design) with nobody on as a finding (`uncovered`). Sunday's large `outside`
+ * (five movements after the 23:25 finish) is stated, not scored: moving a boundary is a business decision.
  */
 import { DAYS, DAY_SHORT, ROTATING_LINES, dayClass, startMinutes, endMinutesAbs } from './link-designer-design.js';
 
 /**
- * Provenance for the demand profile, rendered under the heat map. A demand curve with no version on
- * it is the same defect as the undated printed sheet fixed at v19.45 — right when it was made, and
- * unverifiable afterwards — and these are base files that will be revised.
- *
- * `provisional` cleared v19.71: the weekday simplifier is confirmed FINAL (owner, Aug 2026 —
- * the answer to the plan's open question 4). It had been flagged because the file is named
- * `Dec_26_10_of_13_SX_…` while its Saturday and Sunday counterparts are named `__Final`, and a
- * demand curve built on a file about to be reissued is worth saying so about.
- *
- * **The file NAME is kept in the detail deliberately.** "Final" here means the content of the file
- * these figures were measured from is settled — not that the naming was tidied. If a later
- * weekday file ever supersedes it, every number in `DEC_2026_MOVEMENTS` has to be re-measured from
- * that file rather than assumed to carry over, so the trail back to the exact source stays on
- * screen.
+ * Provenance, rendered under the heat map — an unversioned demand curve is unverifiable later. Confirmed
+ * FINAL (owner, Aug 2026) though the weekday file is not named `__Final`; **the file NAME stays in the detail
+ * deliberately**, so a superseding file means re-measuring every figure from it.
  */
 export const DEC_2026_SOURCE = Object.freeze({
     label: 'December 2026 timetable',
@@ -68,38 +38,15 @@ export const DEC_2026_SOURCE = Object.freeze({
 const DAY_CLASS_KEYS = /** @type {const} */ (['weekday', 'sat', 'sun']);
 
 /**
- * Every passenger movement, as `[minutesSinceMidnight, cars, isArrival]` — sorted, per day class.
- *
- * STORED AS TIMES, NOT AS AN HOURLY TABLE, and that is the whole reason the boundary question can be
- * answered. The first version held hourly buckets, and the CEA window closes at 23:25 on a Sunday —
- * so "is hour 23 staffed" is true (the window covers part of it) and the five December 2026
- * movements AFTER 23:25 simply vanished. The one live finding this feature exists to surface was
- * invisible in it, and a unit test using a synthetic whole-hour window passed anyway. A minute-level
- * question needs minute-level data.
- *
- * HOW THE LENGTHS WERE DERIVED, because one part of it is an assumption worth being able to find:
- * `Max CAO` is present on every departure. An arrival and a departure on the same simplifier row
- * share a platform and a unit — the arrival turns round into that departure — so the arrival
- * inherits that length, which covers 85–89% of arrivals; `Unit Diag.` recovers a few more by
- * matching the diagram to a length recorded elsewhere. The remaining 21 weekday / 11 Sat / 10 Sun
- * arrivals have no length recorded anywhere and carry the day's mean (6 cars).
- *
- * **Those unresolved arrivals are NOT counted at zero.** They are mostly trains that terminate and
- * go empty to stabling — a full detrain with nobody boarding, which is arguably a heavier job than a
- * turnround, not a lighter one. Defaulting them down would quietly delete the workload this whole
- * feature exists to show.
- *
- * **And they are CAPPED at 9, the route maximum.** Where a cell listed two unit diagrams the
- * recovery summed them, which is right in principle — the arrival splits into two departures — but
- * produced three impossible values (11, 13, 13 cars) against a `Max CAO` that never exceeds 9 in the
- * authoritative data. The first plausibility test did not catch them because it checked each hour's
- * MEAN, and one outlier smooths away in a bucket of a dozen movements. Every movement is now checked
- * individually.
- *
- * RE-MEASURING from a new simplifier meets two traps that both failed silently the first time: a
- * `+` in a time (`05+46`) marks an ECS move, not a separator, and some times arrive as Excel serial
- * fractions rather than text. DECISIONS.md → The new CEA link has the counts each one cost.
- *
+ * Every passenger movement as `[minutesSinceMidnight, cars, isArrival]`, sorted, per day class.
+ * STORED AS TIMES, NOT AN HOURLY TABLE: hourly buckets lost the five Sunday movements after a 23:25 close
+ * inside "staffed" hour 23. A minute-level question needs minute-level data.
+ * LENGTHS: `Max CAO` on every departure; an arrival inherits its turnround departure's length (85–89%), `Unit
+ * Diag.` recovers some more; the rest (21 weekday / 11 Sat / 10 Sun) carry the day's mean, 6 cars — **NOT
+ * zero** (mostly empty-to-stabling: a full detrain), **and CAPPED at 9**, the route maximum (summed diagrams
+ * gave 11 and 13; every movement is now checked individually, not hourly means).
+ * RE-MEASURING: a `+` in a time (`05+46`) marks an ECS move, and some times are Excel serial fractions
+ * (DECISIONS.md → The new CEA link).
  * Totals: weekday 311 movements / 1,756 cars · Sat 215 / 1,266 · Sun 188 / 1,059.
  */
 export const DEC_2026_MOVEMENTS = Object.freeze({
@@ -206,17 +153,10 @@ export const DEC_2026_DEMAND = Object.freeze(Object.fromEntries(
 ));
 
 /**
- * The demand in one clock hour of one day.
- *
- * Returns zeroes rather than throwing for an unknown day or an out-of-range hour: this feeds a
- * renderer that walks a span, and a missing figure must read as "no trains", never as a crash that
- * takes the whole Coverage card down with it.
- *
- * **The day key is checked against `DAYS` before `dayClass` sees it.** `dayClass` answers "which of
- * the three curves does this day follow" and maps everything that is not `sun`/`sat` to `weekday` —
- * correct for its own job, and wrong as a lookup guard, because `'sunday'` would then quietly draw
- * the weekday curve. Right by accident for a mistyped weekday, silently wrong for a mistyped
- * Sunday, and nothing anywhere would say so.
+ * The demand in one clock hour of one day. Zeroes rather than a throw for an unknown day or hour — a missing
+ * figure is "no trains", never a crash taking the Coverage card down.
+ * **The day key is checked against `DAYS` before `dayClass`**, which maps anything not `sun`/`sat` to
+ * `weekday` — so `'sunday'` would silently draw the weekday curve.
  * @param {any} profile - a DEC_2026_DEMAND-shaped object
  * @param {string} day - a DAYS key ('sun'…'sat')
  * @param {number} hour - 0–23
@@ -259,16 +199,8 @@ export function demandBucket(cars, peak) {
 }
 
 /**
- * The busiest hour of one day class on EACH measure.
- *
- * Exists so the panel can state the disagreement rather than hardcode it: on the December 2026
- * weekday the morning and evening tie at 23 movements, but by cars the evening is ~10% heavier and
- * the peak moves 08:00 → 17:00. That is the single most useful thing this data says, and it is the
- * reason both figures are kept instead of one blended score. Computed, not written down, so that a
- * profile swapped in later (package 4) restates its own truth rather than repeating this one's.
- *
- * Returns nulls for an empty or absent class rather than `-1` from a bare `indexOf`, so a caller
- * cannot render "peak at hour -1".
+ * The busiest hour of a day class on EACH measure — computed, so a later profile states its own truth (the
+ * December weekday disagreement: header). Nulls for an empty class, never a "peak at hour -1".
  * @param {any} profile
  * @param {string} cls - 'weekday' | 'sat' | 'sun'
  * @returns {{byMv: number|null, byCars: number|null, differ: boolean}}
@@ -320,18 +252,10 @@ export function movementsOutside(movements, start, end) {
 const DAY_MINUTES = 24 * 60;
 
 /**
- * Who is on duty, to the MINUTE: each day's timed duties as `[start, end]` minute spans.
- *
- * The heat map counts a duty in every clock hour it touches, which is right for its picture and
- * cannot answer "is anybody here when this train arrives?". A duty ending 14:20 and the next starting
- * 15:25 both "cover" their hour, so 65 minutes with nobody on read as fully staffed. The spans answer
- * the question the cover finding is really asking.
- *
- * Read the way `calcHourlyCoverage` reads a duty, so the two cannot disagree (a test holds them
- * together hour by hour): rest days, spare days and unreadable cells carry no time and add no span;
- * a duty past midnight is read once, by `endMinutesAbs`, and its tail lands on the next day, Saturday
- * round to Sunday. A span is CLOSED at both ends, like the staffed window: somebody finishing at 14:20
- * is still there for the 14:20 train.
+ * Who is on duty, to the MINUTE: each day's duties as `[start, end]` spans. The hourly heat map cannot answer
+ * "is anybody here when this train arrives?" (14:20 to 15:25 read as fully staffed). Read as
+ * `calcHourlyCoverage` reads a duty (a test holds them together); a duty past midnight via `endMinutesAbs`,
+ * its tail on the next day (Sat → Sun). CLOSED at both ends: a 14:20 finisher is there for the 14:20 train.
  * @param {Record<string, any>} patterns
  * @param {number} [lines]
  * @returns {Record<string, Array<[number, number]>>}
@@ -353,35 +277,16 @@ export function dutySpans(patterns, lines = ROTATING_LINES) {
 }
 
 /**
- * Read a design's cover against the service, and split the result into a FINDING and a FACT.
- *
- * - `uncovered` — the station is open, a train arrives or departs, and nobody is on duty at that
- *                 minute. A finding. ASKED to the minute, train by train, and REPORTED per day by
- *                 clock hour, because the heat map's own unit is the hour: a hole at 12:00 on all
- *                 five weekdays is five times the problem of a hole on Tuesday alone, and the two
- *                 must not report alike. An entry's `mv` and `cars` are the trains that met nobody.
- * - `outside`   — trains running when the station is shut, to the MINUTE. A fact, deliberately not a
- *                 finding: the last trains and the 05:5x first departure are like this on every
- *                 design there has ever been, so scoring them would flag every design forever and
- *                 teach the reader to skip the row — taking the finding above with it.
- *
- * **Why `uncovered` is asked to the minute (whole-app review, Nov 2026).** It was asked of the
- * hourly headcount — an hour with anybody on at any point counted as covered — so a gap inside an
- * hour, or one straddling two, could not be seen. Earlies to 14:20 and lates from 15:25 left 65
- * minutes a day with nobody on and 98 trains a week meeting nobody, and the panel said every staffed
- * hour had someone on duty. The largest gap that test could miss ran 14:01 to 15:59. It is the
- * boundary bug the `outside` pass was built to end, inside the window instead of at its edges.
- *
- * **`outside` is counted per day CLASS, not per day**, and that asymmetry with `uncovered` is
- * deliberate. It depends only on the service and the window — never on the design — so a weekday
- * 00:01 departure is ONE fact about the operation, not five. Listing it five times would bury the
- * entries that are about a movable boundary in repetition of the ones that are not.
- *
- * The window and the cover are both injected as MINUTES — the window rather than an
- * is-this-hour-staffed predicate, the cover as `dutySpans` rather than the hourly headcount — so a
- * caller cannot ask an hourly question of a minute-level answer: the mistake this function has made
- * twice, once at the window's edges and once inside it.
- *
+ * A design's cover against the service, split into a FINDING and a FACT:
+ * - `uncovered` — station open, a train moves, nobody on duty that minute. ASKED to the minute, REPORTED per
+ *   day by clock hour (five weekdays' hole is five times one); `mv`/`cars` are the trains that met nobody.
+ * - `outside` — trains while the station is shut. A fact, never a finding (it would flag every design).
+ * **Asked to the minute**: asked of the hourly headcount, a 65-minute daily gap (98 trains a week meeting
+ * nobody) was invisible.
+ * **`outside` is per day CLASS**: it depends only on service and window, so a weekday 00:01 departure is ONE
+ * fact, not five.
+ * The window and the cover are injected as MINUTES (`dutySpans`, not hourly counts), so no caller can ask an
+ * hourly question of minute data — the mistake made twice.
  * @param {object} args
  * @param {any} args.movements - DEC_2026_MOVEMENTS-shaped
  * @param {Record<string, Array<[number, number]>>} args.spans - `dutySpans` output: who is on, to the minute

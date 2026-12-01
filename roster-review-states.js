@@ -1,44 +1,27 @@
 // @ts-check
 /**
- * roster-review-states.js — what state every cell of the roster review is in, and whether it is
- * TICKED.
+ * roster-review-states.js — what state every cell of the roster review is in, and whether it is TICKED.
  *
- * Owns: `computeCellStates` — the classification (MATCH · DIFF · CONFLICT · COVERED ·
- *   REMOVE_IMPORT · UNREADABLE · GUARDED), the `chosen` default that decides what a Save writes,
- *   what one Save writes and says (`collectRosterWrites`, `reviewOutcome`), which answers survive
- *   a refused Save (`carryReviewAnswers`), and which of a person's days get a row (`personSummary`).
- *   The `UNKNOWN|` / `RDW|` review encodings are roster-cell-rules.js's, re-exported here for the renderer.
- * Does NOT own: the parse, the review table's DOM, the rows' markup beside `guardedRowHtml`
- *   (roster-review-rows.js), the entry control, or any write.
- * Edit here for: a new cell state, or a change to what is ticked by default.
- * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
+ * Owns: `computeCellStates` (MATCH · DIFF · CONFLICT · COVERED · REMOVE_IMPORT · UNREADABLE · GUARDED), the
+ * `chosen` default, what one Save writes and says (`collectRosterWrites`, `reviewOutcome`), which answers
+ * survive a refused Save (`carryReviewAnswers`), and which days get a row (`personSummary`). The `UNKNOWN|` /
+ * `RDW|` encodings are roster-cell-rules.js's, re-exported. Not the parse, the table's DOM
+ * (roster-review-rows.js), the entry control, or any write. Pure and Firebase-free. Read first:
+ * `.claude/rules/roster-import.md`.
  *
- * ── WHY IT IS ITS OWN MODULE ───────────────────────────────────────────────────────────────────
- *
- * It is the RULE part of the roster review: no DOM, no state, Firebase-free, so it loads in Node with
- * no mocks. The existing suite still reaches it through `operations-roster-upload.js`'s re-export.
- *
- * ── THE FIVE THINGS AN EDIT CAN SILENTLY BREAK ─────────────────────────────────────────────────
- *
- * Each is argued beside the branch that implements it; this list exists so an editor knows to go
- * and read them.
- *
- *   1. THE DEFAULT IS NEVER "WRITE IT" where anything is in doubt. A drifted member's rows — and
- *      every row of a read the breaker has refused — start `chosen: false`; CONFLICT and UNREADABLE
- *      start `null`. Only DIFF and REMOVE_IMPORT are pre-ticked, and never on Christmas Day or Boxing
- *      Day, which the app's Christmas leave decides (owner, 10 Nov 2026; `isChristmasClosureDate`).
- *   2. THE ALIGNMENT VERDICT IS TAKEN ONCE, HERE, because `chosen` is decided here — reporting a
- *      drift under a banner while every change stays ticked is not refusing it.
- *   3. AN UNREADABLE CELL NEVER WRITES ITS SENTINEL, and every candidate reading offered as a pick
- *      goes through the same `normaliseCellValue` guards a parsed value does. Picking must not be
- *      a route to write something the parsed path would have refused — a Sunday AL, say.
- *   4. RDW-PARITY IS PART OF "COVERED", AND OF "MATCH". A stored `{type:'shift', '14:30-22:00'}` and
- *      an incoming `RDW|14:30-22:00` are equal on the bare time, so without the type check the
- *      overtime reclassification is dropped in silence — and a weekday RDW at the BASE shift's own
- *      hours is a change for the same reason. Sundays are excluded from both on purpose.
- *   5. A PREVIOUS IMPORT AND A MANUAL ENTRY ARE DIFFERENT THINGS. `isManual` picks the branch, and
- *      REMOVE_IMPORT exists so a row that now matches the base roster DELETES the stale import
- *      rather than writing a fresh base-matching override — which would mask a later base change.
+ * ── THE FIVE THINGS AN EDIT CAN SILENTLY BREAK (each argued beside its branch) ──
+ *   1. THE DEFAULT IS NEVER "WRITE IT" where anything is in doubt: a drifted member's rows, and every row of
+ *      a read the breaker refused, start `chosen: false`; CONFLICT and UNREADABLE start `null`. Only DIFF and
+ *      REMOVE_IMPORT are pre-ticked, never on 25/26 December (owner, 10 Nov 2026; `isChristmasClosureDate`).
+ *   2. THE ALIGNMENT VERDICT IS TAKEN ONCE, HERE, because `chosen` is decided here.
+ *   3. AN UNREADABLE CELL NEVER WRITES ITS SENTINEL, and every offered reading passes the same
+ *      `normaliseCellValue` guards — picking must not bypass them (a Sunday AL, say).
+ *   4. RDW-PARITY IS PART OF "COVERED", AND OF "MATCH": stored `shift 14:30-22:00` and incoming
+ *      `RDW|14:30-22:00` are equal on the bare time, so without the type check the overtime reclassification
+ *      is silently dropped (and a weekday RDW at the base hours is a change). Sundays excluded on purpose.
+ *   5. A PREVIOUS IMPORT AND A MANUAL ENTRY ARE DIFFERENT THINGS (`isManual`): REMOVE_IMPORT DELETES a stale
+ *      import that now matches the base, rather than writing a base-matching override that would mask a later
+ *      base change.
  */
 
 import { teamMembers, getBaseShift, isSunday, parseISODate } from './roster-data.js';
@@ -55,27 +38,20 @@ export const CHRISTMAS_NOTE = 'Not selected — the app’s Christmas leave deci
 export { RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown };
 
 /**
- * Compute the state of every (member, date) cell in the review table.
- *
- * Returns a Map keyed by "memberName|date" with values:
+ * The state of every (member, date) cell: a Map keyed "memberName|date" →
  *   { state: 'MATCH'|'GUARDED'|'DIFF'|'CONFLICT'|'COVERED'|'REMOVE_IMPORT'|'UNREADABLE',
  *     parsedShift, baseShift, manualValue?, manualId?, chosen }
- *
- * State meanings:
  *   MATCH    — PDF matches base roster, no override → nothing to do
- *   GUARDED  — PDF said something the app's rules refuse to record on that day (an absence on a
- *              base rest day, leave or an absence on a rest Sunday or a rest 25/26 December — leave
- *              on any other base rest day is recorded, owner 30 Nov 2026; a training or meeting day on ANY
- *              Sunday, whatever is saved there — owner, 7 Nov 2026; anything but a rest day before
- *              the member's start date). Writes nothing unless a rest-day absence
- *              row is answered "swapped" (`guardedWrites`) — and it is shown and explained, because
- *              the app decided rather than agreed
+ *   GUARDED  — PDF said something the app's rules refuse on that day (an absence on a base rest day; leave or an
+ *              absence on a rest Sunday or rest 25/26 December — leave on other base rest days IS recorded, owner
+ *              30 Nov 2026; a training or meeting day on ANY Sunday, owner 7 Nov 2026; anything but rest before the
+ *              start date). Writes nothing unless a rest-day absence is answered "swapped" (`guardedWrites`);
+ *              shown and explained, because the app decided rather than agreed
  *   DIFF     — PDF differs from base roster, no manual override → propose change
  *   CONFLICT — A manually entered override exists that differs from the PDF → flag it
  *   COVERED  — A manual override exists and already matches the PDF → nothing to do
  *   REMOVE_IMPORT — the PDF matches the base roster again over a previous import → delete it
  *   UNREADABLE — the `UNKNOWN|` sentinel → written only once the admin answers it
- *
  * @param {any} parsedResult  - Response from parseRosterPDF
  * @param {Array<any>}  existingOverrides - Overrides already in Firestore for this week
  * @returns {Map<string, any>}
@@ -416,17 +392,10 @@ export function guardCopy(guard, asks = false, christmas = false) {
 }
 
 /**
- * Does this GUARDED row ask "was this a swapped working day?" (owner).
- *
- * The rest-day guard turns an absence on a BASE rest day into nothing — right for a real rest day,
- * wrong for a SWAPPED week, which only the person reading the roster knows. So it is ASKED, and never
- * defaulted: unanswered, or "rest day", writes nothing. ONLY AN ABSENCE, from 30 Nov 2026: ANNUAL
- * LEAVE the roster prints on a base rest day is recorded as leave that counts, unasked (owner: "that
- * should be treated as annual leave") — the guard no longer turns it into a rest day
- * (`normaliseCellValue`), except on 25 and 26 December, which are never asked about.
- * Never on a Sunday (an absence can never be recorded there), never on a read the circuit
- * breaker has refused (nothing on it may be written), and never on Christmas Day or Boxing Day,
- * which the booking flows do not ask about either (al-swapped-days.js; owner, 10 Nov 2026).
+ * Does this GUARDED row ask "was this a swapped working day?" (owner). Only the roster reader knows a SWAPPED
+ * week, so it is ASKED, never defaulted (unanswered or "rest day" writes nothing). ONLY AN ABSENCE from 30
+ * Nov 2026 — leave on a base rest day is recorded unasked (owner), except 25/26 December. Never on a Sunday,
+ * never on a breaker-refused read, never on 25/26 December (al-swapped-days.js; owner, 10 Nov 2026).
  * @param {any} s a cell state
  * @returns {boolean}
  */
@@ -495,25 +464,16 @@ export function restOverRest(value, baseShift) {
 }
 
 /**
- * Everything one Save of the roster review writes — pure, so it is pinned by tests. The coordinator
- * hands it the cell-state map and saves what comes back.
- *
- * Per state, and nothing else is written: a ticked DIFF, or a CONFLICT answered "Use new roster",
- * writes the value the row DISPLAYED (`displayShift`, Sunday/rest-day-normalised) — what the admin
- * approved is what lands, and a raw SICK on a base rest day cannot slip past the rest-day guard as
- * the absence the review had shown as "RD". A ticked REMOVE_IMPORT deletes the stale import and
- * writes nothing. An UNREADABLE row writes only once answered in place or one of its two readings
- * is picked; untouched, `chosen` stays null — and an answer of a rest day over a base rest day writes
- * nothing new, only clearing what the day held (`restOverRest`). A GUARDED row writes what
- * `guardedWrites` says.
- *
- * THE HARD GATE comes first: a cell from a read the circuit breaker refused writes
- * nothing, whatever `chosen` says. The tick handler already refuses to set `chosen` there, so from
- * today's UI this line is unreachable, and deleting it leaves the browser suite green; it is the one
- * that survives a future renderer, a "select all", or a Skip-all path that bypasses the tick.
- *
- * Every write also takes the day's OTHER records with it (`alsoDelete`, from `otherRecordIds`) — an
- * older manual duplicate outranks an import and would hide the write.
+ * Everything one Save writes — pure, pinned by tests. A ticked DIFF, or a CONFLICT answered "Use new roster",
+ * writes the value the row DISPLAYED (`displayShift`) — what was approved lands, and a raw SICK on a base
+ * rest day cannot slip past the guard. A ticked REMOVE_IMPORT deletes the stale import. An UNREADABLE row
+ * writes only once answered or a reading picked (a rest answer over a base rest day only clears,
+ * `restOverRest`). GUARDED writes `guardedWrites`.
+ * THE HARD GATE comes first: a breaker-refused cell writes nothing whatever `chosen` says. Unreachable from
+ * today's UI (deleting it leaves the browser suite green); it survives a future renderer, "select all" or
+ * Skip-all path.
+ * Every write takes the day's OTHER records with it (`alsoDelete`, `otherRecordIds`): an older manual
+ * duplicate would outrank the write.
  * @param {Map<string, any>} cellStates `computeCellStates` output, keyed "memberName|date"
  * @returns {Array<{memberName: string, date: string, value: string|null, baseShift: string, replaceId?: string, alsoDelete: string[], deleteOnly?: boolean, swapped?: boolean, replacedFrom?: any}>}
  */
@@ -627,14 +587,9 @@ export function outcomeHtml(o) {
 const ROW_STATES = new Set(['DIFF', 'REMOVE_IMPORT', 'CONFLICT', 'UNREADABLE', 'GUARDED']);
 
 /**
- * One person's section of the review: which of their days get a row, what the badge counts, and
- * whether Skip all is offered.
- *
- * THE BADGE COUNTS CHANGES; A GUARDED ROW IS A NOTICE: rendered so the day is not invisible, but
- * nothing about it is pending, so it is not counted.
- *
- * SKIP ALL IS OFFERED WHEREVER A ROW CAN WRITE — an answered rest-day question writes too, so a
- * person whose rows are all guarded keeps the way back to "unanswered, writes nothing".
+ * One person's review section: which days get a row, the badge count, whether Skip all is offered. A GUARDED
+ * row is a notice, not counted. SKIP ALL IS OFFERED WHEREVER A ROW CAN WRITE (an answered rest-day question
+ * writes too, so all-guarded keeps the way back).
  * @param {string} memberName
  * @param {string[]} dates the week's dates, in order
  * @param {Map<string, any>} cellStates keyed `member|date`
@@ -713,21 +668,12 @@ function rowText(v) {
 }
 
 /**
- * The admin's answers, carried onto the review redrawn after a refused Save.
- *
- * A refused Save (`saveRosterWrites`, roster-import-save.js) re-reads the week and recomputes every
- * row; recomputed alone, every row would go back to its DEFAULT, and a second Save would write a row
- * the admin had deliberately left out. So a row keeps its answers when the fresh read gives it
- * EXACTLY what the first read gave it — every field `computeCellStates` set, compared whole (the
- * conservative choice) — and only a row that changed starts again from its default.
- *
- * SKIP ALL IS A PERSON'S, not a row's: the page draws it, and pressing it again is the one way that
- * also skips a row that changed under a skipped person. So it is handed back rather than carried: the
- * rows of each skipped person get the ticks they had before the skip (`preSkip` — what Restore puts
- * back), and the page presses Skip all again once the review is drawn. A CONFLICT, GUARDED or
- * UNREADABLE row needs nothing undone: Skip all left it answering nothing, and pressing it again does
- * the same.
- *
+ * The admin's answers carried onto the review redrawn after a refused Save (`saveRosterWrites`): recomputed
+ * alone, every row returns to its DEFAULT and a second Save writes what was left out. A row keeps its answers
+ * only when the fresh read gives it EXACTLY what the first did (every field, compared whole).
+ * SKIP ALL IS A PERSON'S: handed back, not carried — each skipped person's rows get their pre-skip ticks
+ * (`preSkip`) and the page presses Skip all again once drawn. CONFLICT, GUARDED and UNREADABLE need nothing
+ * undone.
  * @param {Map<string, any>} answered  the review as the admin left it
  * @param {Map<string, any>} before    `computeCellStates` on what that review LOADED — its defaults
  * @param {Map<string, any>} fresh     `computeCellStates` on the week read again; answers are copied INTO it

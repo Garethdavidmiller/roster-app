@@ -1,137 +1,70 @@
 // @ts-check
 /**
- * al-leave-compare.js — the clerks' leave sheet beside what the app holds, person by person and day
- * by day. Phase 1 of the annual leave uploader (docs/DECISIONS.md → The annual leave uploader): it DECIDES nothing and
- * writes nothing. It answers "where do the app and the sheet disagree, and why", which is
- * AL_WORKBOOK.md §11's reconcile-and-report — the half of an uploader that was always safe.
+ * al-leave-compare.js — the clerks' leave sheet beside what the app holds, person by person and day by day
+ * (docs/DECISIONS.md → The annual leave uploader, phase 1). It DECIDES and writes nothing: "where do the app
+ * and the sheet disagree, and why" (AL_WORKBOOK.md §11). Pure; one member's plain-object records at a time.
  *
- * ── THE APP'S OWN RULES, NEVER A RESTATEMENT ────────────────────────────────────────────────────
+ * ── THE APP'S OWN RULES, NEVER A RESTATEMENT ── (an early plan's own table got Admin's rules wrong three
+ * times.) A day's COST is `consumesEntitlement` on the winning record (`shouldReplaceOverride`); an
+ * unrecorded day is `projectAlBooking` (Admin's own question — al-leave-compare.test.mjs pins the two
+ * together); standing is `alPosition`; what the app SHOWS is `resolveDayShift`.
  *
- * Draft 1 of the uploader's plan (now in git) had its own table of what each day meant, and it got Admin's rules wrong in
- * three places. So nothing here re-derives a rule. What a day COSTS is `consumesEntitlement`, with
- * the winning record resolved first (`shouldReplaceOverride`, as `countedAlDates` does). What a day
- * with nothing recorded WOULD do is `projectAlBooking` — the same pure function the Admin leave card
- * asks — so "the sheet has leave on a rest day" here is exactly the day Admin would ask "was it a
- * swapped working day?" about (al-leave-compare.test.mjs pins the two together), and a recorded rest
- * day is asked about only where Admin would ask too. Where a person stands is `alPosition`, the
- * figure the Admin banner and the Calendar's leave panel read, and what the app SHOWS on a day is
- * `resolveDayShift`, the one function every surface that draws a day calls.
- *
- * ── WHAT EACH STATE MEANS ───────────────────────────────────────────────────────────────────────
- *
- * For a day of leave on the sheet (every `leave` day, counted by the sheet or not — a misspelt day
- * is still that person's leave, owner 14 Nov 2026):
- *
- *   match         the app holds leave there, it costs a day, and from the same year's allowance
+ * ── WHAT EACH STATE MEANS ── For every `leave` day on the sheet (counted or not — a misspelt day is still
+ * leave, owner 14 Nov 2026):
+ *   match         the app holds leave there, it costs a day, from the same year's allowance
  *   not-in-app    nothing recorded, and the pattern has them working: the app is a day short
  *   rest-day      nothing recorded, on a rest day — Admin would ask whether it was a swapped day
- *   free-in-app   leave recorded, but costing nothing (a rest day; asked about only where Admin asks)
- *   spare-week    leave recorded on a Spare day past its week's four, costing nothing (owner, 21 Nov
- *                 2026) — an explained difference, so not one that needs a look; whether the sheet books
- *                 such a day at all is AL_WORKBOOK.md §10 question 17
+ *   free-in-app   leave recorded, costing nothing (a rest day; asked about only where Admin asks)
+ *   spare-week    leave on a Spare day past its week's four, costing nothing (owner, 21 Nov 2026) — explained,
+ *                 not "needs a look" (AL_WORKBOOK.md §10 question 17)
  *   other-year    leave that costs a day, charged to the other year's allowance (leave-year.js)
  *   carried       an other-year day the sheet pays for with a day carried forward (below)
- *   differs       a shift, an absence or a rest day recorded there instead. Where the record is an
- *                 ABSENCE the Calendar draws as one (`absenceQuestion`: a working day on the pattern, or a
- *                 rest day the absence took contracted work from — `isOverrideDisplaySuppressed`), the Save
- *                 asks "was it leave?" (al-leave-plan.js; owner, 29 Nov 2026). So does a timed SHIFT the
- *                 Calendar draws (`shiftQuestion`; owner, 29 Nov 2026: "the app shows a shift instead should
- *                 be able to be changed to AL") — a manual one, or a roster upload's in a week already worked:
- *                 in a week not yet over the next upload of that week would put the shift back (`roster-week`,
- *                 below), so it is not asked. NOR IS A RECORD NEWER THAN THE SHEET (`newerRecord`): an absence or
- *                 a shift written AFTER the clerks last saved their copy, or when either time cannot be told, is
- *                 one the sheet could not know of — the mirror of an app-only day's `newer` verdict, which keeps
- *                 leave written after the clerks' copy. Both stay `differs`, so their chip, count and "Needs a look"
- *                 are as before; an absence drawn as a rest day, a correction, a shift in a week not yet worked
- *                 and a record newer than the sheet are not asked about, and are changed in Admin
+ *   differs       a shift, an absence or a rest day recorded instead
  *   worked        RDW, an Other day or a Spare turn recorded there — work, and pay evidence
  *   before-start  before the member's start date, where the app shows and counts nothing
+ * On `differs` the Save asks "was it leave?" (al-leave-plan.js; owner, 29 Nov 2026) for an ABSENCE the
+ * Calendar draws (`absenceQuestion`) and a timed SHIFT it draws (`shiftQuestion`) — manual, or a roster
+ * upload's in a week already worked (`roster-week`: the next upload would put it back). NOT for a record
+ * NEWER THAN THE SHEET (`newerRecord`, or either time unknown) — the sheet could not know of it. Chip, count
+ * and "Needs a look" are unchanged; the rest are changed in Admin.
+ * A Sunday the sheet marks (`sunday-tag`, or a counted plain name) is `sunday`, with what the app and the
+ * pattern say (AL_WORKBOOK.md §4).
+ * App-only leave comes from a separate pass over the member's records. Leave after the sheet's last date is
+ * `beyond`. A NEXT-January day left on its own year is next year's sheet's, not a difference (it once flagged
+ * everyone who booked January in December).
  *
- * And for a Sunday the sheet marks (`sunday-tag`, or a plain name it counts): `sunday`, with what
- * the app shows and what the pattern says, because a tagged Sunday on a rostered shift is a day the
- * member was away from work that neither side can record as leave (AL_WORKBOOK.md §4).
- *
- * App-only leave — leave the app holds on a date the sheet does not have — comes from a separate
- * pass over the member's records: a loop over the sheet's days can never find it. Leave the app
- * takes from this year's allowance AFTER the sheet's last date is a third list, `beyond`. A day of
- * NEXT January that the app leaves on its own year is next year's leave, for next year's sheet: it
- * is not this sheet's to hold, so it is no difference here (review, 15 Nov 2026 — every member who
- * booked January leave in December was put under "Needs a look" by it).
- *
- * ── APP-ONLY LEAVE: WHETHER A SAVE MAY REMOVE IT (owner, 29 Nov 2026) ───────────────────────────
- *
- * "The workbook is the highest authority": a Save removes leave the app holds and the sheet does not —
- * but only where the sheet COULD have held it, so each app-only day carries a `removal` verdict, the
- * owner's four answers of 29 Nov 2026 and the sheet's own two gaps (`no-totals`, `undated`), in order,
- * the first that applies:
- *
- *   newer        a leave record there was last written AFTER the clerks last saved their copy (or when
- *                cannot be told): the sheet may simply not have it yet. Kept. `createdAt` is the LAST
- *                write, not the booking, so this keeps a little more than it must — the safe side.
- *   other-year   charged to another year's allowance, or moved to another year on purpose (`leaveYear`):
- *                that year's sheet is the one to judge it. Kept.
- *   no-totals    the person has grid days but no totals row (no column E: AL_WORKBOOK.md §8 defect 10), so
- *                the sheet has nowhere to record leave over the depot quota for them, and any app-only day
- *                may be such a day. Kept, every one of theirs.
- *   undated      the person's sheet row has over-quota days with no dates, so any app-only day may be one
- *                of them. Kept, every one of theirs.
- *   roster-week  written by the weekly roster upload in a week not yet over: the next upload of that
- *                week would put it back. Not removed yet; the day carries `afterWeek`, the verdict it
- *                falls to once the week has been worked — `remove`, or `replaced` where the leave was
- *                recorded over something (the import writes `replacedType: 'shift'` on leave over a rest
- *                day, roster-import-save.js) — so its words say what will happen to it, never more.
- *   replaced     the leave was recorded over something (`replacedType`): a swap is the commonest, and the
- *                leave record is the only record of it. ASKED, never removed unasked (owner, 29 Nov 2026):
- *                the card asks "remove this leave?" per day, and only "remove" takes it, logged with what
- *                it replaced so an Undo puts it back whole (al-leave-plan.js → `planPerson`; al-leave-log.js → `planUndo`).
+ * ── APP-ONLY LEAVE: WHETHER A SAVE MAY REMOVE IT (owner, 29 Nov 2026) ── "The workbook is the highest
+ * authority", but only where the sheet COULD have held the day. Each app-only day's `removal` verdict, the
+ * first that applies:
+ *   newer        written AFTER the clerks last saved (or unknown): the sheet may not have it yet. Kept.
+ *                (`createdAt` is the LAST write — keeps a little more than it must, the safe side.)
+ *   other-year   charged or moved (`leaveYear`) to another year: that year's sheet judges it. Kept.
+ *   no-totals    the person has no totals row (AL_WORKBOOK.md §8 defect 10): any day may be over-quota. Kept, all.
+ *   undated      the person has undated over-quota days: any day may be one. Kept, all.
+ *   roster-week  written by the roster upload in a week not yet over (the next upload would restore it). Not yet;
+ *                `afterWeek` is the verdict it falls to after (`remove`, or `replaced`), so its words never say more.
+ *   replaced     recorded over something (`replacedType`, often a swap — the only record of it). ASKED per day, never
+ *                removed unasked; logged with what it replaced, so Undo restores it whole (`planPerson`; `planUndo`).
  *   remove       none of the above: a confirmed Save removes it.
+ * `roster-week` COMES AFTER EVERY REASON THAT KEEPS A DAY FOR GOOD (30 Nov 2026), so a week's end can only
+ * make a day removable or asked; still ahead of `replaced`, since the next upload would restore it whatever
+ * is answered. Every leave record on the day goes with a removal (`rows`), so a roster copy cannot surface.
  *
- * So `newer`, `other-year`, `no-totals` and `undated` keep a day whatever is answered, `roster-week`
- * keeps it until its week is over, and `replaced` alone is the admin's to decide (owner, 29 Nov 2026).
+ * ── "AGREE" MEANS THE FIGURES AGREE ── The gap between the sheet's corrected figure and the app's is the sum
+ * of reasons, each a chip: the allowance, the NEEDS_A_LOOK day states, app-only leave costing this year,
+ * `beyond`, undated days. A person needs a look when any is present — and, as a safety net, whenever the
+ * figures differ at all (`counts.figures`).
+ * THE CARRY-OVER IS AN EXPLAINED DIFFERENCE (AL_WORKBOOK.md §9): the sheet adds carried days to this year's
+ * allowance; the app takes the same January days from LAST year's (leave-year.js). So that many moved-back
+ * days are `carried`, and come off the sheet's allowance before comparing.
  *
- * `roster-week` COMES AFTER EVERY REASON THAT KEEPS A DAY FOR GOOD (review, 30 Nov 2026). It was third, and
- * said "It is removed once the week has been worked" — but such a day of a person with no totals row, or
- * with undated over-quota days, was kept once the week was over, and one the import wrote over a rest day
- * became `replaced`, a question. A week's end can now only make the day removable, or asked about, and
- * `afterWeek` says which: it is `removalVerdict` itself, asked as if the week were over. Still ahead of
- * `replaced`, for that verdict's own reason (below): the next upload would put the day back whatever is answered.
- *
- * Every leave record on the day goes with a removal (`rows`), so a roster-upload copy under a manual
- * one cannot surface as leave the moment the manual one goes.
- *
- * ── "AGREE" MEANS THE FIGURES AGREE ─────────────────────────────────────────────────────────────
- *
- * The first cut filed a person under "Agree" whenever no DAY differed, so two figures that plainly
- * disagreed on the same closed row — an undated over-quota day, a moved January day after the sheet
- * ends — read as agreement (review, 14 Nov 2026). The gap between the sheet's corrected figure and
- * the app's is the sum of the reasons below, every one a chip on the closed row: the allowance, the
- * day states in NEEDS_A_LOOK, app-only leave (the days of it that cost this year are its share of the
- * gap), `beyond`, and the sheet's undated days. So a person needs a look whenever any reason is present — and, as a safety net for a cause
- * this module does not know, whenever the figures differ at all (`counts.figures`).
- *
- * THE CARRY-OVER IS AN EXPLAINED DIFFERENCE (AL_WORKBOOK.md §9). The sheet adds days carried forward
- * from last year to this year's allowance and counts the January days in this year; the app takes
- * the same January days from LAST year's allowance (leave-year.js). The two leave the same figure, so
- * as many moved-back days as the sheet carries are `carried`, not `other-year`, and come off the
- * sheet's allowance before the two allowances are compared.
- *
- * ── AN ALLOWANCE THAT DIFFERS CAN BE SET FROM THE SHEET (owner, 30 Nov 2026) ───────────────────
- *
- * The sheet's CONTRACT figure is its allowance less a joiner's reduction (`sheet.allowance −
- * sheet.joinerReduction`): days carried forward are the app's per day (above), and a worked Boxing Day's
- * day in lieu is the app's own addition (al-entitlement.js → `entitlementFor`). So where an allowance
- * differs, `allowanceSet` sets that figure against the app's contract figure — `entitlementFor` less the
- * Boxing Day days — and the leave sheet's Save can store it (`alAllowances`, al-contract.js). Stored, the
- * app's contract figure IS the sheet's, so the same sheet no longer differs on it; what can still differ is
- * a carry the app has no moved January day for, which a stored figure deliberately leaves out.
- *
- * NEVER WHERE THE APP ADDS A BOXING DAY'S DAY ITSELF (`blocked: 'boxing-day'`). Whether the sheet's
- * allowance column carries that day is still unknown (AL_WORKBOOK.md §10 question 13): if it does, a
- * stored figure would hold it and `entitlementFor` would add it again. So for such a person the difference
- * is shown and the figure is not offered — the clerks are asked instead. Nor a figure the rules would
- * refuse (`blocked: 'range'`).
- *
- * Pure: no DOM, no Firebase. The records arrive as plain objects, one member's at a time.
+ * ── AN ALLOWANCE THAT DIFFERS CAN BE SET FROM THE SHEET (owner, 30 Nov 2026) ── The sheet's CONTRACT figure
+ * is `sheet.allowance − sheet.joinerReduction` (carries are per day; a Boxing Day day in lieu is the app's
+ * own addition). `allowanceSet` sets it against `entitlementFor` less the Boxing Day days, and the Save can
+ * store it (`alAllowances`, al-contract.js); stored, the same sheet no longer differs on it.
+ * NEVER WHERE THE APP ADDS A BOXING DAY'S DAY ITSELF (`blocked: 'boxing-day'`): whether the sheet's column
+ * holds that day is unknown (AL_WORKBOOK.md §10 question 13), and storing could count it twice — so it is
+ * shown, not offered. Nor a figure the rules would refuse (`blocked: 'range'`).
  */
 
 import { getBaseShift, parseISODate, isSunday, isOtherStaff } from './roster-data.js';

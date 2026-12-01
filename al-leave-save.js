@@ -1,129 +1,69 @@
 // @ts-check
 /**
- * al-leave-save.js — the Annual Leave sheet's Save, its upload log and its Undo, against Firestore.
- * Phase 2b of the annual leave uploader (docs/DECISIONS.md → The annual leave uploader). WHAT is written is
- * decided by al-leave-plan.js, and what is logged and undone by al-leave-log.js; this module sends it, checked, and reads back what landed. The card
- * (operations-al-save.js) wires it.
+ * al-leave-save.js — the Annual Leave sheet's Save, its upload log and its Undo, against Firestore
+ * (docs/DECISIONS.md → The annual leave uploader, phase 2b). WHAT is written is al-leave-plan.js's, what is
+ * logged and undone al-leave-log.js's; this module sends it, checked, and reads back what landed. The card is
+ * operations-al-save.js.
  *
- * ── EVERY PART IS CHECKED, ADDITIONS INCLUDED ───────────────────────────────────────────────────
+ * ── EVERY PART IS CHECKED, ADDITIONS INCLUDED ── Unlike the roster import (random ids that lose to manual
+ * ones), the uploader writes MANUAL records at fixed ids, so a plain add would silently replace a manager's
+ * later save. Every part commits through `commitChecked` (admin-override-store.js): one transaction that
+ * refuses, naming the days, unless each day holds what the check read and each fixed id nothing unseen. It
+ * waits for this device's unsent saves, and recognises its own write after a lost answer only on a RE-RUN
+ * (`lostAnswerOnly`) and only by the Save's id — a record like it without that id is the admin's own later
+ * booking, refused like any change. The store loads with a check that can be saved, never with the page
+ * (`preloadSaveStore`; e2e/operations.spec.js), from the page's own release; if it cannot load, the Save says
+ * it never started (`STORE_UNLOADED`).
  *
- * The roster import adds in plain batches, because its records take random ids and lose to manual
- * ones (roster-import-save.js). The uploader writes MANUAL records at fixed ids, as the Admin leave
- * card does, so a plain add would silently replace whatever a manager saved there after the check
- * read the day. So every part commits through `commitChecked` (admin-override-store.js): one
- * transaction that refuses, writing nothing and naming the days, unless each day still holds what the
- * check read and each fixed id holds nothing the check did not see. It waits for this device's own
- * unsent saves first, and recognises its own write after an answer was lost — on a RE-RUN only
- * (`lostAnswerOnly`), and only by the Save's own id on the record: on a first attempt nothing of the
- * Save's can be there yet, and on any attempt a record exactly like it without that id is the admin's
- * own booking of the day, made by hand after the check, refused like any other change (reviews,
- * 15 Nov 2026). The store is loaded with a check that can be saved, never
- * with the page (`preloadSaveStore`): a page load only reads, and Operations loads none of Admin's
- * store until a Save is on offer (e2e/operations.spec.js). Loading it then, from the release the page
- * came from, means an update arriving later cannot hand the Save a newer store than its page; when it
- * cannot load at all, the Save says it never started (`STORE_UNLOADED`), because nothing was sent.
+ * OPERATIONS HAS NO ADMIN CACHE, so an id passed without its row means "must hold nothing": every overwritten
+ * or replaced record is passed as the ROW the check read (`shown`, `replaces`); only an empty day's fixed id
+ * goes alone.
  *
- * OPERATIONS HAS NO ADMIN CACHE. `commitChecked` looks an id up in Admin's page cache, which this page
- * never fills, so here an id passed without its row means "must hold nothing at all". Every record a
- * part overwrites or replaces is therefore passed as the ROW the check read (the plan's `shown` and
- * `replaces`), and only the fixed id of a day that held nothing goes as an id alone.
+ * ── OFFLINE, NOTHING IS HELD ── `holdOffline: false`: a held batch would land unchecked hours later. Known
+ * offline → nothing written; a part that cannot reach the server stops the Save; a lost ANSWER may have
+ * landed (`partial`), settled by the read after.
  *
- * ── OFFLINE, NOTHING IS HELD ────────────────────────────────────────────────────────────────────
+ * ── ONE PERSON AT A TIME, IN PARTS UNDER FIRESTORE'S LIMIT ── Parts of at most 450 operations (`saveParts`).
+ * A refused part stops THAT person (their later parts were planned from a now-wrong check); losing the server
+ * or the account stops everybody.
  *
- * `holdOffline: false`. A check needs the server, and a batch held on the device could not be
- * checked when it landed, hours later, over whatever the day held by then. A device that knows it is
- * offline writes nothing at all; a part that cannot reach the server writes nothing and stops the
- * Save; one whose ANSWER was lost may have landed (`partial`), which the read after the Save settles.
+ * ── THE LOG IS WRITTEN LAST, ONCE ── Built from the post-Save read (`logLists`, `logFields`) in a read-first
+ * transaction. A resent create arrives as an UPDATE, which the rules refuse (firestore.rules → alUploads), so
+ * the id is minted once per Save (`newUploadLogId`) before its first write, and a run that finds the log
+ * writes nothing. Logs older than last year are pruned (`pruneUploadLogs`; only this year's and last year's
+ * sheets can be saved — `saveRefusal`), unawaited: an unanswered batch held the card on "Saving…". Each
+ * attempt builds its own batch (a batch commits once). Checks read this year's AND last year's logs
+ * (`readUploadLogs`).
  *
- * ── ONE PERSON AT A TIME, IN PARTS UNDER FIRESTORE'S LIMIT ──────────────────────────────────────
+ * ── UNDO TAKES BACK ONLY WHAT IS STILL THE SAVE'S OWN ── `planUndo` keeps any day changed since. A change
+ * landing before the delete is refused by the check; refused days are kept and the person's other days still
+ * go — the log can be marked undone only ONCE.
+ * AN UNDO FROM A PAGE THAT IS OUT OF DATE WRITES NOTHING: the log is re-read from the server first
+ * (`readUndoneAt`); already undone → nothing written (`logged: 'already'`); unreadable → nothing sent
+ * (`LOG_UNREAD`).
+ * AN UNDO CUT SHORT IS FINISHED BY PRESSING IT AGAIN (15 Nov 2026): the mark is made whenever an Undo runs to
+ * its end with anything to mark, and takes back every Save day now gone, whoever removed it (a day kept
+ * because somebody changed it stays theirs). Days put back carry the log's mark (`uploadId`), so a repeat
+ * press counts them as put back (`planUndo` → `already`) — unmarked, a removing Save's Undo could never
+ * finish. `removedReplaced` days come back with their `replacedType`.
+ * `fromAbsence` leave (owner, 29 Nov 2026) is rewritten as the absence at its fixed id, checked, counted in
+ * `undone`; no mark (the rules take one on leave alone), so a repeat press knows it by shape. `fromShift`
+ * likewise (`reshifted`); a roster-upload shift comes back manual.
  *
- * Each person's writes are cut into parts of at most 450 operations (`saveParts`, al-leave-plan.js); a year of one
- * person's leave is one part. A part refused because a day changed stops THAT person, whose later
- * parts were planned from a check that is now wrong about them, and the others go on. Losing the
- * server, or the account, stops everybody.
+ * ── AN ALLOWANCE IS SET CHECKED TOO, AFTER ITS PERSON'S DAYS (owner, 30 Nov 2026) ── Written to
+ * `alAllowances` in its own read-first transaction that REFUSES unless the document still holds what the
+ * check read (`setAllowanceChecked`); not set for a person whose days were refused. A re-run finding the
+ * Save's own figure is done; a first attempt finding it is somebody else's. The Undo restores only where the
+ * Save's figure still stands (`undoAllowanceStep`); one set since is kept and named.
  *
- * ── THE LOG IS WRITTEN LAST, ONCE ───────────────────────────────────────────────────────────────
+ * ── A REMOVAL OF LEAVE ALREADY GONE IS NOT THE SAVE'S ── On the FIRST attempt a gone row means somebody
+ * cancelled it after the check; logged as this Save's, Undo would bring it back. So removed rows must exist
+ * on the first attempt (`mustExistFirst`); gone → refused by date, the person stops, the day stays out of the
+ * log (`exclude`). The part's OTHER removals are logged only if the post-Save read finds a record of that
+ * part with this Save's id (`landedWrites`; 30 Nov 2026).
  *
- * After the Save the card reads every compared person again (`readMemberRecords`), builds the log
- * from that read (`logLists`, `logFields`) and writes it here, in a transaction that reads first. A
- * create whose answer is lost is sent again, and the copy arrives as an UPDATE, which the rules refuse
- * (firestore.rules → alUploads). So the id is minted once per Save (`newUploadLogId`), before its first
- * write, which carries it — as every record of the Save does — and a run that finds the log already
- * there writes nothing. Logs older than last year are then deleted
- * (`pruneUploadLogs`): a log is only needed while its year's sheet can still be saved, which is this
- * year's and last year's (al-leave-plan.js → `saveRefusal`). The deleting is housekeeping, and the
- * Save does not wait for it: a batch with no answer waits for the connection, and held the card on
- * "Saving…" (review). Each attempt builds its own batch, because a batch commits once.
- *
- * The logs read for a check are this year's AND last year's (`readUploadLogs`): last year's sheet ran
- * into this January, so its log protects this file's first days too.
- *
- * ── UNDO TAKES BACK ONLY WHAT IS STILL THE SAVE'S OWN ───────────────────────────────────────────
- *
- * `planUndo` keeps any day changed since the Save: any rewrite of a day, by anybody, takes the Save's
- * id off its record (al-leave-log.js → header). A colleague's change landing between that read and
- * the delete is refused by the check, and the refused days are kept while the rest of the person's
- * days still go — because the log can be marked undone only ONCE, so a refusal that kept a whole
- * person would leave their days with no Undo at all.
- *
- * AN UNDO FROM A PAGE THAT IS OUT OF DATE WRITES NOTHING. The Undo plans from the log read at
- * the check, which may be hours old: another tab, or another admin, may have undone the Save since. The mark
- * is made last, so the first cut found out only after every write — having put leave back, or written an
- * absence over leave booked since the first Undo. So the log is read again from the server before anything
- * is sent (`readUndoneAt`), and one already undone writes nothing and says so (`logged: 'already'`, with
- * nothing in any list). A read that cannot be made sends nothing either (`LOG_UNREAD`).
- *
- * AN UNDO CUT SHORT IS FINISHED BY PRESSING IT AGAIN (review, 15 Nov 2026). Its deletes can land and
- * its mark not, or the connection can go between two people. Marking only what that press removed left
- * a button that removed nothing and marked nothing, for good, and the first press's days "removed in
- * the app since" for ever. So the mark is made whenever an Undo runs to its end having anything to
- * mark, and it takes back every day of the Save's that is now gone, whoever removed it: the Undo
- * withdraws the Save, and its claim on a day goes with it. A day kept because somebody changed it stays
- * the changer's; an Undo that finds every day changed marks nothing, as before.
- *
- * The same holds for the days a Save REMOVED. Each day the Undo puts back is written with the log's own
- * mark (`uploadId`), so the next press knows it for this Undo's, not a change since: it is counted as
- * put back (`planUndo` → `already`), and the log is marked with it. Unmarked, the restored day read as
- * changed since, so an Undo of a Save that only removed found nothing to do, marked nothing, and said
- * nothing had been put back — for good. A day the log lists in `removedReplaced` comes back carrying the
- * `replacedType` its leave had (al-leave-log.js → `planUndo`), so a day put back over a swap still costs a day.
- *
- * LEAVE A SAVE WROTE OVER AN ABSENCE (the log's `fromAbsence`, owner 29 Nov 2026) is not deleted but
- * rewritten as the absence, at its fixed id, checked to find the Save's leave row still there — a change
- * since refuses it and keeps the day, as a delete's would. It counts in `undone`: the Save no longer has
- * it. An absence carries no mark (the rules take one on leave alone), so a later press knows its own
- * rewrite by shape (al-leave-log.js → `planUndo`). LEAVE IT WROTE OVER A SHIFT (`fromShift`) is rewritten
- * as that shift the same way (`reshifted`), with no mark — one the roster upload wrote comes back manual.
- *
- * ── AN ALLOWANCE IS SET CHECKED TOO, AFTER ITS PERSON'S DAYS (owner, 30 Nov 2026) ───────────────
- *
- * A confirmed person's allowance (al-leave-plan.js → `allowance`) is written to `alAllowances` once their
- * days have gone, in a transaction of its own that reads the document first and REFUSES, writing nothing,
- * unless it still holds what the check read — the same figure, or nothing (`setAllowanceChecked`). A person
- * whose days were refused is not set: the check was wrong about them. A re-run that finds the Save's own
- * figure there (an answer lost) is done, never refused; a first attempt that finds it is somebody else's.
- * The Undo puts each figure back the same way (`undoAllowanceStep`): only where the document still holds the
- * Save's own figure; one set since is kept, and named.
- *
- * ── A REMOVAL OF LEAVE ALREADY GONE IS NOT THE SAVE'S ───────────────────────────────────────────
- *
- * A row the server no longer holds is "no difference" to the checked commit: right for a re-run that
- * meets this Save's own delete, wrong for a first attempt, where a row gone means somebody else deleted
- * it after the check — leave cancelled in Admin. Logged as this Save's removal, its Undo would bring the
- * cancelled leave back. So the rows a removal deletes must still be there on the FIRST attempt
- * (`mustExistFirst`, admin-override-store.js); gone, the part is refused by date like any change, its
- * person stops, and the day stays out of the log (`exclude`). A re-run still takes gone as gone.
- * The refusal names only the days that changed, so the part's OTHER removals are kept out of the log too
- * unless the read after the Save finds a record of that part with this Save's id — proof the part
- * committed after all (al-leave-log.js → `landedWrites`; review, 30 Nov 2026): otherwise leave a manager
- * cancels between the refusal and that read would be logged as this Save's removal.
- *
- * ── NOTHING HERE QUOTES A NAME INTO A LOG ───────────────────────────────────────────────────────
- *
- * Names and dates go back to the card, which draws them; nothing is passed to `console` except an
- * error's code. Not for the Error Log's sake — it keeps only uncaught errors and slow saves, never a
- * console line — but because the device may be shared: the console holds every line for as long as
- * the page is open, and whoever opens the browser's developer tools on that PC next can read them.
+ * ── NOTHING HERE QUOTES A NAME INTO A LOG ── Only an error's code goes to `console`: on a shared PC whoever
+ * opens the developer tools next could read every line.
  */
 
 import { db, collection, query, where, getDocs, doc, runTransaction, writeBatch, serverTimestamp, writeWithClaimRetry,
@@ -432,18 +372,13 @@ function partsSender(kept, { commitChecked, DELETE_REFUSED }) {
 }
 
 /**
- * Undo one Save (header; al-leave-log.js header): delete each day it ADDED that is still its own, and put
- * back each day it REMOVED that nobody has written since — person by person, each part checked, a refused
- * day kept and the rest sent again — then mark the log, once: taken back, every day of the Save's now gone,
- * this press's and any earlier one's; restored, every removed day now back, this press's and any earlier
- * one's. A failure other than a refusal stops it before the mark, so pressing it again finishes it: a day
- * an earlier press put back carries the log's mark, and counts as put back (header). An added day the Save
- * wrote over an absence (`fromAbsence`) is rewritten as that absence instead of deleted (`reabsent`), and
- * counts in `undone` as taken back; so is one written over a shift (`fromShift`), rewritten as that shift (`reshifted`).
- * Each allowance the Save set (`allowances`) is put back after the days, checked (header, `undoAllowanceStep`):
- * `allowancesBack` names those put back now or by an earlier press, `allowancesKept` those set since by somebody.
- * The log has no field for them (the rules let an Undo write only its four), so a press after one cut short
- * knows its own by what the document holds.
+ * Undo one Save (header; al-leave-log.js header): delete each day it ADDED still its own and put back each
+ * day it REMOVED that nobody has written since — person by person, each part checked, refused days kept —
+ * then mark the log once (`undone`/`restored` include an earlier press's). A non-refusal failure stops before
+ * the mark, so pressing again finishes it. `fromAbsence`/`fromShift` days are rewritten (`reabsent`,
+ * `reshifted`) and count in `undone`. Allowances the Save set are put back after the days, checked
+ * (`undoAllowanceStep`): `allowancesBack`, `allowancesKept`. The log has no field for them (an Undo may write
+ * only its four), so a repeat press knows its own by the document's value.
  * @param {import('./al-leave-log.js').UploadLog & { id: string }} log
  * @param {{ recordsByName: Map<string, any[]>, undoneBy: string }} a
  * @returns {Promise<{ removed: string[], kept: string[], gone: string[], restored: string[], reabsent: string[], reshifted: string[],

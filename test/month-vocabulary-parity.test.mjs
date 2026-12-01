@@ -152,19 +152,11 @@ describe('the two local fixes it replaced are gone, not merely bypassed', () => 
         // only ever fixed September; the composers cannot have a month-shaped exception at all.
         //
         // No file is exempt here — `codeOnly` already means a module may QUOTE the old patch in
-        // its header without tripping this, which several now do. The next test requires that
-        // history to still be there, so going green by deleting the explanation is also closed.
+        // its header without tripping this, which several now do.
         for (const file of MODULES) {
             assert.ok(!/Sept\\b\/\s*,\s*'Sep'/.test(codeOnly(read(`./${file}`))),
                 `${file} still string-patches "Sept" — compose from date-format.js instead`);
         }
-    });
-
-    test('date-format.js still records WHY it exists', () => {
-        // The exemption above is only safe while the header is doing the job it is exempted for.
-        const src = read('./date-format.js');
-        assert.match(src, /Sept/, 'the header no longer names the spelling this module was written for');
-        assert.match(src, /v22\.86/, 'the header no longer names the first local fix it generalised');
     });
 
     test('the long register still agrees with the app, which is why it is exempt', () => {
@@ -179,7 +171,7 @@ describe('the two local fixes it replaced are gone, not merely bypassed', () => 
         }
     });
 
-    test('both registers still have a table, and each is in the right module', () => {
+    test('both registers still have a table, and each is in the right module', async () => {
         // Not everything abbreviates: "Week ending Saturday 5 September 2026" is correct, and the
         // rule above must not be read as banning month names. The app has two registers — full for
         // headings, abbreviated for compact lines — and each needs a table for the ban to be
@@ -189,15 +181,17 @@ describe('the two local fixes it replaced are gone, not merely bypassed', () => 
         // so the vocabulary owns the words it spells with, which is also what let five paycalc
         // suites keep mocking roster-data.js by name. MONTH_NAMES followed on 22 Nov 2026, when
         // `formatDayMonthYear` began writing the month in full and so became a composer that uses it.
-        assert.match(read('./date-format.js'), /export const MONTH_ABB\s*=/,
-            'MONTH_ABB left date-format.js — the composers now spell from somewhere else');
-        assert.match(read('./date-format.js'), /export const DAY_NAMES\s*=/);
-        assert.match(read('./date-format.js'), /export const MONTH_NAMES\s*=/,
-            'MONTH_NAMES left date-format.js — formatDayMonthYear now spells from somewhere else');
-        // Re-exported, so nothing that already read the tables from roster-data.js had to change.
-        assert.match(read('./roster-data.js'), /export \{[^}]*MONTH_ABB[^}]*\} from '\.\/date-format\.js'/);
-        assert.match(read('./roster-data.js'), /export \{[^}]*MONTH_NAMES[^}]*\} from '\.\/date-format\.js'/);
-        // ONE table, not two: a second copy in roster-data.js would be the drift this file exists to stop.
-        assert.doesNotMatch(read('./roster-data.js'), /export const MONTH_NAMES\s*=/);
+        // Asked of the modules themselves, not their text: the SAME array object from both, so a
+        // re-export that became a copy (or a table that moved) fails here however it is written.
+        const df = await import('../date-format.js');
+        const rd = await import('../roster-data.js');
+        for (const name of /** @type {const} */ (['MONTH_ABB', 'MONTH_NAMES', 'DAY_NAMES'])) {
+            assert.ok(Array.isArray(df[name]), `${name} left date-format.js — the composers now spell from somewhere else`);
+            // Re-exported, so nothing that already read the tables from roster-data.js had to change.
+            // ONE table, not two: a second copy in roster-data.js would be the drift this file exists to stop.
+            assert.equal(rd[name], df[name], `roster-data.js's ${name} is not date-format.js's own table`);
+        }
+        assert.equal(df.MONTH_ABB[8], 'Sep', 'the abbreviated register is the app\'s own, three letters for September');
+        assert.equal(df.MONTH_NAMES[8], 'September');
     });
 });

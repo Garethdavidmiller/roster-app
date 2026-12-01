@@ -1,7 +1,5 @@
 // @ts-check
-// MYB Roster — Pay Calculator core maths
-// Pure functions only — no DOM, no Firebase, no browser globals.
-// Imported by most of the paycalc-*.js modules (browser) and their tests (Node test runner).
+// paycalc-calc.js — Pay Calculator core maths: pure functions only (no DOM, no Firebase, no browser globals).
 
 export const P_YR = 13; // 13 four-weekly pay periods per year
 
@@ -10,11 +8,9 @@ export const RATE_125 = 1.25;
 export const RATE_150 = 1.50;
 export const RATE_300 = 3.00;
 
-// ── Tax year definitions ───────────────────────────────────────────────────
-// "Tax year" here means: payday falls in that Apr–Mar window.
-// `first`/`last` are INTERNAL num offsets relative to the anchor (internal num 48 = 13 Feb 2026),
-// NOT payslip period numbers. The payslip prints weeks-into-the-year (×4, resets each April) —
-// use payslipPeriodNum() in paycalc-periods.js for user-facing labels.
+// ── Tax year definitions ── "Tax year" = payday falls in that Apr–Mar window.
+// `first`/`last` are INTERNAL num offsets relative to the anchor (internal num 48 = 13 Feb 2026), NOT payslip
+// period numbers — use payslipPeriodNum() (paycalc-periods.js) for labels.
 // 2025/26: internal num 37 → 49  (offsets -11 to +1) — printed P4 → P52
 // 2026/27: internal num 50 → 62  (offsets  +2 to +14) — printed P4 → P52
 /** @type {Array<{ label: string, first: number, last: number, hppPaidJan: number, londonAllow: number, londonAllowPre?: number, londonAllowFrom?: Date, rateUnconfirmed?: boolean }>} */
@@ -23,24 +19,21 @@ export const TAX_YEARS = [
     londonAllow: 276.16, londonAllowPre: 267.08, londonAllowFrom: new Date(2025, 9, 24) },
   { label: '2026/27', first:   2, last: 14, hppPaidJan: 2028,
     londonAllow: 286.10, londonAllowPre: 276.16, londonAllowFrom: new Date(2026, 7, 28) }, // 3.6% RMT award, paid from the 28 Aug 2026 payslip (rate + London step together; DEFERRED from the 31 Jul payslip — informed Jul 2026)
-  // The yearly rollover adds a tax year WITHOUT rateUnconfirmed (docs/MAINTENANCE_CALENDAR.md). Only
-  // once the NEXT award is ANNOUNCED: set rateUnconfirmed: true on its tax year until its payslip
-  // lands, then set its londonAllow/londonAllowPre/londonAllowFrom + AWARD_RATES.rate and drop the flag.
+  // The yearly rollover adds a tax year WITHOUT rateUnconfirmed (docs/MAINTENANCE_CALENDAR.md). Only once the
+  // NEXT award is ANNOUNCED: set rateUnconfirmed: true until its payslip lands, then set
+  // londonAllow/londonAllowPre/londonAllowFrom + AWARD_RATES.rate and drop the flag.
 ];
 /** One `TAX_YEARS` entry. @typedef {typeof TAX_YEARS[number]} TaxYear */
 
-// ── Tax & NI thresholds by tax year ───────────────────────────────────────
-// All annual figures ÷ 13 to give 4-weekly amounts.
-// PA and bands frozen at 2025/26 levels until April 2031 (Autumn 2024 and Autumn 2025 Budgets).
-// 2026/27 confirmed unchanged (£12,570 / £50,270 / £125,140) vs GOV.UK employers 2026-27 tables.
+// ── Tax & NI thresholds by tax year ── Annual figures ÷ 13 give 4-weekly amounts. PA and bands frozen at
+// 2025/26 levels until April 2031; 2026/27 confirmed against GOV.UK employers 2026-27 tables.
 export const TAX_BY_YEAR = {
   '2025/26': { pa: 12570/P_YR, b: 50270/P_YR, h: 125140/P_YR, r20:0.20, r40:0.40, r45:0.45 },
   '2026/27': { pa: 12570/P_YR, b: 50270/P_YR, h: 125140/P_YR, r20:0.20, r40:0.40, r45:0.45 }, // confirmed frozen
 };
 
-// NI thresholds: HMRC specifies these weekly; correct 4-weekly value is weekly × 4.
-// PT 2025/26: £242/wk × 4 = £968. UEL 2025/26: £967/wk × 4 = £3,868.
-// Using annual ÷ 13 would overstate NI by ~£0.09/period — hence weekly × 4.
+// NI thresholds: HMRC specifies them weekly, so 4-weekly = weekly × 4 (PT £242 → £968; UEL £967 → £3,868).
+// Annual ÷ 13 would overstate NI by ~£0.09/period.
 export const NI_BY_YEAR = {
   '2025/26': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 },
   '2026/27': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 }, // confirmed unchanged
@@ -53,9 +46,8 @@ export const SL_BY_YEAR = {
     plan1:   { t: 26065/P_YR, r: 0.09 },
     plan2:   { t: 28470/P_YR, r: 0.09 },
     plan4:   { t: 32745/P_YR, r: 0.09 }, // Scotland
-    // Plan 5 is NOT repayable in 2025/26 — repayments begin 6 Apr 2026 (borrowers who started
-    // courses from Aug 2023). Deliberately absent so computeSL returns 0 for a plan5 selection on a
-    // 2025/26 period; the UI also disables Plan 5 for 2025/26 (see paycalc-app.js).
+    // Plan 5 is NOT repayable in 2025/26 (repayments begin 6 Apr 2026), so it is deliberately absent and
+    // computeSL returns 0; the UI also disables it for 2025/26 (paycalc-app.js).
     postgrad:{ t: 21000/P_YR, r: 0.06 },
   },
   // Confirmed against the final HMRC SL3 2026-27 deduction tables (Jul 2026). Uprated annually:
@@ -69,16 +61,13 @@ export const SL_BY_YEAR = {
   },
 };
 
-// Scottish income tax (Holyrood-set). Bands are per-period TAXABLE tops — taxable pay above the
-// PAYE threshold, exactly as HMRC's "Rates and thresholds for employers" tables print them — divided
-// by P_YR. PA still set by Westminster.
+// Scottish income tax (Holyrood-set). Bands are per-period TAXABLE tops — taxable pay above the PAYE
+// threshold, as HMRC's "Rates and thresholds for employers" tables print them — divided by P_YR. PA still set
+// by Westminster.
 //
-// THE ADVANCED TOP IS £125,140 OF TAXABLE PAY, NOT £125,140 − £12,570. The lower four tops are the
-// gov.scot INCOME thresholds less the personal allowance, as HMRC prints them. By £125,140 of income
-// the allowance has been withdrawn, so HMRC's table puts 45% at £62,431–£125,140 of TAXABLE pay and
-// 48% above, whatever the code's allowance (as the rUK 45% band in computeTax). Written in income
-// space (£112,570) it started 48% a whole allowance early for S0T/SK: computeTax(9000, 'S0T') on
-// 2026/27 gave £3,397.80 where the table gives £3,387.58.
+// THE ADVANCED TOP IS £125,140 OF TAXABLE PAY, NOT £125,140 − £12,570: by then the allowance is withdrawn, so
+// HMRC puts 48% above £125,140 of TAXABLE pay whatever the code's allowance. In income space it started 48% a
+// whole allowance early for S0T/SK (computeTax(9000, 'S0T') on 2026/27: £3,397.80 vs the table's £3,387.58).
 export const SCOTTISH_TAX_BY_YEAR = {
   // GOV.UK, Rates and thresholds for employers 2025 to 2026 — Scottish PAYE bands of taxable pay.
   '2025/26': { pa: 12570/P_YR, bands: [
@@ -89,9 +78,8 @@ export const SCOTTISH_TAX_BY_YEAR = {
     { top:125140/P_YR, rate: 0.45 }, // Advanced     45%  £62,431–£125,140
     { top: Infinity,   rate: 0.48 }, // Top          48%  above £125,140
   ]},
-  // GOV.UK, Rates and thresholds for employers 2026 to 2027 (checked 17 Nov 2026), agreeing with the
-  // Scottish Budget 2026/27: Starter and Basic tops uprated (to £16,537 / £29,526 of income), the
-  // rest held. Set annually by the Scottish Budget (NOT the Westminster freeze) — re-verify every year.
+  // GOV.UK, Rates and thresholds for employers 2026 to 2027 (checked 17 Nov 2026), agreeing with the Scottish
+  // Budget 2026/27. Set annually by the Scottish Budget (NOT the Westminster freeze) — re-verify every year.
   '2026/27': { pa: 12570/P_YR, bands: [
     { top:  3967/P_YR, rate: 0.19 }, // Starter      19%  £1–£3,967 of taxable pay
     { top: 16956/P_YR, rate: 0.20 }, // Basic        20%  £3,968–£16,956
@@ -102,45 +90,35 @@ export const SCOTTISH_TAX_BY_YEAR = {
   ]},
 };
 
-// Grade contractual data. `rate` is the CURRENT (2026/27) settled rate — the 3.6% RMT award paid
-// from the 28 Aug 2026 payslip. Per-YEAR settled rates come from AWARD_RATES (via settledRate), so
-// an earlier year keeps its own; GRADES.rate is the default for a year AWARD_RATES has no settled
-// rate for, and the figure the help text quotes. The mid-year step (pre-28-Aug-2026 periods still on
-// £20.74/£21.81) is applied by getRateForPeriod via awardFromForYear.
-// `pension` is the CURRENT default; the per-era history is PENSION_STEPS below.
+// Grade contractual data. `rate` is the CURRENT (2026/27) settled rate — the 3.6% RMT award paid from the 28
+// Aug 2026 payslip — and the default where AWARD_RATES has no settled rate (per-year rates via settledRate).
+// The mid-year step is getRateForPeriod's, via awardFromForYear. `pension` is the CURRENT default; the
+// history is PENSION_STEPS.
 /** @type {Record<string, any>} */
 export const GRADES = {
   cea: { rate: 21.49, contr: 140, pension: 151.86 },
   ces: { rate: 22.60, contr: 140, pension: 151.86 },
 };
 
-// ── Pension (Smart RPS CR Scheme) default per payslip era ──────────────────────
-// The pension contribution steps on specific PAYSLIPS — an RPS review, or a pay award (see below).
-// Newest first; each entry applies to paydays ON/AFTER its `from` (the final null-from entry is the
-// floor). Shared by both grades — payslip-confirmed for CEA; with no CES payslip on record a CES
-// payslip takes this table as a STAND-IN (VAL-PAY-007): no figure would be further out, and the
-// screen says so beside every CES payslip's pension box (applyPensionOptOutUI, paycalc-settings.js).
+// ── Pension (Smart RPS CR Scheme) default per payslip era ── Newest first; each entry applies to paydays
+// ON/AFTER its `from` (the null-from entry is the floor). Payslip-confirmed for CEA; a CES payslip takes this
+// table as a STAND-IN (VAL-PAY-007), and the screen says so beside every CES pension box
+// (applyPensionOptOutUI, paycalc-settings.js).
 //
-// ⚠️ A PAY AWARD MOVES THIS TOO. The contribution is a proportion of pensionable pay, so it steps
-// with an award as well as an RPS review (the app once kept the pre-award figure after the 2026/27
-// award). Whenever a new award lands, read the "Smart RPS CR Scheme" lines off the award payslip AND
-// the one before it, and add the steps here (MAINTENANCE_CALENDAR.md checklist row). The same
-// proportion is why CES is probably a little HIGHER than these CEA figures (VAL-PAY-007): once a CES
-// line is read, CES gets steps of its own, and a payslip across a promotion is weighted by its days,
-// as `periodRate` weights the rate (getPensionDefault takes one grade until then).
+// ⚠️ A PAY AWARD MOVES THIS TOO: the contribution is a proportion of pensionable pay. With every new award,
+// read the "Smart RPS CR Scheme" lines off the award payslip AND the one before, and add the steps
+// (MAINTENANCE_CALENDAR.md). For the same reason CES is probably a little HIGHER (VAL-PAY-007); once a CES
+// line is read, CES gets its own steps, weighted by days across a promotion as `periodRate` weights the rate.
 //
-// THE STEP CAN BEGIN INSIDE A PAYSLIP. The 31 Jul 2026 payslip prints TWO "Smart RPS CR Scheme"
-// lines, £113.90 (21 of its 28 days at the new £151.86) and £36.84 (7 days at the old £147.36). One
-// pension figure is held per payslip, so it has a step of its own: the two lines' TOTAL.
+// THE STEP CAN BEGIN INSIDE A PAYSLIP: the 31 Jul 2026 payslip prints TWO lines (£113.90 for 21 days at
+// £151.86, £36.84 for 7 at £147.36), so it has a step of its own, their TOTAL.
 //
 //  £151.86  from the 28 Aug 2026 payslip — payslip-confirmed (P24 as printed; the 3.6% award payslip)
 //  £150.74  on   the 31 Jul 2026 payslip — payslip-confirmed: £113.90 + £36.84, the split period (P20)
 //  £147.36  from the  8 May 2026 payslip — payslip-confirmed (P8 as printed; to the 3 Jul 2026 payslip)
 //  £154.77  from the 29 Aug 2025 payslip — payslip-confirmed (and on every payslip to 10 Apr 2026)
-//  £156.29  on   the  1 Aug 2025 payslip — DERIVED, not read from a payslip: reconstructed from
-//           PAYSLIP_ACTUALS totals (pension ≈ basic + varPay − Taxable Pay, bias-corrected against
-//           the two payslip-confirmed eras). A transitional value between the £160.78 and £154.77
-//           eras; correct it from the real payslip's "Smart RPS CR Scheme" line if ever read.
+//  £156.29  on   the  1 Aug 2025 payslip — DERIVED from PAYSLIP_ACTUALS totals, not read from a payslip;
+//           correct it from the real payslip's "Smart RPS CR Scheme" line if ever read.
 //  £160.78  up to the 4 Jul 2025 payslip — payslip-confirmed (9 May 2025)
 /** @type {Array<{ from: Date|null, amount: number }>} */
 export const PENSION_STEPS = [
@@ -152,19 +130,13 @@ export const PENSION_STEPS = [
   { from: null,                  amount: 160.78 },
 ];
 
-// ── Annual pay-award rates by grade + tax year ─────────────────────────────
-// A pay rise happens once a year, backdated to 1 April (Chiltern's pay anniversary), and is
-// typically PAID mid-year as a lump sum once agreed (2025/26 landed on the 24 Oct 2025 payslip).
-// The authoritative record, so the back-pay card can compute ANY year's award:
+// ── Annual pay-award rates by grade + tax year ── An award is backdated to 1 April and typically PAID
+// mid-year as a lump. The authoritative record, so back pay can compute ANY year:
 //   `rate` = the settled rate for that tax year (null while an award is still unconfirmed).
-//   `pre`  = the rate paid BEFORE that year's award was applied (the prior year's rate) — the OLD
-//            rate for that year's back-pay. null = not on record (falls back to manual).
-// Payslip-confirmed values: CEA 2024/25 = £20.06 (reference payslip 09/05/2025, "Basic Pay @20.06").
-// Each April, when the new award is agreed: set that year's `rate`, and add the next year with
-// `pre` = this year's rate. Read by paycalc-backpay.js and getRateForPeriod (the `pre` rate before
-// the award); otherwise settledRate (paycalc-settings.js, falling back to the GRADES default).
-// The DATE the award was applied is NOT stored here: it is the tax YEAR's `londonAllowFrom` (rate +
-// London step on one payslip), read via awardFromForYear(), so it has a single source of truth.
+//   `pre`  = the rate paid BEFORE that year's award (the prior year's rate). null = not on record (manual).
+// Payslip-confirmed: CEA 2024/25 = £20.06 ("Basic Pay @20.06", 09/05/2025). Each April: set that year's
+// `rate` and add the next year with `pre` = this rate. The DATE the award was applied is NOT stored here: it
+// is the year's `londonAllowFrom` (awardFromForYear), the single source.
 /** @type {Record<string, Record<string, { rate: number|null, pre: number|null }>>} */
 export const AWARD_RATES = {
   cea: {
@@ -178,7 +150,7 @@ export const AWARD_RATES = {
 };
 
 /**
- * The pay-award rates for a grade + tax-year label, or null if the grade/year is unknown.
+ * The pay-award rates for a grade + tax-year label, or null.
  * @param {string} grade    - 'cea' | 'ces'
  * @param {string} tyLabel  - e.g. '2025/26'
  * @returns {{ rate: number|null, pre: number|null } | null}
@@ -189,9 +161,8 @@ export function awardRatesFor(grade, tyLabel) {
 }
 
 /**
- * The date a tax year's pay award was APPLIED/paid (the backdated lump lands on this payslip; periods
- * paid before it were still on the old rate). Single source of truth = the year's `londonAllowFrom`
- * (rate + London step together). null when the year has no mid-year step (a year whose award is pending).
+ * The date a tax year's award was APPLIED/paid (the backdated lump's payslip) = the year's `londonAllowFrom`;
+ * null when the year has no mid-year step.
  * INVARIANT: any year with an AWARD_RATES `pre` must have a londonAllowFrom — asserted in paycalc.test.mjs.
  * @param {string} tyLabel
  * @returns {Date|null}
@@ -202,10 +173,8 @@ export function awardFromForYear(tyLabel) {
 }
 
 /**
- * True if `p` is a period paid BEFORE its tax year's award was applied — i.e. it was paid at the
- * prior year's (pre-award) rate. Requires a recorded `pre` rate AND an award date, AND payday < that
- * date. Single predicate, called by getRateForPeriod and periodRate (paycalc-settings.js) — which
- * calculate(), the rate field (updateRateForPeriod) and the Settings summary (settingsSummary) all read.
+ * True if `p` was paid BEFORE its tax year's award was applied (needs a recorded `pre`, an award date, and
+ * payday < it). The single predicate behind getRateForPeriod and periodRate.
  * @param {{ payday: Date }} p
  * @param {string} grade
  * @param {string} tyLabel
@@ -218,10 +187,9 @@ export function isPreAwardPeriod(p, grade, tyLabel) {
 }
 
 /**
- * The hourly rate for a period, honouring a MID-YEAR pay-award step: an award is backdated to
- * 1 April but PAID from a mid-year date, so periods paid before it were at the prior year's rate.
- * Mirrors getLondonAllowanceForPeriod. A grade/year with no recorded `pre` (CES 2025/26), or a year
- * whose award is still pending, always returns the settled rate.
+ * The hourly rate for a period, honouring a MID-YEAR award step (periods paid before it were at the prior
+ * year's rate). Mirrors getLondonAllowanceForPeriod. No recorded `pre`, or a pending award → the settled
+ * rate.
  * @param {{ payday: Date }} p        - the period
  * @param {string} grade              - 'cea' | 'ces'
  * @param {string} tyLabel            - e.g. '2025/26'
@@ -238,22 +206,22 @@ export const HPP_FRACTION = 4 / 52;
 
 // ── Pure helpers ───────────────────────────────────────────────────────────
 
-// ── TO THE PENNY, WHERE EACH FIGURE IS WORKED OUT ──────────────────────────────────────────────
-// Payroll rounds each deduction by a statutory rule, so the engine does too, and the take-home is
-// the shown rows' difference (`takeHomePay`) — rounding only at display let the rows differ by a
-// penny from the take-home under them. Each helper first takes the figure to the nearest billionth
-// of a pound (removing binary noise: 58 × 0.08 is 58.000000000000004) and floors with a
-// millionth-of-a-penny margin for the noise the scaling adds.
+// ── TO THE PENNY, WHERE EACH FIGURE IS WORKED OUT ── Payroll rounds each deduction by a statutory rule, so
+// the engine does too, and the take-home is the shown rows' difference (`takeHomePay`) — rounding only at
+// display let them differ by a penny. Each helper first rounds to the nearest billionth of a pound (58 × 0.08
+// is 58.000000000000004) and floors with a millionth-of-a-penny margin.
 const _clean = (/** @type {number} */ x) => Math.round(x * 1e9) / 1e9;
-/** Income tax, rounded DOWN to the penny — HMRC's PAYE tax-table routines: "to 4 decimal places of a
- *  pound without applying any correction to the final place, and then finally round down the result
- *  if necessary to the nearest multiple of 1p below" (truncating at the fourth place, then at the
- *  second, is truncating at the second). @param {number} x */
+/**
+ * Income tax, rounded DOWN to the penny — HMRC's PAYE tax-table routines ("…round down the result if
+ * necessary to the nearest multiple of 1p below"). @param {number} x
+ */
 const taxPennies = x => Math.floor(_clean(x) * 100 + 1e-6) / 100;
-/** National Insurance to the penny — Social Security (Contributions) Regulations 2001, reg 12(1)(b):
- *  "any amount of a halfpenny or less shall be disregarded", which HMRC's specification for payroll
- *  software applies by the third decimal place alone: 5 or less rounds down, 6 or more rounds up.
- *  @param {number} x */
+/**
+ * National Insurance to the penny — SS (Contributions) Regs 2001, reg 12(1)(b), "any amount of a halfpenny or
+ * less shall be disregarded": by HMRC's payroll specification, third decimal 5 or less rounds down, 6 or more
+ * up.
+ *  @param {number} x
+ */
 const niPennies = x => {
   const tenths = Math.floor(_clean(x) * 1000 + 1e-6);   // tenths of a penny, the rest disregarded
   return (tenths % 10 >= 6 ? Math.floor(tenths / 10) + 1 : Math.floor(tenths / 10)) / 100;
@@ -263,9 +231,9 @@ const niPennies = x => {
 const shownPennies = x => Number(x.toFixed(2));
 
 /**
- * The summary's own arithmetic: pay after the pension as its row shows it, and the take-home as that
- * row less the deductions shown under it, so the rows always add up. Tax and NI arrive in whole
- * pennies, a student loan in whole pounds; tax and NI are worked out on the unrounded pay.
+ * The summary's arithmetic: pay after the pension as its row shows it, less the deductions shown under it, so
+ * the rows always add up. Tax and NI arrive in pennies, a student loan in pounds; both worked on the
+ * unrounded pay.
  * @param {{ gross: number, pension: number, tax: number, ni: number, sl: number }} d
  * @returns {{ afterPension: number, net: number }}
  */
@@ -294,9 +262,8 @@ export function calcBandedTax(taxable, bands, scale = 1) {
 }
 
 /**
- * Return the TAX_YEARS entry whose offset range contains the given period offset — or, outside the
- * table, the NEAREST year (first before, last after), so a missed rollover never prices a payslip
- * at a year two back.
+ * The TAX_YEARS entry containing the offset — or outside the table the NEAREST year, so a missed rollover
+ * never prices a payslip two years back.
  * @param {number} offset - Period number relative to P48 anchor.
  */
 export function getTaxYearForOffset(offset) {
@@ -306,8 +273,7 @@ export function getTaxYearForOffset(offset) {
 }
 
 /**
- * The TAX_YEARS entry for a period object, or the first entry when the period is null — the one
- * home of the P48 anchor `- 48` and the null fallback.
+ * The TAX_YEARS entry for a period (first entry for null) — the one home of the P48 anchor `- 48`.
  * @param {{ num: number } | null | undefined} p
  * @returns {typeof TAX_YEARS[number]}
  */
@@ -316,10 +282,9 @@ export function taxYearForPeriod(p) {
 }
 
 /**
- * A payslip's 1-based place in its tax year — HMRC's period number, 1 for April's payslip, 13 for
- * March's — which the cumulative tax counts the year's allowance up to (computeTax's `periodN`), the
- * Year to Date card asks about ("the first payslip of the year") and the printed payslip number is
- * four times (payslipPeriodNum, paycalc-periods.js). One formula, so the three cannot disagree.
+ * A payslip's 1-based place in its tax year (HMRC's period number: April 1, March 13) — computeTax's
+ * `periodN`, the Year to Date card's "first payslip of the year", and a quarter of the printed number
+ * (payslipPeriodNum). One formula, so the three cannot disagree.
  * @param {{ num: number }} p  a period from getPeriods()
  * @param {{ first: number }} ty  its tax year (taxYearForPeriod)
  * @returns {number}
@@ -329,9 +294,8 @@ export function periodInTaxYear(p, ty) {
 }
 
 /**
- * Return threshold objects for a given tax year label.
- * Falls back to 2025/26 with a warning if year not found.
- * No London Allowance here: it is per payslip (getLondonAllowanceForPeriod), not per year.
+ * Thresholds for a tax year label; falls back to 2025/26 with a warning. London Allowance is per payslip
+ * (getLondonAllowanceForPeriod), not here.
  * @param {string} yearLabel - e.g. '2025/26'
  * @returns {{ tax: any, scottishTax: any, ni: any, sl: any }}
  */
@@ -346,8 +310,7 @@ export function getThresholds(yearLabel) {
 }
 
 /**
- * Return the London Allowance for a specific pay period, accounting for
- * mid-year pay award cut-overs.
+ * The London Allowance for a pay period, honouring a mid-year award cut-over.
  * @param {{ payday: Date }} p
  * @param {{ londonAllow: number, londonAllowPre?: number, londonAllowFrom?: Date }} ty
  * @returns {number}
@@ -360,8 +323,8 @@ export function getLondonAllowanceForPeriod(p, ty) {
 }
 
 /**
- * Return the pension contribution default for a grade and pay period — the first PENSION_STEPS
- * era whose `from` the payday has reached. Both grades currently share the table.
+ * The pension default for a grade and payday — the first PENSION_STEPS era it has reached (both grades share
+ * the table).
  * @param {string} grade - 'cea' | 'ces'
  * @param {Date} payday  - Period payday
  * @returns {number} Full-period pension contribution £
@@ -374,29 +337,23 @@ export function getPensionForPeriod(grade, payday) {
 }
 
 /**
- * Calculate the pro-ration factor for a member who joined mid-period.
+ * The pro-ration factor for a member who joined mid-period.
  *
  * FORMULA INVARIANT — must not be broken:
  *   - periodCutoff is always at local noon (inherited from FIRST_PAYDAY in getPeriods()).
  *   - startDate must always be midnight local time: new Date(year, month-1, day).
- *   - The resulting 0.5-day offset means Math.round always resolves X.5 to X+1 (JS
- *     rounds .5 up), the same count in every timezone. That count is ONE MORE than the calendar
- *     days from the start date to the cut-off inclusive (20 April → 2 May is 13 calendar days and
- *     counts 14) — what the one payslip on record paid, a MONDAY start. Whether payroll counts the
- *     same way for another weekday is not on record (paycalc-3-7).
- *   - The difference is taken between WALL-CLOCK readings, not raw instants (`proRateDays`): a
- *     period containing the spring clock change is an hour short, so a start before the change
- *     measured X.458 days, rounded DOWN and lost the joiner a day. Reading local fields into UTC
- *     removes the hour without moving the half-day offset.
+ *   - The 0.5-day offset makes Math.round resolve X.5 to X+1 in every timezone: ONE MORE than the calendar
+ *     days start → cut-off inclusive (20 April → 2 May counts 14) — what the one payslip on record paid, a
+ *     MONDAY start (another weekday is not on record: paycalc-3-7).
+ *   - The difference is between WALL-CLOCK readings (`proRateDays`): a period holding the spring clock change
+ *     is an hour short, and measured X.458 lost a joiner a day.
  *
- * Example: a 20 April joiner (a Monday), startDate = new Date(2026, 3, 20) = April 20 midnight.
- *   raw = (May 2 noon − April 20 midnight) / msPerDay = 12.5
- *   Math.round(12.5) = 13, + 1 → daysEmployed = 14 → factor = 14/28 = 0.5 (50%)
+ * Example: a 20 April joiner (Monday), startDate = new Date(2026, 3, 20).
+ *   raw = (May 2 noon − April 20 midnight) / msPerDay = 12.5 → round 13, + 1 → 14/28 = 0.5
  *   Verified against May 8 2026 payslip: London Allowance = £276.16 × 0.5 = £138.08. ✓
  *
  * DO NOT change startDate to noon — it would break the formula.
  * DO NOT change Math.round to Math.floor — it would give 13/28 = 46.4% (wrong).
- *
  * @param {Date|null|undefined} startDate  - Member's start date (midnight local)
  * @param {Date} periodStart               - Period start Sunday (noon local)
  * @param {Date} periodCutoff              - Period cutoff Saturday (noon local)
@@ -410,9 +367,8 @@ export function calcProRateFactor(startDate, periodStart, periodCutoff) {
 }
 
 /**
- * The two day counts behind `calcProRateFactor` — shared with the joiner notice, which prints them,
- * so the sentence a joiner reads and the factor their pay uses can never be two different counts.
- * Same formula and invariants as above; only the clock-change hour is removed.
+ * The two day counts behind `calcProRateFactor`, shared with the joiner notice so the sentence and the factor
+ * cannot disagree. Same formula and invariants.
  * @param {Date} startDate @param {Date} periodStart @param {Date} periodCutoff
  * @returns {{ daysEmployed: number, totalDays: number }}
  */
@@ -427,10 +383,9 @@ export function proRateDays(startDate, periodStart, periodCutoff) {
 }
 
 /**
- * Cap Saturday and Bank-Holiday hours against contracted hours, the way the payslip does:
- * Saturday hours fill contracted first (satCapped); Bank-Holiday hours take the remaining normal
- * hours (bhCapped); nonBhNorm is what's left as plain contracted basic. SINGLE SOURCE of the cap
- * rule — shared by computeGross, _varPayForPeriod (HPP) and _accrueBackPayPeriod (back-pay).
+ * Cap Saturday and Bank-Holiday hours against contracted hours, as the payslip does: Saturday fills
+ * contracted first (satCapped), Bank Holiday takes the remaining normal hours (bhCapped), nonBhNorm is the
+ * rest. SINGLE SOURCE of the cap rule — computeGross, _varPayForPeriod (HPP) and _accrueBackPayPeriod.
  * @param {{ effContr: number, satHrs?: number, bhHrs?: number }} i
  * @returns {{ satCapped: number, normHrs: number, bhCapped: number, nonBhNorm: number }}
  */
@@ -443,10 +398,8 @@ export function capHours(i) {
 }
 
 /**
- * Compute gross pay and its named components from period inputs.
- * BH and Boxing Day hours must already be zeroed by the caller for periods that
- * don't contain those days — this function trusts the values it receives.
- *
+ * Gross pay and its named components. BH and Boxing Day hours must already be zeroed by the caller for
+ * periods without those days — this trusts its inputs.
  * @param {object} i
  * @param {number} i.effContr  - Effective contracted hours (may be pro-rated for joiners)
  * @param {number} i.rate      - Hourly rate £
@@ -486,10 +439,10 @@ export function computeGross(i) {
 }
 
 /**
- * The payslip on screen's gross from its boxes (calculate()'s lines, here so a test can call them).
- * A JOINER'S share scales London and the contracted hours (£276.16 × 14/28 on the real 8 May 2026
- * payslip); bank holiday and Boxing Day hours count only in a payslip holding those days, as a save
- * can restore figures into rows the page hides. The page's side-effect-free lookups are passed in.
+ * The on-screen payslip's gross from its boxes (calculate()'s lines, here so a test can call them). A
+ * JOINER'S share scales London and contracted hours (£276.16 × 14/28 on the 8 May 2026 payslip); bank holiday
+ * and Boxing Day hours count only in a payslip holding those days, as a save can restore figures into hidden
+ * rows.
  * @param {any} p @param {TaxYear} ty its TAX_YEARS row
  * @param {{ rate: number, peerDays: number, otherAdj: number, hours: (hId: string, mId: string) => number,
  *   hasBankHoliday: (p: any) => boolean, hasBoxingDay: (p: any) => boolean, getProRateFactor: (p: any) => number,
@@ -518,17 +471,14 @@ const WEEK_OR_MONTH_1 = '(?:W(?:EEK|K)?|M(?:ONTH|TH)?)1';
 const NON_CUMULATIVE_MARKER = new RegExp(`[/-]?\\(?(?:${WEEK_OR_MONTH_1}(?:[/-]?${WEEK_OR_MONTH_1})?|X)\\)?$`);
 
 /**
- * A tax code as this calculator reads it: the ONE reader. computeTax prices with it, and
- * paycalc-periods.js asks it whether Year to Date figures can change a code at all, so the two
- * cannot disagree.
+ * A tax code as this calculator reads it: the ONE reader — computeTax and paycalc-periods.js both ask it, so
+ * they cannot disagree.
  *
- * A WEEK 1 / MONTH 1 code taxes each payslip on its own, as if it were the first of the year. HMRC
- * writes it W1, M1 or X after the code, but payslips also print Wk1, Mth1, "Week 1/Month 1", or a
- * slash ("1257L/M1") — all read as the marker.
- *  - Spaces go BEFORE the default, so a box holding only spaces is blank — 1257L — rather than an
- *    empty code the engine does not recognise.
- *  - A Welsh C prefix is dropped: Welsh income-tax rates are England's, so CBR/CD0/CD1/CNT price as
- *    BR/D0/D1/NT, and C0T keeps no allowance. (Numeric C-codes like C1257L are read by resolvePA.)
+ * A WEEK 1 / MONTH 1 code taxes each payslip on its own. Read as the marker: W1, M1, X, Wk1, Mth1, "Week
+ * 1/Month 1" or a slash ("1257L/M1").
+ *  - Spaces go BEFORE the default, so an all-space box is 1257L, not an unrecognised empty code.
+ *  - A Welsh C prefix is dropped (Welsh rates are England's): CBR/CD0/CD1/CNT price as BR/D0/D1/NT, C0T keeps
+ *    no allowance. Numeric C-codes are resolvePA's.
  * @param {unknown} taxCode  the Tax Code box's text
  * @returns {{ code: string, base: string, marker: string, nonCumulative: boolean, scottish: boolean,
  *   recognised: boolean }}
@@ -550,20 +500,16 @@ export function readTaxCode(taxCode) {
 }
 
 /**
- * How far the Year to Date Tax Paid may be above or below a normal working of the code before the
- * figures are judged not to come from it (owner, 15 Nov 2026; below too from 21 Nov). Real payslips
- * worked out the normal way land within 25p of this calculator's own cumulative figure (paycalc.md →
- * "(code × 10) + 9"), so £2 is rounding room, not a margin of opinion. computeTax says why it is there.
+ * How far Year to Date Tax Paid may sit above or below a normal working of the code before the figures are
+ * judged not to come from it (owner, 15 Nov 2026; below too from 21 Nov). Real payslips land within 25p
+ * (paycalc.md → "(code × 10) + 9"), so £2 is rounding room. computeTax says why.
  */
 const YTD_FIT_TOLERANCE = 2;
 
 /**
- * Compute income tax for a pay period.
- * Supports: nL, BR, D0, D1, NT, 0T, Kn, a week 1 / month 1 marker (`readTaxCode`), S prefix (Scottish).
- * When both ytdPay and ytdTax are provided (non-null), the code is cumulative and the figures FIT it,
- * switches to HMRC cumulative PAYE method: total tax owed YTD minus already collected.
- * Pass null for either to fall back to per-period estimation.
- *
+ * Income tax for a pay period: nL, BR, D0, D1, NT, 0T, Kn, a week 1 / month 1 marker (`readTaxCode`), S
+ * prefix (Scottish). With both ytdPay and ytdTax non-null, a cumulative code and figures that FIT it, HMRC
+ * cumulative PAYE (YTD owed − collected); else a per-period estimate.
  * @param {number} sacGross - Post-pension-sacrifice gross
  * @param {string} taxCode  - Raw PAYE code, e.g. '1257L', 'S1257L', 'BR', 'K500', '1257LW1'
  * @param {{ tax: object, scottishTax: object }} t - getThresholds() result
@@ -597,13 +543,10 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
     // L, M, N and T all encode the allowance the same way: (code number × 10). The suffix only says
     // WHY (L standard, M marriage-allowance recipient, N transferor, T other adjustments).
     const nm = baseCode.match(/^[SC]?(\d+)[LMNT]$/);
-    // HMRC's tax-free pay for a numeric code is (number × 10) + 9 — the code names a £10 band and
-    // PAYE grants its TOP (1257L = £12,579). Applied on the CUMULATIVE path only, and that split is
-    // MEASURED, not a hedge (Oct 2026, against the thirteen real 2025/26 payslips): cumulative
-    // without the 9 ran high every period, worst £3.75 by March, and with it lands within 25p;
-    // the non-cumulative estimate, which approximates a cumulative payroll one period at a time,
-    // matches 9 of 13 to the penny WITHOUT it and only 7 with it. So each path keeps what the real
-    // payslips say it should. K codes are untouched: no K-code payslip has been seen to check.
+    // HMRC's tax-free pay for a numeric code is (number × 10) + 9 (1257L = £12,579), on the CUMULATIVE path
+    // only — MEASURED against the thirteen real 2025/26 payslips (Oct 2026): cumulative without the 9 ran up
+    // to £3.75 high, with it within 25p; the per-period estimate matched 9 of 13 to the penny WITHOUT it, 7
+    // with. K codes untouched: no K-code payslip seen.
     if (nm) return (parseInt(nm[1]) * 10 + (cumulative ? 9 : 0)) / P_YR;
     return pa;
   }
@@ -625,12 +568,10 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
     // Verified against reference payslips P20 (01/08/2025) and P28 (26/09/2025).
     const taxable = Math.floor(Math.max(0, amount - scaledPa));
     if (isScottish) return calcBandedTax(taxable, SCOT.bands, scale || 1);
-    // HMRC's Taxable Pay Tables band TAXABLE pay (post-allowance) at fixed thresholds, regardless of
-    // the code's own allowance: 20% to £37,700, 40% to £125,140, 45% above. The basic-rate LIMIT is
-    // therefore a fixed £37,700 of taxable income (= TAX.b minus standard PA), not derived from the
-    // code's own PA. The HIGHER-rate band's taxable-pay TOP is £125,140, so its width is
-    // 125,140 − 37,700 = £87,440 — NOT TAX.h − TAX.b (an income-space width that started the 45% rate
-    // one PA-width early for 0T/K codes: computeTax(9000,'0T') gave £3,037.04 vs HMRC's £3,020.00).
+    // HMRC's tables band TAXABLE pay at fixed thresholds whatever the code's allowance: 20% to £37,700, 40%
+    // to £125,140, 45% above. So the higher band's width is 125,140 − 37,700 = £87,440 — NOT TAX.h − TAX.b,
+    // which started 45% one PA-width early for 0T/K codes (computeTax(9000,'0T'): £3,037.04 vs HMRC's
+    // £3,020.00).
     const basicBand = Math.max(0, (TAX.b - TAX.pa)) * (scale || 1);
     const highBand  = Math.max(0, TAX.h - (TAX.b - TAX.pa)) * (scale || 1);
     if      (taxable <= basicBand)            return taxable * TAX.r20;
@@ -638,15 +579,11 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
     else                                      return basicBand * TAX.r20 + highBand * TAX.r40 + (taxable - basicBand - highBand) * TAX.r45;
   }
 
-  // Cumulative PAYE: recalculate total tax owed on all YTD income, subtract what's been collected.
-  // Both ytdPay and ytdTax must be non-null — 0 is valid (first period); null means "not provided".
-  // Requiring both prevents ytdTax defaulting to 0 when only ytdPay is filled, which would
-  // make Math.max(0, cumTaxDue - 0) massively overstate tax for the period.
-  // HMRC "overriding limit" (Income Tax (PAYE) Regs, reg 23): the tax DEDUCTED in a pay period under
-  // a K CODE may never exceed 50% of the taxable payment for that period. A K-code rule only — K codes
-  // add notional pay, so uncapped tax can swallow the whole payment; no other code's rate reaches 50%.
-  // Tax the cap defers is collected later (the cumulative recalc picks it up from next period's Year
-  // to Date tax), so this caps the DISPLAY without corrupting the cumulative liability.
+  // Cumulative PAYE: tax owed on all YTD income less what was collected. BOTH ytdPay and ytdTax must be
+  // non-null (0 is valid; null = not provided): ytdTax defaulting to 0 would massively overstate tax.
+  // HMRC "overriding limit" (PAYE Regs, reg 23): tax DEDUCTED under a K CODE may never exceed 50% of the
+  // period's taxable payment (no other code's rate reaches 50%). The deferred tax is collected by next
+  // period's cumulative recalc, so this caps the DISPLAY without corrupting the liability.
   const isKCode = /^[SC]?K\d+$/.test(baseCode);
   const overridingLimit = isKCode ? Math.max(0, sacGross) * 0.5 : Infinity;
   /** This payslip on its own: the estimate without Year to Date figures. */
@@ -655,20 +592,16 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
 
   if (ytdPay != null && ytdTax != null && !isNonCum && periodN !== null) {
     const N = periodN;
-    // THE FIGURES MUST FIT THE CODE (owner, 15 Nov 2026). Worked out the normal way, a code takes
-    // exactly what it is due on the year so far, so the Tax Paid on the payslip the figures came from
-    // (period N − 1) is what this code takes on its Taxable Pay, to within pennies. Paid well beyond
-    // that, the figures did not come from this code the normal way (a week 1 / month 1 basis nothing
-    // on the payslip names, a code just changed, a mistyped figure), and the cumulative method would
-    // report the gap as a REFUND and take no tax at all. So such figures are not used, and the result
-    // says why.
-    // AND UNDER THE CODE TOO (owner, 21 Nov 2026). Tax Paid below the code was far more often a code
-    // in Your Settings with LESS tax-free pay than the payslip's (often the 1257L default), or figures
-    // filed one payslip early, than a code lowered mid-year — and each charged the whole year's
-    // "shortfall" on the next payslip (£609.60 where £415.80 was right). The cost, accepted: a code
-    // genuinely lowered gets this payslip's tax on its own, and the line says payroll may take more.
-    // K codes are left out of this side: the 50% limit legitimately leaves their Tax Paid short.
-    // Period 1 has no payslip before it in the year, so there is nothing to compare.
+    // THE FIGURES MUST FIT THE CODE (owner, 15 Nov 2026). Worked the normal way, the Tax Paid on the payslip
+    // the figures came from (period N − 1) is what this code takes on its Taxable Pay, to within pennies.
+    // Paid well beyond that (an unnamed week 1 basis, a code just changed, a typo), cumulative would report
+    // the gap as a REFUND and take no tax — so such figures are not used, and the result says why.
+    // AND UNDER THE CODE TOO (owner, 21 Nov 2026): Tax Paid below the code was more often a Settings code
+    // with LESS tax-free pay than the payslip's (often the 1257L default) or figures filed a payslip early,
+    // each charging the year's "shortfall" on the next payslip (£609.60 where £415.80 was right). Accepted
+    // cost: a code genuinely lowered gets this payslip's tax on its own, and the line says payroll may take
+    // more. K codes are left out of this side (the 50% limit leaves their Tax Paid short). Period 1 has
+    // nothing to compare.
     if (N > 1) {
       const expected = taxPennies(taxOnAmount(ytdPay, N - 1));
       const gap = ytdTax - expected;
@@ -678,14 +611,12 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
     }
     const cumGross = ytdPay + sacGross;
     const cumTaxDue = taxPennies(taxOnAmount(cumGross, N));   // the year's liability, to the penny below
-    // An OVER-collected year (a new starter off an emergency code, a code raised mid-year) is
-    // refunded by real cumulative PAYE. The estimate keeps the deduction at £0 — netting a refund
-    // into take-home would let one mistyped Year to Date figure invent money — but REPORTS the
-    // over-collection so the result can say a refund may be due, rather than a silently wrong £0.
-    // …AND NEVER MORE THAN THE PAY LEAVES. Real PAYE cannot deduct more than it pays, so neither can
-    // this — and the bound is what NI and loans LEAVE of the pay: bounded by the pay alone, a Tax Paid
-    // typed as 348 for 3,480 took all of it, NI came off on top, and the take-home read −£173.99.
-    // `payLimited` lets the result say the figures look wrong.
+    // An OVER-collected year is refunded by real cumulative PAYE. The estimate keeps the deduction at £0 —
+    // netting a refund into take-home would let one mistyped figure invent money — but REPORTS it, so the
+    // result can say a refund may be due.
+    // …AND NEVER MORE THAN THE PAY LEAVES after NI and loans: bounded by pay alone, a Tax Paid typed as 348
+    // for 3,480 took it all and the take-home read −£173.99. `payLimited` lets the result say the figures
+    // look wrong.
     const due = Math.min(Math.max(0, cumTaxDue - ytdTax), overridingLimit);
     const payLeft = Math.max(0, sacGross - otherDeductions);
     return { tax: taxPennies(Math.min(due, payLeft)), usingCumulative: true, payLimited: due > payLeft,
@@ -696,8 +627,7 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
 }
 
 /**
- * Compute National Insurance contribution.
- * 8% on earnings between PT and UEL; 2% above UEL.
+ * National Insurance: 8% between PT and UEL; 2% above UEL.
  * @param {number} sacGross - Post-pension-sacrifice gross
  * @param {{ pt: number, uel: number, r8: number, r2: number }} ni
  * @returns {number}
@@ -711,7 +641,7 @@ export function computeNI(sacGross, ni) {
 }
 
 /**
- * Compute Student Loan repayment. HMRC rounds down to the nearest whole pound.
+ * Student Loan repayment, rounded down to the whole pound (HMRC).
  * @param {number} sacGross   - Post-pension-sacrifice gross
  * @param {string} plan       - 'plan1'|'plan2'|'plan4'|'plan5'|'postgrad'|'none'
  * @param {object} slByYear   - SL_BY_YEAR[yearLabel] (per-year plan threshold map)
@@ -722,32 +652,24 @@ export function computeSL(sacGross, plan, slByYear, skip = false) {
   if (skip || plan === 'none' || !slByYear) return 0;
   const slPlan = (/** @type {Record<string, any>} */ (slByYear))[plan];
   if (!slPlan) return 0;   // unknown/withdrawn plan for this year (e.g. Plan 5 in 2025/26) → no deduction
-  // HMRC Student/Postgraduate Loan method: subtract the pay-period threshold (annual ÷ 13, floored to
-  // the nearest PENNY) from earnings, apply the recovery rate to the FULL excess (pence included), then
-  // round the resulting deduction DOWN to a whole pound. The DEDUCTION is the only figure rounded to £.
+  // HMRC method: earnings less the period threshold (annual ÷ 13, floored to the PENNY), the rate on the FULL
+  // excess (pence included), then the DEDUCTION rounded DOWN to a whole pound.
   //
-  // ⚠️ Do NOT re-add a whole-pound floor on the excess before the rate: it gives the WRONG figure on
-  // real Plan 1 payslips — P2 gross £4382.88, threshold £2005.00, excess £2377.88 → floor(2377.88 ×
-  // 0.09) = floor(214.009) = £214 (the real payslip), whereas flooring the excess first gave £213.
-  // Locked by the PAYSLIP_ACTUALS.sl regression in paycalc.test.mjs.
+  // ⚠️ Do NOT re-add a whole-pound floor on the excess: on a real Plan 1 payslip (excess £2377.88) it gave
+  // £213 where the payslip says floor(214.009) = £214. Locked by the PAYSLIP_ACTUALS.sl regression in
+  // paycalc.test.mjs.
   const threshold = Math.floor(slPlan.t * 100) / 100;   // penny-floored periodic threshold
   return Math.floor(Math.max(0, sacGross - threshold) * slPlan.r);
 }
 
 /**
- * Price ONE payslip from its gross: the pension off the top (salary sacrifice), then National
- * Insurance and the student loans on what is left, then income tax, then the take-home as the
- * summary rows show it. The ONE pricing pipeline — `calculate()` (paycalc-app.js) and
- * `computeYearSoFar` (paycalc-year-summary.js) both call it, so the year so far cannot disagree with
- * the payslips it sums.
+ * Price ONE payslip from its gross: pension off the top (salary sacrifice), NI and student loans on what is
+ * left, then income tax, then the take-home as the summary rows show it. The ONE pricing pipeline —
+ * `calculate()` and `computeYearSoFar` both call it, so the year so far cannot disagree with its payslips.
  *
- * It decides NOTHING about its inputs: which gross (lumps folded in or not), which pension (the box,
- * the saved figure, the opt-out spell, the period default), whether the loans have stopped, and
- * whether the Year to Date figures may be used at all (the source + 1 anchoring) all belong to the
- * caller — for the payslip on screen, `takeHomeInputs` below. NI and the loans come BEFORE the tax
- * because neither depends on it and the cumulative tax is bounded by what they leave
- * (`otherDeductions`, computeTax).
- *
+ * It decides NOTHING about its inputs (which gross, which pension, whether loans stopped, whether Year to
+ * Date figures may be used) — the caller does: for the payslip on screen, `takeHomeInputs`. NI and loans come
+ * BEFORE tax because the cumulative tax is bounded by what they leave (`otherDeductions`).
  * @param {object} i
  * @param {number} i.gross        - the payslip's gross BEFORE the pension, any opt-in lumps included
  * @param {number} i.pension      - the pension deducted, already resolved and floored by the caller
@@ -777,36 +699,27 @@ export function pricePayslip({ gross, pension, taxCode, thresholds, plan, pgLoan
 }
 
 /**
- * WHAT THE PAYSLIP ON SCREEN IS PRICED ON — the rules that turn what the page holds into
- * `pricePayslip`'s inputs, kept out of `calculate()` so a test can CALL each. Every one of them is
- * quiet when it breaks — the £ stays plausible.
+ * WHAT THE PAYSLIP ON SCREEN IS PRICED ON — kept out of `calculate()` so a test can CALL each rule. Every one
+ * breaks quietly: the £ stays plausible.
  *
- * 1. BACK PAY joins only on the payslip it is paid in, and only once the member has ticked it in
- *    (opt-in, OFF by default — the card works the lump out and shows it either way). Without the
- *    payslip check the lump sat on EVERY payslip of the year (PAY-3).
-
- * 2. THE HOLIDAY PAY PREMIUM joins only once ticked, the same opt-in: until then the banner says it
- *    could land here, and it is NOT added. `premium.amount` is already the figure landing on THIS
- *    payslip (0 on any but its January one — paycalc-hpp-schedule.js decides which).
- *    A banner may say "Includes" only about the two sums returned here (`bpThisPeriod`,
- *    `hppForPeriod`), the ones folded into `grossWithBp` — never the sums merely available
- *    (paycalc-money-banner.js, whose test holds the caller to it).
- * 3. A BLANK PENSION BOX — or one holding nothing readable, a lone "." or "-" mid-edit — is THIS
- *    payslip's default, never £0, or retyping the field would flash a take-home inflated by the whole
- *    pension; a typed 0 is a genuine opt-out and is kept. A typed figure is floored at 0: a pasted
- *    negative would add untaxed headroom and inflate the take-home.
- * 4. THE STUDENT-LOAN STOP: deductions end from ONE payslip onward while earlier payslips keep
- *    theirs, so they still match the real ones (setting the plan to None would strip those too); both
- *    loans stop together. The select's choice, else what is STORED: a stop naming a payslip the list
- *    no longer offers reads as '' there and must stay in force (paycalc-periods.js → the rollover
- *    note). The select comes first, as storage may be blocked, and saveSettings stores every pick.
- * 5. YEAR TO DATE FIGURES are used only on the payslip STRAIGHT AFTER the one they came from: the
- *    cumulative method adds this payslip's pay to the totals entered, so anywhere else stale figures
- *    would be read as last payslip's totals and skew the tax — and the chip and note, which follow
- *    what computeTax DID, would call them "in use" beside a £ priced on them. A blank or unreadable
- *    box is NULL, never 0: computeTax needs BOTH, and 0 is a figure (paycalc.md).
+ * 1. BACK PAY joins only on the payslip it is paid in, and only once ticked in (opt-in, OFF by default).
+ *    Without the payslip check the lump sat on EVERY payslip of the year (PAY-3).
+ *
+ * 2. THE HOLIDAY PAY PREMIUM joins only once ticked; until then the banner says it could land here.
+ *    `premium.amount` is already THIS payslip's figure (paycalc-hpp-schedule.js decides). A banner may say
+ *    "Includes" only about the two sums returned here (`bpThisPeriod`, `hppForPeriod`) — never sums merely
+ *    available (paycalc-money-banner.js, whose test holds the caller to it).
+ * 3. A BLANK PENSION BOX — or an unreadable one ("." or "-" mid-edit) — is THIS payslip's default, never £0
+ *    (retyping would flash a take-home inflated by the whole pension); a typed 0 is a genuine opt-out. A
+ *    typed figure is floored at 0: a pasted negative would inflate the take-home.
+ * 4. THE STUDENT-LOAN STOP: deductions end from ONE payslip onward while earlier ones keep theirs (setting
+ *    the plan to None would strip those too); both loans stop together. The select's choice, else what is
+ *    STORED: a stop naming a payslip the list no longer offers reads '' there and must stay in force
+ *    (paycalc-periods.js → the rollover note).
+ * 5. YEAR TO DATE FIGURES are used only on the payslip STRAIGHT AFTER the one they came from: anywhere else
+ *    they would be read as last payslip's totals, skew the tax, and the chip and note would call them "in
+ *    use". A blank or unreadable box is NULL, never 0: computeTax needs BOTH, and 0 is a figure (paycalc.md).
  * 6. `periodN` is the payslip's place in its tax year (`periodInTaxYear`).
- *
  * @param {object} i
  * @param {{ num: number }} i.p  the payslip on screen
  * @param {{ first: number }} i.ty  its tax year

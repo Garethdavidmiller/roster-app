@@ -2,61 +2,30 @@
 /**
  * christmas-leave.js — CHRISTMAS DAY AND BOXING DAY: who is on leave, what it costs, and the day in lieu.
  *
- * ── THE OWNER'S RULES (5 Nov 2026; built v25.37) ─────────────────────────────────────────────────
+ * ── THE OWNER'S RULES (5 Nov 2026) ── The station is closed, so `getBaseShift` makes both rest days for
+ * everybody (`isChristmasRD`, still applied before every override). On top, from Christmas 2026:
+ *   1. Somebody DUE AT WORK on either day by their pattern — a SHIFT — is shown on annual leave, listed in
+ *      their leave records, at no cost. A spare day is NOT due at work (owner, 19 Nov 2026: "Christmas days
+ *      and Boxing days cannot be spare days even if they fall in a usually spare week"): it is a rest day, no
+ *      leave, no day in lieu. Nor can a Spare turn be recorded or imported there (admin-day-pills.js,
+ *      checkDayRules in admin-shift-rules.js, normaliseCellValue in roster-cell-rules.js).
+ *   2. Never on a Sunday (uncontracted: nobody is due at work).
+ *   3. Somebody due at work on Boxing Day who WORKS it earns one day of annual leave in lieu, from 27
+ *      December to the end of the next year — every grade alike, Dispatchers included since 29 Nov 2026
+ *      (their bank-holiday lieu days are the clerks' `lieuDays` now). Working it from a rest day is overtime
+ *      and earns none. The day is SPENT WHERE IT IS NEEDED (owner, 25 Nov 2026): its own year when December
+ *      leave after it runs past that year's allowance, else the next (`boxingDayLieuYear`, al-entitlement.js,
+ *      which needs the leave count).
  *
- * The station is closed on Christmas Day and Boxing Day, so `getBaseShift` makes both a rest day for
- * everybody (`isChristmasRD`, roster-data.js — unchanged, and still applied before every override).
- * On top of that, from Christmas 2026:
+ * DERIVED, NEVER STORED: it follows from the pattern and the date (a stored copy would go stale with every
+ * roster change). Anything recorded on the day still wins (`resolveDayShift`), and `consumesEntitlement`
+ * charges neither day for leave somebody DID record.
  *
- *   1. Somebody DUE AT WORK on either day by their pattern — a SHIFT — is shown on annual leave and
- *      has it listed in their leave records, and it costs them nothing. A spare day is NOT due at
- *      work there (owner, 19 Nov 2026: "Christmas days and Boxing days cannot be spare days even if
- *      they fall in a usually spare week"): a spare week's 25 or 26 December is a rest day, with no
- *      leave shown and no day in lieu for working Boxing Day — that is overtime from a rest day. Nor
- *      can a Spare turn be recorded or imported on either day (admin-day-pills.js, checkDayRules in
- *      admin-shift-rules.js, normaliseCellValue in roster-cell-rules.js).
- *   2. Never on a Sunday. Sundays are uncontracted, so nobody is due at work on one.
- *   3. Somebody due at work on Boxing Day who WORKS it earns one day of annual leave in lieu, to take
- *      from 27 December to the end of the next year — every grade alike, a Dispatcher included.
- *      Working Boxing Day from a rest day is overtime, and earns none.
- *
- * Rule 3 used to give a Dispatcher nothing on a Boxing Day that was a bank holiday, because the app
- * then counted a day in lieu for every bank holiday a Dispatcher worked and had already counted it.
- * Since 29 Nov 2026 (owner) the app counts none: a Dispatcher's bank-holiday days in lieu are the
- * roster clerks' figure (`lieuDays`, al-contract.js), so this rule is the only one in the app that
- * sees a worked Boxing Day, and a Dispatcher earns it exactly as a CEA or a CES does.
- *
- * Rule 3's year has changed twice. It was the Boxing Day's own year until the roster clerk said the
- * day in lieu is valid for a year, every year; the owner then chose the next year's allowance (15 Nov
- * 2026), so a Boxing Day worked in 2026 was a day to take in 2027 — and could not be taken on New
- * Year's Eve. Since 25 Nov 2026 (owner) it is SPENT WHERE IT IS NEEDED: in its own year when leave
- * after it that December runs past that year's allowance, otherwise in the next
- * (`boxingDayLieuYear`, al-entitlement.js, which needs the leave count and so cannot live here).
- *
- * ── DERIVED, NEVER STORED ────────────────────────────────────────────────────────────────────────
- *
- * Whether a member has the leave follows entirely from their pattern and the date, so nothing is
- * written to Firestore. A stored copy would need writing every December and would go stale whenever
- * a roster changed after it. Anything recorded on the day still wins — an overtime shift on Boxing
- * Day shows as worked, a correction as rest — because the leave is shown only where no override
- * applies (`resolveDayShift`). Being derived, it never reaches the allowance count, which reads
- * overrides; and `consumesEntitlement` (al-entitlement.js) charges neither day in any case, for leave
- * somebody DID record there.
- *
- * ── WHY THIS IS ITS OWN MODULE, AND THE ONE DOOR IT COSTS ────────────────────────────────────────
- *
- * Every Christmas rule is here rather than spread across the three modules it touches — roster-data.js
- * (the pattern), override-utils.js (what a day shows) and al-entitlement.js (what it costs). It imports
- * from the first two and is imported by the third, so there is no cycle (import-graph.test.mjs), and neither of
- * the first two had room for it (coordinator-ratchet.test.mjs).
- *
- * The cost is that `getALEntitlement` (al-contract.js) cannot add the Boxing Day day itself: it would
- * have to import this module, which imports al-contract.js. So the WHOLE allowance is `entitlementFor` in al-entitlement.js, and
- * christmas-leave.test.mjs fails if any other module calls `getALEntitlement` directly — a second door
- * would be a surface that quietly leaves the earned day out.
- *
- * The depot's spreadsheet agrees on the counts: both days are `Closed` in every grade's block, so
- * neither is ever counted there (AL_WORKBOOK.md §4 and §9).
+ * ITS OWN MODULE, AND THE ONE DOOR IT COSTS: it imports roster-data.js and override-utils.js and is imported
+ * by al-entitlement.js (no cycle; import-graph.test.mjs). So `getALEntitlement` cannot add the Boxing Day day
+ * itself, and the WHOLE allowance is `entitlementFor` — christmas-leave.test.mjs fails if any other module
+ * calls `getALEntitlement`. The depot spreadsheet agrees: both days are `Closed` in every grade
+ * (AL_WORKBOOK.md §4 and §9).
  */
 
 import { getPatternShift, isChristmasRD, isWorkedShift, formatISO, parseISODate } from './roster-data.js';
@@ -125,20 +94,11 @@ export function isUncountedChristmasLeave(shift, dateStr, christmasLeave) {
 }
 
 /**
- * The allowance a day in lieu for working Boxing Day `year` goes to when leave after it that December
- * does not need it (rule 3): the NEXT year's (owner, 15 Nov 2026). Where it IS spent, its own year or
- * this one, is `boxingDayLieuYear` (al-entitlement.js), because that needs the leave count. The surfaces
- * that word a worked Boxing Day (the Calendar's day panel, Admin's week grid) name both years, so no two
- * can disagree about where the day goes.
- *
- * Why the next year, not the Boxing Day's own: the roster clerk says the day is valid for a year,
- * every year. Added to the year it was earned in, it could be taken only in the last days of
- * December, or in January through the carry-back (leave-year.js).
- *
- * The same for every grade (owner, 29 Nov 2026). It had one exception, a Dispatcher whose Boxing Day
- * was a bank holiday, whose day the app's own bank-holiday count put in that year; the app no longer
- * counts a Dispatcher's bank holidays (al-contract.js), so the exception went with it. The member is
- * still taken, so the callers need not change if a rule by person ever returns.
+ * The allowance a day in lieu for working Boxing Day `year` goes to when December leave does not need it: the
+ * NEXT year's (owner, 15 Nov 2026; the clerk: valid for a year — in its own year it could be taken only in
+ * the last days of December). Where it IS spent is `boxingDayLieuYear`. The surfaces that word a worked
+ * Boxing Day name both years. The same for every grade (owner, 29 Nov 2026); `_member` is still taken so
+ * callers need not change if a per-person rule returns.
  * @param {TeamMember|null|undefined} _member  teamMembers entry
  * @param {number|string} year  the Boxing Day's year
  * @returns {number}  the allowance year
@@ -177,18 +137,10 @@ export function allowanceYearsOf(_member, dateStr) {
 }
 
 /**
- * The day in lieu for working Boxing Day that `year`'s ALLOWANCE holds — 1 or 0 (rule 3). `year` is
- * the allowance, so the Boxing Day asked about is the one before it (`boxingDayForAllowance`): the
- * 2027 allowance holds the day earned on 26 December 2026.
- *
- * Earned when the member was due at work on Boxing Day by their pattern (`isChristmasLeaveDay`) and
- * the day's WINNING override is a worked shift — resolved with `shouldReplaceOverride`, as every
- * consumer resolves it, so a stale document can neither earn nor lose the day.
- *
- * EVERY GRADE ALIKE (owner, 29 Nov 2026). Until then a Dispatcher earned nothing here in a year whose
- * Boxing Day was a bank holiday, because the app's own bank-holiday count had the day; that count is
- * gone (a Dispatcher's bank-holiday days in lieu are the clerks' `lieuDays`), so a Dispatcher due at
- * work on Boxing Day who works it earns this day as a CEA or a CES does, in any year.
+ * The day in lieu that `year`'s ALLOWANCE holds — 1 or 0 — for the Boxing Day before it
+ * (`boxingDayForAllowance`: the 2027 allowance holds 26 December 2026's). Earned when due at work by pattern
+ * (`isChristmasLeaveDay`) and the day's WINNING override (`shouldReplaceOverride`) is a worked shift. Every
+ * grade alike (owner, 29 Nov 2026).
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {number|string} year  the ALLOWANCE year, not the Boxing Day's
  * @param {Array<any>} [overrides] the member's overrides (any others are ignored)
@@ -230,19 +182,11 @@ export function resolveDayShift(override, baseShift, sunday, christmasLeave, chr
 }
 
 /**
- * The member's CHRISTMAS LEAVE days in `year` — 25 and/or 26 December, ISO, ascending.
- *
- * The leave records list them (Admin's Recorded Annual Leave, the Calendar's leave panel) because the
- * owner asked for Christmas leave to be RECORDED, not merely shown. They are listed BESIDE the counted
- * days and never among them.
- *
- * A date is listed exactly when the Calendar shows the member on Christmas LEAVE that day — because
- * both ask `resolveDayShift`. That is the leave shown from the roster where the pattern had them due at
- * work, or leave somebody RECORDED on the day whatever the pattern says, which is never counted either.
- * The second half was due days only until 7 Nov 2026: a record on a day the member rests by pattern
- * was drawn as "Christmas, not counted", dropped from the ordinary rows (`consumesEntitlement`), and so
- * listed nowhere it could be deleted. A worked Boxing Day is work, not leave, and a correction is rest;
- * a Sunday shows no leave, so lists none. One winner per date, resolved as every consumer resolves it.
+ * The member's CHRISTMAS LEAVE days in `year` (ISO, ascending). Listed in the leave records because the owner
+ * asked for it RECORDED, beside the counted days, never among them. Listed exactly when the Calendar shows
+ * Christmas LEAVE (both ask `resolveDayShift`): pattern leave on a due day, or leave RECORDED on the day
+ * whatever the pattern (else such a record was listed nowhere it could be deleted). A worked Boxing Day is
+ * work, a correction rest, a Sunday nothing. One winner per date.
  * @param {{ member: any, year: number|string, overrides: any[] }} args
  * @returns {string[]}
  */

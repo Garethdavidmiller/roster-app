@@ -1,12 +1,8 @@
 // @ts-check
 /**
- * notif.js — Shared Web Push notification state + subscribe/unsubscribe logic.
- *
- * Single source of truth for the VAPID key and the push-subscription lifecycle.
- * Imported by nav-bell.js (the drawer bell), nav-panel.js (sign-out's release), nav-panel-markup.js
- * (whether to draw the bell), calendar-notif-prompt.js (renewal + the one-off prompt), notif-card.js
- * (the Settings Notifications card), install-prompt.js, settings-install-card.js, paycalc-transfer-card.js,
- * and session.js (dynamically, for `releaseDevicePush`).
+ * notif.js — Shared Web Push notification state + subscribe/unsubscribe logic: the single source of truth for
+ * the VAPID key and the push-subscription lifecycle (grep its importers; session.js loads it dynamically for
+ * `releaseDevicePush`).
  *
  * Public API:
  *   notifSupported()        → boolean — push usable on this device/browser
@@ -20,11 +16,8 @@
  *   isStandalonePWA()       → boolean — running as the installed app, not in a browser tab (display-mode.js)
  *   onPagesMirror()         → boolean — served from the GitHub Pages mirror, not the main address
  *   state = 'on'|'off-default'|'off-lapsed'|'denied'|'unsupported'
- *
- * A DELIBERATE OFF IS 'off-default', NOT 'off-lapsed'. Granted + no subscription is
- * what a lapse and a Disable both look like to the browser, so the Settings card told a member who had
- * just switched them off that they "have stopped". `USER_OFF_KEY` records the choice on the device;
- * a successful subscribe clears it.
+ * A DELIBERATE OFF IS 'off-default', NOT 'off-lapsed' (to the browser both look like granted + no
+ * subscription): `USER_OFF_KEY` records the choice; a successful subscribe clears it.
  */
 
 import { savePushSubscription, deletePushSubscription, currentAuthUid } from './firebase-client.js';
@@ -263,19 +256,11 @@ export async function getNotifState() {
 }
 
 /**
- * Read-only notification state, from THIS BROWSER alone — the same five values as getNotifState(),
- * with no side effect: no Firestore read or write, no unsubscribe, no re-subscribe, no VAPID-rotation
- * migration. For UI that re-reads often: the drawer bell (every drawer open) and the Settings card.
- *
- * It does NOT always agree with getNotifState(), and says 'on' in two cases that one would not:
- *   · a subscription made under an OLD VAPID key — getNotifState() re-subscribes it, this reports it on;
- *   · a subscription with no server record behind it (the record was released at a sign-out, or its
- *     re-save failed) — getNotifState() saves it again (at once when the account or the endpoint
- *     changed, else within a day), this never looks.
- * A keyless subscription is the one structural fault it does check ('off-lapsed', as getNotifState
- * says), and it leaves the rollback to getNotifState(). That runs on a Calendar load with a named
- * grant (calendar-notif-prompt.js) and once each time Settings opens signed in (notif-card.js), so
- * until the member next opens one of those, the drawer's bell shows the browser's view and nothing more.
+ * Read-only state from THIS BROWSER alone — the same five values, with no Firestore read or write, no
+ * (re/un)subscribe, no VAPID migration — for frequent UI reads (the drawer bell, the Settings card). It says
+ * 'on' where getNotifState() would act: a subscription under an OLD VAPID key, or one with no server record
+ * behind it. A keyless subscription is 'off-lapsed', rollback left to getNotifState(), which runs on a named
+ * Calendar load (calendar-notif-prompt.js) and each Settings open (notif-card.js).
  * @returns {Promise<'on'|'off-default'|'off-lapsed'|'denied'|'unsupported'>}
  */
 export async function peekNotifState() {
@@ -304,17 +289,12 @@ export async function peekNotifState() {
 }
 
 /**
- * Turn notifications on. Requests browser permission when it has not been asked,
- * then subscribes. A no-op resulting in 'denied' if the user blocks the prompt, and a no-op answering
- * 'off-default' on the GitHub Pages mirror (`onPagesMirror`), where nothing is asked or subscribed.
- *
- * THE PERMISSION REQUEST IS MADE BEFORE ANYTHING IS AWAITED. Call this straight from the tap's
- * handler, with no `await` before it: iPhone Safari (and Firefox) honour `requestPermission()` only
- * while the tap's user activation lasts, and an await in front of it can outlive that, so the prompt
- * never shows. A caller that must wait for something before the record is SAVED — Settings waits for
- * its session, because `savePushSubscription` names the record's owner from the account signed in at
- * that moment — passes it as `beforeSubscribe`: it is awaited only after permission is granted.
- *
+ * Turn notifications on: request permission if not yet asked, then subscribe. 'denied' if blocked;
+ * 'off-default' on the GitHub Pages mirror (`onPagesMirror`), where nothing is asked.
+ * THE PERMISSION REQUEST IS MADE BEFORE ANYTHING IS AWAITED: call straight from the tap, with no `await`
+ * first — iPhone Safari (and Firefox) honour `requestPermission()` only while the tap's activation lasts.
+ * Anything needed before the record is SAVED (Settings' session, since `savePushSubscription` names the
+ * signed-in owner) goes in `beforeSubscribe`, awaited after permission.
  * @param {object} [opts]
  * @param {() => Promise<unknown>} [opts.beforeSubscribe] awaited after permission is granted and
  *   before the subscription is made and saved. A rejection is ignored, as the card's wait always was.
@@ -402,36 +382,20 @@ async function _disableNotifications() {
 }
 
 /**
- * On SIGN-OUT, while still signed in: delete this device's `pushSubscriptions` record (Sep 2026
- * review). The record's `owner` is the signed-in uid, and the TARGETED notices — a reset request
- * naming a locked-out colleague, "the admin reset your password" — go to every device that uid owns.
- * On a shared device that owner outlived the sign-out, so whoever picked it up next got them.
- *
- * When the delete is CONFIRMED the browser subscription is kept, so the device keeps its
- * notification setting: the re-save throttle is cleared, and the next `getNotifState()` re-saves the
- * record as whoever is signed in then. Only a confirmed delete earns that — see the last paragraph.
- * That re-save is made by `getNotifState`, which runs on a signed-in CALENDAR load
- * (`calendar-notif-prompt.js`) and, since 22 November 2026 (owner decision), once each time SETTINGS
- * opens signed in (`notif-card.js`), so the Notifications card's "✓ On" has a record behind it. The
- * drawer's bell reads through `peekNotifState`, which writes nothing by design, so a member who signs
- * back in on any other page sees "on" with no record behind it until they next open one of those two.
- *
- * UNLESS THE RECORD CANNOT BE DELETED (48-hour review). The rule lets only its owner delete it, and
- * the Calendar's member card is shown precisely when a local session has OUTLIVED its Firebase
- * identity — so its sign-out (to the staff PIN, while there was one) and the drawer's Sign out there
- * ran a delete that was always refused, and the departed member's personal notices kept arriving
- * on a shared PC. When the delete fails, the browser subscription is dropped instead: the next send
- * to that endpoint gets a 410, and the server deletes the record itself (`sendTargetedPush`/`fanOutPush`). The cost is that
- * the next person on this device switches notifications on again — the right way round for a
- * device being handed over.
- * Best-effort and TIME-BOXED — a sign-out must never wait on a service worker or a network that is
- * not answering. A delete still unconfirmed at the time box is treated as a refused one: the browser
- * subscription is dropped, because walking away left the record reachable. THE
- * COST, stated rather than discovered: on a slow or offline connection a delete that DID land can be
- * acknowledged too late, so a member signing out of their OWN phone on poor signal comes back to
- * notifications off — the bell reads "off-lapsed" and they switch them on again. Accepted: a member
- * re-enabling their own bell is recoverable and visible; a departed member's personal notices on a
- * shared device are neither.
+ * On SIGN-OUT, while still signed in: delete this device's `pushSubscriptions` record. Its `owner` is the
+ * signed-in uid, and TARGETED notices (a reset request naming a colleague, "the admin reset your password")
+ * go to every device that uid owns — on a shared device, to whoever came next.
+ * A CONFIRMED delete keeps the browser subscription (the device keeps its setting): the throttle is cleared
+ * and the next `getNotifState()` (a named Calendar load, or Settings since 22 November 2026, owner) re-saves
+ * it as whoever is signed in. The bell (`peekNotifState`) writes nothing, so it may show "on" without a
+ * record until then.
+ * UNLESS THE RECORD CANNOT BE DELETED: only its owner may, and the Calendar's member card appears exactly
+ * when the identity is gone, so that delete was always refused. Then the browser subscription is dropped: the
+ * next send gets a 410 and the server deletes the record (`sendTargetedPush`/`fanOutPush`). The next person
+ * re-enables — right for a device being handed over.
+ * Best-effort and TIME-BOXED: a delete unconfirmed at the bound is treated as refused. THE COST, stated: on
+ * poor signal a member signing out of their OWN phone may come back to "off-lapsed" and re-enable. Accepted:
+ * that is visible and recoverable; a departed member's notices on a shared device are neither.
  * @param {number} [timeoutMs]
  * @returns {Promise<void>}
  */

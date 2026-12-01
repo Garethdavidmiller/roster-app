@@ -1,7 +1,17 @@
 // @lane hygiene
 /**
- * uk-english-parity.test.mjs — the app speaks UK English (owner, 3 Nov 2026).
- * Run: node scripts/run-tests.mjs test/uk-english-parity.test.mjs   (part of `npm run test:hygiene`)
+ * staff-wording-parity.test.mjs — the words staff read are spelt one way: UK English throughout
+ * (owner, 3 Nov 2026), and RDW has one name on screen, "Rest Day Working" (17 Nov 2026).
+ * Run: node scripts/run-tests.mjs test/staff-wording-parity.test.mjs   (part of `npm run test:hygiene`)
+ *
+ * @nodeps-safe — runs on a bare checkout with nothing installed.
+ *
+ * Two rules of one kind — a spelling refused in every file staff are served, with comments stripped
+ * so a header may quote what it forbids — in one file with one reader and one comment stripper
+ * (they were uk-english-parity and rdw-term-parity; 1 Dec 2026). app-name-parity.test.mjs is the
+ * third of the kind and keeps its own file.
+ *
+ * ═══ 1. UK ENGLISH ════════════════════════════════════════════════════════════════════════════
  *
  * ── WHY THIS IS A GATE AND NOT JUST A CONVENTION ────────────────────────────────────────────────
  *
@@ -25,15 +35,44 @@
  * it cannot be one: not followed by a colon and not part of a hyphenated property.
  * Copy assembled from parts at runtime, a word this list does not know, and the rendered page are
  * outside it. It is a floor, not a proof.
+ *
+ * ═══ 2. "REST DAY WORKING" ════════════════════════════════════════════════════════════════════
+ *
+ * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
+ *
+ * RDW was spelt two ways (review, 17 Nov 2026). "Rest Day Worked" was on the Calendar's legend, its
+ * day panel and Team Week, on Admin's Saved Changes and in the Pay Calculator's glossary.
+ * "Rest Day Working" was on the Pay Calculator's own row — the one that decides where a member types
+ * the hours — on Admin's Sunday pill and in the Pay Calculator Guide.
+ *
+ * A colleague matching a payslip line ("RDW 1.25") to the app should meet ONE name for it. "Rest Day
+ * Working" is the railway's own term and the one the Pay Calculator row already used, so it is the
+ * one kept. Surfaces written in sentence case ("Rest day"; "Annual Leave" is a name, as the owner writes it) write "Rest day working".
+ *
+ * ── WHAT IT READS, AND WHAT IT LEAVES ALONE ─────────────────────────────────────────────────────
+ *
+ * Every file served from the root (.html, .js, .css), with comments stripped, as
+ * app-name-parity.test.mjs does. It forbids the old LABEL: "Rest Day Worked" or "Rest day worked"
+ * with a capital R, or "rest day worked" in brackets or after a dash. Lower-case prose — "a rest day
+ * worked is paid at a different rate" — is an ordinary English noun phrase, and is left alone.
+ *
+ * Not functions/: the one use there is the roster-import prompt's vocabulary, read by a model, and
+ * no push notification names RDW. Copy assembled at runtime from parts is beyond a source scan; the
+ * anchors below pin the surfaces that matter by name.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { TYPES } from '../admin-shift-types.js';
+import { shiftWords } from '../shift-words.js';
+import { GLOSSARY } from '../glossary.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
+
+// ═══ 1. UK ENGLISH ═══════════════════════════════════════════════════════════════════════════════
 
 /** American spellings with a UK form, none of them a name any API in this codebase defines. Each
  *  entry is a whole word with its own endings, because a shared ending list cannot know that UK
@@ -136,5 +175,60 @@ describe('the app speaks UK English', () => {
             'owner): colour, behaviour, cancelled, organise, analyse, grey, favourite, 3 November 2026,\n' +
             '24-hour times. A name a platform defines (CSS `color`) is not copy and is not on the list:\n  ' +
             offenders.join('\n  '));
+    });
+});
+
+// ═══ 2. "REST DAY WORKING" ═══════════════════════════════════════════════════════════════════════
+
+/** The old label, in each of the three shapes it took on screen. */
+const OLD_LABEL = /\bRest\s+(?:Day|day)\s+(?:Worked|worked)\b|\(\s*rest\s+day\s+worked\s*\)|[—–]\s*rest\s+day\s+worked\b/g;
+
+/** Every file served from the root — the RDW label is not in functions/ (the header says why). */
+const SERVED = readdirSync(new URL('.', REPO_ROOT_URL))
+    .filter(f => /\.(html|js|css)$/.test(f) && !f.includes('.test.') && f !== 'purify.es.mjs');
+
+describe('RDW is "Rest Day Working" everywhere a colleague reads it', () => {
+    test('the guard can see each shape of the old label, and leaves prose alone', () => {
+        // Guard the guard: a pattern that matched nothing would pass every file forever.
+        for (const s of ['Rest Day Worked', 'Rest day worked', 'Induction (rest day worked)', 'Training — rest day worked']) {
+            assert.ok(s.match(OLD_LABEL), `the pattern misses ${JSON.stringify(s)}`);
+        }
+        for (const s of ['a rest day worked is paid at 1.25×', 'Rest Day Working', 'Rest day working hours']) {
+            assert.equal(s.match(OLD_LABEL), null, `the pattern wrongly flags ${JSON.stringify(s)}`);
+        }
+    });
+
+    test('no served file labels RDW "Rest Day Worked"', () => {
+        /** @type {string[]} */
+        const offenders = [];
+        for (const f of SERVED) {
+            const src = code(read('./' + f), f);
+            for (const m of src.matchAll(OLD_LABEL)) {
+                offenders.push(`${f}: "${m[0]}"`);
+            }
+        }
+        assert.deepEqual(offenders, [],
+            'RDW is "Rest Day Working" (or "Rest day working" in sentence case) — one name for one '
+            + 'payslip line:\n  ' + offenders.join('\n  '));
+    });
+
+    test('the surfaces that name RDW use the one name', () => {
+        assert.match(read('./index.html'), /id="legend-rdw"[^\n]*<span class="legend-text">Rest Day Working<\/span>/,
+            'the Calendar legend');
+        // The modules' own answers, asked by running them; the markup is read as text.
+        assert.equal(TYPES.rdw.label, 'Rest Day Working', 'Admin\'s name for the type (Saved Changes, receipts)');
+        assert.equal(shiftWords('RDW', null, false), 'Rest Day Working',
+            'the Calendar day panel and Team Week View (shift-words.js)');
+        assert.match(shiftWords('TRG RDW', null, false), / — Rest Day Working$/, 'an Other day worked on a rest day');
+        assert.match(read('./paycalc.html'), /<div class="h-title"><span aria-hidden="true">💼<\/span> Rest Day Working<\/div>/,
+            'the Pay Calculator row where the hours are typed');
+        // The Pay Calculator's ? panel has no glossary row of its own now: the app's one glossary
+        // (glossary.js) defines the word, and the panel ends with its link (28 Nov 2026).
+        assert.equal(GLOSSARY.find(e => e.term === 'RDW')?.full, 'Rest Day Working', 'the app\'s glossary');
+        // Sentence case, as the key writes "Rest or off day" ("Annual Leave" is a name, owner, 30 Nov 2026). Title case
+        // also wrapped the label onto a third line and printed the Staff Guide on a third sheet
+        // (e2e/print.spec.js), which has a few pixels to spare.
+        assert.match(read('./staff-guide.html'), /<span class="badge-desc">Rest day working \(overtime\)<\/span>/,
+            'the Staff Guide badge key');
     });
 });

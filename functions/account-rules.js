@@ -1,21 +1,12 @@
 'use strict';
 
 /**
- * functions/account-rules.js — the ACCOUNT rules: which claims a member's account carries, which
- * accounts are leaver orphans, who is not properly set up, and how many accounts have signed in.
- * Pure: no Firebase, no secrets, no HTTP, so every judgement worth getting wrong is unit-tested
- * without the Admin SDK (the account block of roster-parse-helpers.test.mjs), and the handlers that
- * call them are driven for real in auth-endpoints.test.mjs and account-lifecycle.test.mjs.
- *
- * WHY ITS IMPORTERS REQUIRE IT DIRECTLY, and roster-parse-helpers.js does not re-export it: these
- * rules derive an account's address with `nameToEmail`, which stays in roster-parse-helpers.js
- * (surname-parity.test.mjs reads that file's source for the one spelling of the surname rule), so a
- * re-export there would be a require cycle. Required by account-reads.js, auth-endpoints.js,
- * account-lifecycle.js and reset-request.js.
- *
- * `claimedByAnotherMember` is required at the top here. In the old home it had to be required
- * lazily, because member-identity.js requires roster-parse-helpers.js; this module is required by
- * neither, so no cycle forces that any more.
+ * functions/account-rules.js — the ACCOUNT rules: which claims an account carries, which accounts are leaver
+ * orphans, who is not properly set up, and how many accounts have signed in. Pure, so every judgement is
+ * unit-tested without the Admin SDK (roster-parse-helpers.test.mjs's account block); the handlers are driven
+ * in auth-endpoints.test.mjs and account-lifecycle.test.mjs.
+ * Importers require it directly: roster-parse-helpers.js cannot re-export it without a require cycle
+ * (`nameToEmail` stays there — surname-parity.test.mjs reads that file).
  */
 
 const { nameToEmail } = require('./roster-parse-helpers');
@@ -28,16 +19,11 @@ const { jsonBodyOf } = require('./request-helpers');
 // handler calls each of these; keep them the single source so the handler and tests can't drift.
 
 /**
- * Parse the ACTION flags from a setupRosterAuth request. Only `removeOrphans`/`confirmOrphanRemoval`
- * and the previewed uids are honoured (member/role lists are server-owned). The body is read by
- * `jsonBodyOf` (request-helpers.js), the one body reader every endpoint shares — a Buffer, a string,
- * rawBody, or JSON a form parser mangled all read alike (this read them its own way until Nov 2026).
- *
- * FAILS SAFE: a flag is on only for the boolean `true` — a string "true" or a 1 is off, as `lostDevice`
- * is on the reset — so nothing short of an exact request starts a sweep or confirms one. `confirmUids`
- * is the dry run's `orphanUids`, sent back with the confirm so the sweep disables only what the admin
- * read (`sweepAgainstPreview`, account-lifecycle.js): `null` when the field is ABSENT (a client older
- * than that), and a malformed one is an EMPTY list — disable nobody, never everybody.
+ * Parse a setupRosterAuth request's ACTION flags only (member and role lists are server-owned), via
+ * `jsonBodyOf` (request-helpers.js), the one body reader.
+ * FAILS SAFE: a flag is on only for the boolean `true` (as `lostDevice`). `confirmUids` is the dry run's
+ * `orphanUids` sent back, so the sweep disables only what the admin read (`sweepAgainstPreview`): `null` when
+ * ABSENT (an older client), and a malformed one is an EMPTY list — disable nobody, never everybody.
  * @param {any} reqBody  req.body, in any shape the runtime hands over
  * @param {any} rawBody  req.rawBody (Buffer/string) — the raw request body
  * @returns {{ removeOrphans: boolean, confirmOrphanRemoval: boolean, confirmUids: string[]|null }}
@@ -51,11 +37,9 @@ function parseSetupActionFlags(reqBody, rawBody) {
 }
 
 /**
- * Resolve the SERVER-OWNED member + role lists from roster-members.json and fail closed on a broken
- * config. Returns `{ error }` (a short code) when unusable — an empty active-members list, or an empty
- * admin list (which would strip the admin claim on the next run and lock admin provisioning out).
- * `processMembers` unions the role names into the member set so every role-holder is provisioned AND
- * lands in the never-orphan set (a leaver sweep can then never disable an admin/manager/designer).
+ * Resolve the SERVER-OWNED member and role lists from roster-members.json, failing closed (`{ error }`) on an
+ * empty active list or an empty admin list (which would strip the admin claim and lock provisioning out).
+ * Role names join the member set, so every role-holder is provisioned and never an orphan.
  * @param {any} rosterMembers  the parsed roster-members.json
  * @returns {{ error: 'missing-active-members' } | { error: 'empty-admin' }
  *         | { error?: undefined, members: string[], admin: string[], manager: string[], designer: string[], processMembers: string[] }}
@@ -95,37 +79,17 @@ function claimsForTier(name, { adminSet, managerSet, designerSet }) {
 }
 
 /**
- * Count how many DISTINCT accounts have signed in inside each window (v18.96).
- *
- * The point of this metric: the Usage card's existing "active accounts" figure is deduped on the
- * DEVICE (localStorage flags that never leave the phone), so one member on a phone and a laptop
- * counts twice — a usage trend, not a headcount. This is the exact counterpart, and it is exact for
- * free: Firebase Auth already records `lastSignInTime` per account, so uniqueness is a property of
- * the data rather than something we have to enforce. **No identity is stored, transmitted or
- * returned** — only counts — so it adds no privacy surface over what Firebase already holds.
- *
- * PURE, because the handler around it uses the Admin SDK and can't run in the test sandbox. Every
- * judgement worth getting wrong lives here:
- *
- *  · **Only accounts on the CURRENT server-owned roster are counted** (`allowedEmails`, v18.97 —
- *    external review). Filtering merely on "not disabled" counted any enabled `@myb-roster.local`
- *    account still sitting in the project: a leaver whose orphan sweep hasn't been run or failed, or
- *    anything else created there. Those inflated `total` AND `neverSignedIn`, so a card headed "exact
- *    count" could quietly disagree with the roster. The allowlist makes the denominator mean what the
- *    card says it means. Admins are excluded simply by being left out of the list by the caller,
- *    matching recordUsage's write-time CONFIG.ADMIN_NAMES filter.
- *  · **Disabled accounts are ignored entirely**, including in the total. A leaver is not a
- *    provisioned account waiting to be used; counting them would permanently depress the ratio.
- *  · **A missing/unparseable `lastSignInTime` means never signed in**, never "signed in long ago".
- *    Firebase leaves it empty for an account created but never used, which is precisely the
- *    `neverSignedIn` population — the actionable one (provisioned staff who may not know the app
- *    exists). Treating a junk value as a sign-in would hide them.
- *  · **A FUTURE timestamp counts as recent**, not as an error. A clock skew must not make a real
- *    member vanish from the count.
- *
- * Windows are inclusive at the boundary (exactly 30 days ago counts as within 30 days) — the same
- * convention as shouldRecordResetRequest.
- *
+ * How many DISTINCT accounts signed in inside each window — exact where the Usage card's device-deduped
+ * figure is not, and free (Firebase records `lastSignInTime`). **No identity is stored, transmitted or
+ * returned** — counts only. PURE (the handler needs the Admin SDK):
+ *  · **Only accounts on the CURRENT server-owned roster are counted** (`allowedEmails`): enabled leftovers in
+ *  the project inflated `total` and `neverSignedIn`. Admins are left out by the caller (as recordUsage's
+ *  CONFIG.ADMIN_NAMES filter).
+ *  · **Disabled accounts are ignored entirely**, total included.
+ *  · **A missing/unparseable `lastSignInTime` means never signed in** — the actionable `neverSignedIn`
+ *  population.
+ *  · **A FUTURE timestamp counts as recent**: clock skew must not make a member vanish.
+ * Windows are inclusive at the boundary (as shouldRecordResetRequest).
  * @param {Array<{ email?: string, disabled?: boolean, metadata?: { lastSignInTime?: string|null } }>} users
  * @param {number} nowMs
  * @param {Set<string>} allowedEmails  lowercase emails of the CURRENT roster, admins already removed
@@ -181,39 +145,19 @@ function computeOrphanLabels(users, activeEmails) {
 const MANAGED_CLAIMS = ['name', 'member', 'admin', 'manager', 'linksDesigner'];
 
 /**
- * summariseAccountGaps — which active members are NOT properly set up, and which leavers still are.
- *
- * WHY THIS EXISTS. Provisioning is the one part of onboarding and offboarding that leaves no trace
- * when it is skipped. A member added to `roster-data.js` whose "Set up accounts" run never happened
- * appears everywhere the app looks — the calendar dropdown, the team view, the Account status table
- * — and is indistinguishable from a working account until they try to sign in. A new manager whose
- * claim was never applied is worse: they sign in, the pages open, and every write on somebody
- * else's behalf permission-denies. And a leaver whose disable step was skipped simply keeps a
- * working login. None of the three fails anything; all three are found by somebody complaining.
- *
- * GROUPED BY REMEDY, NOT BY CAUSE: every "can't work properly" state has ONE fix — press Set up
- * accounts — so they are one group, and a leaver still enabled, needing a confirmed action, is its
- * own. Within it `unstamped` (NO claim at all) is told apart from `claims`, because that press TAKES
- * such an account BACK (`mustReclaim`: surname default, signed out, other ways in removed) — not a fix.
- * And one the press REFUSES, so it is not `claims` either, whose remedy is the press: `other-member` —
- * the account's claims name somebody else (`claimedByAnotherMember`). Asked in the button's own order,
- * so the audit names the reason Set up accounts will give.
- *
- * IT REFUSES RATHER THAN CRIES WOLF. If not one `@myb-roster.local` account is visible, the
- * account list did not arrive — an empty page from a transient failure, a wrong project — and
- * every active member would otherwise read as unprovisioned. That is a false alarm at maximum
- * volume, which is the one failure an exceptions index cannot survive, so this answers
- * `refused: 'no-accounts-visible'` and reports nothing at all. Nothing is a worse answer than
- * everything here: an absent item reads as unknown, and a full-volume wrong one gets the whole
+ * Which active members are NOT properly set up, and which leavers still are. Provisioning leaves no trace
+ * when skipped: an unprovisioned member looks like a working account until they try; a manager without the
+ * claim finds every on-behalf write permission-denied; an un-disabled leaver keeps a login.
+ * GROUPED BY REMEDY: every "can't work properly" state is fixed by Set up accounts; an enabled leaver needs a
+ * confirmed action. `unstamped` (NO claim) is apart from `claims`, because the press TAKES such an account
+ * BACK (`mustReclaim`); `other-member` (claims naming somebody else, `claimedByAnotherMember`) is one the
+ * press REFUSES. Asked in the button's own order.
+ * IT REFUSES RATHER THAN CRIES WOLF: no `@myb-roster.local` account visible means the list did not arrive, so
+ * it answers `refused: 'no-accounts-visible'` and reports nothing — a full-volume false alarm gets the whole
  * strip ignored.
- *
  * ONLY THE CLAIMS THIS APP SETS ARE COMPARED (`MANAGED_CLAIMS`: `name`, `member`, `admin`, `manager`,
- * `linksDesigner`). An exact object comparison would report a gap for any claim added later by
- * anything else, and a false alarm on a provisioning index teaches the admin to skip it.
- *
- * PURE — the handler around it uses the Admin SDK and cannot run in the test sandbox, and every
- * judgement worth getting wrong is here. Tested in roster-parse-helpers.test.mjs (the account block).
- *
+ * `linksDesigner`), so a claim added by anything else is no gap.
+ * PURE; tested in roster-parse-helpers.test.mjs (the account block).
  * @param {Array<{ uid?: string, email?: string, displayName?: string, disabled?: boolean, customClaims?: Record<string, any>|null }>} users
  *        every Firebase Auth user (all pages of listUsers)
  * @param {{ processMembers: string[], adminSet: Set<string>, managerSet: Set<string>, designerSet: Set<string> }} cfg

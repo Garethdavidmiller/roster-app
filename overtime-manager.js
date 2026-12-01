@@ -1,41 +1,23 @@
 // @ts-check
 /**
- * overtime-manager.js — the reviewer's workspace for ONE selected week.
+ * overtime-manager.js — the reviewer's workspace for ONE selected week: By day, Awaiting, and the change
+ * indicators. Words are `overtime-format.js`'s, the read is `loadWeekDetail` (`overtime-data.js`), the
+ * horizon `overtime-review-controller.js`'s.
  *
- * Owns: the three views built from a week's data — By day, Awaiting, and the change indicators.
- * Every WORD comes from `overtime-format.js`; the READ is `loadWeekDetail` in `overtime-data.js`;
- * the planning horizon that got the reviewer here belongs to `overtime-review-controller.js`.
+ * NO FIREBASE IMPORT, DELIBERATELY: this writes one string into a host element — the part worth testing
+ * exhaustively — so `overtime-manager.test.mjs` reaches it with a two-line fake DOM.
  *
- * ── NO FIREBASE IMPORT, DELIBERATELY ────────────────────────────────────────────────────────────
- *
- * `firebase-client.js` statically imports the SDK from the gstatic CDN, so anything importing it is
- * unloadable in a Node test. This module writes one string into a host element — the part worth
- * testing exhaustively — so the read lives next door and this stays reachable from
- * `overtime-manager.test.mjs` with a two-line fake DOM.
- *
- * ── BY DAY IS FIRST BECAUSE IT IS THE QUESTION ──────────────────────────────────────────────────
- *
- * The clerk is not browsing people; they are filling a Saturday. So the primary view groups by
- * DATE and, within a date, into three sections that must never merge:
- *
+ * BY DAY IS FIRST BECAUSE IT IS THE QUESTION (the clerk is filling a Saturday): grouped by DATE, then three
+ * sections that must never merge:
  *     Available     ·  what they offered, with the times
  *     Not available ·  an explicit answer
  *     No response   ·  no form at all — UNKNOWN, and not a decision
+ * The third is under constant pressure to fold into the second. They are opposites: one said no, the other
+ * said nothing, and only the silence is worth a phone call.
  *
- * The third is under constant pressure to be folded into the second. They are opposites: one person
- * said no, the other said nothing, and only the second is worth a phone call.
- *
- * ── TWO LENSES, AND ONLY ONE OF THEM CHANGES THE ARITHMETIC ─────────────────────────────────────
- *
- * DAY is a pure hide/show over rows already on the page: the counts do not move, because the count
- * for Tuesday is the count for Tuesday whichever day you are looking at.
- *
- * GRADE is not: a gap in the CEA line is not filled by an available CES, so a filter that left the
- * counts alone would put a misleading number on screen. A grade pick RE-RENDERS from the same data,
- * and every figure follows it.
- *
- * So the whole render is a pure function of `(data, state)` with no incremental DOM work, which
- * makes "the counts agree with the rows" structural.
+ * TWO LENSES: DAY is a pure hide/show (Tuesday's count is Tuesday's whatever day you view); GRADE re-renders,
+ * because a CEA gap is not filled by an available CES. So the render is a pure function of `(data, state)`,
+ * which makes "the counts agree with the rows" structural.
  */
 
 import { setStatus } from './status-text.js';
@@ -52,7 +34,6 @@ import { escapeHtml as esc } from './roster-data.js';   // the ONE escaper (was 
 
 /**
  * Render the workspace into `host`.
- *
  * @param {HTMLElement} host
  * @param {any} win the window row from the planning horizon (carries the stored milestones)
  * @param {{ participants: any[], submissions: Map<string, any>,
@@ -462,24 +443,12 @@ function section(title, rows, tone) {
 }
 
 /**
- * One person on one date: who, what grade, and what they said — the last as a BADGE, in the same
- * chip language the calendar and the roster-review table use for a day's state.
- *
- * `day` is the stored answer, not a rendered string: the words and the tone are two views of the
- * same value and deriving them from one argument is what stops a green chip ever reading
- * "Not available". Pass `null` for somebody who has not answered at all — that is a real state
- * (`none`), not a missing string.
- *
- * THE ROSTER BELONGS ON THIS ROW: "Available after 15:00" is only actionable next to what that
- * person is rostered to work. `answerAnchorStale` warns where the two disagree — the same predicate
- * the member's form uses, so both ends of the record flag the same fact.
- *
- * AND WHAT CHANGED, NOT MERELY THAT SOMETHING DID: the before-and-after shows on the day it
- * happened, from the initial revision; days that did not change say nothing.
- *
- * AND HOW OLD THE STATEMENT IS: an answer from nineteen days ago may predate a roster the member has
- * since planned around.
- *
+ * One person on one date: who, grade, and their answer as a BADGE in the app's day-chip language. `day` is
+ * the stored answer, so words and tone come from one value (a green chip never reads "Not available"); `null`
+ * is a real `none` state.
+ * THE ROSTER BELONGS ON THIS ROW ("Available after 15:00" is actionable only beside the roster);
+ * `answerAnchorStale` flags disagreement, as on the member's form. AND WHAT CHANGED (before and after, on the
+ * day it happened), AND HOW OLD THE STATEMENT IS.
  * @param {any} p @param {any} day @param {any} history
  * @param {any} ctx that member's roster for THIS date, or null when it could not be read
  * @param {any} initialDay what they had said for this date at the initial deadline, if anything
@@ -541,16 +510,10 @@ function awaitingPanel(participants, submissions, meta = {}) {
 }
 
 /**
- * WHO IS BEING ASKED — the one home for participant management, listing everyone, so somebody who
- * answered and then left can still be withdrawn.
- *
- * ONE PLACE, NOT SEVEN: a button on every person row would put a destructive control in the panels
- * a reviewer scrolls fastest. So a single list, at the bottom, beside who has ALREADY been stood
- * down, stating each person's position (answered / no form yet). If it ever needs collapsing,
- * collapse it; do not move the control back onto rows.
- *
- * A CLOSED WEEK IS A RECORD, SO IT LOSES ITS CONTROLS (the server refuses them) and its heading moves
- * to the PAST TENSE — "Who is being asked" over a finished week would be false.
+ * WHO IS BEING ASKED — the one home for participant management, listing everyone (an answered-then-left
+ * person can still be withdrawn). ONE PLACE, NOT SEVEN: a destructive button on every row would sit in the
+ * panels scrolled fastest; collapse this list if needed, never move the control back onto rows.
+ * A CLOSED WEEK IS A RECORD: no controls (the server refuses them), and a PAST-TENSE heading.
  * @param {any[]} participants the ACTIVE population, already grade-filtered
  * @param {Map<string, any>} submissions
  * @param {boolean} [closed] the week's final deadline has passed
@@ -578,16 +541,11 @@ function askedPanel(participants, submissions, closed = false, putBack = 'until 
 }
 
 /**
- * The people this week has stopped expecting an answer from.
- *
- * IT RENDERS ONLY WHEN THERE IS SOMEBODY IN IT, UNLIKE THE THREE DAY SECTIONS: an empty "No
- * response" must draw its heading (hidden reads as a render failure), but a permanent empty panel
- * here would be furniture a reviewer stops reading. Like `askedPanel`, it goes read-only and
- * past-tense on a CLOSED week.
- *
- * PER PERSON: restoring is not the mirror of withdrawing (`canRestoreParticipant`), so "Ask again"
- * shows where `canRestoreNow` says the server would accept it, and a line says why not where it
- * would not — a silently missing button reads as a rendering fault.
+ * The people this week stopped expecting an answer from. RENDERS ONLY WHEN SOMEBODY IS IN IT (unlike the day
+ * sections, whose empty heading must draw): a permanent empty panel becomes furniture. Read-only and
+ * past-tense on a CLOSED week. PER PERSON: restoring is not the mirror of withdrawing
+ * (`canRestoreParticipant`), so "Ask again" shows where `canRestoreNow` allows, and a line says why not
+ * elsewhere — a missing button reads as a fault.
  * @param {any[]} withdrawn
  * @param {boolean} [closed] the week's final deadline has passed
  * @param {{ initialDeadlineAt?: number, finalDeadlineAt?: number, now?: number }} [win] milestones for the per-row rule
