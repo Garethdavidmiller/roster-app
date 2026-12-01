@@ -95,7 +95,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
             // Gated on AUTH rather than access: a lapsed subscription re-subscribes, which is a
             // Firestore write.
             .then(() => { if (getAccessType() === 'named') return getNotifState(); })
-            .catch((/** @type {any} */ err) => console.warn('[Notifications] Renewal failed:', err.message));
+            .catch((/** @type {{ message?: string }} */ err) => console.warn('[Notifications] Renewal failed:', err.message));
         return;
     }
 

@@ -145,7 +145,7 @@ function el(tag, cls, text) {
 /**
  * Write the log of every Save of this file that could not be recorded, from this check's fresh read
  * (header). Null when nothing was recorded; otherwise the line to add to the status.
- * @param {{ file: any, comparison: any, records: Map<string, any[]>, allowanceRows?: any[] }} a
+ * @param {{ file: import('./al-leave-file.js').LeaveFile, comparison: ReturnType<typeof import('./al-leave-compare.js').compareLeaveFile>, records: Map<string, any[]>, allowanceRows?: any[] }} a
  *   `allowanceRows`: the stored allowances this check read
  * @returns {Promise<string|null>}
  */
@@ -171,7 +171,7 @@ export async function finishPendingLog({ file, comparison, records, allowanceRow
 
 /**
  * The review of one check: what may be saved, and the controls that say so.
- * @param {{ file: any, comparison: any, records: Map<string, any[]>, logs: any[]|null, todayStr: string,
+ * @param {{ file: import('./al-leave-file.js').LeaveFile, comparison: ReturnType<typeof import('./al-leave-compare.js').compareLeaveFile>, records: Map<string, any[]>, logs: any[]|null, todayStr: string,
  *           me: string|null, hooks: CardHooks }} a  `logs` null: they could not be read
  */
 export function createReview({ file, comparison, records, logs, todayStr, me, hooks }) {
@@ -180,9 +180,9 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     const refusal = !me ? 'no-name' : !judged ? 'logs' : saveRefusal({ file, todayStr, judged });
     const protectedKeys = judged?.protectedKeys ?? new Set();
     const people = new Map(comparison.people.map((/** @type {any} */ p) => [p.name, p]));
-    const filePeople = new Map(file.people.map((/** @type {any} */ p) => [p.name, p]));
+    const filePeople = new Map(file.people.map((/** @type {import('./al-leave-file.js').LeavePerson} */ p) => [p.name, p]));
     /** @param {string} name */
-    const daysOf = name => file.days.filter((/** @type {any} */ d) => d.name === name);
+    const daysOf = name => file.days.filter((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => d.name === name);
     /** @type {Map<string, Map<string, string>>} */ const answers = new Map();
     /** The kind of question each answer was given for (`questionKinds`). @type {Map<string, Map<string, string>>} */ const kinds = new Map();
     /** @type {Set<string>} */ const confirmed = new Set();
@@ -196,7 +196,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         answers: answers.get(name) ?? new Map(), confirmed: asConfirmed, protectedKeys,
         // The sheet charges every day it lists to its own year; the planner keeps that only for a
         // next-January day, the one place it differs from the date's (leave-year.js).
-        leaveYears: new Map(daysOf(name).map((/** @type {any} */ d) => [d.date, d.leaveYear ?? file.year])), changedBy: me ?? '',
+        leaveYears: new Map(daysOf(name).map((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => [d.date, d.leaveYear ?? file.year])), changedBy: me ?? '',
         fileDigest: file.digest });
     /**
      * What a person's box says, as it stands: its words, the figures after, what would still differ —
@@ -246,7 +246,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     /**
      * One day's question under its row: a radiogroup of `choices`, its answer kept with the person's others
      * by date, and every answer redrawing the person's box and the Save button.
-     * @param {any} p @param {string} date @param {string} question @param {string[][]} choices @param {HTMLElement} li
+     * @param {import('./al-leave-compare.js').PersonComparison} p @param {string} date @param {string} question @param {string[][]} choices @param {HTMLElement} li
      */
     const ask = (p, date, question, choices, li) => {
         const group = el('div', 'al-sheet-answer');
@@ -311,7 +311,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             // Caught here: the confirm before its own try, or the fresh check after it, could still reject,
             // and a click has nobody else to hand that to. A code only, as everywhere in this card.
             undo.addEventListener('click', () => {
-                runUndo(/** @type {any} */ (last)).catch((err) =>
+                runUndo(/** @type {import('./al-leave-log.js').UploadLog & { id: string }} */ (last)).catch((err) =>
                     console.error('[AL sheet] the Undo could not run:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown'));
             });
             row.append(el('p', '', lastSaveWords({ savedAt: stampDate(last.savedAt), savedBy: last.savedBy, ...dayCounts(last),
@@ -320,7 +320,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         },
 
         /** A day's row: its question — a rest day's, or leave over an absence's — or why a day is not put back.
-         *  @param {any} p @param {any} d @param {HTMLElement} li */
+         *  @param {import('./al-leave-compare.js').PersonComparison} p @param {import('./al-leave-compare.js').DayComparison} d @param {HTMLElement} li */
         day(p, d, li) {
             if (refusal) return;
             const plan = planOf(p.name, false);
@@ -334,15 +334,15 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
 
         /** A row of leave only the app holds: "remove this leave?" where it was recorded over a swapped or
          *  changed day (header). Its line above says the question; this draws the answers.
-         *  @param {any} p @param {string} date @param {HTMLElement} li */
+         *  @param {import('./al-leave-compare.js').PersonComparison} p @param {string} date @param {HTMLElement} li */
         appOnlyDay(p, date, li) {
             if (refusal) return;
-            const a = (p.appOnly ?? []).find((/** @type {any} */ x) => x.date === date);
+            const a = (p.appOnly ?? []).find((/** @type {{ date: string }} */ x) => x.date === date);
             if (!a || !isReplacedQuestion(a) || !planOf(p.name, false).questions.includes(date)) return;
             ask(p, date, replacedQuestionWords(date), [['remove', SAVE_WORDS.removeReplaced], ['keep', SAVE_WORDS.keepReplaced]], li);
         },
 
-        /** A person's confirmation and their figures after the Save, at the foot of their fold. @param {any} p @param {HTMLElement} body */
+        /** A person's confirmation and their figures after the Save, at the foot of their fold. @param {import('./al-leave-compare.js').PersonComparison} p @param {HTMLElement} body */
         person(p, body) {
             if (refusal) return;
             const panel = el('div', 'al-sheet-save-person');
@@ -365,9 +365,9 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             const draw = () => {
                 const said = boxOf(p.name);
                 const would = said?.would ?? planOf(p.name, true);
-                const overAbsence = new Set(p.days.filter(isAbsenceQuestion).map((/** @type {any} */ d) => d.date));
-                const overShift = new Set(p.days.filter(isShiftQuestion).map((/** @type {any} */ d) => d.date));
-                const overSwap = new Set((p.appOnly ?? []).filter(isReplacedQuestion).map((/** @type {any} */ a) => a.date));
+                const overAbsence = new Set(p.days.filter(isAbsenceQuestion).map((/** @type {import('./al-leave-compare.js').DayComparison} */ d) => d.date));
+                const overShift = new Set(p.days.filter(isShiftQuestion).map((/** @type {import('./al-leave-compare.js').DayComparison} */ d) => d.date));
+                const overSwap = new Set((p.appOnly ?? []).filter(isReplacedQuestion).map((/** @type {{ date: string }} */ a) => a.date));
                 unanswered.textContent = unansweredWords(would.unanswered.length, would.unanswered.filter(d => overAbsence.has(d)).length,
                     would.unanswered.filter(d => overSwap.has(d)).length, would.unanswered.filter(d => overShift.has(d)).length);
                 unanswered.hidden = !would.unanswered.length;
@@ -559,7 +559,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         return changedDays(lists) ? [SAVE_WORDS.recorded] : [];
     }
 
-    /** @param {any} log */
+    /** @param {import('./al-leave-log.js').UploadLog & { id: string }} log */
     async function runUndo(log) {
         if (_working || !me) return;
         const ok = await confirmDialog({ title: 'Undo this Save?', message: undoConfirmWords(dayCounts(log).added, dayCounts(log).removed,
@@ -620,7 +620,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     return review;
 }
 
-/** How many days a logged Save added and removed, and allowances it set. @param {any} log @returns {{ added: number, removed: number, allowances: number }} */
+/** How many days a logged Save added and removed, and allowances it set. @param {import('./al-leave-log.js').UploadLog} log @returns {{ added: number, removed: number, allowances: number }} */
 function dayCounts(log) {
     return { added: Array.isArray(log?.added) ? log.added.length : 0, removed: Array.isArray(log?.removed) ? log.removed.length : 0,
         allowances: Array.isArray(log?.allowances) ? log.allowances.length : 0 };

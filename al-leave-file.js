@@ -93,6 +93,13 @@ const SEAL = /^sha256:[0-9a-f]{64}$/;
  *             corrected: { remaining: number, because: string[] }|null }} LeavePerson
  * @typedef {{ name: string, date: string, kind: string, foundIn: string, countedBySheet: boolean, leaveYear?: number }} LeaveDay
  * @typedef {{ code: string, name?: string, date?: string, field?: string }} Refusal
+ * @typedef {{ format: string, version: number, digest: string, year: number,
+ *             source: { sha256: string, firstDate: string, lastDate: string, clerksLastSaved: string|null, lastSavedByClerk: boolean|null },
+ *             made: { on: string, script: string, appVersion: string },
+ *             nameMap: { rows: Record<string, string|null>, cells: Record<string, string|null>, tags: Record<string, string|null> },
+ *             unplacedSundayTags: number, people: LeavePerson[], days: LeaveDay[],
+ *             notImported: Array<{ name: string, reason: string }>, absentFromWorkbook: string[] }} LeaveFile
+ *   a file `readLeaveFile` has VERIFIED — sealed, and every field as `validateLeaveFile` requires it
  */
 
 // ── The canonical form and the seal ─────────────────────────────────────────────────────────────
@@ -278,7 +285,7 @@ export function personSums(person, days) {
  * was refused as "not JSON"), and the file handed back is its NFC form (header), so its names match
  * the roster's however the copy spelt its accents.
  * @param {string} text
- * @returns {Promise<{ ok: true, file: any } | { ok: false, refusals: Refusal[] }>}
+ * @returns {Promise<{ ok: true, file: LeaveFile } | { ok: false, refusals: Refusal[] }>}
  */
 export async function readLeaveFile(text) {
     if (typeof text !== 'string') return { ok: false, refusals: [{ code: 'empty' }] };

@@ -58,7 +58,7 @@ export function createTargetSetStore({ db, doc, getDocs, runTransaction, writeWi
                 const snap = await getDocs(setsCol);
                 /** @type {any[]} */
                 const rows = [];
-                snap.forEach((/** @type {any} */ d) => {
+                snap.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => {
                     const set = targetSetFromDoc(d.id, d.data());
                     if (set) rows.push(set);   // a corrupt document is skipped whole, never half-loaded
                 });

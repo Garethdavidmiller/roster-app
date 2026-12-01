@@ -454,8 +454,8 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
                 const landed = new Set([...deletedIds, ...newDocs.map(d => d.id)]);   // in the cache first, should the re-read fail
                 mutateCache(rows => [...rows.filter(o => !landed.has(o.id)), ...newDocs]);
                 try { await loadOverrides({ everyone: false, member: memberName }); } catch { /* best-effort resync — of the BOOKED member, not the dropdown's (A14); a capped re-read would not cover them */ }
-                /** @type {any} */ (err).partialCommit = true;
-                /** @type {any} */ (err).cleared = syncWeekAfterOwnWrite(newDocs);   // the week follows the days that landed
+                /** @type {{ partialCommit?: boolean }} */ (err).partialCommit = true;
+                /** @type {{ cleared?: ReturnType<typeof syncWeekAfterOwnWrite> }} */ (err).cleared = syncWeekAfterOwnWrite(newDocs);   // the week follows the days that landed
             }
             throw err;
         }

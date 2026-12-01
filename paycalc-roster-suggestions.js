@@ -164,7 +164,7 @@ export async function fetchOverridesForPeriod(p, memberName) {
       return 'cached';
     }
     const map = new Map();
-    snap.forEach(/** @param {any} doc */ doc => {
+    snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} doc */ doc => {
       const d = doc.data();
       if (!d.date || d.memberName !== memberName) return;
       // THE SHARED RULE, not a fourth copy of it (v21.94). This was fifteen inline lines whose
@@ -185,7 +185,7 @@ export async function fetchOverridesForPeriod(p, memberName) {
     // failing fetch from a previous period could overwrite the badge state set
     // by the current period's fetch.
     if (thisToken !== _overrideFetchToken) return 'cancelled';
-    console.warn('[paycalc-roster-suggestions] fetchOverridesForPeriod failed — using base roster only:', (/** @type {any} */ (err))?.message ?? err);
+    console.warn('[paycalc-roster-suggestions] fetchOverridesForPeriod failed — using base roster only:', (/** @type {{ message?: string }|null|undefined} */ (err))?.message ?? err);
     _overridesFetchState = 'base-only';
     _byPayslip.set(_payslipKey(p), null);
     return 'base-only';

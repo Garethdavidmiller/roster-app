@@ -287,7 +287,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
     // the browser's storage wedged it never settled, and every protected page sat with sessionReady
     // pending — no sign-in offered, no error. A timeout is TRANSIENT, so ensureNamedSession still
     // retries it before the page falls back to its sign-in.
-    /** @type {any} */ let _readyTimer;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let _readyTimer;
     const _ready = await Promise.race([
         authReady.then(() => true),
         new Promise(r => { _readyTimer = setTimeout(() => r(false), AUTH_READY_TIMEOUT_MS); }),
@@ -650,7 +650,7 @@ export function clearSession() {
     // EVERY sign-out ends here, so this is where the Calendar's copy of the member's own roster is
     // deleted (calendar-snapshot.js). A shared device must not keep it past the session.
     lsDel(CALENDAR_SNAPSHOT);
-    firebaseSignOut(auth).catch((/** @type {any} */ err) => console.warn('[Auth] signOut failed:', err));
+    firebaseSignOut(auth).catch((/** @type {unknown} */ err) => console.warn('[Auth] signOut failed:', err));
     _feedAuth({ type: 'SIGN_OUT' });   // store: signedOut
 }
 

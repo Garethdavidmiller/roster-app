@@ -98,7 +98,7 @@ export function notifSupported() {
 function swReady() {
     // The timer is cleared once the race settles — left armed, every call that found the worker
     // ready still kept an 8 s timer alive for nothing.
-    /** @type {any} */ let timer;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
     return Promise.race([
         navigator.serviceWorker.ready,
         new Promise((_, reject) => {
@@ -128,7 +128,7 @@ const SAVE_LIMIT_MS = 15_000;
 
 /** `savePushSubscription`, refused after `SAVE_LIMIT_MS`. @param {PushSubscription} sub */
 function saveWithinLimit(sub) {
-    /** @type {any} */ let timer;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
     return Promise.race([
         savePushSubscription(sub),
         new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('push/save-timeout')), SAVE_LIMIT_MS); }),

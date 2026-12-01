@@ -429,7 +429,7 @@ export async function initCalendarAccess({ onGranted, onEveryGrant = null, paint
     if (lockCardId() !== 'calendarBooting') showBootSkeleton();
     const lock = _accessEpoch;   // a late success may grant under THIS lock only
     const silent = trySilentReauth(held.name);
-    /** @type {any} */ let deferTimer = null;
+    /** @type {ReturnType<typeof setTimeout>|null} */ let deferTimer = null;
     // ── THE WAIT MAY NOT BE ABLE TO STRAND THE MEMBER ───────────────────────────────────────────
     // `trySilentReauth` catches everything today, but a rejection let through here would build no
     // card and leave the member on the skeleton. So it is caught here: `false` shows the sign-in

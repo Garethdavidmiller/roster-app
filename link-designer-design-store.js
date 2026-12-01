@@ -78,11 +78,11 @@ import { SLOW_SAVE_MS } from './slow-save.js';
 
 /**
  * @typedef {object} StoreDeps
- * @property {any} db
+ * @property {import('firebase/firestore').Firestore} db
  * @property {Function} doc @property {Function} getDoc @property {Function} setDoc
  * @property {Function} getDocs @property {Function} runTransaction
  * @property {Function} serverTimestamp @property {Function} deleteField
- * @property {any} designsCol                     the collection reference
+ * @property {import('firebase/firestore').CollectionReference} designsCol  the collection reference
  * @property {Function} withClaimRetry            wraps every write (stale-claim self-heal)
  * @property {() => boolean} [isOnline]           overridable for tests
  * @property {Function} [getDocFromCache]         the CACHE's own answer for one document, for the
@@ -197,7 +197,7 @@ export function createDesignStore(deps) {
         withClaimRetry(() => {
             if (timer === null) timer = setTimeout(() => answer(() => resolve('queued')), waitMs);
             return write();
-        }).then(() => { tell('acked'); answer(() => resolve('acked')); }, (/** @type {any} */ err) => {
+        }).then(() => { tell('acked'); answer(() => resolve('acked')); }, (/** @type {{ code?: string }|null|undefined} */ err) => {
             // Signed out while queued is NOT a failure: the SDK keeps it for that account.
             const held = err?.code === SIGNED_OUT_CODE;
             tell(held ? 'held' : 'failed');
@@ -233,13 +233,13 @@ export function createDesignStore(deps) {
      * A rename's answer for a design that is no longer live — binned, or removed for good (`deletedData`
      * null). THROWN rather than returned: a caller that does not know this answer takes its error path,
      * where a returned one would let it rename the row on screen with nothing written.
-     * @param {any} deletedData
+     * @param {import('firebase/firestore').DocumentData|null|undefined} deletedData
      */
     const deletedElsewhere = (deletedData) => Object.assign(
         new Error('The design was deleted elsewhere while it was open here'), { code: DELETED_ELSEWHERE, deletedData });
 
     /** Read a document's server `updatedAt`, or null if it cannot be read. */
-    const readStamp = async (/** @type {any} */ ref) => {
+    const readStamp = async (/** @type {import('firebase/firestore').DocumentReference} */ ref) => {
         try { return (await getDoc(ref)).data()?.updatedAt ?? null; }
         catch { return null; }
     };
@@ -262,7 +262,7 @@ export function createDesignStore(deps) {
      * @type {Map<string, {rev: number, before: number|null, stamp: number|null, by: string|null}>}
      */
     const ownRenames = new Map();
-    /** What the cached copy says once our own queued rename is seen through. @param {string} id @param {any} data */
+    /** What the cached copy says once our own queued rename is seen through. @param {string} id @param {any} data  a document's fields, or null */
     const throughOwnRename = (id, data) => {
         const own = ownRenames.get(id);
         return own && data?.revision === own.rev
@@ -276,7 +276,7 @@ export function createDesignStore(deps) {
          *  @returns {Promise<{ docs: Array<{ id: string, data: any }>, fromCache: boolean }>} */
         async loadAll() {
             const snap = await getDocs(designsCol);
-            return { docs: snap.docs.map((/** @type {any} */ d) => ({ id: d.id, data: d.data() })), fromCache: !!snap.metadata?.fromCache };
+            return { docs: snap.docs.map((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => ({ id: d.id, data: d.data() })), fromCache: !!snap.metadata?.fromCache };
         },
 
         /**
@@ -285,7 +285,7 @@ export function createDesignStore(deps) {
          * The read-back is what makes the first content-save guarded. Without it a just-created
          * design carried `updatedAt: null`, the guard treated that as "nothing to compare", and a
          * concurrent edit was clobbered silently.
-         * @param {any} payload
+         * @param {Record<string, unknown>} payload
          * @returns {Promise<{ id: string, updatedAt: any, queued?: boolean, settled?: Promise<Settled>, baseline: { loadedRevision: number|null, loadedUpdatedAt: number|null, baselineUnknown: boolean } }>}
          */
         async create(payload) {
@@ -360,7 +360,7 @@ export function createDesignStore(deps) {
                 /** @type {{by: string, at: any, rev: number|null}|null} */
                 let movedOn = null;
                 /** Consent is per VERSION, and the revision names it exactly. Falls back to the
-                 *  timestamp for a design with no revision. @param {any} d */
+                 *  timestamp for a design with no revision. @param {import('firebase/firestore').DocumentData} d */
                 const movedOnOf = (d) => {
                     const liveRev = typeof d.revision === 'number' ? d.revision : null;
                     const liveRevision = d.updatedAt?.toMillis?.() ?? null;
@@ -418,13 +418,13 @@ export function createDesignStore(deps) {
                     // as the forced path's `gone`, with no deleter. Writing here would recreate it
                     // at revision 1 — a delete undone by somebody who never saw it.
                     if (!snap.exists() || isDeleted(snap.data())) {
-                        const e = /** @type {any} */ (new Error('design-deleted'));
+                        const e = /** @type {Error & { deletedData?: import('firebase/firestore').DocumentData|null }} */ (new Error('design-deleted'));
                         e.deletedData = snap.exists() ? snap.data() : null;
                         throw e;
                     }
                     const c = conflictOf(throughOwnRename(id, snap.data() || {}), snap.exists(),   // see `ownRenames`
                         { loadedRevision, loadedUpdatedAt: baseline, baselineUnknown, currentUser });
-                    if (c) { const e = /** @type {any} */ (new Error('concurrent-edit')); e.conflict = c; throw e; }
+                    if (c) { const e = /** @type {Error & { conflict?: ReturnType<typeof conflictOf> }} */ (new Error('concurrent-edit')); e.conflict = c; throw e; }
                     // Reassigned on EVERY attempt, from what THIS attempt read — a retried
                     // transaction that kept the losing attempt's number would write a revision the
                     // server has already used, and every later comparison would agree wrongly.
@@ -432,7 +432,7 @@ export function createDesignStore(deps) {
                     tx.set(ref, { ...buildPayload(), revision: committed });
                 }));
             } catch (err) {
-                const e = /** @type {any} */ (err);
+                const e = /** @type {{ message?: string, deletedData?: import('firebase/firestore').DocumentData|null, conflict?: ReturnType<typeof conflictOf> }|null|undefined} */ (err);
                 if (e?.message === 'design-deleted')  return { status: 'deleted-elsewhere', deletedData: e.deletedData };
                 if (e?.message === 'concurrent-edit') return { status: 'conflict', conflict: e.conflict };
                 // RULE 2. Only the absence of a server may take the unserialised path.
@@ -520,7 +520,7 @@ export function createDesignStore(deps) {
                 // left alone, a colleague holding the current one saved over the new name unasked.
                 // And like any unverified rename it does not sign the content as ours (above).
                 baselineFresh = false;
-                /** @type {any} */ let snap = null;
+                /** @type {import('firebase/firestore').DocumentSnapshot|null} */ let snap = null;
                 try { snap = await cacheRead(ref); }
                 catch { /* nothing cached — the next offline save consults nothing either */ }
                 // A deletion this device KNOWS of refuses here too: queued, the merge would rename the
@@ -528,7 +528,7 @@ export function createDesignStore(deps) {
                 if (snap && (!snap.exists() || isDeleted(snap.data()))) {
                     throw deletedElsewhere(snap.exists() ? snap.data() : null);
                 }
-                /** @type {any} */ const cached = snap?.data() ?? null;
+                /** @type {import('firebase/firestore').DocumentData|null} */ const cached = snap?.data() ?? null;
                 // A SECOND offline rename sees through the first — its revision is ours, not a save.
                 const under = throughOwnRename(id, cached)?.revision;
                 const rev = queuedRevision(preRevision);

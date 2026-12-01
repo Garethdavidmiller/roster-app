@@ -324,11 +324,11 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       // counting those OVERSTATES the leave left, then saves it below as last-known-good. The same
       // rule the Calendar's month fetch and Admin's store reads already follow: refuse it, so the
       // catch keeps the memo already on screen, or shows "couldn't load" where there is none.
-      if (/** @type {any} */ (snap).metadata?.fromCache) throw new Error('AL load served from the offline cache');
+      if (/** @type {{ metadata?: { fromCache?: boolean } }} */ (snap).metadata?.fromCache) throw new Error('AL load served from the offline cache');
       await figures;
       const figuresKnown = allowanceState(scope);
       if (myGen !== _alLoadGen) return;
-      snap.forEach(/** @param {any} d */ d => {
+      snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => {
         const data = d.data();
         if (data.memberName !== /** @type {any} */ (member).name) return;
         memberOverrides.push(data);

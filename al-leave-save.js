@@ -145,7 +145,7 @@ export const CACHED_READ = 'offline';
 /** What a refused part says; the card names the person and the days itself. */
 const REFUSED_LINE = 'A day changed after the check, so nothing was written for this person.';
 
-/** @param {any} snap @returns {void} */
+/** @param {{ metadata?: { fromCache?: boolean } }|null|undefined} snap  a Firestore snapshot @returns {void} */
 function refuseCached(snap) {
     if (snap?.metadata?.fromCache) throw Object.assign(new Error('read served from the offline cache'), { code: CACHED_READ });
 }
@@ -166,7 +166,7 @@ export async function readMemberRecords(names) {
             const snap = await getDocs(query(collection(db, COLLECTIONS.overrides), where('memberName', '==', name)));
             refuseCached(snap);
             /** @type {any[]} */ const rows = [];
-            snap.forEach(/** @param {any} d */ d => rows.push(overrideFromSnapshot(d)));
+            snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => rows.push(overrideFromSnapshot(d)));
             out.set(name, rows);
         }
     }
@@ -184,7 +184,7 @@ export async function readUploadLogs(year) {
     const snap = await getDocs(query(collection(db, COLLECTIONS.alUploads), where('year', 'in', [year - 1, year])));
     refuseCached(snap);
     /** @type {any[]} */ const logs = [];
-    snap.forEach(/** @param {any} d */ d => logs.push({ ...d.data(), id: d.id }));
+    snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => logs.push({ ...d.data(), id: d.id }));
     return logs;
 }
 
@@ -239,7 +239,7 @@ async function setAllowanceChecked(name, a) {
 }
 
 /** Admin's checked commit, loaded with a check that can be saved, not with the page (header). */
-const adminStore = () => import('./admin-override-store.js').catch((/** @type {any} */ err) => {
+const adminStore = () => import('./admin-override-store.js').catch((/** @type {unknown} */ err) => {
     throw Object.assign(new Error('the checked commit could not be loaded'), { code: STORE_UNLOADED, cause: err });
 });
 
@@ -272,7 +272,7 @@ function stopFor(err, refused) {
  * @param {{ uploadId: string, onProgress?: (done: number, total: number) => void }} opts
  * @returns {Promise<SaveOutcome>}
  */
-export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type {any} */ ({})) {
+export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type {{ uploadId: string }} */ ({})) {
     /** @type {SaveOutcome} */
     const out = { saved: new Map(), refused: new Map(), attempted: new Map(), unconfirmed: new Map(), stopped: null, code: null, partial: false,
         allowancesSet: [], allowancesRefused: [] };
@@ -294,7 +294,7 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
             // The rows a removal deletes, which must still be there when the check first reads (header) —
             // not the copies an add replaces, which may go by any hand: the add lands over the day either way.
             const mustExistFirst = part.filter(w => w.kind === 'remove').flatMap(w => w.replaces.map(r => r.id));
-            /** The part's writes, onto the recorder and then the transaction — which may run again. @param {any} w */
+            /** The part's writes, onto the recorder and then the transaction — which may run again. @param {Pick<import('firebase/firestore').WriteBatch, 'set'|'delete'>} w */
             const fill = (w) => {
                 for (const pw of part) {
                     for (const r of pw.replaces) w.delete(doc(db, COLLECTIONS.overrides, r.id));
@@ -309,7 +309,7 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
                     shownFor: (/** @type {string} */ _name, /** @type {string} */ date) => shownByDate.get(date) ?? null,
                     removed, line: REFUSED_LINE, holdOffline: false, lostAnswerOnly: true, mustExistFirst })), { batched: true, held: false });
             } catch (err) {
-                const e = /** @type {any} */ (err);
+                const e = /** @type {{ code?: string, name?: string, dates?: string[] }|null|undefined} */ (err);
                 const stop = stopFor(e, DELETE_REFUSED);
                 if (!stop) {
                     out.refused.set(plan.name, Array.isArray(e?.dates) && e.dates.length ? e.dates : part.map(w => w.date));
@@ -330,10 +330,10 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
         if (!plan.allowance || personRefused) continue;
         out.attempted.set(plan.name, out.attempted.get(plan.name) ?? []);
         try {
-            await withSlowSaveNotice(writeWithClaimRetry(() => setAllowanceChecked(plan.name, /** @type {any} */ (plan.allowance))), { batched: true, held: false });
+            await withSlowSaveNotice(writeWithClaimRetry(() => setAllowanceChecked(plan.name, /** @type {import('./al-leave-plan.js').AllowanceWrite} */ (plan.allowance))), { batched: true, held: false });
             out.allowancesSet.push(plan.name);
         } catch (err) {
-            const e = /** @type {any} */ (err);
+            const e = /** @type {{ code?: string, name?: string, dates?: string[] }|null|undefined} */ (err);
             if (e?.code === ALLOWANCE_REFUSED) { out.allowancesRefused.push(plan.name); continue; }
             const stop = stopFor(e, DELETE_REFUSED) ?? { stopped: 'failed', partial: false };
             console.error('[AL sheet] an allowance of the Save failed:', e?.code ?? e?.name ?? 'unknown');
@@ -373,7 +373,7 @@ export async function pruneUploadLogs(keepFrom) {
         const snap = await getDocs(query(collection(db, COLLECTIONS.alUploads), where('year', '<', keepFrom)));
         if (snap?.metadata?.fromCache) return 0;
         /** @type {string[]} */ const ids = [];
-        snap.forEach(/** @param {any} d */ d => ids.push(d.id));
+        snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => ids.push(d.id));
         for (let i = 0; i < ids.length; i += 450) {
             const these = ids.slice(i, i + 450);
             // A batch commits once, even a commit that failed: each attempt builds its own (header).
@@ -410,12 +410,12 @@ function partsSender(kept, { commitChecked, DELETE_REFUSED }) {
                 while (part.length) {
                     try {
                         const these = part;
-                        await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked((/** @type {any} */ w) => fill(w, these),
+                        await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked((/** @type {Pick<import('firebase/firestore').WriteBatch, 'set'|'delete'>} */ w) => fill(w, these),
                             { ...check(these), line: REFUSED_LINE, holdOffline: false })), { batched: true, held: false });
                         done.push(...these.map(it => dayKey(name, it.date)));
                         break;
                     } catch (err) {
-                        const e = /** @type {any} */ (err);
+                        const e = /** @type {{ code?: string, name?: string, dates?: string[] }|null|undefined} */ (err);
                         if (e?.code !== DELETE_REFUSED) throw err;
                         const changed = new Set(Array.isArray(e.dates) ? e.dates : []);
                         const rest = part.filter(it => !changed.has(it.date));
@@ -454,7 +454,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     const plan = planUndo({ log, recordsByName, undoneBy });
     const { commitChecked, DELETE_REFUSED } = await adminStore();
     // The log as the server holds it NOW, before anything is sent (header): undone since the check, it writes nothing.
-    /** @type {any} */ let now;
+    /** @type {import('firebase/firestore').DocumentData|null} */ let now;
     try {
         now = await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
             const snap = await tx.get(doc(db, COLLECTIONS.alUploads, log.id));
@@ -485,8 +485,8 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
      * @returns {Promise<string[]>}
      */
     const sendWrites = (writes, mark) => sendParts(writes, {
-        nameOf: w => /** @type {any} */ (w.fields).memberName,
-        fill: (w, these) => { for (const pw of these) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(/** @type {any} */ (pw.fields), serverTimestamp(), { uploadId: mark })); },
+        nameOf: w => /** @type {NonNullable<import('./al-leave-plan.js').PlannedWrite['fields']>} */ (w.fields).memberName,
+        fill: (w, these) => { for (const pw of these) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(/** @type {NonNullable<import('./al-leave-plan.js').PlannedWrite['fields']>} */ (pw.fields), serverTimestamp(), { uploadId: mark })); },
         check: these => {
             const shownByDate = new Map(these.map(pw => [pw.date, pw.shown]));
             return { shownFor: (/** @type {string} */ _n, /** @type {string} */ date) => shownByDate.get(date) ?? null, removed: [] };
@@ -520,7 +520,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
         return 'written';
     }));
     return { removed: removed.sort(), kept: kept.sort(), gone: plan.gone, restored: restored.sort(), reabsent: reabsent.sort(),
-        reshifted: reshifted.sort(), allowancesBack, allowancesKept, logged: /** @type {any} */ (logged) };
+        reshifted: reshifted.sort(), allowancesBack, allowancesKept, logged: /** @type {'written'|'already'|'missing'} */ (logged) };
 }
 
 /**

@@ -130,7 +130,7 @@ export async function assertFileSignature(file, expectedType) {
  * whole upload sequence be replayed in Node against fakes.
  *
  * @param {object} deps
- * @param {any} deps.db                        the Firestore instance
+ * @param {import('firebase/firestore').Firestore} deps.db  the Firestore instance
  * @param {Record<string,string>} deps.collections   COLLECTIONS (huddles/circulars/newsletters)
  * @param {any} deps.fs                        the Firestore functions this module calls: doc, getDoc,
  *                                             getDocFromServer, setDoc, collection, query, where,
@@ -182,7 +182,7 @@ export function buildDocumentClient({
      *
      * @param {string} collectionName  Firestore collection AND Storage folder prefix (e.g. 'huddles')
      * @param {string} date            ISO "YYYY-MM-DD" (also the Firestore doc id)
-     * @param {any}    file            PDF or Word (.docx)
+     * @param {File}   file            PDF or Word (.docx)
      * @param {string} uploadedBy      memberName of the uploading admin
      * @param {{ extraFields?: Record<string, any>, postCommit?: (sdk: any) => void, logTag?: string }} [opts]
      * @returns {Promise<string>} the permanent tokenised download URL of the stored file
@@ -232,7 +232,7 @@ export function buildDocumentClient({
          *   rejects `upload/unconfirmed` when it cannot be read, and with `refusal` itself otherwise
          */
         const settleRefusal = async (refusal) => {
-            /** @type {any} */
+            /** @type {import('firebase/firestore').DocumentData|null} */
             let live = null;
             let readable = true;
             try {
@@ -286,7 +286,7 @@ export function buildDocumentClient({
                 if (!RETRIABLE_FIRESTORE_CODES.has(e?.code)) throw setErr;
                 console.warn(`[upload] ${logTag} setDoc attempt 1 failed (${e?.code}) — checking what committed`);
                 await sleep(2000);
-                /** @type {any} */
+                /** @type {import('firebase/firestore').DocumentData|null} */
                 let liveNow = null;
                 let readable = true;
                 try {
@@ -312,7 +312,7 @@ export function buildDocumentClient({
                     // will open. The throw goes to the outer catch, whose non-retriable branch
                     // deletes our object: the rollback belongs there, and duplicating it here would
                     // mean two deletes racing over one path for no gain.
-                    const sup = /** @type {any} */ (new Error('A newer upload for this date was saved by someone else.'));
+                    const sup = /** @type {Error & { code?: string }} */ (new Error('A newer upload for this date was saved by someone else.'));
                     sup.code = 'upload/superseded';
                     throw sup;
                 } else if (verdict === 'ambiguous') {
@@ -321,7 +321,7 @@ export function buildDocumentClient({
                     // ambiguity. Report it as UNCONFIRMED and touch nothing: no second write, and
                     // (see the outer catch) no rollback either, because our object may be the one
                     // the live document points at.
-                    const amb = /** @type {any} */ (new Error('Could not confirm the upload saved.'));
+                    const amb = /** @type {Error & { code?: string }} */ (new Error('Could not confirm the upload saved.'));
                     amb.code = 'upload/unconfirmed';
                     throw amb;
                 } else {
@@ -348,7 +348,7 @@ export function buildDocumentClient({
                         });
                         if (again === 'committed') return;            // ours landed in the gap
                         if (again === 'superseded') {
-                            const sup = /** @type {any} */ (new Error('A newer upload for this date was saved by someone else.'));
+                            const sup = /** @type {Error & { code?: string }} */ (new Error('A newer upload for this date was saved by someone else.'));
                             sup.code = 'upload/superseded';
                             throw sup;
                         }
@@ -368,7 +368,7 @@ export function buildDocumentClient({
             const _code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
             const _retriable = RETRIABLE_FIRESTORE_CODES.has(_code);
             if (!_retriable && _code !== 'upload/unconfirmed' && _code !== SIGNED_OUT_CODE) {
-                deleteObject(storageRef).catch(/** @param {any} e */ e => console.warn(`[upload] ${logTag} rollback failed:`, e));
+                deleteObject(storageRef).catch(/** @param {unknown} e */ e => console.warn(`[upload] ${logTag} rollback failed:`, e));
             } else {
                 console.warn(`[upload] ${logTag} commit-ambiguous failure — leaving new Storage object in place:`, _code);
             }
@@ -387,7 +387,7 @@ export function buildDocumentClient({
         // Firestore committed: asynchronously remove the superseded old object (best-effort).
         if (oldStoragePath && oldStoragePath !== newStoragePath) {
             deleteObject(ref(storage, oldStoragePath)).catch(
-                /** @param {any} e */ e => console.warn(`[upload] ${logTag} old-file cleanup failed (orphaned):`, e)
+                /** @param {unknown} e */ e => console.warn(`[upload] ${logTag} old-file cleanup failed (orphaned):`, e)
             );
         }
 
@@ -398,7 +398,7 @@ export function buildDocumentClient({
     /**
      * Circular/newsletter uploads: download-only (no inline conversion, so no extraFields), with
      * the six-month prune running post-commit.
-     * @param {string} collectionName @param {string} date @param {any} file @param {string} uploadedBy
+     * @param {string} collectionName @param {string} date @param {File} file @param {string} uploadedBy
      * @returns {Promise<string>}
      */
     function uploadDoc(collectionName, date, file, uploadedBy) {
@@ -407,7 +407,7 @@ export function buildDocumentClient({
             postCommit: ({ storage, ref, deleteObject }) =>
                 pruneOldDocs(collectionName, date, storage, ref, deleteObject,
                     { db, doc, getDoc, collection, query, where, getDocs, runTransaction })
-                    .catch(/** @param {any} e */ e => console.error(`[pruneOldDocs] ${collectionName}:`, e)),
+                    .catch(/** @param {unknown} e */ e => console.error(`[pruneOldDocs] ${collectionName}:`, e)),
         });
     }
 
@@ -445,7 +445,7 @@ export function buildDocumentClient({
          * for that date (latest wins). The `fileType` field tells the app whether to open the file
          * directly (PDF) or via the Office Online viewer (docx). Three-month huddle retention is
          * pruned server-side by the ingestHuddle Cloud Function, so there is no postCommit here.
-         * @param {string} date @param {any} file @param {string} uploadedBy
+         * @param {string} date @param {File} file @param {string} uploadedBy
          * @param {string|null} [htmlContent] pre-converted HTML for DOCX; null for PDF
          * @returns {Promise<string>} download URL of the stored file
          */
@@ -458,14 +458,14 @@ export function buildDocumentClient({
         /**
          * Upload a Weekly Retail Circular (PDF or Word .docx). Documents older than six months are
          * pruned after each upload.
-         * @param {string} date @param {any} file @param {string} uploadedBy @returns {Promise<string>}
+         * @param {string} date @param {File} file @param {string} uploadedBy @returns {Promise<string>}
          */
         uploadCircular: (date, file, uploadedBy) =>
             uploadDoc(collections.circulars, date, file, uploadedBy),
 
         /**
          * Upload a Marylebone Newsletter (PDF or Word .docx). Same six-month prune.
-         * @param {string} date @param {any} file @param {string} uploadedBy @returns {Promise<string>}
+         * @param {string} date @param {File} file @param {string} uploadedBy @returns {Promise<string>}
          */
         uploadNewsletter: (date, file, uploadedBy) =>
             uploadDoc(collections.newsletters, date, file, uploadedBy),
@@ -500,7 +500,7 @@ export function buildDocumentClient({
             // (QueryListener.shouldRaiseEvent withholds a sync-state change alone), and the viewer — which
             // holds a waiting tap for the server rather than open yesterday's Huddle as the latest — could
             // not tell "the cache was right" from "the server has not answered" (calendar-huddle-viewer.js).
-            return onSnapshot(q, { includeMetadataChanges: true }, /** @param {any} snap */ (snap) => {
+            return onSnapshot(q, { includeMetadataChanges: true }, /** @param {import('firebase/firestore').QuerySnapshot} snap */ (snap) => {
                 const fromCache = !!snap.metadata?.fromCache;
                 if (snap.empty) { onData(null, fromCache); return; }
                 const data = snap.docs[0].data();

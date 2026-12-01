@@ -427,7 +427,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
     // engine gives one; the last press's where it does not (a keyboard menu key gives none).
     // `user-select: none` on the grid stays: the mouse drag-to-page needs it.
     calendarDisplay.addEventListener('contextmenu', (e) => {
-        const type = /** @type {any} */ (e).pointerType || lastPointerType;
+        const type = /** @type {{ pointerType?: string }} */ (e).pointerType || lastPointerType;   // not every engine's contextmenu is a PointerEvent
         if (type === 'touch' || type === 'pen') e.preventDefault();
     });
 }

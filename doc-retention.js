@@ -107,7 +107,7 @@ export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, 
                     return;
                 }
                 await deleteObject(refFn(storage, storagePath))
-                    .catch(/** @param {any} e */ e => console.warn(`[pruneOldDocs] ${collectionName} Storage delete ${d.id}:`, e));
+                    .catch(/** @param {unknown} e */ e => console.warn(`[pruneOldDocs] ${collectionName} Storage delete ${d.id}:`, e));
             } catch (/** @param {any} e */ e) {
                 console.error(`[pruneOldDocs] ${collectionName} Firestore delete ${d.id}:`, e);
             }

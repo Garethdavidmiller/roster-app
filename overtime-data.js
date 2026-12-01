@@ -283,7 +283,7 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
         // at creation shares one commit timestamp, so a later one identifies somebody the nightly
         // top-up added afterwards — which is the only way a reviewer can tell a growing denominator
         // from somebody who stopped answering.
-        pSnap.forEach((/** @type {any} */ d) => participants.push({
+        pSnap.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => participants.push({
             memberName: d.id, ...d.data(), createdAt: toMillis(d.data().createdAt),
             // Likewise for the withdrawal stamp: the workspace prints when somebody stopped being
             // expected, and an absent field simply reads as 0 — which `isWithdrawn` never consults,
@@ -301,7 +301,7 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
         const heads = [];
         // `updatedAt` likewise: the row states how old a declaration is, and a Firestore Timestamp
         // cannot be compared against the corrected clock without this.
-        sSnap.forEach((/** @type {any} */ d) => heads.push({
+        sSnap.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => heads.push({
             memberName: d.id, ...d.data(), updatedAt: toMillis(d.data().updatedAt),
         }));
 

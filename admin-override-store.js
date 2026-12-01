@@ -341,7 +341,7 @@ const CACHED_READ = 'served-from-cache';
  * from that tells Admin "no saved changes" and lets a save go ahead: a booking it cannot see is one it
  * does not delete, and a balance from a partial list is too generous. So it is a FAILED load, through
  * the failure path every surface already handles (the failed state, Retry, the save refusal).
- * @param {any} snap
+ * @param {{ metadata?: { fromCache?: boolean } }|null|undefined} snap  a Firestore snapshot
  */
 function refuseCachedRead(snap) {
     if (snap?.metadata?.fromCache) throw Object.assign(new Error('Overrides read was served from the offline cache'), { code: CACHED_READ });
@@ -381,7 +381,7 @@ async function findChangedSince(rows) {
     for (let i = 0; i < rows.length; i += 20) {
         const part = rows.slice(i, i + 20);
         const snaps = await Promise.all(part.map(r => getDoc(doc(db, COLLECTIONS.overrides, r.id))));
-        snaps.forEach((/** @type {any} */ snap, /** @type {number} */ j) => {
+        snaps.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ snap, /** @type {number} */ j) => {
             refuseCachedRead(snap);
             if (!snap.exists()) return;
             const now = /** @type {any} */ (snap.data()), was = part[j];
@@ -692,7 +692,7 @@ async function _loadOverridesInner(opts) {
             const snap = await getDocs(query(collection(db, COLLECTIONS.overrides), orderBy('date', 'desc'), limit(OVERRIDES_QUERY_CAP + 1)));
             refuseCachedRead(snap);
             /** @type {any[]} */ const rows = [];
-            snap.forEach(/** @param {any} d */ d => rows.push(overrideFromSnapshot(d)));   // this device's unsent save is its own copy
+            snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => rows.push(overrideFromSnapshot(d)));   // this device's unsent save is its own copy
             // More than CAP means the OLDEST overrides beyond it aren't shown — surface that rather than
             // silently showing a partial list (no-silent-caps). Trim the probe row so the list is exactly
             // the CAP newest.
@@ -715,7 +715,7 @@ async function _loadOverridesInner(opts) {
             const snap = await getDocs(query(collection(db, COLLECTIONS.overrides), where('memberName', '==', member)));
             refuseCachedRead(snap);
             /** @type {any[]} */ const fresh = [];
-            snap.forEach(/** @param {any} d */ d => fresh.push(overrideFromSnapshot(d)));
+            snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => fresh.push(overrideFromSnapshot(d)));
             // A replace, not a merge — the read is authoritative for this member, so a document it
             // does not contain has been deleted and must not survive in the cache.
             _allOverrides = replaceMemberSlice(_allOverrides, member, fresh);

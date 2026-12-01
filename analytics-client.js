@@ -56,7 +56,7 @@ import { perfSampleKey, summarisePerf, createPerfBatcher } from './perf-stats.js
  * @template T @param {T} snap @returns {T}
  */
 export function refuseCachedRead(snap) {
-    if (/** @type {any} */ (snap)?.metadata?.fromCache) throw Object.assign(new Error('Read was served from the offline cache'), { code: 'unavailable' });
+    if (/** @type {{ metadata?: { fromCache?: boolean } }|null|undefined} */ (snap)?.metadata?.fromCache) throw Object.assign(new Error('Read was served from the offline cache'), { code: 'unavailable' });
     return snap;
 }
 
@@ -300,9 +300,9 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
             getDoc(doc(db, collections.analytics, `perf_${pm}`)),
         ]);
         for (const snap of [thisSnap, lastSnap]) refuseCachedRead(snap);
-        /** @param {any} snap @param {string} month @returns {PerfWindow} */
+        /** @param {import('firebase/firestore').DocumentSnapshot} snap @param {string} month @returns {PerfWindow} */
         const windowFor = (snap, month) => {
-            const samples = (snap.exists() ? /** @type {any} */ (snap.data()) : {}).samples || {};
+            const samples = (snap.exists() ? /** @type {import('firebase/firestore').DocumentData} */ (snap.data()) : {}).samples || {};
             return {
                 month,
                 login: summarisePerf(samples, { metric: 'loginTotal' }),
