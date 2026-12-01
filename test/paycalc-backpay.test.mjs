@@ -330,7 +330,7 @@ describe('the lump a member is actually shown', () => {
         assert.ok(Math.abs(raw - summed) > 1e-9,
             'every accrual in the fixture is already an exact penny — the rounding is not being exercised');
 
-        assert.match(els.backPayTotalBasis.textContent, new RegExp(`^${WINDOW.length} periods? backdated`),
+        assert.match(els.backPayTotalBasis.textContent, new RegExp(`^${WINDOW.length} payslips? backdated`),
             `the basis line read "${els.backPayTotalBasis.textContent}"`);
     });
 });

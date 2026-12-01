@@ -53,7 +53,7 @@ export function taxCodeNotRecognised(code) {
 /**
  * Decimal hours → "Nh Mm" / "Nh" — the per-row hours label in the full breakdown. Pure. Through
  * `decimalToHM`, whose 60-minute carry it lacked: 140 − 7h 20m − 7h 40m is 124.99999999999999 in
- * floating point, and the basic-pay row read "124h 60m" (whole-app review, Nov 2026).
+ * floating point, and the basic-pay row read "124h 60m".
  * @param {number} h decimal hours
  * @returns {string}
  */
@@ -262,7 +262,7 @@ export function buildBreakdownRows(d) {
     if (otherAdj !== 0)
         bd += `<div class="bd-row"><span class="b-lbl">Other payslip adjustment</span><span class="b-val">${otherAdj >= 0 ? '+' : ''}${fmt(otherAdj)}</span></div>`;   // fmt signs a negative "−£"
     // The stopped-deducting cutover outranks the one-off skip (mirrors the summary-row precedence).
-    // Worded as the observable fact, never "repaid in full" (v19.27): a loan moved to direct debit
+    // Worded as the observable fact, never "repaid in full": a loan moved to direct debit
     // stops being deducted while still owed.
     // It names the payslip the deductions STOPPED on, as the summary row does (whole-app review, 24 Nov 2026):
     // "from this payslip onwards" was said on every payslip after that one too, each claiming to be the first.
@@ -294,7 +294,7 @@ export function buildBreakdownRows(d) {
  *            corrections / a student loan that was NOT deducted on that payslip (the documented
  *            less-accurate cases from the result card's own caveat)
  *
- * ── THE ESTIMATE'S OWN SETTINGS COME FIRST (v24.87) ─────────────────────────────────────────────
+ * ── THE ESTIMATE'S OWN SETTINGS COME FIRST ─────────────────────────────────────────────
  *
  * A colleague's estimate ran £111.51 over her payslip with every hour right: the calculator was
  * taking no pension and the default tax code where her payslip shows £151.86 and 1182L. This line
@@ -312,7 +312,7 @@ export function buildBreakdownRows(d) {
  * Only a plain code — letters and digits, which is every real PAYE code — is quoted. Anything else
  * is described instead, so nothing typed into the Tax Code box is written into the page as markup.
  *
- * ── A CODE THE CALCULATOR DOES NOT RECOGNISE IS NEVER QUOTED AS APPLIED (v24.89) ─────────────────
+ * ── A CODE THE CALCULATOR DOES NOT RECOGNISE IS NEVER QUOTED AS APPLIED ─────────────────
  *
  * Anything `computeTax` cannot read — "OT" typed with a letter O for the payslip's 0T, "1182" with
  * no letter, "DO" — is priced on the standard allowance. v24.87 still said "this estimate uses tax
@@ -323,7 +323,7 @@ export function buildBreakdownRows(d) {
  * typed code holds an O, and the Year to Date advice is held back: with a wrong code those figures
  * make the estimate worse.
  *
- * ── WHERE YEAR TO DATE FIGURES ARE IN USE, THE LINE NAMES THE PAYSLIP THEY COUNT FROM (v24.89) ──
+ * ── WHERE YEAR TO DATE FIGURES ARE IN USE, THE LINE NAMES THE PAYSLIP THEY COUNT FROM ──
  *
  * The card stamps a first entry with the latest PAID payslip, and between a payslip's cut-off and
  * its payday a member may already hold the next one and copy from it: the estimate then counts that
@@ -346,8 +346,8 @@ export function buildActualCheck(actual, estimated, used = {}) {
     if (!(actual > 0)) return '';
     const diff = actual - estimated;
     const ad   = Math.abs(diff);
-    // The ✓ is wrapped because this lands in `#actualVerdict`, which is `aria-live="polite"`
-    // (v21.94). A pure builder returning markup is a shape `status-glyph-parity` cannot see —
+    // The ✓ is wrapped because this lands in `#actualVerdict`, which is `aria-live="polite"`.
+    // A pure builder returning markup is a shape `status-glyph-parity` cannot see —
     // it has no assignment target to attribute — so this one is kept right by hand.
     if (ad < 0.005)
         return `<div class="check-actual-line check-ok"><span aria-hidden="true">✓</span> Matches your payslip exactly.</div>`;
@@ -396,7 +396,7 @@ export function buildActualCheck(actual, estimated, used = {}) {
 }
 
 /**
- * The estimate-vs-payslip comparison table (v22.07) — the four other payslip lines beside the
+ * The estimate-vs-payslip comparison table — the four other payslip lines beside the
  * long-standing net check. One row per line the member has actually typed; a line left blank
  * renders nothing, because an absent figure is not a £0 claim.
  *

@@ -11,9 +11,7 @@
  * Does NOT own: WHICH payslip is on screen, or moving to another (paycalc-periods.js → currentPeriodNum,
  *   prevPeriod, nextPeriod, jumpToTaxYear, updateTyTabs), or anything a payslip is priced on. Every write
  *   here is a label, a disabled state or a visibility toggle, and none touches storage.
- *
- * Moved verbatim from paycalc-app.js's onPeriodChange() and init (Nov 2026), when the coordinator stood
- * at 1,227 of its 1,250 cap: none of it closed over the coordinator's state, so it could leave whole.
+ * None of it closes over the coordinator's state.
  */
 
 import { printedStamp, formatClock } from './date-format.js';

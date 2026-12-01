@@ -13,8 +13,7 @@
  *   calcHPP; last year's block, paycalc-hpp-prior.js), or which payslip carries a year's premium
  *   (paycalc-hpp-schedule.js, invariant 4).
  *
- * WHY IT IS A MODULE OF ITS OWN (Nov 2026, moved verbatim from paycalc-hpp.js, which stood at the
- * coordinator ratchet's 900). This year's card and last year's block both price saved payslips through
+ * WHY IT IS A MODULE OF ITS OWN. This year's card and last year's block both price saved payslips through
  * these, and the back-pay card, the year so far and the January notice read them without either. Holding
  * them apart from the card keeps the import graph a tree — the prior-year block needs the estimate, and
  * the card calls the block — and keeps every WRITE in the two card modules, where the unread holds are.

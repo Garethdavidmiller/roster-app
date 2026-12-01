@@ -448,7 +448,7 @@
     }
     .show-more-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* No rotation for this arrow or the HPP note's: the script swaps their glyph (▼ shut, ▲ open —
-       `_setDisclosure`), and a rotation as well turned the ▲ back into a ▼, open or shut. */
+       `setDisclosure`), and a rotation as well turned the ▲ back into a ▼, open or shut. */
     .show-more-arrow { font-size: var(--type-micro); }
     .hours-extra { display: none; }
     .hours-extra.open { display: block; }

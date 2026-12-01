@@ -407,7 +407,7 @@ export function backupFilename(member, when) {
 /**
  * Apply a restore as an all-or-nothing REPLACE over a storage that cannot do transactions.
  *
- * ── WHY THIS IS A MODULE AND NOT A LOOP IN THE CARD (v19.84, external review P1) ───────────────
+ * ── WHY THIS IS A MODULE AND NOT A LOOP IN THE CARD ───────────────
  *
  * The previous ladder lived inline in `paycalc-transfer-card.js` and had a hole that its own
  * comments show it was trying to avoid. It snapshotted only the keys that ALREADY EXISTED, so:

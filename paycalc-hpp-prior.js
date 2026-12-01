@@ -14,8 +14,6 @@
  * deleted — every write goes through the write gate, which refuses then (paycalc-store.js), so
  * commitPriorHppActual needs no guard of its own — and `hold` disables the confirm box: its read may be
  * the failed one.
- *
- * Moved verbatim from paycalc-hpp.js (Nov 2026), when that file stood at the coordinator ratchet's 900.
  */
 
 import { HPP_FRACTION } from './paycalc-calc.js';

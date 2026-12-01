@@ -23,10 +23,9 @@
  * never called an estimate and an estimate is never called an actual — they differ by real money,
  * and the whole reason the actuals overlay exists is to compare the two.
  *
- * The repo has already paid for that rule twice, both times in the sticky bar rather than the card:
- * v18.14 added the payday to the sticky label because a scrolled-away £ did not say WHICH payslip
- * it belonged to (the back-pay lump lands on exactly one), and v18.15 split it into two weights
- * because one flat muted string read as noise. Both fixes had to be made in both branches by hand.
+ * The sticky bar names the payday because a scrolled-away £ must say WHICH payslip it belongs to
+ * (the back-pay lump lands on exactly one), in two weights because one flat muted string read as
+ * noise — on both branches.
  *
  * `headlineLabels` is PURE and holds every word, so the agreement is testable without a DOM; the
  * renderer below is the part that touches the page, and its own contract is that it writes every
@@ -143,14 +142,11 @@ export function renderResultHeadline({ actual, net, payday, bpThisPeriod = 0, hp
     const byId = (/** @type {string} */ id) => document.getElementById(id);
 
     const netLabel = byId('netLabel');
-    // setStatus on BOTH paths, which is the ONE behaviour change the v22.56 extraction made rather
-    // than preserved, and it is deliberate. Before the move the actual path used `setStatus` and the
-    // estimate path a plain `textContent` — an accident of the v21.94 glyph sweep touching one and
-    // not the other. Two branches doing the same thing two different ways is exactly what this
-    // module was extracted to end. What it HIDES differs, though: setStatus hides only a glyph in its
+    // setStatus on BOTH paths: two branches doing the same thing two ways is what this module exists
+    // to end. What it HIDES differs, though: setStatus hides only a glyph in its
     // closed vocabulary (`STATUS_GLYPHS`, status-text.js). ✅ is in it, so the actual path's glyph
     // leaves the accessibility tree; 💷 is not, so the estimate path's label passes through
-    // untouched and its glyph is read as it was before the move. `#netLabel` is not itself a live
+    // untouched and its glyph is read. `#netLabel` is not itself a live
     // region (`#netDisplay` beside it is), so nothing is announced either way, and `textContent`
     // still reads back the original string on both paths.
     if (netLabel) setStatus(netLabel, L.netLabel);

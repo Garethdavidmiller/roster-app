@@ -111,7 +111,7 @@ function _suggestIfBlank(hId, mId, hVal, mVal) {
   // confirmed "none" where the engine actually has no information. A real 0-in-one-field
   // pairing (e.g. 5h 0m, or 0h 30m) still passes because the other field is non-zero.
   if ((hVal == null || hVal === 0) && (mVal == null || mVal === 0)) return;
-  // ONE PAIR, ONE AUTHOR (whole-app review, Oct 2026). The hours and minutes boxes are one figure,
+  // ONE PAIR, ONE AUTHOR. The hours and minutes boxes are one figure,
   // and this used to fill each independently — so a payslip saved as 8h 0m, which reloads as "8"
   // beside a BLANK minutes box, took the calendar's 30 into the blank and priced 8h 30m: a figure
   // neither the member nor the calendar gave, saved by the next unrelated edit. Blank hours beside
@@ -203,7 +203,7 @@ export function _restoreRosterSuggested(pNum) {
     if (!elH || !elM) continue;
     // A 0/0 pair is the calendar suggesting NOTHING, and the snapshot stores one for every category
     // it had no hours for — so a blank minutes box matched it and came back gold on every reload,
-    // with "📅 Hours from calendar" under hand-typed hours (whole-app review, Oct 2026; since v24.35).
+    // with "📅 Hours from calendar" under hand-typed hours.
     if (!(+hVal > 0) && !(+mVal > 0)) continue;
     // Hours compare as writeFormData writes them (`d.satH || ''`): a snapped 0 — the hours half of a
     // 0h 30m fill — is a REAL roster suggestion, and a saved 0 comes back as a BLANK box, so it matches
@@ -230,7 +230,7 @@ export function updateRosterHint() {
   if (!p) { card.style.display = 'none'; return; }
 
   const s = /** @type {any} */ (_suggestionOrNone(p, getLoggedMember()));
-  // A "none" answer is drawn only when there is a stale figure for Replace to CLEAR (v25.06).
+  // A "none" answer is drawn only when there is a stale figure for Replace to CLEAR.
   if (!s || (s.none && ![...CLEARABLE_CATS].some(_hasEntry))) { card.style.display = 'none'; return; }
 
   const badge = document.getElementById('rosterStateBadge');
@@ -278,9 +278,9 @@ export function updateRosterHint() {
 
       // The meta column is a wrapping flex row (paycalc.css .roster-row-meta), so its text and the
       // chip are SIBLINGS with no typed separator: when the column is too narrow for both, the chip
-      // drops to its own line whole. A " · " here used to be the thing left dangling (v23.86).
+      // drops to its own line whole. A " · " here used to be the thing left dangling.
       //
-      // THE ROW'S NAME IS WHAT IT SHOWS, then what pressing it does (v25.27). It carried an
+      // THE ROW'S NAME IS WHAT IT SHOWS, then what pressing it does. It carried an
       // aria-label of its own until then — "Rostered Sat matches your calendar: 15h 30m" over a row
       // reading "Rostered Sat 15h 30m 2 days ✓" — and a voice user, who says what they see, could
       // not reach it by those words (WCAG 2.5.3 Label in Name; axe checks it from 4.14). So the
@@ -342,11 +342,11 @@ export function updateRosterHint() {
   const fillBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));
   if (fillBtn) {
     // Nothing fillable → the button says so and refuses, instead of sitting enabled over an
-    // empty list and doing nothing when tapped (v21.67). An enabled control that no-ops is
+    // empty list and doing nothing when tapped. An enabled control that no-ops is
     // indistinguishable from a broken one — which is how it was reported.
     //
     // But "nothing to fill" is not the same as "nothing to DO", and reading it as such disabled
-    // the button in the two states it is most needed (v21.77):
+    // the button in the two states it is most needed:
     //
     //   1. There is something to CLEAR. The reported case was a bank holiday taken off the roster
     //      leaving a stale 7h — the calendar's answer is zero for every category, so `fillable` is
@@ -434,7 +434,7 @@ export function clearRosterSuggestedAll() {
  * @param {boolean} [force]
  */
 export function _applyRosterSuggestion(s, force = false, { clearZeros = false } = {}) {
-  // Count what was actually WRITTEN (v21.67). The caller's feedback used to be unconditional —
+  // Count what was actually WRITTEN. The caller's feedback used to be unconditional —
   // "✓ Filled" after a tap that wrote nothing is the difference between a member reporting
   // "nothing to fill this payslip" (true, diagnosable) and "the button doesn't work" (what got
   // reported, undiagnosable, and it outlived two fixes aimed at the tap itself).
@@ -464,8 +464,8 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false } 
       const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
       const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
       if (!elH || !elM) continue;
-      // A zero category is TWO different answers, and conflating them was the reported bug
-      // (v21.68): "the engine knows nothing" (never write — a gold 0 would dress no-information
+      // A zero category is TWO different answers, and conflating them was the reported bug:
+      // "the engine knows nothing" (never write — a gold 0 would dress no-information
       // up as a confirmed none) versus "the calendar says NONE" (a shift removed in admin). A
       // member whose bank holiday was taken off the roster pressed Replace and her stale 7h
       // stayed — the one direction replace could not go was down to nothing, so she "had to do
@@ -506,7 +506,7 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false } 
 
 /**
  * Categories whose ABSENCE the calendar can actually assert — and therefore the only ones an
- * explicit Replace may CLEAR (v21.73, regression fix).
+ * explicit Replace may CLEAR.
  *
  * Saturday, Sunday, bank holiday and Boxing Day are resolved from the ROSTER: if you are not
  * rostered that day, zero is a fact about your week, and a stale figure left over from a shift
@@ -537,7 +537,7 @@ function _hasEntry(cat) {
 }
 
 /**
- * The calendar's answer, with its NOTHING spelled out (v25.06, whole-app review).
+ * The calendar's answer, with its NOTHING spelled out.
  *
  * `getRosterSuggestion` returns null when a payslip holds no special-rate day at all, and the card
  * and Replace both read that null as "nothing to do" — so the case v21.68/v21.77 were written for, a
@@ -638,7 +638,7 @@ export async function fillFromRoster(autosave) {
   const p = periodByNum(pNum);
   if (!p) return;
   const member = getLoggedMember();
-  // Second chance for the shift-changes fetch (v21.67): on a phone with poor signal the
+  // Second chance for the shift-changes fetch: on a phone with poor signal the
   // period-change fetch can fail silently, leaving base-only counts — and a member whose special
   // shifts exist as RECORDED CHANGES then gets a fill that misses exactly the hours they wanted.
   // The tap is an explicit "give me the calendar", so it is the right moment to try once more;
@@ -671,10 +671,10 @@ export async function fillFromRoster(autosave) {
   const hint = document.getElementById('rosterHintText');
   if (hint) {
     const prev = hint.textContent;
-    // The feedback states what HAPPENED, not what was attempted (v21.67): a tap that wrote
+    // The feedback states what HAPPENED, not what was attempted: a tap that wrote
     // nothing used to say "✓ Filled", which turned a payslip with no special-rate shifts into
     // a bug report the tap fixes could never close.
-    // NAME what was filled (v21.67): the fill deliberately covers special-rate hours only —
+    // NAME what was filled: the fill deliberately covers special-rate hours only —
     // standard contracted hours are already in basic pay — and a member expecting the whole
     // timesheet reads an unnamed "✓ Filled" as the button not working. Naming the categories
     // makes the policy visible at the exact moment of the confusion.

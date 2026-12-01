@@ -1,38 +1,27 @@
 // @ts-check
 /**
  * paycalc-backpay-state.js — which figure ends up in which back-pay box, and which of them the
- * member is allowed to change (extracted from paycalc-backpay.js, v19.93).
+ * member is allowed to change.
  *
- * ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────
+ * ── WHAT IT PROTECTS ───────────────────────────────────────────────────────────────────────────
  *
- * `paycalc-backpay.js` was the ONLY module in the paycalc family with no test file of its own —
- * `-calc`, `-hpp`, `-hpp-schedule`, `-format`, `-breakdown`, `-year-summary`, `-inputs`,
- * `-form-data`, `-transfer` and `-migrations` all have one. Four of its ten exports were untested,
- * including `calcBackPay`, the function that produces the lump-sum figure itself. The per-period
- * accrual was covered (`_accrueBackPayPeriod`, in paycalc-periods.test.mjs); what was not covered
- * was the ASSEMBLY around it — and the assembly is where every one of its recorded defects sits.
+ * The card's ASSEMBLY around the per-period accrual. Every defect it has had is the same shape:
+ * **a money figure ends up wrong, and nothing says so.**
  *
- * All five are the same shape: **a money figure ends up wrong, and nothing says so.**
+ *   1. The card's state must survive a reload, or the paid-in payslip's take-home loses the lump
+ *      until the card is reopened.
+ *   2. A year switch CLEARS every box before the new year's blob applies, or a box the blob does
+ *      not mention keeps the previous year's figure (the CES 2025/26 old-rate box inheriting the
+ *      2026/27 rate). A restored blob is only as safe as the clear that precedes it.
+ *   3. A saved paid-in that is missing or no longer valid for the year's window must not leave the
+ *      lump at £0 — on a decided award the selector is hidden, so there is no control to fix it.
+ *   4. The lock decision reads the RECORD, never the box's contents, or it fires on the first
+ *      keystroke of a recompute and freezes a half-typed fragment.
+ *   5. Locking a box WRITES the recorded figure into it, or a stale value sits behind a padlock
+ *      looking as if it were on record.
  *
- *   1. The card's state was ephemeral, so "the paid-in period's take-home silently LOST the lump on
- *      reload until the card was reopened — the same period showed different take-home before and
- *      after a refresh."
- *   2. A year switch left the previous year's figures in any box the new year's blob did not
- *      overwrite — "the no-recorded-figure CES 2025/26 old-rate box silently inheriting the 2026/27
- *      rate." A restored blob is only as safe as the CLEAR that precedes it.
- *   3. A saved paid-in that was missing or no longer valid for the year's window left the period at
- *      0, so "the lump would silently drop to £0 with no way to fix it" — on a decided award the
- *      selector is hidden, so there was no control to correct it with.
- *   4. (review F1) The lock decision read the box's CONTENTS, so it fired on the first keystroke of
- *      a recompute and froze a half-typed fragment.
- *   5. (review F2) Locking a box did not WRITE the authoritative figure into it, so a stale restored
- *      or typed value could be frozen behind a padlock and presented as being on record.
- *
- * Every one was fixed by reasoning inline in a 200-line function that interleaves maths, DOM reads,
- * DOM writes and persistence — and every one was fixed by adding a comment, because there was
- * nothing to test through. Two of the five (2 and 4) are round-trip and ordering properties that a
- * comment structurally cannot hold: they are about what happens ACROSS two operations, so only a
- * write→read→write test sees them. Same argument as `paycalc-form-data.js`, and the same stakes.
+ * 2 and 4 are round-trip and ordering properties — about what happens ACROSS two operations — so
+ * only a write→read→write test sees them; hence pure functions here, as in `paycalc-form-data.js`.
  *
  * ── WHAT IS AND IS NOT HERE ────────────────────────────────────────────────────────────────────
  *

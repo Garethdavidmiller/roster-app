@@ -82,15 +82,10 @@ export function computeYearSoFar(ty, opts) {
   // full-year take-home was over-projected by multiplying the per-payslip average by 13.
   const employedPeriods = priced.filter(/** @param {any} p */ p => getProRateFactor(p) > 0).length;
 
-  // Which payslip inside this tax year carries an HPP lump. ASK paycalc-hpp-schedule.js — do not
-  // re-derive it here (v18.91). v18.84 fixed this line in place by deleting a broken year test
-  // (`p.payday.getFullYear() === ty.hppPaidJan` compared this year's paydays against a January
-  // beyond its own last period, so it could never match and every opt-in lump was silently dropped),
-  // and v18.85 then extracted the relation into a shared module "so the callers ask it questions"
-  // — but migrated the three sites that were already RIGHT and left this one, the only one that had
-  // ever been wrong, still hand-rolling. The bare `.find(month === 0)` it was left with validates
-  // nothing: it would place a lump on a January payslip that no tax year claims. Only the caller's
-  // guard kept that unreachable. hppPaidInTaxYear returns null in exactly that case.
+  // Which payslip inside this tax year carries an HPP lump. ASK paycalc-hpp-schedule.js — never
+  // re-derive it here (invariant 4): a hand-rolled year test here once dropped every opt-in lump, and
+  // a bare `.find(month === 0)` would place one on a January payslip no tax year claims.
+  // hppPaidInTaxYear returns null in exactly that case.
   const hppJanNum = opts.hppLump
     ? (hppPaidInTaxYear(ty, allPeriods, TAX_YEARS)?.payslip.num ?? 0)
     : 0;

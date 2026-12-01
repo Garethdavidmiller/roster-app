@@ -12,12 +12,7 @@
  * money, no period, no storage and no calculation — the figure inside it is written by
  * `calculate()`, which does not know this file exists.
  *
- * ── WHY IT IS ITS OWN MODULE ────────────────────────────────────────────────────────────────────
- *
- * Not for the line count. `paycalc-app.js` had reached 1,988 of its 2,000-line cap, and the next
- * change to the Pay Calculator — a coordinator holding tax-period resolution, YTD selection,
- * back-pay, HPP and pension orchestration — would have had to fight for room against a
- * scroll-position widget. Of everything in that file this is the piece whose removal cannot affect
+ * Its own module because, of everything the coordinator held, this is the piece that cannot affect
  * a single figure a member reads.
  *
  * ── THE PART THAT IS EASY TO BREAK, AND HAS BEEN ────────────────────────────────────────────────
