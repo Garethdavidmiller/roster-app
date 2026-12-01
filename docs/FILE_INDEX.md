@@ -28,23 +28,24 @@ roster-app/
 ├── calendar-app.js         ← coordinator for index.html: event wiring, the Prev/Next/Today buttons, the access hooks, notification wiring. See also calendar-loading.spec.js, calendar-redraw.test.mjs.
 ├── calendar-state.js       ← display month/year state for index.html (getters/setters + persistViewedMonth). See also calendar-state.test.mjs.
 ├── calendar-swipe.js       ← Pointer Events swipe carousel for index.html: initSwipeHandler, isSwipeCooldown. See also calendar-swipe-redraw.spec.js.
-├── calendar-al-lightbox.js ← the Calendar's annual-leave panel and day-detail panel (`initCalendarLightboxes`); every badge on the day panel comes from the grid's own authorities. Reasoning: its header. Tested by calendar-al-lightbox.test.mjs. See also lightbox-transform-parity.test.mjs, day-detail-explains.test.mjs.
+├── calendar-al-lightbox.js ← the Calendar's annual-leave panel and day-detail panel (`initCalendarLightboxes`), every badge from the grid's own authorities. Tested by calendar-al-lightbox.test.mjs. See also lightbox-transform-parity.test.mjs, day-detail-explains.test.mjs.
 ├── calendar-day-sheet.js ← the tapped day kept above the phone day sheet (`liftDayAboveSheet`). Tested by calendar-day-sheet.test.mjs.
 ├── calendar-initial-fetch.js ← the Calendar's initial three-month override read and the sync chip: two-phase, cache first then the server (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). See also calendar-initial-fetch.test.mjs.
 ├── calendar-keyboard.js    ← keyboard navigation, the page shortcuts (`initCalendarShortcuts`: they press the page's own buttons) and the hover tooltip for index.html. See also calendar-keyboard.test.mjs, calendar-swipe-redraw.spec.js, calendar-day-detail.spec.js.
 ├── calendar-month-jump.js  ← the month/year jump picker opened from the month heading (`initMonthJump`). Tested by calendar-month-jump.test.mjs. See also calendar-access.spec.js.
-├── calendar-access.js ← the Calendar's ACCESS GATE: the sign-in front door or the member's come-back card, `calendarAccessReady`; only a named member is granted, and its teardown signs an expired identity out. **Read its header first.** Tested by calendar-access.test.mjs. See also AUTH_AND_SESSIONS.md, calendar-access.spec.js.
+├── calendar-access.js ← the Calendar's ACCESS GATE: the front door or come-back card, `calendarAccessReady`; only a named member is granted. **Read its header first.** Tested by calendar-access.test.mjs. See also AUTH_AND_SESSIONS.md, calendar-access.spec.js.
 ├── calendar-lock-slot.js ← the ONE place a card can stand in for the Calendar grid, and the workspace it hides; at most one card, no decisions. Exercised through calendar-access.test.mjs and e2e/calendar-access.spec.js
 ├── calendar-lock-cards.js ← the cards that can stand where the Calendar goes (sign-in, its can't-load fallback, come-back): it DRAWS, `calendar-access.js` DECIDES. Its header
 ├── calendar-access-core.js ← the PURE rules behind the gate: the viewer identity (for the teardown), `decideAccess`, notice audiences (members only). **No client file shapes, sends or compares a PIN.** Tested by calendar-access-core.test.mjs. See also CALENDAR_DATA.md.
 ├── calendar-snapshot.js ← the member's OWN roster kept on this device so the Calendar opens instantly while sign-in is checked; bounded, deleted on any refusal. Tested by calendar-snapshot.test.mjs and e2e/calendar-access.spec.js
-├── calendar-own-copy.js ← WHEN the Calendar shows and keeps that copy: the renderer's source, the paint before the grant, the save after a render, and which records are kept (`ownMonthsToStore`). Tested by calendar-own-copy.test.mjs and e2e/calendar-access.spec.js
+├── calendar-own-copy.js ← WHEN the Calendar shows and keeps that copy: the paint before the grant, the save after a render, what is kept (`ownMonthsToStore`). Tested by calendar-own-copy.test.mjs and e2e/calendar-access.spec.js
 ├── calendar-data-state.js  ← what the Calendar KNOWS about a month's overrides, and so what it may SHOW. Pure; the four states: its header. Tested by calendar-data-state.test.mjs. See also CALENDAR_DATA.md.
 ├── calendar-legend.js ← the month legend: which keys apply and whether a legend applies at all. Reasoning: its header. Tested by calendar-legend.test.mjs
 ├── calendar-overrides.js   ← the Calendar's Firestore override cache: range fetches, the phase-1 cache read, the access gate, the read ticket and the write ordering — each rule argued beside its code. See also calendar-overrides.test.mjs.
 ├── calendar-notices.js     ← the Calendar page's one-time notices (`initCalendarNotices`); new index.html notices land here. Live ones: the new-notice skill
 ├── calendar-member.js      ← team member selection for index.html (dropdown, current member, stale-name handling). See also calendar-member.test.mjs.
-├── calendar-renderer.js    ← calendar cell/grid building for index.html, what a month shows (`monthOnScreen`, which the legend asks too), plus the pure helpers the day panel reads back. See also calendar-renderer.test.mjs, calendar-day-detail.spec.js, calendar-loading.spec.js.
+├── calendar-renderer.js    ← the Calendar's cells and grid, and what a month shows (`monthOnScreen`, which the legend asks too). See also calendar-renderer.test.mjs, calendar-day-detail.spec.js.
+├── shift-words.js          ← the words for a day, one ladder for every surface. Pure. Tested by day-detail-explains.test.mjs
 ├── calendar-huddle-viewer.js    ← the Huddle viewer overlay (`#huddle`), including the per-table scroll boxes. See also calendar-huddle-viewer.test.mjs.
 ├── huddle-table-grid.js ← which Huddle cells are really in COLUMN 1, walking the grid as the browser does. Pure. Tested by huddle-table-grid.test.mjs. See also pages.spec.js.
 ├── calendar-doc-viewer.js  ← the Circular/Newsletter in-app viewer (`#circular` / `#newsletter`), separate from the Huddle viewer. See also calendar-doc-viewer.test.mjs.
@@ -254,7 +255,9 @@ roster-app/
 ├── document-url.js         ← asks `getDocumentUrl` for a SHORT-LIVED document URL; null means "use the stored URL". Never throws. See also document-url.test.mjs.
 ├── function-url.js         ← the ONE address of the Cloud Functions, `functionUrl(name)`; every name passed is checked against the deployed list (functions-surface.test.mjs). Pure
 ├── client-errors.js        ← the pure RULES of the client error log. **A filter too broad silently swallows real errors.**. See also error-reporter.test.mjs.
-├── claim-retry.js          ← what a `permission-denied` means: retry once after a token refresh, or a refusal rather than a network fault (the one home). Tested by claim-retry.test.mjs. See also AUTH_AND_SESSIONS.md.
+├── claim-retry.js          ← what a `permission-denied` means: one retry after a token refresh, or a refusal; re-exports the next two. Tested by claim-retry.test.mjs
+├── write-gate.js           ← a write of unknown outcome stops the next; background writes
+├── own-writes.js           ← the wait for this device's own queued writes
 ├── page-session.js         ← how a signed-in page LEAVES a session and what it does when the session leaves it, including the late-identity reload guard (`lateReloadAllowed`). Its header. Tested by page-session.test.mjs and page-contract-parity.test.mjs
 ├── page-start.js           ← the ONE start-up every card-opening page goes through (`startPage`, the Template Method): the Back guard, the decision at load AND after an in-place sign-in, the refusal, the session step. Its header. Tested by page-start.test.mjs and page-contract-parity.test.mjs
 ├── unsaved-draft.js        ← unsaved work kept for a page that goes without asking; offered on the next load, never applied silently. Its header. Tested in page-session.test.mjs

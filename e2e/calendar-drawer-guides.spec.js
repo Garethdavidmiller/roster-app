@@ -387,9 +387,11 @@ async function bugReportBody(page) {
 }
 
 test('about: the Calendar\'s bug report names the member signed in, and whose calendar was shown, apart', async ({ page }) => {
-    // Signed in under an invented name, which is not on the roster, so the Calendar shows somebody
-    // else's calendar: the two lines must name two different people.
+    // Signed in under an invented name, which is not on the roster, with a colleague's calendar picked
+    // (such a login is asked for a name, and this device has answered): the two lines must name two
+    // different people.
     await seedMemberSession(page, 'A. Person');
+    await seedMember(page, 'S. Silva');   // later init scripts run last, so the pick wins
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const shown = ((await page.locator('#teamMemberSelect option:checked').textContent()) ?? '').trim();

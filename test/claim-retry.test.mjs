@@ -777,3 +777,15 @@ describe('ownWritesSentFor — what it tells, and an abandoned wait', () => {
             { onSettled: () => { throw new Error('x'); } }), true);
     });
 });
+
+// THE ONE PLACE CALLERS IMPORT FROM. The write gate (write-gate.js) and the own-writes wait (own-writes.js) are modules of
+// their own, and claim-retry.js hands on every name in them — the SAME function, so the gate's module state (an
+// unconfirmed write, a background write in flight) is one count whichever name a caller reached it by.
+test('claim-retry.js re-exports write-gate.js and own-writes.js whole, as the same bindings', async () => {
+    const all = await import('../claim-retry.js');
+    for (const mod of [await import('../write-gate.js'), await import('../own-writes.js')]) {
+        const names = Object.keys(mod);
+        assert.ok(names.length > 0);
+        for (const n of names) assert.equal(/** @type {any} */ (all)[n], /** @type {any} */ (mod)[n], `${n} is not handed on as the same binding`);
+    }
+});

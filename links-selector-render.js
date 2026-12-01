@@ -38,7 +38,8 @@
  */
 
 import { MONTH_NAMES, isSameDay, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, isWorkedShift, getShiftClass, shiftBadgeParts, escapeHtml } from './roster-data.js';
-import { createCalendarHeader, createDayCell, dayCellParts, dayCellName, dayMarkers, shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './calendar-renderer.js';
+import { createCalendarHeader, createDayCell, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
+import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './link-designer-design.js';
 import { dayOn, monthLines, isCoverLine, compareRows, countedDates, dayTotals, totalsWords, totalsRows } from './links-selector-core.js';
 import { DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';

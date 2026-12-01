@@ -314,6 +314,7 @@ const APP_FILES = [
     'overtime-sunday-release.js',
     'overtime-tips.js',
     'own-password.js',
+    'own-writes.js',
     'page-session.js',
     'page-start.js',
     'password-force.js',
@@ -384,6 +385,7 @@ const APP_FILES = [
     'settings-status.js',
     'settings-tips.js',
     'sheet-drag.js',
+    'shift-words.js',
     'silent-sign-in.js',
     'slow-save.js',
     'splash-watchdog.js',
@@ -414,6 +416,7 @@ const APP_FILES = [
     'upload-commit.js',
     'usage-reporter.js',
     'usage-stats.js',
+    'write-gate.js',
 ];
 // END GENERATED app files
 // The same-origin app files served from this version's cache (matched SCOPE-RELATIVE). Each must ALSO

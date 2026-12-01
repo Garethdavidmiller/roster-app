@@ -59,13 +59,26 @@ mock.module('../calendar-member.js', { namedExports: { getCurrentMember: unused(
 mock.module('../calendar-overrides.js', { namedExports: {
     rosterOverridesCache: new Map(), monthKey: unused('the override cache'),
 } });
-const { dayMarkers, shiftWords, shiftExplanation, weekContext } = await import('../calendar-renderer.js');
+const { dayMarkers, weekContext } = await import('../calendar-renderer.js');
+const { shiftWords, shiftExplanation } = await import('../shift-words.js');
 
-// The renderer's SHIFT_KIND_LABELS — roster-data.js's since Team View shares them (whole-app review,
-// 24 Nov 2026) — and the renderer is held to importing it rather than keeping a copy Team View lacks.
-assert.match(RENDERER, /\bSHIFT_KIND_LABELS\b[^;]*from '\.\/roster-data\.js'/, 'calendar-renderer.js no longer takes SHIFT_KIND_LABELS from roster-data.js');
+// THE WORDS FOR A DAY ARE ONE LADDER (shift-words.js), which takes SHIFT_KIND_LABELS from roster-data.js. The
+// renderer re-exports it, and Team Week View names its cells with it rather than a ladder of its own: its own said
+// "Spare" where the Calendar says "Spare day", and kept a second copy of the Christmas words and of the kind emoji.
+const WORDS = readFileSync('./shift-words.js', 'utf8');
+const TEAM  = readFileSync('./calendar-team-view.js', 'utf8');
+assert.match(WORDS, /\bSHIFT_KIND_LABELS\b[^;]*from '\.\/roster-data\.js'/, 'shift-words.js no longer takes SHIFT_KIND_LABELS from roster-data.js');
+assert.match(RENDERER, /from '\.\/shift-words\.js'/, 'calendar-renderer.js keeps a ladder of its own');
 
 const MEMBER = { name: 'G. Miller', currentWeek: 1, rosterType: 'main' };
+
+test('Team Week View names a day in the Calendar\'s words — no ladder, Christmas line or kind emoji of its own', () => {
+    assert.match(TEAM, /import \{ shiftWords, CHRISTMAS_LEAVE_WORDS \} from '\.\/shift-words\.js';/);
+    assert.match(TEAM, /shiftWords\(shift, member, derivedRdw, true\)/, 'a worked shift on Team View must state its time');
+    assert.doesNotMatch(TEAM, /label: ['`]/, 'a cell label written out in Team View');
+    assert.doesNotMatch(TEAM, /'Annual Leave \(Christmas, not counted\)'/, 'a second copy of CHRISTMAS_LEAVE_WORDS');
+    assert.doesNotMatch(TEAM, /'☀️'|'🌙'|'🦉'/, 'a kind emoji map beside shiftBadgeParts');
+});
 
 describe('every marker a CELL can wear, the panel names', () => {
     // The emoji a calendar cell can display, read out of the stylesheet that draws them. Scoped to

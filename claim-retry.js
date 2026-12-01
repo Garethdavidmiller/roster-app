@@ -2,7 +2,7 @@
 /**
  * claim-retry.js — pure "self-heal a stale-claim rejection once" runner.
  *
- * Extracted from firebase-client.js (v18.28) so the SECURITY-CRITICAL retry DECISION is unit-testable
+ * Extracted from firebase-client.js so the SECURITY-CRITICAL retry DECISION is unit-testable
  * in Node: firebase-client.js pulls the Firebase SDK from the gstatic CDN and cannot load in a test,
  * so the retry logic every Admin/manager write depends on had no direct coverage — only a
  * re-implemented parity copy in operations-roster-upload.test.mjs. This module has no Firebase/DOM
@@ -70,7 +70,7 @@ export function isAccessFailure(err) {
  * `fn` MUST be re-runnable: a Firestore write thunk must build a FRESH `WriteBatch` each call — a
  * committed (even failed-commit) batch cannot be re-committed. Whatever `fn` returns passes through.
  *
- * ── THE RETRY GOES OUT AS THE ACCOUNT THAT MADE THE FIRST ATTEMPT, OR NOT AT ALL (17 Nov 2026) ──
+ * ── THE RETRY GOES OUT AS THE ACCOUNT THAT MADE THE FIRST ATTEMPT, OR NOT AT ALL ──
  *
  * The refresh is awaited, and on a shared browser another tab can sign a DIFFERENT member in while
  * it runs (the Auth state is one per browser, not per tab). The SDK attaches whichever account is
@@ -106,298 +106,11 @@ export async function runWithClaimRetry(fn, { retryCode, hasUser, refresh, uid, 
     }
 }
 
-/** The code a request rejects with when its account signs out before it settles. */
-export const SIGNED_OUT_CODE = 'auth/signed-out-during-request';
-
-/**
- * The one sentence every write surface uses for SIGNED_OUT_CODE (v24.37). "Confirmed", never
- * "failed": the write is held for that account and usually lands when the same member signs back
- * in, so a surface saying "failed — try again" invited a second copy of something already queued.
- * @param {string} what         the thing written, e.g. 'this delete'
- * @param {string} whereToCheck where the reader can see whether it landed
- * @returns {string}
- */
-export function signedOutLine(what, whereToCheck) {
-    return `You were signed out before ${what} was confirmed. Sign in again, then check ${whereToCheck}.`;
-}
-
-// ── ONE WRITE OF UNKNOWN OUTCOME STOPS THE NEXT (v24.39, external review) ──────────────────────
-//
-// abandonOnSignOut ends the WAIT; it does not cancel the WRITE, which Firestore keeps for that
-// account and may still send. Every caller written before v24.36 assumed "rejected = not written",
-// and where a save mints fresh document ids — roster import, a long leave range, a new Link Designer design
-// — a second attempt then wrote a SECOND copy beside the first, with nothing on screen to say so and
-// no rule to stop it (overrides have no uniqueness on member + date). A duplicate override also
-// resurfaces later: delete the winning copy and the other one takes its place.
-//
-// So the rule is made once, here, rather than remembered at every caller: once a write on this page
-// has ended unconfirmed, no new write starts until the page is reloaded — and a reload re-reads the
-// store, where a write still held for this account shows as pending. Reads are unaffected.
-
-/** The code a write is refused with while an earlier one on this page is unconfirmed. */
-export const UNCONFIRMED_CODE = 'writes/unconfirmed';
-
-/** What the reader is told when that happens. */
-export const UNCONFIRMED_LINE = 'An earlier change on this page was not confirmed. Reload the page before making another, so what actually saved is on screen.';
-
-let _unconfirmedWrites = 0;
-
-/** @returns {boolean} Has a write on this page ended with its outcome unknown? */
-export function hasUnconfirmedWrite() { return _unconfirmedWrites > 0; }
-
-/** Test seam only — a page's state lasts until reload, so nothing in the app resets it. */
-export function _resetUnconfirmedWrites() { _unconfirmedWrites = 0; }
-
-// ── WRITES NO PAGE STARTED, COUNTED WHERE THEY START (review, 11 Nov 2026) ──────────────────────────
-// The "you have set your own password" record is written by `changeOwnPassword` in the background, after
-// the password itself has changed — from Settings' card or from the forced change, which can open on
-// any page — and the forced change's password write is counted the same way (sign-in audit E5, Nov 2026).
-// Only Settings held a release's reload for them, so a reload landing in that moment could lose one, and
-// the member was made to choose a password again at the next sign-in. Counted here, every update reload
-// on every page waits for them: sw-register.js reads `backgroundWritesInFlight` itself (13 Nov 2026), as
-// does every busy check that reads `writesInFlight` (slow-save.js) — Admin, Settings and Operations. No
-// notice is shown: the member did not ask for these writes and has nothing to wait for.
-let _background = 0;
-
-/**
- * Count a background write until it settles. Pass-through: the caller keeps the same promise.
- * @template T @param {Promise<T>} p @returns {Promise<T>}
- */
-export function trackBackgroundWrite(p) {
-    _background++;
-    const settle = () => { _background = Math.max(0, _background - 1); };
-    p.then(settle, settle);
-    return p;
-}
-
-/** @returns {number} background writes still on their way to the server */
-export function backgroundWritesInFlight() { return _background; }
-
-/**
- * Run a WRITE through the gate: refused while an earlier write is unconfirmed, and recorded as
- * unconfirmed itself if it ends with SIGNED_OUT_CODE. Pass-through otherwise.
- * @template T
- * @param {() => Promise<T>} run
- * @returns {Promise<T>}
- */
-export async function runGatedWrite(run) {
-    if (_unconfirmedWrites) throw Object.assign(new Error(UNCONFIRMED_LINE), { code: UNCONFIRMED_CODE });
-    try {
-        return await run();
-    } catch (err) {
-        if (/** @type {any} */ (err)?.code === SIGNED_OUT_CODE) _unconfirmedWrites++;
-        throw err;
-    }
-}
-
-/**
- * The line for a write whose outcome is unknown — signed out mid-write, or refused because an
- * earlier one was — or null for any other error, which keeps the caller's own wording.
- * @param {any} err
- * @param {string} what          the thing written, e.g. 'this delete'
- * @param {string} whereToCheck  where the reader can see whether it landed
- * @returns {string|null}
- */
-export function unconfirmedWriteLine(err, what, whereToCheck) {
-    if (err?.code === SIGNED_OUT_CODE) return signedOutLine(what, whereToCheck);
-    if (err?.code === UNCONFIRMED_CODE) return UNCONFIRMED_LINE;
-    return null;
-}
-
-/** How long a checked write waits for this device's own queued writes before it answers as offline. */
-export const OWN_WRITES_WAIT_MS = 8000;
-
-/**
- * Wait until every write THIS DEVICE has queued has reached the server — or `ms` passes first.
- *
- * ── WHY A CHECKED WRITE WAITS FOR IT (v25.95) ────────────────────────────────────────────────────
- *
- * A save made offline waits in the device's queue — across a closed app too, in the persistent
- * cache — and every read on the device shows it as saved. A TRANSACTION reads the server, never that
- * queue. So in the moments after the signal returned, a checked delete of such a record found
- * nothing there, counted it already gone and said "Deleted"; then the queued save landed and the
- * record was back. A checked rewrite was worse placed still: refused as somebody else's change, or
- * — where the day held nothing before — written, and then put back by the older queued save
- * (recorded in KNOWN_LIMITATIONS at v25.94, closed here). Asked after the queue has drained, the
- * server holds what the device shows, and the check compares like with like.
- *
- * `ms` bounds the wait: offline, the queue never drains. `false` then says "treat this as an offline
- * transaction" — a save that only writes is held as a batch, which joins the queue BEHIND what is
- * already there, so the order the device made them in is the order they land; anything else is
- * refused, writing nothing. With nothing queued the SDK answers at once, offline included.
- * @param {() => Promise<void>} waitForPendingWrites  the SDK's, bound to the page's Firestore — it
- *        rejects ('cancelled') if the account changes while it waits, and that rejection is passed on
- * @param {number} [ms]
- * @param {{ onSettled?: (w: OwnWritesWait) => void, now?: () => number }} [diag]  told once how the
- *        wait ended and how long it took (below); by default every `watchOwnWritesWaits` listener is.
- *        Told as the answer settles, before the caller sees it; a throw from it changes nothing
- * @returns {Promise<boolean>} true once the queue has drained; false when `ms` passed first
- */
-export function ownWritesSent(waitForPendingWrites, ms = OWN_WRITES_WAIT_MS, { onSettled = _announceOwnWritesWait, now = Date.now } = {}) {
-    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
-    const started = now();
-    /** @param {OwnWritesOutcome} outcome */
-    const tell = outcome => {
-        try { onSettled({ ms: Math.max(0, now() - started), outcome }); } catch { /* a diagnostic never disturbs the save */ }
-    };
-    const limit = new Promise(resolve => { timer = setTimeout(() => resolve(false), ms); });
-    return Promise.race([waitForPendingWrites().then(() => true), limit])
-        .then(drained => { tell(drained ? 'drained' : 'ran out'); return drained; },
-              err => { tell('failed'); throw err; })
-        .finally(() => clearTimeout(timer));
-}
-
-// ── WHEN THE WAIT RUNS OUT, ASK THE RECORDS (24 Nov 2026) ───────────────────────────────────────────
-//
-// The wait above is for the WHOLE queue, and the SDK's queue can hold another ACCOUNT's unsent write:
-// `waitForPendingWrites` finds the highest unsent batch without bounding the search to the signed-in
-// account (`getHighestUnacknowledgedBatchId`, `@firebase/firestore` 4.19–4.20 — an IDBKeyRange with an
-// upper bound and no lower one). A phone left holding the retired staff PIN's page views therefore ran
-// out its eight seconds on EVERY checked save, online, and every checked removal was refused as
-// offline — confirmed by the first "ran out" reading of the diagnostic below (23 Nov 2026). Nobody can
-// sign that account in now to send its queue.
-//
-// What the check needs is narrower than an empty queue: that none of the records THIS save touches
-// still has a write of this account's on its way, because that is the write the transaction would
-// misread. Firestore answers that per record — a document this account has written and not yet sent
-// reads from the cache with `metadata.hasPendingWrites` — and another account's queue is not part of
-// this account's view, so the leftover never shows there. So when the wait runs out, the records are
-// asked (owner's choice of fix, 24 Nov 2026). Clear: the transaction goes ahead and asks the server as
-// it would have. Anything else keeps the old answer — held or refused, writing nothing. The price: a
-// phone with full bars and no data now spends the wait AND a transaction's own retries (about eight
-// seconds more) before a save is held — sixteen in all, accepted.
-
-/** @typedef {'clear'|'queued'|'unknown'} RecordsState */
-
-/**
- * Does any record a checked save will touch still have this account's own write on its way?
- * Read from this device's cache alone, so it never waits on the network. A record the cache has never
- * held rejects with `unavailable` — nothing of ours can be queued for it, since a queued write puts the
- * record in the cache — and that is 'clear'. Any other failure is 'unknown', which the caller treats as
- * 'queued': a check the device cannot answer never lets a transaction through.
- *
- * IT CANNOT SEE A QUEUED DELETE (review, 27 Nov 2026). The SDK answers a record whose unsent write is a
- * DELETE as no document at all, with `hasPendingWrites` false (`@firebase/firestore` 4.20.0), so such a
- * record reads 'clear'. Today that costs nothing: the only deletes queued offline are the "copy it
- * replaces" deletes of a held Admin batch (admin-overrides.js), which always travel with a SET to the
- * day's fixed id in the same batch, and every caller passes that id, which does read as queued. A held
- * save that only deletes is refused rather than queued (`commitChecked`, admin-override-store.js).
- * @param {(ref: any) => Promise<any>} readFromCache  the SDK's `getDocFromCache`
- * @param {Iterable<any>} refs  every document the save writes or deletes
- * @returns {Promise<RecordsState>}
- */
-export async function recordsClearOfOwnWrites(readFromCache, refs) {
-    try {
-        const states = await Promise.all([...refs].map(async ref => {
-            try { return (await readFromCache(ref))?.metadata?.hasPendingWrites === true ? 'queued' : 'clear'; }
-            catch (err) { return /** @type {any} */ (err)?.code === 'unavailable' ? 'clear' : 'unknown'; }
-        }));
-        return states.includes('queued') ? 'queued' : states.includes('unknown') ? 'unknown' : 'clear';
-    } catch {
-        return 'unknown';
-    }
-}
-
-/** What the diagnostic says after "ran out", per answer. @type {Record<RecordsState, string>} */
-const RECORDS_WORDS = { clear: 'its records clear', queued: 'a record still queued', unknown: 'records unreadable' };
-
-// ── ONLINE, THE RECORDS FIRST — ON EVERY PHONE (owner, 27 Nov 2026) ──────────────────────────────────
-//
-// The fallback above rescued the save but not the eight seconds, and the leftover never leaves: nobody
-// can sign the retired PIN account in to send its queue, and `@firebase/firestore` 4.20.0 — the newest
-// release, checked in the published package — still looks past the signed-in account. A per-phone
-// NOTE (25 Nov 2026) let a phone that had once seen it ask the records first; but every affected phone
-// still spent eight seconds on its first checked save, and again each week when the note lapsed, and
-// sent a "Slow save (diagnostic)" for each.
-//
-// So online, EVERY checked save asks its own records first. The records are the question the wait was
-// standing in for — is a write of THIS account's to a record this save touches still on its way? —
-// and a clear answer goes straight to the server, with no wait at all. The SDK's wait is now only for
-// a record that IS still queued, or one the cache cannot answer, exactly as before.
-//
-// OFFLINE, the wait still comes first: an offline save that only writes is held as a batch BEHIND what
-// is already queued, and an offline wait running out is this account's own queue, which the signal will
-// send — not a leftover.
-//
-// The price (accepted for affected phones on 25 Nov 2026, now for every phone): this account's own
-// unsent write to a record the save does NOT touch is not waited for. The transaction reads only the
-// records it touches, so that write cannot be misread by it. The old note's key, `myb_queue_leftover`,
-// is read by nothing now and stays where it was set: a dozen bytes, cleared with the site's data.
-
-/**
- * Whether this device's own unsent writes to `refs` have reached the server, for a checked save.
- * ONLINE: `refs` are asked first, from the cache; clear → true at once ("skipped, its records clear").
- * A record still queued, or one the cache cannot answer, waits for the queue (`ownWritesSent`), and when
- * that runs out the records are asked again. OFFLINE: the wait first, then the records, as before.
- * Told ONCE how it ended — "skipped, its records clear", "drained", "failed", or "ran out, <what the
- * records said>" — so the slow-save line shows which way a save went.
- * @param {() => Promise<void>} waitForPendingWrites
- * @param {(ref: any) => Promise<any>} readFromCache
- * @param {Iterable<any>} refs  every document the save writes or deletes
- * @param {number} [ms]
- * @param {{ onSettled?: (w: OwnWritesWait) => void, now?: () => number, online?: () => boolean }} [diag]
- *        `online`: whether the device says it is online (by default, and when it throws, it is)
- * @returns {Promise<boolean>}
- */
-export async function ownWritesSentFor(waitForPendingWrites, readFromCache, refs, ms = OWN_WRITES_WAIT_MS,
-    { onSettled = _announceOwnWritesWait, now = Date.now, online = () => true } = {}) {
-    const started = now();
-    const list = [...refs];
-    // A holder, not a `let`: the wait reports into it from a callback, which a type check cannot follow.
-    const heard = { wait: /** @type {OwnWritesWait|null} */ (null) };
-    const tell = (/** @type {OwnWritesWait} */ w) => { try { onSettled(w); } catch { /* a diagnostic never disturbs the save */ } };
-    const isOnline = (() => { try { return online() !== false; } catch { return true; } })();
-    if (isOnline && await recordsClearOfOwnWrites(readFromCache, list) === 'clear') {
-        tell({ ms: Math.max(0, now() - started), outcome: 'skipped, its records clear' });
-        return true;
-    }
-    // Offline, or one of ours is still on its way, or unreadable: wait for it, exactly as before.
-    const drained = await ownWritesSent(waitForPendingWrites, ms, { onSettled: w => { heard.wait = w; }, now })
-        .catch(err => { tell(heard.wait ?? { ms: Math.max(0, now() - started), outcome: 'failed' }); throw err; });
-    if (drained) {
-        tell(heard.wait ?? { ms: Math.max(0, now() - started), outcome: 'drained' });
-        return true;
-    }
-    const records = await recordsClearOfOwnWrites(readFromCache, list);
-    tell({ ms: heard.wait?.ms ?? Math.max(0, now() - started), outcome: `ran out, ${RECORDS_WORDS[records]}` });
-    return records === 'clear';
-}
-
-// ── HOW EACH WAIT WENT, FOR THE SLOW-SAVE DIAGNOSTIC (22 Nov 2026) ──────────────────────────────────
-//
-// An installed iPhone app sent three "Slow save (diagnostic)" reports in one day, each EXACTLY 8.1s
-// to be confirmed, on screen, its sign-in token back in 0.0s. Eight seconds is OWN_WRITES_WAIT_MS:
-// one reading is that `waitForPendingWrites` never answers on that phone, the limit fires, and the
-// save is then held as a batch the server confirms at once — every checked save ≥8s, and a checked
-// removal refused, writing nothing. Another is Firestore's own transaction retries, which also take
-// about eight seconds to give up. The report could not tell them apart, so every wait now says how
-// it went: `ownWritesSent` hands `onSettled` its outcome, and by default announces it here, where
-// slow-save.js listens for the span of each save (`trackOwnWritesWaits`) and error-reporter.js
-// writes it on the diagnostic line. A plain in-module list rather than a DOM event: both modules
-// import this one, and Node can run it.
-
-/** @typedef {'drained'|'ran out'|'failed'|`ran out, ${string}`|`skipped, ${string}`} OwnWritesOutcome  'failed': the SDK abandoned the wait (the account changed); "ran out, …" adds what the per-record check found (`ownWritesSentFor`); "skipped, …": online, the records were asked first and were clear, so it did not wait */
-/** @typedef {{ ms: number, outcome: OwnWritesOutcome }} OwnWritesWait */
-
-/** @type {Set<(w: OwnWritesWait) => void>} */
-const _ownWritesWatchers = new Set();
-
-/**
- * Hear how every own-saves wait ends, from now until the returned unsubscribe is called.
- * @param {(w: OwnWritesWait) => void} cb
- * @returns {() => void}
- */
-export function watchOwnWritesWaits(cb) {
-    _ownWritesWatchers.add(cb);
-    return () => { _ownWritesWatchers.delete(cb); };
-}
-
-/** Tell every watcher; one that throws silences nobody else, and never the save. @param {OwnWritesWait} w */
-function _announceOwnWritesWait(w) {
-    for (const cb of [..._ownWritesWatchers]) {
-        try { cb(w); } catch { /* a diagnostic never disturbs the save */ }
-    }
-}
+// The write gate (write-gate.js) and the wait for this device's own writes (own-writes.js) live in modules of
+// their own and are re-exported here, so every caller keeps importing from claim-retry.js.
+export * from './write-gate.js';
+export * from './own-writes.js';
+import { SIGNED_OUT_CODE, signedOutLine, UNCONFIRMED_CODE, UNCONFIRMED_LINE } from './write-gate.js';
 
 /**
  * What a failed Admin save tells the person who pressed Save. Three causes, three instructions: an
@@ -419,7 +132,7 @@ export function saveFailureMessage(err) {
 /**
  * Stop waiting for a request once the account it was made as is gone.
  *
- * ── WHY (v24.36) ─────────────────────────────────────────────────────────────────────────────────
+ * ── WHY ─────────────────────────────────────────────────────────────────────────────────
  *
  * A manager's or member's save sat on "Saving…" for good. Both halves of the cause are in the SDKs,
  * read in node_modules rather than assumed:
@@ -471,7 +184,7 @@ export function abandonOnSignOut(request, { uid, watch }) {
  * The whole of `withClaimRetry` (firebase-client.js), made here so Node can run it: runWithClaimRetry,
  * with EACH ATTEMPT bounded by abandonOnSignOut — and never the token refresh between the two.
  *
- * ── WHY EACH ATTEMPT, AND NOT THE WHOLE RUN (review, 17 Nov 2026) ───────────────────────────────
+ * ── WHY EACH ATTEMPT, AND NOT THE WHOLE RUN ───────────────────────────────
  *
  * A sign-out leaves a write's outcome unknown only while the write is on its way (abandonOnSignOut
  * says why). The refresh between the two attempts sends nothing — and a REFUSED refresh is exactly
@@ -507,7 +220,7 @@ export function runWatchedClaimRetry(fn, { retryCode, hasUser, refresh, uid, cur
  * that has already shown itself has no sign-in box until it is reloaded, so the instruction had
  * nowhere to be followed. The caller shows its sign-in overlay from `onLost`.
  *
- * ── WHY IT WAITS, AND WHY A DIFFERENT ACCOUNT IS NOT A LOSS (v24.38) ─────────────────────────────
+ * ── WHY IT WAITS, AND WHY A DIFFERENT ACCOUNT IS NOT A LOSS ─────────────────────────────
  *
  * Firebase shares one signed-in account across every tab of a browser (`_onStorageEvent`). v24.37
  * fired on ANY change, so on a shared PC with Admin left open, a colleague signing in from another
