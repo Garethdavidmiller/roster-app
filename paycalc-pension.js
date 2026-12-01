@@ -1,57 +1,23 @@
 // @ts-check
 /**
- * paycalc-pension.js — WHEN a member was in the pension scheme, not merely WHETHER (v21.78).
+ * paycalc-pension.js — WHEN a member was in the pension scheme, not merely WHETHER.
  *
- * ── THE DEFECT THIS MODULE EXISTS FOR ───────────────────────────────────────────────────────────
+ * A single "not in the scheme" boolean was a money bug: `readFormData` stores `null` for a pension equal to
+ * the period default (so periods heal as PENSION_STEPS learns), and the boolean made that default £0 for
+ * every period ever — a 2025/26 payslip's take-home rose £115.92 because a box was ticked today.
  *
- * v21.64 added "I'm not in the pension scheme" as a single boolean. The setting was right; the
- * SHAPE was wrong, and the shape is what made it a money bug — found by external review, then
- * reproduced: a 2025/26 payslip with real hours entered went from a £160.78 pension deduction to
- * £0.00, and its take-home rose by £115.92, purely because the member ticked a box today.
+ * A TIMELINE, NOT A SECOND DATE FIELD: auto-enrolment RE-ENROLS opted-out staff about every three years, so
+ * "out from P56, back in from P95" is the expected shape. A list of CHANGES, ascending: `[{from: 56, out:
+ * true}]` = contributing to P55, out from P56. `p.num` spans tax years, so one integer is a total order.
  *
- * The mechanism is the collision of two individually-good designs:
- *
- *   · `readFormData` stores `null` when the pension field equals the period default, so the
- *     period keeps healing as the app learns the real historic rates (PENSION_STEPS). Most
- *     historical payslips therefore hold NO pension figure of their own — they hold "the default".
- *   · The opt-out made the default £0 for every period there has ever been.
- *
- * So "payslips from when you WERE contributing keep their own amount" — which the Settings hint
- * promised in those words — was true only of the rare payslip carrying an explicitly-typed
- * non-default figure. Everything else was rewritten retroactively, silently, and in the direction
- * that overstates take-home.
- *
- * ── WHY A TIMELINE AND NOT A SECOND DATE FIELD ──────────────────────────────────────────────────
- *
- * Leaving the scheme is not a one-way door. UK auto-enrolment requires an employer to RE-ENROL
- * opted-out staff roughly every three years, so "out from P56, back in from P95" is not a
- * hypothetical to be handled later — it is the expected shape within the life of this data. A
- * single "opted out from" field models the first event and then makes the second one produce the
- * same class of bug in reverse: un-ticking would hand the scheme default back to the months she
- * genuinely was not contributing.
- *
- * A timeline is a list of CHANGES, ascending by payslip: `[{from: 56, out: true}]` means
- * contributing up to P55 and out from P56 onwards. Absent or empty means contributing throughout,
- * which is every member but one and costs nothing to represent.
- *
- * `p.num` is the app's global ascending payslip number (it spans tax years — see `getPeriods`), so
- * one integer is a total order and no date arithmetic is needed here.
- *
- * ── THE RULES AN EDIT MUST NOT BREAK ────────────────────────────────────────────────────────────
- *
- *  1. **An empty timeline means CONTRIBUTING.** Never opted out. A parse failure, a cleared key and
- *     a member who never touched the setting must all land on the same answer, and it must be the
- *     one that leaves every historical figure exactly as it was.
- *  2. **A period before the first change is never affected by it.** This is the whole module. The
- *     lookup takes the LAST change at or before the payslip, and if there is none the member was
- *     contributing — it does not fall back to the newest state.
- *  3. **`parsePensionTimeline` is a trust boundary**, like `validateBackup`. It reads localStorage,
- *     which survives app versions and can be edited by hand or restored from another device's
- *     backup. Anything it cannot read whole becomes an empty timeline (rule 1) rather than a
- *     partial one — a half-read timeline would silently move the boundary between contributing and
- *     not, which is the defect this module was written to remove.
- *
- * Pure: no DOM, no storage, no imports. Tested by paycalc-pension.test.mjs.
+ * THE RULES AN EDIT MUST NOT BREAK:
+ *  1. **An empty timeline means CONTRIBUTING** — a parse failure, a cleared key and an untouched setting all
+ *     land on the answer that leaves history as it was.
+ *  2. **A period before the first change is never affected by it** — the lookup takes the LAST change at or
+ *     before the payslip, else contributing; never the newest state.
+ *  3. **`parsePensionTimeline` is a trust boundary** (like `validateBackup`): anything not read whole becomes
+ *     empty (rule 1) — a half-read timeline would silently move the boundary.
+ * Pure. Tested by paycalc-pension.test.mjs.
  */
 
 /**
@@ -148,26 +114,11 @@ export function withPensionChange(timeline, pNum, out) {
 }
 
 /**
- * MOVE the current out-of-scheme spell's start — or begin one where there is none (v21.80).
- *
- * `withPensionChange` records a change AT a payslip, which is the wrong primitive for the control
- * that names when a spell began: moving the date BACKWARDS worked (the old start is then redundant
- * and collapses away), while moving it FORWARDS silently did nothing — the earlier "out" change
- * still stood in front of it, so the select read one payslip and the figures went on using another.
- * The member is not recording a second event; she is correcting where the one she recorded starts.
- *
- * A spell that has already ENDED is left alone — the timeline's final state being "contributing"
- * means this is a NEW spell, not a correction to the last one.
- *
- * And so a start at or before the REJOIN that ended the previous spell is refused, returning the
- * timeline as it was (whole-app review, Nov 2026). Moved there, the current spell's start fell
- * behind that rejoin: both collapsed away, the current spell was erased with the tick still on, and
- * every payslip since regained its deduction — out 40–44, back from 45, out from 56, re-picked to 43,
- * left her contributing from 45 for good. A rejoin recorded in error is undone where it was made:
- * untick, then tick again while viewing that payslip, which joins the two spells.
- *
- * Idempotent: the same call made twice leaves the timeline as the first made it.
- *
+ * MOVE the current out-of-scheme spell's start, or begin one. A change recorded AT a payslip could not move a
+ * start FORWARDS (the earlier "out" still stood). A spell that has ENDED is left alone (this is a new spell).
+ * A start at or before the REJOIN that ended the previous spell is refused, returning the timeline unchanged:
+ * it erased the current spell with the tick still on. A wrong rejoin is undone where it was made (untick,
+ * re-tick on that payslip, joining the spells). Idempotent.
  * @param {PensionChange[]} timeline @param {number} pNum @returns {PensionChange[]}
  */
 export function withOptOutStartAt(timeline, pNum) {
@@ -179,19 +130,9 @@ export function withOptOutStartAt(timeline, pNum) {
 }
 
 /**
- * END the current out-of-scheme spell at `pNum` — the member is back in the scheme from that
- * payslip onwards (v21.80).
- *
- * This is the "untick the box while viewing the first payslip that has a deduction again" that the
- * Settings hint has instructed since v21.78 and that nothing implemented: the tick handler dated
- * the untick to the spell's own START, so every untick erased the spell instead of ending it, and
- * the rejoin this whole module exists to make expressible was unreachable from the page.
- *
- * Naming the start payslip (or an earlier one) still ERASES, deliberately — "I left at P40 and was
- * back by P40" is a member undoing a tick she should not have made, which is the commoner action
- * and the one the flow falls into naturally, since she is still looking at the payslip she ticked
- * on. Already contributing → nothing to end, and nothing recorded. Idempotent, as `withOptOutStartAt` is.
- *
+ * END the current spell at `pNum` — back in the scheme from that payslip (the Settings hint's "untick while
+ * viewing the first payslip with a deduction again"). Naming the start payslip or earlier still ERASES,
+ * deliberately: undoing a mistaken tick is the commoner action. Already contributing → nothing. Idempotent.
  * @param {PensionChange[]} timeline @param {number} pNum @returns {PensionChange[]}
  */
 export function withRejoinAt(timeline, pNum) {
@@ -217,19 +158,10 @@ export function optOutStartsAt(timeline) {
 }
 
 /**
- * Convert the retired v21.64–v21.77 boolean into a timeline.
- *
- * The flag recorded no date, so no migration can recover the real one. This picks the FIRST
- * PAYSLIP OF THE TAX YEAR IN WHICH THE FLAG COULD FIRST HAVE BEEN SET — the feature shipped on
- * 23 Aug 2026, so anybody carrying the flag set it in 2026/27 — and the property that makes it
- * safe is directional: every payslip it moves, it moves from a wrongly-imposed £0 back to the
- * scheme default, and it can never impose a £0 on a payslip that did not already have one.
- * Earlier tax years, which the flag was silently rewriting, are restored in full.
- *
- * Within the current year it may still start a few payslips early. That is visible and correctable
- * in the control the migration makes appear, which is the difference between a wrong figure and a
- * wrong figure nobody can reach.
- *
+ * Convert the retired boolean into a timeline. Its date is unrecoverable, so it starts at the FIRST PAYSLIP
+ * OF the 2026/27 TAX YEAR (the feature shipped 23 Aug 2026) — safe directionally: it only ever moves payslips
+ * from a wrongly imposed £0 back to the default, restoring earlier years in full. A few current-year payslips
+ * may start early, which is visible and correctable in the control the migration makes appear.
  * @param {boolean} legacyOptedOut
  * @param {number|null} firstPNumOfCurrentTaxYear
  * @returns {PensionChange[]}

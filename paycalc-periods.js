@@ -19,23 +19,17 @@ import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { fdLong, fdShort } from './paycalc-format.js';
 import { MONTH_NAMES } from './date-format.js';
 
-// ── CONFIG ────────────────────────────────────────────────────────────────────
-// Period arithmetic constants.
-// ⚠️  TAX YEAR ROLLOVER: add the new year to TAX_YEARS and the threshold tables in paycalc-calc.js.
-//     NOTHING here moves by hand (docs/PAYCALC_REFERENCE.md → "The tax year rollover"):
-//   · LAST_OFFSET is the last tax year's last payslip, READ from TAX_YEARS, so a new year is offered.
-//   · ANCHOR_DATE never moves. Every payslip a member saves is keyed by its number, `48 + offset`
-//     (getPeriods), so a new anchor would silently re-date every saved entry.
-//   · FIRST_OFFSET never rises in passing, which is why it is a literal and NOT read from
-//     TAX_YEARS[0]: the pension opt-out, the student-loan stop and the Year to Date source are stored
-//     as payslip numbers, and dropping a year from the list leaves those naming a payslip no list
-//     offers — retiring a year needs its own decision and a migration, not a side effect of an edit
-//     to the table.
-//
-// NB: `num` below is an INTERNAL, monotonic offset id (37…62), NOT the number printed on the
-// payslip. The payslip counts weeks-into-the-tax-year (×4 per period, resetting each April):
-// April = "Period 4", … 13 Feb 2026 = "Period 48", last = "Period 52". Convert with
-// payslipPeriodNum() for any user-facing label; never key storage/maths off the payslip number.
+// ── CONFIG ── Period arithmetic constants.
+// ⚠️ TAX YEAR ROLLOVER: add the new year to TAX_YEARS and the threshold tables in paycalc-calc.js. NOTHING
+// here moves by hand (docs/PAYCALC_REFERENCE.md → "The tax year rollover"):
+//   · LAST_OFFSET is READ from TAX_YEARS, so a new year is offered.
+//   · ANCHOR_DATE never moves: saved payslips are keyed `48 + offset` (getPeriods); a new anchor would
+//   re-date every saved entry.
+//   · FIRST_OFFSET is a literal, NOT TAX_YEARS[0]: opt-out, loan stop and Year to Date source are stored as
+//   payslip numbers, so retiring a year needs its own decision and a migration.
+// NB: `num` is an INTERNAL monotonic offset id (37…62), NOT the payslip's printed period (weeks-into-the-year
+// ×4: April "Period 4" … "Period 52"). Use payslipPeriodNum() for labels; never key storage or maths off the
+// printed number.
 export const CONFIG = {
   ANCHOR_DATE:    new Date(2026, 1, 13, 12, 0, 0), // internal num 48 payday: 13 Feb 2026 (printed "Period 48"), noon local — MUST be noon to preserve the calcProRateFactor half-day invariant
   PERIOD_DAYS:    28,
@@ -360,25 +354,13 @@ export function periodLinkMissNote(askedFor, periods) {
 }
 
 /**
- * The payslip a MONTH means: the one PAID in it (owner, 10 Nov 2026). The Calendar's 💷 Pay button
- * sends the month on screen as `?month=`, and staff name a payslip by the day it is paid — the 💷
- * marker in that month's grid is the payslip it should open.
- *
- * Not the payslip whose SHIFTS cover the month: a period's shifts end six days before its payday,
- * so that is often the payslip paid the month AFTER.
- *
- * A 28-day cycle pays thirteen times a year, so one month a year holds two paydays (July 2026: 3 Jul
- * and 31 Jul). Then it is the first of the two still to be paid, or the later once both are — the
- * one nearer today. Null when no payslip on offer is paid in that month (before or after the
- * calculator's range, or before a new starter's join year); the caller says so (`periodLinkMissNote`).
- *
- * THE MONTH WE ARE IN, ONCE ITS PAYDAY HAS GONE, MEANS THE NEXT ONE (owner, 27 Nov 2026: "It is
- * November 27th so it really should have changed to the next payslip on November 21st"). Once the
- * month's last payday has been paid — from that day's midday, as the calculator's own default reads it
- * — the current month opens the payslip being earned now, which is what the calculator opens on its own. A month that is over still means the payslip paid in it (looking back),
- * and a month to come the one due in it. The payslip just paid is one press of ← Earlier away.
- * The rule this replaced kept the paid one for the whole month, for "a member checking the payslip in
- * their hand"; the owner's reading is that by then the member is earning the next one.
+ * The payslip a MONTH means: the one PAID in it (owner, 10 Nov 2026) — the Calendar's 💷 Pay button sends
+ * `?month=`, and the 💷 marker is the payslip it should open (not the one whose shifts cover the month, often
+ * paid the month after). With two paydays in a month (July 2026), the first still to be paid, or the later
+ * once both are. Null when none is on offer; the caller says so (`periodLinkMissNote`).
+ * THE MONTH WE ARE IN, ONCE ITS PAYDAY HAS GONE, MEANS THE NEXT ONE (owner, 27 Nov 2026): from that payday's
+ * midday the current month opens the payslip being earned now, as the calculator's own default does. A past
+ * month means the payslip paid in it; a future month the one due.
  * @param {Period[]} periods  the payslips on offer, oldest first
  * @param {number} year
  * @param {number} month  1-based, as the link writes it
@@ -535,16 +517,11 @@ export function ytdSourceToStamp(raw, hasFigures, ty, now = new Date(), firstPNu
 export const YTD_SRC_EARLY = 'early';
 
 /**
- * The source to MOVE `ty`'s Year to Date figures to as the member types them in again, or null to
- * leave it. The figures change on every payslip; stamped on FIRST entry only, new totals typed
- * over an older source stayed anchored to it, and the payslip after it ran the cumulative method on
- * totals that already held its own pay (£628.80 of tax for £435.00 on 23 Oct 2026).
- *
- * So: when the recorded source is OLDER than the payslip the line names for the payslip on screen
- * (`ytdCopyFrom` — the same rule), the figures being typed are taken to come from that payslip. The
- * card's note names it and its picker corrects it, as for the first-entry stamp. A source never
- * recorded is the stamp's business, a deliberate '0' (detached) stays detached, and a payslip already
- * paid or a source at or after the one named is left alone.
+ * The source to MOVE `ty`'s Year to Date figures to as they are typed again, or null. Stamped on first entry
+ * only, new totals over an older source double-counted a payslip's pay (£628.80 tax for £435.00, 23 Oct
+ * 2026). When the source is OLDER than the payslip `ytdCopyFrom` names, the figures are taken to come from
+ * that one (the note names it, the picker corrects it). Unrecorded → the stamp's business; a deliberate '0'
+ * stays detached; a paid payslip or a newer source is left alone.
  * @param {string|null} raw  what storage holds
  * @param {{ p: Period|undefined, ty: { first: number }, now?: Date, firstPNum?: number }} a
  * @returns {number|null}
@@ -557,22 +534,14 @@ export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum =
 }
 
 /**
- * What the Year to Date card says about its figures on payslip `p`: the note under its heading, and
- * the chip in its header that is readable while the card is shut. Both are written together, so every
- * path that refreshes one refreshes the other.
- *
- * "IN USE" IS WHAT computeTax DID, NOT WHAT THE BOXES HOLD: `inUse` is its `usingCumulative`, which
- * calculate() hands over on every run. Worked out from the boxes, it said "✓ in use" with a box
- * blank, under a week 1 / month 1 code, or with both boxes emptied.
- *  - The chip is '' when there is nothing to report: no figures, no source, or the year's first
- *    payslip, where Year to Date starts again.
- *  - The note is '' while no source is recorded or no figure is entered: the card's hint, its field
- *    labels and the select's label all ask for them already, and a fourth asking was noise.
- *  - Otherwise it names the source payslip, date first. On the payslip straight after it, figures not
- *    in use say why (a code that works each payslip out alone, a pair that does not fit the code —
- *    `misfit`, computeTax's `ytdMisfit` — or a pair not yet complete); elsewhere it offers the payslip
- *    before this one to update from once that one has been paid — only when that payslip is newer
- *    than the source, and never one from before the member started.
+ * What the Year to Date card says on payslip `p`: the note under its heading and the header chip (readable
+ * while shut), written together.
+ * "IN USE" IS WHAT computeTax DID (`inUse` = `usingCumulative`), NOT WHAT THE BOXES HOLD.
+ *  - Chip '': nothing to report (no figures, no source, or the year's first payslip).
+ *  - Note '': no source or no figure yet (the card already asks).
+ *  - Otherwise it names the source payslip, date first. Straight after it, figures not in use say why (an
+ *    each-payslip-alone code, a misfit — `ytdMisfit` — or an incomplete pair); elsewhere it offers the
+ *    payslip before this one once paid, only if newer than the source and not before the member started.
  * @param {{ p: Period, ty: { label: string, first: number }, src: number, hasFigures: boolean,
  *           inUse?: boolean, taxCode?: string, misfit?: boolean, now?: Date, firstPNum?: number }} a
  * @returns {{ note: string, noteLive: boolean, chip: string, chipLive: boolean }}
@@ -695,26 +664,17 @@ export function nextPeriod(onPeriodChange) {
 }
 
 /**
- * The payslip whose Year to Date figures would sharpen the estimate for `p`, or null when the result
- * card should say nothing about them (owner, 7 Nov 2026).
- *
- * calculate() uses the figures only on the payslip straight after their source, so the line under
- * the take-home £ asks for the latest wherever copying them would change THIS estimate, and stays
- * quiet everywhere else:
- *  - never on a payslip already paid: the year keeps ONE pair of figures, so asking for an older
- *    payslip's would undo the estimate the member is waiting on;
- *  - never on the tax year's first payslip, where Year to Date starts fresh;
- *  - never for a non-cumulative code (W1, M1, X), NT or a flat-rate code, which the figures cannot change;
- *  - never for a code the calculator does not recognise (`recognised` is computeTax's): it is priced
- *    on the standard allowance, and Year to Date figures make a wrong code's estimate WORSE, which is
- *    why the "Check against your payslip" line holds that advice back too;
- *  - never while the figures are IN USE (`inUse` is computeTax's `usingCumulative`, so a box holding
- *    something unreadable counts as not in use), nor when they come from this payslip or a later one;
- *  - never while they do not fit the tax code (`misfit`, computeTax's `ytdMisfit`, owner, 15 Nov
- *    2026): asking again would send the member to copy the same two figures; the card says what to check;
- *  - never for a payslip from before the member started (`firstPNum`), which carries none of theirs;
- *  - and only once the payslip to copy from can be in the member's hand (from its cut-off).
- * Which payslip that is, is `ytdCopyFrom` — shared with the source a re-typed pair moves to.
+ * The payslip whose Year to Date figures would sharpen `p`'s estimate, or null (owner, 7 Nov 2026) — asked
+ * only where copying them changes THIS estimate:
+ *  - never on a paid payslip (the year keeps ONE pair; an older one would undo the estimate awaited);
+ *  - never on the tax year's first payslip;
+ *  - never for a non-cumulative code (W1, M1, X), NT or a flat-rate code;
+ *  - never for an unrecognised code (`recognised`): Year to Date makes a wrong code WORSE;
+ *  - never while IN USE (`usingCumulative`), or sourced from this payslip or later;
+ *  - never while they do not fit the code (`misfit`, owner, 15 Nov 2026) — the card says what to check;
+ *  - never for a payslip before the member started (`firstPNum`);
+ *  - only once the payslip to copy from can be in hand (from its cut-off).
+ * Which payslip is `ytdCopyFrom`'s, shared with the re-type move.
  * @param {{ p: Period|null|undefined, ty: { first: number }, src: number, inUse: boolean, taxCode: string,
  *           recognised?: boolean, misfit?: boolean, now?: Date, firstPNum?: number }} a
  * @returns {Period|null} the period to copy the figures from, or null
