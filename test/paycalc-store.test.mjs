@@ -46,7 +46,7 @@ describe('with every read worked, the gate is ls.js', () => {
 });
 
 describe('while anything is unread, nothing is written — and the answer says so', () => {
-    for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp'])) {
+    for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp', 'backpay'])) {
         test(`"${part}" unread: every write and delete is refused, and storage is untouched`, () => {
             store.set(P, 'mine');
             setUnread(part);

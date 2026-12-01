@@ -23,7 +23,7 @@ import {
 import { getPeriods, currentPeriodNum, periodByNum, todaysPeriodNum, payslipPeriodNum, _setSelectPeriod, buildBackPayPeriodSelect, payslipMayBeInHand } from './paycalc-periods.js';
 import { paidInPeriodNum, _awardBackdateDate, awardWindowFactor, _accrueBackPayPeriod, awardWindow } from './paycalc-backpay-accrual.js';
 import { awardGrade, getEffectiveContr, getProRateFactor, settledRate } from './paycalc-settings.js';
-import { lsGet } from './ls.js';
+import { lsGet, lsGetChecked } from './ls.js';
 import { paySet, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
@@ -68,6 +68,12 @@ let _bpGrade = null;
 // changes that year's card (paycalc-2-10) — not one-shot, as the coordinator renders twice in one tick.
 /** @type {string|null} */
 let _bpCorruptYear = null;
+
+// The award year whose saved card state storage REFUSED to read (not damaged — unread, paycalc-unread.js
+// rule 1). Nothing of the card is saved for that year until a read of it works: the card on screen then
+// holds the DEFAULT figures, and saving them wrote them over the member's own (restoreBpState).
+/** @type {string|null} */
+let _bpUnreadYear = null;
 
 /** Append the reset warning to the card notice while `label`'s state is the one that was reset.
  *  Called on EVERY calcBackPay exit path (manual mode, empty compute, full render). @param {HTMLElement} noticeEl @param {string|undefined} label */
@@ -260,6 +266,8 @@ function _saveBpState() {
     // Per-tax-year blob, keyed by the VIEWED award year (bpKey(ty)): switching years can't overwrite
     // another year's state.
     const awardTy = _bpAwardTaxYear(_backdatedFromPNum());
+    // Its saved card could not be read: what the boxes hold is not the member's, so nothing is written over it.
+    if (_bpUnreadYear === awardTy.label) return;
     // Nothing of the member's yet, and nothing saved before: nothing to keep (see above).
     if (!_bpTouched.has(awardTy.label) && lsGet(bpKey(awardTy)) == null) return;
     const v = /** @param {string} id */ (id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
@@ -283,15 +291,23 @@ function _saveBpState() {
  * mean the member deliberately cleared the card, and that choice must stick. The coordinator
  * treats false ("no saved state for this award year — a first visit, or a year never changed") as
  * the cue to compute the DEFAULT estimate automatically.
- * @returns {boolean} true if this award year's saved state was applied.
+ *
+ * COULD NOT READ IS NOT NOTHING SAVED (paycalc-unread.js rule 1). A read storage REFUSED answers
+ * 'unread': nothing is applied or prefilled, and nothing of the card is saved for that year until a
+ * read of it works (`_saveBpState`). Taken for "nothing saved", the card was prefilled with the
+ * default figures and the next recompute — its own read now working — saved them over the member's.
+ * @returns {boolean|'unread'} true if this award year's saved state was applied; 'unread' if it could not be read.
  */
 export function restoreBpState() {
   _trackMemberEdits();
   // The VIEWED award year's own blob (bpKey(ty)): per-year keys leave no cross-year state to discard.
   const awardTy = _bpAwardTaxYear(_backdatedFromPNum());
+  const read = lsGetChecked(bpKey(awardTy));
+  if (!read.ok) { _bpUnreadYear = awardTy.label; return 'unread'; }
+  if (_bpUnreadYear === awardTy.label) _bpUnreadYear = null;
   /** @type {any} */ let s;
   try {
-    s = JSON.parse(lsGet(bpKey(awardTy)) || 'null');
+    s = JSON.parse(read.value || 'null');
     // Only an OBJECT is a state this app wrote. A string, number or array came in some other way
     // (a backup made elsewhere) and is read as damage, never as a deliberate all-blank clear.
     if (s !== null && (typeof s !== 'object' || Array.isArray(s))) throw new TypeError('not a saved card state');
@@ -854,9 +870,14 @@ export function refreshBackPayCard() {
 /** Sync the card to the VIEWED award year: restore that year's own saved blob, or — with none —
  *  prefill its default (compute for the current award, enter-from-payslip for a prior one). Runs at
  *  init AND on every period change, so the banner and the take-home follow the payslip on screen;
- *  per-year keys (bpKey(ty)) load each year's state rather than resetting its tick. */
+ *  per-year keys (bpKey(ty)) load each year's state rather than resetting its tick.
+ *  A saved card storage would not READ is neither: nothing is prefilled or saved, and false tells the
+ *  coordinator to put the page into its unread state (paycalc-unread.js), whose Try again syncs afresh.
+ *  @returns {boolean} false when this year's saved card could not be read */
 export function syncBackPayForViewedYear() {
-  if (!restoreBpState()) { refreshBackPayCard(); return; }
+  const restored = restoreBpState();
+  if (restored === 'unread') return false;
+  if (!restored) { refreshBackPayCard(); return true; }
   // Re-seed the "these New values came from the %" markers, so a restored box the member corrected
   // by hand is never re-filled by applyBpRisePct.
   const _rv = /** @param {string} id */ id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
@@ -868,4 +889,5 @@ export function syncBackPayForViewedYear() {
     if (dL && _rv('newLondon')    === dL.toFixed(2)) _bpAutoNewL = _rv('newLondon');
   }
   runCalcBackPay();
+  return true;
 }
