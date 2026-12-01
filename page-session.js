@@ -448,7 +448,7 @@ export function guardNamedSession({ page, pageLabel, member, established, before
     const showSignIn = (signedOut, back = false) => { import('./login-overlay.js')
         .then(({ initLoginOverlay, dismissLoginOverlay }) => {
             // BACK, ON A TAB THAT CANNOT RELOAD BY ITSELF (`lateReloadAllowed` → 'no-memory'): the card is
-            // drawn again saying so, with Try again in place of "Back to roster" — a reload the colleague
+            // drawn again saying so, with Try again in place of "Back to calendar" — a reload the colleague
             // asks for. Never under a sign-in in flight, which reloads into the page itself when it lands.
             // "In flight" is the card's busy Back link, which it marks for exactly the round trip
             // (login-overlay.js; the Calendar asks the same, `signInInFlight`) — NOT a disabled button:

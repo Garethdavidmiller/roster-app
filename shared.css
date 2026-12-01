@@ -3275,7 +3275,7 @@ button.nav-panel-link--notices {
 }
 @media (hover: hover) and (pointer: fine) { .login-back:hover { color: var(--text-dark); } .role-card-back:hover { text-decoration-thickness: 2px; } }
 .role-card-back { color: var(--primary-blue); font-weight: 600; font-size: var(--type-body); text-decoration: underline; text-underline-offset: 2px; }   /* the card's ONLY way out: its strongest link (owner, 26 Nov 2026) */
-/* "← Back to roster" is a signed-out visitor's way out (an installed iPhone has no Back) and drew 17px tall; on touch
+/* "← Back to calendar" is a signed-out visitor's way out (an installed iPhone has no Back) and drew 17px tall; on touch
    it takes the 44px its button form has (polish, 29 Nov 2026). */
 @media (pointer: coarse) { a.login-back { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; } }
 /* [hidden] must beat the inline-block above: the Calendar's own front door hides its link (login-overlay.js). */
@@ -3286,7 +3286,7 @@ button.nav-panel-link--notices {
 .login-back--busy { opacity: 0.4; pointer-events: none; cursor: default; }
 /* As a BUTTON — the OTHER WAY IN on the Calendar's cards (the come-back form's "← Back"): the link's place
    under the primary action, no button chrome, a 44px target, and heavier and underlined than the sub-pages'
-   "← Back to roster" — on the front door it is a route a colleague must FIND. One recipe, here. */
+   "← Back to calendar" — on the front door it is a route a colleague must FIND. One recipe, here. */
 button.login-back {
     background: none;
     border: none;

@@ -149,7 +149,7 @@ function start(member, admitted) {
  */
 function showNotForYou(member) {
     // THE APP'S ONE REFUSAL CARD (polish review, 26 Nov 2026): Admin's and the Pay Calculator's `.role-card` — the sign-in
-    // card's panel, a masthead, the reason, a "What it does" box and "← Back to roster" — where this page had a full-width page
+    // card's panel, a masthead, the reason, a "What it does" box and "← Back to calendar" — where this page had a full-width page
     // card and a navy button of its own. Two doors that look nothing alike read as two different apps (shared.css). The
     // reason fits the reader: an Other Staff login has no contract to speak of, and Admin refuses it too.
     const other = teamMembers.find(m => m.name === member)?.otherStaff === true;
@@ -166,7 +166,7 @@ function showNotForYou(member) {
             ${ABOUT.lines.map(line => `<p class="login-about-line">${escapeHtml(line)}</p>`).join('')}
         </div>
         <p class="login-help">${other ? 'The Calendar, Trains and Settings work as normal.' : 'Your own roster carries on as it is.'}</p>
-        <a href="./" class="role-card-back">← Back to roster</a>`;
+        <a href="./" class="role-card-back">← Back to calendar</a>`;
     el('newlinkMain')?.replaceChildren(card);
 }
 

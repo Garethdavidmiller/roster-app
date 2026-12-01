@@ -144,7 +144,7 @@ export function init() {
     // with the signed-in identity. (This comment said "always initialised … so the user can navigate
     // rather than being stranded" for as long as that had been untrue, which is the sentence a reader
     // would have restored the two-identity double render from. A signed-out visitor is not stranded:
-    // the full-screen login overlay carries its own "← Back to roster" — login-overlay.js.)
+    // the full-screen login overlay carries its own "← Back to calendar" — login-overlay.js.)
     // It is only ever wired for a signed-in member, so Sign out is always there.
     function wireNavPanel() {
         initNavPanel({

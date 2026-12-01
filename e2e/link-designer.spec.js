@@ -154,7 +154,7 @@ test('links: the bin\'s Restore and Remove for good stay inside their row at 320
 });
 
 // The paused card's way out shares its words' left edge (29 Nov 2026 polish): the refusal cards' padded link stood 8px in.
-test('links: the paused card\'s Back to roster lines up with the words above it', async ({ page }) => {
+test('links: the paused card\'s Back to calendar lines up with the words above it', async ({ page }) => {
     await pauseLinkDesigner(page);
     await seedSession(page, 'G. Miller');
     await page.goto('/link-designer.html');

@@ -966,7 +966,7 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
 });
 
 // ── A THUMB'S ROWS (polish pass, 29 Nov 2026) ───────────────────────────────────────────────────
-// About's rows drew 33px and Print 34px, and the sign-in card's "← Back to roster" — a signed-out visitor's way
+// About's rows drew 33px and Print 34px, and the sign-in card's "← Back to calendar" — a signed-out visitor's way
 // out, and on an installed iPhone the only one — a 17px line. Measured on a touch screen, where each now takes
 // 44px; a box measurement is the right one here, because none of them has an invisible expander.
 test('on a touch screen About\'s rows and the sign-in card\'s way back are each 44px tall', async ({ page, browser }, info) => {
@@ -990,7 +990,7 @@ test('on a touch screen About\'s rows and the sign-in card\'s way back are each 
     await out.goto('/settings.html');
     const back = out.locator('#loginOverlay a.login-back');
     await expect(back).toBeVisible();
-    expect((await back.boundingBox())?.height ?? 0, '← Back to roster').toBeGreaterThanOrEqual(44);
+    expect((await back.boundingBox())?.height ?? 0, '← Back to calendar').toBeGreaterThanOrEqual(44);
     await context.close();
 });
 

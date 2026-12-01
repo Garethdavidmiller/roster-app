@@ -162,7 +162,7 @@ export async function showSignInPanel(notice = '') {
         pageLabel: 'Calendar',
         onSuccess: () => { _deps.finishSignIn(); },
         host: panel,
-        // The roster IS this page: "← Back to roster" here would only reload the card it sits on.
+        // The roster IS this page: "← Back to calendar" here would only reload the card it sits on.
         // The PIN's button held this slot until the PIN was retired, so nothing showed it before.
         showBackLink: false,
         notice,
@@ -277,7 +277,7 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
         // convenience the overlay is free to ignore — it never widens who may sign in.
         //
         // ── ITS WAY BACK IS THIS CARD, IN PLACE (Nov 2026) ──────────────────────────────────────
-        // The modal form's way back is "← Back to roster", a link to `./`, and its Escape follows the
+        // The modal form's way back is "← Back to calendar", a link to `./`, and its Escape follows the
         // link — on the Calendar, the page it is already on: both reloaded into this same card. So the
         // form is given an `alternative` (login-overlay.js replaces the link with a button that runs
         // it, and refuses it mid-sign-in), and Escape is caught on the way DOWN to the form's own

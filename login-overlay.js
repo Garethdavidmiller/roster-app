@@ -24,7 +24,7 @@
  * Passing `host` mounts the SAME card INLINE, in page flow, inside the element given — which is how
  * the Calendar's front door shows it (calendar-access.js → `showSignInPanel`). There, every one of
  * the modal behaviours is wrong: nothing is behind the card to lock or trap, the nav drawer and the
- * guides must stay reachable beside it, "back to roster" is the page it is already on, and Escape
+ * guides must stay reachable beside it, "back to calendar" is the page it is already on, and Escape
  * would reload the page under a form somebody is typing into. So in host mode none of them are
  * installed, the wrapper is not a dialog, and the back link is replaced by the caller's
  * `alternative` — the come-back card's "← Back". The FORM and everything behind it
@@ -113,7 +113,7 @@ export function dismissLoginOverlay() {
  *  @param {{ label: string, hint?: string }|null} alternative
  *  @param {LoginAbout|null} about
  *  @param {boolean} [showBackLink]  false on the page the link would lead to (the Calendar's own front
- *    door), where "Back to roster" only reloads the card it is on. The link is still drawn, `hidden`:
+ *    door), where "Back to calendar" only reloads the card it is on. The link is still drawn, `hidden`:
  *    the busy class it wears while a sign-in is in flight is what the Calendar reads (`signInInFlight`). */
 function overlayHtml(pageLabel, alternative, about, showBackLink = true) {
     return `
@@ -166,7 +166,7 @@ function overlayHtml(pageLabel, alternative, about, showBackLink = true) {
         ${alternative
             ? `<button type="button" class="login-back" id="loginAlternative"></button>` +
               (alternative.hint ? `<p class="login-help" id="loginAlternativeHint"></p>` : '')
-            : `<a href="./" class="login-back"${showBackLink ? '' : ' hidden'}>← Back to roster</a>`}
+            : `<a href="./" class="login-back"${showBackLink ? '' : ' hidden'}>← Back to calendar</a>`}
         ${about?.footnote ? '<p class="login-help login-footnote" id="loginFootnote"></p>' : ''}
     </div>`;
 }
@@ -216,9 +216,9 @@ function fillAbout(overlay, about) {
  * @param {HTMLElement|null} [opts.host]  Mount INLINE inside this element instead of as a fixed
  *   modal over the page (see the module header). No scroll lock, no focus trap, no Escape.
  * @param {{ label: string, hint?: string, onSelect: () => void }|null} [opts.alternative]  Replaces
- *   the "← Back to roster" link with a button — the other way in, where there is one. Ignored while
+ *   the "← Back to calendar" link with a button — the other way in, where there is one. Ignored while
  *   a sign-in is in flight, for the same reason the link is.
- * @param {boolean} [opts.showBackLink]  false hides the "← Back to roster" link: for the Calendar's own
+ * @param {boolean} [opts.showBackLink]  false hides the "← Back to calendar" link: for the Calendar's own
  *   front door, where the roster IS the page and the link would only reload the card. Default true.
  * @param {string} [opts.notice]  One line under the subtitle saying why the card is up, when it is
  *   not obvious — an expired session, say. Empty leaves the card's notice line empty (it takes no room).
@@ -747,7 +747,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             lsSet(GRADE_KEY, gradeSelect.value);
             // Visible in-progress state — the button must not look idle (and silently swallow taps)
             // while we wait. The Back link is also made inert for this window (the .login-back guard
-            // below) so a mid-submit "Back to roster" tap can't strand the user half signed-in.
+            // below) so a mid-submit "Back to calendar" tap can't strand the user half signed-in.
             submitBtn.disabled = true;
             submitBtn.textContent = 'Signing in…';
             _signingIn = true;

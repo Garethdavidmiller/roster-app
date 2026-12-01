@@ -128,7 +128,7 @@ function showNotForYou(member) {
             ${ABOUT.lines.map(line => `<p class="login-about-line">${escapeHtml(line)}</p>`).join('')}
         </div>
         ${toNewlink}
-        <a href="./" class="role-card-back">← Back to roster</a>`;
+        <a href="./" class="role-card-back">← Back to calendar</a>`;
     document.querySelector('nav.controls')?.remove();
     document.getElementById('selectorNoteBox')?.remove();   // the note and its ?: nothing here to explain
     document.getElementById('calendarLegend')?.remove();
