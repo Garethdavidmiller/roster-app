@@ -1,15 +1,11 @@
 // @ts-check
 /**
- * paycalc-breakdown.js — the pure HTML builders for the pay-result card, first extracted from
- * `calculate()` in paycalc-app.js (review item 20). `calculate()` used to interleave DOM reads,
- * pay maths, AND result-markup string-building in one long function; the markup is now written +
- * unit-testable here, independent of the DOM/calc phases. Each builder takes a plain params object
- * (field names match the caller's locals, so the call site is a shorthand object literal) and
- * returns an HTML string; the coordinator assigns the result to the relevant element. Pure: no DOM,
- * no Firebase. The ONLY dependencies are `fmt` and `fmtRate` (the shared £ formatters).
+ * paycalc-breakdown.js — the pure HTML builders for the pay-result card, out of `calculate()` so the markup
+ * is unit-testable apart from the DOM and calc phases. Each builder takes a plain params object (field names
+ * match the caller's locals, so the call site is a shorthand object literal) and returns an HTML string; the
+ * coordinator assigns it to the relevant element. Pure: no DOM, no Firebase.
  *
- * The template bodies are byte-for-byte the same markup calculate() produced — do not restyle here;
- * this was a mechanical extraction to gain testability, not a redesign of the breakdown.
+ * Do not restyle here: the template bodies are the markup the result card has always had.
  */
 
 import { fmt, fmtRate, decimalToHM, estimated } from './paycalc-format.js';
@@ -27,13 +23,12 @@ const shownTaxCode = code => {
 };
 
 /**
- * What the page says when the Tax Code box holds a code `computeTax` does not recognise (whole-app
- * review, Nov 2026). Such a code is priced on the standard 1257L allowance — a fallback as old as the
- * engine — and only the "Check against your payslip" line said so, which is hidden until the
- * payslip's cut-off and silent until a take-home is typed more than £2 out. "OT" typed for a payslip's
- * 0T put the estimate £241.80 high with nothing on screen to say why. So it is said under the Income
- * Tax figure it changed (`row`, markup) and under the box it was typed in (`field`, plain text that
- * leads with the ⚠ `setStatus` keeps out of the announcement).
+ * What the page says when the Tax Code box holds a code `computeTax` does not recognise. Such a code is
+ * priced on the standard 1257L allowance, and the "Check against your payslip" line alone is hidden until the
+ * cut-off and silent until a take-home is typed — "OT" typed for 0T put the estimate £241.80 high with
+ * nothing on screen to say why. So it is said under the Income Tax figure it changed (`row`, markup) and
+ * under the box it was typed in (`field`, plain text that leads with the ⚠ `setStatus` keeps out of the
+ * announcement).
  * @param {string} code  the code as `computeTax` read it
  * @returns {{ row: string, field: string }}
  */
@@ -138,10 +133,10 @@ export function buildLoanLines({ sacGross, plan, planLabel, pgLoan, slUnder, slP
 }
 
 /**
- * The second line under Income Tax when the Year to Date figures say the year is OVER-collected
- * (72-hour review). Real cumulative PAYE refunds that on the payslip; the estimate deliberately
- * does not net it into take-home (one mistyped Year to Date figure would invent money), so it must
- * say so — a bare £0 would be a silently wrong answer. '' when there is nothing to say.
+ * The second line under Income Tax when the Year to Date figures say the year is OVER-collected. Real
+ * cumulative PAYE refunds that on the payslip; the estimate deliberately does not net it into take-home (one
+ * mistyped Year to Date figure would invent money), so it must say so — a bare £0 would be a silently wrong
+ * answer. '' when there is nothing to say.
  * @param {number} refund
  */
 function _refundNote(refund) {
@@ -150,13 +145,12 @@ function _refundNote(refund) {
 }
 
 /**
- * The line under Income Tax when the Year to Date figures do not fit the tax code (owner, 15 Nov
- * 2026): computeTax did not use them, so the figure is this payslip's tax on its own, and the member
- * is shown the two numbers that disagree. Before, the same figures read as an over-collected year —
- * "a tax refund … may be due", no tax at all — and a take-home a whole payslip's tax too high. The
- * last sentence is the case that does refund: a code raised since that payslip, typed in already —
- * or, when LESS was paid than the code takes (21 Nov 2026), what to check and the case that collects.
- * The code is quoted only when it is plain letters and digits (`plainTaxCode`); markup otherwise.
+ * The line under Income Tax when the Year to Date figures do not fit the tax code (owner, 15 Nov 2026):
+ * computeTax did not use them, so the figure is this payslip's tax on its own, and the member is shown the
+ * two numbers that disagree (read as an over-collected year, they meant no tax at all). The last sentence is
+ * the case that does refund: a code raised since that payslip, typed in already — or, when LESS was paid than
+ * the code takes (21 Nov 2026), what to check and the case that collects. The code is quoted only when it is
+ * plain letters and digits (`plainTaxCode`); markup otherwise.
  * @param {{ expected: number, paid: number }} misfit  computeTax's `ytdMisfit`
  * @param {string} code  the code as computeTax read it
  * @param {string} [from]  the payday of the payslip the figures came from, "23 Oct"; '' when unknown
@@ -241,11 +235,10 @@ export function buildBreakdownRows(d) {
     bd += `<div class="bd-row"><span class="b-lbl">London Allowance</span><span class="b-val">${fmt(LONDON)}</span></div>`;
     if (otherAdj !== 0)
         bd += `<div class="bd-row"><span class="b-lbl">Other payslip adjustment</span><span class="b-val">${otherAdj >= 0 ? '+' : ''}${fmt(otherAdj)}</span></div>`;   // fmt signs a negative "−£"
-    // The stopped-deducting cutover outranks the one-off skip (mirrors the summary-row precedence).
-    // Worded as the observable fact, never "repaid in full": a loan moved to direct debit
-    // stops being deducted while still owed.
-    // It names the payslip the deductions STOPPED on, as the summary row does (whole-app review, 24 Nov 2026):
-    // "from this payslip onwards" was said on every payslip after that one too, each claiming to be the first.
+    // The stopped-deducting cutover outranks the one-off skip (mirrors the summary-row precedence). Worded as
+    // the observable fact, never "repaid in full": a loan moved to direct debit stops being deducted while
+    // still owed. It names the payslip the deductions STOPPED on, as the summary row does — "from this
+    // payslip onwards" on every later payslip claimed each was the first.
     if (slPaidOff && (plan !== 'none' || pgLoan))
         bd += `<div class="bd-row"><span class="b-lbl bd-note-lbl">Student Loan — not deducted from your ${paidOffDay ? `${paidOffDay} payslip` : 'chosen payslip'} onwards</span><span class="b-val"></span></div>`;
     else if (slSkip && (plan !== 'none' || pgLoan))
@@ -378,9 +371,9 @@ export function buildActualComparison({ actual, estimate }) {
 }
 
 /**
- * The provenance chips under the take-home £ (v18.44 — review item 1): quiet labels naming what
- * fed THIS number, rendered on the navy hero. A normal payslip renders NOTHING (empty string —
- * the row costs no space); a chip appears only when something noteworthy is inside the figure:
+ * The provenance chips under the take-home £: quiet labels naming what fed THIS number, rendered on the navy
+ * hero. A normal payslip renders NOTHING (the row costs no space); a chip appears only when something
+ * noteworthy is inside the figure:
  *   - cumulative tax engaged (the YTD card is sharpening this payslip — names the source payslip)
  *   - the back-pay lump is ticked in (gold — money added)
  *   - the January HPP add is ticked in (gold — money added)

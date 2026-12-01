@@ -2,19 +2,17 @@
 /**
  * paycalc-grade-setting.js — the member's GRADE SETTING on this device, and the page's grade controls.
  *
- * Owns: the setting itself (`getGradeSetting` — 'roster', the default, or a grade the member chose
- *   from a payslip on — cached, because calculate() reads it on every keystroke), the signed-in
- *   member (`getLoggedMember`), a payslip's grade days for that member (`gradeDaysFor`, `getContr`),
- *   saving it from the Grade box and its "from which payslip?" (`saveGradeSetting`), loading it —
- *   including the ONE conversion of a grade saved before grades had dates (`loadGradeSetting`) — and
- *   what the page says about it: the grade prompt, the roster's line under the Grade box and the
- *   one-time note.
- * Does NOT own: the rules (paycalc-grade.js, pure), the rates a grade is paid at, or the rest of
- *   Settings (paycalc-settings.js, which imports this and re-exports what its callers read).
+ * Owns: the setting itself (`getGradeSetting` — 'roster', the default, or a grade the member chose from a
+ * payslip on — cached, because calculate() reads it on every keystroke), the signed-in member
+ * (`getLoggedMember`), a payslip's grade days for that member (`gradeDaysFor`, `getContr`), saving it from
+ * the Grade box and its "from which payslip?" (`saveGradeSetting`), loading it — including the ONE conversion
+ * of a grade saved before grades had dates (`loadGradeSetting`) — and what the page says about it: the grade
+ * prompt, the roster's line under the Grade box and the one-time note.
+ * Does NOT own: the rules (paycalc-grade.js, pure), the rates a grade is paid at, or the rest of Settings
+ * (paycalc-settings.js, which imports this and re-exports what its callers read).
  *
- * Its own module, rather than a section of paycalc-settings.js, because dating the grade took that
- * file past 900 lines (coordinator-ratchet.test.mjs), and this is one subject with one state. It must
- * never import paycalc-settings.js: that is the direction import-graph.test.mjs holds.
+ * One subject with one state, kept out of paycalc-settings.js (coordinator-ratchet.test.mjs holds its size).
+ * It must never import paycalc-settings.js: that is the direction import-graph.test.mjs holds.
  */
 
 import { GRADES } from './paycalc-calc.js';
@@ -139,12 +137,10 @@ export function getLoggedMember() {
 
 // ── A ROSTER GRADE THAT DIFFERS FROM A CHOSEN ONE IS ASKED ABOUT, NEVER APPLIED ───────────────────
 // (owner, 10 Nov 2026). A grade the member CHOSE outranks the roster, and applying the roster's grade
-// silently would overwrite a deliberate setting — somebody acting up, or a roster row not yet
-// corrected. Before grades had dates every saved grade was treated as chosen, which is how a member
-// moved from CEA to CES kept CEA rates with nothing on the page saying so; now the roster decides by
-// default and only a grade chosen by hand can disagree with it. So the page ASKS, once, in one line at
-// the top — and remembers a "Keep" against the grade it declined, so the question comes back only if
-// the roster later names a different grade.
+// silently would overwrite a deliberate setting — somebody acting up, or a roster row not yet corrected. The
+// roster decides by default, so only a grade chosen by hand can disagree with it; the page then ASKS, once,
+// in one line at the top — and remembers a "Keep" against the grade it declined, so the question comes back
+// only if the roster later names a different grade.
 const GRADE_NAMES = /** @type {Record<string, string>} */ ({
   cea: 'Customer Experience Ambassador',
   ces: 'Customer Experience Supervisor',
@@ -241,24 +237,21 @@ let _gradeKept = false;
 let _restoring = /** @type {import('./paycalc-grade.js').GradeSetting|null} */ (null);
 
 /**
- * The member's answer. "Use" sets the Grade box and ANNOUNCES the change, so the page's own change
- * handler re-prices everything a grade touches (rate, pension default, back pay) — the same path a
- * hand-picked grade takes. "Keep" remembers the roster grade it declined. Either way the question
- * gives way to one line saying what happened, which takes focus: the button just pressed is gone.
+ * The member's answer. "Use" sets the Grade box and ANNOUNCES the change, so the page's own change handler
+ * re-prices everything a grade touches (rate, pension default, back pay) — the same path a hand-picked grade
+ * takes. "Keep" remembers the roster grade it declined. Either way the question gives way to one line saying
+ * what happened, which takes focus: the button just pressed is gone.
  *
- * NEVER "✓" OVER A SAVE THAT DID NOT LAND (review of v27.72). "Use" said "✓ Now using CES rates." and
- * marked the question answered whatever the save did — and a refused one (the write gate while a read
- * has failed, or a device that would not keep it) left the Grade box saying "From the roster" over the
- * stored grade the page went on pricing at. Now a save that did not keep the grade puts the box back
- * (announced, so everything the change re-priced is priced back), leaves the question open, and says
- * what the Settings card said.
+ * NEVER "✓" OVER A SAVE THAT DID NOT LAND. A refused save (the write gate while a read has failed, or a
+ * device that would not keep it) would leave the Grade box saying "From the roster" over the stored grade the
+ * page goes on pricing at. So a save that did not keep the grade puts the box back (announced, so everything
+ * re-priced is priced back), leaves the question open, and says what the Settings card said.
  *
- * THE PUT-BACK RESTORES THE WHOLE SETTING — the grade AND the payslip it starts from. A "Use" can be
- * half kept: "roster" stored, but the date's delete not verified. The put-back's save then found the
- * roster in storage, took the grade for one chosen for the first time, rebuilt "from which payslip?"
- * from the payslip on screen and stored THAT — re-dating the member's hand-picked grade, so earlier
- * payslips were priced at it from the wrong payslip (paycalc.md invariant 17). So the setting is
- * captured before anything is dispatched, and the put-back's save writes exactly it (`_restoring`).
+ * THE PUT-BACK RESTORES THE WHOLE SETTING — the grade AND the payslip it starts from. A "Use" can be half
+ * kept ("roster" stored, the date's delete not verified); a put-back that took the grade for a first choice
+ * would rebuild "from which payslip?" from the payslip on screen and re-date the member's hand-picked grade
+ * (paycalc.md invariant 17). So the setting is captured before anything is dispatched, and the put-back's
+ * save writes exactly it (`_restoring`).
  * @param {HTMLElement} box @param {'use'|'keep'} answer
  */
 function answerGradePrompt(box, answer) {
@@ -400,24 +393,21 @@ function gradeFromShown() {
 
 // ── SAVING AND LOADING THE SETTING ────────────────────────────────────────────────────────────────
 /**
- * Save the setting from the Grade box and its "from which payslip?" — called FIRST by saveSettings,
- * because every helper after it that prices a payslip (periodRate, getPensionDefault) must read the
- * NEW setting (v17.40 review fix). 'roster' follows the roster's dated grades; a chosen grade covers
- * every payslip from the one #gradeFrom names, and a select with NOTHING chosen states nothing, so it
- * never overwrites the record (paycalc-3-8). A grade picked by hand answers the grade prompt's
- * question, so the prompt is hidden if the two now agree.
+ * Save the setting from the Grade box and its "from which payslip?" — called FIRST by saveSettings, because
+ * every helper after it that prices a payslip (periodRate, getPensionDefault) must read the NEW setting.
+ * 'roster' follows the roster's dated grades; a chosen grade covers every payslip from the one #gradeFrom
+ * names, and a select with NOTHING chosen states nothing, so it never overwrites the record. A grade picked
+ * by hand answers the grade prompt's question, so the prompt is hidden if the two now agree.
  *
- * A GRADE CHOSEN FOR THE FIRST TIME STARTS FROM THE PAYSLIP ON SCREEN (17 Nov 2026), as the pension
- * tick's date does. While the box says "From the roster" its "from which payslip?" is hidden, so the
- * member cannot have picked anything in it: it holds what the page load built it with, which is the
- * payslip being earned TODAY (the selector did not exist yet). Saved as it stood, a member looking at
- * an older payslip who chose CES saw that payslip stay at CEA rates, under a date naming another.
- * So the move from the roster to a grade rebuilds it from the payslip on screen first.
+ * A GRADE CHOSEN FOR THE FIRST TIME STARTS FROM THE PAYSLIP ON SCREEN, as the pension tick's date does. While
+ * the box says "From the roster" its "from which payslip?" is hidden and holds what the page load built it
+ * with — the payslip being earned TODAY — so saved as it stood, an older payslip on screen stayed at the old
+ * grade's rates under a date naming another. So the move from the roster to a grade rebuilds it from the
+ * payslip on screen first.
  *
- * …WHICH NEEDS THE STORED GRADE READ. Storage refusing it answered "the roster", so a grade the member
- * had already chosen, and dated, was taken for a first choice: the date was rebuilt from the payslip on
- * screen and stored over theirs. A grade picked while the stored one cannot be read is not saved at all
- * (false — the Settings card says so), and the record is left as it is.
+ * …WHICH NEEDS THE STORED GRADE READ. A refused read answering "the roster" would take an already-chosen,
+ * dated grade for a first choice and store a new date over theirs. A grade picked while the stored one cannot
+ * be read is not saved at all (false — the Settings card says so), and the record is left as it is.
  * @param {number} pNum  the payslip on screen (0 before the selector exists)
  * @returns {boolean} false when a write did not read back — the Settings card says it was not saved
  */
@@ -451,16 +441,16 @@ export function saveGradeSetting(pNum) {
 }
 
 /**
- * Load the setting and paint everything that shows it — called by loadSettings, after the payslip
- * selector is built. A device that saved a grade before grades had dates is converted ONCE
- * (settingFromLegacy): a grade the roster itself gives them hands over to the roster, dates and all;
- * a grade they kept over the roster's, or one the roster never gives them, stays exactly as it was.
- * Nothing saved is the roster's too — a first visit no longer writes down whichever grade happened to
- * be current, which is what used to re-price a promoted member's past.
+ * Load the setting and paint everything that shows it — called by loadSettings, after the payslip selector is
+ * built. A device that saved a grade before grades had dates is converted ONCE (settingFromLegacy): a grade
+ * the roster itself gives them hands over to the roster, dates and all; a grade they kept over the roster's,
+ * or one the roster never gives them, stays exactly as it was. Nothing saved is the roster's too — a first
+ * visit never writes down whichever grade happened to be current, which would re-price a promoted member's
+ * past.
  *
- * A grade the member CHOSE outranks the roster, so one the roster disagrees with is ASKED about here
- * (owner, 10 Nov 2026) — the only moment the prompt may appear. With the roster deciding, a change
- * of grade on it is SAID, once, instead: there is nothing to ask.
+ * A grade the member CHOSE outranks the roster, so one the roster disagrees with is ASKED about here (owner,
+ * 10 Nov 2026) — the only moment the prompt may appear. With the roster deciding, a change of grade on it is
+ * SAID, once, instead: there is nothing to ask.
  * @returns {boolean} false when storage refused a read — nothing was converted or painted
  */
 export function loadGradeSetting() {
@@ -472,10 +462,10 @@ export function loadGradeSetting() {
   const reads = [SK.grade, SK.gradeFrom, SK.gradeKept].map(k => lsGetChecked(k));
   if (!reads.every(r => r.ok)) return false;
   const [saved, savedFrom, kept] = reads.map(r => r.value);
-  // NOTHING SAVED IS LEFT AS NOTHING (whole-app review, 24 Nov 2026): `getGradeSetting` already reads it as the
-  // roster's. Written down, a first visit stored "roster" by opening the page — and the device then held "Your
-  // settings" (paycalc-inventory.js), so restoring a backup onto a new phone warned it would replace them. Viewing
-  // writes nothing (paycalc.md invariant 11); only a grade saved BEFORE grades had dates is converted, once.
+  // NOTHING SAVED IS LEFT AS NOTHING: `getGradeSetting` already reads it as the roster's. Written down, a
+  // first visit would store "roster" by opening the page, and the device would then hold "Your settings"
+  // (paycalc-inventory.js) a backup restore warns about. Viewing writes nothing (paycalc.md invariant 11);
+  // only a grade saved BEFORE grades had dates is converted, once.
   if (saved != null && saved !== FROM_ROSTER && savedFrom == null) {
     const member = getLoggedMember();
     const vis    = visiblePeriods();

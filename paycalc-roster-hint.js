@@ -25,13 +25,11 @@ import { fdLong, minutesFieldText } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
 
 import { setStatus } from './status-text.js';
-// The seven special-rate categories and their hour/minute field ids — the ONE source for the
-// pairing that was hand-duplicated across _restoreRosterSuggested / _applyRosterSuggestion /
-// fillCategoryFromRoster here and the two field lists in paycalc-app.js. A suggestion/snapshot
-// object stores each value under its H/M field id, so the value is `source[hId]` / `source[mId]`.
-// (hId is `cat + 'H'`, mId is `cat + 'M'`; kept explicit for grep-ability.)
-// HM_PAIRS lives in paycalc-format.js (paycalc-fill-year.js needs it and this module's import chain
-// reaches the gstatic SDK, so it cannot load in Node), and is re-exported here for its importers.
+// The seven special-rate categories and their hour/minute field ids — the ONE source for that pairing. A
+// suggestion/snapshot object stores each value under its H/M field id, so the value is `source[hId]` /
+// `source[mId]` (hId is `cat + 'H'`, mId `cat + 'M'`; kept explicit for grep-ability). HM_PAIRS lives in
+// paycalc-format.js (paycalc-fill-year.js needs it, and this module's import chain reaches the gstatic SDK,
+// so it cannot load in Node), and is re-exported here for its importers.
 export { HM_PAIRS } from './paycalc-format.js';
 import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -63,11 +61,10 @@ function fmtH(h, m) {
  *        Other rest day, 7 for a bare Training day on a bank holiday — or 0 when there is none
  */
 export function _confBadge(cat, fromOv, estimateHours = 0) {
-  // A defaulted Other rest-day means this bucket's figure INCLUDES an 8h guess — never let the
-  // row claim "Recorded change"/"Possible overtime" for a number that is an estimate the member
-  // must correct. The default routes by day (Boxing → box, BH → bhOt, else rdw), so the flag is
-  // PER BUCKET and follows the minutes. A bare Training day on a bank holiday is the 7h default
-  // (owner, 7 Nov 2026), in the bh bucket, and says so the same way.
+  // A defaulted Other rest-day means this bucket's figure INCLUDES an 8h guess — never let the row claim
+  // "Recorded change"/"Possible overtime" for an estimate the member must correct. The default routes by day
+  // (Boxing → box, BH → bhOt, else rdw), so the flag is PER BUCKET and follows the minutes. A bare Training
+  // day on a bank holiday is the 7h default (owner, 7 Nov 2026), in the bh bucket, and says so the same way.
   if (estimateHours) {
     return { text: `Includes ${estimateHours === 8 ? 'an' : 'a'} ${estimateHours}h estimate — check`, cls: 'conf-possible' };
   }
@@ -107,17 +104,13 @@ function _suggestIfBlank(hId, mId, hVal, mVal) {
   const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
   const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
   if (!elH || !elM) return;
-  // Nothing to suggest when the engine reports zero for BOTH hours and minutes — the
-  // suggestion object uses numeric 0 (not null) for undetected categories, so guarding
-  // only on `== null` stamped a gold "0" onto every empty category, making it look like a
-  // confirmed "none" where the engine actually has no information. A real 0-in-one-field
-  // pairing (e.g. 5h 0m, or 0h 30m) still passes because the other field is non-zero.
+  // Nothing to suggest when the engine reports zero for BOTH hours and minutes: undetected categories are
+  // numeric 0, not null, and a gold "0" would look like a confirmed "none" where the engine has no
+  // information. A real 0-in-one-field pairing (5h 0m, 0h 30m) still passes.
   if ((hVal == null || hVal === 0) && (mVal == null || mVal === 0)) return;
-  // ONE PAIR, ONE AUTHOR. The hours and minutes boxes are one figure,
-  // and this used to fill each independently — so a payslip saved as 8h 0m, which reloads as "8"
-  // beside a BLANK minutes box, took the calendar's 30 into the blank and priced 8h 30m: a figure
-  // neither the member nor the calendar gave, saved by the next unrelated edit. Blank hours beside
-  // 45 typed minutes did the same in reverse. If the member typed either box, the pair is theirs.
+  // ONE PAIR, ONE AUTHOR. The hours and minutes boxes are one figure: filled independently, a payslip saved
+  // as 8h 0m (reloading as "8" beside a BLANK minutes box) took the calendar's 30 and priced 8h 30m — a
+  // figure neither the member nor the calendar gave. If the member typed either box, the pair is theirs.
   const hEdited = elH.value !== '' && !elH.classList.contains('roster-suggested');
   const mEdited = elM.value !== '' && !elM.classList.contains('roster-suggested');
   if (hEdited || mEdited) return;
@@ -170,12 +163,12 @@ function _mergeRosterSnap(pNum, pairs) {
 }
 
 /**
- * Re-record which SAVED figures came from the calendar: the gold pairs on screen, at the values the
- * payslip now holds. Call it straight after a period is saved, so the snapshot describes the saved
- * blob (paycalc-3-1). An edit saves every box, gold ones included (implicit acceptance — paycalc.md),
- * so this is the moment a figure the background refresh only SHOWED becomes one that is saved; and
- * a pair the member typed over drops out, so it can never be taken for the calendar's on a later
- * visit. Read back from storage rather than the boxes, so a save that failed changes nothing here.
+ * Re-record which SAVED figures came from the calendar: the gold pairs on screen, at the values the payslip
+ * now holds. Call it straight after a period is saved, so the snapshot describes the saved blob. An edit
+ * saves every box, gold ones included (implicit acceptance — paycalc.md), so this is the moment a figure the
+ * background refresh only SHOWED becomes saved; a pair the member typed over drops out, so it can never be
+ * taken for the calendar's later. Read back from storage rather than the boxes, so a save that failed changes
+ * nothing here.
  * @param {number} pNum
  */
 export function recordCalendarFigures(pNum) {
@@ -207,16 +200,14 @@ export function _restoreRosterSuggested(pNum) {
     // it had no hours for — so a blank minutes box matched it and came back gold on every reload,
     // with "📅 Hours from calendar" under hand-typed hours.
     if (!(+hVal > 0) && !(+mVal > 0)) continue;
-    // Hours compare as writeFormData writes them (`d.satH || ''`): a snapped 0 — the hours half of a
-    // 0h 30m fill — is a REAL roster suggestion, and a saved 0 comes back as a BLANK box, so it matches
-    // ''. Compared with String(0) it matched nothing, and a sub-hour fill came back with its minutes
-    // gold beside a plain hours box (17 Nov 2026) — the hours twin of the minutes case below.
+    // Hours compare as writeFormData writes them (`d.satH || ''`): a snapped 0 — the hours half of a 0h 30m
+    // fill — is a REAL roster suggestion, and a saved 0 comes back as a BLANK box, so it matches ''. Compared
+    // with String(0) a sub-hour fill came back with its minutes gold beside a plain hours box — the hours
+    // twin of the minutes case below.
     if (elH.value === (hVal ? String(hVal) : '')) elH.classList.add('roster-suggested');
-    // Minutes compare in their DISPLAY form: writeFormData shows a restored 5 as "05", exactly as
-    // the fill did (minutesFieldText), so the unpadded String(5) would never match again.
-    // …and exactly as writeFormData writes them, including a saved 0 as BLANK (48-hour review): the
-    // bare minutesFieldText(0) is "00", so a whole-hour fill came back with its hours gold and its
-    // minutes plain. Same expression as writeFormData's `mins`, so the two cannot disagree again.
+    // Minutes compare in their DISPLAY form, the same expression as writeFormData's `mins`: a restored 5
+    // shows as "05" (minutesFieldText), and a saved 0 as BLANK (the bare minutesFieldText(0) is "00"), so the
+    // two cannot disagree.
     if (elM.value === (mVal ? minutesFieldText(mVal) : '')) elM.classList.add('roster-suggested');
   }
 }
@@ -278,16 +269,13 @@ export function updateRosterHint() {
       const conf     = _confBadge(r.cat, r.fromOv, estimateH);
       const confHtml = conf ? `<span class="conf-badge ${conf.cls}">${conf.text}</span>` : '';
 
-      // The meta column is a wrapping flex row (paycalc.css .roster-row-meta), so its text and the
-      // chip are SIBLINGS with no typed separator: when the column is too narrow for both, the chip
-      // drops to its own line whole. A " · " here used to be the thing left dangling.
+      // The meta column is a wrapping flex row (paycalc.css .roster-row-meta), so its text and the chip are
+      // SIBLINGS with no typed separator: when the column is too narrow, the chip drops to its own line
+      // whole, with no " · " left dangling.
       //
-      // THE ROW'S NAME IS WHAT IT SHOWS, then what pressing it does. It carried an
-      // aria-label of its own until then — "Rostered Sat matches your calendar: 15h 30m" over a row
-      // reading "Rostered Sat 15h 30m 2 days ✓" — and a voice user, who says what they see, could
-      // not reach it by those words (WCAG 2.5.3 Label in Name; axe checks it from 4.14). So the
-      // name now comes from the row's own text, and `action` adds the part only the ✓ or → said,
-      // in a visually hidden phrase at the end, where it costs the sighted reader nothing.
+      // THE ROW'S NAME IS WHAT IT SHOWS, then what pressing it does (WCAG 2.5.3 Label in Name; axe checks
+      // it): a voice user says what they see, so the name comes from the row's own text, and `action` adds
+      // the part only the ✓ or → said, in a visually hidden phrase at the end.
       let rowClass, totalText, metaText, arrowHtml, action;
       if (enteredMins === null) {
         rowClass  = 'roster-row';
@@ -343,22 +331,17 @@ export function updateRosterHint() {
 
   const fillBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));
   if (fillBtn) {
-    // Nothing fillable → the button says so and refuses, instead of sitting enabled over an
-    // empty list and doing nothing when tapped. An enabled control that no-ops is
-    // indistinguishable from a broken one — which is how it was reported.
+    // Nothing fillable → the button says so and refuses, instead of sitting enabled over an empty list and
+    // doing nothing when tapped: an enabled control that no-ops is indistinguishable from a broken one.
     //
-    // But "nothing to fill" is not the same as "nothing to DO", and reading it as such disabled
-    // the button in the two states it is most needed:
+    // But "nothing to fill" is not "nothing to DO", and two states need the button most:
     //
-    //   1. There is something to CLEAR. The reported case was a bank holiday taken off the roster
-    //      leaving a stale 7h — the calendar's answer is zero for every category, so `fillable` is
-    //      false, so the button that exists to remove it was greyed out and she still "had to do
-    //      it manually". v21.68 fixed the clearing and v21.67 locked the door in front of it, in
-    //      the same day's work and the same reported scenario.
-    //   2. The recorded shift changes have NOT loaded. Then zero is not the calendar's answer, it
-    //      is the absence of one — and a disabled "Nothing to fill this payslip" states a fact the
-    //      app has not established. It also makes the tap-retries-the-fetch recovery unreachable
-    //      in exactly the state that recovery was written for.
+    //   1. There is something to CLEAR — a bank holiday taken off the roster leaving a stale 7h: the
+    //      calendar's answer is zero for every category, so `fillable` is false, but the button exists
+    //      to remove it.
+    //   2. The recorded shift changes have NOT loaded. Then zero is the absence of an answer, a disabled
+    //      "Nothing to fill this payslip" states a fact the app has not established, and the
+    //      tap-retries-the-fetch recovery would be unreachable in exactly the state it was written for.
     //
     // So: refuse only when the data is complete AND there is nothing to write AND nothing to remove.
     const _loaded = getOverridesFetchState(p) === 'loaded';
@@ -436,21 +419,18 @@ export function clearRosterSuggestedAll() {
  * @param {boolean} [force]
  */
 export function _applyRosterSuggestion(s, force = false, { clearZeros = false } = {}) {
-  // Count what was actually WRITTEN. The caller's feedback used to be unconditional —
-  // "✓ Filled" after a tap that wrote nothing is the difference between a member reporting
-  // "nothing to fill this payslip" (true, diagnosable) and "the button doesn't work" (what got
-  // reported, undiagnosable, and it outlived two fixes aimed at the tap itself).
+  // Count what was actually WRITTEN: "✓ Filled" after a tap that wrote nothing turns "nothing to fill this
+  // payslip" (true, diagnosable) into "the button doesn't work" (undiagnosable).
   const written = [], cleared = [];
   for (const { hId, mId, cat } of HM_PAIRS) {
     const hVal = s[hId], mVal = s[mId];
-    // A CALENDAR FIGURE THE CALENDAR NO LONGER GIVES (review, 20 Nov 2026). When a record moves
-    // CATEGORY — v26.37 priced a plain shift on a Saturday off as a rostered Saturday, not RDW, and
-    // v26.41 one on a rest-day bank holiday as Bank Holiday Rostered, not Bank Holiday Overtime — a
-    // payslip filled before keeps its old figure in the old box, still gold, while the new box fills:
-    // the same hours twice, with the old row not even drawn at zero. On COMPLETE data, a box the
-    // calendar filled and nobody has touched (every filled box still gold) is cleared when the
-    // calendar's answer for it is now nothing, in ANY category and on the background refresh too.
-    // A hand-typed figure is never gold, so the rule below (CLEARABLE_CATS) still protects it.
+    // A CALENDAR FIGURE THE CALENDAR NO LONGER GIVES. When a record moves CATEGORY (a plain shift on a
+    // Saturday off now prices as a rostered Saturday, not RDW; on a rest-day bank holiday as Bank Holiday
+    // Rostered, not Bank Holiday Overtime), a payslip filled before keeps its old figure in the old box,
+    // still gold, while the new box fills: the same hours twice. On COMPLETE data, a box the calendar filled
+    // and nobody has touched (still gold) is cleared when the calendar's answer for it is now nothing, in ANY
+    // category and on the background refresh too. A hand-typed figure is never gold, so CLEARABLE_CATS below
+    // still protects it.
     if (clearZeros && (hVal == null || hVal === 0) && (mVal == null || mVal === 0)) {
       const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
       const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
@@ -466,15 +446,12 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false } 
       const elH = /** @type {HTMLInputElement} */ (document.getElementById(hId));
       const elM = /** @type {HTMLInputElement} */ (document.getElementById(mId));
       if (!elH || !elM) continue;
-      // A zero category is TWO different answers, and conflating them was the reported bug:
-      // "the engine knows nothing" (never write — a gold 0 would dress no-information
-      // up as a confirmed none) versus "the calendar says NONE" (a shift removed in admin). A
-      // member whose bank holiday was taken off the roster pressed Replace and her stale 7h
-      // stayed — the one direction replace could not go was down to nothing, so she "had to do
-      // it manually", and the phantom premium hours overstated the estimate until she did.
-      // On an explicit Replace with FULLY-LOADED calendar data, zero IS the calendar's answer:
-      // clear the field. clearZeros is the caller's assertion the data is complete — never set
-      // in the base-only state, where the missing record might be exactly the hours on screen.
+      // A zero category is TWO different answers: "the engine knows nothing" (never write — a gold 0 would
+      // dress no-information up as a confirmed none) versus "the calendar says NONE" (a shift removed in
+      // admin, whose stale 7h a Replace must be able to take down to nothing). On an explicit Replace with
+      // FULLY-LOADED calendar data, zero IS the calendar's answer: clear the field. clearZeros is the
+      // caller's assertion the data is complete — never set in the base-only state, where the missing record
+      // might be exactly the hours on screen.
       if ((hVal == null || hVal === 0) && (mVal == null || mVal === 0)) {
         if (clearZeros && CLEARABLE_CATS.has(cat) && (elH.value.trim() !== '' || elM.value.trim() !== '')) {
           elH.value = ''; elM.value = '';
@@ -493,34 +470,29 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false } 
       _suggestIfBlank(hId, mId, hVal, mVal);
     }
   }
-  // THE SNAPSHOT DESCRIBES WHAT IS SAVED (paycalc-3-1). It is how a reload tells a saved figure that
-  // came from the calendar (gold, and free to follow it) from one the member typed. An explicit fill
-  // is saved straight after, so it writes the lot. The background refresh on view saves NOTHING
-  // (invariant 11) — and that includes the snapshot. Moving the entry of a figure that IS saved made a
-  // payslip filled at 8h, whose calendar later said 16h, show 16 on one visit and its saved 8 on the
-  // next. Adding the pairs it filled from BLANK wrote pay data on a mere look (found 17 Nov 2026): a
-  // new phone grew a "Roster-suggested figures" entry a second after opening a blank payslip, offered
-  // it for download and asked about it on the next restore. Neither is needed: a member's next edit is
-  // saved by autosave, which records the gold pairs it saved (`recordCalendarFigures`).
+  // THE SNAPSHOT DESCRIBES WHAT IS SAVED. It is how a reload tells a saved figure that came from the calendar
+  // (gold, and free to follow it) from one the member typed. An explicit fill is saved straight after, so it
+  // writes the lot. The background refresh on view saves NOTHING (invariant 11) — the snapshot included:
+  // moving a saved figure's entry made a payslip saved at 8h, whose calendar later said 16h, show 16 on one
+  // visit and 8 on the next; adding pairs filled from BLANK wrote pay data on a mere look (a
+  // "Roster-suggested figures" entry offered for download and asked about on restore). A member's next edit
+  // is saved by autosave, which records the gold pairs it saved (`recordCalendarFigures`).
   if (force) _saveRosterSnap(currentPeriodNum(), s);
   return { written, cleared };
 }
 
 /**
- * Categories whose ABSENCE the calendar can actually assert — and therefore the only ones an
- * explicit Replace may CLEAR.
+ * Categories whose ABSENCE the calendar can actually assert — and therefore the only ones an explicit Replace
+ * may CLEAR.
  *
- * Saturday, Sunday, bank holiday and Boxing Day are resolved from the ROSTER: if you are not
- * rostered that day, zero is a fact about your week, and a stale figure left over from a shift
- * since removed in admin is exactly the case v21.68 was written for.
+ * Saturday, Sunday, bank holiday and Boxing Day are resolved from the ROSTER: if you are not rostered that
+ * day, zero is a fact about your week.
  *
- * Overtime, RDW and bank-holiday overtime are the opposite. They exist ONLY where a shift change
- * was recorded, so zero means "nothing on record" and never "you worked none" — and the row is not
- * even rendered at zero, so there is nothing on screen warning the figure is at risk. v21.68 made
- * Replace clear those too: a member who typed 3h45m of overtime from their own notes lost it, at
- * time-and-a-quarter, to a button whose whole promise is that the calendar knows better. Failing to
- * clear costs a manual deletion the member can see; clearing wrongly destroys real money quietly,
- * and the two are not close enough to trade.
+ * Overtime, RDW and bank-holiday overtime exist ONLY where a shift change was recorded, so zero means
+ * "nothing on record", never "you worked none" — and the row is not even rendered at zero, so nothing on
+ * screen warns the figure is at risk. Clearing them once destroyed 3h45m of overtime a member had typed from
+ * their own notes. Failing to clear costs a manual deletion the member can see; clearing wrongly destroys
+ * real money quietly, and the two are not close enough to trade.
  */
 const CLEARABLE_CATS = new Set(['sat', 'sun', 'bh', 'box']);
 
@@ -539,15 +511,11 @@ function _hasEntry(cat) {
 }
 
 /**
- * The calendar's answer, with its NOTHING spelled out.
- *
- * `getRosterSuggestion` returns null when a payslip holds no special-rate day at all, and the card
- * and Replace both read that null as "nothing to do" — so the case v21.68/v21.77 were written for, a
- * bank holiday taken off the roster leaving its 7h behind, was unreachable for anyone with nothing
- * ELSE special on that payslip (a fixed weekday line, for one): the card hid, and Replace returned
- * before its clear. On COMPLETE data that null IS the calendar answering "none", so it is answered
- * with zeros the clear can act on. On base-only it stays null — the missing record might be exactly
- * the hours on screen, the rule `clearZeros` already keeps.
+ * The calendar's answer, with its NOTHING spelled out. `getRosterSuggestion` returns null when a payslip
+ * holds no special-rate day at all, and the card and Replace read null as "nothing to do" — so a bank holiday
+ * taken off the roster leaving its 7h behind was unclearable for anyone with nothing ELSE special on that
+ * payslip (a fixed weekday line). On COMPLETE data that null IS the calendar answering "none", so it is
+ * answered with zeros the clear can act on. On base-only it stays null — the rule `clearZeros` already keeps.
  * @param {Period} p @param {TeamMember|null|undefined} member
  */
 function _suggestionOrNone(p, member) {
@@ -591,11 +559,10 @@ export function fillCategoryFromRoster(cat, autosave) {
 }
 
 /**
- * The background calendar refresh a period change starts (moved from paycalc-app.js, Nov 2026,
- * beside the single Fill's own stale-fetch guard below). DISPLAY-ONLY (owner decision; invariant
- * 11): the suggestion feeds the live £ but is NOT saved, or merely VIEWING a payslip would count it
- * as "entered" for HPP, the year so far and back pay. Saving needs an explicit act: typing anything
- * (autosave takes the gold values with it) or the Fill from calendar buttons.
+ * The background calendar refresh a period change starts, beside the single Fill's own stale-fetch guard
+ * below. DISPLAY-ONLY (owner decision; invariant 11): the suggestion feeds the live £ but is NOT saved, or
+ * merely VIEWING a payslip would count it as "entered" for HPP, the year so far and back pay. Saving needs an
+ * explicit act: typing anything (autosave takes the gold values with it) or the Fill from calendar buttons.
  * @param {Period} p - the payslip the fetch is for
  * @param {string} memberName
  * @param {{ calculate: () => void, touchedSinceFetch: () => boolean, loadWasCorrupt: () => boolean }} coordinator
@@ -640,13 +607,11 @@ export async function fillFromRoster(autosave) {
   const p = periodByNum(pNum);
   if (!p) return;
   const member = getLoggedMember();
-  // Second chance for the shift-changes fetch: on a phone with poor signal the
-  // period-change fetch can fail silently, leaving base-only counts — and a member whose special
-  // shifts exist as RECORDED CHANGES then gets a fill that misses exactly the hours they wanted.
-  // The tap is an explicit "give me the calendar", so it is the right moment to try once more;
-  // a failure falls through to base-only, which is what would have happened anyway.
-  // Every state read here names THIS payslip: while the year fill runs, the last fetch is another
-  // payslip's, and "loaded" alone priced this one from that payslip's changes (paycalc-2-8).
+  // Second chance for the shift-changes fetch: on a poor signal the period-change fetch can fail silently,
+  // and a base-only fill misses exactly the RECORDED CHANGES the member wanted. The tap is an explicit "give
+  // me the calendar", so try once more; a failure falls through to base-only, as it would have anyway. Every
+  // state read here names THIS payslip: while the year fill runs, the last fetch is another payslip's, and
+  // "loaded" alone would price this one from its changes.
   if (getOverridesFetchState(p) !== 'loaded' && member?.name) {
     const btn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));
     _fillInFlight = true;
@@ -654,11 +619,10 @@ export async function fillFromRoster(autosave) {
     let res = 'base-only';
     try { res = await fetchOverridesForPeriod(p, member.name); } catch { /* base-only fallback */ }
     finally { _fillInFlight = false; if (btn) btn.disabled = false; }
-    // THE PERIOD MAY HAVE CHANGED UNDER THE AWAIT (72-hour review). The fill writes into whatever
-    // form is on screen and saves under currentPeriodNum() — so without this, switching payslip
-    // mid-fetch wrote period A's calendar into B and saved it as B's hours. 'cancelled' is the
-    // fetch module saying the same thing (a newer period change superseded it). The on-screen
-    // period's own path (onPeriodChange) owns the hint from here; repaint it for the button state.
+    // THE PERIOD MAY HAVE CHANGED UNDER THE AWAIT. The fill writes into whatever form is on screen and saves
+    // under currentPeriodNum(), so switching payslip mid-fetch would write period A's calendar into B as B's
+    // hours. 'cancelled' is the fetch module saying the same (a newer period change superseded it). The
+    // on-screen period's own path (onPeriodChange) owns the hint from here; repaint it for the button state.
     if (res === 'cancelled' || currentPeriodNum() !== pNum) { updateRosterHint(); return; }
   }
   const s = _suggestionOrNone(p, member);
@@ -673,13 +637,9 @@ export async function fillFromRoster(autosave) {
   const hint = document.getElementById('rosterHintText');
   if (hint) {
     const prev = hint.textContent;
-    // The feedback states what HAPPENED, not what was attempted: a tap that wrote
-    // nothing used to say "✓ Filled", which turned a payslip with no special-rate shifts into
-    // a bug report the tap fixes could never close.
-    // NAME what was filled: the fill deliberately covers special-rate hours only —
-    // standard contracted hours are already in basic pay — and a member expecting the whole
-    // timesheet reads an unnamed "✓ Filled" as the button not working. Naming the categories
-    // makes the policy visible at the exact moment of the confusion.
+    // The feedback states what HAPPENED, not what was attempted, and NAMES what was filled: the fill covers
+    // special-rate hours only (contracted hours are already in basic pay), and a member expecting the whole
+    // timesheet reads an unnamed "✓ Filled" as the button not working.
     const _names = written.map(c => HOURS_LABELS[c] ?? c);
     const _what = _names.length > 3 ? `${written.length} categories` : _names.join(' + ');
     const _gone = cleared.map(c => HOURS_LABELS[c] ?? c).join(' + ');

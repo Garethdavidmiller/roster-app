@@ -238,10 +238,10 @@ export function init() {
       // Both reads are CHECKED: unread figures withhold the estimate (paycalc-unread.js), never price it. The
       // select is rebuilt for THIS year even then — never another year's list under unread figures.
       const _figuresRead = updateYtdForTaxYear(ty);
-      // THE WRITE GATE IS SET FOR THIS PAYSLIP before anything below may write (review of v27.72): the Year
-      // to Date stamp was judged by the payslip left behind, so leaving an unread one, and every Try again,
-      // refused a stamp this payslip's reads allow — and a stamp left for later can file the figures against
-      // another payslip (ytdSourceToStamp). Its entries are read HERE, once, and handed to loadPeriodData.
+      // THE WRITE GATE IS SET FOR THIS PAYSLIP before anything below may write: judged by the payslip left
+      // behind, leaving an unread one (and every Try again) refused a Year to Date stamp this payslip's reads
+      // allow — and a stamp left for later can file the figures against another payslip (ytdSourceToStamp).
+      // Its entries are read HERE, once, and handed to loadPeriodData.
       const _entries = lsGetChecked(periodKey(p.num));
       setUnread(unreadPart({ entriesRead: _entries.ok, ytdRead: _figuresRead, settingsRead: settingsRead() }));
       _ytdRead = refreshYtdSrc(ty, { figuresRead: _figuresRead }) && _figuresRead;
@@ -328,11 +328,13 @@ export function init() {
     const _line = createSaveLine();
     const NOT_SAVED = '⚠ Not saved — try again';
     const NOT_SAVED_ASK = '⚠ Not saved — this payslip was also changed in another tab';
-    /** A write that did not land, said. WHILE ANYTHING IS UNREAD the line stays the unread one, with its Try
-     *  again (a fresh load, `_loadAgain`): the write gate refused it (paycalc-store.js), and a "Not saved"
-     *  whose Retry is a save returns at once while unread — it took Try again's place, and nothing on the page
-     *  could end the state (review of v27.72: a merge answer given after the page went unread).
-     *  @param {number} pNum @param {string} text @param {'form'|'setting'} [from] @param {(() => void) | null} [retry] @param {string[]} [fields] */
+    /**
+     * A write that did not land, said. WHILE ANYTHING IS UNREAD the line stays the unread one, with its Try
+     * again (a fresh load, `_loadAgain`): the write gate refused it (paycalc-store.js), and a "Not saved"
+     * whose Retry is a save would return at once while unread and take Try again's place, so nothing could
+     * end the state.
+     *  @param {number} pNum @param {string} text @param {'form'|'setting'} [from] @param {(() => void) | null} [retry] @param {string[]} [fields]
+     */
     const _notSaved = (pNum, text, from = 'form', retry = null, fields = []) => {
       const unread = unreadNow();
       if (unread) _line.fail(unreadLine(unread), { retry: _loadAgain });
@@ -367,12 +369,12 @@ export function init() {
     }
 
     // ── A MERGE ANSWER REFUSED WHILE UNREAD IS HELD, NOT DROPPED. The page can go unread while "Changed in
-    // another tab" is open (a premium read refused in a re-price); the answer's write is then refused by the
-    // gate, and Try again (`_loadAgain`) repaints the form from STORAGE — which dropped the figures the member
-    // typed and chose to keep, without a word. So the refused answer is held with the stored version it was
-    // merged against, and once a fresh load has READ the same payslip it is painted back and saved through
-    // the ordinary save (`_reapplyHeld`). Holding beats re-asking: nothing is written while unread (the gate
-    // still decides), and against that version a payslip changed again elsewhere is merged and asked afresh.
+    // another tab" is open (a premium read refused in a re-price); the answer's write is refused by the gate,
+    // and Try again (`_loadAgain`) repaints the form from STORAGE, dropping what the member typed and chose
+    // to keep. So the refused answer is held with the stored version it was merged against, and once a fresh
+    // load has READ the same payslip it is painted back and saved through the ordinary save (`_reapplyHeld`).
+    // Nothing is written while unread (the gate still decides), and a payslip changed again elsewhere is
+    // merged and asked afresh.
     /** Commit a merge answer; held if the gate refused it because the page went unread.
      *  @param {number} pNum @param {string|null} baseRaw @param {Record<string, any>} data @param {string[]} fromDisk */
     function _answer(pNum, baseRaw, data, fromDisk) {
@@ -613,8 +615,8 @@ export function init() {
 
     // A FIRST VISIT (owner) gets the privacy note and "Used the Pay Calculator before?" — Safari and the Home
     // Screen app keep separate copies. First = no settings and no payslip for THIS member, read after
-    // runMigrations() selects the namespace; once per load, so nothing moves under a finger.
-    // A browser that will not SAVE (`lsAvailable`, ls.js) swaps "Saved automatically" for a warning.
+    // runMigrations() selects the namespace; once per load, so nothing moves under a finger. A browser that
+    // will not SAVE (`lsAvailable`, ls.js) swaps "Saved automatically" for a warning.
     {
       const pre = pcPrefix(), hasPayData = !!lsGet(SK.setup)
         || lsKeys().some(k => k.startsWith(pre) && classifyPayKey(k.slice(pre.length)).kind === 'payslip');
