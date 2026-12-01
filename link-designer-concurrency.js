@@ -29,18 +29,15 @@ export function conflictOf(data, exists, { loadedRevision = null, loadedUpdatedA
     // nothing" as somebody's save.
     if (!exists) return null;
 
-    // ── PATH 0: THE REVISION (v22.18) — exact, and the only one with no window in it ────────────
+    // ── PATH 0: THE REVISION — exact, and the only one with no window in it ────────────
     //
-    // `updatedAt` is a serverTimestamp, so a writer cannot know its own write's value without a
-    // SEPARATE read afterwards — and a colleague's save can land in that gap, leaving us holding a
-    // baseline that points at a revision whose CONTENT we never took in. Our next save then matches,
-    // skips the confirm, and silently overwrites them. A counter computed INSIDE the transaction is
-    // derived from the value that same transaction read, so there is nothing to lose.
+    // `updatedAt` is a serverTimestamp, so a writer cannot know its own write's value without a SEPARATE read — and a
+    // colleague's save can land in that gap, leaving a baseline for a revision whose CONTENT we never took in; our next
+    // save matches, skips the confirm and silently overwrites them. A counter computed INSIDE the transaction derives
+    // from the value that same transaction read, so nothing is lost.
     //
-    // ABSENT ≠ PRESENT, deliberately, in both directions. A design nobody has saved since v22.18
-    // has no revision; if we hold one and the server does not, an older client has written over it,
-    // which is a change. If the server has one and we do not, we loaded before that save. Both are
-    // conflicts, and both are the safe answer.
+    // ABSENT ≠ PRESENT, both ways: if we hold a revision and the server does not, an older client wrote over it — a
+    // change; if the server has one and we do not, we loaded before that save. Both are conflicts, the safe answer.
     const freshRev = typeof d.revision === 'number' ? d.revision : null;
     if (!baselineUnknown && (loadedRevision !== null || freshRev !== null)) {
         return freshRev === loadedRevision ? null : { by: d.updatedBy || 'Someone', at: d.updatedAt || null, rev: freshRev };
@@ -56,13 +53,9 @@ export function conflictOf(data, exists, { loadedRevision = null, loadedUpdatedA
 }
 
 /**
- * What a write's read-back tells us about the NEXT save's baseline.
- *
- * The rule that matters: a read-back that FAILED, or returned no timestamp, must leave the baseline
- * flagged UNKNOWN — never merely null. `loadedUpdatedAt = null` on its own reads as "there is no
- * baseline to compare", which `conflictOf` treats as safe. Pairing it with `baselineUnknown = true`
- * is what keeps the weaker name-based check alive (v17.18).
- *
+ * What a write's read-back tells us about the NEXT save's baseline. A read-back that FAILED, or returned no timestamp,
+ * leaves the baseline flagged UNKNOWN — never merely null: `loadedUpdatedAt = null` alone reads as "no baseline to
+ * compare", which `conflictOf` treats as safe; `baselineUnknown = true` keeps the weaker name-based check alive.
  * @param {number|null|undefined} millis - the read-back's updatedAt in millis, or null/undefined
  * @param {boolean} [ok=true] - false when the read-back itself threw
  * @returns {{loadedRevision: number|null, loadedUpdatedAt: number|null, baselineUnknown: boolean}}
@@ -85,14 +78,10 @@ export function baselineAfterCommit(revision) {
 }
 
 /**
- * The baseline for a design we have just SELECTED — read from the list, not written (v22.18).
- *
- * The third arming case, and it needed saying once rather than at both call sites. A loaded entry
- * carries the revision the read returned, so the baseline is exact and `baselineUnknown` is false —
- * even when `updatedAt` is an unresolved `serverTimestamp()`, which is what our own recent write
- * reads back as on this device. Without the revision there is nothing new to know, so it falls
- * through to `baselineAfterWrite`'s rules, unchanged.
- *
+ * The baseline for a design just SELECTED — read from the list, not written. A loaded entry carries the revision the
+ * read returned, so the baseline is exact and `baselineUnknown` false — even when `updatedAt` is an unresolved
+ * `serverTimestamp()` (our own recent write, on this device). Without a revision it falls through to
+ * `baselineAfterWrite`'s rules.
  * @param {{revision?: any, updatedAt?: any, savedAt?: any}|null|undefined} entry the design row being selected
  * @returns {{loadedRevision: number|null, loadedUpdatedAt: number|null, baselineUnknown: boolean}}
  */
@@ -110,13 +99,9 @@ export function baselineFromEntry(entry) {
 }
 
 /**
- * The revision a write should COMMIT, given what the transaction just read.
- *
- * Monotonic from whatever is there, so a design that predates the field starts at 1 and one that
- * has been saved before goes up by one. Never trusts a non-number — a corrupt value must not be
- * able to freeze the counter or send it backwards, which would make every later comparison agree
- * when it should not.
- *
+ * The revision a write should COMMIT, given what the transaction just read: monotonic from whatever is there (a design
+ * predating the field starts at 1). Never trusts a non-number — a corrupt value must not freeze the counter or send it
+ * backwards, making later comparisons agree when they should not.
  * @param {any} serverData the document data read INSIDE the transaction
  * @returns {number}
  */

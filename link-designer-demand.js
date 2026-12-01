@@ -135,14 +135,9 @@ export const DEC_2026_MOVEMENTS = Object.freeze({
 });
 
 /**
- * The hourly curve the heat map draws, DERIVED from the movements above rather than written out
- * beside them.
- *
- * The first draft carried both — a literal hourly table AND the times — and that is a duplication
- * with no mechanism keeping the two in step. Re-measure the timetable, update one, and the panel
- * shades one shape while the boundary check answers about another; nothing would throw.
- *
- * `{ mv, cars }` per clock hour 0–23, per day class.
+ * The hourly curve the heat map draws, DERIVED from the movements above rather than written beside them: a literal
+ * table plus the times is a duplication nothing keeps in step — re-measure one, and the panel shades one shape while
+ * the boundary check answers about another. `{ mv, cars }` per clock hour 0–23, per day class.
  */
 export const DEC_2026_DEMAND = Object.freeze(Object.fromEntries(
     DAY_CLASS_KEYS.map(cls => {
@@ -170,11 +165,8 @@ export function demandAt(profile, day, hour) {
 }
 
 /**
- * The busiest single hour in the profile, in cars — the scale the shading is drawn against.
- *
- * Scaled to the PROFILE's own peak, not to the cover grid's. The two rows measure different things
- * in different units, so a shared scale would be meaningless; what each row shows is its own shape,
- * and the shapes are what a reader compares.
+ * The busiest single hour in the profile, in cars — the shading's scale. The PROFILE's own peak, not the cover grid's:
+ * different things in different units, so a shared scale is meaningless; each row shows its own shape.
  * @param {any} profile
  */
 export function peakCars(profile) {
@@ -186,10 +178,8 @@ export function peakCars(profile) {
 }
 
 /**
- * Intensity bucket 0–5, matching the heat map's existing `b0`–`b5` ramp.
- *
- * Any non-zero demand is at least bucket 1: an hour with one 3-car train is a quiet hour, not an
- * empty one, and rounding it to the same blank cell as 04:00 would say the station is closed.
+ * Intensity bucket 0–5, matching the heat map's `b0`–`b5` ramp. Any non-zero demand is at least bucket 1: an hour with
+ * one 3-car train is quiet, not empty, and the same blank as 04:00 would say the station is closed.
  * @param {number} cars
  * @param {number} peak
  */
@@ -227,14 +217,10 @@ export const DAY_CLASSES = Object.freeze([
 ]);
 
 /**
- * The movements that fall OUTSIDE a staffed window, to the minute.
- *
- * This is the function the hourly first draft could not express. The CEA window closes at 23:25 on a
- * Sunday, so the 23:00 hour is partly staffed — an hourly test calls it covered and the five
- * December 2026 movements after 23:25 disappear, which is the single finding this whole feature was
- * built to surface. `before`/`after` are kept apart because they are different arguments: a late
- * finish and an early start are separate business decisions.
- *
+ * The movements OUTSIDE a staffed window, to the minute. The CEA window closes at 23:25 on a Sunday, so the 23:00 hour
+ * is partly staffed: an hourly test calls it covered and the five December 2026 movements after 23:25 disappear — the
+ * single finding this feature exists to surface. `before`/`after` stay apart: a late finish and an early start are
+ * separate business decisions.
  * @param {Array<[number, number, number]>} movements
  * @param {number} start - staffed from, minutes since midnight
  * @param {number} end - staffed to, minutes since midnight
@@ -320,11 +306,9 @@ export function summariseDemand({ movements, spans, days, windowFor }) {
         }
     }
 
-    // Split BEFORE the day starts from AFTER it ends, and keep them split all the way to the prose.
-    // They are different arguments — an early start and a late finish are separate decisions — and
-    // flattening them buries the live one: the pre-opening movements are the permanent, unmovable
-    // case and there are three times as many, so a single list ordered by time puts every one of
-    // them ahead of the five Sunday movements the whole feature was built to show.
+    // BEFORE the day starts and AFTER it ends stay split all the way to the prose: separate decisions, and the
+    // pre-opening movements are permanent and three times as many, so one time-ordered list buries the five Sunday
+    // movements this feature exists to show.
     const before = [], after = [];
     let outsideCars = 0;
     for (const { cls, day, label } of DAY_CLASSES) {
@@ -343,10 +327,8 @@ export function summariseDemand({ movements, spans, days, windowFor }) {
 }
 
 /**
- * "Sun 23:00, Mon 00:00" — the hours behind a figure, in the order they were found, capped.
- *
- * Named hours matter more than the total: "182 cars uncovered" is unactionable, whereas "Sun 23:00"
- * points straight at the hour that needs someone in it.
+ * "Sun 23:00, Mon 00:00" — the hours behind a figure, in the order found, capped. Named hours point at where somebody
+ * is needed; "182 cars uncovered" is unactionable.
  * @param {Array<{day: string, hour: number, label?: string}>} entries
  * @param {number} [cap]
  */
@@ -358,12 +340,9 @@ export function describeHours(entries, cap = 4) {
 }
 
 /**
- * "Sun 23:27 dep, Sun 23:35 arr" — individual movements, to the minute.
- *
- * Arrival or departure is stated because it is the distinction the boundary argument turns on: the
- * plan's earlier draft assumed only departures needed a CEA, which would have cut the Sunday case
- * from five movements to two. They do not, so all five stand — and a reader needs to see which is
- * which to follow that.
+ * "Sun 23:27 dep, Sun 23:35 arr" — individual movements, to the minute. Arrival or departure is stated because the
+ * boundary argument turns on it: assuming only departures need a CEA would cut the Sunday case from five to two. All
+ * five stand, and the reader needs to see which is which.
  * @param {Array<{day: string, t: number, cars: number, isArr: boolean, label?: string}>} entries
  * @param {number} [cap]
  */
