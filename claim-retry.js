@@ -1,19 +1,13 @@
 // @ts-check
 /**
- * claim-retry.js — pure "self-heal a stale-claim rejection once" runner.
+ * claim-retry.js — pure "self-heal a stale-claim rejection once" runner, kept apart from firebase-client.js
+ * (which loads the SDK from a CDN) so the SECURITY-CRITICAL retry decision is unit-testable in Node. The
+ * caller injects `hasUser()` and `refresh()`.
  *
- * Extracted from firebase-client.js so the SECURITY-CRITICAL retry DECISION is unit-testable
- * in Node: firebase-client.js pulls the Firebase SDK from the gstatic CDN and cannot load in a test,
- * so the retry logic every Admin/manager write depends on had no direct coverage — only a
- * re-implemented parity copy in operations-roster-upload.test.mjs. This module has no Firebase/DOM
- * dependency; the caller injects `hasUser()` and `refresh()`.
- *
- * Background: a freshly-provisioned or claim-changed manager/admin can appear signed in yet hold a
- * Firebase ID token minted BEFORE their claim existed (Firebase refreshes ID tokens only ~hourly).
- * The per-member override-isolation rule then rejects their on-behalf write with `permission-denied`
- * (or `storage/unauthorized` on the Storage path) until the token naturally refreshes. Forcing one
- * token refresh + one retry picks up the claim immediately, so the user isn't told to "sign out and
- * back in" for what is really a stale token.
+ * A newly provisioned or claim-changed manager/admin can hold an ID token minted BEFORE the claim (refreshed
+ * only ~hourly), so the isolation rule refuses their on-behalf write (`permission-denied`, or
+ * `storage/unauthorized`). One forced refresh + one retry picks the claim up, rather than telling them to
+ * sign out and in.
  */
 
 /**
@@ -28,27 +22,13 @@ export function isClaimRetryable(err, retryCode, hasUser) {
 }
 
 /**
- * Is this failure "you are not allowed to read that" rather than "the network is poor"?
- *
- * THE TWO NEED DIFFERENT WORDS, and the app has said so since v20.40 — `calendar-access.js`'s
- * `handleAccessLost` states it plainly: an endless "couldn't update, try again" against an
- * expired session "is a loop the member cannot win, and they would reasonably conclude the app is
- * broken." Telling somebody on a shift to check their signal, when the truth is that their session
- * has gone, sends them to fix the one thing that is not wrong.
- *
- * EXTRACTED AT v23.41 FROM TWO BYTE-IDENTICAL PRIVATE COPIES (`calendar-initial-fetch.js` and
- * `calendar-overrides.js`), because a THIRD consumer arrived — the nav drawer's Circular/Newsletter
- * tap, which was reporting a v23.18 rules refusal as a connection failure on all six non-Calendar
- * pages. A rule with two copies and a third site that needed it and did not have it is a rule with
- * one home and two accidents.
- *
- * Matched on Firestore's own `permission-denied` code PLUS the Calendar gate's local sentinel,
- * because the two arrive by different routes and mean the same thing to the member. `err.message`
- * is read as well as `err.code`: not every rejection that reaches a caller is a FirebaseError —
- * a wrapper may have re-thrown, and the code is what production gives while the message is what a
- * hand-built rejection carries. Anything else — offline, a timeout, a transient 5xx — is a network
- * failure and keeps whatever retry affordance the caller offers, which is right for those.
- *
+ * Is this "you are not allowed to read that" rather than "the network is poor"? THE TWO NEED DIFFERENT WORDS
+ * (`handleAccessLost`, calendar-access.js): "check your signal" against an expired session sends a member to
+ * fix the one thing that is not wrong. One home for a rule that had two copies and a third site that needed
+ * it.
+ * Matched on Firestore's `permission-denied` PLUS the Calendar gate's local sentinel, from `err.code` or
+ * `err.message` (a wrapper may have re-thrown). Anything else is a network failure and keeps the caller's
+ * retry.
  * @param {any} err
  * @returns {boolean}
  */
@@ -59,27 +39,17 @@ export function isAccessFailure(err) {
 }
 
 /**
- * Run `fn`; if it rejects with `err.code === retryCode` and a user is present, force a token refresh
- * then retry ONCE. If the refresh itself throws (offline/flaky, or refused because the account was
- * disabled or revoked), re-throw the ORIGINAL error, as itself — never let a connectivity error
- * REPLACE a genuine authorisation denial, because callers key their user-facing message on
- * `err.code`, and a refusal re-thrown with its own code is one every caller already reads as
- * "nothing was written". Any non-retryable error re-throws immediately; at most one
- * retry, so a truly forbidden operation still surfaces to the caller's catch.
- *
- * `fn` MUST be re-runnable: a Firestore write thunk must build a FRESH `WriteBatch` each call — a
- * committed (even failed-commit) batch cannot be re-committed. Whatever `fn` returns passes through.
- *
- * ── THE RETRY GOES OUT AS THE ACCOUNT THAT MADE THE FIRST ATTEMPT, OR NOT AT ALL ──
- *
- * The refresh is awaited, and on a shared browser another tab can sign a DIFFERENT member in while
- * it runs (the Auth state is one per browser, not per tab). The SDK attaches whichever account is
- * signed in when a request is made, so the retry went out as that other member — a write nobody on
- * that account asked for. Given `uid` (the account when the call started) and `currentUid`, the
- * retry is sent only while the signed-in account is still that one; otherwise the first attempt's
- * refusal is passed on, as itself. It was refused, so nothing was written — a known outcome, which
- * the caller words as "sign in again". Without `currentUid` (no caller in the app) there is no check.
- *
+ * Run `fn`; on `err.code === retryCode` with a user present, force a token refresh and retry ONCE. If the
+ * refresh throws (offline, or refused for a disabled/revoked account), re-throw the ORIGINAL error as itself
+ * — never let a connectivity error REPLACE an authorisation denial; callers word on `err.code`, and a refusal
+ * means "nothing was written". At most one retry.
+ * `fn` MUST be re-runnable: build a FRESH `WriteBatch` each call (a committed batch cannot be re-committed).
+ * Its return passes through.
+ * ── THE RETRY GOES OUT AS THE ACCOUNT THAT MADE THE FIRST ATTEMPT, OR NOT AT ALL ── Auth is one per browser,
+ * so another tab can sign a different member in during the refresh, and the SDK sends as whoever is signed
+ * in. Given `uid` and `currentUid`, the retry is sent only while the account is unchanged; otherwise the
+ * first refusal is passed on (nothing written — "sign in again"). Without `currentUid` (no caller in the app)
+ * there is no check.
  * @template T
  * @param {() => Promise<T>} fn
  * @param {{ retryCode: string, hasUser: () => boolean, refresh: () => Promise<any>,
@@ -131,31 +101,14 @@ export function saveFailureMessage(err) {
 
 /**
  * Stop waiting for a request once the account it was made as is gone.
- *
- * ── WHY ─────────────────────────────────────────────────────────────────────────────────
- *
- * A manager's or member's save sat on "Saving…" for good. Both halves of the cause are in the SDKs,
- * read in node_modules rather than assumed:
- *
- *   1. Firebase Auth signs the user out when a token refresh is REFUSED — `user-token-expired` or
- *      `user-disabled` (`_logoutIfInvalidated`). A refresh token is refused after an admin reset
- *      from Operations, after the member changes their password on another device, and after Set up
- *      accounts takes an account back — each revokes the account's other sessions. The ID token
- *      lasts an hour, so the first write after that hour is the one that finds out.
- *   2. Firestore then switches to the new (signed-out) user and does NOT settle the old user's
- *      commit promises: it keeps them per user, and rejects only `waitForPendingWrites` on a user
- *      change (`syncEngineHandleCredentialChange`). The write stays queued for that account and
- *      sends if the same member signs in again — which is why the earlier report found the change
- *      saved after reopening the app.
- *
- * So `batch.commit()` never answers, and the admin's own account — never reset, never revoked —
- * was the one account that could not see it. This rejects with SIGNED_OUT_CODE the moment the
- * signed-in account stops being `uid`, so the caller's catch runs and says what happened.
- *
- * It does NOT claim the write failed: it may still send when that member signs back in. Callers
- * word it as unconfirmed. With no account at the start there is nothing to lose, and the request is
- * returned unwatched.
- *
+ * WHY (read in the SDKs, not assumed): (1) Firebase Auth signs the user out when a token refresh is REFUSED
+ * (`_logoutIfInvalidated`) — after an admin reset, a password change elsewhere, or Set up accounts taking an
+ * account back, the first write after the token's hour finds out; (2) Firestore then switches user and does
+ * NOT settle the old user's commit promises (`syncEngineHandleCredentialChange`) — the write stays queued and
+ * sends if that member signs in again. So `batch.commit()` never answered ("Saving…" for good). This rejects
+ * with SIGNED_OUT_CODE the moment the account stops being `uid`.
+ * It does NOT claim the write failed (it may still send): callers word it as unconfirmed. With no account at
+ * the start, the request is returned unwatched.
  * @template T
  * @param {Promise<T>} request
  * @param {{ uid: string|null|undefined, watch: (cb: (user: { uid: string }|null) => void) => () => void }} deps
@@ -181,25 +134,14 @@ export function abandonOnSignOut(request, { uid, watch }) {
 }
 
 /**
- * The whole of `withClaimRetry` (firebase-client.js), made here so Node can run it: runWithClaimRetry,
- * with EACH ATTEMPT bounded by abandonOnSignOut — and never the token refresh between the two.
- *
- * ── WHY EACH ATTEMPT, AND NOT THE WHOLE RUN ───────────────────────────────
- *
- * A sign-out leaves a write's outcome unknown only while the write is on its way (abandonOnSignOut
- * says why). The refresh between the two attempts sends nothing — and a REFUSED refresh is exactly
- * how Firebase Auth signs an account out: `_logoutIfInvalidated` awaits the sign-out before it
- * re-throws (an account disabled, or its sessions revoked, since its token was minted). With the
- * watch around the whole run, that sign-out ended the wait first, so a write the rules had REFUSED —
- * nothing written — was reported as "not confirmed", and runGatedWrite then refused every later
- * write on the page until a reload. Watched per attempt, the refusal stands: runWithClaimRetry
- * re-throws it, and the caller's words for it ("sign in again") are the true ones.
- *
- * `uid` is the account when the call STARTS, and the retry is watched for that same account. One that
- * changed during the refresh is never retried at all (`currentUid`, runWithClaimRetry): until 17 Nov
- * 2026 the retry went out AS the new account and was then reported "not confirmed", which also shut
- * the page's writes until a reload — for a first attempt the rules had refused, nothing written. A
- * retry still on its way when the account goes is as unknown as a first attempt, and is reported so.
+ * The whole of `withClaimRetry` (firebase-client.js), here so Node can run it: runWithClaimRetry with EACH
+ * ATTEMPT bounded by abandonOnSignOut — never the refresh between them.
+ * WHY PER ATTEMPT: the refresh sends nothing, and a REFUSED refresh is exactly how Auth signs an account out
+ * (`_logoutIfInvalidated` awaits the sign-out). Watched around the whole run, a write the rules had REFUSED
+ * was reported "not confirmed" and runGatedWrite then blocked the page's writes until reload. Per attempt,
+ * the refusal stands and the caller says "sign in again".
+ * `uid` is the account at START; an account changed during the refresh is never retried (`currentUid`). A
+ * retry still on its way when the account goes is unknown, and reported so.
  * @template T
  * @param {() => Promise<T>} fn  re-runnable, as runWithClaimRetry requires
  * @param {{ retryCode: string, hasUser: () => boolean, refresh: () => Promise<any>, uid: string|null|undefined,
@@ -212,26 +154,16 @@ export function runWatchedClaimRetry(fn, { retryCode, hasUser, refresh, uid, cur
 }
 
 /**
- * Call `onLost` ONCE when this page's account has GONE — nobody signed in, and still nobody after
- * `settleMs` — while the page's own session still names the member it was opened for (v24.37;
- * narrowed v24.38).
- *
- * The other half of abandonOnSignOut. That one ends the wait and says "sign in again", but a page
- * that has already shown itself has no sign-in box until it is reloaded, so the instruction had
- * nowhere to be followed. The caller shows its sign-in overlay from `onLost`.
- *
- * ── WHY IT WAITS, AND WHY A DIFFERENT ACCOUNT IS NOT A LOSS ─────────────────────────────
- *
- * Firebase shares one signed-in account across every tab of a browser (`_onStorageEvent`). v24.37
- * fired on ANY change, so on a shared PC with Admin left open, a colleague signing in from another
- * tab — which signs the old account out and then the new one in — looked like a revocation here,
- * and this tab's re-login cleared the shared session and signed the COLLEAGUE out. Now:
+ * Call `onLost` ONCE when this page's account has GONE — nobody signed in, still nobody after `settleMs` —
+ * while the page's session still names its member. The other half of abandonOnSignOut: a page already shown
+ * has no sign-in box until reload, so the caller shows its overlay from `onLost`.
+ * WHY IT WAITS, AND WHY A DIFFERENT ACCOUNT IS NOT A LOSS: Firebase shares one account across a browser's
+ * tabs (`_onStorageEvent`), so a colleague signing in from another tab (sign-out then sign-in) looked like a
+ * revocation, and this tab's re-login signed the COLLEAGUE out. Now:
  *   · a different account arriving is somebody else's sign-in, never ours to undo;
- *   · a sign-out is judged only after it has LASTED `settleMs`, which a sign-out-then-sign-in never
- *     does, and only if `stillLost()` still says so then — the caller answers "no account now, and
- *     the local session still names this page's member". A deliberate Sign out clears that session
- *     first, so it answers false and nothing is shown.
- *
+ *   · a sign-out counts only once it has LASTED `settleMs` and `stillLost()` still agrees (no account, and
+ *   the local session still names this page's member). A deliberate Sign out clears that session first, so
+ *   nothing shows.
  * @param {{ uid: string|null|undefined, watch: (cb: (user: { uid: string }|null) => void) => () => void,
  *           stillLost: () => boolean, onLost: () => void, settleMs?: number,
  *           setTimer?: (fn: () => void, ms: number) => any, clearTimer?: (id: any) => void }} deps
