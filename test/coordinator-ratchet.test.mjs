@@ -168,7 +168,13 @@ const CAPS = {
     // 2550 → 2400: brought DOWN again (Nov 2026): the grid's cells (link-designer-grid-cells.js), the one working-copy setter, one read of the collection and the print net (link-designer-print.js), 2,483 measured lines to 2,348; the measured size plus 50, rounded.
     // 2400 → 1950: brought DOWN (Nov 2026), by cutting comments to their reasons: the changelog went — git log keeps it — and every why an edit could break stayed, 2,348 measured lines to 1,860; the measured size plus 50, rounded up. The next Link Designer rule still goes in a domain module.
     // 1950 → 1450 on 25 Nov 2026, brought DOWN with what left (the maintainability split): the grid and what a cell press means (link-designer-grid.js), the paint bar and its brush (link-designer-brush-bar.js), the staffed-window editor (link-designer-window-editor.js) and the Build press (link-designer-build-button.js), 1,872 measured lines to 1,356; the measured size plus 50, rounded up.
-    'link-designer-app.js':            1450,   // ← 25 Nov 2026, the maintainability split (1950 earlier in Nov 2026)
+    // 1450 → 1300 on 1 Dec 2026, brought DOWN with what left (1,365 measured lines to 1,216): the paused page
+    // (link-designer-paused.js), About and the orientation panel (link-designer-orientation.js), the actions' words and
+    // the save conversation's three questions (link-designer-action-words.js, now unit-tested), the print masthead
+    // (link-designer-print-masthead.js, now unit-tested) and the status lines' painters (link-designer-save-row.js).
+    // What is left is the working copy and every path that replaces it — one state, read and written by the save,
+    // rename, delete, load and list paths alike — so the next seam is that state itself, not another block of it.
+    'link-designer-app.js':            1300,   // ← 1 Dec 2026 (1450 on 25 Nov 2026, the maintainability split)
     // 2600 → 2650 at v23.33, and the reason is the ZERO-HEADROOM state this suite's own header
     // calls out: the file stood at exactly 2,600 of 2,600, so ANY one-line fix to the Link Designer
     // coordinator failed here — a guard that fires on a bug fix teaches people to raise the cap

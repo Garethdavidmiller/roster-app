@@ -94,6 +94,9 @@ const UNNAMED_BY_DESIGN = {
     'calendar-swipe-hint.js': 'driven by e2e/calendar-swipe-redraw.spec.js ("calendar: the swipe hint is hidden when its fade has run, however long the stylesheet makes it") and e2e/calendar-access.spec.js ("a first visit that begins locked does not use up the swipe hint")',
     // Added 1 Dec 2026: the two money cards' listeners, moved out of paycalc-app.js verbatim; each re-runs a function another suite holds.
     'paycalc-card-inputs.js': 'driven by e2e/paycalc-backpay.spec.js ("the back-pay lump joins take-home ONLY when the tick is on", "a back-pay lump typed from the payslip is not told to fill in hours") and e2e/paycalc-cards.spec.js ("confirming last year\'s premium reprices the January take-home it is ticked into")',
+    // Added 1 Dec 2026: two pieces of the Link Designer's page, moved out of link-designer-app.js verbatim.
+    'link-designer-paused.js': 'driven by e2e/link-designer.spec.js ("links: the paused card\'s Back to calendar lines up with the words above it")',
+    'link-designer-save-row.js': 'driven by e2e/link-designer.spec.js ("links: after a save with no server stamp, the masthead and the save row show the same new time", "links: \\"Start with a blank grid\\" says what happened on the empty state, and the line goes once a design opens")',
     'trains-status.js':      'driven by e2e/trains.spec.js ("a screen reader is told one short line per press, and the cards themselves are not read out"): every line it makes is read back from #trStatus after a real press',
 
     // ── NO GENUINE GAPS REMAIN ──────────────────────────────────────────────────────────────────

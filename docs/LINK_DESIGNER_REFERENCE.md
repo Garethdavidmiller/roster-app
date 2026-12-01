@@ -109,7 +109,7 @@ screen: what a link is (the rota everyone works through in turn, its line count 
 `.js-rotating-lines` span); changes affect only the designs saved in the workspace, never the live
 roster (best on a desktop or tablet); the Design checks report which ORR fatigue factors a pattern features, and approve nothing;
 designs are shared, and a deleted one stays in Recently deleted until someone removes it for good.
-The reasoning is the comment above its block in `link-designer-app.js`.
+The reasoning is the comment above its block in `link-designer-orientation.js`.
 
 - **It opens on a device's first visit and never expires.** `isNoticeExpired` marks a notice seen
   without showing it — right for an announcement, wrong for orientation, whose audience is whoever

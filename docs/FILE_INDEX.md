@@ -352,6 +352,7 @@ roster-app/
 ├── link-designer-shortlist.js ← "Keep only the shortlist": the admin's one-off bin of every older design. Pure; tested by link-designer-shortlist.test.mjs and e2e/link-designer-shortlist.spec.js
 ├── link-designer-design-header.js ← the design MASTHEAD on link-designer.html. Its header. Tested by link-designer-design-header.test.mjs
 ├── link-designer-seed.js ← the generator's ROSTER SEED: it MEASURES, `link-designer-default-targets.js` DESIGNS. Tested by link-designer-seed.test.mjs
+├── link-designer-save-row.js ← paints the save row's line (its ONE writer), the empty state's line and "Last saved by". See also link-designer.spec.js.
 ├── link-designer-target-sets.js ← SAVED SETS of generator targets; a corrupt document is refused whole. Tested by link-designer-target-sets.test.mjs and firestore.rules.test.mjs. See also link-designer.spec.js.
 ├── link-designer-target-sets-store.js ← the Firestore half of the saved staffing sets. **A read that FAILS is not an empty collection.** Tested by link-designer-target-sets-store.test.mjs
 ├── link-designer-target-hours.js ← whether a generator target table pays the contract. Tested by link-designer-target-hours.test.mjs
@@ -362,7 +363,10 @@ roster-app/
 ├── link-designer-compare.js        ← link-designer.html compare mode; single source of truth for the compare state. Tested by link-designer-compare.test.mjs
 ├── link-designer-grid-input.js ← how the design grid is operated (keyboard, mouse strokes); what a cell means is link-designer-grid.js's. Tested by link-designer-grid-input.test.mjs and e2e/link-designer.spec.js
 ├── link-designer-print.js ← preparing the Link Designer for paper and putting it back (iOS sends no `afterprint`). Tested by link-designer-print.test.mjs
+├── link-designer-paused.js ← the page while `CONFIG.LINK_DESIGNER_ENABLED` is off: the `PAUSED` refusal and the one card shown instead (`renderPaused`). See also link-designer.spec.js.
+├── link-designer-print-masthead.js ← the printed sheet's masthead — which version, the window, when printed; unsaved edits SAID on paper (`printMastheadHtml`). Pure. Tested by link-designer-print-masthead.test.mjs.
 ├── link-designer-analyse.js ← ONE reading of a Link Designer design for every panel that reports on it. Pure; tested by link-designer-analyse.test.mjs
+├── link-designer-action-words.js ← what the design actions SAY: the save conversation's three questions, the queued and refused save lines, and the lines a create, copy, delete and the old-length bin leave. Pure. Tested by link-designer-action-words.test.mjs.
 ├── link-designer-grid-cells.js ← what one cell of a Link Designer grid SAYS, and the cell markup. Pure; tested by link-designer-grid-cells.test.mjs
 ├── link-designer-grid.js ← the design grid on screen: drawing it or its empty state, what a cell press MEANS, the totals and the Cover footer. Tested by link-designer-grid.test.mjs and e2e/link-designer.spec.js
 ├── link-designer-brush-bar.js ← the paint bar and the armed brush: its chips are the design's own times. Tested by link-designer-brush-bar.test.mjs and e2e/link-designer.spec.js
@@ -370,6 +374,7 @@ roster-app/
 ├── link-designer-build-press.js ← what the "Build the link" press says and remembers. Pure; tested by link-designer-build-press.test.mjs
 ├── link-designer-build-button.js ← the "Build the link" press end to end: generate, reorder, hand the design to the coordinator, hold the button still. Tested by link-designer-build-button.test.mjs and e2e/link-designer.spec.js
 ├── link-designer-tips.js ← CARD_TIPS for link-designer.html's `?` panels; its "The default table" section has to change with `link-designer-default-targets.js`'s header
+├── link-designer-orientation.js ← About for this page, the header logo's leave, and the orientation panel that never expires (`initLinksAbout`, `initLinksWelcome`). See also link-designer.spec.js.
 ├── shared.css              ← CSS shared by every app page — NOT the guides
 ├── guide-shell.css         ← shared chrome for every guide page, including the Inter @font-face and `--font-sans`
 ├── guide-doc.css           ← shared styles for the two document-style guides (staff-guide.html, paycalc-guide.html)
