@@ -51,6 +51,16 @@ describe('what the panel offers', () => {
         assert.doesNotMatch(button(html, '2027-01-06', 2026), / disabled/, 'its own pressed year is not refused either');
     });
 
+    // Review, 1 Dec 2026: the earlier year's room was the CODE's figure while the clerks' was unread or failed.
+    test('THE CLERKS\' FIGURES UNCHECKED: the earlier year is closed on a day still on the later one, and says why', () => {
+        const html = leaveYearPanelHtml([group()], { unchecked: true });
+        assert.match(button(html, '2027-01-05', 2026), / disabled/);
+        assert.doesNotMatch(button(html, '2027-01-06', 2027), / disabled/, 'moving forward is never held');
+        assert.doesNotMatch(button(html, '2027-01-06', 2026), / disabled/, 'nor a day’s own pressed year');
+        assert.match(html, /The allowance figures could not be checked yet, so no more days can be moved to 2026 for now\./);
+        assert.doesNotMatch(leaveYearPanelHtml([group()]), /could not be checked/);
+    });
+
     test('while a day saves, both its buttons are disabled — and only that day\'s', () => {
         const html = leaveYearPanelHtml([group()], { busyDate: '2027-01-05' });
         assert.match(button(html, '2027-01-05', 2026), / disabled/);
@@ -185,6 +195,43 @@ describe('the wiring, with a stand-in page', () => {
             const d = deps({ hasAuthority: () => false });
             initLeaveYearPanel(d).refresh();
             assert.equal(d.root.hidden, true);
+        } finally {
+            if (was === undefined) delete g.__E2E; else g.__E2E = was;
+        }
+    });
+
+    test('A MOVE BACK WAITS FOR THE CLERKS\' FIGURES, and is refused when they cannot be checked — a move forward never waits', async () => {
+        const g = /** @type {any} */ (globalThis);
+        const was = g.__E2E;
+        g.__E2E = { leaveYearChoice: true };
+        try {
+            /** @type {any[]} */ const saved = [];
+            let state = 'unchecked';
+            let waited = 0;
+            const allowance = { state: () => state, whenReady: async () => { waited++; } };
+            const d = deps({ save: async (/** @type {any} */ a) => { saved.push(a); }, allowance });
+            const panel = initLeaveYearPanel(d);
+            panel.refresh();
+            assert.match(d.body.innerHTML, /could not be checked yet/);
+            const tap = async (/** @type {number} */ year) => {
+                const btn = { disabled: false, dataset: { date: '2027-01-05', year: String(year) }, getAttribute: () => 'false' };
+                await d.body.listeners[0]({ target: { closest: () => btn } });
+            };
+            // A tap drawn before the figures failed: waited for, asked again, refused, nothing saved.
+            await tap(2026);
+            assert.deepEqual([saved, waited], [[], 1]);
+            assert.match(d.feedback.textContent, /Not moved — the allowance figures could not be checked/);
+            // Forward is never held.
+            await tap(2027);
+            assert.deepEqual([saved.length, waited], [1, 1]);
+            // The figures land meanwhile: the wait is asked again, and the move goes.
+            state = 'stale';
+            await tap(2026);
+            assert.equal(saved.length, 1, "'stale' is not a check");
+            allowance.whenReady = async () => { waited++; state = 'loaded'; };
+            await tap(2026);
+            assert.deepEqual(saved.at(-1), { memberName: 'G. Miller', date: '2027-01-05', leaveYear: 2026 });
+            assert.doesNotMatch(d.body.innerHTML, /could not be checked yet/);
         } finally {
             if (was === undefined) delete g.__E2E; else g.__E2E = was;
         }

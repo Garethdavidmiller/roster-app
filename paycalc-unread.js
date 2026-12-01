@@ -11,8 +11,9 @@
  *   says about the saved payslips it had to leave out (`skippedAdvice`).
  * Does NOT own: the reads themselves or when they run (paycalc-app.js → `loadPeriodData`,
  *   paycalc-settings.js → `updateYtdForTaxYear` and `loadSettings`, paycalc-grade-setting.js →
- *   `loadGradeSetting`, paycalc-ytd-card.js → `refreshYtdSrc`, and the premium a January payslip
- *   carries, paycalc-app.js → `calculate`), the Try again
+ *   `loadGradeSetting` and `getGradeSetting`, paycalc-ytd-card.js → `refreshYtdSrc`, paycalc-backpay.js →
+ *   `syncBackPayForViewedYear`, and the premium a January payslip carries, paycalc-app.js →
+ *   `calculate`), the Try again
  *   (paycalc-save-line.js's Retry, which the coordinator points at a fresh load), refusing the writes
  *   (paycalc-store.js, the write gate — rule 4), or how a withheld estimate is drawn
  *   (paycalc-result-headline.js → `renderUnpricedPayslip`, the same "no figure" state a payslip with no
@@ -75,11 +76,15 @@ export const UNREAD_LINE = "⚠ We couldn't load this payslip — try again";
 export const SETTINGS_UNREAD_LINE = "⚠ We couldn't load your settings — try again";
 /** The same line while the Holiday Pay Premium a January payslip carries could not be loaded. */
 export const HPP_UNREAD_LINE = "⚠ We couldn't load this payslip's Holiday Pay Premium — try again";
+/** The same line while the tax year's Pay Rise Back Pay card could not be loaded. */
+const BP_UNREAD_LINE = "⚠ We couldn't load this tax year's Pay Rise Back Pay — try again";
 
 /** 'hpp' — the premium the payslip on screen carries (its confirmed figure, its estimate, and whether
  *  it is ticked into the take-home). calculate() reads it on every run, so a refusal there puts the page
  *  into this state whenever it happens, never only at load.
- *  @typedef {'entries'|'ytd'|'settings'|'hpp'} UnreadPart */
+ *  'backpay' — the back-pay card's saved state for the award year on screen (paycalc-backpay.js →
+ *  `syncBackPayForViewedYear`): whether its lump is ticked into the take-home, and on which payslip.
+ *  @typedef {'entries'|'ytd'|'settings'|'hpp'|'backpay'} UnreadPart */
 
 /**
  * What of the payslip on screen could not be read, its own entries first — or null when every read
@@ -101,7 +106,8 @@ export function unreadPart({ entriesRead, ytdRead, settingsRead = true }) {
  * @returns {string}
  */
 export function unreadLine(part) {
-  return part === 'settings' ? SETTINGS_UNREAD_LINE : part === 'hpp' ? HPP_UNREAD_LINE : UNREAD_LINE;
+  return part === 'settings' ? SETTINGS_UNREAD_LINE : part === 'hpp' ? HPP_UNREAD_LINE
+    : part === 'backpay' ? BP_UNREAD_LINE : UNREAD_LINE;
 }
 
 /**
@@ -114,6 +120,7 @@ export function unreadNote(part) {
   if (part === 'ytd') return "No estimate until this tax year's Year to Date figures have loaded.";
   if (part === 'settings') return 'No estimate until your settings have loaded.';
   if (part === 'hpp') return "No estimate until this payslip's Holiday Pay Premium has loaded.";
+  if (part === 'backpay') return "No estimate until this tax year's Pay Rise Back Pay has loaded.";
   return '';
 }
 
@@ -125,12 +132,13 @@ export function unreadNote(part) {
  */
 export function notSavedWhileUnread(part) {
   const what = part === 'settings' ? 'your settings'
-    : part === 'hpp' ? 'this payslip’s Holiday Pay Premium' : 'this payslip';
+    : part === 'hpp' ? 'this payslip’s Holiday Pay Premium'
+    : part === 'backpay' ? 'this tax year’s Pay Rise Back Pay' : 'this payslip';
   return `⚠ Not saved — ${what} couldn’t be loaded. Select Try again first.`;
 }
 
 /** Every line `notSavedWhileUnread` says, so a read that has worked takes its own line down. */
-const NOT_SAVED_WHILE_UNREAD = new Set(/** @type {UnreadPart[]} */ (['entries', 'settings', 'hpp']).map(notSavedWhileUnread));
+const NOT_SAVED_WHILE_UNREAD = new Set(/** @type {UnreadPart[]} */ (['entries', 'settings', 'hpp', 'backpay']).map(notSavedWhileUnread));
 
 /**
  * What to do about saved payslips a total had to leave out (the year so far, the Holiday Pay Premium,

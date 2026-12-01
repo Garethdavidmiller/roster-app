@@ -21,6 +21,9 @@ import assert from 'node:assert/strict';
 const _ls = new Map();
 /** Keys whose write the fake storage REFUSES (the write throws or is dropped): `lsSetVerified` answers false. */
 const _refuse = new Set();
+/** Keys whose NEXT checked read storage refuses, once (`lsGetChecked` answers `ok: false`, as ls.js's does
+ *  under a transient SecurityError) — the read after it works. */
+const _refuseReadOnce = new Set();
 let _session = null;
 /** The roster the module under test reads. Mutable so a case can BE a joiner: `getLoggedMember`
  *  finds the session name in here, and everything pro-rate hangs off what it finds. */
@@ -49,7 +52,7 @@ mock.module('../ls.js', {
     namedExports: {
         lsGet: k => _ls.has(k) ? _ls.get(k) : null,
         lsSet: (k, v) => { _ls.set(k, String(v)); },
-        lsDel: k => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => ({ ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
+        lsDel: k => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_refuseReadOnce.delete(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
         // Real semantics, not an always-succeeds stub: the Map cannot fail, so these mirror
         // what ls.js does when storage works.
         lsSetVerified: (k, v) => { if (_refuse.has(k)) return false; _ls.set(k, String(v)); return true; },
@@ -1008,7 +1011,9 @@ describe('the pension controls keep a payslip\'s own figure (paycalc-3-3)', () =
         S = await import('../paycalc-settings.js');
         F = await import('../paycalc-form-data.js');
     });
-    beforeEach(() => { beNobody(); _ls.clear(); _ls.set(SK.grade, 'cea'); _ls.set(SK.setup, '1'); });
+    beforeEach(() => { beNobody(); _ls.clear(); _ls.set(SK.grade, 'cea'); _ls.set(SK.setup, '1'); unreadSaid = 0; _refuseReadOnce.clear(); });
+    /** How many times the controls told the coordinator the payslip could not be read. */
+    let unreadSaid = 0;
 
     const persist = () => {
         const pNum = Number(card.periodSelect.value);
@@ -1025,7 +1030,7 @@ describe('the pension controls keep a payslip\'s own figure (paycalc-3-3)', () =
         const p = getPeriods().find((/** @type {any} */ x) => x.num === pNum);
         card.pensionAmt.value = blob.pension != null ? blob.pension : S.periodDefaultPension(p).toFixed(2);
         S.applyPensionOptOutUI(p);
-        S.wirePensionControls({ autosave: persist });
+        S.wirePensionControls({ autosave: persist, unread: () => { unreadSaid++; } });
     }
     const storedPension = (/** @type {number} */ pNum) => JSON.parse(String(_ls.get(periodKey(pNum)))).pension;
 
@@ -1060,6 +1065,22 @@ describe('the pension controls keep a payslip\'s own figure (paycalc-3-3)', () =
         card.pensionOptOutCheck.checked = false; card.pensionOptOutCheck.fire('change');
         assert.equal(card.pensionAmt.value, def, 'a frozen £0.00 left behind would save as a real opt-out');
         assert.equal(storedPension(V), null, 'the scheme default is stored as null, so it keeps following the table');
+    });
+
+    // COULD NOT READ IS NOT "NO FIGURE OF ITS OWN" (paycalc-unread.js rule 1). The untick read the payslip's
+    // own figure to paint it back; storage refused that one read, so the box took the scheme DEFAULT — and
+    // the save after it, its own read working again, stored that default as `null` over the dormant £50.
+    test('a payslip\'s own figure storage would not read is neither painted over nor saved as the default', async () => {
+        const V = P.todaysPeriodNum();
+        await open(V, { otH: 4, otM: 0, pension: 50 });
+        const def = S.periodDefaultPension(getPeriods().find((/** @type {any} */ x) => x.num === V)).toFixed(2);
+        card.pensionOptOutCheck.checked = true; card.pensionOptOutCheck.fire('change');
+        assert.equal(storedPension(V), 50, 'premise: dormant behind the lock');
+        _refuseReadOnce.add(periodKey(V));                 // the untick's read is refused; the save's works
+        card.pensionOptOutCheck.checked = false; card.pensionOptOutCheck.fire('change');
+        assert.equal(storedPension(V), 50, 'the scheme default was saved over the payslip\'s own figure');
+        assert.notEqual(card.pensionAmt.value, def, 'the scheme default was painted as the payslip\'s figure');
+        assert.equal(unreadSaid, 1, 'the page was not told the payslip could not be read');
     });
 });
 

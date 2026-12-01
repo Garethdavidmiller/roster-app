@@ -362,13 +362,17 @@ export function rangeSundayCorrections({ dates, memberObj, ovByDate = null }) {
  * @param {Array<any>} args.overrides every override the page holds
  * @param {Map<string, any>|null} [args.ovByDate] the member's overrides in play, keyed by date
  * @param {string[]} args.dates every date the range covers
+ * @param {boolean} [args.figuresUnchecked] the clerks' allowances are not known this visit: a day in lieu it
+ *        takes back is warned about as unchecked (`projectAlOverage`; review, 1 Dec 2026 — the leave card did,
+ *        this card did not)
+ * @param {boolean} [args.figuresLastChecked] with it, the page holds the clerks' figures as last checked
  * @returns {{ writing: string[], lieuLost: string[], leftAlone: string[],
  *             overage: {over:number, projectedTotal:number, headline:string, detail:string}|null }}
  *   `writing` the dates recorded as absent; `lieuLost` those whose day in lieu goes, for the preview;
  *   `leftAlone` the days named as left as they are (above); `overage` the confirmation message, its
  *   detail naming the days in lieu, or null.
  */
-export function projectAbsenceRange({ member, memberName, overrides, ovByDate = null, dates }) {
+export function projectAbsenceRange({ member, memberName, overrides, ovByDate = null, dates, figuresUnchecked = false, figuresLastChecked = false }) {
     if (!member || !Array.isArray(dates)) return { writing: [], lieuLost: [], leftAlone: [], overage: null };
     const ov = ovByDate ?? new Map();
     const absent = { type: 'sick', value: 'SICK' };
@@ -379,7 +383,7 @@ export function projectAbsenceRange({ member, memberName, overrides, ovByDate = 
         ...rangeSundayCorrections({ dates, memberObj: member, ovByDate: ov }).map(date => ({ date, type: 'correction', value: 'RD' }))];
     const lieuLost = writing.filter(date => lowersAllowance(member, date, ov, absent));
     const overage = projectAlOverage({ member, memberName, overrides, consuming: [], exclude: new Set(writing),
-        after: overridesAfterSave(overrides, { memberName, writes }) });
+        after: overridesAfterSave(overrides, { memberName, writes }), figuresUnchecked, figuresLastChecked });
     return { writing, lieuLost, leftAlone,
         overage: overage && lieuLost.length ? { ...overage, detail: `${lieuGoesWords(lieuLost, 'absent')} · ${overage.detail}` } : overage };
 }

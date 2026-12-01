@@ -27,6 +27,16 @@
  * Anyone on the card for themselves, and a manager or the admin for anyone: the same people who may
  * book the leave in the first place (owner, decision 1). Hidden while the switch is off
  * (`leaveYearChoiceEnabled`), while the member's records are unread, and when nothing is listed.
+ *
+ * ── THE EARLIER YEAR'S ROOM IS THE CLERKS' FIGURE, OR NO MOVE ───────────────────────────────────
+ *
+ * Whether the earlier year has room is its allowance less its leave, and the allowance is the clerks'
+ * figure where they set one (`alAllowances`, al-entitlement.js). Until that figure has been read this
+ * visit — still on its way, failed, or a refresh that failed — the room is the code's own figure, and a
+ * tap is a save with no bar to ask again (review, 1 Dec 2026: Admin's other saves waited, this one did
+ * not). So, unless the figures are `'loaded'`, the earlier year's button is closed on every day still on
+ * the later year and one line says why; a tap that does move a day back waits for a read still out
+ * (`whenReady`, bounded) and asks again before it saves. Moving a day FORWARD is never held.
  */
 
 import { leaveYearChoiceEnabled } from './leave-year.js';
@@ -46,24 +56,27 @@ export function leftWords(n) {
  * The panel's markup for the model `leaveYearChoices` returns. Pure, so the words and the disabled
  * states are tested without a page. Every value interpolated is a year or a date the model built.
  * @param {ReturnType<typeof leaveYearChoices>} groups
- * @param {{ busyDate?: string|null }} [opts]
+ * @param {{ busyDate?: string|null, unchecked?: boolean }} [opts]  `unchecked`: the clerks' figures are not
+ *   known this visit, so the earlier year is closed as if full (header)
  * @returns {string}
  */
-export function leaveYearPanelHtml(groups, { busyDate = null } = {}) {
+export function leaveYearPanelHtml(groups, { busyDate = null, unchecked = false } = {}) {
     return groups.map(g => {
         const prevLeft = /** @type {number} */ (g.positions[g.prev].remaining);
         const ownLeft  = /** @type {number} */ (g.positions[g.january].remaining);
-        const note = g.prevOpen ? ''
+        const note = !g.prevOpen
             // "these days stay on 2027's" was untrue of a day already moved to 2026, which the panel lists
             // too (external review of v26.55). True of every day listed: no MORE can go.
-            : `<p class="ly-note">${g.prev} has no days left, so no more days can be moved to ${g.prev}.</p>`;
+            ? `<p class="ly-note">${g.prev} has no days left, so no more days can be moved to ${g.prev}.</p>`
+            : unchecked ? `<p class="ly-note">The allowance figures could not be checked yet, so no more days can be moved to ${g.prev} for now.</p>`
+            : '';
         const rows = g.days.map(d => {
             const label = fmtPeriodDate(d.date);
             const busy = d.date === busyDate;
             const opt = (/** @type {number} */ y) => {
                 const pressed = d.from === y;
                 // The earlier year is closed while it has no room — but never to a day already on it.
-                const closed = y === g.prev && !g.prevOpen && !pressed;
+                const closed = y === g.prev && (!g.prevOpen || unchecked) && !pressed;
                 return `<button type="button" class="leaveyear-opt" data-date="${d.date}" data-year="${y}"`
                     + ` aria-pressed="${pressed}"${busy || closed ? ' disabled' : ''}>${y}</button>`;
             };
@@ -92,7 +105,9 @@ export function leaveYearPanelHtml(groups, { busyDate = null } = {}) {
  *   save: (args: { memberName: string, date: string, leaveYear: number|null }) => Promise<string[]|void>,
  *   onSaved: () => void,
  *   failureMessage?: (err: any) => string,
- * }} given
+ *   allowance?: { state: () => string, whenReady: () => Promise<any> },
+ * }} given  `allowance`: what the page knows of the clerks' figures (admin-override-store.js); omitted, they
+ *   are taken as known, as a page that reads none behaves
  * @returns {{ refresh: () => void }}
  */
 export function initLeaveYearPanel(given) {
@@ -115,6 +130,13 @@ export function initLeaveYearPanel(given) {
         deps.feedback.className = `feedback${kind ? ' ' + kind : ''}`;
     }
 
+    /** Are the clerks' figures known this visit (header)? */
+    const figuresKnown = () => !deps.allowance || deps.allowance.state() === 'loaded';
+    /** The panel's model for `member` now, or none. @param {any} member */
+    const groupsFor = (member) => ((leaveYearChoiceEnabled() && member && deps.hasAuthority(member.name))
+        ? leaveYearChoices({ overrides: deps.getOverrides(), member, todayStr: deps.todayStr() })
+        : []);
+
     /** @type {{ date: string, year: string }|null} the year button a keyboard user was on when the panel redrew */
     let keepFocus = null;
 
@@ -130,11 +152,10 @@ export function initLeaveYearPanel(given) {
         if (active?.classList?.contains('leaveyear-opt') && deps.body.contains(active)) {
             keepFocus = { date: active.dataset.date || '', year: active.dataset.year || '' };
         } else if (active && active !== globalThis.document?.body) keepFocus = null;
-        const groups = (leaveYearChoiceEnabled() && member && deps.hasAuthority(member.name))
-            ? leaveYearChoices({ overrides: deps.getOverrides(), member, todayStr: deps.todayStr() })
-            : [];
+        const groups = groupsFor(member);
         deps.root.hidden = groups.length === 0;
-        deps.body.innerHTML = groups.length ? leaveYearPanelHtml(groups, { busyDate: busyFor === name ? busyDate : null }) : '';
+        deps.body.innerHTML = groups.length
+            ? leaveYearPanelHtml(groups, { busyDate: busyFor === name ? busyDate : null, unchecked: !figuresKnown() }) : '';
         if (!keepFocus) return;
         const kept = keepFocus;
         const day = /** @type {HTMLButtonElement[]} */ ([...deps.body.querySelectorAll('.leaveyear-opt')]).filter(b => b.dataset.date === kept.date);
@@ -160,6 +181,19 @@ export function initLeaveYearPanel(given) {
         // manager who picks another member while the save is out had "Saved — Mon 4 Jan …" drawn under
         // that member's panel, about a day that is not theirs.
         const whose = () => (deps.getMember()?.name === member.name ? '' : `${member.name}’s `);
+        // A day moved BACK spends the earlier year's room: asked again on the clerks' figures, waited for (header).
+        if (leaveYear !== null && deps.allowance) {
+            await deps.allowance.whenReady();
+            const group = groupsFor(member).find(g => g.prev === leaveYear && g.days.some(d => d.date === date));
+            if (!figuresKnown() || !group?.prevOpen) {
+                busyDate = busyFor = null;
+                say(`${whose() ? `${whose()}${fmtPeriodDate(date)}: ` : ''}${figuresKnown()
+                    ? `Not moved — ${leaveYear} has no days left.`
+                    : `Not moved — the allowance figures could not be checked. Try again in a moment.`}`, 'error');
+                refresh();
+                return;
+            }
+        }
         try {
             // The save hands back the day when a change staged on it in Change a Shift was cleared (admin-own-write.js).
             const cleared = await deps.save({ memberName: member.name, date, leaveYear });

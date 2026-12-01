@@ -70,11 +70,18 @@ mock.module('../session.js', { namedExports: {
     ensureFirebaseSession: async () => {}, sessionReady: Promise.resolve(),
     resolveSession: () => {},
 } });
+/** Keys whose NEXT read storage refuses, once (`lsGetChecked` answers `ok: false`, `lsGet` null, as
+ *  ls.js's do under a transient SecurityError) — the read after it works. */
+const _refuseOnce = new Set();
+/** @param {string} k @returns {boolean} true (and used up) when this read of `k` is refused */
+const _refused = (k) => _refuseOnce.delete(k);
+/** Every pay-data write the module makes through ls.js, in order — so a case can see what was written. */
+const _writes = /** @type {Array<[string, string]>} */ ([]);
 mock.module('../ls.js', { namedExports: {
-    lsGet: (/** @type {string} */ k) => _ls.has(k) ? _ls.get(k) : null,
-    lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
+    lsGet: (/** @type {string} */ k) => (!_refused(k) && _ls.has(k) ? _ls.get(k) : null),
+    lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _writes.push([k, String(v)]); _ls.set(k, String(v)); },
     lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; },
-    lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => ({ ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
+    lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_refused(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
     lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
     lsMove: (/** @type {string} */ a, /** @type {string} */ b, /** @type {any} */ v) => {
         const val = v === undefined ? (_ls.has(a) ? _ls.get(a) : null) : v;
@@ -186,7 +193,7 @@ const { SK, periodKey, bpKey } = await import('../paycalc-migrations.js');
 const { getPeriods, CONFIG: PERIOD_CONFIG, payslipPeriodNum } = await import('../paycalc-periods.js');
 const { awardRatesFor, awardFromForYear } = await import('../paycalc-calc.js');
 const { resolveAuthoritativeRates } = await import('../paycalc-backpay-state.js');
-const { calcBackPay, prefillBackPay, restoreBpState, raiseByPercent } = await import('../paycalc-backpay.js');
+const { calcBackPay, prefillBackPay, restoreBpState, raiseByPercent, syncBackPayForViewedYear, bpState } = await import('../paycalc-backpay.js');
 const { _accrueBackPayPeriod, awardWindowFactor, _awardBackdateDate, paidInPeriodNum, awardWindow } =
     await import('../paycalc-backpay-accrual.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
@@ -845,5 +852,38 @@ describe('back pay never reaches the holiday premium (invariant 5)', () => {
 
         calcHPP();
         assert.equal(_ls.get(hppEstKey(TY)), expected, 'the premium estimate took in the back-pay lump');
+    });
+});
+
+// ── A SAVED CARD STORAGE WOULD NOT READ IS NOT "NOTHING SAVED" (paycalc-unread.js rule 1) ─────────────
+// `restoreBpState` read the year's saved card with a plain `lsGet`, which answers null for a refused read
+// exactly as for nothing saved. So `syncBackPayForViewedYear` — what the coordinator runs on every change of
+// payslip — prefilled the DEFAULT card, and the recompute after it, its own read of the key now working,
+// found the saved card there and stored the default figures and an UNTICKED lump over it: the member's own
+// figure and their tick into the take-home, gone. Driven through that entry point, with storage refusing
+// the one read and then working, and every write recorded.
+describe('a saved card storage would not read is held, never prefilled and saved over', () => {
+    const MINE = { year: TY.label, grade: 'cea', mode: 'manual', pct: '', oldR: '', newR: '', oldL: '', newL: '',
+        manual: '612.40', paidIn: String(PAID_IN), inc: '1' };
+
+    test('the refused read writes nothing and tells the coordinator; the next sync restores the member\'s card', () => {
+        openCard();
+        const blob = JSON.stringify(MINE);
+        _ls.set(bpKey(TY), blob);
+        cardEvent('change', true);                            // this year has been changed in the page view, as a member would
+        _writes.length = 0;
+        _refuseOnce.add(bpKey(TY));                          // storage refuses the restore's read, then works
+        assert.equal(syncBackPayForViewedYear(), false, 'the refusal was taken for "nothing saved"');
+        assert.equal(_ls.get(bpKey(TY)), blob, 'the default card was saved over the member\'s own');
+        assert.deepEqual(_writes.filter(([k]) => k === bpKey(TY)), [], 'nothing is written for a card nobody read');
+        calcBackPay();                                        // a recompute while unread (opening the card, an edit)
+        assert.equal(_ls.get(bpKey(TY)), blob, 'a later recompute saved the card over the unread one');
+
+        assert.equal(syncBackPayForViewedYear(), true, 'Try again: the read works');
+        assert.equal(els.bpManualAmt.value, '612.40', 'the member\'s own figure is back on the card');
+        assert.equal(els.bpIncludeTick.checked, true, 'and their tick into the take-home');
+        const st = bpState();
+        assert.equal(st.amount, 612.40);
+        assert.equal(st.included, true);
     });
 });

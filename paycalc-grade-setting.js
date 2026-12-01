@@ -47,15 +47,29 @@ export function getGradeSetting() {
   return readGradeSetting() ?? { grade: FROM_ROSTER, from: 0 };
 }
 
+/** A read of the setting that storage refused since the last load that read it: what that ask was
+ *  answered with (the roster's grade) is not the member's setting. @type {boolean} */
+let _gradeRefused = false;
+
+/**
+ * Has every read of the grade setting since the last load worked? False once storage refused one, until
+ * `loadGradeSetting` reads it again: a payslip priced in between used the roster's grade for a setting
+ * nobody read (paycalc.md invariant 1), so paycalc-settings.js → `settingsRead` answers false and the page
+ * goes unread (paycalc-unread.js) until its Try again — a load.
+ * @returns {boolean}
+ */
+export function gradeSettingRead() { return !_gradeRefused; }
+
 /**
  * The setting as storage holds it, CACHED — or null, and nothing cached, when storage refused a read:
  * "could not read" is never the roster's default (paycalc-unread.js). `loadGradeSetting` refuses on it;
- * any later caller gets the roster's grade for that one ask and the next asks storage again.
+ * any later caller gets the roster's grade for that one ask, the refusal is remembered
+ * (`gradeSettingRead`), and the next ask reads storage again.
  * @returns {import('./paycalc-grade.js').GradeSetting|null}
  */
 function readGradeSetting() {
   const gRead = lsGetChecked(SK.grade), fromRead = lsGetChecked(SK.gradeFrom);
-  if (!gRead.ok || !fromRead.ok) return null;
+  if (!gRead.ok || !fromRead.ok) { _gradeRefused = true; return null; }
   const g = gRead.value || '';
   const from = parseInt(fromRead.value ?? '', 10);
   _gradeCache = GRADES[g]
@@ -398,17 +412,25 @@ function gradeFromShown() {
  * payslip being earned TODAY (the selector did not exist yet). Saved as it stood, a member looking at
  * an older payslip who chose CES saw that payslip stay at CEA rates, under a date naming another.
  * So the move from the roster to a grade rebuilds it from the payslip on screen first.
+ *
+ * …WHICH NEEDS THE STORED GRADE READ. Storage refusing it answered "the roster", so a grade the member
+ * had already chosen, and dated, was taken for a first choice: the date was rebuilt from the payslip on
+ * screen and stored over theirs. A grade picked while the stored one cannot be read is not saved at all
+ * (false — the Settings card says so), and the record is left as it is.
  * @param {number} pNum  the payslip on screen (0 before the selector exists)
  * @returns {boolean} false when a write did not read back — the Settings card says it was not saved
  */
 export function saveGradeSetting(pNum) {
   const saved = /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value;
   let ok = true;
-  if (saved === FROM_ROSTER || GRADES[saved]) {
-    // A put-back (answerGradePrompt) restores the member's own date; only a FIRST choice starts on screen.
-    const restore = _restoring?.grade === saved ? _restoring : null;
+  // A put-back (answerGradePrompt) restores the member's own date; only a FIRST choice starts on screen.
+  const restore = _restoring?.grade === saved ? _restoring : null;
+  // What is stored now, CHECKED wherever it decides the date: null only when storage refused it.
+  const stored = restore || !GRADES[saved] ? null : (_gradeCache ?? readGradeSetting());
+  if (GRADES[saved] && !restore && !stored) ok = false;   // not read: nothing written, never re-dated
+  else if (saved === FROM_ROSTER || GRADES[saved]) {
     if (restore) buildGradeFromSelect(restore);
-    else if (GRADES[saved] && getGradeSetting().grade === FROM_ROSTER) buildGradeFromSelect(getGradeSetting());
+    else if (stored && stored.grade === FROM_ROSTER) buildGradeFromSelect(stored);
     ok = paySetVerified(SK.grade, saved) && ok;
     const fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('gradeFrom'));
     if (saved === FROM_ROSTER) ok = payDelVerified(SK.gradeFrom) && ok;
@@ -470,6 +492,7 @@ export function loadGradeSetting() {
   }
   const setting = readGradeSetting();
   if (!setting) return false;
+  _gradeRefused = false;   // read afresh: the setting on screen is the member's again
   /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value = setting.grade;
   buildGradeFromSelect(setting);
   renderGradeRosterLine();

@@ -21,7 +21,7 @@ import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
   getGradeSetting, gradeDaysFor, getContr, getLoggedMember, gradeToOffer, renderGradePrompt,
-  saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor,
+  saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor, gradeSettingRead,
 } from './paycalc-grade-setting.js';
 import { lsGet, lsSet, lsSetVerified, lsGetChecked } from './ls.js';
 import { paySetVerified, unreadNow } from './paycalc-store.js';
@@ -174,31 +174,48 @@ export function periodDefaultPension(p) {
  * a payslip to date itself from (`saveSettings` reads that control), and an UN-tick is dated to the
  * payslip on screen rather than the spell's own start, which turned every rejoin into an erasure.
  *
- * @param {{ autosave: () => void }} deps  the coordinator's persist-and-reprice — it owns what is saved
- *   (only the pension field, and only into a payslip that already has readable entries).
+ * COULD NOT READ IS NOT "NO FIGURE OF ITS OWN" (paycalc-unread.js rule 1). Where storage refuses the
+ * read of the payslip's own figure, neither control paints or saves: painted, the scheme default stood
+ * in the box, and the save after it — its own read now working — stored it as `null` over the
+ * payslip's dormant figure. The page goes unread instead (`unread`), and its Try again reloads the payslip.
+ *
+ * @param {{ autosave: () => void, unread?: () => void }} deps  `autosave` — the coordinator's
+ *   persist-and-reprice; it owns what is saved (only the pension field, and only into a payslip that
+ *   already has readable entries). `unread` — the coordinator's "this payslip could not be read".
  */
-export function wirePensionControls({ autosave }) {
+export function wirePensionControls({ autosave, unread = () => {} }) {
   const _viewed = () => viewedPeriod();
   const _amt = () => /** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'));
 
   // THE PAYSLIP'S OWN FIGURE SURVIVES BOTH CONTROLS (paycalc-3-3). An UNLOCKED field shows a payslip's
   // stored pension, as loadPeriodData would — never the scheme default — and a LOCKED one leaves it
   // dormant behind the lock's £0.00, which every surface prices at £0.
-  const _own = (/** @type {any} */ p) => (p ? readSavedPeriod(p.num).data?.pension : null) ?? null;
-  const _repaint = (/** @type {any} */ p) => {
+  // A CHECKED read: `unread` when storage refused it, which is never "no figure of its own".
+  const _own = (/** @type {any} */ p) => {
+    const read = p ? readSavedPeriod(p.num) : null;
+    return { unread: !!read?.unread, own: read?.data?.pension ?? null };
+  };
+  const _repaint = (/** @type {number|null} */ own, /** @type {any} */ p) => {
     const amt = _amt();
     if (!amt || amt.disabled) return;
-    const own = _own(p);
     amt.value = own != null ? String(own) : periodDefaultPension(p).toFixed(2);
   };
   // `autosave` persists the field and re-prices. Behind a locked £0.00 the payslip's own figure is
   // kept by the round trip (`readFormData`'s `savedPension`) and put back here too, so it lies
   // dormant rather than lost whatever save this module is handed.
-  const _persist = () => {
-    const p = _viewed();
-    const own = _amt()?.disabled ? _own(p) : null;
+  const _persist = (/** @type {number|null} */ own, /** @type {any} */ p) => {
+    const dormant = _amt()?.disabled ? own : null;
     autosave();
-    if (own != null) keepSavedPension(p.num, own);
+    if (dormant != null) keepSavedPension(p.num, dormant);
+  };
+  /** Repaint and save the payslip on screen, or — its own figure unread on an UNLOCKED box — neither. A LOCKED
+   *  box paints nothing, so a tick goes on to the save, whose own checked read says "Not saved" and keeps Retry
+   *  (e2e/paycalc-saving.spec.js); only an unlocked box was painted with the default and saved over. @param {any} p */
+  const _settle = (p) => {
+    const saved = _own(p);
+    if (saved.unread && !_amt()?.disabled) { unread(); return; }
+    _repaint(saved.own, p);
+    _persist(saved.own, p);
   };
 
   document.getElementById('pensionOptOutCheck')?.addEventListener('change', () => {
@@ -208,8 +225,7 @@ export function wirePensionControls({ autosave }) {
     const p = _viewed();
     applyPensionOptOutUI(p);
     // Un-ticking must take the lock's £0.00 away, or the next save persists it as a real opt-out.
-    _repaint(p);
-    _persist();
+    _settle(p);
   });
 
   // Moving the boundary re-prices both sides of it, so the field, the lock and the estimate are all
@@ -222,8 +238,7 @@ export function wirePensionControls({ autosave }) {
     buildPensionFromSelect(getPensionTimeline());
     const p = _viewed();
     applyPensionOptOutUI(p);
-    _repaint(p);
-    _persist();
+    _settle(p);
   });
 }
 
@@ -711,8 +726,9 @@ export function wireSettingsCard({ openCardNamedByHash }) {
 /** Did the last `loadSettings` READ the member's settings? False while storage refused a read: the
  *  page then prices nothing and no Settings save writes (paycalc-unread.js). */
 let _settingsRead = true;
-/** @returns {boolean} */
-export const settingsRead = () => _settingsRead;
+/** False too once a later read of the grade setting was refused (paycalc-grade-setting.js →
+ *  `gradeSettingRead`): that ask was answered with the roster's grade, which prices nothing. @returns {boolean} */
+export const settingsRead = () => _settingsRead && gradeSettingRead();
 
 /**
  * Load persisted settings into the form fields. CHECKED reads (paycalc-unread.js): `lsGet` answers null

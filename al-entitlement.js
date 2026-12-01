@@ -543,7 +543,8 @@ export function dispatcherBreakdown({ member, year, overrides }) {
  *
  * …AND A FIGURE THE PAGE COULD NOT REFRESH SAYS SO (external review of v27.70): `sheetLastChecked` — the latest
  * read of the sheet's figures failed or is still out, and the one held is from an earlier read — reads "From the
- * clerks’ leave sheet when last checked", never the plain words, which claim the sheet's figure NOW.
+ * clerks’ leave sheet when last checked", never the plain words, which claim the sheet's figure NOW. A Dispatcher's
+ * days in lieu held by the sheet add ", from the clerks’ leave sheet when last checked" to their line.
  *
  * THE LINE NAMES THE BOXING DAY'S YEAR. The day is usually in the next year's allowance, so "for
  * working Boxing Day" alone, under 2027, reads as a Boxing Day yet to happen. One spent in its own
@@ -559,7 +560,9 @@ export function entitlementNote({ member, year, overrides, sheetLastChecked = fa
         const parts = [`${split.base}${split.proRated ? ' (pro-rated)' : ''}`,
             `${split.lieu} ${split.lieu === 1 ? 'day' : 'days'} in lieu for bank holidays worked`];
         for (const by of split.boxingDayYears) parts.push(`1 for working Boxing Day ${by}${lateWords(by, year)}`);
-        return parts.join(' + ');
+        // The sheet's figure the page could not refresh says so here too (review, 1 Dec 2026): this branch returned
+        // before the words below, so a Dispatcher's line claimed the sheet's figure NOW.
+        return parts.join(' + ') + (split.fromSheet && sheetLastChecked ? ', from the clerks’ leave sheet when last checked' : '');
     }
     if (entitlementFor(member, year, overrides) === null) return null;
     const y = parseInt(String(year), 10);

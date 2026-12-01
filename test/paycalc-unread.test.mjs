@@ -33,6 +33,7 @@ describe('could not read is not nothing saved', () => {
         assert.equal(unreadLine('ytd'), UNREAD_LINE);
         assert.equal(unreadLine('settings'), "⚠ We couldn't load your settings — try again");
         assert.equal(unreadLine('hpp'), "⚠ We couldn't load this payslip's Holiday Pay Premium — try again");
+        assert.equal(unreadLine('backpay'), "⚠ We couldn't load this tax year's Pay Rise Back Pay — try again");
     });
 });
 
@@ -42,11 +43,13 @@ describe('no estimate from figures nobody read — the note says why', () => {
         assert.equal(unreadNote('ytd'), "No estimate until this tax year's Year to Date figures have loaded.");
         assert.equal(unreadNote('settings'), 'No estimate until your settings have loaded.');
         assert.equal(unreadNote('hpp'), "No estimate until this payslip's Holiday Pay Premium has loaded.");
+        assert.equal(unreadNote('backpay'), "No estimate until this tax year's Pay Rise Back Pay has loaded.");
         assert.equal(unreadNote(null), '');
     });
     test('calm, and Year to Date spelled out', () => {
         for (const s of [UNREAD_LINE, SETTINGS_UNREAD_LINE, HPP_UNREAD_LINE, unreadNote('entries'), unreadNote('ytd'), unreadNote('settings'),
             unreadNote('hpp'), notSavedWhileUnread('entries'), notSavedWhileUnread('settings'), notSavedWhileUnread('hpp'),
+            unreadLine('backpay'), unreadNote('backpay'), notSavedWhileUnread('backpay'),
             skippedAdvice({ unread: 1, damaged: 1 })]) {
             assert.doesNotMatch(s, /!|\bYTD\b/, s);
         }
@@ -104,7 +107,7 @@ describe('nothing writes until a read has worked', () => {
     });
     // The Settings card's Save patched the unread payslip's pension from a box holding the DEFAULT, and
     // the Year to Date card stored a source for figures nobody read: both lock for ANY part.
-    for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp'])) {
+    for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp', 'backpay'])) {
         test(`unread ${part}: the Settings card and the whole Year to Date card are locked too`, () => {
             const f = fakeDoc();
             paintUnread(part, f.doc);
@@ -120,6 +123,7 @@ describe('nothing writes until a read has worked', () => {
         assert.equal(notSavedWhileUnread('ytd'), notSavedWhileUnread('entries'), 'the status line calls both "this payslip"');
         assert.equal(notSavedWhileUnread('settings'), '⚠ Not saved — your settings couldn\u2019t be loaded. Select Try again first.');
         assert.equal(notSavedWhileUnread('hpp'), '⚠ Not saved — this payslip\u2019s Holiday Pay Premium couldn\u2019t be loaded. Select Try again first.');
+        assert.equal(notSavedWhileUnread('backpay'), '⚠ Not saved — this tax year\u2019s Pay Rise Back Pay couldn\u2019t be loaded. Select Try again first.');
         const f = fakeDoc();
         f.said.textContent = notSavedWhileUnread('settings');
         paintUnread('settings', f.doc);
@@ -153,7 +157,7 @@ describe('every control whose write the gate would refuse is locked, so no edit 
         assert.deepEqual(UNREAD_INERT, ['hppCardBody', 'backPayBody']);
         assert.deepEqual(UNREAD_DISABLED, ['hppBannerTick', 'bpBannerTick', 'fillYearBtn', 'gradePromptUse', 'gradePromptKeep']);
     });
-    for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp'])) {
+    for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp', 'backpay'])) {
         test(`unread ${part}: locked, and released exactly`, () => {
             const f = fakeDoc();
             paintUnread(part, f.doc);

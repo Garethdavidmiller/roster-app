@@ -120,6 +120,16 @@ describe('the line that explains an allowance', () => {
         const split = dispatcherBreakdown({ member: DISPATCHER, year: 2026, overrides: [] });
         assert.deepEqual(split, { base: 22, lieu: 2, boxingDay: 0, boxingDayYears: [], proRated: false, fromSheet: true });
         assert.equal(entitlementNote({ member: DISPATCHER, year: 2026, overrides: [] }), '22 + 2 days in lieu for bank holidays worked');
+        // Review, 1 Dec 2026: the Dispatcher's line returned before the "when last checked" words, so a figure the latest
+        // read could not refresh read as the sheet's figure now.
+        assert.equal(entitlementNote({ member: DISPATCHER, year: 2026, overrides: [], sheetLastChecked: true }),
+            '22 + 2 days in lieu for bank holidays worked, from the clerks’ leave sheet when last checked');
+    });
+
+    test('a Dispatcher’s days in lieu from the member table, not the sheet, say nothing of it, checked or not', () => {
+        const credited = { ...DISPATCHER, name: 'W. Invented', lieuDays: { 2026: 2 } };
+        assert.equal(entitlementNote({ member: credited, year: 2026, overrides: [], sheetLastChecked: true }),
+            '22 + 2 days in lieu for bank holidays worked');
     });
 
     test('a Dispatcher’s stored figure BELOW 22 has no days in lieu to show, and says where it came from', () => {

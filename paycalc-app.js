@@ -296,7 +296,8 @@ export function init() {
 
       // The back-pay card follows the viewed payslip's award year ALWAYS, open or not, so the banner and
       // take-home reflect the payslip on screen; per-year keys keep each year's tick, rates and amount apart.
-      syncBackPayForViewedYear();
+      // Its saved card refused a read: the page goes unread, as at a load — never "nothing saved" (paycalc-unread.js).
+      if (!syncBackPayForViewedYear() && !unreadNow()) _becomeUnread('backpay');
 
       stampPaycalcPrintLine();
     }
@@ -640,6 +641,8 @@ export function init() {
       // The rate from `periodRate`, as the rate field and Settings hint read it: weighted by days, UNROUNDED
       // (paycalc.md invariant 17). NO rate is a role with no confirmed rates: no figure (invariant 13).
       const _rate = periodRate(_ty, _curP).rate;
+      // A grade setting storage refused while pricing reads as the roster's: never priced, the page goes unread.
+      if (!settingsRead() && !unreadNow()) { _becomeUnread('settings'); return; }
       // NOR from figures nobody read (paycalc-unread.js rule 2): the same "no figure" state, saying why.
       const _unread = unreadNow(), _unreadNote = _rate == null ? '' : unreadNote(_unread);
       renderUnpricedPayslip(_rate == null ? unpricedLineFor(_curP) : _unreadNote);
@@ -1046,7 +1049,7 @@ export function init() {
     // pensionAmt belongs to THIS payslip (one equal to the default stores null, following PENSION_STEPS).
     /** @type {HTMLElement} */ (document.getElementById('pensionAmt')).addEventListener('input',  () => { saveSettings(); autosave(); });
     // The pension card's controls are wired beside its rules (paycalc-settings.js); this supplies persistence.
-    wirePensionControls({ autosave: persistSetting(['pension']) });
+    wirePensionControls({ autosave: persistSetting(['pension']), unread: () => _becomeUnread('entries') });
 
     // Per-period overrides — and the tick that says a payslip has no special-rate hours at all
     /** @type {HTMLElement} */ (document.getElementById('slSkipCheck')).addEventListener('change', autosave);
