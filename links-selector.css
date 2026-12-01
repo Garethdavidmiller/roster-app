@@ -16,6 +16,10 @@
 
 /* The sub-pages' header sits in the Calendar's column, with the Calendar's gap below it. */
 .container > .app-header { margin-bottom: 8px; }
+/* Below 1024px the column is every sub-page's (shared.css, --tablet-max-width), so ☰ and the badge stand
+   where they stand on every other page; from 1024px it is the Calendar's own, wider. */
+@media (max-width: 1023.98px) { .container { max-width: var(--tablet-max-width); } }
+@media (min-width: 1024px) { .container > .app-header { max-width: none; } }
 
 /* WHAT THIS IS, between the controls and the month, in the band the Calendar puts there (index.css → .top-prompt: the
    raised on-navy surface, light words on the navy canvas) — so it reads as the Calendar's own strip, not a new kind of box.
@@ -241,7 +245,7 @@ body.selector-compare-active .selector-pay-key { display: none; }
 .yr-month { min-width: 0; }
 .yr-name { margin: 0 0 4px; font-size: var(--type-body); }
 .yr-open {
-    padding: 2px 4px; margin: 0 -4px; border: 0; border-radius: 6px; background: none;
+    padding: 2px 4px; margin: 0 -4px; border: 0; border-radius: var(--radius-xs); background: none;
     color: var(--primary-blue); font: inherit; font-weight: 700; cursor: pointer;
     text-decoration: underline; text-decoration-color: var(--border-mid); text-underline-offset: 3px;
 }

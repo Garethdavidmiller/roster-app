@@ -201,7 +201,7 @@ export function renderStatus({ proposals, closes, starts = null, timetable = nul
     const passed = dated && !!today && today > /** @type {string} */ (closes);
     const until = dated ? `by <strong>${esc(closesWords(closes))}</strong>` : 'before the decision is made';
     const say = passed || phase !== 'open' ? '' : ` <button type="button" class="nl-inline" data-open-card="nlSay">Have your say</button> ${until}.`;
-    return `<p class="nl-callout">${lead}</p>
+    return `<p class="nl-callout note-box note-box--gold">${lead}</p>
     <div class="nl-picks"><ul class="nl-names" aria-label="The three proposals">${tiles}</ul>${calendar ? selectorRow('See one as a calendar', SELECTOR_URL) : ''}</div>
     ${weeksShape(proposals)}
     <p class="nl-lead">Nothing on this page changes your roster.${say}</p>`;

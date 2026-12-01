@@ -180,8 +180,8 @@ export function createDesignGrid(deps) {
         if (!el) return;
         const design = getDesign();
         const held = Object.keys(/** @type {Record<string, any>} */ (design?.patterns || {})).length;
-        if (!design || held <= TOTAL_POS) { el.style.display = 'none'; el.textContent = ''; return; }
-        el.style.display = '';
+        if (!design || held <= TOTAL_POS) { el.hidden = true; el.textContent = ''; return; }
+        el.hidden = false;
         el.textContent = `This design holds ${held} lines and the rotation is now ${TOTAL_POS}. `
             + `Lines ${TOTAL_POS + 1}–${held} are not shown and are not counted in Coverage or Design `
             + `checks, but they are still stored and are saved with the design. It was built for the `

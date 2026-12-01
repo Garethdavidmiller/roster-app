@@ -135,7 +135,7 @@ test('every card title\'s emoji is its FIRST element, wrapped as the hanging lay
 test('the group labels on the page canvas are h2 headings, on every page that has them', () => {
     // Walked by CLASS across the card pages, never by page name: page-contract-parity refuses a page
     // list typed into this suite. Settings' and Operations' labels look alike, so they read alike.
-    const LABELS = ['settings-section-label', 'ops-group-label'];
+    const LABELS = ['group-label'];
     const found = Object.fromEntries(LABELS.map(cls => [cls, 0]));
     for (const page of PAGES) {
         for (const cls of LABELS) {
@@ -144,5 +144,5 @@ test('the group labels on the page canvas are h2 headings, on every page that ha
             assert.deepEqual(tags.filter(tag => tag !== 'h2'), [], `${page}: every .${cls} is an h2`);
         }
     }
-    for (const cls of LABELS) assert.ok(found[cls] >= 3, `premise — the .${cls} labels are found (${found[cls]})`);
+    for (const cls of LABELS) assert.ok(found[cls] >= 6, `premise — Settings' and Operations' .${cls} labels are found (${found[cls]})`);
 });

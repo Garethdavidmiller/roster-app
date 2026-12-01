@@ -106,7 +106,7 @@ async function initErrorLog(opts = {}) {
         // the rest arrive. Entries, not errors: slow-save diagnostics share the cap and are not errors.
         if (truncated) {
             const note = document.createElement('p');
-            note.className = 'error-truncation-note';
+            note.className = 'error-truncation-note note-box note-box--amber';
             const diag = errors.filter(e => !e.resolved && isDiagnosticEntry(e)).length;
             setStatus(note, `⚠ More than 100 unresolved entries — showing 100${diag ? `, ${diag} of them slow-save diagnostics` : ''}. Resolve these to load the rest.`);
             content.appendChild(note);
@@ -204,7 +204,7 @@ async function initErrorLog(opts = {}) {
         // Said once, where the resolved rows begin (or at the end, when none of them is shown).
         let resolvedCapSaid = !resolvedTruncated;
         const sayResolvedCap = () => {
-            const note = Object.assign(document.createElement('p'), { className: 'error-truncation-note error-resolved-cap-note',
+            const note = Object.assign(document.createElement('p'), { className: 'error-truncation-note error-resolved-cap-note note-box note-box--amber',
                 textContent: 'More than 200 resolved errors — the resolved entries shown may not be the most recent.' });
             content.appendChild(note);
             resolvedCapSaid = true;

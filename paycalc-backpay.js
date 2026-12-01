@@ -79,7 +79,7 @@ let _bpUnreadYear = null;
  *  Called on EVERY calcBackPay exit path (manual mode, empty compute, full render). @param {HTMLElement} noticeEl @param {string|undefined} label */
 function _surfaceCorruptReset(noticeEl, label) {
   if (!label || _bpCorruptYear !== label) return;
-  noticeEl.style.display = 'block';
+  noticeEl.hidden = false;
   noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Your saved back-pay entries couldn't be read and were reset — re-check the figures and the tick above.</span>`;
 }
 
@@ -122,7 +122,7 @@ export function applyBpMode(mode = '') {
   const cf = document.getElementById('bpComputeFields');
   const mw = document.getElementById('bpManualWrap');
   if (cf) cf.style.display = manual ? 'none' : '';
-  if (mw) mw.style.display = manual ? '' : 'none';
+  if (mw) mw.hidden = !manual;
   return m;
 }
 
@@ -172,7 +172,7 @@ export function prefillBackPay() {
   }
   // The amount-source toggle is always available (both years can compute OR enter the figure).
   const modeRow = document.getElementById('bpModeRow');
-  if (modeRow) modeRow.style.display = '';
+  if (modeRow) modeRow.hidden = false;
 
   // Rebuild the paid-in options for THIS award's tax year, preserving a still-valid selection. A
   // selection from another award year falls through to the default below, or a historic lump would
@@ -505,10 +505,10 @@ export function calcBackPay() {
     totalEl.style.display = 'none';
     if (periodWrap) periodWrap.style.display = 'none';
     if (notice) {
-      noticeEl.style.display = 'block';
+      noticeEl.hidden = false;
       setStatus(noticeEl, notice);
     } else {
-      noticeEl.style.display = 'none';
+      noticeEl.hidden = true;
       noticeEl.innerHTML     = '';   // or the reset warning below lands after an earlier render's words
     }
     _surfaceCorruptReset(noticeEl, awardTy?.label);
@@ -628,7 +628,7 @@ export function calcBackPay() {
     if (labelEl) labelEl.textContent = bpP ? `💷 Lump sum · Paid ${fdShort(bpP.payday)}` : '💷 Lump sum on one payslip';
     totalBasEl.textContent = `Entered from your ${awardTy.label} payslip`;
     if (periodWrap) periodWrap.style.display = _periodDisplay;
-    noticeEl.style.display = 'block';
+    noticeEl.hidden = false;
     if (bpP) {
       // The story strip + hero already name the payslip — the notice carries only the tax fact.
       noticeEl.innerHTML = bpP.payday < new Date() ? LUMP_TAX_PAST : LUMP_TAX_DUE;
@@ -754,7 +754,7 @@ export function calcBackPay() {
 
     if (periodWrap) periodWrap.style.display = _periodDisplay;
 
-    noticeEl.style.display = 'block';
+    noticeEl.hidden = false;
     if (bpP) {
       // The story strip + hero already name the payslip — the notice carries only the tax fact, in
       // the past tense for a payday already gone.
@@ -783,7 +783,7 @@ export function calcBackPay() {
     if (periodWrap) periodWrap.style.display = 'none';
     // Explain the empty state in the visible notice element: the award window itself is empty (e.g.
     // the paid-in payslip is at/before April).
-    noticeEl.style.display = 'block';
+    noticeEl.hidden = false;
     setStatus(noticeEl, _joinedAfter
       ? 'ℹ️ You started after the period this award covers, so there is nothing to backdate for you.'
       : 'ℹ️ Nothing to backdate yet — there are no paid payslips between April and the selected payslip.');
@@ -794,7 +794,7 @@ export function calcBackPay() {
   // A corrupt saved period was excluded, so the lump above may be too low — say so (no-silent-caps).
   // noticeEl is already visible in both branches above, so append to it.
   if (_skipped.length) {
-    noticeEl.style.display = 'block';
+    noticeEl.hidden = false;
     noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn't read ${_skipped.length} saved payslip${_skipped.length > 1 ? 's' : ''} (${_skipped.join(', ')}), so this total may be too low. ${skippedAdvice({ unread: _unread, damaged: _skipped.length - _unread }, { where: ' on the calculator' }).replace(/^o/, 'O')}, then check again.</span>`;
   }
 

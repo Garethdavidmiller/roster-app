@@ -291,7 +291,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 const line = refusal === 'no-name' ? SAVE_WORDS.noName : refusal === 'logs' ? SAVE_WORDS.logsUnreadable
                     : refusalWords(refusal, { maxAge: LEAVE_FILE_MAX_AGE_DAYS, year: file.year, newest: judged?.newest
                         ? { clerksLastSaved: judged.newest.clerksLastSaved, savedAt: stampDate(judged.newest.savedAt) } : null });
-                root.append(el('p', 'al-sheet-warn', line));
+                root.append(el('p', 'al-sheet-warn note-box note-box--amber', line));
             }
             // The latest Save that ADDED leave — a later one where only swaps landed has no Undo of its own (al-leave-log.js).
             // One made before the app marked its days is named with no Undo, and the line says why (al-leave-log.js header).

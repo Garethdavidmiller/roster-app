@@ -123,7 +123,7 @@ function _cardLoadError(content, message, retryFn) {
     content.innerHTML = '';
     const p = document.createElement('p');
     p.className = 'auth-desc';
-    p.style.color = 'var(--error-red)';
+    p.style.color = 'var(--error-text)';
     p.textContent = message;
     const btn = document.createElement('button');
     btn.type = 'button';

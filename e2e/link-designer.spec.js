@@ -1849,10 +1849,12 @@ test('links sets: pointing at Delete turns its words red, not only its edge', as
     await expect(del).toBeEnabled();
     await del.hover();
     const paint = await del.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)).then(() => {
-        const i = document.createElement('i'); i.style.color = 'var(--error-red)'; document.body.append(i);
-        const red = getComputedStyle(i).color; i.remove();
+        /** @param {string} token */
+        const resolve = (token) => { const i = document.createElement('i'); i.style.color = `var(${token})`; document.body.append(i);
+            const c = getComputedStyle(i).color; i.remove(); return c; };
         const cs = getComputedStyle(el);
-        return { words: cs.color === red, edge: cs.borderTopColor === red };
+        // The words in the error TEXT red (error-text-parity.test.mjs), the edge in the bright one.
+        return { words: cs.color === resolve('--error-text'), edge: cs.borderTopColor === resolve('--error-red') };
     }));
     expect(paint).toEqual({ words: true, edge: true });
 });
