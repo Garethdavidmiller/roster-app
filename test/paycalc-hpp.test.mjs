@@ -623,6 +623,18 @@ describe('last year\'s premium says what it was built from (paycalc-2-4)', () =>
         assert.equal(_els.priorHppBasis.textContent, 'Rough estimate from your 2025/26 Year to Date pay · due January 2027');
     });
 
+    test('a stored estimate that is not a figure is worked out again from the hours, never "no extra pay"', (t) => {
+        // Text in the estimate key (a backup from elsewhere, a damaged write) read as NaN: not 0, so the
+        // hours were never priced, and not > 0, so the block told a member with Sunday hours saved
+        // that they had entered no extra pay.
+        _ls.set(hppEstKey(TY25), 'not a figure');
+        saveHours(45, { sunH: 10, sunM: 0 });
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        assert.equal(_els.priorHppAmtLabel.textContent, 'Estimated');
+        assert.match(_els.priorHppAmt.textContent, /^£\d/);
+        assert.equal(_els.priorHppBasis.textContent, '1 of 13 2025/26 payslips entered · due January 2027');
+    });
+
     test('an unreadable saved choice claims no source it cannot know', (t) => {
         _ls.set(hppModeKey(TY25), '{"mode":"exa');
         _ls.set(hppEstKey(TY25), '1500.00');

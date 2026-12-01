@@ -106,7 +106,8 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
   if (!isTaxYearVisible(priorTy)) { section.classList.add('hidden'); return; }
   const estRaw    = lsGet(hppEstKey(priorTy));
   const actualRaw = lsGet(hppActualKey(priorTy));
-  let   est       = estRaw    ? parseFloat(estRaw)    : 0;
+  // Read as the take-home reads it: text that is not a figure is 0, so the hours are priced below.
+  let   est       = resolveHppForPeriod(null, estRaw).amount;
   let _priorSkipped = 0;   // corrupt prior-year periods — surfaced on the card, never console-only (v16.70)
   let _priorUnread = 0;    // of those, the reads storage refused (skippedAdvice)
   // A confirmed actual is any stored FIGURE, not `> 0` (a genuine £0 is confirmed). One rule with the
