@@ -732,7 +732,7 @@ const CAPS = {
     // functions/reset-request-rules.js and the push transport guards for functions/push-guards.js
     // (962 measured after). Brought down with the code, measured + ~30 rather than the usual round
     // fifty, so the room the split made is not banked as headroom for the next rule to land here.
-    'functions/roster-parse-helpers.js':  990,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
+    'functions/roster-parse-helpers.js':  820,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
                                                  //   day-drift defence is among them. The clearest
                                                  //   candidate in this block for a rule to leave.
     // 1400 → 1250 (26 Nov 2026): comments trimmed; measured 1,199, plus 50, rounded up to the next 50.

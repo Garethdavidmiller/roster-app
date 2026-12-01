@@ -7,10 +7,8 @@
  * parseRosterPDF       — the admin's weekly roster PDF → each person's shifts for that week, for
  *                        review. Does NOT write to Firestore: the admin approves, then the browser writes.
  *
- * A second, unlockCalendarViewer — the retired staff PIN's exchange for a custom token — lived here
- * until the PIN's server release (Nov 2026; DECISIONS.md → "The staff PIN retired"). Its deletion
- * is a deletion from the deploy surface: the Functions deploy runs `--force`, which deletes a
- * deployed function that is no longer exported.
+ * Removing an export is a deletion from the deploy surface: the Functions deploy runs `--force`,
+ * which deletes a deployed function that is no longer exported.
  *
  * It is EXECUTED by index-endpoints.test.mjs; functions-surface.test.mjs proves only that it
  * exists. parseRosterPDF's PDF-path prompt is written inline below, and roster-prompt-parity.test.mjs
@@ -66,8 +64,6 @@ initializeApp();
 const HUDDLE_SECRET      = defineSecret('HUDDLE_SECRET');
 const ANTHROPIC_API_KEY  = defineSecret('ANTHROPIC_API_KEY');
 const VAPID_PRIVATE_KEY  = defineSecret('VAPID_PRIVATE_KEY');
-// CALENDAR_VIEWER_PIN, the retired staff PIN, is bound nowhere since the PIN's server release (Nov
-// 2026): the owner destroys the secret (OPERATIONS_REFERENCE.md → "The staff PIN (retired)").
 
 
 // VAPID public key — safe to expose, matches the private key stored in Secret Manager.

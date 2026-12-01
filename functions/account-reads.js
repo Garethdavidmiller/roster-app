@@ -4,11 +4,9 @@
  * functions/account-reads.js — the account domain's two admin READS: getSignInStats and
  * getAccountSetupGaps. Neither creates, changes or re-claims anything.
  *
- * SPLIT out of auth-endpoints.js (Nov 2026), which was at 743 of its 750-line cap with a third field
- * to add to one of these. The file did two jobs — the endpoints that CHANGE accounts (set-up, the
- * break-glass reset, the doorbell it builds) and the two that only LOOK — and the two that only look
- * share nothing with the others but the roster, the admin gate and the account list. auth-endpoints.js
- * still BUILDS these and returns them beside its own, so index.js and the deploy surface are untouched.
+ * Apart from auth-endpoints.js, which CHANGES accounts, because the two that only LOOK share nothing
+ * with it but the roster, the admin gate and the account list. auth-endpoints.js still BUILDS these
+ * and returns them beside its own, so index.js and the deploy surface do not know the split exists.
  *
  * `listAllUsers` is here because both reads page through every account, and so does setupRosterAuth's
  * leaver sweep; the loop was written out three times. It is exported for that sweep.
@@ -122,9 +120,6 @@ const getSignInStats = onRequest(
 
 /**
  * getAccountSetupGaps — who on the roster is not properly provisioned, and who has left but still is.
- * For a few days in Nov 2026 it also said whether the retired staff PIN's door was shut for everyone
- * (`pinLockout`); that field went with the PIN's endpoint in its server release. An Operations page
- * from before then reads its absence as UNKNOWN and shows nothing, which is the right answer now.
  *
  * WHY A SEPARATE ENDPOINT FROM getSignInStats. That one's whole contract, stated in its own header
  * and relied on by the Usage card's privacy note, is "four integers; no identity". This one has to
