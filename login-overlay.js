@@ -446,21 +446,13 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // `trapFocus` keydown handler only engages once focus is already inside the overlay — keyboard
     // sign-in would be broken on every protected page (axe can't see focus movement).
     //
-    // Only on a device with a real keyboard. On a phone, inline, focus stays where it is: autofocusing
-    // a control throws its picker up over a card the member has not read yet. On a phone, full screen,
-    // focus goes to the CARD (`tabindex="-1"`, never a Tab stop), as createLightbox's panels do: a
-    // programmatic focus on the grade trigger drew Android's focus ring round it as the card opened,
-    // though nobody had touched a key — and a screen reader is still moved into the dialog.
-    const fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
-    if (fine) {
+    // Inline, only on a device with a real keyboard: autofocusing a select on a phone throws the
+    // picker up over a card the member has not read yet.
+    if (!inline || (window.matchMedia && window.matchMedia('(pointer: fine)').matches)) {
         // The native selects are now 1px and `aria-hidden`; focusing one puts the caret nowhere.
         // `select-sheet.js` names each trigger `<selectId>Trigger`. With the name preset there is
         // nothing left to pick, so focus goes straight to the one field the member has to type in.
         (namePreset ? passwordInput : gradeRestored ? nameTrigger() : gradeTrigger())?.focus();
-    } else if (!inline) {
-        const card = /** @type {HTMLElement|null} */ (overlay.querySelector('#loginCard'));
-        card?.setAttribute('tabindex', '-1');
-        card?.focus();
     }
 
     /** The person in the card just changed — a different grade or name — so nothing of the previous

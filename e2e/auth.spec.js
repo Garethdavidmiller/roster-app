@@ -1279,20 +1279,8 @@ test.describe('sign-in pickers', () => {
         await expect.poll(focused, { timeout: 3000 }).toBe('loginNameTrigger');
     });
 
-    // ON A PHONE THE CARD TAKES THE OPENING FOCUS. Focus on the grade trigger drew Android's focus ring round it
-    // as the full-screen card opened, before anybody had touched a key. The card is moved into instead (never a
-    // Tab stop), so a screen reader still lands in the dialog and Tab still reaches the grade first.
     test.describe('on a touch screen', () => {
         test.use({ hasTouch: true });
-        test('the full-screen card takes the opening focus, not the grade picker', async ({ page }) => {
-            await page.goto('/settings.html');
-            await page.locator('#loginGradeTrigger').waitFor();
-            expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches), 'premise: no fine pointer').toBe(false);
-            await expect(page.locator('#loginCard'), 'focus stayed outside the dialog, or went to a control').toBeFocused();
-            await expect(page.locator('#loginGradeTrigger')).not.toBeFocused();
-            await page.keyboard.press('Tab');
-            await expect(page.locator('#loginGradeTrigger'), 'Tab from the card reaches the first control').toBeFocused();
-        });
         // A thumb's 44px: at 375px the pickers and the password measured 40px and the reset link 42px.
         test('the card\'s controls are each a 44px target', async ({ page }) => {
             await page.setViewportSize({ width: 375, height: 740 });

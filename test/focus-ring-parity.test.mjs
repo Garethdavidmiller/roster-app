@@ -76,10 +76,6 @@ const NO_INDICATOR_EXEMPT = [
     // Programmatically focused panel wrapper — never a Tab target (see overlay.js).
     '.lb-content:focus',
     '.lb-content:focus-visible',
-    // The full-screen sign-in card on a phone (login-overlay.js): the same programmatically focused
-    // wrapper, tabindex="-1", so a screen reader is moved in without a ring on the grade picker.
-    '#loginCard:focus',
-    '#loginCard:focus-visible',
     // The PDF viewer's panel (newlink.html): the same programmatically focused wrapper, tabindex="-1".
     '.pdf-viewer-panel:focus',
     '.pdf-viewer-panel:focus-visible',

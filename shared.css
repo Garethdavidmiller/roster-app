@@ -3090,10 +3090,6 @@ button.nav-panel-link--notices {
     font-size: var(--type-body);
     color: var(--text-dark);
 }
-/* On a phone the full-screen card itself takes the opening focus (`tabindex="-1"`, login-overlay.js), as a
-   lightbox panel does (`.lb-content:focus`): never a Tab stop, so it wears no ring of its own. */
-#loginCard:focus,
-#loginCard:focus-visible { outline: none; }
 #loginCard img, #pwForceContent img, .cal-lock-card img {
     width: 72px;
     height: 72px;
