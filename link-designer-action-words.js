@@ -1,18 +1,17 @@
 // @ts-check
 /**
- * link-designer-action-words.js — what the Link Designer's design actions SAY: the save row's queued and refused
- * lines, the questions the save conversation asks, and the status lines a create, a copy, a delete and the
- * old-length bin leave behind (out of link-designer-app.js on 1 Dec 2026). Pure: no DOM, no Firebase.
+ * link-designer-action-words.js — what the Link Designer's design actions SAY: the save row's queued and refused lines,
+ * the questions the save conversation asks, and the status lines a create, a copy, a delete and the old-length bin
+ * leave behind. Pure: no DOM, no Firebase.
  *
- * Owns: the words, and the choices between them — whose version "someone else saved" names, whether a queued
- *   design says it uploads later, which of three sentences says why a proposal is open after a delete, and how
- *   many designs an old-length move names. Each is a function of what it is told, tested in
- *   link-designer-action-words.test.mjs.
- * Does NOT own: WHEN anything is said or asked, or what is done with the answer — the working copy, `dirty` and
- *   the save conversation are link-designer-app.js's; the store's outcomes (link-designer-design-store.js) and a
- *   delete's own outcome line (link-designer-deletion.js → `deleteOutcomeLine`) are theirs.
- * Edit here for: any of these sentences. link-designer.md binds them: a queued save never says "✓ Saved", and
- *   "Save a copy as…" is worded differently on purpose (Every way of losing unsaved work asks first).
+ * Owns the words and the choices between them — whose version "someone else saved" names, whether a queued design says
+ * it uploads later, which of three sentences says why a proposal is open after a delete, how many designs an old-length
+ * move names — each tested in link-designer-action-words.test.mjs.
+ * Does NOT own WHEN anything is said or asked, or what is done with the answer (link-designer-app.js), the store's
+ * outcomes (link-designer-design-store.js) or a delete's own outcome line (link-designer-deletion.js →
+ * `deleteOutcomeLine`).
+ * link-designer.md binds these sentences: a queued save never says "✓ Saved", and "Save a copy as…" is worded
+ * differently on purpose (Every way of losing unsaved work asks first).
  */
 
 import { formatClock } from './date-format.js';

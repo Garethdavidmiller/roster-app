@@ -1,37 +1,37 @@
 // @ts-check
 /**
  * link-designer-queued-saves.js — the Link Designer saves only THIS BROWSER's queue holds, until the server answers
- * (link-designer-design-store.js rule 6; v26.03).
+ * (link-designer-design-store.js rule 6).
  *
  * ── WHY IT EXISTS ───────────────────────────────────────────────────────────────────────────────
  *
- * Offline, a save is queued and the page says "Saved in this browser". In a SECOND tab Firestore's
- * queue lives in memory — the IndexedDB lease is the first tab's — so a save queued there died with
- * the page, which had already called itself saved and kept no copy: an afternoon's grid, gone with a
- * closed tab. So until the server answers, the copy that save WROTE is kept as the unsaved-work draft
- * (unsaved-draft.js). This module decides which copy, on which baseline, and whether an answer still
- * counts; `link-designer-app.js` owns what the page shows, but for rule 7's two sentences. Pure: no DOM, no Firebase, no storage.
+ * Offline, a save is queued and the page says "Saved in this browser". In a SECOND tab Firestore's queue lives in
+ * memory (the IndexedDB lease is the first tab's), so a save queued there died with the page, which had called itself
+ * saved and kept no copy. So until the server answers, the copy that save WROTE is kept as the unsaved-work draft
+ * (unsaved-draft.js). This module decides which copy, on which baseline, and whether an answer still counts;
+ * `link-designer-app.js` owns what the page shows, but for rule 7's two sentences. Pure: no DOM, no Firebase, no
+ * storage.
  *
  * ── THE RULES ───────────────────────────────────────────────────────────────────────────────────
  *
- *   1. ONE ENTRY PER DESIGN: its latest queued save. A save's number (`next`) names it, so the answer
- *      to an earlier save never clears a later one. A new design, a copy or an import has no number:
- *      its answer counts only while no save of that design is waiting.
- *   2. THE EARLIEST BASELINE. A second queued save of a design came after a first the server may never
- *      get, so the last state the server is KNOWN to hold is the one from before both — what a kept copy
- *      is restored onto, so a colleague's save since still asks.
- *   3. A CONFIRMED SAVE ANSWERS FOR EVERY EARLIER ONE. An online save commits only after this device's
- *      queue has drained (store rule 5), so it forgets the design's entry outright.
- *   4. A REFUSED SAVE STAYS, marked `failed`. The copy is still the work, and the server does not have it.
- *   5. ONE DRAFT SLOT. With nothing unsaved on screen, the NEWEST unconfirmed save is the one kept;
- *      unsaved edits on screen win the slot over all of them (link-designer-app.js keeps those).
- *   6. A KEPT COPY ITS DESIGN NOW HOLDS EXACTLY IS NOT UNSAVED WORK (unsaved-draft.js rule 6) — a queued
- *      save that has since landed, from this tab's queue or the first tab's, which outlives a page.
- *      Compared as the page compares: canonical patterns and window.
- *   7. A REFUSED WRITE THAT WOULD HAVE MADE THE DESIGN MADE NOTHING (17 Nov 2026) — a new design, a copy, an
- *      import or a first save. The server holds no document, so a save queued behind it lands on nothing too,
- *      and the mark outlives that answer; any write the server confirms made it. Heard as a plain answer, a
- *      refused create left "Saved" on the pill and a later Save said "Someone removed this design for good".
+ *   1. ONE ENTRY PER DESIGN: its latest queued save. A save's number (`next`) names it, so an earlier save's answer
+ *      never clears a later one. A new design, copy or import has no number: its answer counts only while no save of
+ *      that design is waiting.
+ *   2. THE EARLIEST BASELINE. A second queued save came after a first the server may never get, so the last state the
+ *      server is KNOWN to hold is from before both — what a kept copy is restored onto, so a colleague's save since
+ *      still asks.
+ *   3. A CONFIRMED SAVE ANSWERS FOR EVERY EARLIER ONE: an online save commits only after this device's queue has
+ *      drained (store rule 5), so it forgets the design's entry outright.
+ *   4. A REFUSED SAVE STAYS, marked `failed`: the copy is still the work, and the server does not have it.
+ *   5. ONE DRAFT SLOT. With nothing unsaved on screen the NEWEST unconfirmed save is kept; unsaved edits on screen win
+ *      the slot over all of them (link-designer-app.js keeps those).
+ *   6. A KEPT COPY ITS DESIGN NOW HOLDS EXACTLY IS NOT UNSAVED WORK (unsaved-draft.js rule 6) — a queued save since
+ *      landed, from this tab's queue or the first tab's, which outlives a page. Compared as the page compares:
+ *      canonical patterns and window.
+ *   7. A REFUSED WRITE THAT WOULD HAVE MADE THE DESIGN MADE NOTHING — a new design, copy, import or first save. The
+ *      server holds no document, so a save queued behind it lands on nothing too, and the mark outlives that answer;
+ *      any write the server confirms made it. Heard as a plain answer, a refused create left "Saved" on the pill and a
+ *      later Save said "Someone removed this design for good".
  *
  * Tested by link-designer-queued-saves.test.mjs; end to end in e2e/link-designer.spec.js ("A SAVE ONLY THIS BROWSER
  * HOLDS IS KEPT UNTIL THE SERVER HAS IT").
@@ -116,8 +116,8 @@ export function refusedMakeLine(name, open) {
 }
 
 /**
- * What is still UNSAVED in a kept Link Designer draft (rule 6): null when its design now holds exactly what
- * it holds, else the draft's data, whole. A draft whose design is not in the list is all unsaved.
+ * What is still UNSAVED in a kept draft (rule 6): null when its design now holds exactly what it holds, else the
+ * draft's data, whole. A draft whose design is not in the list is all unsaved.
  * @param {{ data: { patterns?: any, window?: any } }} kept
  * @param {{ patterns?: any, window?: any }|null|undefined} design  the design (or proposal) it was kept for
  * @returns {Record<string, any>|null}

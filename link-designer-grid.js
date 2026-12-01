@@ -1,42 +1,39 @@
 // @ts-check
 /**
- * link-designer-grid.js — the Link Designer design grid on screen: drawing it (or the empty state in its place),
- * what a cell press MEANS — paint it with the armed brush, or open the shift sheet over it — and the
- * per-line totals and the Cover footer that follow every edit. link-designer-grid-input.js operates the grid
- * (keyboard, mouse strokes); link-designer-grid-cells.js says what one cell says.
+ * link-designer-grid.js — the Link Designer design grid on screen: drawing it (or the empty state in its place), what a
+ * cell press MEANS — paint it with the armed brush, or open the shift sheet over it — and the per-line totals and the
+ * Cover footer that follow every edit. link-designer-grid-input.js operates the grid (keyboard, mouse strokes);
+ * link-designer-grid-cells.js says what one cell says.
  *
- * Moved out of link-designer-app.js on 25 Nov 2026 (the coordinator's maintainability split), its bodies and
- * comments as they were. The working copy, `dirty` and the load state stay the coordinator's: the
- * grid READS the copy through `getDesign` (and writes a painted cell into its `patterns`, the object
- * the coordinator holds), reports an edit through `markEdited`, and asks `describeEmpty` what the card
- * says while there is no design.
+ * The working copy, `dirty` and the load state stay the coordinator's: the grid READS the copy through `getDesign` (and
+ * writes a painted cell into its `patterns`), reports an edit through `markEdited`, and asks `describeEmpty` what the
+ * card says with no design.
  *
  * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
  *
- * 1. **The value a cell already holds is not a change** (`applyShift`), or a stray tap arms
- *    every unsaved-work question.
- * 2. **A paint repaints only what reads the cell**: the cell's button IN PLACE (replaced, it dropped
- *    focus to `<body>` after every keyboard edit), its row's flag and totals (a whole-grid render
- *    would tear out the cell under the pointer), the footer, the Coverage card and the checks.
- * 3. **The cell sheet is the app's own** (`openOptionSheet`), never a native `<select>`, whose popup
- *    the OS draws. The button stays put, so a dismissed sheet has changed nothing. The
- *    options are `shiftOptionsHtml`'s, read off a DETACHED select by `readGroups`: one producer, its
- *    `<optgroup>`s the sheet's headings (select-sheet-parity.test.mjs recognises the detached select).
- * 4. **The empty card has FOUR states, and only the last two may offer to make a design** — the words
- *    and the rule are `emptyStateFor` (link-designer-design-load.js); this only puts them on the card.
+ * 1. **The value a cell already holds is not a change** (`applyShift`), or a stray tap arms every unsaved-work
+ *    question.
+ * 2. **A paint repaints only what reads the cell**: the cell's button IN PLACE (replaced, it dropped focus to `<body>`
+ *    after every keyboard edit), its row's flag and totals (a whole-grid render would tear out the cell under the
+ *    pointer), the footer, the Coverage card and the checks.
+ * 3. **The cell sheet is the app's own** (`openOptionSheet`), never a native `<select>`, whose popup the OS draws. The
+ *    button stays put, so a dismissed sheet has changed nothing. The options are `shiftOptionsHtml`'s, read off a
+ *    DETACHED select by `readGroups`: one producer, its `<optgroup>`s the sheet's headings
+ *    (select-sheet-parity.test.mjs recognises the detached select).
+ * 4. **The empty card has FOUR states, and only the last two may offer to make a design** — the words and rule are
+ *    `emptyStateFor` (link-designer-design-load.js).
  * 5. **The hint never describes a grid that is not on screen**.
- * 6. **A design holding MORE lines than the rotation is said, never trimmed**: the grid and
- *    every panel read the rotation's lines, the rest are stored and saved with it.
- * 7. **A cover week's totals are the contracted week, muted** (a convention, not a reading), its days
- *    a dash — unknown, not none; a floor is orange and ends in "+"; and a reason ADDS to the figure
- *    (links-app-15) — a cell's name replaces its content, and the total went unread. The hours
- *    averages are `weeklyHours`', as the checks row and the strip read them; only the DAYS average is
- *    the footer's own, over the WORKING lines (invariant 7), so both divisors are printed.
- * 8. **No night time is offered** (`shiftOptionsHtml`): CEAs work no nights, and
- *    `normaliseCustomShift` refuses one typed.
+ * 6. **A design holding MORE lines than the rotation is said, never trimmed**: the grid and every panel read the
+ *    rotation's lines; the rest are stored and saved with it.
+ * 7. **A cover week's totals are the contracted week, muted** (a convention, not a reading), its days a dash — unknown,
+ *    not none; a floor is orange and ends in "+"; and a reason ADDS to the figure (a cell's name replaces its content,
+ *    and the total went unread). The hours averages are `weeklyHours`', as the checks row and strip read them; only the
+ *    DAYS average is the footer's own, over the WORKING lines (invariant 7), so both divisors are printed.
+ * 8. **No night time is offered** (`shiftOptionsHtml`): CEAs work no nights, and `normaliseCustomShift` refuses one
+ *    typed.
  *
- * The pure parts — `shiftOptionsHtml`, `totalCellsHtml`, `coverFootHtml` — are tested by
- * link-designer-grid.test.mjs; the grid itself by e2e/link-designer.spec.js.
+ * The pure parts — `shiftOptionsHtml`, `totalCellsHtml`, `coverFootHtml` — are tested by link-designer-grid.test.mjs;
+ * the grid itself by e2e/link-designer.spec.js.
  */
 
 import { escapeHtml } from './roster-data.js';
@@ -121,10 +118,10 @@ export function coverFootHtml(cov, totals, patterns) {
     // The hours averages are `weeklyHours`', as the checks row and the strip read them; only the DAYS average is the
     // footer's own, over the WORKING lines (invariant 7), so both divisors are printed.
     const wh  = weeklyHours(patterns, TOTAL_POS);
-    // "(partial)" says what `hoursFigure` says on the checks row and the strip, on a line of its own under the
-    // figure: beside it, it widened the last columns past the card at 769px. Not a "+" floor — a line with no
-    // readable time is LEFT OUT of the average, which can then be high as well as low. The days average says it too
-    // when a line it counts has days that are a floor (`daysPartial`): averaged plain, "3" stood where the lines worked 4.
+    // "(partial)" says what `hoursFigure` says on the checks row and strip, on its own line under the figure (beside
+    // it, it widened the last columns past the card at 769px). Not a "+" floor — a line with no readable time is LEFT
+    // OUT, so the average can be high as well as low. The days average says it too when a counted line's days are a
+    // floor (`daysPartial`): plain, "3" stood where the lines worked 4.
     const avg = (/** @type {number|null} */ v, /** @type {string} */ text, /** @type {string} */ note, partial = false) =>
         `<td class="tot-cell tot-avg">` +
         (v === null ? `<span class="tot-avg-num">—</span>`
@@ -170,10 +167,10 @@ export function createDesignGrid(deps) {
     }
 
     /**
-     * A design holding MORE lines than the rotation. Nothing about opening one looks wrong — the grid and every
-     * panel read the rotation's lines, and the next save writes the rest back — so it is assessed as one thing and stored
-     * as another. The data is left alone (dropped on load or on save, it is somebody's work gone) and the fact is said.
-     * A statement, not a `confirm()`: there is no decision to take now.
+     * A design holding MORE lines than the rotation. Opening one looks normal — the grid and panels read the rotation's
+     * lines and the next save writes the rest back — so it is assessed as one thing and stored as another. The data is
+     * left alone (dropping it is somebody's work gone) and the fact is said: a statement, not a `confirm()`, as there
+     * is no decision to take now.
      */
     function _renderOverLengthNotice() {
         const el = document.getElementById('linksOverLengthNotice');
@@ -303,9 +300,7 @@ export function createDesignGrid(deps) {
     }
 
     /**
-     * The app's own sheet over one cell — never a native `<select>`, whose popup the OS draws. The button stays
-     * put, so a dismissed sheet has changed nothing. The options are `shiftOptions`', read off a detached select by
-     * the sheet's `readGroups`: one producer, its `<optgroup>`s the sheet's headings.
+     * The app's own sheet over one cell (header rule 3).
      * @param {any} btn  a cell button, whose `data-pos`/`data-day` the grid always writes
      */
     function openCellEdit(btn) {

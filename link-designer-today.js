@@ -1,21 +1,20 @@
 // @ts-check
 /**
- * link-designer-today.js — what the Link Designer reads from TODAY's roster: the shift times its cell
- * sheet offers, and today's link measured against the ORR fatigue factors for comparison. Pure: no
- * DOM, no Firebase. Tested by link-designer-today.test.mjs.
+ * link-designer-today.js — what the Link Designer reads from TODAY's roster: the shift times its cell sheet offers, and
+ * today's link measured against the ORR fatigue factors for comparison. Pure: no DOM, no Firebase. Tested by
+ * link-designer-today.test.mjs.
  *
  * ── TWO RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────
  *
- * 1. **The MAIN roster only** (since v19.98). The new link is the CEA roster WIDENED and does not take
- *    on the bilingual roster's work, so its times — none shared with main — are never offered, and a
- *    bilingual figure would compare against a rotation the design does not replace. Never splice
- *    two cycles together either: the JOIN reported a run of 19 days that neither roster has.
- * 2. **Each factor's threshold is its own row's** (link-designer-fatigue.js), never typed here: a sentence
- *    that types "13" and "4" goes on saying them after the rule it quotes has moved. The cycle's
- *    length is MEASURED from the roster, not stated.
+ * 1. **The MAIN roster only.** The new link is the CEA roster WIDENED and does not take on the bilingual roster's work,
+ *    so its times (none shared with main) are never offered, and a bilingual figure would compare against a rotation
+ *    the design does not replace. Never splice two cycles together either: the JOIN reported a run of 19 days that
+ *    neither roster has.
+ * 2. **Each factor's threshold is its own row's** (link-designer-fatigue.js), never typed here: a typed "13" or "4"
+ *    outlives the rule it quotes. The cycle's length is MEASURED from the roster, not stated.
  *
- * The baseline is measured ONCE per roster object (links-app-20): today's roster is a constant for
- * the session, and it ran for every painted cell — about a fifth of a paint's work — for one answer.
+ * The baseline is measured ONCE per roster object: today's roster is constant for the session, and measuring it per
+ * painted cell cost about a fifth of a paint's work for one answer.
  */
 
 import { weeklyRoster } from './roster-data.js';
@@ -24,11 +23,10 @@ import { DEFAULT_SHIFT_TIMES } from './link-designer-default-targets.js';
 import { assessFatigue } from './link-designer-fatigue.js';
 
 /**
- * The shift times the workspace offers. `early`/`late` are the MAIN roster's own (rule 1); the cell
- * sheet's `earlyOptions`/`lateOptions` add the default target table's, so a design generated from the
- * default can be edited to any time it is made of — listing only the roster's left a row's time on
- * screen and unselectable. CEAs work no nights, so none is listed (the brush bar uses the DESIGN's own
- * times, which is neither list).
+ * The shift times the workspace offers. `early`/`late` are the MAIN roster's own (rule 1); the cell sheet's
+ * `earlyOptions`/`lateOptions` add the default target table's, so a design generated from the default can be edited to
+ * any time it is made of (roster-only lists left a row's time unselectable). No nights. (The brush bar uses the
+ * DESIGN's own times, neither list.)
  * @param {Record<string, Record<string, string>>} [cycle]  a rotation, week → day → shift
  * @param {readonly string[]} [defaults]
  */

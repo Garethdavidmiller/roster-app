@@ -3,42 +3,38 @@
  * link-designer-grid-input.js — how the design grid on link-designer.html is OPERATED: from a keyboard, one Tab stop
  * and the arrow keys; with a mouse, a press-and-drag that paints every cell it crosses.
  *
- * link-designer-grid.js decides what a cell MEANS — paint it with the armed brush, or open the shift sheet
- * over it. This module decides only which cell an input lands on, and keeps focus
- * where a keyboard user left it. It reaches for no id of its own, so its rule, `cellAfterKey`, is
- * tested in Node (link-designer-grid-input.test.mjs) and the wiring in a browser (e2e/link-designer.spec.js).
+ * link-designer-grid.js decides what a cell MEANS; this module decides only which cell an input lands on, and keeps
+ * focus where a keyboard user left it. It reaches for no id of its own, so its rule, `cellAfterKey`, is tested in Node
+ * (link-designer-grid-input.test.mjs) and the wiring in a browser (e2e/link-designer.spec.js).
  *
- * ── ONE TAB STOP, NOT ONE PER CELL (desktop audit, Nov 2026) ──────────────────────────────────────
+ * ── ONE TAB STOP, NOT ONE PER CELL ────────────────────────────────────────────────────────────────
  *
- * Every cell is a `<button>`, and every button was a Tab stop — the whole rotation times seven days
- * between the paint bar and the generator, so a keyboard user crossed the grid to reach the next card.
- * It is now a ROVING TABINDEX, the WAI-ARIA data-grid pattern: the cell last used is the grid's one Tab
- * stop (`tabindex="0"`) and every other is `-1`; the arrow keys move between cells and stop at the
- * edges; Home and End go to either end of a line, and with Ctrl to the first or last cell of the grid.
- * The table keeps its own semantics (no `role="grid"`), so a screen reader still reads a table, and
- * every cell's name still says its line, its day and its shift.
+ * With every cell a Tab stop, a keyboard user crossed the whole rotation × seven days to reach the next card. So a
+ * ROVING TABINDEX, the WAI-ARIA data-grid pattern: the cell last used is the one Tab stop (`tabindex="0"`), every other
+ * `-1`; arrows move between cells and stop at the edges; Home and End go to either end of a line, with Ctrl to the
+ * first or last cell of the grid. No `role="grid"`, so a screen reader still reads a table, and every cell's name says
+ * its line, day and shift.
  *
- * Focus SURVIVES AN EDIT only because `applyShift` repaints the cell's button in place. It used to
- * build a new one, and focus — on the button Enter had just pressed, or the one the shift sheet's
- * close had just handed it back to — fell to `<body>` after every keyboard edit.
+ * Focus SURVIVES AN EDIT only because `applyShift` repaints the cell's button in place; a new button dropped focus to
+ * `<body>` after every keyboard edit.
  *
  * ── A MOUSE STROKE PAINTS EVERY CELL IT CROSSES ───────────────────────────────────────────────────
  *
- * With a brush armed, pressing a cell paints it, moving over others with the button held paints them
- * too, and the release ends the stroke. Three things keep it honest:
- *   1. ONLY A MOUSE. A finger on a phone scrolls the grid, and a touch stroke would paint every cell a
- *      scroll began on. Touch and pen keep what they had: the tap's `click` paints one cell.
- *   2. THE CLICK THAT ENDS A STROKE BELONGS TO IT. The press has already painted, so that click must
- *      neither paint again nor — after Escape disarmed the brush mid-stroke — open the sheet. A
- *      keyboard's click (`detail` 0) never belongs to a stroke.
- *   3. EVERY CELL GOES THROUGH THE GRID'S `paint` — `applyShift` (link-designer-grid.js), which marks the design
- *      dirty and owns "the same value is not a change". A stroke is only a faster way of clicking.
+ * With a brush armed, pressing a cell paints it, moving over others with the button held paints them too, and the
+ * release ends the stroke. Three things keep it honest:
+ *   1. ONLY A MOUSE. A finger scrolls the grid, and a touch stroke would paint every cell a scroll began on. Touch and
+ *      pen keep the tap's `click`, painting one cell.
+ *   2. THE CLICK THAT ENDS A STROKE BELONGS TO IT: the press already painted, so that click must neither paint again
+ *      nor — after Escape disarmed the brush mid-stroke — open the sheet. A keyboard's click (`detail` 0) never belongs
+ *      to a stroke.
+ *   3. EVERY CELL GOES THROUGH THE GRID'S `paint` — `applyShift` (link-designer-grid.js), which marks the design dirty
+ *      and owns "the same value is not a change". A stroke is only a faster way of clicking.
  *
  * ── THE PAINT BAR STAYS IN REACH ──────────────────────────────────────────────────────────────────
  *
- * From 768px on a fine pointer the paint bar sticks above the grid and the day header sticks beneath
- * it (link-designer.css) — at the bar's HEIGHT, which wraps with the chips, so `trackPaintBarHeight` measures
- * it and publishes it on the table as `--brush-bar-h`.
+ * From 768px on a fine pointer the paint bar sticks above the grid and the day header beneath it (link-designer.css) —
+ * at the bar's HEIGHT, which wraps with the chips, so `trackPaintBarHeight` measures and publishes it as
+ * `--brush-bar-h`.
  */
 
 /** @typedef {{ pos: number, day: number }} GridPoint  a 1-based line and a 0-based day column */
@@ -170,9 +166,8 @@ export function trackPaintBarHeight(bar, table) {
     // The fractional height, not `offsetHeight`: a rounded-down figure leaves a sub-pixel gap the rows show through.
     const measure = () => table.style.setProperty('--brush-bar-h', `${bar.getBoundingClientRect().height}px`);
     measure();
-    // Shown, hidden or rebuilt, it is measured AS IT HAPPENS. A ResizeObserver alone was enough in Chromium,
-    // but WebKit delivered its notice up to a second after the bar appeared, and a header measured before
-    // then stuck to the top of the screen, under the bar.
+    // Measured AS IT HAPPENS (shown, hidden or rebuilt): WebKit delivered a ResizeObserver notice up to a second after
+    // the bar appeared, and a header measured before then stuck under the bar.
     if (typeof MutationObserver === 'function') new MutationObserver(measure).observe(bar, { attributes: true, attributeFilter: ['style'], childList: true });
     // A wrap from a resize, from the font arriving or from a chip changing width: the ResizeObserver's.
     if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(bar);

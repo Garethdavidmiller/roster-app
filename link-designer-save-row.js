@@ -1,15 +1,13 @@
 // @ts-check
 /**
- * link-designer-save-row.js — the Link Designer's three status lines: the save row's outcome line, the empty
- * state's line while no design is open, and "Last saved by" (out of link-designer-app.js on 1 Dec 2026).
+ * link-designer-save-row.js — the Link Designer's three status lines: the save row's outcome line, the empty state's
+ * line while no design is open, and "Last saved by".
  *
- * Owns: how each line is written — its words through `setStatus` (so a leading ✓ is not read out), its voice as a
- *   class (`'ok'`, `'err'`, or `''`, the neutral one: under way, queued in this browser, or cleared), and the
- *   last-saved WHEN kept as one unbreakable phrase. `saveRowStatus` is the ONE writer of the save row's line.
- * Does NOT own: what is said or when (link-designer-app.js; the sentences are link-designer-action-words.js's), the
- *   last-saved label's words (link-designer-design-doc.js → `lastSavedLabel`), or which line a design action uses —
- *   the coordinator decides that by whether a design is open (`_designActionStatus`).
- * Edit here for: how a status line is painted. The words and voices are pinned by e2e/link-designer.spec.js.
+ * Owns how each line is painted — its words through `setStatus` (so a leading ✓ is not read out), its voice as a class
+ * (`'ok'`, `'err'`, or `''`, the neutral one), and the last-saved WHEN kept as one unbreakable phrase.
+ * Does NOT own what is said or when (link-designer-app.js; the sentences are link-designer-action-words.js's), the
+ * last-saved label's words (link-designer-design-doc.js → `lastSavedLabel`), or which line a design action uses
+ * (`_designActionStatus`, by whether a design is open). The words and voices are pinned by e2e/link-designer.spec.js.
  */
 
 import { setStatus } from './status-text.js';

@@ -1,37 +1,34 @@
 // @ts-check
 /**
- * link-designer-build-button.js — the Link Designer "Build the link" press, end to end: read the target table and
- * the line-order switches, generate, reorder, hand the result to the coordinator, hold the button
- * still through the reflow, and say what was built. What the press SAYS and remembers is
- * link-designer-build-press.js's (pure); the generator is link-designer-generate.js and the line order
- * link-designer-adjacency.js.
+ * link-designer-build-button.js — the Link Designer "Build the link" press, end to end: read the target table and the
+ * line-order switches, generate, reorder, hand the result to the coordinator, hold the button still through the reflow,
+ * and say what was built. What the press SAYS and remembers is link-designer-build-press.js's (pure); the generator is
+ * link-designer-generate.js and the line order link-designer-adjacency.js.
  *
- * Moved out of link-designer-app.js on 25 Nov 2026 (the coordinator's maintainability split), its body and
- * comments as they were. The working copy stays the coordinator's: the press READS it through
- * getters before its question, and hands the built patterns back through `applyBuilt`, which
- * replaces the copy (a proposal or an empty page gets a NEW unsaved design), marks it dirty and
- * redraws. `_asNew` is decided BEFORE the question, as it always was.
+ * The working copy stays the coordinator's: the press READS it through getters before its question, and hands the built
+ * patterns back through `applyBuilt`, which replaces the copy (a proposal or an empty page gets a NEW unsaved design),
+ * marks it dirty and redraws. `_asNew` is decided BEFORE the question.
  *
  * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
  *
- * 1. **Nothing is built until the designs are in** (links-app-1): the load replaces the working copy
- *    when it lands, so a design built before it would vanish unasked (`STILL_LOADING`).
- * 2. **The app never opts out of a generator gate** — neither the contract gate's opt-out nor the
- *    minimum-rest gate's is ever passed here (link-designer-contract.test.mjs reads this file for both names).
- * 3. **Say it, then do it** (links-app-21): the line-order search runs on the main thread after the
- *    confirm, so the button is HELD and says so, a frame is given to paint that, and the release is
- *    booked BEFORE the search, so a tap during it is dropped and nothing the search throws can leave
- *    the button held.
- * 4. **A box's own figure, never a falsy one swapped for the default** (links-app-8, `boxFigure`):
- *    "at least 0" is a real answer. Only a box holding no number falls back; one under its minimum
- *    is raised to it; and the box is written back, so it never shows a figure the build did not use.
- * 5. **The fingerprint is the whole input surface**, so a nudged headcount starts again at the
- *    canonical build (`createBuildCounter`, link-designer-build-press.js rule 5).
- * 6. **The button is held still through the reflow** (v20.54): the first build grows the card above
- *    by a whole grid, and the dialog's unlock scrolls after this handler, so the loop VERIFIES rather
- *    than trusts, with two budgets — one to wait for the unlock, one to converge (v21.83).
- * 7. **The line is written where the pressing happens as well as where the saving does** — the save
- *    row's copy carries the `aria-live`, the mirror beside the button is `aria-hidden`.
+ * 1. **Nothing is built until the designs are in**: the load replaces the working copy when it lands, so a design built
+ *    before would vanish unasked (`STILL_LOADING`).
+ * 2. **The app never opts out of a generator gate** — neither the contract gate's opt-out nor the minimum-rest gate's
+ *    is ever passed here (link-designer-contract.test.mjs reads this file for both names).
+ * 3. **Say it, then do it**: the line-order search runs on the main thread after the confirm (0.2–0.7 s on a desktop,
+ *    several times that on a phone), so the button is HELD and says so, a frame is given to paint that, and the release
+ *    is booked BEFORE the search, so a tap during it is dropped and nothing the search throws can leave the button
+ *    held.
+ * 4. **A box's own figure, never a falsy one swapped for the default** (`boxFigure`): "at least 0" is a real answer.
+ *    Only a box holding no number falls back; one under its minimum is raised to it; and the box is written back, so it
+ *    never shows a figure the build did not use.
+ * 5. **The fingerprint is the whole input surface**, so a nudged headcount starts again at the canonical build
+ *    (`createBuildCounter`, link-designer-build-press.js rule 5).
+ * 6. **The button is held still through the reflow**: the first build grows the card above by a whole grid, and the
+ *    dialog's unlock scrolls after this handler, so the loop VERIFIES rather than trusts, with two budgets — one to
+ *    wait for the unlock, one to converge.
+ * 7. **The line is written where the pressing happens as well as where the saving does** — the save row's copy carries
+ *    the `aria-live`, the mirror beside the button is `aria-hidden`.
  *
  * `boxFigure` is tested by link-designer-build-button.test.mjs; the press by e2e/link-designer.spec.js.
  */
@@ -106,10 +103,7 @@ export function initBuildButton({ targets, isLoading, getDesign, getProposalId, 
         const _asNew = !design || !!activeProposalId;
         if (!await confirmDialog(buildConfirm({ lines: TOTAL_POS, name: design?.name ?? '', proposal: !!activeProposalId, dirty: isDirty(), hasWork: _hasWork }))) return;
 
-        // SAY IT, THEN DO IT (links-app-21): the line-order search runs on the main thread after the confirm,
-        // about 0.2–0.7 s on a desktop and several times that on a phone. So the button is HELD and says so,
-        // a frame is given to paint that, and the release is booked BEFORE the search, so a tap during it is
-        // dropped and nothing the search throws can leave the button held.
+        // SAY IT, THEN DO IT (header rule 3).
         if (_mirrorEl) { _mirrorEl.textContent = 'Building the link…'; _mirrorEl.hidden = false; }
         actionStatus('Building the link…', '');
         if (_btnEl) /** @type {HTMLButtonElement} */ (_btnEl).disabled = true;
@@ -121,9 +115,7 @@ export function initBuildButton({ targets, isLoading, getDesign, getProposalId, 
             variety: _chk('objVariety'), maxRun: _chk('objMaxRun'), gentle: _chk('objGentle'),
             weekends: _chk('objWeekends'), longWeekends: _chk('objLongWeekends'),
         };
-        // A box's own figure, never a falsy one swapped for the default (links-app-8): "at least 0" is a real
-        // answer. Only a box holding no number falls back; one under its minimum is raised to it. Either way
-        // the box is written back, so it never shows a figure the build did not use.
+        // A box's own figure, never a falsy default (header rule 4).
         const _num = (/** @type {string} */ id, /** @type {number} */ dflt, min = 0) => {
             const el = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
             const n = boxFigure(el?.value ?? '', dflt, min);
@@ -143,10 +135,9 @@ export function initBuildButton({ targets, isLoading, getDesign, getProposalId, 
 
         // A proposal is not yours to overwrite: `_asNew` makes a NEW unsaved design, named on its first save.
         applyBuilt(_final, _asNew);
-        // HOLD THE BUTTON STILL THROUGH THE REFLOW (v20.54): the first build grows the card above by a whole
-        // grid. The dialog's unlock ends in `window.scrollTo(0, saved)` after this handler, so the loop
-        // VERIFIES rather than trusts — measure, shift, repeat to 1px — with two budgets, one to wait for the
-        // unlock and one to converge (v21.83: one budget was spent waiting on a loaded runner).
+        // HOLD THE BUTTON STILL THROUGH THE REFLOW (header rule 6): the dialog's unlock ends in `window.scrollTo(0,
+        // saved)` after this handler, so measure, shift, repeat to 1px — one budget alone was spent waiting on a loaded
+        // runner.
         if (_btnEl && _btnViewTop !== undefined) {
             const _waitUntil = performance.now() + 3000;
             const _workUntil = performance.now() + 5000;

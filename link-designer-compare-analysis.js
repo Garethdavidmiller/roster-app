@@ -3,32 +3,21 @@
  * link-designer-compare-analysis.js — what the difference between two Link Designer designs MEANS, for compare mode.
  * Pure: no DOM, no Firebase. `link-designer-compare.js` renders it; `link-designer-compare-analysis.test.mjs` pins it.
  *
- * ── WHY THIS EXISTS (v24.25) ────────────────────────────────────────────────────────────────────
- *
- * Compare mode showed two grids with a gold cell diff, and from v22.60 a strip of four headline
- * figures. The Coverage and Design-checks cards below still described only the ACTIVE design. So the
- * two reasons anybody compares proposals — their cover against the service, and their fatigue
- * findings — were the one thing compare mode did not do. The December 2026 plan (now in git) recorded it as
- * "deliberately deferred, not rejected … built once there are two real proposals to compare", and by
- * September 2026 there were twenty-two.
+ * The two reasons anybody compares proposals — cover against the service, and fatigue findings — are what the grids'
+ * cell diff and the headline strip do not show; this module answers them for both designs.
  *
  * ── FOUR RULES AN EDIT CAN BREAK ────────────────────────────────────────────────────────────────
  *
- * 1. **Every figure comes from the function the single-design card calls, called the same way.**
- *    `summariseDemand` with the design's OWN window, `peakHours` on the same profile,
- *    `assessHardLimits`, `assessFatigue`. A comparison that computed any of these its own way would
- *    let the two views report one design differently a few seconds apart — the failure the v22.60
- *    strip was written to rule out.
- * 2. **It scores nothing and picks no winner.** Each row is `A → B`. The fatigue panel's own rule
- *    stands here too: a factor is PRESENT, STANDING or CLEAR, never good or bad, and nothing here may
- *    turn a count into a verdict.
- * 3. **An unchanged figure is still reported.** "The same in both" and "not measured" must never look
- *    alike — the app's most repeated defect. Fatigue factors that read the same are COUNTED, and the
- *    ones present in both are NAMED, because a factor both designs carry is exactly the finding a
- *    reader comparing them could miss.
- * 4. **Each design is read against its own window**, and the result says when the two differ. Compare
- *    mode diffs cells, not windows; two designs built to different spans are not like for like, and
- *    the uncovered-hours figure is where that would otherwise hide.
+ * 1. **Every figure comes from the function the single-design card calls, called the same way.** `summariseDemand` with
+ *    the design's OWN window, `peakHours` on the same profile, `assessHardLimits`, `assessFatigue` — or the two views
+ *    report one design differently seconds apart.
+ * 2. **It scores nothing and picks no winner.** Each row is `A → B`. A factor is PRESENT, STANDING or CLEAR, never good
+ *    or bad, and no count becomes a verdict.
+ * 3. **An unchanged figure is still reported.** "The same in both" and "not measured" must never look alike — the app's
+ *    most repeated defect. Fatigue factors that read the same are COUNTED, and those present in both are NAMED: a
+ *    factor both designs carry is exactly what a comparing reader could miss.
+ * 4. **Each design is read against its own window**, and the result says when the two differ: compare diffs cells, not
+ *    windows, and the uncovered-hours figure is where different spans would otherwise hide.
  */
 import { ROTATING_LINES } from './link-designer-design.js';
 import { windowsDiffer } from './link-designer-window.js';
@@ -57,15 +46,13 @@ export function compareDesigns(a, b, { lines = ROTATING_LINES } = {}) {
     const ra = analyse(a, lines), rb = analyse(b, lines);
     const sa = ra.service, sb = rb.service;
 
-    // THE BUSIEST HOUR OF EACH DAY CLASS, BY TRAIN LENGTH — the measure the heat map's demand row is
-    // shaded by. Taken from the profile, not from either design, so both are asked about the same
-    // hour. A class with no busiest hour (an empty profile row) is left out rather than invented.
+    // THE BUSIEST HOUR OF EACH DAY CLASS, BY TRAIN LENGTH — the heat map demand row's measure — taken from the profile,
+    // so both designs are asked about the same hour. A class with no busiest hour is left out, not invented.
     //
-    // THE WEEKDAY CLASS IS FIVE DAYS OF COVER, NOT ONE. `DAY_CLASSES` names Monday as the weekday
-    // representative, which is right for the DEMAND profile (the timetable is the same Mon–Fri) and
-    // wrong for a design's cover, which varies by day. v24.25 read Monday's cover and labelled it
-    // Mon–Fri, so a design bare at 17:00 on a Friday read as fully staffed. The figure is now the
-    // FEWEST on duty on any weekday, and `where` names the day(s) that have it.
+    // THE WEEKDAY CLASS IS FIVE DAYS OF COVER, NOT ONE. `DAY_CLASSES` names Monday as the weekday representative, right
+    // for the DEMAND profile (the timetable is the same Mon–Fri) and wrong for a design's cover, which varies by day:
+    // Monday's cover labelled Mon–Fri read a design bare at 17:00 on a Friday as fully staffed. The figure is the
+    // FEWEST on duty on any weekday, and `where` names the day(s).
     const busiest = [];
     for (const { cls, day, label } of DAY_CLASSES) {
         const hour = peakHours(DEC_2026_DEMAND, cls).byCars;
@@ -112,17 +99,15 @@ export function compareDesigns(a, b, { lines = ROTATING_LINES } = {}) {
     for (const r of fa.results) {
         const o = byCode.get(key(r));
         if (!o) continue;
-        // Present on both sides is named whatever the figures — asked BEFORE the same-reading test,
-        // or a factor both designs carry at different values is never listed as carried by both.
-        // …and it keeps the caveat (48-hour review): a factor whose definition is still to confirm
+        // Present on both sides is named whatever the figures — asked BEFORE the same-reading test, or a factor both
+        // carry at different values is never listed as carried by both. It keeps the caveat: a factor still to confirm
         // must not read here as a bare finding when the Design checks card qualifies it.
         if (r.status === 'present' && o.status === 'present') presentInBoth.push({ code: r.code, title: r.title, confirm: Boolean(r.confirm || o.confirm) });
         const same = r.status === o.status && String(r.value ?? '') === String(o.value ?? '');
         if (same) { unchanged++; continue; }
-        // The CAVEATS travel with the reading (v24.25). v24.25 kept only status and value, so a factor
-        // whose definition is still to be confirmed read here as a bare fact, and a figure lost the
-        // threshold that says what it is measured against. The Design checks card shows both; a
-        // comparison that dropped them would state the same finding more strongly than the card does.
+        // The CAVEATS travel with the reading: without them a to-be-confirmed factor read as bare fact and a figure
+        // lost the threshold it is measured against — the same finding stated more strongly than the Design checks card
+        // states it.
         changed.push({ code: r.code, title: r.title, family: r.family,
             confirm: Boolean(r.confirm || o.confirm), threshold: r.threshold ?? o.threshold,
             a: { status: r.status, value: r.value }, b: { status: o.status, value: o.value } });
