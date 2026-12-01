@@ -16,25 +16,10 @@ export function lsSet(k, v) { try { localStorage.setItem(k, v); }        catch(e
 /** @param {string} k */
 export function lsDel(k)    { try { localStorage.removeItem(k); }        catch(e) { _warnOnce(e); } }
 /**
- * A localStorage write whose SUCCESS is verified, for the one case where `lsSet`'s forgiveness is
- * the wrong behaviour: a MOVE — write the new key, then delete the old one.
- *
- * `lsSet` swallows the exception on purpose. iOS private mode, a full quota and a locked-down
- * browser all throw on any access, and a preference that fails to save is not worth crashing a page
- * over. But a migration reads that silence as success and then deletes the source, so a single
- * failed write destroys the only copy — permanently, and with a completion marker written on top so
- * it is never retried. Reproduced by an external audit against the CEA-code and namespace
- * migrations: both left the old key gone, the new key absent, and migration recorded as
- * done.
- *
- * So this one reads the value BACK. Not because `setItem` lies, but because the layer above it is
- * built to say nothing when it fails, and a destructive caller needs an answer rather than a
- * silence. It is the same discipline `paycalc-transfer-card.js` already applies to restore — the
- * repo had the right instinct in one place and not the other.
- *
- * Deliberately NOT the default: changing `lsSet` globally would make ~200 ordinary preference
- * writes throw or branch for a case that only matters when something is about to be deleted.
- *
+ * A localStorage write whose SUCCESS is verified, for a MOVE (write the new key, delete the old). `lsSet`
+ * swallows failures on purpose (iOS private mode, full quota), but a migration read that silence as success
+ * and deleted the only copy, then marked itself done (reproduced on the CEA-code and namespace migrations).
+ * So this reads the value BACK. Not the default: ~200 ordinary preference writes do not need it.
  * @param {string} k
  * @param {any} v
  * @returns {boolean} true only if the value was stored AND reads back identical
@@ -102,23 +87,10 @@ function _restore(k, before) {
 }
 
 /**
- * Write TWO keys, or neither (v22.19, external review).
- *
- * `lsSetVerified(a) && lsSetVerified(b)` returns the right answer and leaves the wrong state: when
- * the first lands and the second does not, the caller correctly reports failure while the first key
- * HAS changed. The pay calculator's bulk fill is where that bit — a period saved with Calendar
- * hours but without its gold roster snapshot reads as hand-entered, which is both a lie about its
- * provenance and, because an entered period is never re-filled, a state the offered retry cannot
- * reach.
- *
- * Same family as `lsMove` above and the same invariant: **never leave storage in a state no caller
- * intended**. There the rule is "don't delete the source until the destination is verified"; here
- * it is "put the first key back if the second will not go".
- *
- * The rollback can itself fail — storage that refused a write may refuse the undo. Nothing better is
- * available from here, and attempting it is strictly better than not: `false` is returned either
- * way, so a caller is never told a half-write succeeded.
- *
+ * Write TWO keys, or neither. `lsSetVerified(a) && lsSetVerified(b)` reports failure but leaves the first key
+ * changed — the pay calculator's bulk fill saved Calendar hours without their roster snapshot, reading as
+ * hand-entered and unreachable by the retry. **Never leave storage in a state no caller intended**: the first
+ * key is put back if the second will not go. The rollback may fail too; `false` is returned either way.
  * @param {string} keyA @param {string} valueA
  * @param {string} keyB @param {string} valueB
  * @returns {boolean} true only when BOTH keys were written and read back
@@ -152,19 +124,11 @@ export function lsSetBothVerified(keyA, valueA, keyB, valueB) {
 const PROBE_KEY = 'myb_ls_probe';
 
 /**
- * Will this browser let the app SAVE? True only when a probe write reads back; the probe is then
- * removed.
- *
- * WHY A WRITE, NOT A READ. Everything else here forgives a refused write on purpose, which is right
- * for a preference and wrong for a page that PROMISES to keep what is typed into it: the Pay
- * Calculator said "Saved automatically as you type" over storage that kept nothing (the iPhone
- * audit, 7 Nov 2026). Storage refuses in two shapes and a read catches only one. The getter can
- * throw (Safari's "Block All Cookies") — but then a page cannot read its own session either, and
- * the member meets the sign-in card, never the promise. Or reads succeed while writes throw (a full
- * quota): the shape in which a page renders, reads its session, and loses every figure typed in.
- *
- * Not cached: storage that fills up mid-session is exactly the case a remembered "yes" would hide.
- * It costs one tiny write, so ask it when the answer is wanted, not in a loop.
+ * Will this browser let the app SAVE? True only when a probe write reads back (then removed). A WRITE,
+ * because storage refuses in two shapes and a read catches one: a throwing getter (the member meets the
+ * sign-in card anyway), or working reads with failing writes (a full quota) — a page renders and loses every
+ * figure typed while saying "Saved automatically" (iPhone audit, 7 Nov 2026). Not cached: storage can fill
+ * mid-session. One tiny write; ask when wanted, not in a loop.
  * @returns {boolean}
  */
 export function lsAvailable() {
@@ -225,45 +189,19 @@ function _persistLevers() {
 }
 
 /**
- * Ask the browser to make this origin's storage DURABLE — once, and once more each time a lever that
- * can change its answer starts to hold (Nov 2026, the owner's decision).
- *
- * WHY. The pay calculator's figures live in localStorage and nowhere else — never sent to a server,
- * by design — so they are the one thing in this app that cannot be recreated. Without a persistence
- * grant that storage is "best-effort": the browser may evict it under storage pressure, and the
- * member simply finds a year of entries gone. Measured in Chromium: `navigator.storage.persist`
- * exists, `persisted()` is false and the quota is ~820MB, i.e. the data sits in exactly that
- * evictable class today, and nothing has ever asked otherwise.
- *
- * ON ANDROID IT IS A REAL REQUEST; ON AN iPHONE ITS EFFECT IS UNKNOWN (corrected 7 Nov 2026, iPhone
- * audit). On Chromium the API is there, Chrome grants by heuristic (installed / engaged) without a
- * prompt, and the grant protects the whole ORIGIN, so the Firestore cache and the saved session
- * benefit too. This used to say WebKit has no `navigator.storage` at all — but that was measured on
- * the Linux WebKit build the test suite runs, not on Safari, which has had the whole Storage API since
- * Safari 17 / iOS 17 and grants `persist()` by heuristic, such as being opened as a Home Screen web app
- * (WebKit, "Updates to Storage Policy", 2023). So on an iPhone this call is made. Whether it is granted
- * in a Safari tab, and whether a grant spares the tab Safari's seven-day deletion, nobody has measured
- * (IPHONE_RELEASE_CHECKLIST.md → C has the device check); installing stays the known lever
- * (KNOWN_LIMITATIONS → "iPhones keep two separate copies…").
- *
- * WHY IT ASKS ONLY WHEN THERE IS SOMETHING TO LOSE. Firefox (unlike Chrome) shows a permission
- * doorhanger for this, and a first-run visitor with no pay data would meet it having nothing at
- * stake — a prompt that reads as the app asking for something unexplained. Passing the key prefix
- * means the request happens on the first open AFTER the member has saved something, which is both
- * the earliest useful moment and the first moment it can be explained by what they just did.
- *
- * A REFUSAL IS NOT FOR EVER. This asked once per device whatever the answer, and the
- * likely first answer — Chrome, in a tab, before the app is installed — is a silent no: Chrome shows
- * no prompt, it decides by its own rule. So after the member installed the app or allowed
- * notifications, when Chrome would have said yes, nothing asked again, and the figures stayed
- * evictable. Now the ANSWER is kept: a yes ends it, and a no is asked again once — only once — for
- * each lever that has started to hold since (`_persistLevers`). That cannot nag: Chrome and Safari
- * never prompt, and Firefox remembers its own prompt's answer, so its doorhanger comes back only for
- * a member who closed it unanswered — at most once per new lever.
- *
- * Fire-and-forget: the result changes nothing the member can see, a refusal is not an error, and
- * every branch is wrapped because this whole module exists for browsers that throw on storage.
- *
+ * Ask the browser to make this origin's storage DURABLE — once, and once more each time a lever that can
+ * change its answer starts to hold (owner, Nov 2026). The pay figures exist only in localStorage; without a
+ * grant they are evictable (measured: `persisted()` false, ~820MB quota).
+ * On Chromium the grant is by heuristic (installed / engaged), unprompted, and covers the whole ORIGIN.
+ * Safari has had the Storage API since iOS 17 and grants by heuristic (e.g. a Home Screen app), so on an
+ * iPhone this call is made; whether a tab is granted, or spared Safari's seven-day deletion, is unmeasured
+ * (IPHONE_RELEASE_CHECKLIST.md → C; KNOWN_LIMITATIONS → "iPhones keep two separate copies…").
+ * ONLY WHEN THERE IS SOMETHING TO LOSE (`keyPrefix`): Firefox shows a doorhanger, which a first-run visitor
+ * would meet with nothing at stake.
+ * A REFUSAL IS NOT FOR EVER: Chrome's likely first answer, in an uninstalled tab, is a silent no, so a yes
+ * ends it and a no is asked again once per lever that starts to hold since (`_persistLevers`) — no nagging
+ * (Chrome and Safari never prompt; Firefox remembers its own answer).
+ * Fire-and-forget; every branch wrapped.
  * @param {string} keyPrefix only ask once this device holds at least one key starting with it
  * @returns {void}
  */

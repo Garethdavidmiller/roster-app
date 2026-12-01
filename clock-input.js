@@ -1,32 +1,20 @@
 // @ts-check
 /**
- * clock-input.js — the rules of a TEXT clock box: what counts as a time, what the box shows while
- * one is being typed, and what it holds once it is left. No DOM calls, no Firebase, no imports: the
- * rules are pure, and the one fact they cannot read from a string — whether an entry is an EDIT of a
- * time the box held — is remembered per box (`shapeClockBox`, `settleClockBox`).
+ * clock-input.js — the rules of a TEXT clock box: what counts as a time, what the box shows while one is
+ * typed, and what it holds once left. Pure and import-free; the one fact a string cannot carry — whether an
+ * entry EDITS a time the box held — is remembered per box (`shapeClockBox`, `settleClockBox`).
  *
- * Four places in the app type a time into a text box rather than an `<input type="time">`: the
- * roster review's entry control (`manualCellValue`, override-utils.js), the Admin week grid
- * (admin-time-inputs.js), the Overtime custom-hours row (overtime-form.js) and the Link Designer window
- * editor (link-designer-window-editor.js). Each refused the native control
- * for the same measured reason — Chromium renders it from the OS format settings, not the page, so
- * it shows `06:00 AM` beside 24-hour shift badges — and each pays the same price: nothing in the
- * browser validates the value or helps type it any more. Both halves of that price are paid here,
- * once, so that the next box cannot pay only one of them.
+ * Four screens type times into text boxes rather than `<input type="time">` (the roster review's entry
+ * control, the Admin week grid via admin-time-inputs.js, Overtime's custom row, the Link Designer window
+ * editor), because Chromium renders the native control from OS settings (`06:00 AM` beside 24-hour badges).
+ * That loses validation and typing help; both are paid back here, once.
  *
- * Extracted from override-utils.js at v24.61 when `formatClockInput` arrived and the coordinator
- * ratchet said that file had grown past 900 lines. It was right in the way it is meant to be: both
- * functions are rules a Node test pins without a DOM, and neither is about overrides.
+ * `isClockTime` ACCEPTS; `formatClockInput` and `finaliseClockInput` SHAPE — never widening what the guard
+ * admits.
  *
- * `isClockTime` ACCEPTS; `formatClockInput` and `finaliseClockInput` SHAPE. A shaped value is still
- * judged — the shapers never widen what the guard admits, they only make the admitted form
- * reachable from a phone.
- *
- * **A screen asks a box ONE question when it is left: `readClockBox`** (external review of v26.87). The
- * answer is a time to take, an empty box, or a refusal with its reason — never a string to judge for itself.
- * Each of the four screens once judged the settled text its own way, and the Link Designer window judged it by a
- * laxer rule than the other three: an unfinished edit, "6:30" from Delete at the front of 16:30, was taken
- * there as 06:30. `clockBoxCallers` in clock-input.test.mjs holds every caller to it.
+ * **A screen asks a box ONE question when it is left: `readClockBox`** — a time, empty, or a refusal with its
+ * reason, never a string to judge itself (one screen once took an unfinished edit "6:30" as 06:30).
+ * `clockBoxCallers` in clock-input.test.mjs holds every caller to it.
  */
 
 /**
@@ -46,25 +34,15 @@ export function isClockTime(v) {
 }
 
 /**
- * What a TEXT clock box should show after each keystroke (v24.61, iOS audit). The boxes are
- * `inputmode="numeric"`, and on an iPhone that keypad has digits and nothing else — no colon — so
- * a box whose reader demands `HH:MM` could not be filled from a phone at all: the Link Designer window
- * times reverted "0730" and the roster review's entry cells stayed "Not saved" on it. The admin
- * week grid had solved this on its own since v10; this is that rule as a pure function, and since
- * v24.64 the week grid uses it too (admin-time-inputs.js keeps only the focus move): keep the
- * digits, at most four; the colon goes in after the hour once there is one; a four-digit run that
- * is not a time ("2400", "6300") is left for `isClockTime` to refuse — reshaping it would produce
- * a valid time nobody typed. Setting a box to the value it already holds is a no-op for the caret,
- * so callers may assign the result unconditionally.
- *
- * THREE DIGITS ARE RESHAPED HERE ONLY WHEN NO FOURTH COULD FOLLOW (whole-app review, Oct 2026). A
- * first digit of 3 to 9 cannot begin an hour, so "630" can only be 06:30 and becomes it at once.
- * "240" is different: it may be 02:40, or the first three keys of "2400". This function used to
- * read every run whose first pair passed 23 as a dropped zero, so "240" became "02:40" — five
- * characters, a full box — and the last 0 of a midnight finish was never typed; 02:40 is a valid
- * time, so it saved. The unit test fed the whole string "2400" and passed, because a whole string
- * is not how a box is filled. A first pair of 24 to 29 is now left as typed, and the dropped-zero
- * reading waits for the box to be left (`finaliseClockInput`), when no fourth digit is coming.
+ * What a TEXT clock box shows after each keystroke (iOS audit): the numeric keypad has no colon, so a box
+ * demanding `HH:MM` could not be filled from a phone. Keep the digits (at most four); the colon goes after
+ * the hour once there is one; a four-digit non-time ("2400", "6300") is left for `isClockTime` to refuse —
+ * reshaping would invent one. Assigning the same value is a caret no-op, so callers may assign
+ * unconditionally.
+ * THREE DIGITS ARE RESHAPED HERE ONLY WHEN NO FOURTH COULD FOLLOW: a first digit 3–9 cannot begin an hour, so
+ * "630" becomes 06:30 at once; "240" may be the start of "2400", so a first pair 24–29 waits for the box to
+ * be left (`finaliseClockInput`) — reading it at once saved midnight finishes as 02:40. (A whole-string test
+ * passed; a box is filled a key at a time.)
  * @param {string} raw  whatever is in the box
  * @param {{ edited?: boolean }} [opts]  `edited`: three digits left by deleting from a time (`shapeClockBox`) — never padded
  * @returns {string}
@@ -99,54 +77,32 @@ export function finaliseClockInput(raw, { edited = false } = {}) {
     return formatClockInput(raw, { edited });
 }
 
-// ── A NEW TIME TYPED SHORT, OR WHAT IS LEFT OF AN OLD ONE (external review of v26.79) ─────────────
-//
-// Both shortcuts above read three digits as a time with its leading zero dropped: "130" is 01:30, "630"
-// is 06:30. That is right for a time being TYPED, and wrong for one being EDITED. An admin who opens
-// 22:30, deletes the last 0 and leaves the box has "22:3", the digits 223, and the dropped-zero reading
-// made that 02:23: a valid time, so it saved, and it looked like an answer. Deleting the 1 of 16:30 did
-// the same while typing ("630" became 06:30 at once). A string cannot tell the two apart, because
-// "130" typed new and "22:3" left over are both three digits, so each box remembers the one fact that
-// can: whether its digits are what is left of a time it held. If so, neither shortcut applies, and
-// the box keeps what is there: incomplete, and refused at Save like any other unfinished time.
-//
-// The memory is a WeakMap keyed by the box, holding what the box last showed. Its rules (24-hour review,
-// 25 Nov 2026, which found the first version's three gaps):
-//   1. AN EDIT KEEPS WHAT IS IN THE BOX — the digits and the colon where the member left them, never
-//      re-split as HH:MM (with no colon left in it, it goes after the hour as usual). Re-splitting moved the colon: the first 2 of 22:30 deleted showed "23:0", the
-//      caret jumped to the end, and the 1 typed to make 12:30 made 23:01, a valid time, so it saved.
-//      Kept as "2:30", the 1 lands where it is typed.
-//   2. TYPING OVER PART OF A TIME IS AN EDIT, as deleting from one is. Selecting the 30 of 22:30 and typing
-//      4 left "22:4", read as new and settled to 02:24 — the very answer rule 1's deletion case was written
-//      to stop. The event says what was typed (`data`): when some of the held time's digits survive beside
-//      it, it is an edit; when none do (select all, then type or paste) it is a new time, shortcuts and all.
-//   3. A deletion that leaves two or three digits is an edit when the box held a time before it, or when
-//      the box was never seen (what it held came from the page: a stored time).
-//   4. THE FLAG CLEARS when the box holds a complete time again, or is emptied to one digit or none, which is
-//      how a new time is started. It stayed on after an edit was finished, and a time pasted in later lost
-//      its shortcut.
-//   5. A BOX THE PAGE HAS WRITTEN SINCE is read the safe way: its digits are an edit. A box whose remembered
-//      value is not what it now shows, on a deletion, or one whose digits could not have come from what it
-//      remembered plus the keys just typed (`couldFollow`), was set by the page — a prefill, a redraw, the
-//      Shift pill toggled. Trusting the memory there settled "10:8" (the 55 of a prefilled 10:55 typed over)
-//      to 01:08 (the random-edit test, e2e/clock-box-properties.spec.js, 25 Nov 2026).
-//   7. WHAT THE BOX HELD IS ASKED, NOT GUESSED (25 Nov 2026, the review of rules 5 and 6). The browser's
-//      `beforeinput` event fires just before every change, with the box still holding its old value, and every
-//      caller reports it (`noteClockBoxBefore`), with the selection it held. With that in hand an entry is an
-//      EDIT exactly when the box held a complete time, or an unfinished edit of one, and some of its digits lie
-//      outside what the change replaced — whatever made the change: a key, a paste, an Android keyboard's
-//      composition, an autofill. What was typed is never read for this: a paste cut short by the box's five
-//      characters lands less than it says ("1:30" pasted over the 23 of 23:45 lands "1"), and read from its text
-//      it looked like the whole time replaced, and 01:45. Replacing the whole time is a new one, shortcuts and all. Rule 5's guess from memory let a
-//      page-written time that began with the member's own digits through (type 10, the page writes 10:20 back,
-//      type 5 over the 20 → 01:05), and only a typed key counted as typing over, so a paste over part of a
-//      prefilled time still invented one. The memory (rules 3–5) is kept only for a box whose caller never
-//      reported a `beforeinput`.
-//   6. THE CARET STAYS WITH ITS DIGITS. Writing a reshaped value into the box throws the caret to its end, so
-//      deleting the colon of 22:30 ("2230", re-split to "22:30") left the caret after the 0, and the edit
-//      that followed landed there: Backspace, Backspace, 1, meant as 21:30, saved 22:31. Every caller writes
-//      the box through `shapeClockBoxInPlace`, which puts the caret back after as many digits as stood
-//      before it (one more for a zero it supplied).
+// ── A NEW TIME TYPED SHORT, OR WHAT IS LEFT OF AN OLD ONE ── The dropped-zero shortcuts are right for a time
+// TYPED and wrong for one EDITED: deleting the last 0 of 22:30 left "22:3", settled to 02:23 — valid, so
+// saved. A string cannot tell them apart, so each box remembers whether its digits are what is left of a time
+// it held; if so, no shortcut applies, and the incomplete time is refused at Save.
+// The memory is a WeakMap keyed by the box, holding what it last showed (rules from the 25 Nov 2026 review):
+//   1. AN EDIT KEEPS WHAT IS IN THE BOX — digits and colon where the member left them, never re-split
+//      (re-splitting moved the colon and turned an intended 12:30 into 23:01). With no colon left, it goes
+//      after the hour as usual.
+//   2. TYPING OVER PART OF A TIME IS AN EDIT, as deleting from one is (typing 4 over the 30 of 22:30 settled
+//      to 02:24). When none of the held digits survive (select all, then type or paste), it is a new time.
+//   3. A deletion leaving two or three digits is an edit when the box held a time, or was never seen (its
+//      value came from the page).
+//   4. THE FLAG CLEARS when the box holds a complete time again, or is emptied to one digit or none (how a
+//      new time starts).
+//   5. A BOX THE PAGE HAS WRITTEN SINCE is read the safe way, as an edit: a remembered value differing from
+//      what it shows on a deletion, or digits that could not follow from memory plus the keys typed
+//      (`couldFollow`) — a prefill, a redraw (e2e/clock-box-properties.spec.js).
+//   7. WHAT THE BOX HELD IS ASKED, NOT GUESSED: every caller reports `beforeinput` (`noteClockBoxBefore`)
+//      with the old value and selection; an entry is an EDIT exactly when the box held a complete time (or an
+//      unfinished edit of one) and some of its digits lie outside what the change replaced — whatever made it
+//      (key, paste, composition, autofill). What was typed is never read for this (a paste cut short by the
+//      five-character box lands less than it says). Rules 3–5 apply only to a box whose caller never reported
+//      `beforeinput`.
+//   6. THE CARET STAYS WITH ITS DIGITS: writing a reshaped value throws the caret to the end, so a later edit
+//      landed in the wrong place (21:30 saved as 22:31). Every caller writes through `shapeClockBoxInPlace`,
+//      which restores it after as many digits as stood before it (one more for a supplied zero).
 
 /** @type {WeakMap<object, { last: string, edited: boolean }>} */
 const boxes = new WeakMap();

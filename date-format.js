@@ -1,42 +1,17 @@
 // @ts-check
 /**
- * date-format.js — ONE spelling of a date, everywhere the app writes one in words.
+ * date-format.js — ONE spelling of a date, everywhere the app writes one in words. Pure, no imports, so any
+ * module can spell a date without taking the roster (roster-data.js re-exports the name tables). Cloud
+ * Functions keep their own MONTH_ABB_EN (CommonJS).
  *
- * Pure, and imports NOTHING — so any module can take a date vocabulary without taking the roster
- * with it. `paycalc-format.js`, `operations-reports.js` and `link-designer-design-doc.js` were all
- * roster-free before this, and five paycalc suites mock `roster-data.js` by name.
+ * THE RULE: `Intl` / `toLocaleDateString` with `month: 'short'` is NOT this vocabulary — en-GB gives "Sept"
+ * (measured on Node, Chromium and WebKit) beside the app's "Sep". It had been fixed twice LOCALLY: Team View
+ * built the string from MONTH_ABB by hand (v22.86), and Overtime trimmed ICU's result with
+ * `.replace(/\bSept\b/, 'Sep')`. These composers replace every such strategy, and
+ * `month-vocabulary-parity.test.mjs` fails on a new one.
  *
- * ── WHY THIS IS ITS OWN MODULE (v24.06) ────────────────────────────────────────────────────────
- *
- * It was written INTO roster-data.js first, and that file's 1250-line ratchet refused it at once.
- * The ratchet offers EXTRACT, SPLIT or RAISE, and extracting was right on its own merits: a date
- * vocabulary is one subject, and it is not the subject roster-data.js is about. The two name tables
- * moved here too (the note above them); roster-data.js re-exports them for the ~8 modules that read
- * them there. Cloud Functions are CommonJS and cannot import this file, so functions/overtime-core.js
- * keeps its own MONTH_ABB_EN.
- *
- * ── THE RULE ───────────────────────────────────────────────────────────────────────────────────
- *
- * `Intl` / `toLocaleDateString` with `month: 'short'` is NOT this vocabulary. en-GB abbreviates
- * September to FOUR letters and every other month to three, so a surface built on ICU says
- * "18 Sept 2026" while the calendar grid, the week label and the admin rows beside it say
- * "18 Sep". Measured on real engines rather than assumed — Node 22, Chromium and WebKit all
- * return "Sept", and all agree with MONTH_ABB on the other eleven — so it reached every staff
- * device, on screen and on paper.
- *
- * It had already been found twice and fixed twice LOCALLY: Team View built the string from
- * MONTH_ABB by hand (v22.86), Overtime formatted through ICU and then trimmed the result with
- * `.replace(/\bSept\b/, 'Sep')` (in two places). That left three strategies for one question, and
- * the Link Designer print header, the Pay Calculator, Settings and the Operations error log still on
- * ICU's. These composers are the fourth strategy replacing all of them, and
- * `month-vocabulary-parity.test.mjs` fails on a fifth.
- *
- * ── THE ZONE ───────────────────────────────────────────────────────────────────────────────────
- *
- * Every composer reads the LOCAL getters of the Date it is handed: the caller decides which
- * calendar a date is in, and the vocabulary only spells it. For an instant that must read as
- * London wall-clock — a roster-office document — convert with `londonDate` / `londonClock` first.
- * One zone shim, then the same words.
+ * THE ZONE: every composer reads the LOCAL getters of the Date it is handed; for London wall-clock (a
+ * roster-office document) convert with `londonDate` / `londonClock` first.
  */
 
 
@@ -70,18 +45,9 @@ export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'Jun
 // convert with `londonDate` first and then compose — one zone shim, then the same words.
 
 /**
- * An unusable date renders as the app's own em-dash, never as arithmetic.
- *
- * The composers read `getDate()`/`getMonth()` directly, so an Invalid Date came out as
- * "NaN undefined NaN" — which is worse than what they replaced: `toLocaleDateString` says
- * "Invalid Date", and however ugly that is, it says what happened. This is the one behaviour the
- * v24.06 sweep made worse rather than better, and it is guarded HERE rather than at the six call
- * sites, three of which already tested for it and three of which did not.
- *
- * `—` rather than an empty string, deliberately: a blank reads as "no date recorded", which is a
- * different and legitimate state several of these surfaces also have ("Not saved yet"). The app
- * already uses the em-dash for a figure it cannot supply — the Calendar's AL lightbox does — so a
- * reader meets it as "this is missing", not as a date.
+ * An unusable date renders as the app's em-dash, never "NaN undefined NaN" — guarded HERE, not at the call
+ * sites. `—` rather than '': a blank reads as "no date recorded", a different legitimate state; the em-dash
+ * already means "missing" elsewhere.
  * @param {Date} d
  */
 const usable = d => d instanceof Date && !Number.isNaN(d.getTime());
@@ -91,25 +57,17 @@ export const NO_DATE = '—';
 export const formatDayMonth = d => (usable(d) ? `${d.getDate()} ${MONTH_ABB[d.getMonth()]}` : NO_DATE);
 
 /**
- * "18 September 2026" — a date with its year is written IN FULL, everywhere (owner, 22 Nov 2026).
- *
- * It said "18 Sep 2026" until then, and house style — the app's copy, the guides, every message to
- * staff — is "18 September 2026". The year is what marks a date as one a reader may keep, quote or
- * act on (a payslip, a start date, a saved change, a printed sheet), and that is where an
- * abbreviation costs most. The short register stays where there is no year: "18 Sep" in a calendar
- * cell, an Admin day row, a deadline line, where the month is already in view.
- *
- * Every surface that calls this was re-measured with the full month at 320px (the longest is
- * "30 September 2026", seven characters more than "30 Sep 2026"). A surface that genuinely cannot
- * fit it takes a SEPARATELY NAMED short helper with a comment saying why — never a flag here, which
- * would let the short form back in by default. There are four, each with its reason beside it
- * ("All of them", owner, 22 Nov 2026, with a fit check at 320px for each):
+ * "18 September 2026" — a date with its year is written IN FULL, everywhere (owner, 22 Nov 2026): the year
+ * marks a date a reader may keep or act on. The short form stays where there is no year ("18 Sep" in a cell,
+ * an Admin row, a deadline).
+ * Every caller was re-measured at 320px. A surface that cannot fit it takes a SEPARATELY NAMED short helper
+ * with its reason, never a flag here (which would let the short form back by default). The four ("All of
+ * them", owner, 22 Nov 2026):
  *   · `formatDayMonthYear2` ("18 Sep 26") — the Pay Calculator's dense columns.
- *   · `shortWeekLabel` (admin-week-editor.js) — Admin's week navigator, "30 Aug–5 Sep" (a year only when it is not this one).
- *   · `formatTeamWeekLabel` (calendar-team-week.js) — Team View's week, between its two arrows.
- *   · `shortLabel` (date-picker.js) — Operations' date fields, "Tue 24 Nov 2026", each beside a file
- *     button. With the full month each card stacked its controls one per line; the owner asked for that
- *     to be reversed (24 Nov 2026).
+ *   · `shortWeekLabel` (admin-week-editor.js) — Admin's week navigator, "30 Aug–5 Sep" (a year only when not
+ *   this one).
+ *   · `formatTeamWeekLabel` (calendar-team-week.js) — Team View's week, between its arrows.
+ *   · `shortLabel` (date-picker.js) — Operations' date fields beside a file button (owner, 24 Nov 2026).
  * @param {Date} d
  */
 export const formatDayMonthYear = d => (usable(d) ? `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}` : NO_DATE);
@@ -125,28 +83,10 @@ export const formatWeekdayDate = (d, withYear = false) => (usable(d)
     : NO_DATE);
 
 /**
- * "Printed Fri 18 September 2026 · 14:23" — the provenance line every printable surface closes on.
- *
- * ONE SHAPE ACROSS FIVE SURFACES (v24.06). The Calendar, Team View, Overtime, Link Designer and the Pay
- * Calculator all print a "when", and each said it differently: a long month with "at" before the
- * time, a bare date with no time at all, and a weekday-led stamp with one. The print review listed four
- * of the five and called unifying them tidiness; the argument for it is stronger than that, and it
- * was already written beside the Overtime one, which is why ITS shape is the one the other four
- * adopt rather than the other way round:
- *
- *   A reviewer holding two printouts of the same week cannot tell which is the later one
- *   without the time. The data line above it does not order them — both sheets may have been
- *   taken from snapshots sharing it. The printed-at line is what orders them.
- *
- * That applies to every sheet a colleague can reprint after changing something, which is all five.
- * The YEAR is there for the same reason the deadline lines deliberately omit theirs: a deadline is
- * days away, a printout goes in a folder and is read next August.
- *
- * The TIME is passed in rather than read off `date`, because the two are not always in the same
- * calendar. The Overtime sheet is a roster-office document and states LONDON wall-clock whatever
- * the device is set to; the other four state the device's own. Making the caller supply both means
- * a surface cannot silently acquire the wrong zone — there is no default to inherit.
- *
+ * "Printed Fri 18 September 2026 · 14:23" — the provenance line every printable surface closes on; ONE SHAPE
+ * across the five. Two printouts of the same week are ordered only by the time, and the YEAR matters because
+ * a printout goes in a folder. The TIME is passed in, not read off `date`: the Overtime sheet states LONDON
+ * wall-clock, the rest the device's — no default zone to inherit.
  * @param {Date} date   the calendar date to name
  * @param {string} clock  the time to name, already in that same calendar
  */
