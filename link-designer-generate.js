@@ -1,128 +1,62 @@
 // @ts-check
 /**
- * link-designer-generate.js — the link GENERATOR for link-designer.html: per-shift staffing targets in, a whole
- * rotation out, or a refusal that names why. Pure: no DOM, no Firebase.
+ * link-designer-generate.js — the link GENERATOR for link-designer.html: per-shift staffing targets in, a
+ * whole rotation out, or a refusal that names why. Pure: no DOM, no Firebase.
  *
- * Owns: `generateLink` and its thin `generatePatterns` wrapper, the two constructions (settled
- *   weeks, and the rotating-window fallback), the waves (`groupIntoWaves`, `WAVE_SPAN_MINUTES`), the
- *   contract gate's arithmetic (`targetExSundayMinutes`) and the minimum-rest repair
- *   (`repairShortRest`).
- * Does NOT own: the shift reading, the rest between two duties (`restBetween`), the rotation length
- *   or any constant — those stay in link-designer-design.js, which this module imports and which imports
- *   nothing. The e2e routes that rewrite `MIN_REST_MINUTES` and `SPARE_WORKED_DAYS` rewrite THAT
- *   file, so the constants must not be copied here: an imported binding is the one they move.
- *   The ORDER of the lines is link-designer-adjacency.js's.
- * Edit here for: the generator algorithm, its refusals, the rest repair.
- * Tested by link-designer-design.test.mjs (the constructions), link-designer-contract.test.mjs (the refusals),
+ * Owns: `generateLink` (and `generatePatterns`), the two constructions, the waves (`groupIntoWaves`,
+ * `WAVE_SPAN_MINUTES`), the contract gate's arithmetic (`targetExSundayMinutes`) and the rest repair
+ * (`repairShortRest`).
+ * Does NOT own: shift reading, `restBetween`, the rotation length or any constant — link-designer-design.js.
+ * The e2e routes that rewrite `MIN_REST_MINUTES` and `SPARE_WORKED_DAYS` rewrite THAT file, so never copy a
+ * constant here. Line ORDER is link-designer-adjacency.js's.
+ * Tested by link-designer-design.test.mjs, link-designer-contract.test.mjs (the refusals),
  * link-designer-adjacency.test.mjs and link-designer-default-targets.test.mjs.
  *
- * Its rules that must survive an edit:
- *
- * `generateLink` groups slots into WAVES by start time (within `WAVE_SPAN_MINUTES`, the FF19
- * threshold) and gives each wave a contiguous block of lines, so a line never leaves its wave.
- * Two rules were wrong on the first attempt and both made the link UNFAIR: a wave too small to fund
- * a line is **merged into its nearer neighbour** (two weekend-only slots once held a whole line, so
- * somebody worked two days a week), and a lap is **spread across the week, never front-loaded**.
- * The older rotating construction is kept as a fallback and **refuses** (`no-rest`) when strides
- * cannot fund a lap, rather than shipping the phantom "only moves later" guarantee it used to
- * claim — positions read mod `working`, so every line wrapped front-to-back once a week.
- * Interleaving the waves inside the generator is a WON'T-DO: tried and reverted, it fixes raw block
- * length but puts a late wave's 23:55 Saturday beside a morning wave's 06:20 Sunday. The generator
- * owns the SHAPE; `link-designer-adjacency.js` owns the ORDER. A test fails if the interleave returns.
- *
- * **`generateLink` REFUSES targets that do not pay the contracted week EXACTLY** — the mean
- * `weeklyHours` reports (link-designer-design.js), `short-hours` and
- * `over-hours`. The check is on the TARGETS, because the arithmetic is settled before a
- * cell is laid out and no arrangement can rescue a table that asks for the wrong amount of work.
- * A permanent surplus is not a lesser fault than a shortfall: it commits the rotation to overtime
- * it never declared. Read the note at the check before adding a tolerance — an equality over whole
- * duties is sometimes unsatisfiable, and that is the rule working, not a bug.
+ * Rules that must survive an edit:
+ * WAVES by start time (within `WAVE_SPAN_MINUTES`, the FF19 threshold), each a contiguous block of lines a
+ * line never leaves. A wave too small to fund a line is **merged into its nearer neighbour**, and a lap is
+ * **spread across the week, never front-loaded** — both were unfair links once. The rotating fallback
+ * **refuses** (`no-rest`) when strides cannot fund a lap. Interleaving waves here is a WON'T-DO (tried and
+ * reverted): the generator owns the SHAPE, `link-designer-adjacency.js` the ORDER; a test fails if it
+ * returns.
+ * **`generateLink` REFUSES targets that do not pay the contracted week EXACTLY** (`short-hours`,
+ * `over-hours`), checked on the TARGETS, which no arrangement can rescue. A surplus commits the rotation to
+ * undeclared overtime. Read the note at the check before adding a tolerance.
  */
 
 import { DAYS, ROTATING_LINES, MIN_REST_MINUTES, CONTRACTED_HOURS_PER_WEEK,
          startMinutes, endMinutesAbs, dayClass, restBetween } from './link-designer-design.js';
 
 /**
- * Auto-generate the rotating link (lines 1..lines) from per-shift staffing targets.
+ * Auto-generate the rotating link from per-shift staffing targets: a list of slots, each with its time and
+ * per-day-class headcount, because the real roster staffs the day in WAVES (opens ~06:20, morning build,
+ * middles, afternoons, closes to midnight).
  *
- * The real roster staffs the day in WAVES — opens around 06:20, a morning
- * build 07:00–08:30, middles 11:00–12:00, afternoons 13:30–14:30, closes
- * 15:00+ running to midnight — so the generator takes a list of shift slots,
- * each with its own time and per-day-class headcount, rather than a single
- * "early" and "late".
+ * TWO CONSTRUCTIONS: settled weeks first, the rotating window only when targets cannot be met that way. Which
+ * ran is REPORTED, never silent.
  *
- * TWO CONSTRUCTIONS. `generateLink` tries the settled-week construction first and
- * falls back to the rotating window only when the targets cannot be met that way.
- * Which one ran is REPORTED, never silent — the two produce visibly different designs.
+ * ── 1. SETTLED WEEKS (default) ── The real roster hands out WEEKS (within-week start spread 3h44 against the
+ * rotating window's 7h58; FF19 6 against 29). Group slots into WAVES (within `WAVE_SPAN_MINUTES`, FF19's 2h
+ * threshold), give each a contiguous BLOCK of lines sized by its duty, and slide a window within it — so a
+ * line's time moves within its wave, never 06:20 to 15:25. Waves, not exact times: the seed has about as many
+ * distinct times as working lines, and grouping by the FF19 threshold leaves only movement FF19 does not
+ * count.
  *
- * ── 1. SETTLED WEEKS (default) ─────────────────────────────────────────────
- * The real roster hands out WEEKS — week 2 all lates, week 3 all earlies, week 9 all
- * 11:00 middles: within-week start spread averages 3h44, where the rotating window
- * averaged 7h58 with EVERY line over 4h, and FF19 counted 6 on the real roster
- * against 29 on the generated one.
+ * ── 2. ROTATING WINDOW (fallback) ── Lines round a wheel; each day a window of consecutive lines is on duty
+ * and slides forward, one lap per week, latest starts at the front. Positions are read mod `working`, so
+ * every line wraps once a week — a late-to-early step — so each day's stride is capped at `working − (next
+ * day's total)` (every wrapping line rests next day), the lap shared in proportion. If the caps cannot make a
+ * full lap the generator REFUSES (`fail('no-rest')`).
  *
- * So: group the slots into WAVES — start times within `WAVE_SPAN_MINUTES` of each
- * other, the same 2h threshold FF19 uses — give each wave a contiguous BLOCK of
- * lines sized by how much duty it carries, and slide a window inside each block to
- * decide who works which day. A line therefore stays in one wave all week: its exact
- * time can move between 06:20 and 07:15, never between 06:20 and 15:25.
+ * Daily targets are met EXACTLY by both constructions.
  *
- * Waves rather than exact times, deliberately: the roster seed has about as many
- * distinct times as working lines, several Saturday-only, so a block per time would
- * need more lines than exist. Waves are what the real roster does (line 3 works
- * 06:20-14:20 midweek and 06:20-14:00 on the Saturday), and grouping by the FF19
- * threshold means the movement left is, by definition, movement FF19 does not count.
+ * SPARE IS A WHOLE WEEK (owner): `spareLines` whole lines reserved and spread round the wheel, the rotation
+ * built over the rest; every day shows exactly `spareLines` on standby, as the real roster does.
  *
- * ── 2. ROTATING WINDOW (fallback) ──────────────────────────────────────────
- * Picture the lines around a wheel. Each day a window of consecutive lines is on duty
- * and slides forward a few lines, completing exactly one lap per week. Within the
- * window slots run latest-start at the front, earliest at the back.
- *
- * Its old promise — "a person's week only moves later, never a late finish then an
- * early start" — was NOT TRUE, so it is enforced rather than asserted. Positions are
- * read mod `working`, so every line wraps front to back once a week; that wrap IS a
- * late-finish-to-early-start step, landing on a rest day only when the day's target
- * leaves enough lines resting (at full staffing: 27 turnarounds of 6h25, `15:15-23:55`
- * into `06:20-14:20`).
- *
- * So the strides are not near-equal. Each day's stride is capped at
- * `working − (next day's total)`, which is exactly the condition for every wrapping
- * line to be resting the following day, and the lap is distributed in proportion to
- * those caps. When the caps cannot sum to a full lap the targets leave less than one
- * rest day per line per week; the generator REFUSES rather than shipping the phantom
- * guarantee (`fail('no-rest')` in `generateLink`).
- *
- * Daily targets are met EXACTLY by both constructions (the window size equals the
- * target headcount for that day).
- *
- * SPARE IS A WHOLE WEEK, NOT A SCATTER OF DAYS (owner). A spare line is spare on
- * all seven days: you are cover, you work four days of that week, and you can be
- * put on any range of shifts — as the real roster's main lines 1, 7, 12 and 17. (A
- * per-day spare headcount fed to the sliding window scattered spare days across
- * people while the daily SP total stayed right.)
- *
- * So `spareLines` whole lines are reserved and spread evenly around the wheel,
- * and the rotation is built over the REMAINING lines. Daily targets are still
- * met exactly — the working lines carry them — and every day now shows exactly
- * `spareLines` on standby, as the real roster does.
- *
- * SUNDAY IS NOT CONTRACTED, and the generator does NOT model that (owner, Aug 2026). Sundays appear
- * on the roster as agreed RDW — overtime by agreement, not contracted hours — but here `sun` is
- * simply a third day class with its own headcount, exactly like `weekday` and `sat`. Nothing in this
- * module, `runDesignChecks` or `link-designer-fatigue.js` treats a Sunday duty as voluntary.
- *
- * Mostly harmless (for FATIGUE an hour worked is an hour worked however it is paid), but two readings
- * change:
- *   · the Sunday column is cover you HOPE to fill, not cover you can require, so a Sunday target the
- *     generator meets exactly is a plan rather than a commitment;
- *   · "weekends off" counts Sat-not-worked plus Sun-not-worked, and a Sunday you do not work is the
- *     DEFAULT. `link-designer-adjacency.js` splits days-off from contracted-days-GIVEN for that reason.
- *
- * A SPARE WEEK'S FOUR DAYS COME FROM MON–SAT. The Sunday of a spare week stays RDW if the roster
- * clerk gives it, on top of the four; it is not one of them. All seven days are still marked SPARE,
- * which is what the real roster does and what "available for cover" means — but a reader should not
- * take the four out of seven.
- *
+ * SUNDAY IS NOT CONTRACTED, and the generator does NOT model that (owner, Aug 2026): `sun` is just a third
+ * day class. For fatigue an hour is an hour; but a Sunday target met is a plan, not a commitment, and an
+ * unworked Sunday is the DEFAULT, which is why `link-designer-adjacency.js` splits days-off from
+ * contracted-days-given. A spare week's four days come from Mon–Sat; a Sunday RDW is on top.
  * @param {Object} opts
  * @param {Array<{time:string, weekday:number, sat:number, sun:number}>} opts.slots
  *   - one entry per distinct shift time, with target headcounts per day class
@@ -203,18 +137,9 @@ const waveNeed = (/** @type {Array<any>} */ group) =>
     Math.max(...TARGET_CLASSES.map(c => classTotal(group, c)));
 
 /**
- * Merge away any wave too small to fund the lines it needs, into whichever neighbour is closer in
- * time. Returns a new wave list; deterministic, and it always terminates because each pass removes
- * one wave.
- *
- * WHY (measured). Splitting purely on the 2h span left a wave of only the two 08:30 weekend slots,
- * so one whole line worked Saturday and Sunday and nothing else (days worked per line 2 to 6, where
- * the real roster runs 3 to 6 clustered at 5). A shape improvement paid for with an unfair link is
- * not an improvement. The real roster does the same: line 3's weekend duty comes from its own wave.
- *
- * Merging widens a wave past the FF19 threshold (06:20…08:30 is 2h10), so its movement can be a
- * factor the panel counts — the right way round: the panel reports it, where a two-day line would
- * report nothing.
+ * Merge any wave too small to fund its lines into the nearer neighbour in time. Deterministic; terminates
+ * (each pass removes one). Measured: a wave of only the two 08:30 weekend slots gave one line two days a
+ * week. Merging can widen a wave past the FF19 threshold — the right way round: the panel then reports it.
  * @param {Array<Array<any>>} waves
  * @param {number} working
  */
@@ -335,29 +260,15 @@ function cappedStarts(working, totals) {
 }
 
 /**
- * THE WAVES ARE DEALT IN CONTIGUOUS BLOCKS, AND INTERLEAVING THEM HERE WAS TRIED AND REVERTED.
- * Read this before "fixing" it again.
- *
- * Laying the waves out contiguously means every morning line, then every middles line, then every
- * afternoon line — and since you move one line a week, that is **11 consecutive weeks of mornings
- * followed by 11 of afternoons** (owner: "a bit excessive and would be unpopular"; the live roster's
- * longest run on much the same shift is 3). The obvious fix is to deal them interleaved, and it does
- * take the raw output from 11 to 2.
- *
- * It is still the wrong place to fix it, measured both ways on the real roster seed:
- *
+ * THE WAVES ARE DEALT IN CONTIGUOUS BLOCKS; INTERLEAVING HERE WAS TRIED AND REVERTED. Read this before
+ * "fixing" it again. Contiguous blocks give 11 weeks of mornings then 11 of afternoons (owner: "a bit
+ * excessive and would be unpopular"), and interleaving does cut that — but measured on the seed:
  *                          raw block   raw short turnarounds   with every switch on
  *   interleaved here            2               2              block 3 · 95min · 8 weekends · 5 long
  *   contiguous (kept)          11               0              block 3 · 95min · 8 weekends · 7 long
- *
- * Alternating waves puts a late wave's 23:55 Saturday next to a morning wave's 06:20 Sunday — a 6h25
- * turnaround the construction had been free of. And it constrains the reorder into a WORSE local
- * optimum: two fewer long weekends for no gain, because both routes reach a longest block of 3
- * anyway.
- *
- * The order of the lines belongs to ONE place — `link-designer-adjacency.js` — and its `variety` objective,
- * on by default, is what keeps the blocks short. That objective has to exist regardless, because
- * `gentle` pulls the other way and would otherwise re-block whatever the generator handed it.
+ * Alternating puts a late 23:55 Saturday beside a morning 06:20 Sunday, and traps the reorder in a worse
+ * optimum. The ORDER belongs to `link-designer-adjacency.js`, whose default `variety` objective keeps blocks
+ * short (and must exist anyway, as `gentle` pulls the other way).
  */
 
 /** Which rows are spare weeks — spread evenly around the wheel so no one gets two cover weeks
@@ -406,36 +317,14 @@ function slotAt(/** @type {Array<any>} */ group, /** @type {string} */ cls, /** 
 }
 
 /**
- * Repair every turnaround shorter than the minimum rest, by SWAPPING TWO LINES' DUTIES ON ONE DAY.
- *
- * ── WHY A SWAP, AND WHY WITHIN A SINGLE DAY COLUMN ─────────────────────────────────────────────
- *
- * Owner, Aug 2026: "It keeps offering me a gap of 11 hours 45 minutes between a shift. That would
- * never be allowed by Chiltern." A minimum rest period is a condition of a design being legal, like
- * the contract, so it is a GATE, not a finding.
- *
- * The construction's stride arithmetic cannot easily take a per-cell constraint, so the repair runs
- * AFTER, and it is a swap because a swap **changes nothing anybody asked for**: two lines' duties
- * exchanged in one day column leave that day's headcount on every shift time as it was, so the
- * targets, the contract, the heat map and the demand fit are untouched by construction. Only WHO
- * works WHICH duty moves.
- *
- * ── WHAT IT WILL AND WILL NOT TRADE ────────────────────────────────────────────────────────────
- *
- * Timed↔timed swaps are tried first: they leave both lines' days-worked unchanged, so nothing moves
- * but the two shift times. Only if none fixes the breach does it try timed↔rest, which moves a duty
- * between two lines and shifts each one's week by a day. The rotation's AVERAGE days worked is
- * unchanged either way — the duty still exists — but an individual line's is not, which is why it
- * is the second choice and not the first.
- *
- * SPARE lines are never touched. A spare week is a whole week; swapping a duty into one
- * would silently turn a cover week into a working week with six spare days, which is a different
- * thing wearing the same word.
- *
- * A swap is only accepted when it breaks nothing else: all four adjacencies it can affect — either
- * side of both moved cells — must come out at or above the minimum. Otherwise the repair would
- * "fix" a breach by walking it to another line, which reads as success and is not.
- *
+ * Repair every turnaround shorter than the minimum rest by SWAPPING TWO LINES' DUTIES ON ONE DAY.
+ * A minimum rest is a GATE, not a finding (owner, Aug 2026: an 11h45 gap "would never be allowed by
+ * Chiltern"). A swap within one day column changes nothing anybody asked for — headcounts, targets, contract
+ * and heat map are untouched; only WHO works WHICH duty moves.
+ * Timed↔timed swaps first (days worked unchanged); timed↔rest only if none fixes it (a line's week shifts by
+ * a day). SPARE lines are never touched — a duty swapped in would make a cover week a working week. A swap is
+ * accepted only if all four adjacencies it affects end at or above the minimum, or the breach just walks to
+ * another line.
  * @param {Record<string, any>} patterns  MUTATED in place — the caller owns a fresh object
  * @param {number} lines
  * @param {number} [minRest]
@@ -510,12 +399,8 @@ export function repairShortRest(patterns, lines = ROTATING_LINES, minRest = MIN_
 }
 
 /**
- * Generate a link, reporting WHICH construction produced it.
- *
- * `generatePatterns` is the thin wrapper that returns only the patterns; it keeps the older
- * signature the construction tests use. The page calls this one, because the two constructions give
- * visibly different designs and a designer must be told which they got.
- *
+ * Generate a link, reporting WHICH construction produced it (they look different, so the designer must be
+ * told). `generatePatterns` is the thin patterns-only wrapper the construction tests use.
  * @param {Object} opts
  * @param {Array<{time:string, weekday:number, sat:number, sun:number}>} opts.slots
  * @param {number} [opts.spareLines=0]
@@ -554,30 +439,15 @@ export function generateLink({ slots, spareLines = 0, lines = ROTATING_LINES, se
         totalFor[cls] = total;
     }
 
-    // ── THE CONTRACT IS A CONSTRAINT ON THE TARGETS, NOT A REPORT ON THE RESULT ─────────────────
-    //
-    // Owner, Aug 2026: a generated link must average exactly the contracted week ex-Sunday, and one
-    // that misses must not be produced at all. Checked against the TARGETS: the duty a table asks for
-    // and the working lines are fixed before a cell is laid out, so no arrangement can rescue it.
-    //
-    // BOTH DIRECTIONS (owner): the rule is an equality, not a floor — a permanent surplus quietly
-    // commits the rotation to overtime it never declared. The two refusals share their arithmetic and
-    // fields, and differ only in the verb the caller uses.
-    //
-    // ⚠️ AN EQUALITY OVER WHOLE DUTIES IS NOT ALWAYS SATISFIABLE, and that is not a defect to
-    // tolerance away: shift times whose lengths do not combine to `working x 35h` have NO valid table
-    // until a duty is lengthened, shortened or a cover week added or removed. The refusal names the gap
-    // in both directions so the designer can see which to reach for; a tolerance would hide it behind
-    // a design silently a few hours out.
-    //
-    // MINUTES, and an exact comparison: rounding to hours first is how exactly-35 becomes about-35.
-    // ── THE OPT-OUT, AND WHY IT IS NOT A BACK DOOR ──────────────────────────────────────────────
-    //
-    // `requireContract` defaults ON, so every real call is gated: `link-designer-app.js` never passes it,
-    // and `link-designer-contract.test.mjs` fails if it ever does. What passes `false` is the
-    // CONSTRUCTION tests — wave containment, spare spread, turnarounds, fairness — whose fixtures
-    // describe a rotation shape rather than a week's worth of work (an exact-fit fixture would change
-    // which waves merge and how the load spreads, the very things those tests assert).
+    // ── THE CONTRACT IS A CONSTRAINT ON THE TARGETS, NOT A REPORT ON THE RESULT ── Owner, Aug 2026: a
+    // generated link averages exactly the contracted week ex-Sunday, or is not produced. BOTH DIRECTIONS
+    // (owner): an equality, not a floor; the two refusals share arithmetic and differ only in the verb.
+    // ⚠️ AN EQUALITY OVER WHOLE DUTIES IS NOT ALWAYS SATISFIABLE, and that is not a defect to tolerance away:
+    // the refusal names the gap both ways so the designer can lengthen, shorten or add/remove a cover week; a
+    // tolerance would hide a design a few hours out. MINUTES, compared exactly.
+    // THE OPT-OUT IS NOT A BACK DOOR: `requireContract` defaults ON; `link-designer-app.js` never passes it
+    // (`link-designer-contract.test.mjs` fails if it does). Only the CONSTRUCTION tests pass `false`, whose
+    // fixtures describe a shape, not a week's work.
     if (requireContract) {
         const askedMin = targetExSundayMinutes(/** @type {any} */ (slots));
         if (askedMin === null) return fail('bad-time');

@@ -1,53 +1,28 @@
 // @ts-check
 /**
- * link-designer-design.js — Pure link-design maths for link-designer.html. No DOM, no Firebase.
+ * link-designer-design.js — Pure link-design maths for link-designer.html. No DOM, no Firebase, and no
+ * imports, so it loads anywhere.
  *
- * Owns: shift classification, custom-time validation, coverage counting
- *   (per-type and hour-by-hour), the rest between two duties (`restBetween`),
- *   and the design quality checks (weekends off, short turnarounds, longest
- *   stretch, balance).
- * Does NOT own: the auto-generator — `generateLink`, its two constructions and the
- *   rest repair are `link-designer-generate.js`, which imports the constants from here; this
- *   one imports NOTHING, so it loads anywhere.
- * Edit here for: check thresholds, coverage maths, the hours maths.
- * Tested by link-designer-design.test.mjs.
+ * Owns: shift classification, custom-time validation, coverage counting (per type and hourly), `restBetween`,
+ * and the design quality checks. The auto-generator is `link-designer-generate.js` (its own rules are in its
+ * header). Tested by link-designer-design.test.mjs.
  *
- * ── THE RULES THAT MUST SURVIVE AN EDIT ────────────────────────────────────────────────────────
- *
- * The things a future edit can silently break (the release history is git):
- *
- * `ROTATING_LINES` is the ONE declaration of the rotation length. **Never write the number down** —
- * not in a module, not in prose, not in a `max` attribute: when the length moved twice the sweep found
- * it restated in ~15 places, each describing a link that does not exist.
- * `link-designer-rotation-parity.test.mjs` fails on a literal; markup that cannot interpolate uses a
- * `.js-rotating-lines` span. A design SAVED at an older length is left alone — trimming on load or on
- * save destroys work — so `#linksOverLengthNotice` states that the surplus rows are neither shown nor
- * counted but are kept.
- *
- * `normalisePatterns` pads a legacy unpadded time on load so this module has ONE time format, and
- * `classifyShift` and `startMinutes` cannot disagree about what a time IS (`canonicaliseShift`).
- *
- * SPARE IS A WHOLE WEEK, not a per-day headcount. `spareLines` reserves whole lines spread around
- * the wheel (a per-day count scattered a person's standby days while the daily SP total stayed
- * correct). A spare week is **four** duties of seven (`SPARE_WORKED_DAYS`); counting it as seven let
- * one bridge the blocks either side and reported the live main roster at 15 consecutive worked days
- * against a true ceiling of 9.
- *
- * The generator's own rules — the WAVES, the merged waves, the fallback's `no-rest` refusal, the
- * interleave WON'T-DO and the exact-contract refusals — moved with it to `link-designer-generate.js`'s header.
- *
- * `weeklyHours` reports **the mean week across the whole rotation**, and two rules govern it.
- * **Sundays come out**, because Sunday is not contracted for any grade here, so counting it towards
- * 35 reports a design as delivering contracted hours using time that is not — it FLATTERS. And
- * **a cover week counts as a full contracted week** (owner): it carries no stored times, a fact about
- * the notation, not about whether the week is worked and paid. The live main cycle comes to exactly 35.00.
- * A line with worked duties but no readable time is reported through `unreadableLines` /
- * `complete`, never silently dropped — see the note at that function.
- *
- * `endMinutesAbs` is the ONE reading of a duty that runs past midnight (inline copies erred towards
- * *safer than the truth*). Unreachable from the CEA link (`normaliseCustomShift` refuses a wrapping
- * value) — keep that ban. `dutyMinutes` lives here and is re-exported by link-designer-fatigue.js: a second
- * copy is the exact failure `endMinutesAbs` was extracted to end.
+ * ── THE RULES THAT MUST SURVIVE AN EDIT ──
+ * `ROTATING_LINES` is the ONE declaration of the rotation length. **Never write the number down** — not in a
+ * module, prose or a `max` attribute (`link-designer-rotation-parity.test.mjs` fails on a literal; markup
+ * uses a `.js-rotating-lines` span). A design SAVED at an older length is left alone — trimming destroys work
+ * — so `#linksOverLengthNotice` says the surplus rows are kept but neither shown nor counted.
+ * `normalisePatterns` pads legacy times on load, so `classifyShift` and `startMinutes` share ONE time format
+ * (`canonicaliseShift`).
+ * SPARE IS A WHOLE WEEK, not a per-day headcount (`spareLines` reserves whole lines), and **four** duties of
+ * seven (`SPARE_WORKED_DAYS`): counted as seven it bridged the blocks either side (15 consecutive days
+ * against a true 9).
+ * `weeklyHours` is **the mean week across the whole rotation**: **Sundays come out** (not contracted, so
+ * counting them FLATTERS), and **a cover week counts as a full contracted week** (owner). A worked line with
+ * no readable time is reported (`unreadableLines` / `complete`), never dropped.
+ * `endMinutesAbs` is the ONE reading of a duty past midnight (inline copies erred *safer than the truth*);
+ * `normaliseCustomShift` keeps refusing a wrapping value. `dutyMinutes` lives here, re-exported by
+ * link-designer-fatigue.js — never a second copy.
  */
 
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -60,25 +35,12 @@ export const DAY_LONG = /** @type {Readonly<Record<string, string>>} */ (Object.
     sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' }));
 
 /**
- * The rotation length. ONE declaration: every line rotates, so the grid height, the checks window
- * and the generator output are necessarily the SAME number.
- *
- * ── 28 → 22 → 24 → today's length (the December 2026 plan) ─────────────────────────────────────
- *
- * It was **28 = the main 20-week cycle + the bilingual 8**. The new link **excludes the bilingual
- * roster entirely** — not its lines, its shift times or its work. It is the CEA (main) roster
- * **widened from 20 to increase staffing levels**; the bilingual roster continues separately.
- *
- * The length then moved to 22, to **24** (owner — 22 was misremembered), and once more (owner,
- * 1 Oct 2026, with five cover weeks) to the length declared below, deliberately not written in this
- * comment: a comment giving the CURRENT length is one more copy to drift (link-designer.md, invariant
- * 1). Each is a business figure with **no document behind it** — evidence class C by ROADMAP.md's
- * scale: fine as a design parameter, and it must NOT be rendered to a manager as a requirement
- * without a source. See KNOWN_LIMITATIONS.md → Link Designer.
- *
- * The first move was a sweep of ~15 literals; the second was this line and a re-measure. Do not
- * re-introduce a literal — `link-designer-rotation-parity.test.mjs` fails on one, including one that happens
- * to be right today.
+ * The rotation length — ONE declaration: grid height, checks window and generator output are the SAME number.
+ * The CEA (main) roster widened for staffing, the bilingual roster excluded entirely; set by the owner
+ * (latest 1 Oct 2026, with five cover weeks). Deliberately not written in this comment (link-designer.md,
+ * invariant 1). A business figure with **no document behind it** — evidence class C (ROADMAP.md): fine as a
+ * design parameter, never to be shown to a manager as a requirement (KNOWN_LIMITATIONS.md → Link Designer).
+ * `link-designer-rotation-parity.test.mjs` fails on any literal, even a right one.
  */
 export const ROTATING_LINES = 26;
 
@@ -86,19 +48,15 @@ export const ROTATING_LINES = 26;
 export const MIN_REST_MINUTES = 12 * 60;
 
 /**
- * A spare WEEK is FOUR worked days of seven (owner, Aug 2026) — you are marked SPARE on all seven
- * because you are available for cover, but four is what you work, unless a Sunday or other RDW is
- * added on top. The four are Monday to Saturday — see `spareDrawsOnFour`.
+ * A spare WEEK is FOUR worked days of seven (owner, Aug 2026): marked SPARE on all seven for cover, working
+ * four (Monday to Saturday — `spareDrawsOnFour`), plus any Sunday RDW on top.
  */
 export const SPARE_WORKED_DAYS = 4;
 
 /**
- * Is this line a COVER WEEK — spare on every contracted day, Monday to Saturday?
- *
- * The Sunday is deliberately not asked about. It is not contracted, so a cover week's Sunday may be
- * SPARE, a rest day or a timed RDW and the week is still four days of cover — requiring all seven
- * SPARE counted such a week as an EMPTY line, so a design over the 219-day ceiling read as under it.
- * Hours, days, spread and the roster seed ask this; the rest repair protects all-SPARE rows only.
+ * A COVER WEEK — spare on every contracted day, Monday to Saturday. The Sunday is not asked: it may be SPARE,
+ * rest or a timed RDW (requiring all seven read such a week as EMPTY, hiding a breach of the 219-day
+ * ceiling). The rest repair protects all-SPARE rows only.
  * @param {Record<string, any>|null|undefined} row
  * @returns {boolean}
  */
@@ -107,17 +65,9 @@ export function isCoverWeek(row) {
 }
 
 /**
- * Does a SPARE day at position `i` of a run sequence draw on its cover week's four duties?
- *
- * Monday to Saturday only (owner, 31 Oct 2026): "The 4 days can only be the contractual days which
- * are Monday to Saturday." Sunday is contracted for no grade here, so a cover week's Sunday is never
- * one of its four — but it can still be worked, as rest-day working ON TOP of them ("people could be
- * rostered for RDW on a Sunday cover week"). A worst-case scan therefore counts a spare Sunday as
- * worked without spending the week's four.
- *
- * This agrees with `link-designer-limits.js`'s contracted days a year, and does not understate a run that
- * enters a cover week: the Sunday's overtime and four duties from the Monday is five days in a row.
- *
+ * Does a SPARE day at `i` draw on its week's four duties? Monday to Saturday only (owner, 31 Oct 2026):
+ * Sunday is never one of the four but can be worked ON TOP as RDW, so a worst-case scan counts a spare Sunday
+ * as worked without spending the four. Agrees with `link-designer-limits.js`.
  * @param {number} i - index into a run sequence, SEVEN PER LINE in `DAYS` order
  */
 export function spareDrawsOnFour(i) {
@@ -125,48 +75,26 @@ export function spareDrawsOnFour(i) {
 }
 
 /**
- * The most consecutive worked days a link should ask anyone to do — the owner's DESIGN TARGET
- * (Aug 2026), not a limit anybody imposes.
- *
- * **One number, read in two places**: the generator builds to it (the "Most shifts in a row" box on
- * the line-order objectives) and the Design-checks panel reports against it, so the two cannot
- * disagree about one idea.
- *
- * It sits well under Chiltern's hard limit of 13 (`link-designer-limits.js`) and is a different KIND of
- * statement: an aim the tool optimises towards, never a rule the design has to clear. The panel
- * labels it that way and must go on doing so.
+ * The most consecutive worked days a link should ask — the owner's DESIGN TARGET (Aug 2026), not a limit.
+ * **One number, read in two places** (the generator's objective and the Design-checks panel). Well under
+ * Chiltern's hard limit of 13 (`link-designer-limits.js`) and a different KIND of statement: the panel labels
+ * it an aim and must go on doing so.
  */
 export const DEFAULT_MAX_RUN = 6;
 
 /**
- * The share of weeks with a full weekend off the Design checks' Weekends off row aims for — an aim,
- * like `DEFAULT_MAX_RUN`, not a limit. Declared once because the row and its `?` panel
- * (`link-designer-tips.js`) both quote it, and two literals are two figures waiting to disagree.
+ * The Weekends off row's aim (not a limit), declared once because the row and its `?` panel both quote it.
  */
 export const WEEKENDS_OFF_AIM_PCT = 40;
 
 /**
- * The longest run of consecutive worked days a line can be made to carry — the WORST CASE, because
- * a spare week's four duties can be placed on any of Monday to Saturday, its Sunday can be worked on
- * top as overtime (`spareDrawsOnFour`), and we do not know which.
- *
- * NOT A SPARE WEEK COUNTED AS SEVEN WORKED DAYS — "over-reporting is the safe direction" is not true:
- * it read the main cycle at **15** and the bilingual at **14** against true ceilings of **9** and
- * **9**. A 7/7 spare week BRIDGES the blocks either side into one phantom run; four duties on Monday
- * to Saturday cannot, as two of those six days are always rest, so a run takes at most the Sunday
- * and four of its days and stops.
- *
- * The direction matters more than the size. 13 consecutive days is Chiltern's roster limit, derived
- * from the post-Clapham Hidden standard (Clapham Junction, 1988), so a check reporting 15 reports a
- * breach that does not exist, readers learn to discount the row, and the next design that genuinely
- * passes 13 is hidden by that discount.
- *
- * The greedy scan is exact for a maximum: each run is free to spend a spare week's four duties
- * however suits IT, because two runs never need the same week's allocation at once. Two ADJACENT
- * spare weeks legitimately chain to nine (the first week's four at its end, Wednesday to Saturday;
- * then the second's Sunday as overtime and its four from the Monday) — the bilingual roster, whose
- * spare weeks are 1 and 8 of 8 and so wrap into each other.
- *
+ * The longest run of consecutive worked days a line can be made to carry — the WORST CASE, since a spare
+ * week's four duties may fall on any of Monday to Saturday and its Sunday can be worked as overtime.
+ * NOT A SPARE WEEK COUNTED AS SEVEN — over-reporting is not "safe": it read the main cycle at 15 against a
+ * true 9. 13 days is Chiltern's limit (post-Clapham Hidden standard), and a check reporting a breach that
+ * does not exist teaches readers to discount the row.
+ * The greedy scan is exact for a maximum (two runs never need one week's allocation at once). Two ADJACENT
+ * spare weeks legitimately chain to nine (the bilingual roster's weeks 1 and 8 of 8).
  * @param {Array<{shift: any}>} seq - one person's journey, in day order, SEVEN PER LINE
  * @returns {number} the most consecutive worked days any arrangement of the spare weeks can produce
  */
@@ -176,17 +104,10 @@ export function worstCaseWorkedRun(seq) {
 }
 
 /**
- * The worst-case run reachable from EVERY starting day, not just the longest of them.
- *
- * `worstCaseWorkedRun` is the max of this, and remains the number anyone reads — the array is for
- * the ORDER OPTIMISER (`link-designer-adjacency.js`) and nothing else: a maximum is a plateau to a local
- * search (it stalled at 8 where a random search found 6), and summing the excess over all starts
- * gives it a gradient — the shape `blockExcess` uses for shift blocks.
- *
- * **Do not report this, or any total derived from it.** A run of 8 also appears as a 7 from the next
- * day, a 6 from the one after, and so on, so long runs are counted many times over — which is what
- * makes it a good gradient and a meaningless statistic.
- *
+ * The worst-case run from EVERY starting day — for the ORDER OPTIMISER only (`link-designer-adjacency.js`): a
+ * maximum is a plateau to a local search, and the summed excess is a gradient (as `blockExcess`).
+ * **Do not report this, or any total derived from it**: a long run is counted once per starting day — a good
+ * gradient, a meaningless statistic.
  * @param {Array<{shift: any}>} seq - one person's journey, in day order, SEVEN PER LINE
  * @returns {number[]} one worst-case run length per starting day
  *
@@ -245,26 +166,23 @@ export function runLengthsWhere(seq, counts, { requireMatch = false } = {}) {
 export function isRest(s) { return !s || s === 'RD' || s === 'OFF'; }
 
 /**
- * The worst-case run of consecutive WORKED days from every starting day.
- * Delegates, so the spare-week budget is written once. @param {Array<{shift:any}>} seq
+ * The worst-case WORKED run from every starting day (the spare-week budget written once). @param
+ * {Array<{shift:any}>} seq
  */
 export function workedRunLengths(seq) { return runLengthsWhere(seq, s => !isRest(s)); }
 
 /**
- * Classify a shift value into a colour/count class.
- * CEAs do not work nights — 'night' exists only as a defensive catch for
- * legacy or imported data (see .claude/rules/link-designer.md → Design and save model).
+ * Classify a shift into a colour/count class. CEAs do not work nights — 'night' is a defensive catch for
+ * legacy or imported data (.claude/rules/link-designer.md → Design and save model).
  * @param {string} shift
  * @returns {'rd'|'spare'|'early'|'late'|'night'}
  */
 export function classifyShift(shift) {
     if (!shift || shift === 'RD' || shift === 'OFF') return 'rd';
     if (shift === 'SPARE') return 'spare';
-    // Read the hour through the SAME strict parser the coverage maths uses, so anything this calls
-    // early or late is readable by startMinutes (a looser reader let a shift count in the day totals
-    // while ABSENT from the heat map and every turnaround check). A value that is not a parseable
-    // time falls to 'night', rendered as an `N:` count — CEAs never work nights, so any N: is a visible
-    // "something here is wrong" flag. Do NOT map it to 'rd' instead: that hides it again.
+    // The SAME strict parser as the coverage maths (a looser one counted a shift in day totals but not the
+    // heat map or turnaround checks). An unparseable value falls to 'night', a visible `N:` flag. Do NOT map
+    // it to 'rd': that hides it again.
     const st = startMinutes(shift);
     if (st === null) return 'night';
     const h = Math.floor(st / 60);
@@ -274,9 +192,8 @@ export function classifyShift(shift) {
 }
 
 /**
- * Validate and tidy a typed shift time. Accepts "6:00-14:00" or "06:00-14:00";
- * returns the padded "HH:MM-HH:MM" form, or null if it isn't a valid time pair.
- * Start times between 21:00 and 03:59 are rejected — CEAs do not work nights.
+ * Validate and pad a typed shift ("6:00-14:00" → "06:00-14:00"); null if not a valid pair. Starts 21:00–03:59
+ * are refused — CEAs do not work nights.
  * @param {string|null} raw
  * @returns {string|null}
  */
@@ -294,16 +211,9 @@ export function normaliseCustomShift(raw) {
 }
 
 /**
- * Put ONE shift value into the module's canonical form, or return it unchanged when it is already
- * canonical / not a time. Applied to a whole design by `normalisePatterns` on load.
- *
- * WHY THIS EXISTS. Two readers of a shift string disagreed about "6:00-14:00": it counted in the day
- * totals while absent from the heat map and exempt from every turnaround check — silent, and in the
- * worst direction. The app only writes padded values, so this is reachable through legacy/imported
- * data (including the `combined-28` migration, which copies patterns verbatim). Normalising ON LOAD is
- * deliberately preferred to loosening `TIME_PAIR`, which would leave two representations circulating
- * forever.
- *
+ * ONE shift value in canonical form, or unchanged. Two readers once disagreed about "6:00-14:00" (counted in
+ * totals, absent from the heat map). Reachable through legacy/imported data; normalising ON LOAD is preferred
+ * to loosening `TIME_PAIR`, which would leave two representations circulating for ever.
  * @template T
  * @param {T} shift
  * @returns {T|string} the padded "HH:MM-HH:MM" form, or the input untouched
@@ -318,8 +228,8 @@ export function canonicaliseShift(shift) {
 }
 
 /**
- * Canonicalise every cell of a design's patterns. Pure — returns a new object, mutates nothing. A cell
- * that is not a string becomes its string form, which reads as 'night'; passed through, the grid threw.
+ * Canonicalise every cell; pure. A non-string cell becomes its string form (reads as 'night'); passed
+ * through, the grid threw.
  * @param {any} patterns - { "1".."N": { sun..sat } }
  * @returns {Record<string, any>}
  */
@@ -349,14 +259,9 @@ export function endMinutes(/** @type {unknown} */ shift) {
 }
 
 /**
- * End of a timed shift in minutes from the START day's midnight — so a duty that runs past midnight
- * returns a value ABOVE 24*60 instead of a number smaller than its own start.
- *
- * WHY THIS EXISTS. Inline readers of a duty's end made a wrapping duty look SAFER than it is: the
- * heat map lost the post-midnight hours, and a duty ending 00:30 before an 06:20 start reported ~26h
- * of rest where the truth is 5h50. CEA duties finish 23:55 and `normaliseCustomShift` rejects a
- * wrapping value (keep that ban — the first line of defence, not a duplicate of this); this covers
- * legacy/imported data, as `canonicaliseShift` does.
+ * End of a timed shift in minutes from the START day's midnight, so a duty past midnight returns > 24*60.
+ * Inline readers made such a duty look SAFER (00:30 before an 06:20 start read as ~26h rest, truly 5h50).
+ * `normaliseCustomShift`'s ban stays the first line of defence; this covers legacy data.
  * @param {unknown} shift
  * @returns {number|null}
  */
@@ -368,11 +273,8 @@ export function endMinutesAbs(shift) {
 }
 
 /**
- * How long a duty lasts, in minutes, or null when it carries no readable time.
- *
- * Lives HERE, beside `endMinutesAbs` (link-designer-fatigue.js re-exports it): exactly ONE reading of a duty's
- * length, which `weeklyHours` needs too — a second copy is the whole failure mode.
- *
+ * A duty's length in minutes, or null. Here beside `endMinutesAbs` — exactly ONE reading, which `weeklyHours`
+ * needs too.
  * @param {unknown} shift
  * @returns {number|null}
  */
@@ -387,11 +289,8 @@ export function dutyMinutes(shift) {
 export const CONTRACTED_HOURS_PER_WEEK = 35;
 
 /**
- * Decimal hours → "34h 59m", the ONE formatter for every hours-a-week figure.
- *
- * WHY IT ROUNDS MINUTES FIRST: two independent roundings (`Math.floor(h)` + `Math.round((h % 1) * 60)`)
- * rendered 34.9917 hours as "34h 60m" under a green tick. Rounding the TOTAL minutes first makes the
- * carry (59.5m → the next hour) arithmetic instead of a special case.
+ * Decimal hours → "34h 59m", the ONE hours formatter. Rounds TOTAL minutes first: two roundings rendered "34h
+ * 60m".
  * @param {number} hours - non-negative decimal hours
  * @returns {string}
  */
@@ -401,9 +300,8 @@ export function hmFromHours(hours) {
 }
 
 /**
- * A `weeklyHours` average as every surface states it: `hm` the figure, `partial` when it covers fewer
- * lines than the design has (`complete` false), `text` the two together — "35h 00m (partial)", or "—"
- * with nothing to average. One decision, so no surface states the bare figure while another says partial.
+ * A `weeklyHours` average as every surface states it: `hm`, `partial` (fewer lines than the design), `text`
+ * ("35h 00m (partial)" or "—"). One decision, so no surface omits "partial".
  * @param {{ exSunday: number|null, all?: number|null, complete: boolean }} wh @param {'exSunday'|'all'} [which]
  */
 export function hoursFigure(wh, which = 'exSunday') {
@@ -412,33 +310,12 @@ export function hoursFigure(wh, which = 'exSunday') {
 }
 
 /**
- * How many hours a week this design actually gives somebody — the most basic question of a roster.
- *
- * ── SUNDAYS COME OUT, AND THAT IS NOT A DETAIL ────────────────────────────────────────────────
- *
- * Sunday is **not contracted** for any grade here (the rule is enforced across the app at every
- * point that writes or shows a day — no AL, no absence, ever, on a Sunday; the forbidden types are
- * `SUNDAY_FORBIDDEN_TYPES` in `override-utils.js`). So a Sunday duty is overtime-shaped work on
- * top of the contract, and folding it into the weekly average would flatter the design: it would
- * report a link as delivering the contracted hours when a chunk of what it counted is not
- * contracted time at all. Both figures are returned; only `exSunday` is comparable to 35.
- *
- * ── A COVER WEEK IS A PAID WEEK, AND THE AVERAGE IS OVER THE WHOLE ROTATION ───────────────────
- *
- * Owner, Aug 2026: 35 hours a week averaged across all the lines, individual weeks free to vary,
- * and a spare week counted as a full contracted week — not left out of the average: it carries no
- * stored times, a fact about the notation, not the week. (Dividing by the WORKING lines agrees on the
- * requirement — `(D + 35s)/L = 35` is `D = 35 x working` — but misstates every design that misses.)
- *
- * An UNFILLED line (no duties, not marked spare) is 0 hours over 1 line and drags the mean down
- * rather than being skipped. That is right: it is a week somebody works with nothing in it, and
- * "Lines not yet designed" is the row that explains it.
- *
- * Measured, the live main cycle comes to **35.00** exactly — the check on the check.
- *
- * Every total is a FLOOR for the same reason `assessFatigue` reports one: a duty the parser cannot
- * read contributes nothing.
- *
+ * How many hours a week this design gives somebody.
+ * SUNDAYS COME OUT: not contracted (`SUNDAY_FORBIDDEN_TYPES`), so folding them in would claim contracted
+ * hours from non-contracted time. Both figures are returned; only `exSunday` compares with 35.
+ * A COVER WEEK IS A PAID WEEK, AND THE AVERAGE IS OVER THE WHOLE ROTATION (owner, Aug 2026): individual weeks
+ * vary. An UNFILLED line is 0 hours and drags the mean (explained by "Lines not yet designed"). The live main
+ * cycle measures **35.00** exactly. Every total is a FLOOR: an unreadable duty contributes nothing.
  * @param {Record<string, any>} patterns
  * @param {number} [rotatingLines]
  * @returns {{exSunday: number|null, all: number|null, sundayHours: number, totalHours: number,
@@ -473,11 +350,8 @@ export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
         }
         if (cover) coverLines++;
         else if (lineIsTimed) workingLines++;
-        // ── A WHOLE LINE NOBODY COULD READ ───────────────────────────────────────────────────────
-        // Worked cells but NOT ONE readable time: zero minutes and out of `workingLines`, so the
-        // average is undisturbed while somebody's working week was never measured. `unreadable` counts
-        // CELLS, which cannot tell that from stray cells, so the LINE is counted separately and the
-        // panel refuses to call the figure on-target while any exist.
+        // A WHOLE LINE NOBODY COULD READ: worked cells but no readable time — out of `workingLines`, so
+        // counted separately, and the panel refuses to call the figure on-target while any exist.
         else if (lineHasWork) unreadableLines++;
     }
 
@@ -503,27 +377,13 @@ export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
 }
 
 /**
- * PER-LINE totals for the grid's right-hand columns, and the average days worked — what does week 11 work?
- *
- * ── THE TWO DIVISORS ARE DIFFERENT, AND THAT IS NOT A MISTAKE ───────────────────────────────────
- *
- * Hours average over the WHOLE rotation, cover weeks included at the contracted week (`weeklyHours`
- * — this function deliberately does NOT recompute it; the grid footer reads the same figure the
- * Design-checks row and the summary strip already show, so the page cannot state a design's hours
- * two ways).
- *
- * Days worked average over the WORKING lines only (invariant 7), because a cover week does not record
- * WHICH days it works: counting it as zero would report 4.2 days a week as 3.5. It matches how the
- * owner's 4.2 was derived — `(5 x weekday + sat) / working` in `link-designer-default-targets.js`. Both
- * divisors are named on screen.
- *
- * ── WHAT A LINE'S OWN CELLS CAN AND CANNOT SAY ──────────────────────────────────────────────────
- *
- * A COVER week is shown as the contracted week rather than zero, marked `assumed` so the renderer can
- * say it is a convention rather than a reading. Its days are `null`: unknown, not none. An UNREADABLE
- * duty contributes nothing and is counted, so a low line can say why. A LONE SPARE day (Mon–Sat SPARE
- * outside a cover week) is the same kind of floor (`loneSpare`), as in `weeklyHours`.
- *
+ * PER-LINE totals for the grid's right-hand columns, and the average days worked.
+ * THE TWO DIVISORS ARE DIFFERENT ON PURPOSE: hours average over the WHOLE rotation (`weeklyHours`, not
+ * recomputed here, so the page states hours one way); days worked over the WORKING lines only (invariant 7),
+ * since a cover week does not record WHICH days — as the owner's 4.2 was derived
+ * (`link-designer-default-targets.js`). Both named on screen.
+ * A COVER week shows the contracted week marked `assumed`, its days `null` (unknown, not none). An UNREADABLE
+ * duty is counted; a LONE SPARE day is a floor (`loneSpare`).
  * @param {Record<string, any>} patterns
  * @param {number} [rotatingLines]
  * @returns {{rows: Array<{pos: number, exSundayMinutes: number, allMinutes: number,
@@ -596,8 +456,7 @@ export function calcCoverage(patterns, totalPos = ROTATING_LINES) {
 }
 
 /**
- * Day class for staffing targets: the real roster uses different shift times
- * and headcounts on Saturdays and Sundays than on weekdays.
+ * Day class for staffing targets: Saturdays and Sundays have their own times and headcounts.
  * @param {string} d - day key from DAYS
  * @returns {'weekday'|'sat'|'sun'}
  */
@@ -609,12 +468,8 @@ export function dayClass(d) {
 export const DAY_CLASS_NAME = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({ weekday: 'Mon–Fri', sat: 'Saturday', sun: 'Sunday' }));
 
 /**
- * Count on-duty headcount for each hour of the day, per day of week.
- * Spare positions have no times, so they are counted separately.
- *
- * A duty that runs past midnight is counted on BOTH days — its evening hours on the day it starts,
- * its small hours on the next day (wrapping Sat → Sun), because that is where the people are. CEA
- * duties finish 23:55, so this is reachable only through legacy/imported data.
+ * On-duty headcount per hour per day; spare positions counted separately. A duty past midnight counts on BOTH
+ * days (wrapping Sat → Sun) — legacy/imported data only.
  * @param {Object} patterns - { "1".."N": { sun..sat } }
  * @param {number} [totalPos=ROTATING_LINES]
  * @returns {Object.<string,{hours:number[], spare:number}>} keyed by day
@@ -646,13 +501,9 @@ export function calcHourlyCoverage(patterns, totalPos = ROTATING_LINES) {
 }
 
 /**
- * The rest between one duty and the next, in minutes. Null when either has no readable time —
- * a rest day or a spare week is not a turnaround at all.
- *
- * `endMinutesAbs`, never `endMinutes`: a duty running past midnight has to eat into the rest that
- * follows it rather than be credited with a phantom extra day of it. The ONE reading of a
- * turnaround: `runDesignChecks`, the generator's rest repair (`link-designer-generate.js`) and
- * `link-designer-adjacency.js`'s week boundary all call it.
+ * The rest between two duties in minutes; null when either has no readable time. `endMinutesAbs`, never
+ * `endMinutes`. The ONE reading of a turnaround (`runDesignChecks`, the generator's rest repair,
+ * `link-designer-adjacency.js`).
  * @param {string} from @param {string} to
  * @returns {number|null}
  */
@@ -663,10 +514,8 @@ export function restBetween(from, to) {
 }
 
 /**
- * Quality checks for the rotating link. Staff work line w one week, line w+1
- * the next (wrapping), so the design's quality lives BETWEEN the rows too:
- * the weekend between two weeks is Sat of line w + Sun of line w+1.
- *
+ * Quality checks for the rotating link. Staff work line w then w+1 (wrapping), so quality lives BETWEEN rows
+ * too: a weekend is Sat of w + Sun of w+1.
  * @param {Object} patterns - { "1".."N": { sun..sat } }
  * @param {number} [rotatingLines=ROTATING_LINES] - every line rotates
  * @returns {{

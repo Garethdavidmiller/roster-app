@@ -1,63 +1,34 @@
 // @ts-check
 /**
- * link-designer-adjacency.js — what happens BETWEEN the lines: the order they sit in.
+ * link-designer-adjacency.js — what happens BETWEEN the lines: the order they sit in. Pure
+ * (docs/LINK_DESIGNER_REFERENCE.md → "Fatigue factors — ORR good practice").
  *
- * Pure. No DOM, no Firebase. Built on the back of the FF18 discussion (docs/LINK_DESIGNER_REFERENCE.md →
- * "Fatigue factors — ORR good practice").
+ * Working line w then w+1, a class of quality lives in the ORDER: the week-to-week shift move (FF18), full
+ * weekends, three- and four-day weekends, Saturday's late into Sunday's early. **Reordering is FREE with
+ * respect to coverage** (permuting rows keeps each day's counts), so the objectives compete only with each
+ * other.
  *
- * WHY THIS EXISTS. In a rotating link you work line w one week and line w+1 the next, so a whole
- * class of the design's quality lives in the ORDER of the lines rather than in any line itself:
+ * SWITCHES, NOT A FORMULA (owner, Aug 2026): each on/off, with what it cost the rest SHOWN; `scoreOrder`
+ * returns every figure.
  *
- *   · how much your working day moves from one week to the next (the FF18 question)
- *   · whether Saturday off is followed by Sunday off — a full weekend
- *   · whether that weekend extends to three or four days
- *   · whether Saturday's late finish runs into Sunday's early start
+ * THE TRAP: **a spare week must not read as a gentle transition** — its step cannot be measured, and scored
+ * as "no change" an optimiser parks spares between the harshest lines. Unmeasurable steps are reported
+ * SEPARATELY, never in the mean.
  *
- * **Reordering the lines is FREE with respect to coverage**, and that is the fact that makes this
- * worth doing. Daily coverage is "how many lines work shift X on day D"; permuting the rows leaves
- * that multiset identical. So none of these objectives can cost a single person's cover — they only
- * compete with EACH OTHER, over the one scarce resource of which line follows which.
- *
- * WHICH IS WHY THEY ARE SWITCHES, NOT A FORMULA (owner, Aug 2026). Turning one on takes freedom from
- * the others, so the tool lets you turn each on and SHOWS what it cost the rest, rather than blending
- * them into one score that hides the trade. `scoreOrder` returns every figure whatever you optimised for.
- *
- * THE TRAP: **a spare week must not read as a gentle transition.** A spare line carries no times, so
- * the step across it cannot be measured — scored as "no change", an optimiser would park spare weeks
- * between the two harshest lines and report a beautiful number (the false assurance
- * `link-designer-fatigue.js` exists to avoid). Unmeasurable steps are counted and reported SEPARATELY, never
- * folded into the mean.
- *
- * ── THREE MORE RULES ─────────────────────────────────────────────────────────────────────────────
- *
- * **The spare spread is charged UNCONDITIONALLY, not as a switch.** Every other term is a preference;
- * this one protects a guarantee: `generateLink` places the cover weeks evenly, and two ADJACENT spare
- * weeks chain into one long run (FF11 from 9 to 14 — a fatigue finding of the tool's own making). It
- * is the only term that can make a design WORSE than the one the reorder was handed. **Its weight is
- * 3000**, because these terms ACCUMULATE at different rates — comparing per-unit weights (500 "above
- * `variety`'s 400") is the mistake; `cost` holds the measurement. Two tests guard it and neither
- * replaces the other: one pins 3000 against every switch slipping a unit at once, the other drives a
- * real generated design through the real optimiser (1500 passes the first while leaving designs uneven).
- *
- * **Rest across the week boundary is a constraint too.** Minimum rest is a gate the generator applies
- * BEFORE the reorder, so a switch to ignore it would be a switch for undoing the gate. It is charged
- * in every configuration and filtered on.
- *
- * **`variety` and `gentle` are opposite ends of ONE dial, and `variety` must stay on by default.**
- * Minimising the week-to-week step, taken to its limit, IS a long block of the same shift (laid out
- * contiguously, the waves gave 11 straight weeks of mornings then 11 of afternoons; the live roster's
- * longest is 3, `DEFAULT_BLOCK_TARGET`). So `variety` is weighted as a CONSTRAINT (excess × 400): the
- * optimiser alternates by the smallest step available — early → middles → late. `blockRuns` treats a
- * SPARE line as TRANSPARENT and reads the rotation as a CIRCLE, from every line.
- *
- * `runExcess` is a GRADIENT, never a statistic (see it).
- *
- * Deterministic PER ATTEMPT: attempt 0 is the greedy start, so the first press is the canonical
- * design (the roster seed every figure in the docs is measured on); attempt N ≥ 1 is best-of-three
- * seeded shuffles (mulberry32 on the attempt number — **never `Math.random`, never the clock**), so
- * "design 3" is the same design on every device. The spare spread is a FILTER on candidates as well
- * as a weight (see `reorderLines`). If all three fail, the attempt falls back to attempt 0 and the
- * status line says so.
+ * **The spare spread is charged UNCONDITIONALLY** (weight **3000**): it protects `generateLink`'s even spread
+ * (two adjacent spare weeks chain FF11 from 9 to 14) and is the one term that could make a design worse than
+ * it was handed. Terms ACCUMULATE at different rates, so per-unit weight comparisons mislead (`cost` holds
+ * the measurement). Two tests guard it, neither replacing the other.
+ * **Rest across the week boundary is a constraint too** — charged always and filtered on; a switch would undo
+ * the generator's gate.
+ * **`variety` and `gentle` are ONE dial's ends, and `variety` stays on by default**: minimised step at its
+ * limit IS a long block (11 weeks of mornings; the live roster's longest is 3, `DEFAULT_BLOCK_TARGET`), so
+ * `variety` is a CONSTRAINT (excess × 400). `blockRuns` treats SPARE lines as TRANSPARENT and reads the
+ * rotation as a CIRCLE from every line.
+ * `runExcess` is a GRADIENT, never a statistic.
+ * Deterministic PER ATTEMPT: attempt 0 is the greedy start (the canonical design the docs measure); N ≥ 1 is
+ * best of three seeded shuffles (mulberry32 on N — **never `Math.random`, never the clock**). The spare
+ * spread also FILTERS candidates; if all three fail, attempt 0 is used and the status line says so.
  */
 import { DAYS, startMinutes, restBetween, worstCaseWorkedRun, workedRunLengths, DEFAULT_MAX_RUN, isCoverWeek, isRest, MIN_REST_MINUTES } from './link-designer-design.js';
 
@@ -114,19 +85,11 @@ function _stepBetween(/** @type {number|null} */ pa, /** @type {number|null} */ 
 }
 
 /**
- * The length of the break spanning the w → w+1 boundary, in days, counting back from Saturday and
- * forward from Sunday.
- *
- * 0 = no full weekend (Sat or Sun is worked). 2 = Sat + Sun. 3 = plus Friday or Monday. 4 = both.
- * A spare day is NOT rest — you are on cover and can be called for any shift.
- *
- * **SUNDAY IS NOT CONTRACTED** (owner, Aug 2026), so `days` and `given` are two different answers and
- * both are returned. A Sunday you do not work is the DEFAULT, not something the design granted you:
- * Sat + Sun off is a two-day break but only ONE contracted day given — one number would flatter a
- * design that never rosters Sundays.
- *
- * `days` is what the person experiences and is the right figure for fatigue. `given` is what the
- * design actually cost, and is the right figure for judging the design.
+ * The break across the w → w+1 boundary in days: 0 none (Sat or Sun worked), 2 Sat+Sun, 3 plus Fri or Mon, 4
+ * both. A spare day is NOT rest.
+ * **SUNDAY IS NOT CONTRACTED** (owner, Aug 2026), so both are returned: `days` (what the person experiences —
+ * for fatigue) and `given` (contracted days the design granted — for judging it; an unworked Sunday is the
+ * default).
  * @param {Record<string, string>|null|undefined} a - line w
  * @param {Record<string, string>|null|undefined} b - line w+1
  * @returns {{days: number, given: number}}
@@ -155,26 +118,14 @@ export function boundaryRest(a, b) {
 }
 
 /**
- * Split the rotation into BLOCKS — maximal runs of consecutive lines whose working day stays within
- * `span` of the run's first. "How many weeks in a row am I working much the same time."
- *
- * WHY THIS EXISTS (owner). Contiguous shift waves gave **11 straight weeks of mornings then 11 of
- * afternoons**; the live roster's longest block is **3** (bilingual 2). Eleven is not a rota, it is a
- * season, and a long block of lates in particular is the socially punishing one.
- *
- * Anchored to the run's FIRST line, not to each step. A design that drifts an hour later every week
- * is a gradual drift, not a block; being stuck within 2h of the same start for eleven weeks is.
- *
- * SPARE LINES ARE TRANSPARENT — they neither break a block nor count towards one. A cover week does
- * not change what you go back to the week after, and treating it as a break would let four spare
- * weeks hide a 20-week block behind a reported maximum of 4.
- *
- * A PROPERTY OF THE CIRCLE (owner, 10 Nov 2026). An anchored walk round a circle partitions it
- * differently depending on where it starts (06:20, 08:30, 07:15, 09:30 read as 1+3 from the first
- * line and 1+1+2 from the 09:30 line), so it walks from EVERY line and keeps the reading with the most
- * weeks stuck on one shift (longest block first, then the next): the same rotation is charged the
- * same however it is numbered. Its first, the longest block — the longest stretch of lines within `span` of the
- * stretch's first week, asked from every line — is the figure a designer is told (`scoreOrder` → `longestBlock`).
+ * Split the rotation into BLOCKS — runs of lines whose working day stays within `span` of the run's FIRST
+ * line ("weeks in a row on much the same time"; a steady drift is not a block). Owner: 11 weeks of mornings
+ * is a season, not a rota; the live roster's longest is 3.
+ * SPARE LINES ARE TRANSPARENT (else spare weeks hide a 20-week block).
+ * A PROPERTY OF THE CIRCLE (owner, 10 Nov 2026): an anchored walk partitions differently by start, so it
+ * walks from EVERY line and keeps the reading with the most weeks stuck (longest first) — the same rotation
+ * charged the same however numbered. Its longest block is the figure the designer sees (`scoreOrder` →
+ * `longestBlock`).
  * @param {Record<string, any>} patterns
  * @param {string[]} order
  * @param {number} [span]
@@ -221,21 +172,10 @@ export function blockExcess(/** @type {number[]} */ runs, /** @type {number} */ 
 
 
 /**
- * How far the SPARE weeks have been clustered, for a given order — 0 when they are spread as evenly
- * as the rotation allows.
- *
- * ── WHY THE OPTIMISER NEEDS TO BE TOLD THIS ────────────────────────────────────────────────────
- *
- * `generateLink` **spreads the spare lines evenly around the wheel** (gaps 5, 5, 5, 4, 5 on a
- * historical 24-line seed); a reorder with no objective that cared clustered them (gaps 9, 3, 1, 7, 4,
- * two ADJACENT). Two adjacent spare weeks chain (`worstCaseWorkedRun`), taking FF11 from **9 to 14**
- * on the generator's own output. It is a CONSTRAINT, not a switch: there is no "cluster the spare
- * weeks" design anyone would ask for.
- *
- * The measure is the shortfall against the largest gap that always fits — `floor(lines / spares)` —
- * summed over the cyclic gaps, so an adjacency (gap 1) is punished far harder than a gap one short.
- * Returns 0 when there are fewer than two spare weeks: nothing to spread.
- *
+ * How far the SPARE weeks cluster for an order — 0 when spread as evenly as possible. A CONSTRAINT, not a
+ * switch: a reorder that ignored it put two spares adjacent, chaining FF11 from 9 to 14. Measured as the
+ * shortfall against `floor(lines / spares)` summed over the cyclic gaps (an adjacency costs most). 0 with
+ * fewer than two spares.
  * @param {Record<string, any>} patterns
  * @param {string[]} order
  * @returns {{ excess: number, gaps: number[], minGap: number }}
@@ -384,11 +324,8 @@ function _orderFigures(patterns, order, profileOf, minRest, maxRunTarget) {
 }
 
 /**
- * Turn a scorecard into a single number for the optimiser, given which objectives are ON.
- *
- * LOWER IS BETTER. An objective that is off contributes nothing at all — not a small weight — so a
- * switch genuinely means "ignore this", and a designer who turns everything off gets their order
- * back untouched rather than a silent re-sort by whatever was left.
+ * A scorecard as one number for the optimiser, LOWER IS BETTER. An objective that is off contributes NOTHING,
+ * so all-off returns the order untouched.
  * @param {Pick<ReturnType<typeof scoreOrder>, 'spareExcess'|'blocks'|'runExcess'|'gentleMean'|'gentleOver'|'weekends'|'longWeekends'|'shortBoundary'>} s
  *   a scorecard — `scoreOrder`'s, or the search's `_orderFigures`
  * @param {Record<string, boolean>} on
@@ -401,36 +338,14 @@ function _orderFigures(patterns, order, profileOf, minRest, maxRunTarget) {
  */
 export function cost(s, on, longWeekendTarget = 4, blockTarget = DEFAULT_BLOCK_TARGET) {
     let c = 0;
-    // AN EVEN SPREAD OF COVER IS NOT A SWITCH — it is charged unconditionally, and heavily.
-    //
-    // It protects a property the GENERATOR established (spare lines spread around the wheel; see the
-    // module header).
-    //
-    // THE WEIGHT HAS TO DOMINATE, NOT MERELY LEAD. At 500 ("above `variety`") two units of block excess
-    // bid 800 and `variety` outbid it: gaps 7,6,5,6 where 6,6,6,6 was available. These terms ACCUMULATE
-    // at different rates, so comparing per-unit weights is the mistake.
-    //
-    // Measured across 16 design shapes (20/22/24/28 lines × 3/4/5/6 cover weeks), each reordered with
-    // every switch on and with `variety` alone — 32 runs, total excess against a perfect spread:
-    //
+    // AN EVEN SPREAD OF COVER IS NOT A SWITCH — charged unconditionally, and it must DOMINATE, not merely
+    // lead: at 500, block excess outbid it (gaps 7,6,5,6 where 6,6,6,6 was possible). Measured over 16 shapes
+    // (20/22/24/28 lines × 3–6 cover weeks), 32 runs, total excess:
     //     w=500  10      w=1500  7      w=2000  0      w=3000  0      w=5000  0
     //     w=800   7      w=1200  8
-    //
-    // The dominating plateau begins at 2000 and nothing above it behaves differently, so this sits
-    // one step inside rather than on its edge. Everything below is a local outcome, not a rule: 800
-    // and 1200 look almost as good in total and still leave whole shapes uneven.
-    //
-    // The cost of dominating is real and small: 273 worked-day run-length across those 32 runs
-    // against 267 at w=500, i.e. about a fifth of a day per design. Say that out loud rather than
-    // presenting the constraint as free.
-    //
-    // What makes it SAFE to treat as a constraint at all is that `spareSpread` targets
-    // `floor(lines / spares)`. Gaps as equal as the rotation allows are then always ≥ target, so
-    // excess 0 is reachable for every shape — the optimiser can never be told to chase a residual it
-    // cannot clear, which is what a dominating weight over an unreachable target would do.
-    //
-    // (Adjacencies were already prevented at 500; the weight buys the last of the evenness, which is
-    // what was asked for.)
+    // The plateau starts at 2000; 3000 sits inside it. The cost is real and small (about a fifth of a worked
+    // day of run length per design) — say so. SAFE as a constraint because the `floor(lines / spares)` target
+    // is always reachable.
     c += (s.spareExcess ?? 0) * 3000;
     // Variety is the heaviest of the SWITCHES, because it works as a constraint rather than a
     // preference: keep the blocks short, and let the other objectives arrange things inside that.
@@ -438,25 +353,15 @@ export function cost(s, on, longWeekendTarget = 4, blockTarget = DEFAULT_BLOCK_T
     // block — so with both on the optimiser alternates, but alternates by the smallest step it can
     // (early → middles → late rather than early → late), which is the answer that serves both.
     if (on.variety)      c += blockExcess(s.blocks, blockTarget) * 400;
-    // Only the EXCESS over the target costs, so the optimiser has no reason to trade anything away
-    // once the cap is met — the aim is "no more than N", not "as few as possible", and treating it
-    // as the latter would spend the other objectives' freedom on a number nobody asked to minimise.
-    // WEIGHT CHOSEN BY MEASUREMENT, on the live seed with the cover weeks held evenly, everything else on:
-    //
+    // Only the EXCESS over the target costs ("no more than N", not "as few as possible"). WEIGHT CHOSEN BY
+    // MEASUREMENT on the live seed, everything else on:
     //     w= 40  run 8 · FF11 11 · 9 weekends off      w=200  run 6 · FF11 16 · 6 weekends
     //     w=100  run 7 · FF11 11 · 7 weekends          w=300  run 6 · FF11  9 · 6 weekends
     //     w=150  run 6 · FF11  9 · 5 weekends          w=600  run 6 · FF11 10 · 6 weekends
-    //
-    // READ THE FF11 COLUMN AS NOISE, NOT AS A CURVE. It goes 11, 11, 9, 16, 9, 10 — this is a
-    // heuristic 2-opt landing in different local minima, so no single FF11 figure there is a
-    // property of the weight, and quoting one as a consequence would be over-claiming from a search
-    // that bounces. The stable finding is the WEEKENDS column: every weight that reaches the 6-day
-    // target costs 3–4 full weekends off across the rotation.
-    //
-    // 40 is kept on that trade — a longest run of 8 sits well inside the 13-day company limit, and
-    // three or four more full weekends is a thing staff actually feel. An OWNER decision, not a tuning
-    // exercise (KNOWN_LIMITATIONS.md → "The run cap cannot always reach its target"). So it is a firm PREFERENCE: alone it reaches the 6
-    // target, with the full set 8, and the status line says so rather than implying a guarantee.
+    // FF11 there is NOISE (2-opt local minima), not a curve; the stable finding is that reaching 6 costs 3–4
+    // full weekends off. 40 is an OWNER decision on that trade (KNOWN_LIMITATIONS.md → "The run cap cannot
+    // always reach its target"): a run of 8 is well inside the 13-day limit. A firm PREFERENCE — alone it
+    // reaches 6, with the full set 8 — and the status line says so.
     if (on.maxRun)       c += (s.runExcess ?? 0) * 40;
     if (on.gentle)       c += s.gentleMean + s.gentleOver * 60;
     if (on.weekends)     c += -s.weekends * 120;
@@ -489,18 +394,11 @@ function mulberry32(seed) {
 }
 
 /**
- * Reorder the lines to suit the objectives that are switched on.
- *
- * DETERMINISTIC PER ATTEMPT, so pressing Generate again can offer another arrangement (owner): the
- * 2-opt's result depends on where it STARTS. Attempt 0 starts from the greedy order (the first press,
- * which every measured figure in the docs describes); attempt N ≥ 1 from three seeded shuffles, best
- * by cost — different local minima, same coverage. The same design, switches and attempt number give
- * the same order on any device: the seed is the attempt counter, never `Math.random` or the clock.
- *
- * A greedy nearest-neighbour pass (attempt 0) followed by repeated pair swaps (a bounded 2-opt).
- * Exact ordering is a travelling-salesman problem; this is not optimal and does not pretend to be —
- * it is a large improvement on an arbitrary order, which is what the designs actually start from.
- *
+ * Reorder the lines to suit the switched-on objectives: a greedy nearest-neighbour pass then a bounded 2-opt
+ * — not optimal (it is a travelling-salesman problem), but a large improvement on an arbitrary order.
+ * DETERMINISTIC PER ATTEMPT (owner: Generate again offers another arrangement): attempt 0 from the greedy
+ * order, N ≥ 1 from three seeded shuffles, best by cost. Same inputs → same order on any device; the seed is
+ * the attempt counter.
  * @param {Record<string, any>} patterns
  * @param {object} [opts]
  * @param {Record<string, boolean>} [opts.on] - which objectives are enabled

@@ -322,10 +322,10 @@ const CAPS = {
     // pinned in link-designer-design.test.mjs. Nothing in it is coordination. At the measured size.
     // 1513 → 870 (25 Nov 2026, at 1511 of 1513): the generator left for link-designer-generate.js, its comments with it, and the
     // turnaround formula's second copy became a call to `restBetween`. The ceiling comes down to the new size plus room.
-    'link-designer-design.js':          870,   // a DOMAIN module: large is less alarming here, but still capped
+    'link-designer-design.js':          650,   // a DOMAIN module: large is less alarming here, but still capped
     // NEW 25 Nov 2026: the generator moved out of link-designer-design.js whole (`generateLink`, the two constructions, the rest
     // repair), its long argued comments included. A pure DOMAIN module, so capped at the measured size plus room.
-    'link-designer-generate.js':        740,
+    'link-designer-generate.js':        600,
     // NEW at v25.48, a decision rather than a discovery: `chunkByWrites` (the range booking's batches,
     // counted in writes so none crosses Firestore's 500) took it from 900 to 928. It joined the other
     // override WRITE helpers (`buildOverrideWrite`, `buildOverrideCacheRecord`) because it is the same
@@ -590,7 +590,7 @@ const CAPS = {
     // 1030 → 950 at the v24.28 review: measured 888, so the old ceiling had banked 142 lines of
     // headroom the file never needed — the loosening the v21.87 note above refuses.
     // 950 → 800 (26 Nov 2026): comments trimmed; measured 747, plus 50, rounded up to the next 50.
-    'overtime-format.js':       800,   // ← 1070 until v23.69, when the CLOCK left for overtime-clock.js.
+    'overtime-format.js':       700,   // ← 1070 until v23.69, when the CLOCK left for overtime-clock.js.
                                        //   The words are the seam if this needs raising again
     // 1200 → 1250 at v21.54, and this one is a RAISE rather than an extraction, which the note
     // above says must be argued rather than assumed. The growth is the same-week read guard from

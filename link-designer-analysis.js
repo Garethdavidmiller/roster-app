@@ -1,36 +1,19 @@
 // @ts-check
 /**
- * link-designer-analysis.js — the two read-only "analysis" panels on link-designer.html: the hourly Coverage heat
- * map and the Design quality checks. Extracted from link-designer-app.js (extraction programme).
- *
- * Both are pure render-from-a-pure-result: the maths already lives in link-designer-design.js
- * (`calcHourlyCoverage` / `runDesignChecks`); these functions only read the CURRENT design's
- * patterns and write to their own container, so they carry none of the coordinator's save /
- * concurrency / dirty state. That is what makes this a clean first extraction.
+ * link-designer-analysis.js — the two read-only "analysis" panels on link-designer.html: the hourly Coverage
+ * heat map and the Design quality checks. Pure render-from-a-pure-result (the maths is
+ * link-designer-design.js's), carrying none of the coordinator's save or dirty state.
  *
  * `initLinksAnalysis({ getDesign, getBaseline })` returns `{ renderCoverageChart, renderDesignChecks,
- * renderSummary }` — the third being the live strip in the grid card's sticky bar.
- * The coordinator passes a getter for the live active design (or null) and calls the two renderers on
- * every pattern change. `getBaseline` supplies the CURRENT link's fatigue profile so a
- * design's findings can be read against what today's roster already scores — without it, a proposal
- * reporting "15 consecutive shifts" reads as something the proposal introduced.
+ * renderSummary }` (the last is the sticky-bar strip). `getBaseline` is the CURRENT link's fatigue profile,
+ * so a proposal's "15 consecutive shifts" is read against what today's roster already scores.
  *
- * ── TWO CONTRACTS THIS MODULE IS HELD TO (moved from CLAUDE.md's file tree) ────────────
- *
- * **Every class this module emits must exist in `link-designer.css`.** v19.46 shipped ~15 rows on
- * `check-info`, a class no stylesheet defines: nothing threw, every behavioural test passed (they
- * assert text), and those rows rendered with NO surface beside neighbours that had one. The guard
- * in `link-designer-analysis.test.mjs` covers a PREFIX SET rather than one family — it was `check-*`-only,
- * and the demand rows then arrived under `dem-*` / `cov-demand` and not one of them was policed. A
- * new family is a loud failure rather than an invisible hole.
- *
- * **Anything rendered as a limit that *must be met* has to name whose requirement it is, and every
- * row beneath it has to carry a source in a `.check-note`.** ROADMAP.md's evidence gate puts that
- * phrase at class A or B. The rule is applied to whatever the panel RENDERS, not to the one section
- * that exists today: three more limits in that family are already computed and waiting to be
- * promoted, and each would otherwise be able to arrive as a bare number in red on a manager's
- * sheet. Not keyed on the section's name — a section that renamed itself would slip a hardcoded
- * list while making the identical claim.
+ * **Every class this module emits must exist in `link-designer.css`**: ~15 rows once rendered on an undefined
+ * class with nothing failing. The guard in `link-designer-analysis.test.mjs` covers a PREFIX SET, so a new
+ * family fails loudly.
+ * **Anything rendered as a limit that *must be met* names whose requirement it is, and every row beneath
+ * carries a source in a `.check-note`** (ROADMAP.md's evidence gate: class A or B). Applied to whatever the
+ * panel RENDERS, not keyed on a section's name.
  */
 import { DAYS, DAY_LONG, ROTATING_LINES, DEFAULT_MAX_RUN, MIN_REST_MINUTES,
     CONTRACTED_HOURS_PER_WEEK, hmFromHours, hoursFigure, SPARE_WORKED_DAYS, WEEKENDS_OFF_AIM_PCT } from './link-designer-design.js';
@@ -310,29 +293,13 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
     const anyRedZero = (/** @type {any} */ hourly, /** @type {any} */ win) =>
         DAYS.some(d => hourly[d].hours.some((/** @type {number} */ n, /** @type {number} */ h) => !n && isHourStaffed(win, d, h)));
     /**
-     * The live summary in the grid card's sticky bar — four figures and a way down. The
-     * fourth, hours a week, came later and is argued beside its chip.
-     *
-     * WHY IT EXISTS. The grid card is ~1,400px tall and the Coverage and Design-checks cards start
-     * ~1,600px and ~2,300px below the fold (measured at 1440x900). Editing therefore meant: paint a
-     * cell, scroll two screens to read the effect, scroll two screens back. The analysis already
-     * updated live — you just could not see it happen, which for an inherently iterative task is the
-     * single biggest drag on the tool.
-     *
-     * WHICH FIGURES, and why not others. The first three change what you do next, and a fourth, the
-     * average week against the contracted hours, was added later (its reason is beside its chip):
-     *   1. lines still undesigned — nothing else means anything until this is zero;
-     *   2. staffed hours with trains and nobody on duty — the cover-versus-service finding;
-     *   3. fatigue factors PRESENT — `standing` is deliberately excluded, because an unavoidable
-     *      characteristic of the operation is not something an edit can improve, and putting it in a
-     *      number the designer is trying to drive down would be telling them to chase the
-     *      unchaseable.
-     * Deliberately NOT a score. Same rule as the panels it summarises: show, do not decide.
-     *
-     * IT ASKS `analyse` rather than reading what the other two renderers worked out. Shared state
-     * between the three would make the strip silently wrong whenever they ran in a different order;
-     * the reading is keyed on the design's CONTENT (link-designer-analyse.js), so whichever asks first computes
-     * it and every panel reads the same figures, in any order.
+     * The live summary in the grid card's sticky bar. The analysis sits ~1,600–2,300px below the fold
+     * (1440x900), so an edit's effect was invisible without scrolling away and back.
+     * The figures change what you do next: (1) lines still undesigned; (2) staffed hours with trains and
+     * nobody on; (3) fatigue factors PRESENT — `standing` excluded (an unavoidable characteristic is not
+     * something to chase); (4) hours a week (beside its chip). Deliberately NOT a score: show, do not decide.
+     * IT ASKS `analyse` rather than reading the other renderers' results: the reading is keyed on the
+     * design's CONTENT (link-designer-analyse.js), so every panel reads the same figures in any order.
      */
     function renderSummary() {
         const el = document.getElementById('linksSummary');
@@ -390,22 +357,10 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                     `fatigue factor${fat.present === 1 ? '' : 's'} present${fat.standing ? ` · ${fat.standing} standing` : ''}`)
                 : chip('ok', '✓', 'No',
                     `fatigue factors present${fat.standing ? ` · ${fat.standing} standing` : ''}`))
-            // HOURS BELONGS IN THE STRIP, not only in the panel. This bar exists because
-            // the analysis sits ~1,600px below the fold and an edit's effect was otherwise invisible
-            // without scrolling two screens away and back. "Does this give people a contracted week"
-            // is exactly that kind of figure: it moves the moment a cell changes, and until now it
-            // did not exist anywhere at all. Sundays are out (not contracted) — the panel row below
-            // carries the full explanation; the chip carries the number.
-            //
-            // IT COSTS 34px OF STICKY BAR, MEASURED — the row goes 56px to 90px, because a fourth
-            // chip tips the summary onto its own line. That is not a shortfall to shorten labels
-            // around: at the card's 1068px the line holds Save + Print + the save-meta (min 160px,
-            // itself the fix for a worse v19.62 wrap) + 643px of chips, and a fourth chip needs
-            // ~123px that is not there at any desktop width — the card is capped by
-            // `--content-max-width`, so a wider screen does not help. The two-row bar right-aligns
-            // the chips as a group and reads cleanly; the extra height covers about one more grid
-            // row while scrolling, which resolves itself (see the note in link-designer.css). Taken
-            // deliberately: a figure nobody could see anywhere is worth more than 34px.
+            // HOURS BELONGS IN THE STRIP: it moves the moment a cell changes. Sundays are out (the panel row
+            // explains). IT COSTS 34px OF STICKY BAR, MEASURED (56 → 90px: a fourth chip needs ~123px that is
+            // not there at any desktop width, as the card is capped by `--content-max-width`). Taken
+            // deliberately: a figure nobody could see is worth more than 34px.
             + (() => {
                 const wh = reading.hours;
                 if (wh.exSunday === null) return '';
@@ -529,27 +484,15 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             );
         }
 
-        // The target is the owner's DESIGN AIM, not a limit anybody imposes — the aim is a link that
-        // does not go near Chiltern's 13. It is `DEFAULT_MAX_RUN` (6 since v20.02, 7 before it) and
-        // it is IMPORTED, because the generator builds to the same number: two copies meant a design
-        // could satisfy the generator's aim and still be told something different here. Two more
-        // things about this row are load-bearing:
-        //
-        // **It must say WHICH figure it is measured against.** The hard-limit section below reports
-        // the SAME number against 13, so on a design between 8 and 13 the panel shows the identical
-        // figure amber here and green there. That is correct — they are different questions — but
-        // only if each row states its own threshold. Unlabelled it reads as a contradiction, which
-        // is the FF13 mistake of v19.48 (a green tick beneath the amber row it duplicated) in a new
-        // place.
-        //
-        // **It must NOT quote the 13, and must never attribute it to Hidden.** It said "The Hidden
-        // limit is 13" until v20.00 — the exact claim the v19.96 external review unwound one row
-        // below, surviving here because both evidence guards are scoped elsewhere
-        // (`link-designer-limits.test.mjs` reads `assessHardLimits`'s output; `link-designer-analysis.test.mjs`
-        // polices headings that claim a limit must be met, and this row makes no such claim). The
-        // limit is CHILTERN's, carried in company policy; Hidden is its origin and that standard was
-        // WITHDRAWN IN 2007. One row owns that citation and states it properly. A second, looser
-        // copy is how the wrong tense got back onto a manager's sheet once already.
+        // The target is the owner's DESIGN AIM (`DEFAULT_MAX_RUN`), not a limit — IMPORTED, because the
+        // generator builds to it.
+        // **It must say WHICH figure it is measured against**: the hard-limit section reports the SAME number
+        // against 13, so between 8 and 13 it shows amber here and green there — correct only if each row
+        // states its threshold (unlabelled, the FF13 contradiction again).
+        // **It must NOT quote the 13, and must never attribute it to Hidden.** The limit is CHILTERN's, in
+        // company policy; Hidden is its origin and that standard was WITHDRAWN IN 2007. One row owns that
+        // citation; neither evidence guard reaches this row, and a second looser copy is how the wrong tense
+        // reached a manager's sheet once.
         const stretchOk = longestStretch <= DEFAULT_MAX_RUN;
         const hasSpare = spare > 0;
         rows.push(
@@ -667,24 +610,14 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             naCount ? `${naCount} not applicable` : '',
         ].filter(Boolean).join(' · ');
 
-        // ── THE HARD LIMIT, ABOVE THE ADVISORY FACTORS AND VISIBLY NOT ONE OF THEM ──────
-        // 13 consecutive worked days is CHILTERN's roster limit, historically derived from the
-        // post-Clapham Hidden standard — a company limit, not legislation and not a
-        // current industry-wide rule: the group standard that carried it was withdrawn in 2007 and
-        // the ORR now expects a risk-based fatigue management system instead. This heading said
-        // "Industry limits · Hidden report — must be met" from v19.90 to v19.95, which an assessing
-        // manager who checked the citation would have found to be nineteen years out of date — and
-        // would then reasonably have discounted everything else on the sheet. Full history and the
-        // 13-in-14 equivalence argument: link-designer-limits.js.
-        //
-        // It is still a different KIND of statement from anything below it: a design either meets the
-        // configured figure or it does not. Neither correction — v19.96's, about whose limit it is,
-        // nor v20.08's, about how well sourced it is — touches that structure. It gets
-        // its own section, its own heading, `.check-bad` RED on a breach (the class the fatigue half
-        // is forbidden from using), and — unlike every advisory row — it renders whether it passes or
-        // fails, because "the limit was checked and met" has to be visible on the sheet that
-        // goes to the assessing manager rather than hidden behind a disclosure.
-        // Its counts are deliberately NOT added to the fatigue heading's tally. See link-designer-limits.js.
+        // ── THE HARD LIMIT, ABOVE THE ADVISORY FACTORS AND VISIBLY NOT ONE OF THEM ── 13 consecutive worked
+        // days is CHILTERN's roster limit, historically from the post-Clapham Hidden standard — a company
+        // limit, not legislation; that group standard was withdrawn in 2007 and the ORR expects a risk-based
+        // fatigue system (link-designer-limits.js has the history and the 13-in-14 argument). An outdated
+        // citation would make a manager discount the whole sheet.
+        // A different KIND of statement: met or not. Its own section and heading, `.check-bad` RED on a
+        // breach (forbidden to the fatigue half), rendered pass or fail ("checked and met" must show on the
+        // sheet). Its counts are NOT in the fatigue tally.
         const limits = reading.limits;
         // A breach wears the card's one cross (✗), not the ✕ of a close button (whole-app review, 24 Nov 2026).
         const LIMIT_ICON = { ok: tick, breach: cross, unknown: info };
@@ -731,24 +664,13 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
 
         const ICON = { present: warn, clear: tick, standing: info, 'n/a': info };
         const CLS  = { present: 'check-warn-row', clear: 'check-good', standing: 'check-neutral', 'n/a': 'check-neutral' };
-        // The family label is what makes the ORDER legible. p3 groups the factors into families, and
-        // this panel follows that grouping — but with the families invisible, the code column read as
-        // shuffled (FF11 then FF10 then MRSF then FF17). Naming them costs a quiet line per group and
-        // matches the document the reader will have open beside this.
-        // Rows that report NOTHING TO REPORT — `clear` and `n/a` — are pulled out into a disclosure
-        // rather than printed inline. Measured, the card ran 1,799px: 24 rows of which 16
-        // said nothing had happened, so the 8 real findings were diluted five to one and you scrolled
-        // a card taller than the grid it describes to reach them.
-        //
-        // THIS DOES NOT WEAKEN THE "SILENCE IS NOT COMPLIANCE" RULE, and it must not be allowed to.
-        // Three things keep it honest: the counts stay in the always-visible section heading (with
-        // `clear` now among them, which it was not before); the disclosure is labelled with what is
-        // inside and is one click away; and CLEAR and NOT-APPLICABLE keep their separate icons and
-        // wording inside it, because "we checked and it is fine" and "this cannot apply here" are
-        // still two different answers. What is hidden is the PROSE, never the fact of the check.
-        //
-        // `present` and `standing` always render inline. Standing is not a finding, but it IS a real
-        // characteristic of the operation, and the assessing manager will ask about it.
+        // Family labels make the ORDER legible (p3's grouping; unlabelled, FF11, FF10, MRSF, FF17 read as
+        // shuffled).
+        // `clear` and `n/a` rows go into a disclosure (16 of 24 rows said nothing, diluting the 8 findings).
+        // THIS DOES NOT WEAKEN "SILENCE IS NOT COMPLIANCE": the counts stay in the visible heading (`clear`
+        // included), the disclosure is labelled and one click away, and CLEAR and NOT-APPLICABLE keep
+        // separate icons and words. Hidden is the PROSE, never the fact of the check. `present` and
+        // `standing` always render inline (the manager will ask about standing).
         const quietRows = /** @type {string[]} */ ([]);
         let family = '', quietFamily = '';
         for (const r of fat.results) {
@@ -810,23 +732,11 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             );
         }
 
-        // ── WHAT TO DO NEXT, BEFORE THE EVIDENCE FOR IT (external review) ───────────────
-        //
-        // The card is ~30 rows and treated them all as peers, so a reader trying to answer "is this
-        // good enough to show somebody?" had to read every one and rank them privately. `FF15`,
-        // `MRSF` and "definition to confirm" sat at the same weight as "7 staffed hours with nobody
-        // on duty".
-        //
-        // The review proposed regrouping the whole card by severity. That would have broken
-        // something load-bearing: the sections are grouped by SOURCE — this app's own checks, the
-        // configured company limit, the ORR's factors, today's link — and invariant 10 requires a
-        // section claiming a limit to name whose requirement it is. An assessing manager reading a
-        // severity-sorted list could no longer tell which rows are ours and which are quoted.
-        //
-        // So the hierarchy is ADDED rather than substituted: a triage block above the evidence, each
-        // line naming its own source, with every attributed section below untouched. It states only
-        // what the rows below already say — it computes nothing of its own, so it cannot disagree
-        // with them, which is the same rule the sticky strip follows.
+        // ── WHAT TO DO NEXT, BEFORE THE EVIDENCE FOR IT ── ~30 peer rows made the reader rank them
+        // privately. Regrouping by severity would break the grouping by SOURCE (ours, the company limit, the
+        // ORR's factors, today's link) that invariant 10 needs. So a triage block is ADDED above, each line
+        // naming its source; it computes nothing of its own, so it cannot disagree with the rows (as the
+        // sticky strip).
         /** @type {{fix: string[], discuss: string[]}} */
         const triage = { fix: [], discuss: [] };
         if (unfilledLines.length) triage.fix.push(`${unfilledLines.length} of ${totalWeeks} lines not yet designed`);
