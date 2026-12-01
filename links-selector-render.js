@@ -1,39 +1,40 @@
 // @ts-check
 /**
- * links-selector-render.js — one month of a proposal, drawn as the Calendar draws a month
- * (links-selector.html).
+ * links-selector-render.js — one month of a proposal, drawn as the Calendar draws a month (links-selector.html).
  *
  * ── THE CALENDAR'S CELLS, NOT A COPY OF THEM ───────────────────────────────────────────────────
  *
- * Every visible piece comes from calendar-renderer.js's builders — `createDayCell`, `dayCellParts` and
- * `dayCellName`, `shiftWords` and `splitShiftLine`, `dayMarkers` (⭐ 💷 ✂️ 🎄 🐣 📍) — and the grid wears
- * index.css's classes. So a proposal's early turn is the same gold ☀️ cell a member reads on the Calendar,
- * and a change to how the Calendar draws a day reaches this page by itself.
+ * Every visible piece comes from the Calendar's own builders in calendar-renderer.js — `createDayCell` (the badge and
+ * the time), `dayCellParts` and `dayCellName` (what the cell says aloud), `shiftWords` and `splitShiftLine` (the words
+ * the day panel shows), `dayMarkers` (⭐ 💷 ✂️ 🎄 🐣 📍) — and the grid wears index.css's classes, which the page loads. So a
+ * proposal's Monday early turn is the same gold ☀️ cell a member already reads on the Calendar, and a change to how the
+ * Calendar draws a day reaches this page by itself.
  *
- * It does NOT take `buildCalendarContainer`, which draws a MEMBER (recorded changes, the month's read
- * settling, a stored copy standing in — all of CALENDAR_DATA.md). Handing it a made-up member would put a
- * proposal one argument from the Calendar's data path (newlink-boundary.test.mjs keeps them apart), so the
- * month is assembled here from the same parts. The Calendar's data modules still LOAD as imports of the
- * builders and swipe, inert because this page never grants Calendar access; what is avoided is CALLING the
- * data path.
+ * What this module does NOT take is `buildCalendarContainer`. That function draws a MEMBER: it reads their recorded
+ * changes, waits for the month's read to settle, and stands a stored copy in for it — the whole of CALENDAR_DATA.md. A
+ * proposal has none of those, and handing it a made-up member to get past them would put a proposal one argument away
+ * from the Calendar's own data path (newlink-boundary.test.mjs keeps the two apart). So the month is assembled here,
+ * from the same parts, with nothing to wait for. The Calendar's data modules ARE still loaded, as imports of the cell
+ * builders and the swipe (calendar-overrides.js, calendar-member.js, calendar-state.js) — inert, because this page never
+ * grants Calendar access, so nothing calls a read; what this module avoids is CALLING the data path, not loading it.
  *
  * ── WHAT IS DIFFERENT, ON PURPOSE ──────────────────────────────────────────────────────────────
  *
- * - Days before the link starts are BLANK (links-selector-core.js): a date, never today's roster.
- * - The header names the proposal's WEEKS ("Weeks 3–7"), where the Calendar names the roster's.
- * - No "As rostered" and no "changed from": nothing is recorded against a proposal.
- * - A cover-week spare day and a Sunday shift carry a day-panel line saying what they are
- *   (`data-detail-cover`, `data-detail-sunday`): the grid is all a colleague has to read it by.
+ * - Days before the link starts are BLANK (links-selector-core.js): a date and nothing else, never today's roster.
+ * - The header names the proposal's WEEKS the month falls on ("Weeks 3–7"), where the Calendar names the roster's.
+ * - The cells carry no "As rostered" and no "changed from": nothing is recorded against a proposal.
+ * - A spare day in a cover week, and a Sunday shift, carry a line for the day panel saying what they are
+ *   (`data-detail-cover`, `data-detail-sunday`): the proposal's grid is all a colleague has to read it by.
  *
- * ── COMPARE: THE PROPOSALS SIDE BY SIDE (owner, 28 Nov 2026: "Do 2, not as the default view")
- * ───────────────────
+ * ── COMPARE: THE PROPOSALS SIDE BY SIDE (owner, 28 Nov 2026: "Do 2, not as the default view") ───────────────────
  *
- * `buildSelectorTable` draws the same month for every proposal (or, for "Compare with mine", the reader's
- * roster beside one), from the same starting week, as ONE TABLE: dates down the side, a column per proposal,
- * so a row reads "this day, under each". Team Week View's orientation scrolled sideways on a phone and split
- * one day's answers across rows. Its cells ARE Team Week View's (index.css → `.tv-cell`, `.tv-*`) with its
- * words, so a Compare cell reads as a colleague's day reads there. The heading is the Calendar's own, so the
- * month picker opens from it.
+ * `buildSelectorTable` draws the same month for every proposal (and, for "Compare with mine", the reader's roster today beside
+ * one), from the same starting week, as ONE TABLE: dates down
+ * the side, a column per proposal, so one row reads "this day, under each proposal". Turned the other way — Team Week
+ * View's way, a row per person and a column per day — it scrolled sideways on a phone and put the three answers for one
+ * day in three different rows. Its cells ARE Team Week View's (index.css → `.tv-cell` and its `.tv-*` colours), with the
+ * words Team Week View gives each kind of day, so a Compare cell reads exactly as a colleague's day reads there. The
+ * month's heading is the Calendar's own, as on the month, so the month picker opens from it here too.
  */
 
 import { MONTH_NAMES, isSameDay, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, isWorkedShift, getShiftClass, shiftBadgeParts, escapeHtml } from './roster-data.js';
@@ -51,8 +52,8 @@ const SHORT_DAY_NAMES = DAY_NAMES;
 const NO_MEMBER = Object.freeze({});
 
 /**
- * WHAT THE MONTH (OR YEAR) ADDS UP TO (links-selector-core.js), one item a count with its emoji. A list, so a
- * screen reader says how many and reads them one by one.
+ * WHAT THE MONTH (OR YEAR) ADDS UP TO, as a list (links-selector-core.js → "WHAT A MONTH ADDS UP TO"): one item a count,
+ * each with its kind's emoji. A list, so a screen reader says how many there are and reads them one by one.
  * @param {import('./links-selector-core.js').DayTotals} totals
  * @returns {string} HTML
  */
@@ -122,9 +123,9 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
     const lines = monthLines(startLine, year, month);
     const header = document.createElement('div');
     header.className = 'calendar-header';
-    // THE CALENDAR'S HEADING, WHOLE (owner, 28 Nov 2026): the month's name opens the Calendar's month picker
-    // (calendar-month-jump.js, given this page's months by links-selector-app.js), and the note names the
-    // weeks — "Weeks 3–7", as the Calendar's "CEA Weeks 3–7".
+    // THE CALENDAR'S HEADING, WHOLE (owner, 28 Nov 2026): the month's name opens the Calendar's own month picker
+    // (calendar-month-jump.js, handed this page's months by links-selector-app.js), and the note beside it names the weeks
+    // the month falls on — "Weeks 3–7", as the Calendar's says "CEA Weeks 3–7", the word New CEA Link uses for them too.
     header.innerHTML = createCalendarHeader(lines?.first ?? '', lines?.last ?? '', lines ? 'Week' : '', month, year, ROTATING_LINES);
     container.appendChild(header);
 
@@ -162,9 +163,9 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
         const monthYear = `${MONTH_NAMES[month]} ${year}`;
 
         if (day.blank) {
-            // A date and nothing else: today's link still runs, and this page does not draw it. Still a stop
-            // for the Calendar's arrow keys (calendar-keyboard.js), so it can be focused and says why it is
-            // empty; Enter opens nothing.
+            // A date and nothing else: today's link still runs, and this page does not draw it. Still a stop for the
+            // Calendar's arrow keys (calendar-keyboard.js), which walk every day of the month, so it can be focused and says
+            // why it is empty; Enter on it opens nothing.
             cell.className = 'calendar-day selector-blank';
             cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts — ${monthYear}`);
             cell.setAttribute('role', 'img');
@@ -245,8 +246,8 @@ const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early:
  */
 
 /**
- * One day of one column as a cell: Team Week View's text, colour class and spoken words — a cover week's
- * spare day and a Sunday shift say what they are, because a cell is all there is.
+ * One day of one column as a cell: the text Team Week View shows, its colour class, and what it says aloud — a cover
+ * week's spare day and a Sunday shift say what they are, as the month's day panel does, because a cell is all there is.
  * @param {import('./links-selector-core.js').SelectorDay} day @param {Date} date @param {boolean} cover
  * @returns {{ html: string, cls: string, label: string }}
  */
@@ -267,9 +268,9 @@ function tableCell(day, date, cover) {
 }
 
 /**
- * The same month in every column, side by side: a `.calendar-container` with the Calendar's heading and one
- * table — a row per date, a column per `columns` entry — that the swipe moves like a month. Compare gives
- * every proposal; "Compare with mine" the reader's roster and the chosen proposal.
+ * The same month in every column, side by side: a `.calendar-container` with the Calendar's heading and one table — a
+ * row per date, a column per `columns` entry — that the page's swipe moves like a month. Compare hands it every proposal;
+ * "Compare with mine" hands it the reader's roster today and the chosen proposal.
  * @param {ReadonlyArray<TableColumn>} columns in order
  * @param {number} startLine @param {number} year @param {number} month 0-indexed
  * @param {{ today?: Date, caption: string }} opts
@@ -360,11 +361,12 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
 }
 
 /**
- * ONE PROPOSAL'S WHOLE YEAR (owner, 28 Nov 2026: "do exactly the same with year view"): twelve small months,
- * every day coloured by kind in the app's colours (Team Week View's `.tv-*` fills — early orange, late blue,
- * a pair that stays apart for common colour-blindness), so the RHYTHM shows. A small cell cannot carry a
- * time, so it says it aloud (`aria-label`), and a month's name opens that month. Days before the start are
- * blank.
+ * ONE PROPOSAL'S WHOLE YEAR (owner, 28 Nov 2026: "do exactly the same with year view"): twelve small months, every day
+ * coloured by its kind in the colours the rest of the app gives it (Team Week View's `.tv-*` fills: early orange, late
+ * blue — a pair that stays apart for the common colour-blindnesses — rest plain, spare purple, Christmas leave teal), so
+ * the RHYTHM shows: where the earlies and lates run, where the rest days fall, where the cover weeks are. A small cell
+ * cannot carry a time, so each says it aloud instead (its `aria-label`), and a month's name opens that month — where the
+ * day panel has the rest. Days before the link starts are the month view's blank days.
  * @param {{ code: string, patterns: Record<string, Record<string, string>> }} proposal
  * @param {number} startLine @param {number} year
  * @param {{ today?: Date, firstMonth?: number, lastMonth?: number }} [opts] the months of the year the page can show

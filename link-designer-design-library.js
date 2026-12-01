@@ -1,33 +1,37 @@
 // @ts-check
 /**
- * link-designer-design-library.js — the Link Designer's design LIBRARY: the import panel and the Recently
- * deleted bin.
+ * link-designer-design-library.js — the Link Designer's design LIBRARY: the import panel and the
+ * Recently deleted bin (v24.51, split out of link-designer-app.js).
  *
  * ── WHY THIS IS ITS OWN MODULE ─────────────────────────────────────────────────────────────────
  *
- * Managing the COLLECTION of designs, apart from EDITING the open one. The halves share little: the library
- * needs the live designs to check a name, a way to add and open one, and whether leaving the open design
- * would lose work. That is the whole of `ctx`, and keeping it small is the point — a split passing dozens of
- * callbacks only moves the coupling into a parameter list.
+ * An external technical-debt review (5 Oct 2026) named link-designer-app.js as the app's largest controller
+ * — one `init()` scope coordinating import, the bin, the picker, painting, cell editing, printing
+ * and saving — and proposed this cut first: managing the COLLECTION of designs, apart from EDITING
+ * the one that is open. The two halves share very little: the library needs the list of live designs
+ * to check a name, a way to add one and open it, and to know whether leaving the open design would
+ * lose work. That is the whole of `ctx` below, and keeping it that small is the point — a split that
+ * passed dozens of callbacks would only move the coupling into a parameter list.
  *
  * ── WHAT THIS MODULE OWNS ──────────────────────────────────────────────────────────────────────
  *
- * The BIN LIST (`bin`, read through `binList()`, replaced through `setBin()`), the automatic moves still in
- * flight (`trackBinMove` — a restore or purge of a design whose move has not landed waits for it), restore
- * and permanent removal, and the import panel's check-then-save flow. Every Firestore write goes through the
- * design store (link-designer-design-store.js) and every rule through its own module
- * (link-designer-import.js, link-designer-deletion.js, link-designer-design-naming.js) — this file is the
- * panels.
+ * The BIN LIST itself (`bin`, read through `binList()` and replaced through `setBin()`), the
+ * automatic moves still in flight (`trackBinMove`, v24.48 — a restore or purge of a design whose
+ * move has not landed waits for it), restore and permanent removal, and the import panel's
+ * check-then-save flow. Every Firestore write still goes through the design store
+ * (link-designer-design-store.js), and every rule through its own module (link-designer-import.js,
+ * link-designer-deletion.js, link-designer-design-naming.js) — this file is the panels.
  *
- * And "KEEP ONLY THE SHORTLIST" — the admin's one-off move of every older saved design to the bin, leaving
- * the built-in read-only shortlist. Its ··· More row is wired here like the bin's, so the coordinator lends
- * one hook. Rules: link-designer-shortlist.js; each move is the store's `binIfStill`.
+ * And since v25.09 "KEEP ONLY THE SHORTLIST" — the admin's one-off move of every older saved design
+ * to the bin, leaving the built-in, read-only shortlist as the options. Collection management, with
+ * its ··· More row wired here like the bin's, so the coordinator lends it one hook and nothing else.
+ * Its rules are link-designer-shortlist.js; each move is the store's `binIfStill`.
  *
  * ── WHAT STAYS IN link-designer-app.js, AND WHY ────────────────────────────────────────────────────────
  *
- * Rename, duplicate and delete: each changes the OPEN design's concurrency baseline (`loadedRevision`,
- * `loadedUpdatedAt`) or unsaved state, so moving them would export the editor's state — the reverse of this
- * boundary.
+ * Rename, duplicate and delete. Each one changes the OPEN design's concurrency baseline
+ * (`loadedRevision`, `loadedUpdatedAt`) or its unsaved state, so moving them would mean exporting
+ * the editor's state — the reverse of the boundary this draws.
  */
 
 import { CONFIG, escapeHtml } from './roster-data.js';
@@ -81,30 +85,32 @@ const IN_THIS_BROWSER = 'Saved in this browser — it uploads the next time the 
  * @param {LibraryContext} ctx
  */
 export function createDesignLibrary(ctx) {
-    /**
-     * Deleted designs, newest first — the "Recently deleted" bin. Held in memory with their patterns so a
-     * restore is a field-clearing merge, never a re-upload of a stale copy.
-     *  @type {Array<{id:string, name:string, patterns:Object, window?:*, deletedAt:*, deletedBy:string}>}
-     */
+    /** Deleted designs, newest first — the "Recently deleted" bin (v19.41). Held in memory with
+     *  their patterns so a restore is a field-clearing merge, never a re-upload of a stale copy.
+     *  @type {Array<{id:string, name:string, patterns:Object, window?:*, deletedAt:*, deletedBy:string}>} */
     let bin = [];
     /** Automatic moves to the bin still in flight (v24.48). @type {Map<string, Promise<any>>} */
     const _pending = new Map();
     /**
-     * Bin rows with a Restore or Remove for good still answering. The buttons stay live during the await, and
-     * a second tap ran the action again (a second restore reported, as an error, that "someone else" had
-     * restored it). A row takes one action at a time. @type {Set<string>}
+     * Bin rows with a Restore or Remove for good still answering (whole-app fix, Nov 2026). The row's
+     * buttons stay live during the await, and a second tap ran the action again: a second restore
+     * found the design already live and reported, in the error style, that "someone else" had
+     * restored it. A row takes one action at a time. @type {Set<string>}
      */
     const _busy = new Set();
 
     // ── Import a pasted design ──────────────────────────────────────────────────────────────────
     //
-    // The RULES are in `link-designer-import.js`; this is the panel. Two deliberate things about the flow:
+    // The RULES are all in `link-designer-import.js`; everything here is the panel. Two things about the
+    // shape of this flow are deliberate:
     //
-    //  1. CHECK BEFORE SAVE, always, even when the paste is perfect: the design is unseen as a grid and came
-    //     from somebody else, so "it parsed" is not "this is what I meant". The check states what would be
-    //     written and any assumption made; only then does Save appear.
-    //  2. It saves as a NEW design and never touches the open one — an import that could overwrite the design
-    //     in front of you is one mis-tap from destroying work.
+    //  1. CHECK BEFORE SAVE, always, even when the paste is perfect. A design is every cell of the
+    //     rotation, unseen as a grid, and it came from somebody else — so "it parsed" is not
+    //     the same as "this is what I meant to import". The check states what would be written and
+    //     any assumption made on the way, and only then does Save appear.
+    //  2. It saves as a NEW design and never touches the open one. An import that could overwrite
+    //     the design in front of you is one mis-tap from destroying work, and the workspace already
+    //     has a bin full of reasons to be careful about that.
 
     /** The parse result the check produced, or null. Cleared whenever the text changes. */
     /** @type {any} */
@@ -155,8 +161,9 @@ export function createDesignLibrary(ctx) {
         const r = parseDesignImport(text?.value ?? '', { lines: ROTATING_LINES });
         if (!r.ok) {
             _importParsed = null;
-            // Belt and braces: any edit to the paste already ran `_importReset`, so the button is normally
-            // hidden. Kept so the refusal branch does not depend on a distant listener — and a mutation
+            // Belt and braces: any edit to the pasted text already ran `_importReset`, so the button
+            // is normally hidden before this line runs. Kept so the refusal branch does not depend
+            // on a listener wired two hundred lines away — and noted here because a mutation
             // removing it survives the e2e for exactly that reason.
             const save = _importEl('linksImportSave');
             if (save) save.hidden = true;
@@ -194,25 +201,28 @@ export function createDesignLibrary(ctx) {
         _importStatus('Saving…', null);
         try {
             const patterns = _importParsed.patterns;
-            // An imported design starts on the app default window, like a new one — a window the paste never
-            // mentioned must not be inferred from its duties. Through the store, so the baseline is armed
-            // identically however a design is born.
+            // An imported design starts on the app default window, like a new one — the paste
+            // describes duties, and a window it never mentioned must not be inferred from them.
+            // Through the store, so the baseline is armed identically however a design is born.
             const { id: importedId, updatedAt: ts, baseline: impBase, queued, settled } = await ctx.store.create(
                 docPayload({ name, patterns, window: null },
                            { updatedBy: ctx.currentUser, updatedAt: serverTimestamp() }));
             const d = restoredEntryFrom({ id: importedId, name, patterns, window: null }, { updatedAt: ts, updatedBy: ctx.currentUser, revision: impBase.loadedRevision });
             ctx.addDesign(d);
-            // Recorded BEFORE the open or repaint below, which draws the masthead's pill: unrecorded, a
-            // queued import's pill said "Saved" under a line saying "in this browser".
+            // Recorded BEFORE the open or the repaint below, which draws the masthead's pill: unrecorded,
+            // a queued import's pill said "Saved" under a line saying "in this browser" (whole-app fix,
+            // Nov 2026).
             if (queued) ctx.markQueued(importedId, settled);
-            // OPENED ONLY FROM THE PANEL IT WAS SAVED FROM: on a weak connection the designer can close the
-            // panel and return to their design while the create waits, and opening the import when it landed
-            // replaced what they had edited since. Closed, it is listed and left for them.
+            // OPENED ONLY FROM THE PANEL IT WAS SAVED FROM (whole-app fix, Nov 2026). An online create
+            // waits for the server's answer, and on a weak connection the designer can close the panel
+            // and go back to their design meanwhile; opening the import when it landed replaced
+            // whatever they had edited since. Closed, it is listed and left for them to open.
             const stillShowing = _importShowing;
             if (stillShowing) { _importLb?.close(); ctx.activate(d); } else ctx.renderPicker();
             // A create that had to be QUEUED is in this browser, not on the server, and says so in
-            // `saveChanges`'s words without the success colour (link-designer.md → "A queued save does not
-            // say ✓ Saved"); a confirmed one is a success, not an error.
+            // `saveChanges`'s words and without the success colour (link-designer.md → "A queued save
+            // does not say ✓ Saved"); a confirmed one is a success, not an error (it rendered RED
+            // until v23.30).
             ctx.actionStatus([`Imported “${name}”.`,
                 queued ? IN_THIS_BROWSER : '',
                 stillShowing ? '' : 'It is in the design list, not opened, because the import panel was closed while it saved.',
@@ -226,7 +236,7 @@ export function createDesignLibrary(ctx) {
     }
 
     // ============================================
-    // RECENTLY DELETED (soft delete)
+    // RECENTLY DELETED (soft delete, v19.41)
     // ============================================
 
     /** Bin-panel feedback line. @param {string} msg @param {'ok'|'err'} [kind] */
@@ -236,9 +246,11 @@ export function createDesignLibrary(ctx) {
     }
 
     /**
-     * Restore a deleted design: clears the two fields with `deleteField()` on a MERGE write, never a
-     * whole-document re-write — the patterns here were read at page load, and a full replace would push that
-     * copy over what the design held when deleted.
+     * Restore a deleted design.
+     *
+     * Clears the two fields with `deleteField()` on a MERGE write rather than re-writing the whole
+     * document: the patterns held here were read when the page loaded, and a full replace would
+     * push that copy over anything the design carried at the moment it was deleted.
      * @param {any} id
      */
     async function restoreDesign(id) {
@@ -253,9 +265,10 @@ export function createDesignLibrary(ctx) {
         try {
             await _pending.get(id);
             const res = await ctx.store.restore(id, ctx.currentUser);
-            // TWO OUTCOMES A COLLEAGUE ALREADY SETTLED — neither changed by retrying; both once read "check
-            // your connection", blaming the network for a deliberate act. One handler: only the sentence
-            // differs. The store reports the state; the wording is the workspace's.
+            // TWO OUTCOMES A COLLEAGUE ALREADY SETTLED — neither changed by retrying, and both
+            // once read "check your connection", blaming the network for somebody's deliberate
+            // act. One handler: the reaction is identical and only the sentence differs. The store
+            // reports the state; the wording is the workspace's.
             const settledElsewhere = /** @type {Record<string, string>} */ ({
                 gone: `“${d.name}” was already removed for good by someone else, so there was nothing to restore.`,
                 'already-restored': `“${d.name}” had already been restored by someone else — it is back in the list.`,
@@ -267,23 +280,25 @@ export function createDesignLibrary(ctx) {
             }
             const { updatedAt: restoredTs, revision: restoredRev, data } = res;
             bin = bin.filter(x => x.id !== id);
-            // The store armed the baseline from the server. A restored design is an OLD document a co-editor
-            // may still hold, so no baseline would let the next save skip "someone else saved" entirely; a
-            // null stamp reads as UNKNOWN (guard on), never "nothing to compare".
+            // The store armed the baseline from the server. A restored design is an OLD document a
+            // co-editor may still hold, so entering it with no baseline is worse than for a new
+            // one: the next save would skip the "someone else saved" confirm entirely. A null
+            // stamp reads as an UNKNOWN baseline (guard on), never "nothing to compare".
             //
-            // Built from what the SERVER holds (`data`, read inside the restore's transaction), not the bin
-            // row `d`, only as fresh as the bin's opening: pairing that stale copy with the server's new
-            // revision overwrote a colleague's newer save without a prompt. The store always returns `data`
-            // with `ok`; the fallback is for a malformed reply.
+            // And it is built from what the SERVER holds (`data`, read inside the restore's own
+            // transaction), not from the bin row `d`, which is only as fresh as the moment the bin
+            // opened. Pairing that stale copy with the server's new revision is how a colleague's
+            // newer save was overwritten without a prompt (whole-app review, Oct 2026). The store
+            // always returns `data` with `ok`; the fallback is for nothing but a malformed reply.
             const restored = restoredEntryFrom(data ? binEntryFromDoc(id, data) : d,
                 { updatedAt: restoredTs, updatedBy: ctx.currentUser, revision: restoredRev });
             ctx.addDesign(restored);
             // Restoring into an EMPTY workspace OPENS the design — the masthead names the open one.
             if (!ctx.hasOpenDesign()) ctx.activate(restored); else ctx.renderPicker();
             renderBinList();
-            // A SHORTLISTED PROPOSAL OF THE SAME NAME cannot be refused like other clashes: a proposal cannot
-            // be renamed, so refusing would leave this design in the bin for good. It comes back, and the
-            // line says what to do.
+            // A SHORTLISTED PROPOSAL OF THE SAME NAME is a clash the rule above cannot refuse: a
+            // proposal cannot be renamed, so "rename that one first" has no answer, and refusing would
+            // leave this design in the bin for good. It comes back, and the line says what to do.
             _binStatus(nameConflict(restored.name, [...PROPOSAL_NAMES])
                 ? `“${restored.name}” restored. A shortlisted proposal has the same name — rename this one, so the two can be told apart in the list.`
                 : `“${restored.name}” restored.`, 'ok');
@@ -319,8 +334,9 @@ export function createDesignLibrary(ctx) {
     /** The removal itself, once confirmed. @param {string} id @param {any} d the bin row */
     async function purgeConfirmed(id, d) {
         try {
-            // The store re-reads inside the transaction. It matters most here, the only hard delete: the
-            // pressed row may be stale (A opens the bin, B restores, A presses Remove for good).
+            // The re-read-inside-the-transaction rule is the store's (v21.87). It matters most
+            // here: this is the only hard delete left in the workspace, and the row that was
+            // pressed may be stale — A opens the bin, B restores, A presses Remove for good.
             await _pending.get(id);
             const outcome = await ctx.store.purge(id);
             if (outcome === 'restored-elsewhere') {
@@ -356,8 +372,9 @@ export function createDesignLibrary(ctx) {
                     `<span class="bin-row-name">${escapeHtml(d.name)}</span>` +
                     `<span class="bin-row-meta">${escapeHtml(deletedLabel(d, now))}</span>` +
                 `</div>` +
-                // The app's canonical dialog button pair — same recipe, 44px touch target and press feedback
-                // as every confirm dialog, never a page-local recipe.
+                // The app's canonical dialog button pair — same recipe, same 44px touch target and
+                // press feedback as every confirm dialog (v19.43). These were a third, page-local
+                // recipe: ~26px tall pills with no press animation.
                 `<div class="bin-row-actions">` +
                     `<button class="bin-restore dialog-btn dialog-btn-confirm" data-id="${id}" type="button" ` +
                         `aria-label="Restore ${escapeHtml(d.name)}">Restore</button>` +
@@ -406,23 +423,28 @@ export function createDesignLibrary(ctx) {
         document.getElementById('linksImportCheck')?.addEventListener('click', checkImport);
         document.getElementById('linksImportSave')?.addEventListener('click', saveImport);
         document.getElementById('linksImportCancel')?.addEventListener('click', () => _importLb?.close());
-        // EDITING THE PASTE invalidates the check, or Save stays armed against the PREVIOUS parse — shown one
-        // design, saving another, the one outcome this two-step exists to stop.
+        // EDITING THE PASTE invalidates the check. Without this, editing the text after a
+        // successful check would leave Save armed against the PREVIOUS parse — the reader would be
+        // shown one design and save another, which is the one outcome this two-step exists to stop.
         //
-        // THE NAME DOES NOT: `_importParsed` depends on the TEXT alone, and `saveImport` reads and validates
-        // the name fresh. Resetting on it fired on the commonest path — `checkImport` pre-fills the name, so
-        // a reader renaming a colleague's proposal watched Save disappear.
+        // THE NAME DOES NOT, and used to (v22.62, external review P2). Nothing about the parse
+        // depends on it: `_importParsed` is a function of the TEXT alone, and `saveImport` reads
+        // the name fresh from the field and validates it there. Worse, resetting on it fired on the
+        // commonest path — `checkImport` pre-fills the name from the paste, so a reader who then
+        // makes it their own name for a colleague's proposal watched Save disappear and had to
+        // press Check again. The old test filled the name BEFORE checking, which is why nothing saw
+        // it.
         document.getElementById('linksImportText')?.addEventListener('input', _importReset);
     }
 
-    // ── Keep only the shortlist ─────────────────────────────────────────────────────────
+    // ── Keep only the shortlist (v25.09) ─────────────────────────────────────────────────────────
     //
-    // The admin's, while anything older is left. The RULES are link-designer-shortlist.js (what counts as
-    // older, and why this is a press, not a move on page open). Here is the press: a dialog naming every
-    // design that will move and who last saved it, BEFORE anything is written; then one `binIfStill` per
-    // design, which asks the rule again inside its transaction (a design a colleague saved since the dialog
-    // opened is spared); then the list moving in memory exactly as those transactions moved it, as a delete
-    // does.
+    // The admin's, while anything older is left. The RULES are link-designer-shortlist.js — what counts as
+    // older, and why this is a press and not a move on page open. What is here is the press: the
+    // dialog that names every design that will move and who last saved it, BEFORE anything is
+    // written, then one `binIfStill` per design — which asks the rule again inside its transaction, so
+    // a design a colleague saved since the dialog opened is spared — and then the list moving in
+    // memory exactly as those transactions moved it, as a delete already does.
 
     const isAdmin = CONFIG.ADMIN_NAMES.includes(ctx.currentUser);
     let keeping = false;   // a press in flight: a second would list designs already on their way
@@ -431,9 +453,9 @@ export function createDesignLibrary(ctx) {
     async function keepOnlyShortlist() {
         if (!keepOffered()) return;
         const older = olderDesigns(ctx.getDesigns());
-        // Unsaved work is lost only if the OPEN design is one of those moving (`removeDesigns` replaces the
-        // working copy only then), so the dialog says so only then. Without `activeId` it cannot tell, and
-        // warns: the safe direction.
+        // Unsaved work is lost only if the OPEN design is one of those moving — `removeDesigns` replaces
+        // the working copy only then — so the dialog says so only then (whole-app fix, Nov 2026).
+        // Without `activeId` it cannot tell, and warns: the safe direction.
         const openMoves = !ctx.activeId || older.some(d => d.id === ctx.activeId?.());
         if (!await confirmDialog({
             title: 'Keep only the shortlist',
@@ -461,9 +483,9 @@ export function createDesignLibrary(ctx) {
         }
     }
 
-    // The row lives in the ··· More sheet and is wired HERE, like the bin's: shown when the sheet opens and
-    // something older is left, run through the masthead's `viaSheet` so the sheet has faded before the dialog
-    // arrives.
+    // The row lives in the ··· More sheet and is wired HERE, like the bin's: shown whenever the sheet
+    // opens and something older is left, and run through the masthead's `viaSheet`, so the sheet has
+    // faded before the dialog arrives.
     const keepRow = document.getElementById('keepShortlistBtn');
     // The date the row names is OLDER_BEFORE's, read from its UTC parts so no time zone moves the day —
     // never typed into the markup beside it (whole-app review, 24 Nov 2026).
@@ -492,12 +514,11 @@ export function createDesignLibrary(ctx) {
         addToBin: (entry) => { bin.unshift(entry); },
         /** Put this entry at the top, replacing any older copy of it. @param {import('./link-designer-design-doc.js').BinEntry} entry */
         upsertBin: (entry) => { bin = [entry, ...bin.filter(x => x.id !== entry.id)]; },
-        /**
-         * Register an automatic move still in flight; a restore or purge of it waits. The stored promise
-         * NEVER rejects (a failed move must not read as a failed restore), and only THIS move may clear its
-         * entry, so an older one settling late cannot stop a restore waiting for a newer one.
-         *  @param {string} id @param {Promise<any>} p
-         */
+        /** Register an automatic move still in flight; a restore or purge of it waits.
+         *  The stored promise NEVER rejects — a restore awaits it inside its own try, and a failed
+         *  move must not read as a failed restore — and only THIS move may clear its entry, so an
+         *  older one settling late cannot stop a restore waiting for a newer one.
+         *  @param {string} id @param {Promise<any>} p */
         trackBinMove: (id, p) => {
             const stored = p.catch(() => {}).finally(() => { if (_pending.get(id) === stored) _pending.delete(id); });
             _pending.set(id, stored);

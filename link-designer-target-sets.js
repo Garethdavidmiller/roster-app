@@ -4,31 +4,38 @@
  *
  * ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────
  *
- * Owner, Aug 2026: "I want others to be able to mess about but not lose my shift times set." The per-design
- * working copy in localStorage is per-DEVICE and per-DESIGN — invisible to other designers. So named sets
- * live in a shared Firestore collection (`linkTargetSets`) with ONE server-enforced rule: anyone may save a
- * NEW set; only its creator — or the admin — may overwrite or delete it. A colleague gets a working copy to
- * change freely and keeps their version AS THEIR OWN set; `firestore.rules` refuses the write, not merely
- * "please don't".
+ * Owner, Aug 2026: "I want others to be able to mess about but not lose my shift times set."
+ *
+ * Until v21.04 the generator's target table had exactly one memory — the per-design working copy
+ * in localStorage — which is per-DEVICE and per-DESIGN: invisible to the other designers, and
+ * overwritten by whoever edits next. Neither half of the ask survives that. So named sets live in
+ * a shared Firestore collection (`linkTargetSets`), like the designs themselves, and carry ONE
+ * rule the server enforces: anyone may save a NEW set; only the person who created a set — or the
+ * admin — may overwrite or delete it. A colleague opening your set gets a working copy to change
+ * freely; the moment they want to keep their version, they save it AS THEIR OWN set. Your set is
+ * not merely "please don't" protected — `firestore.rules` refuses the write.
  *
  * ── WHERE EACH PIECE OF THE RULE LIVES ─────────────────────────────────────────────────────────
  *
- * `canOverwriteTargetSet` is the CLIENT's copy of the ownership rule, for the button, not security: it
- * decides whether "Save changes" is offered, because a button that permission-denies after a tap is worse
- * than one saying up front whose set this is. The app RELIES on `firestore.rules` (creator or admin;
- * `createdBy` immutable on update, pinned to the writer's own `name` claim on create, so ownership cannot be
- * forged or transferred). If they drift, the server wins and the button lies — which is why the rules test
- * asserts the server side of every case this module's test asserts.
+ * `canOverwriteTargetSet` here is the CLIENT's copy of the ownership rule, and it exists for the
+ * button, not for the security: it decides whether "Save changes" is offered at all, because a
+ * button that permission-denies after a tap is a worse answer than one that says up front whose
+ * set this is. The rule the app actually RELIES on is the same statement in `firestore.rules`
+ * (creator or admin; `createdBy` immutable on update, pinned to the writer's own `name` claim on
+ * create so ownership cannot be forged or transferred). If the two ever drift, the server wins
+ * and the button merely lies about what will happen — which is why the rules test asserts the
+ * server side of every case this module's test asserts client-side.
  *
  * ── `targetSetFromDoc` IS A TRUST BOUNDARY, like `validateBackup` and `parseDesignImport` ──────
  *
- * A set is a document three designers can write, feeding the table the generator builds from. A corrupt one
- * becomes a REFUSAL (null — the picker skips it), never a half-set: three rows missing looks like a lighter
- * week, and every downstream panel reports confidently about it. The checks mirror the generator's own
- * refusals (`bad-target` / `bad-time`), so nothing accepted here can wedge the card.
+ * A set is a document three designers can write, arriving over the network into the table the
+ * generator builds from. A corrupt one must become a REFUSAL (null — the picker skips it), never
+ * a half-set: a set that loads with three rows missing looks like a lighter week, and every panel
+ * downstream then reports confidently about it. The checks mirror what the generator itself
+ * refuses (`bad-target` / `bad-time`), so nothing this function accepts can wedge the card.
  *
- * Pure — no DOM, no Firebase. The caller injects the timestamp (`serverTimestamp()`), the seam
- * `link-designer-design-doc.js` uses, so this is testable in Node without mocks.
+ * Pure — no DOM, no Firebase. The caller injects the timestamp (`serverTimestamp()`), the same
+ * seam `link-designer-design-doc.js` uses, so this stays loadable in Node and testable without mocks.
  */
 
 import { ROTATING_LINES } from './link-designer-design.js';
@@ -43,17 +50,18 @@ export const MAX_SET_SLOTS = 60;
 export const SPARE_WEEKS_CAP = 29;
 
 /**
- * Why this table cannot be saved as a set, in words for the designer, or null when it can. The rules refuse a
- * set with no rows or too many spare lines, and reaching them reported "check you're signed in" — true of
- * nothing.
+ * Why this table cannot be saved as a set, in words for the designer, or null when it can (v24.38).
+ * The rules refuse a set with no rows or too many spare lines, and the save used to reach them and
+ * report the refusal as "check you're signed in" — true of nothing.
  * @param {{ slots: any[], spareLines: number }} table
  * @returns {string|null}
  */
 export function targetSetProblem(table) {
     if (!table.slots.length) return 'Add at least one shift row before saving a staffing setup.';
     if (table.slots.length > MAX_SET_SLOTS) return `A staffing setup can hold at most ${MAX_SET_SLOTS} rows.`;
-    // The rules' cap is above the rotation, so the designer is told the card's own limit — one line short of
-    // the rotation, the box's `max` — not a number no link of this length can have.
+    // The rules' cap is above the rotation, so the figure a designer is told is the one the card
+    // itself allows — one line short of the rotation, the box's own `max` (Nov 2026: "at most 29"
+    // was a number no link this length can have).
     const cap = Math.min(SPARE_WEEKS_CAP, ROTATING_LINES - 1);
     if (table.spareLines > cap) return `Cover weeks can be at most ${cap} — a staffing setup needs at least one working line.`;
     return null;
@@ -98,11 +106,13 @@ export function targetSetFromDoc(id, data) {
 }
 
 /**
- * The document payload for saving a set — fresh copies throughout, so the working table (edited in place by
- * the generator) and the saved snapshot never share objects.
+ * The document payload for saving a set — fresh copies throughout, so the caller's working table
+ * and the saved snapshot cannot end up sharing objects (the generator edits its table in place).
  *
- * `createdBy` on CREATE must be the writer's own name (the rules refuse anything else). On OVERWRITE the
- * caller passes the existing `createdBy` unchanged: the rules refuse an update that moves it.
+ * `createdBy` is included on CREATE and must be the writer's own name — the rules refuse anything
+ * else. On OVERWRITE the caller passes the existing set's `createdBy` unchanged, because the rules
+ * also refuse an update that moves it (ownership is not transferable by editing).
+ *
  * @param {{ name: string, slots: Array<{time: string, weekday: number, sat: number, sun: number}>, spareLines: number }} table
  * @param {string} createdBy  the owner this document records
  * @param {string} updatedBy  whoever is writing now
@@ -120,8 +130,10 @@ export function targetSetPayload(table, createdBy, updatedBy, now) {
 }
 
 /**
- * May this user overwrite (or delete) this set? The creator or the admin — nobody else. The client half of
- * the server rule (see the header).
+ * May this user overwrite (or delete) this set? The creator, or the admin — nobody else.
+ *
+ * The client half of the server rule; see the module header for which one the app relies on.
+ *
  * @param {{ createdBy: string }} set
  * @param {string|null|undefined} userName
  * @param {boolean} [isAdmin]
@@ -132,17 +144,22 @@ export function canOverwriteTargetSet(set, userName, isAdmin = false) {
 }
 
 /**
- * What the sets row should SAY and OFFER about the picked set. Its own function because every defect here was
- * a wrong SENTENCE, not wrong data ("yours to change…" said to the admin over somebody else's set, false on
- * both halves); pinned case by case in `link-designer-target-sets.test.mjs`.
+ * What the sets row should SAY and OFFER about the currently-picked set.
  *
- * Two INDEPENDENT questions, joined (collapsing them into one is what kept going wrong):
+ * Its own function because every defect this feature has had was a wrong SENTENCE, not wrong data —
+ * "yours to change. Others can load it but not overwrite it" said to the admin, over a set somebody else
+ * owned, false on both halves. It is pinned case by case in `link-designer-target-sets.test.mjs`.
  *
- *   · WHOSE is it — ownership, deciding what the buttons may offer. Being ALLOWED to overwrite (the admin) is
- *   not OWNING, and the sentence must not claim the second from the first.
- *   · WHERE IS THE TABLE relative to it — not loaded, loaded and matching, or loaded and since changed — so
- *   "Save changes" is not a leap of faith about whether the screen is the set or your own work about to
- *   overwrite it.
+ * It answers TWO independent questions and joins them, which is why the old two-branch version kept
+ * going wrong — it had been collapsing them into one:
+ *
+ *   · WHOSE is it — ownership, which decides what the buttons may offer. Being ALLOWED to overwrite
+ *     (the admin) is not the same as OWNING, and the sentence must not claim the second from the
+ *     first.
+ *   · WHERE IS THE TABLE relative to it — not loaded, loaded and matching, or loaded and since
+ *     changed. Nothing said this before, so "Save changes" was a leap of faith: you could not tell
+ *     whether the table on screen was the set, or your own work about to overwrite it.
+ *
  * @param {{ name: string, createdBy: string }|null} set   the picked set, or null for none
  * @param {{ userName?: string|null, isAdmin?: boolean, isLoaded?: boolean, changed?: boolean }} ctx
  * @returns {{ owned: boolean, canWrite: boolean, canDelete: boolean, text: string }}
@@ -157,8 +174,9 @@ export function describeSetState(set, ctx = {}) {
     }
     const owned    = !!userName && set.createdBy === userName;
     const canWrite = canOverwriteTargetSet(set, userName, isAdmin);
-    // Deleting and overwriting are the same rule in `firestore.rules`, so the same answer here — a separate
-    // field because they are different BUTTONS, so a future rule separating them needs no call-site change.
+    // Deleting and overwriting are the same rule in `firestore.rules` — creator or admin — so they
+    // are deliberately the same answer here. Kept as its own field because they are different
+    // BUTTONS, and a future rule that separated them should not need the call sites to change.
     const canDelete = canWrite;
 
     // Short sentences, and no dash inside a clause: the name is already joined to the rest with one,
@@ -190,15 +208,23 @@ export function sortTargetSets(sets) {
 }
 
 /**
- * What the saved-set picker may SAY about a list it might not have. An empty array renders "No saved sets
- * yet", so a dropped connection, a rules refusal and a genuinely empty account were one sentence — wrong
- * twice over, because the sets are SHARED: a designer whose Wi-Fi dropped is told colleagues' sets do not
- * exist, reading as deletion. (Awaiting `sessionReady` removed one CAUSE of that sentence; these states
- * remove the failure mode.)
+ * What the saved-set picker may SAY about a list it might not have (v22.57, external review).
  *
- * Four states, because absence and ignorance are different answers — the rule behind the calendar's knowledge
- * states. `usable` is the load-bearing field: false whenever the list is not known complete, so no control
- * may act against it.
+ * The load used to end `catch { targetSets = []; }`, and an empty array renders "No saved sets yet".
+ * So a dropped connection, a rules refusal and a genuinely empty account were one sentence — and it
+ * is the wrong one twice over, because these sets are SHARED: a designer whose Wi-Fi dropped is told
+ * their colleagues' sets do not exist, which reads as somebody having deleted them.
+ *
+ * The bug was already half-known. `loadTargetSets` awaits `sessionReady` because this exact symptom
+ * shipped at v21.07 — the read fired before auth restored, the rules refused it, and the picker said
+ * "No saved sets yet" until the designer reloaded. That fix removed one CAUSE and left the FAILURE
+ * MODE in place, which is why the second cause produced the identical sentence.
+ *
+ * Four states, because absence and ignorance are different answers — the same rule the calendar's
+ * knowledge states exist to keep, and the one `getAccountSetupGaps` follows in refusing rather than
+ * naming everybody. `usable` is the load-bearing field: it is false whenever the list is not known
+ * to be complete, so no control may act against it.
+ *
  * @param {'loading'|'ready'|'error'} status
  * @param {Array<any>} [sets] the rows, when there are any to show
  * @returns {{ placeholder: string|null, hint: string|null, canRetry: boolean, usable: boolean }}
@@ -210,13 +236,16 @@ export function describeSetList(status, sets = []) {
     if (status === 'error') {
         return {
             placeholder: 'Staffing setups unavailable',
-            // Says what is NOT known, without guessing the cause: offline, signed out and a rules refusal are
-            // indistinguishable here, and naming the wrong one sends the designer to fix what is not broken.
+            // Says what is NOT known, and does not guess at the cause: offline, signed out and a
+            // rules refusal are indistinguishable from here, and naming the wrong one sends the
+            // designer to fix something that is not broken.
             //
-            // AND IT MAY NOT REASSURE BEYOND WHAT IT KNOWS: "Your sets have not been deleted" claims
-            // something about the SETS, which a failed read knows nothing of. It speaks about the ERROR
-            // instead — the one thing we can vouch for — carrying the reassurance a designer needs: this
-            // screen is not evidence of loss.
+            // AND IT MAY NOT REASSURE BEYOND WHAT IT KNOWS EITHER (v22.66, external review). This
+            // read "Your sets have not been deleted", which is a claim about the SETS — and a read
+            // that failed knows nothing about them, including that. It was the counter-example to
+            // the rule written directly above it. The replacement is a statement about the ERROR,
+            // which is the only thing here we can actually vouch for, and it carries the same
+            // reassurance: what a designer needs is that this screen is not evidence of loss.
             hint: 'Couldn’t load the saved staffing setups, so this list is not showing them. This error does not mean they were deleted — check your connection and try again.',
             canRetry: true,
             usable: false,
