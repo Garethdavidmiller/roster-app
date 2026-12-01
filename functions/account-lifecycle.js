@@ -36,22 +36,21 @@
  *
  * The confirmed leaver sweep disables an account and deletes the push records it owns. But a phone
  * still holding a valid ID token — up to an hour after the sweep — can save its record again, because
- * the push-record rule cannot see `disabled`; `fanOutPush` consults no owner, so that phone went on
- * receiving every Huddle and document. And no later run looked again, because the sweep's filter skips
- * a disabled account. So every confirmed run also releases the records of the leavers already
- * disabled — the same accounts the sweep would take, judged by its own filter (`computeOrphanLabels`),
- * which keeps every current member, and any account outside the roster's address domain, out of it.
+ * the push-record rule cannot see `disabled`, and `fanOutPush` consults no owner; and the sweep's
+ * filter skips a disabled account, so no later run would look again. So every confirmed run also
+ * releases the records of the leavers already disabled — judged by the sweep's own filter
+ * (`computeOrphanLabels`), which keeps every current member, and any account outside the roster's
+ * address domain, out of it.
  *
- * ── A CONFIRM DISABLES WHAT THE ADMIN READ, NOT WHAT THE SERVER FINDS LATER (review D1, Nov 2026) ──
+ * ── A CONFIRM DISABLES WHAT THE ADMIN READ, NOT WHAT THE SERVER FINDS LATER (D1) ──
  *
- * The sweep is a dry run, then a confirm, and the confirm may come an hour after the preview. It used
- * to recompute the leavers at the confirm and disable whatever it found — so an account that had
- * become a leaver since (a roster change deployed in between, an account made at a leaver address) was
- * disabled on a Confirm button that never named it. Now the client sends back the previewed uids and
- * the sweep disables only the OVERLAP with what it finds afresh (`sweepAgainstPreview`): a previewed
- * account that is no longer a leaver is left alone and reported, and a leaver nobody previewed is left
- * enabled and reported, so the admin previews again. A confirm WITHOUT the list is an Operations page
- * cached from before this release; it keeps the old behaviour, which is all that page can ask for.
+ * The confirm may come an hour after the preview, and recomputing then would disable an account that
+ * became a leaver since (a roster change deployed in between, an account made at a leaver address) on
+ * a Confirm button that never named it. So the client sends back the previewed uids and the sweep
+ * disables only the OVERLAP with what it finds afresh (`sweepAgainstPreview`): a previewed account no
+ * longer a leaver, and a leaver nobody previewed, are both left alone and reported, so the admin
+ * previews again. A confirm WITHOUT the list is an Operations page cached from before the uids were
+ * sent; it disables every leaver found, which is all that page can ask for.
  */
 const { computeOrphanLabels } = require('./account-rules');
 

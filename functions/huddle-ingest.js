@@ -1,14 +1,12 @@
 /**
  * functions/huddle-ingest.js — ingestHuddle, the Daily Huddle upload from Power Automate, server to
- * server (bearer HUDDLE_SECRET). Split out of ./documents.js, which builds it and returns it with the
- * rest of the document domain, so index.js re-exports it under the same name and the deploy surface
- * is unchanged.
+ * server (bearer HUDDLE_SECRET). ./documents.js builds it and returns it with the rest of the
+ * document domain; index.js re-exports it under the same name.
  *
- * A factory for documents.js's reasons (its header): the shared infrastructure arrives as arguments.
- * So do the two things this endpoint shares with the Huddle's create trigger, `isLatestOfKind` and
- * `sendHuddlePushNotifications`, which stay in documents.js beside HUDDLE_PUSH_PAUSED — one send,
- * one switch, whichever door the Huddle came in by. What happens to a Huddle once it is stored — the
- * 3-month prune and what it may delete — is ./huddle-retention.js.
+ * A factory for documents.js's reasons (its header): the shared infrastructure arrives as arguments,
+ * and so do `isLatestOfKind` and `sendHuddlePushNotifications`, which stay in documents.js beside
+ * HUDDLE_PUSH_PAUSED — one send, one switch, whichever door the Huddle came in by. The 3-month prune
+ * and what it may delete: ./huddle-retention.js.
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -90,12 +88,11 @@ const ingestHuddle = onRequest(
         }
 
         // ---- Authentication ----
-        // A BLANK OR MALFORMED SECRET IS A DEPLOYMENT FAULT, answered 503 before any compare (Nov 2026
-        // review — as the retired `unlockCalendarViewer` treated its PIN). Unchecked, an empty secret made the
-        // expected header the bare "Bearer ", which a caller sending exactly that would match: the door
-        // to the staff-wide Huddle broadcast open to anybody with the URL. Trimmed, as the PIN was: a
-        // newline picked up when the secret was piped in can never arrive in a header, so it could only
-        // ever refuse the real caller. A control character left inside it cannot arrive in one either.
+        // A BLANK OR MALFORMED SECRET IS A DEPLOYMENT FAULT, answered 503 before any compare. Unchecked,
+        // an empty secret made the expected header the bare "Bearer ", which a caller sending exactly
+        // that would match: the staff-wide Huddle broadcast open to anybody with the URL. Trimmed,
+        // because a newline picked up when the secret was piped in can never arrive in a header, so it
+        // could only ever refuse the real caller; nor can a control character left inside it.
         const secret = String(HUDDLE_SECRET.value() || '').trim();
         if (!secret || [...secret].some(c => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)) {
             console.error(`[ingestHuddle] HUDDLE_SECRET is ${secret ? 'malformed' : 'not configured'}`);
@@ -163,9 +160,6 @@ const ingestHuddle = onRequest(
         }
 
         // ---- Decode file ----
-        // Buffer.from(..., 'base64') never throws — it silently drops non-base64 chars — which is
-        // why the base64 charset is validated above. (Mirrors parseRosterPDF's decode; the old
-        // try/catch here was dead code.)
         const fileBuffer = Buffer.from(base64Content, 'base64');
 
         if (fileBuffer.length === 0) {
@@ -204,14 +198,12 @@ const ingestHuddle = onRequest(
         const uploadId    = crypto.randomBytes(4).toString('hex');
         const storagePath = `huddles/${date}-${uploadId}.${fileType}`;
 
-        // Capture the previous version's Storage path (if any) BEFORE overwriting the
-        // Firestore doc, so the orphaned object can be deleted once the new metadata
-        // commits. Versioned paths mean each upload writes a NEW object — without this
-        // the prior file is left behind in Storage on every re-upload for a date.
+        // Capture the previous version's Storage path BEFORE overwriting the Firestore doc, so its
+        // object can be deleted once the new metadata commits — versioned paths mean every re-upload
+        // writes a NEW object. This read feeds ONLY that cleanup: the create-vs-notify decision is
+        // made inside the metadata transaction below. Non-fatal: a failed read leaves the prior
+        // object for pruneOldHuddles to reclaim.
         let prevStoragePath = null;
-        // This read now feeds ONLY the old-file cleanup — the create-vs-notify decision is made
-        // atomically inside the metadata transaction below (Finding #6). Non-fatal: a failed read just
-        // means a prior version's object may be left for pruneOldHuddles to reclaim.
         try {
             const prevSnap = await getFirestore().collection('huddles').doc(date).get();
             if (prevSnap.exists) prevStoragePath = (prevSnap.data() || {}).storagePath || null;
@@ -225,32 +217,24 @@ const ingestHuddle = onRequest(
 
             await file.save(fileBuffer, { contentType: mimeType });
 
-            // Use a permanent download-token URL scoped to the retention window. We deliberately do
-            // NOT use a v4 signed URL: GCS caps v4 expiry at 7 DAYS, so the old 365-day request threw
-            // on every ingest and silently fell through to this same token path anyway — and a real
-            // 7-day URL would 403 on huddles still within the 3-month retention window. Huddles
-            // auto-prune at 3 months (pruneOldHuddles), so a token URL that lives for the retention
-            // window is the correct fit. (This said reads on the collection were "open, matching the
-            // calendar's no-auth model" — true until v23.18, when they closed to a member, the admin
-            // or the PIN viewer. The FILE behind this URL is still a bearer URL — ARCHITECTURE.md
-            // EXC-007 — which is what getDocumentUrl's short-lived links narrow.) The bucket segment
-            // matches isSafeStorageUrl's allowlist.
+            // A download-token URL, deliberately NOT a v4 signed URL: GCS caps v4 expiry at 7 DAYS,
+            // which would 403 on huddles still inside the 3-month retention window (pruneOldHuddles).
+            // The FILE behind it is a bearer URL — ARCHITECTURE.md EXC-007 — which getDocumentUrl's
+            // short-lived links narrow. The bucket segment matches isSafeStorageUrl's allowlist.
             const downloadToken = crypto.randomUUID();
             await file.setMetadata({ metadata: { firebaseStorageDownloadTokens: downloadToken } });
             const encodedPath = encodeURIComponent(storagePath);
             const storageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media&token=${downloadToken}`;
 
             // ---- Convert DOCX to HTML for in-app viewing ----
-            // mammoth converts the Word document to clean HTML at upload time so the
-            // client never needs to download the raw DOCX or rely on an external viewer.
-            // The HTML is stored in Firestore alongside the storage URL.
-            // PDF files are opened natively by Chrome — no conversion needed.
+            // Converted at upload so the client never downloads the raw DOCX; the HTML is stored
+            // beside the storage URL. A PDF needs no conversion.
             //
-            // NOT FOR A LARGE .docx (functions-core-3). Mammoth inlines every picture as base64, so a
-            // file of one megabyte already converts to ~1.4 million characters, seven times the cap
-            // below, and one near the upload cap costs a further 100–200 MiB at its peak — all thrown
-            // away. Over MAX_DOCX_CONVERT_BYTES the file is stored and offered as a file, exactly as
-            // after a failed conversion.
+            // NOT FOR A LARGE .docx (functions-core-3). Mammoth inlines every picture as base64, so
+            // one megabyte converts to ~1.4 million characters, seven times the cap below, and a file
+            // near the upload cap costs a further 100–200 MiB at its peak — all thrown away. Over
+            // MAX_DOCX_CONVERT_BYTES the file is stored and offered as a file, as after a failed
+            // conversion.
             let htmlContent = null;
             if (isDocx && fileBuffer.length > MAX_DOCX_CONVERT_BYTES) {
                 console.log(`[ingestHuddle] DOCX of ${fileBuffer.length} bytes — too large for its HTML to be kept; not converting`);
@@ -260,9 +244,8 @@ const ingestHuddle = onRequest(
                     const result = await mammoth.convertToHtml({ buffer: fileBuffer });
                     htmlContent  = result.value || null;
                     console.log(`[ingestHuddle] DOCX converted to HTML (${htmlContent ? htmlContent.length : 0} chars)`);
-                    // Cap at 200 KB — a Huddle is a short daily briefing. A larger HTML blob
-                    // indicates something unexpected (a giant document, a conversion anomaly).
-                    // Store the file in Storage and let staff download it directly instead.
+                    // A Huddle is a short daily briefing, so HTML over the cap is an anomaly: staff
+                    // download the stored file instead.
                     if (htmlContent && htmlContent.length > MAX_HUDDLE_HTML_CHARS) {
                         console.warn(`[ingestHuddle] HTML too large (${htmlContent.length} chars) — discarding, staff will download from Storage`);
                         htmlContent = null;
@@ -285,34 +268,25 @@ const ingestHuddle = onRequest(
                 uploadedBy: 'power-automate',
             };
             if (htmlContent !== null) firestoreDoc.htmlContent = htmlContent;
-            // Write the metadata AND learn what it replaced ATOMICALLY (Finding #6). The old flow read
-            // the doc up front (check) then, separately, notified when that read said 'absent' (act) —
-            // a check-then-act race: two concurrent Power Automate runs for the same date both read
-            // "absent" before either wrote, so BOTH fanned out a push. A transaction serialises them —
-            // whichever commits first sees what was there before it and owns the notify; the other
-            // sees the first one's upload and suppresses. The transaction's own retry replaces the
-            // manual commit-ambiguous re-issue (the set is idempotent, so an internal retry recomputes
-            // against the latest committed state — if a concurrent run wrote the doc meanwhile, the
-            // retry sees ITS upload and we don't double-notify).
+            // Write the metadata AND learn what it replaced ATOMICALLY. A separate read-then-notify is
+            // a check-then-act race: two concurrent Power Automate runs for one date both read
+            // "absent" and BOTH fanned out a push. The transaction serialises them — whichever commits
+            // first owns the notify; the other sees its upload and stays silent — and its own retry
+            // recomputes against the latest committed state.
             //
-            // READ THAT NARROWLY (v22.13). What makes the retry safe is that it happens INSIDE the
-            // transaction, which re-reads and recomputes; idempotence alone does not make a rewrite
-            // safe, and generalising this sentence is how you get the opposite. The browser side is
-            // the proof: `upload-commit.js` exists because a commit-ambiguous metadata write was
-            // re-issued outside any transaction, and an equally idempotent `set` then overwrote a
-            // competing upload's file reference. Same operation, no transaction, real data loss.
-            // Do not cite this comment when reasoning about a write that is not in one.
+            // READ THAT NARROWLY. The retry is safe because it happens INSIDE the transaction, which
+            // re-reads and recomputes; idempotence alone does not make a rewrite safe. `upload-commit.js`
+            // is the proof: an equally idempotent `set`, re-issued outside any transaction, overwrote a
+            // competing upload's file reference. Do not cite this comment for a write that is not in one.
             //
-            // A RE-RUN THAT FINDS ITS OWN RECORD WRITES NOTHING (13 Nov 2026). Firestore also runs the
-            // transaction again after a commit whose ANSWER was lost, and that attempt reads the record
-            // the first one wrote. Setting it again was not harmless: Operations → Document links may
-            // have moved the record's link onto a new key in between, and writing the first link back
-            // left it naming a key that run then took away — a dead stored link (doc-link-rotation.js).
-            // Nobody else writes this path, whose uploadId is this request's, so a record naming it is
-            // this ingest's own, whatever key it carries: it is left exactly as it is. The answer is what
-            // the attempt that wrote it saw, so a first upload is still announced — before, the re-run
-            // read its own record as a re-send and stayed silent. When no attempt after the lost answer
-            // succeeds, a read after the transaction finds the record the same way (the catch below).
+            // A RE-RUN THAT FINDS ITS OWN RECORD WRITES NOTHING. Firestore re-runs the transaction after
+            // a commit whose ANSWER was lost, and that attempt reads the record the first one wrote.
+            // Setting it again is not harmless: Operations → Document links may have moved the link onto
+            // a new key in between, and writing the first link back left a dead stored link
+            // (doc-link-rotation.js). This path's uploadId is this request's, so a record naming it is
+            // this ingest's own, whatever key it carries, and is left as it is. The answer is what the
+            // attempt that wrote it saw, so a first upload is still announced. When no attempt after the
+            // lost answer succeeds, the catch below finds the record the same way.
             /** @type {{ existed: boolean, replacedBy: any }} */
             let written = { existed: false, replacedBy: null };
             /** What the last attempt that WROTE saw before writing: a re-run's answer (above), and the catch's. @type {{ existed: boolean, replacedBy: any }|null} */
@@ -337,17 +311,14 @@ const ingestHuddle = onRequest(
                     await bucket.file(storagePath).delete().catch(() => {});
                     throw metaErr;
                 }
-                // A RETRIABLE ERROR CAN FOLLOW A COMMIT THAT LANDED (13 Nov 2026). The transaction ran out of
-                // retries, and the attempt that committed may have lost its answer with every retry after it
-                // failing too. Answering 500 then left a live Huddle unannounced: Power Automate's retry is a
-                // new request, which finds this flow's own record and stays silent as a re-send. So READ, as
-                // the browser upload does (upload-commit.js). A record naming this request's storagePath means
-                // the commit landed — its uploadId is this request's, so nobody else wrote it — and the ingest
-                // carries on with what that attempt saw. No record, another path or a failed read is no
-                // answer: deleting the object could orphan a record that did commit (staff tap a 404), so it
-                // is LEFT (the next upload's cleanup or pruneOldHuddles supersedes it) and the error rethrown.
-                // A Huddle now goes unannounced only if Firestore stays unreachable through the retries AND
-                // this read.
+                // A RETRIABLE ERROR CAN FOLLOW A COMMIT THAT LANDED: the committing attempt may have lost
+                // its answer, every retry after it failing too. Answering 500 would leave a live Huddle
+                // unannounced — Power Automate's retry finds this flow's own record and stays silent as a
+                // re-send. So READ, as upload-commit.js does. A record naming this request's storagePath
+                // means the commit landed, and the ingest carries on with what that attempt saw. No
+                // record, another path or a failed read is no answer: deleting the object could orphan a
+                // record that did commit (staff tap a 404), so it is LEFT (the next upload's cleanup or
+                // pruneOldHuddles supersedes it) and the error rethrown.
                 const live = await huddleRef.get().then(snap => snap.data(), () => null);   // null: unread
                 if (!live || live.storagePath !== storagePath) {
                     console.warn(`[ingestHuddle] metadata transaction failed (${fieldsOf(metaErr).code}) and ${live === null ? 'the record could not be read back' : 'the record does not name this upload'} — leaving new object in place (commit-ambiguous), not deleting`);
@@ -364,34 +335,28 @@ const ingestHuddle = onRequest(
                 await bucket.file(prevStoragePath).delete().catch(delErr =>
                     console.warn('[ingestHuddle] Old huddle object cleanup failed (non-fatal):', delErr.message));
             }
-            // When the pre-upload read failed, prevStoragePath was never captured, so a prior version
-            // for this date is left orphaned. We deliberately do NOT sweep
-            // `huddles/<date>*` HERE to reclaim it: Power Automate can double-run a date (see the notify
-            // guard below), and a sweep could catch a CONCURRENT ingest's just-committed object, leaving
-            // that doc pointing at a deleted file — a staff-visible 404, worse than the invisible orphan.
-            // Instead pruneOldHuddles (huddle-retention.js) reclaims it once the date ages out of the
-            // retention window (v16.89) — and since v25.89 only through `sweepHuddleOrphans`, because "no ingest can be racing it"
-            // proved untrue: a back-dated upload can land on an expired date while the prune runs.
+            // When the pre-upload read failed, a prior version for this date is left orphaned. Do NOT
+            // sweep `huddles/<date>*` HERE: Power Automate can double-run a date, and a sweep could catch
+            // a CONCURRENT ingest's just-committed object — a staff-visible 404, worse than the
+            // invisible orphan. pruneOldHuddles reclaims it once the date ages out, only through
+            // `sweepHuddleOrphans`, because a back-dated upload can land on an expired date while the
+            // prune runs (huddle-retention.js).
 
             console.log(`[ingestHuddle] Uploaded ${fileType} for ${date} (${fileBuffer.length} bytes)`);
 
-            // Send push notifications directly here — before res.json() so Cloud Run
-            // doesn't reclaim the container before the fan-out completes.
-            // The onHuddleCreated Firestore trigger handles manual admin uploads separately;
-            // it skips Power Automate uploads (uploadedBy === 'power-automate') to avoid
-            // double-notifying. This direct call is the authoritative path for PA uploads.
+            // Sent here, before res.json(), so Cloud Run does not reclaim the container mid fan-out.
+            // This is the authoritative path for Power Automate uploads: the onHuddleCreated trigger
+            // skips them (uploadedBy === 'power-automate') to avoid double-notifying.
             //
-            // WHETHER TO ANNOUNCE (functions-core-1, 10 Nov 2026). Two questions, both needed:
+            // WHETHER TO ANNOUNCE (functions-core-1). Two questions, both needed:
             //
             //  1. Is this a NEW arrival? Yes for a first upload under the date. No when it replaces
-            //     this flow's OWN earlier upload — a retry, or a concurrent double-run — which used to
-            //     fan out a second push to everyone for one Huddle. But YES when it replaces a HAND
-            //     upload: the card files under today and this flow files under the day received, so a
-            //     Huddle uploaded by hand this morning shares its date with tonight's automatic one —
-            //     the next day's plan, which nobody would otherwise be told about. The price is one
-            //     extra buzz on the rare day the flow delivers late a Huddle already uploaded by hand
-            //     (the shared tag replaces the first notice rather than stacking). An unknown writer —
-            //     a document with no `uploadedBy` — stays silent, as before.
+            //     this flow's OWN earlier upload — a retry or a concurrent double-run. But YES when it
+            //     replaces a HAND upload: the card files under today and this flow under the day
+            //     received, so a hand upload this morning shares its date with tonight's automatic one
+            //     — the next day's plan. The price is one extra buzz when the flow delivers late a
+            //     Huddle already uploaded by hand (the shared tag replaces the first notice). An unknown
+            //     writer — no `uploadedBy` — stays silent.
             //  2. Is it the LATEST? A back-filled older date is kept, and announcing it as "Latest
             //     Huddle" would open the newer one staff already had (isLatestOfKind).
             const newArrival = !written.existed
@@ -408,10 +373,8 @@ const ingestHuddle = onRequest(
                 }
             }
 
-            // Bound the collection: huddles are daily and would otherwise grow without limit.
-            // Best-effort prune of anything older than 3 months. Awaited (not fire-and-forget)
-            // so it completes within the request — Cloud Run may reclaim the container the
-            // moment res.json() returns. Never blocks success: failures are swallowed.
+            // Best-effort prune of anything older than 3 months. Awaited, because Cloud Run may reclaim
+            // the container the moment res.json() returns; never blocks success.
             try {
                 await pruneOldHuddles(date, { db: getFirestore(), bucket: getStorage().bucket(), nowInLondon });
             } catch (pruneErr) {

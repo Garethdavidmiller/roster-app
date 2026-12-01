@@ -9,18 +9,16 @@
  *
  * ── WHY A SCHEDULE, NOT A TRIGGER ON EACH ENTRY ──────────────────────────────────────────────────
  *
- * `clientErrors` is written by every signed-in member (and was by the staff-PIN viewer, until the PIN's
- * server release in Nov 2026). A trigger would run
- * a Cloud Function for EVERY entry, so somebody filling the log would add a function call to each write;
- * a check every fifteen minutes costs the same whatever arrives. The price is up to fifteen minutes
- * before the phone rings, which an Error Log can afford.
+ * `clientErrors` is written by every signed-in member, so a trigger would run a Cloud Function for
+ * EVERY entry — somebody filling the log would add a function call to each write. A check every
+ * fifteen minutes costs the same whatever arrives; the price is up to fifteen minutes before the phone
+ * rings, which an Error Log can afford.
  *
  * ── WHO IS TOLD ──────────────────────────────────────────────────────────────────────────────────
  *
- * The ADMIN only: roster-members.json `roles.admin`, today the owner alone ("only for my login the
- * master admin", 13 Nov 2026). Never a manager, who cannot open the Error Log. Each name is resolved to
- * its account, and the account must be enabled and carry the `admin` claim or it is dropped — the one
- * rule every admin notice shares, ./admin-recipients.js. No account left sends nothing.
+ * The ADMIN only: roster-members.json `roles.admin` (owner, 13 Nov 2026). Never a manager, who cannot
+ * open the Error Log. Each name's account must be enabled and carry the `admin` claim or it is dropped
+ * — the one rule every admin notice shares, ./admin-recipients.js. No account left sends nothing.
  *
  * ── THE RECORD: errorLogNotice/state ─────────────────────────────────────────────────────────────
  *
@@ -30,11 +28,10 @@
  *                     "new" again, and the admin would be told about it every hour for ever.
  *   lastAttemptAt     when the last notice was attempted (rule 1).
  *
- * One edge the line cannot close: an entry's timestamp is when its write ARRIVED, so a write still
- * committing at the moment of a check can carry a time just before an entry the check already saw, and
- * the line then passes it uncounted. That can only happen beside an entry that WAS seen, so the notice
- * still goes; it can undercount by a few milliseconds' worth of arrivals, never stay silent while the
- * log grows, and the entry itself is in the Error Log.
+ * One edge the line cannot close: a write still committing at the moment of a check can carry a time
+ * just before an entry the check already saw, and the line then passes it uncounted. That only happens
+ * beside an entry that WAS seen, so the notice still goes: it can undercount, never stay silent while
+ * the log grows, and the entry itself is in the Error Log.
  *
  * Server only: firestore.rules refuses every client read and write of `errorLogNotice`.
  */
@@ -61,8 +58,7 @@ async function notifyAdminOfErrorLog({ vapidPrivate, vapidPublic, STAFF_SITE_URL
     const snap = await ref.get();
     const state = snap.exists ? snap.data() : null;
     const due = noticeDue(asState(state), now());
-    // `!state` is the seed case too — `noticeDue` answers 'seed' for no record — spelt out so the
-    // checker knows the record exists below.
+    // `!state` is already 'seed'; spelt out so the type checker knows the record exists below.
     if (due === 'seed' || !state) {
         // Rule 6: the backlog is not news. `set`, not a merge: a record missing its line starts again whole.
         await ref.set({ announcedThrough: FieldValue.serverTimestamp(), lastAttemptAt: null });

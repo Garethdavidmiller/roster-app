@@ -70,11 +70,10 @@ function buildOvertimeEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers, purgeAr
     // Two notices: "you have been asked" when a member joins a window's population, and a reminder
     // on the initial deadline's morning to participants who have said nothing at all.
     //
-    // Every send is `sendTargetedPush` to resolved member uids; there is deliberately NO broadcast
-    // branch (at full launch targeted-to-participants IS everyone eligible). The uid is resolved
-    // from the member's account email — the SAME derivation `setupRosterAuth` provisions accounts
-    // with — and a member with no account or device is skipped: fail closed, per member. A push can
-    // never fail the write it announces; the worst outcome is a log line.
+    // Every send is `sendTargetedPush` to resolved member uids, with deliberately NO broadcast branch
+    // (push-notices.js says why). The uid comes from the member's account email — the derivation
+    // `setupRosterAuth` provisions with — and a member with no account or device is skipped: fail
+    // closed, per member. A push can never fail the write it announces; the worst is a log line.
     /** @type {SendPush} */
     const send = (notify && notify.sendPush) || (VAPID_PRIVATE_KEY
         ? (payload, uids, tag) => {

@@ -357,9 +357,8 @@ OUTPUT FORMAT — return exactly this structure:
 /**
  * Does this printed cell say the day is a REST day? Asked through `normaliseShift`, the rule the
  * reply's own values are resolved by, so a cell is judged by the rules that would have read it.
- * `NA` and `NS` say rest on every day since v25.38; until then they were asked by the day, and this
- * took the column's index to do it. Asked QUIETLY: it is a classification, not a reading anybody
- * reviews, and its warnings ran to one per worked cell (import-server-8).
+ * `NA` and `NS` say rest on every day. Asked QUIETLY: it is a classification, not a reading anybody
+ * reviews, and its warnings would run to one per worked cell (import-server-8).
  * @param {string} text
  */
 function cellSaysRest(text) {
@@ -419,7 +418,7 @@ function reviewBlankReadsOfFilledCells(safeEntries, parsedMembers, cellRows, dat
 }
 
 /**
- * The reverse: a REST DAY read in a Mon–Sat cell the grid shows EMPTY goes to the review (7 Nov 2026).
+ * The reverse: a REST DAY read in a Mon–Sat cell the grid shows EMPTY goes to the review.
  * Geometry path only; in place. Mon–Sat a blank is a QUESTION, never rest — every roster prints its unworked
  * days, and the blanks belong to somebody on a SECOND roster, whose primary import an `RD` would overwrite.
  * `buildSafeEntries` asks when the read is blank; an `RD` read asked nothing (not a claim). Sunday is left
@@ -485,7 +484,6 @@ function repeatedMembers(parsedMembers, names) {
  * change. What protects the import is the evidence around the model — the geometry witness, the base-roster
  * correlation, the batch-signature refusal and the human review. A pin would only make a change ARRIVE on our
  * schedule.
- * **Sonnet 5.5 since v25.28** (Sonnet 5's successor at the same price).
  * **THINKING IS OFF, as far as the model allows**: it spends `max_tokens` and truncated the JSON mid-object;
  * this is deterministic extraction (`max_tokens` 16000 for headroom; streaming thinking failed in production
  * — OPERATIONS_REFERENCE.md → parseRosterPDF). **Sonnet 5.5 has no `disabled`** (a 400 would fail every

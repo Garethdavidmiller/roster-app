@@ -4,16 +4,14 @@
  * functions/member-identity.js — WHICH member a verified ID token speaks for, or none.
  * Requires only `nameToEmail`. No Firebase, no HTTP.
  *
- * ── WHY THIS EXISTS (v24.23 — critical; external audit 25 Sep 2026) ─────────────────────────────
+ * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
  *
- * Every member endpoint took the member from `decoded.name`. That field is not ours alone: Firebase
- * fills an ID token's `name` from the account's DISPLAY NAME whenever no custom claim overrides it,
- * and any session may set its own display name. Anonymous sign-in is enabled, so a stranger could
- * sign in anonymously, call itself "G. Miller", and submit Overtime availability as him or mint
- * document links through the member door. The shared PIN account was worse: it was created WITH a
- * display name, so every PIN token already carried a `name`.
+ * `decoded.name` alone is not ours: Firebase fills an ID token's `name` from the account's DISPLAY
+ * NAME whenever no custom claim overrides it, and any session may set its own display name — so a
+ * stranger's session could call itself "G. Miller" and submit Overtime availability as him or mint
+ * document links through the member door.
  *
- * THE BINDING — the same one `firestore.rules` now applies (`isMember`): a `name` is believed only
+ * THE BINDING — the same one `firestore.rules` applies (`isMember`): a `name` is believed only
  * when the session signed in with a PASSWORD and its email is the one that name derives to. Member
  * accounts are provisioned on exactly that email and Firebase allows one account per email, so only
  * the real member's account can pass. The rules and this file are two copies of one rule, which is
@@ -22,7 +20,7 @@
  * It returns the NAME rather than a boolean so a caller cannot check the binding and then read the
  * unchecked field anyway: the only way to a member name from a token is through here.
  *
- * ── AND THE SERVER-ONLY CLAIM (v24.27) ──────────────────────────────────────────────────────────
+ * ── AND THE SERVER-ONLY CLAIM ───────────────────────────────────────────────────────────────────
  *
  * The binding left one door: a name with no account yet could be registered by anybody at its
  * derived email, and that account passed it. `member` is a custom claim setupRosterAuth stamps, equal
@@ -49,11 +47,10 @@ function memberNameFromClaims(claims) {
 
 /**
  * Whether an existing account at a roster email must be TAKEN BACK before its claims are stamped
- * (v24.24): only when it carries NO custom claim. Only the Admin SDK can set one — the Firebase console
- * has no field for it — so any claim means this server or an admin's own script touched it. Not `name`:
- * that would also reset an admin given `{ admin: true }` by hand — the recovery RECOVERY_RUNBOOK.md →
- * "Restoring a lost admin claim" describes, which operations-account-setup.js points to — mid-click. Lives here
- * beside the claim it protects; setupRosterAuth (auth-endpoints.js) is the caller.
+ * only when it carries NO custom claim. Only the Admin SDK can set one — the Firebase console has no
+ * field for it — so any claim means this server or an admin's own script touched it. Not `name`: that
+ * would also reset an admin given `{ admin: true }` by hand — the recovery RECOVERY_RUNBOOK.md →
+ * "Restoring a lost admin claim" describes — mid-click. setupRosterAuth (auth-endpoints.js) calls it.
  * @param {{ customClaims?: Record<string, any>|null }} user
  * @returns {boolean}
  */
@@ -64,8 +61,8 @@ function mustReclaim(user) {
 
 /**
  * The `updateUser` field that removes every sign-in method but the password from an account being
- * TAKEN BACK or re-enabled (v24.56, auth review): resetting the password of an account somebody else
- * held left any other method they had linked working. Empty when there is nothing to remove.
+ * TAKEN BACK or re-enabled: resetting the password of an account somebody else held would leave any
+ * other method they had linked working. Empty when there is nothing to remove.
  * @param {{ providerData?: Array<{ providerId: string }> }} user
  * @returns {{ providersToUnlink?: string[] }}
  */
@@ -76,11 +73,11 @@ function unlinkOtherProviders(user) {
 }
 
 /**
- * The OTHER member an existing account's claims belong to, or `null` when they are this address's own
- * (whole-app check, 10 Nov 2026). setupRosterAuth stamps a roster name's claims onto whatever account
- * holds that name's email, and adopted any account already carrying a claim — so an account that came
- * to hold a not-yet-provisioned colleague's address (an email change, wherever the project allows
- * one) would have been handed that colleague's identity and tier. The test is the ADDRESS: the member
+ * The OTHER member an existing account's claims belong to, or `null` when they are this address's own.
+ * setupRosterAuth stamps a roster name's claims onto whatever account holds that name's email, and
+ * adopts an account already carrying a claim — so an account that came to hold a not-yet-provisioned
+ * colleague's address (an email change, wherever the project allows one) would be handed that
+ * colleague's identity and tier. The test is the ADDRESS: the member
  * named in the claims must derive to this account's own email. A member renamed with a spelling that
  * still derives it is the same person, and an account an admin gave `{ admin: true }` names nobody.
  * A claimed name that derives no address at all is treated as somebody else's — never assumed ours.

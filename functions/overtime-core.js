@@ -67,9 +67,9 @@ const SCHEDULER_HOUR_LONDON = 5;
 /**
  * How far ahead staff are asked to declare availability, counted in weeks they can ANSWER for.
  *
- * THIS IS THE PRODUCT DECISION; `PLANNING_WEEKS` BELOW IS ARITHMETIC. **Three (owner, Aug 2026 —
- * was six):** a declaration seven weeks out is far likelier to change, and the roster cycles for a
- * week finish well inside three. Raising it again is this one number. Everything else derives.
+ * THIS IS THE PRODUCT DECISION; `PLANNING_WEEKS` BELOW IS ARITHMETIC. **Three (owner, Aug 2026):** a
+ * declaration seven weeks out is far likelier to change, and the roster cycles for a week finish well
+ * inside three. Changing it is this one number. Everything else derives.
  */
 const ANSWERABLE_WEEKS = 3;
 

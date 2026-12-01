@@ -4,29 +4,24 @@
  * functions/huddle-retention.js — how long a Daily Huddle is kept, and what its clean-up may delete.
  * Called by `ingestHuddle` (huddle-ingest.js) at the end of every upload; it owns no endpoint.
  *
- * ── IT MUST DELETE ONLY WHAT IT SELECTED (v25.89, external review) ──────────────────────────────
+ * ── IT MUST DELETE ONLY WHAT IT SELECTED ────────────────────────────────────────────────────────
  *
- * The prune used to delete a stale Huddle's document and then every Storage object under that
- * date's prefix. The query is a snapshot, so an upload for the same date landing between the two
- * kept its new document and lost its file: a Huddle pointing at nothing. Now each document is
- * re-read inside a transaction and left alone if a replacement has moved its `storagePath`, and
- * only THAT version's object is deleted, by name — the shape `pruneOldDocs` (doc-retention.js)
- * already had for Circulars and Newsletters. Anything else under the date goes only through
- * `sweepHuddleOrphans`, which an upload in flight cannot reach.
+ * The stale-Huddle query is a snapshot, so deleting everything under the date's prefix would let an
+ * upload for the same date, landing in between, keep its new document and lose its file: a Huddle
+ * pointing at nothing. So each document is re-read inside a transaction and left alone if a
+ * replacement has moved its `storagePath`, and only THAT version's object is deleted, by name — the
+ * shape `pruneOldDocs` (doc-retention.js) has for Circulars and Newsletters. Anything else under the
+ * date goes only through `sweepHuddleOrphans`, which an upload in flight cannot reach.
  *
- * Moved out of documents.js at v25.89 because it is a rule with its own race tests, and because
- * documents.js would otherwise have crossed the coordinator ratchet's 900 lines. It REQUIRES no
- * Firebase SDK: Firestore, the bucket and the London clock are passed in, so the test's fakes (which
- * documents-endpoints.test.mjs swaps between builds) always reach it.
+ * It REQUIRES no Firebase SDK: Firestore, the bucket and the London clock are passed in, so the
+ * test's fakes (which documents-endpoints.test.mjs swaps between builds) always reach it.
  */
 
 const { parseStrictIsoDate } = require('./roster-parse-helpers');
 const { fieldsOf } = require('./caught');
 
-// Number of months of Huddle history to retain. Huddles are daily and short-lived in
-// usefulness; older ones are pruned so the collection and Storage stay bounded. Circulars
-// and newsletters keep 6 months (browser-side pruneOldDocs, doc-retention.js); huddles are higher-volume and
-// less referenced after the day, so 3 months is enough.
+// Months of Huddle history kept. Circulars and newsletters keep 6 (pruneOldDocs, doc-retention.js);
+// Huddles are daily and less referenced after the day, so 3 is enough.
 const HUDDLE_RETENTION_MONTHS = 3;
 
 /**
@@ -51,19 +46,14 @@ const HUDDLE_ORPHAN_MIN_AGE_MS = 24 * 60 * 60 * 1000;
  * @returns {Promise<void>}
  */
 async function pruneOldHuddles(excludeDate, { db, bucket, nowInLondon }) {
-    // Clamp the day to the last valid day of the target month — a bare
-    // setMonth(getMonth() - N) overflows on a month-end run (e.g. 31 May → 31 Feb →
-    // 3 Mar), which would over-prune by a few days. Mirrors pruneOldDocs in
-    // doc-retention.js (the browser circular/newsletter prune).
-    // nowInLondon (v16.23): huddle dates are London dates; a bare new Date() on UTC Cloud Run
-    // skews the 3-month cutoff by a day during BST (midnight–1am London) — the pay reminder
-    // already derives London dates this way. nowInLondon returns
-    // {year, month, day} parts; rebuild a Date carrying the LONDON calendar date so the
-    // month-arithmetic below is TZ-independent.
-    // NOTE: the month-underflow clamp below (daysInTargetMonth + Math.min) is the SAME algorithm as
-    // storage-utils.js `sixMonthCutoffISO` — the browser circular/newsletter 6-month prune. Kept as a
-    // deliberate duplicate because Cloud Functions are CommonJS and can't import the browser ES module
-    // (same boundary as normaliseSurname); if the clamp logic changes, update BOTH. (cross-file review E5)
+    // Clamp the day to the last valid day of the target month — a bare setMonth(getMonth() - N)
+    // overflows on a month-end run (31 May → 31 Feb → 3 Mar) and over-prunes by a few days.
+    // nowInLondon: huddle dates are London dates, and a bare new Date() on UTC Cloud Run skews the
+    // cutoff by a day during BST (midnight–1am London); the Date below carries the LONDON calendar
+    // date, so the month arithmetic is TZ-independent.
+    // The clamp is the SAME algorithm as storage-utils.js `sixMonthCutoffISO` (the browser 6-month
+    // prune), a deliberate duplicate because CommonJS cannot import the browser ES module: if the
+    // clamp logic changes, update BOTH (E5).
     const ldn = nowInLondon();
     const now = new Date(ldn.year, ldn.month, ldn.day);
     const tm  = now.getMonth() - HUDDLE_RETENTION_MONTHS;
@@ -133,9 +123,9 @@ async function pruneOldHuddles(excludeDate, { db, bucket, nowInLondon }) {
 /**
  * Reclaim the objects of one pruned date that no document names: an EARLIER version a failed read left
  * behind (the ingest's targeted clean-up needs the previous path, and that read is not fatal), and the
- * legacy pre-v13.99 `<date>.<ext>` names. A plain prefix sweep is what deleted a replacement upload's
- * file (v25.89, external review), because an upload saves its file before its document and in between
- * nothing names it. So an object goes only when BOTH hold: it is older than HUDDLE_ORPHAN_MIN_AGE_MS,
+ * legacy `<date>.<ext>` names. A plain prefix sweep can delete a replacement upload's file, because an
+ * upload saves its file before its document and in between nothing names it. So an object goes only
+ * when BOTH hold: it is older than HUDDLE_ORPHAN_MIN_AGE_MS,
  * which no upload in flight can be; and the date's document, read AFTER listing, does not name it. An
  * object whose age is unknown is kept — a stray file costs storage, a deleted live one is a broken link.
  * @param {import('@google-cloud/storage').Bucket} bucket @param {import('firebase-admin/firestore').Firestore} db @param {string} date a validated YYYY-MM-DD @param {number} nowMs

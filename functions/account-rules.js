@@ -14,9 +14,7 @@ const { claimedByAnotherMember } = require('./member-identity');
 const { jsonBodyOf } = require('./request-helpers');
 
 // ── setupRosterAuth — pure decision helpers (B4) ───────────────────────────────
-// Extracted from the setupRosterAuth onRequest handler so the auth-provisioning logic (which uses
-// the Firebase Admin SDK and cannot be exercised in the test sandbox) is unit-tested here. The
-// handler calls each of these; keep them the single source so the handler and tests can't drift.
+// The handler calls each of these; keep them the single source so the handler and tests can't drift.
 
 /**
  * Parse a setupRosterAuth request's ACTION flags only (member and role lists are server-owned), via
@@ -60,7 +58,7 @@ function resolveRosterAuthConfig(rosterMembers) {
 
 /**
  * The custom-claims object for one member. admin outranks manager (a member in both gets `admin`
- * only); `linksDesigner` is additive. Every account gets `name` AND `member` (v24.24), the roster name;
+ * only); `linksDesigner` is additive. Every account gets `name` AND `member`, the roster name;
  * `member` is a custom claim no display name can produce — KNOWN_LIMITATIONS.md → "The member claim".
  * @param {string} name
  * @param {{ adminSet: Set<string>, managerSet: Set<string>, designerSet: Set<string> }} sets

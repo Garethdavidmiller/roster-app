@@ -23,8 +23,8 @@
  * A FILE NO RECORD POINTS AT (an older version, a half-failed prune's leftover) LOSES its key and gets none —
  * not deleted (retention's decision).
  *
- * OR A NEW UPLOAD THAT NO RECORD NAMES YET (13 Nov 2026): both uploaders write the file before its record, so
- * for seconds it looks abandoned (once it lost its only key and its record arrived dead). As
+ * OR A NEW UPLOAD THAT NO RECORD NAMES YET: both uploaders write the file before its record, so for seconds
+ * it looks abandoned, and clearing it would leave its record arriving dead. As
  * `sweepHuddleOrphans` does, two checks stand between an unused file and losing its key:
  *   · AGE: younger than UNLINKED_MIN_AGE_MS (a day), or of unreadable age, keeps its key (`unlinkedTooNew`).
  *   · A SECOND LOOK: just before the first write the records are read again; a file named by then is left
@@ -32,7 +32,7 @@
  * Unused files are written first, straight after that look. A record later still arrives holding a dead link;
  * the next check counts it and Replace mends it.
  *
- * A STORED LINK THAT NO LONGER OPENS ITS FILE (13 Nov 2026) — the late record above (a re-sent browser write
+ * A STORED LINK THAT NO LONGER OPENS ITS FILE — the late record above (a re-sent browser write
  * is refused by the rules — documents-client.js; ingestHuddle's re-run is guarded — ./huddle-ingest.js).
  * Members still open the document (signed from the PATH); only the fallback is broken. Counted in
  * `recordsDeadLink` only on a file a run will rotate (MIGRATE mends it); `recordsMended` counts each record a
@@ -74,12 +74,11 @@ const DEFAULT_LIMIT = 4;
 /**
  * How old an unused file must be before it loses its key (the header: a new upload is named by
  * nothing until its record lands). It must outlast the slowest upload between its file and its
- * record. The slowest designed path is the ingest converting a Word Huddle, which the function's
- * 60-second limit bounds; the Operations card saves its record seconds after the file — unless the
- * connection drops in between, when Firestore keeps the write and sends it on reconnecting, and the
- * persistent cache keeps it even across a closed app. A DAY covers all of that by a wide margin: the
- * same day, for the same reason, as HUDDLE_ORPHAN_MIN_AGE_MS (./huddle-retention.js). It costs little:
- * an unused file younger than a day keeps its key until a run the next day, and the report says so.
+ * record: the ingest is bounded by its 60-second limit, but the Operations card's record can wait in
+ * Firestore's persistent cache across a dropped connection or a closed app. A DAY covers that by a
+ * wide margin — the same day, for the same reason, as HUDDLE_ORPHAN_MIN_AGE_MS (./huddle-retention.js).
+ * The cost: an unused file younger than a day keeps its key until a run the next day, and the report
+ * says so.
  */
 const UNLINKED_MIN_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -307,9 +306,8 @@ async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit =
     const plan = [];
     await eachLimited(files, limit, async (file) => {
         const refs = linkedBy.get(file.name);
-        // EVERY file's keys are read FRESH, never trusted from the listing (the header says why). An
-        // unused file's age is read from the same answer, so it is the age of the very object a clear
-        // is guarded on.
+        // EVERY file's keys are read FRESH (the header says why); an unused file's age comes from the
+        // same answer, so it is the age of the very object a clear is guarded on.
         let meta;
         try { [meta] = await file.getMetadata(); }
         catch (_) { report.failed.push({ path: file.name, step: 'read' }); return; }

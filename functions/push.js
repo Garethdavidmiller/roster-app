@@ -22,17 +22,16 @@ const { fieldsOf } = require('./caught');
 let _vapidConfigured = false;
 
 // A bound on every send (ms). `sendNotification` has no timeout of its own, so one push service that
-// never answers held the whole `allSettled` — and the function with it — until the platform killed
-// the request. With it, a stalled endpoint is one failed send.
+// never answers would hold the whole `allSettled` — and the function with it — until the platform
+// killed the request. With it, a stalled endpoint is one failed send.
 const SEND_TIMEOUT_MS = 10000;
 
 /**
  * HOW LONG A PUSH SERVICE MAY HOLD EACH NOTICE FOR A PHONE THAT IS OFF.
  *
- * web-push's default is FOUR WEEKS, and nothing here set one — so a phone switched off over a
- * deadline showed "hours cut-off today" or "answers due today" days later, about a day long gone.
- * Each feature now says how long its words stay true. Keyed by TAG, because the tag is what a
- * payload already carries to the senders; an unknown tag gets a day, never four weeks.
+ * web-push's default is FOUR WEEKS, so a phone switched off over a deadline would show "cut-off
+ * today" days later. Each feature says how long its words stay true. Keyed by TAG, because the tag
+ * is what a payload already carries to the senders; an unknown tag gets a day, never four weeks.
  * @type {Readonly<Record<string, number>>} seconds
  */
 const PUSH_TTL_BY_TAG = Object.freeze({

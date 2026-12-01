@@ -3,18 +3,11 @@
 /**
  * functions/london-clock.js — an ISO calendar date, and the instant it names in London.
  *
- * ── WHY THIS IS ITS OWN MODULE (v24.14) ─────────────────────────────────────────────────────────
+ * ── WHY THIS IS ITS OWN MODULE ──────────────────────────────────────────────────────────────────
  *
- * It was the first 130 lines of `overtime-core.js`, and it is the one thing in that file that is
- * not an Overtime rule. Overtime USES the London clock; it does not own it. A deadline, a frozen
- * population and a purge date are policy this depot chose. "What is the UTC offset in London at
- * this instant" is not — it is the same answer for anybody who asks, and it would be the same
- * answer if the Overtime feature were deleted tomorrow.
- *
- * The move was made when `overtime-core.js` reached its size cap with ZERO lines of headroom, which
- * `coordinator-ratchet.test.mjs`'s own header names as the state in which a guard stops being read
- * and starts being raised. The classification it asks for is SPLIT rather than EXTRACT: no new rule
- * came out, the file was doing two unrelated jobs.
+ * Overtime USES the London clock; it does not own it. A deadline, a frozen population and a purge
+ * date are policy this depot chose. "What is the UTC offset in London at this instant" is not — it is
+ * the same answer for anybody who asks, and would be the same if the Overtime feature were deleted.
  *
  * ── THE PROPERTY THAT MAKES THIS TESTABLE, AND HOW IT DECAYS ────────────────────────────────────
  *
