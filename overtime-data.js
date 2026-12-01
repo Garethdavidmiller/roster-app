@@ -1,23 +1,20 @@
 // @ts-check
 /**
- * overtime-data.js — every call the Overtime page makes to the server, and the corrected clock it
- * keeps from their answers.
+ * overtime-data.js — every call the Overtime page makes to the server, and the corrected clock it keeps from
+ * their answers.
  *
- * Owns: one wrapper per endpoint, the reviewer's week read, the auth header, the timeout budgets,
- *   and `correctedNow()`.
- * Does NOT own: what any of it MEANS — the words live in overtime-format.js, the rules on the
- * server. No DOM.
+ * Owns one wrapper per endpoint, the reviewer's week read, the auth header, the timeout budgets and
+ * `correctedNow()`. Does NOT own what any of it MEANS — the words live in overtime-format.js, the rules on
+ * the server. No DOM.
  *
  * ── WHY EVERY CALL GOES THROUGH HERE ────────────────────────────────────────────────────────────
- * Three things have to happen identically on every request and are easy to forget on the fourth
- * one: a fresh ID token, a timeout budget ABOVE the endpoint's own ceiling, and — for the two read
- * endpoints — feeding `serverNow` back into the clock. Scattering them across the coordinator is
- * how one call ends up unbounded, which is exactly the defect `fetch-timeout.js` was written for.
+ * Three things must happen identically on every request and are easy to forget on the fourth: a fresh ID
+ * token, a timeout budget ABOVE the endpoint's ceiling, and — for the two reads — feeding `serverNow` back
+ * into the clock. Scattered, one call ends up unbounded, the defect `fetch-timeout.js` exists for.
  *
  * ── THE TIMEOUT BUDGETS ARE ABOVE THE SERVER'S, NEVER BELOW ─────────────────────────────────────
- * Each endpoint declares `timeoutSeconds: 60`. A client that gives up first turns a slow-but-
- * succeeding write into a reported failure — and for a submission that means telling a member
- * their availability did not save while the server is saving it.
+ * Each endpoint declares `timeoutSeconds: 60`. A client that gives up first turns a slow-but-succeeding write
+ * into a reported failure — telling a member their availability did not save while the server is saving it.
  */
 
 import { fetchWithTimeout, isFetchTimeout, isFetchAborted } from './fetch-timeout.js';
@@ -31,13 +28,10 @@ import { functionUrl } from './function-url.js';
 const BUDGET_MS = 65_000;
 
 /**
- * Server-minus-client offset, refreshed by every read. 0 until the first answer arrives.
- *
- * There is deliberately no `clockSynced()` beside it. One was written, on the reasoning that an
- * unsynced page must not claim server-grade certainty — but nothing can read it: the form only
- * exists after `getMyOvertimeState` has returned, and that return is what sets the offset. An
- * exported flag that is structurally always true is worse than none, because the next reader
- * believes it distinguishes something.
+ * Server-minus-client offset, refreshed by every read; 0 until the first answer. Deliberately no
+ * `clockSynced()`: the form exists only after `getMyOvertimeState` has returned and set the offset, so the
+ * flag would be structurally always true — worse than none, because the next reader believes it distinguishes
+ * something.
  */
 let _offset = 0;
 
@@ -47,12 +41,8 @@ export function correctedNow() {
 }
 
 /**
- * A single POST to an Overtime endpoint.
- *
- * Errors are NORMALISED into one shape so callers branch on a code rather than on a status number
- * and a message; `timeout` in particular must never be flattened into `failed`, because the two
- * want opposite copy on screen (see fetch-timeout.js).
- *
+ * A single POST to an Overtime endpoint. Errors are NORMALISED into one shape so callers branch on a code;
+ * `timeout` must never be flattened into `failed`, because the two want opposite copy (fetch-timeout.js).
  * @param {string} name endpoint name
  * @param {object} body
  * @param {{ signal?: AbortSignal }} [opts]
@@ -60,10 +50,9 @@ export function correctedNow() {
  */
 async function post(name, body, opts = {}) {
     const first = await postOnce(name, body, opts, false);
-    // A STALE CLAIM HEALS ITSELF (whole-app review, Oct 2026). A member given the manager role holds a
-    // token minted without it until its hourly refresh, so every call — and every Try again — was
-    // refused for up to an hour. One retry on a FRESH token, as Firestore's withClaimRetry does; a
-    // second refusal is a real answer.
+    // A STALE CLAIM HEALS ITSELF: a member newly given the manager role holds a token minted without it until
+    // its hourly refresh, so every call was refused for up to an hour. One retry on a FRESH token, as
+    // Firestore's withClaimRetry does; a second refusal is a real answer.
     if (!first.ok && (first.status === 401 || first.status === 403) && !opts.signal?.aborted) {
         return postOnce(name, body, opts, true);
     }
@@ -82,12 +71,11 @@ async function postOnce(name, body, opts, fresh) {
         if (!user) return { ok: false, code: 'no-session' };
         token = await user.getIdToken(fresh);
     } catch (err) {
-        // NO SIGNAL IS NOT AN EXPIRED SIGN-IN (overtime-core-3, Nov 2026). A lapsed hourly token
-        // that cannot be refreshed for want of a network was `no-session`, worded "Reload the page
-        // and sign in again" — and a reload on a phone throws away the answers not yet submitted.
-        // The SDK draws the line itself: a refresh that cannot reach the network (its own timeout
-        // included) fails `auth/network-request-failed`, and it treats any OTHER failure as a token
-        // that is no longer valid. So `offline` is that one code: nothing was sent, try again.
+        // NO SIGNAL IS NOT AN EXPIRED SIGN-IN. A lapsed token that cannot refresh for want of a network was
+        // `no-session` ("Reload the page and sign in again") — and a reload on a phone throws away
+        // unsubmitted answers. The SDK draws the line: a refresh that cannot reach the network (its own
+        // timeout included) fails `auth/network-request-failed`, any OTHER failure means the token is no
+        // longer valid. So `offline` is that one code: nothing was sent, try again.
         const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code === 'auth/network-request-failed' ? 'offline' : 'no-session';
         return { ok: false, code };
     }
@@ -112,9 +100,9 @@ async function postOnce(name, body, opts, fresh) {
 
     let data = null;
     try { data = await res.json(); } catch (err) {
-        // fetchWithTimeout bounds the BODY as well as the headers, so a slow body lands here —
-        // and must read as the timeout it is, not as a success with no data (every caller then
-        // dereferences `r.data` and throws, leaving "Saving…" up with Submit disabled).
+        // fetchWithTimeout bounds the BODY as well as the headers, so a slow body lands here and must read as
+        // a timeout, not a success with no data (every caller dereferences `r.data`, leaving "Saving…" up
+        // with Submit disabled).
         if (isFetchTimeout(err)) return { ok: false, code: 'timeout' };
         if (isFetchAborted(err)) return { ok: false, code: 'cancelled' };
         /* otherwise a body-less error is still an error */
@@ -143,15 +131,15 @@ async function postOnce(name, body, opts, fresh) {
 /**
  * The member's own saved answers for a week, as `publicHead` (functions/overtime-core.js) sends them.
  * Instants are epoch ms, 0 when the stored one was missing. The form also writes one after a save
- * (overtime-form.js), from the save's answer, so the fields that answer may not carry are optional.
+ * (overtime-form.js), so the fields that answer may not carry are optional.
  * @typedef {{ currentRevision: number, days: Record<string, import('./overtime-format.js').OvertimeDay>,
  *             firstAcceptedAt?: number, updatedAt?: number, lastMutationId?: string|null, schemaVersion?: number }} MySubmission
  */
 
 /**
  * One of the member's own weeks as `getMyOvertimeState` sends it (functions/overtime.js): the stored
- * milestones, the phase the server decided, and the member's own saved answers or null. Instants are epoch
- * ms. `phase` is written here too, when a resync sees it move (overtime-app.js).
+ * milestones, the server's phase, and the member's own answers or null. Instants are epoch ms. `phase` is
+ * also written when a resync sees it move (overtime-app.js).
  * @typedef {{
  *   weekEnding: string, weekStart: string, initialDeadlineAt: number, finalDeadlineAt: number,
  *   draftRosterDate?: string, finalRosterDate?: string, retentionUntil?: number, policyVersion?: number,
@@ -165,8 +153,8 @@ async function postOnce(name, body, opts, fresh) {
 let _myStateReadAt = /** @type {number|null} */ (null);
 
 /**
- * When the state on screen was read — what lets a page left hidden across a deadline tell that it
- * crossed one (`shouldResyncClock`). The SERVER's instant, because that is when it decided phases.
+ * When the state on screen was read — how a page left hidden across a deadline knows it crossed one
+ * (`shouldResyncClock`). The SERVER's instant, because that is when it decided phases.
  * @returns {number|null}
  */
 export function myStateReadAt() { return _myStateReadAt; }
@@ -194,8 +182,8 @@ export function getOvertimeManagerOverview(opts) {
 }
 
 /**
- * Preview (`dryRun: true`) or create a weekly window. Reviewer only.
- * The same server code runs either way — the preview is not a separate prediction.
+ * Preview (`dryRun: true`) or create a weekly window. Reviewer only. The same server code runs either way —
+ * the preview is not a separate prediction.
  * @param {string} weekEnding
  * @param {{ dryRun?: boolean, signal?: AbortSignal }} [opts]
  */
@@ -204,12 +192,10 @@ export function createOvertimeWindow(weekEnding, { dryRun = false, signal } = {}
 }
 
 /**
- * Stop expecting an answer from one person for one week — or put them back. Reviewer only.
- *
- * The week's population is frozen at creation, which is what makes a response rate mean anything —
- * and it is also why somebody who LEAVES stays in every open week as a permanent non-responder.
- * This is the narrow exception: they stop being expected. Nothing is deleted, and the page says
- * who was withdrawn and by whom, because an exclusion nobody can see is worse than the problem.
+ * Stop expecting an answer from one person for one week — or put them back. Reviewer only. The population is
+ * frozen at creation (which makes a response rate mean anything), so a LEAVER would stay in every open week
+ * as a permanent non-responder; this is the narrow exception. Nothing is deleted, and the page says who was
+ * withdrawn and by whom — an exclusion nobody can see is worse than the problem.
  * @param {string} weekEnding
  * @param {string} memberName
  * @param {boolean} withdrawn
@@ -220,12 +206,9 @@ export function withdrawOvertimeParticipant(weekEnding, memberName, withdrawn, {
 }
 
 /**
- * Submit or amend availability.
- *
- * `clientMutationId` is generated HERE rather than by the caller, so no call site can forget it —
- * it is what lets a timed-out submission be reconciled afterwards. All of a member's devices share
- * one Firebase uid, so the uid alone cannot tell this phone's lost request from another tab's.
- *
+ * Submit or amend availability. `clientMutationId` is generated HERE, so no call site can forget it — it is
+ * what lets a timed-out submission be reconciled. All of a member's devices share one uid, so the uid cannot
+ * tell this phone's lost request from another tab's.
  * @returns the normalised result, plus the `mutationId` that was sent, which the caller must keep
  *   in order to recognise its own write if the response never arrives.
  * @param {string} weekEnding
@@ -241,13 +224,10 @@ export async function submitOvertimeAvailability(weekEnding, days, ifRevision, {
 }
 
 /**
- * A random correlation id in the server's accepted alphabet (`[A-Za-z0-9_-]{8,64}`).
- *
- * The `Math.random` fallback matters: without it, a browser with no `crypto.getRandomValues` left
- * the buffer all zeroes, so EVERY submission from that device carried the same id — which still
- * passes the server's format check and quietly breaks the one thing the id exists for. A device
- * reconciling a timeout would match against its own previous request and report "your earlier
- * submission did save" about the wrong one.
+ * A random correlation id in the server's alphabet (`[A-Za-z0-9_-]{8,64}`). The `Math.random` fallback
+ * matters: without `crypto.getRandomValues` the buffer stayed all zeroes, so every submission carried the
+ * same id — passing the format check while a timeout reconcile matched the wrong request and reported "your
+ * earlier submission did save".
  */
 function newMutationId() {
     const bytes = new Uint8Array(16);
@@ -264,28 +244,19 @@ function newMutationId() {
 const WINDOWS = 'overtimeWindows';
 
 /**
- * Read everything the reviewer's workspace needs for one week — DIRECTLY from Firestore.
+ * Read everything the reviewer's workspace needs for one week — DIRECTLY from Firestore, the one place this
+ * feature does. Members cannot (their path is `getMyOvertimeState`, resolved server-side); the rules give
+ * `admin`/`manager` read across the tree.
  *
- * The one place this feature reads Firestore from the client. Ordinary members cannot: their path
- * is `getMyOvertimeState`, which resolves participation server-side. Reviewers can, because the
- * rules give `admin`/`manager` read across the tree, and this is the surface that benefits.
- *
- * Revisions are read for every submission rather than lazily, because the late/changed markers are
- * wanted INLINE in the by-day view — a marker that only appears after a drill-down is a marker
- * nobody sees. At a full roster that is one small subcollection read per responder, in parallel.
+ * Revisions are read for every submission, not lazily: the late/changed markers are wanted INLINE in the
+ * by-day view, and a marker behind a drill-down is one nobody sees. One small parallel read per responder.
  *
  * ── AND THE ROSTER, WHICH IS THE POINT OF READING ANY OF IT ─────────────────────────────────────
  *
- * v20.87, external audit. The workspace showed "Available after 15:00" and not what that person is
- * actually rostered to work — so the app knew an operational fact and dropped it at the exact
- * moment somebody had to act on one. It matters most in the case the feature was built for: a
- * member who answered "Rest day · available all day" and has since BEEN given overtime is no use
- * for sickness cover, and nothing on the reviewer's screen said so.
- *
- * The roster is read for the FROZEN PARTICIPANTS, not for everyone: that is who the workspace
- * lists, and asking for anybody else would widen the query for rows nobody draws. It is a separate
- * await from the pair above because it needs their names first.
- *
+ * "Available after 15:00" without what that person is rostered to work drops an operational fact at the
+ * moment somebody must act on it — most of all for a member who answered "Rest day · available all day" and
+ * has since BEEN given overtime. The roster is read for the FROZEN PARTICIPANTS only (whom the workspace
+ * lists), as a separate await because it needs their names first.
  * @param {string} weekEnding
  * @param {{ initialDeadlineAt: number }} milestones
  * @param {string[]} [dates] the window's seven dates; omit to skip the roster read entirely
@@ -299,23 +270,22 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
             getDocs(collection(windowRef, 'participants')),
             getDocs(collection(windowRef, 'submissions')),
         ]);
-        // A CACHE-SERVED READ IS A FAILED LOAD (whole-app review, Nov 2026). With the persistent
-        // cache on, an unreachable server does not throw — the cache answers, as of whenever it last
-        // heard, and that was painted under a fresh "Availability as at <now>". A clerk rings people
-        // from this screen: Retry beats yesterday's answers presented as today's.
+        // A CACHE-SERVED READ IS A FAILED LOAD: with the persistent cache an unreachable server does not
+        // throw — the cache answers as of whenever it last heard, painted under a fresh "Availability as at
+        // <now>". A clerk rings people from this screen: Retry beats yesterday's answers presented as
+        // today's.
         if (pSnap?.metadata?.fromCache || sSnap?.metadata?.fromCache) throw new Error('served from the offline cache');
 
         /** @type {any[]} */
         const participants = [];
-        // `createdAt` is carried through as epoch ms because the WORKSPACE reads it: everyone frozen
-        // at creation shares one commit timestamp, so a later one identifies somebody the nightly
-        // top-up added afterwards — which is the only way a reviewer can tell a growing denominator
-        // from somebody who stopped answering.
+        // `createdAt` is carried as epoch ms because the WORKSPACE reads it: everyone frozen at creation
+        // shares one commit timestamp, so a later one marks somebody the nightly top-up added — how a
+        // reviewer tells a growing denominator from somebody who stopped answering.
         pSnap.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => participants.push({
             memberName: d.id, ...d.data(), createdAt: toMillis(d.data().createdAt),
-            // Likewise for the withdrawal stamp: the workspace prints when somebody stopped being
-            // expected, and an absent field simply reads as 0 — which `isWithdrawn` never consults,
-            // because the boolean is the fact and the timestamp is only the caption.
+            // Likewise the withdrawal stamp, printed as when somebody stopped being expected; absent it reads
+            // 0, which `isWithdrawn` never consults — the boolean is the fact, the timestamp only the
+            // caption.
             withdrawnAt: toMillis(d.data().withdrawnAt),
         }));
         participants.sort((a, b) => (a.rosterOrder ?? 0) - (b.rosterOrder ?? 0)
@@ -336,21 +306,15 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
         const withHistory = await Promise.all(heads.map(async (h) => {
             // ── A SINGLE-REVISION HEAD NEEDS NO REVISION READ ──────────────────────────
             //
-            // The revisions exist to answer "did this change since the initial deadline?" — and a
-            // head at revision 1 cannot have: its one revision IS the head, by construction. The
-            // server writes revision 1 with `days` = the head's days and `acceptedAt` =
-            // `firstAcceptedAt`, so synthesising it here is exact, not approximate — every field
-            // `deriveHistory` reads (initialRevision, lateInitial, changedSinceInitial,
-            // dayChangedAt) comes out identical to what the subcollection would have said.
+            // A head at revision 1 cannot have changed since the initial deadline: the server writes revision
+            // 1 with `days` = the head's days and `acceptedAt` = `firstAcceptedAt`, so synthesising it is
+            // exact — every field `deriveHistory` reads comes out identical. Most members submit once, so
+            // this saves most per-member reads. It is NOT a stored summary (a stored derivation is a second
+            // answer free to disagree with its history): nothing is written, the same pure function runs,
+            // only a redundant fetch is skipped.
             //
-            // Most members submit once, so this removes most of the per-member reads the workspace
-            // was paying — the cost that was flagged as "before full launch". It is deliberately
-            // NOT a stored summary (the design record refuses those: a stored derivation is a
-            // second answer free to disagree with the history it summarises) — nothing is written,
-            // the same pure function runs, only the fetch of what we already hold is skipped.
-            //
-            // Guarded on a positive `firstAcceptedAt`: a head missing it (corrupt, or mid-write) is
-            // not a shape worth reasoning about from here, so it takes the real read below.
+            // Guarded on a positive `firstAcceptedAt`: a head missing it (corrupt or mid-write) takes the
+            // real read below.
             const first = toMillis(h.firstAcceptedAt);
             if ((h.currentRevision ?? 0) === 1 && first > 0) {
                 return { ...h, history: deriveHistory(
@@ -365,14 +329,12 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
             try {
                 rSnap = await getDocs(collection(doc(windowRef, 'submissions', h.memberName), 'revisions'));
             } catch (_) {
-                // A missing revision history is not a missing SUBMISSION. The head still shows what
-                // they said; only the "changed since initial" marker is unavailable, so it is simply
-                // omitted rather than guessed at.
+                // A missing revision history is not a missing SUBMISSION: the head still shows what they
+                // said; only the "changed since initial" marker is omitted rather than guessed.
             }
-            // …BUT A CACHE-SERVED HISTORY IS A FAILED LOAD, like the two lists above (overtime-core-5,
-            // Nov 2026). The connection can drop between the lists and these reads, and the cache
-            // then answers with nothing or with an OLDER history — beside a head the server just
-            // sent. That is not an absent marker but a wrong one, painted under a fresh "as at".
+            // …BUT A CACHE-SERVED HISTORY IS A FAILED LOAD, like the lists above: the connection can drop
+            // between reads, and the cache then answers with nothing or an OLDER history beside a fresh head
+            // — not an absent marker but a wrong one.
             if (rSnap?.metadata?.fromCache) throw new Error('revision history served from the offline cache');
             rSnap?.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => {
                 const r = d.data();
@@ -381,15 +343,12 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
             return { ...h, history: deriveHistory(revisions, h.days, milestones.initialDeadlineAt, openedAt) };
         }));
 
-        // A FAILED roster read is not a failed week. The availability is the record; the roster is
-        // context on top of it, and blanking the workspace because the overrides query fell over
-        // would take away the thing the reviewer came for in order to withhold the thing they did
-        // not have yesterday. The roster then comes back empty, and each row's badge, finding no
-        // day for its member, says "Roster unavailable" instead (`rosterBadge`).
+        // A FAILED roster read is not a failed week. The availability is the record and the roster context;
+        // blanking the workspace for it would take away what the reviewer came for. The roster comes back
+        // empty, and each row's badge says "Roster unavailable" (`rosterBadge`).
         const rosterRead = dates?.length
-            // Withdrawn participants are excluded from the roster read as well as from the views:
-            // nothing draws their duty, and asking for it would widen a bounded query for rows that
-            // are never rendered.
+            // Withdrawn participants are excluded from the roster read as from the views: nothing draws their
+            // duty, and asking would widen a bounded query.
             ? await loadRosterForMembers(
                 participants.filter(p => !isWithdrawn(p)).map(p => p.memberName), dates)
             : { knowledge: 'error', byMember: {} };
