@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * admin-confirm-bar.js — the over-allowance question on admin.html: "This takes them over their
- * allowance" with Save anyway / Cancel, fixed at the foot of the page.
+ * admin-confirm-bar.js — the over-allowance question on admin.html: "This takes them over their allowance"
+ * with Save anyway / Cancel, fixed at the foot of the page.
  *
  * Owns: whose question the bar is asking, what "Save anyway" then does (the week grid's held batch,
  *   or the asking card's own resume), and where Cancel sends focus.
@@ -10,40 +10,34 @@
  * Edit here for: how the bar is shown, answered or taken down. Built by admin-app.js, which hands it the
  *   page's elements and what a save does. Tested by admin-confirm-bar.test.mjs.
  *
- * ── WHY IT LEFT THE COORDINATOR ───────────────────────────────────────────────────
+ * ── WHOSE QUESTION THE BAR IS ASKING ─────────────────────────────────────────────────────────────
  *
- * Five pieces of state — the held batch, its skipped and kept days, the asking card, its resume and the
- * control Cancel returns to — were `let`s in admin-app.js, reset by hand in three places. The rule they
- * carry is ownership, which a test can hold without a page: a card takes down only its own question.
- *
- * ── WHOSE QUESTION THE BAR IS ASKING (review, 21 Nov 2026) ──────────────────────────────────────
- *
- * Four cards share one bar — the week grid, Annual Leave, Absence and Saved Changes — and each took it
- * down on its own routine events, so editing an AL range dismissed the week grid's question unanswered,
- * and the week's Save the AL card's. A card now takes down only its OWN question (`hide(card)`); a
- * member change, Cancel and Save anyway still clear whatever is showing (`hide()`), because each of
- * those ends the question for everybody.
+ * Four cards share one bar — the week grid, Annual Leave, Absence and Saved Changes. A card takes down only
+ * its OWN question (`hide(card)`), or editing an AL range would dismiss the week grid's question unanswered;
+ * a member change, Cancel and Save anyway clear whatever is showing (`hide()`), because each of those ends
+ * the question for everybody. That ownership is the rule this module holds, testable without a page.
  *
  * ── THE HELD BATCH CARRIES ITS OWN RECEIPT ──────────────────────────────────────────────────────
  *
- * The week grid's batch arrives WITH the staged days its plan leaves alone (`skipped`) and which of
- * those still hold leave (`kept`), so the receipt "Save anyway" produces names them, never a silent
- * drop. They travel through `show` with the batch and are dropped with it: a later save answers for
- * itself, and a hidden bar cannot hand a stale list to the next one.
+ * The week grid's batch arrives WITH the staged days its plan leaves alone (`skipped`) and which of those
+ * still hold leave (`kept`), so the receipt "Save anyway" produces names them, never a silent drop. They
+ * travel through `show` with the batch and are dropped with it: a later save answers for itself, and a hidden
+ * bar cannot hand a stale list to the next one.
  *
  * ── A QUESTION ASKED ON FIGURES THE PAGE HAD NOT GOT IS ASKED AGAIN WHEN THEY ARRIVE ───────────
  *
- * The clerks' allowances can land after the bar is up (admin-override-store.js → `onAllowanceFiguresSettled`),
- * and a bar raised against the code's figure — over, or "couldn't be checked" — then states figures that are no
- * longer the page's (review, 30 Nov 2026). The asker hands `recheck`, its own check run again; `recheck()` asks
- * it and puts the new answer on the bar. When the booking now fits, the bar says so and keeps the save held:
- * nothing is saved that the admin did not press for, and nothing they pressed for is thrown away.
+ * The clerks' allowances can land after the bar is up (admin-override-store.js →
+ * `onAllowanceFiguresSettled`), and a bar raised against the code's figure — over, or "couldn't be checked" —
+ * then states figures that are no longer the page's. The asker hands `recheck`, its own check run again;
+ * `recheck()` asks it and puts the new answer on the bar. When the booking now fits, the bar says so and
+ * keeps the save held: nothing is saved that the admin did not press for, and nothing they pressed for is
+ * thrown away.
  *
  * ── THE BUTTON IS DISARMED WHILE THE BAR GOES ───────────────────────────────────────────────────
  *
- * The bar slides out over 0.25s and stays hit-testable meanwhile, so a tap would fall through to the
- * range branch unchecked. Hiding disables Save anyway, and pressing it disables it first, so a double
- * tap cannot reach that branch either; `show` re-arms it.
+ * The bar slides out over 0.25s and stays hit-testable meanwhile, so a tap would fall through to the range
+ * branch unchecked. Hiding disables Save anyway, and pressing it disables it first, so a double tap cannot
+ * reach that branch either; `show` re-arms it.
  */
 
 /** @typedef {'week'|'al'|'sick'|'saved'} BarOwner */

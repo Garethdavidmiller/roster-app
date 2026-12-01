@@ -1,27 +1,22 @@
 // @ts-check
 /**
- * admin-shift-rules.js — the two rules a shift change must not break, and the days that take no change
- * at all, decided without a DOM.
+ * admin-shift-rules.js — the two rules a shift change must not break, and the days that take no change at
+ * all, decided without a DOM.
  *
- * ── WHY IT LEFT THE COORDINATOR (v21.38, external review) ───────────────────────────────────────
+ * ── IT DECIDES; THE CALLER PAINTS ───────────────────────────────────────────────────────────────
  *
- * A maximum shift length and a minimum rest gap are the only checks standing between a saved
- * override and somebody being rostered a duty they may not legally work. They lived inside a
- * function that also queried `document`, marked rows red and read module-level cache state — so the
- * rule and the paint were one thing, and the rule could only be exercised through a fake DOM.
- *
- * The split is along the honest seam: this module DECIDES, the caller PAINTS. What comes back is
- * both the sentences to show and the dates that failed, so the caller can mark exactly those rows
- * without re-deriving anything — re-deriving is how the message and the highlight come to disagree.
+ * A maximum shift length and a minimum rest gap are the only checks standing between a saved override and
+ * somebody being rostered a duty they may not legally work, so the rule must be exercisable without a fake
+ * DOM. What comes back is both the sentences to show and the dates that failed, so the caller can mark
+ * exactly those rows without re-deriving anything — re-deriving is how the message and the highlight come to
+ * disagree.
  *
  * ── THE ADJACENT DAY IS RESOLVED BY THE CALLER, ON PURPOSE ──────────────────────────────────────
  *
- * `checkShiftRules` never reads a cache. It asks `resolveShift(dateISO)` for the neighbouring day,
- * which keeps it pure — and, more usefully, keeps the decision honest about its own inputs: the
- * caller is the thing that knows whether the cache holds that member authoritatively, and a rule
- * that fetched for itself would happily answer from an empty cache. A missed rest gap and a cache
- * that had not loaded look identical from in here, which is exactly why the question is asked
- * outward. See `admin-override-coverage.js`.
+ * `checkShiftRules` never reads a cache. It asks `resolveShift(dateISO)` for the neighbouring day: the caller
+ * knows whether the cache holds that member authoritatively, and a rule that fetched for itself would happily
+ * answer from an empty cache — a missed rest gap and a cache that had not loaded look identical from in here.
+ * See `admin-override-coverage.js`.
  *
  * ── WHAT AN "OTHER" DAY CONSTRAINS ──────────────────────────────────────────────────────────────
  *
@@ -32,22 +27,21 @@
  *   · untimed RDW  → exempt; it is a rest day with an event on it and no hours we can know
  *   · untimed base → constrains by the BASE shift, because the member attends during their shift
  *
- * Collapsing those was a real defect: a naive `split('-')` on `TRG 09:00-17:00` shreds into NaN and
- * silently skips every check on that day, which reads as "no problem found".
+ * A naive `split('-')` on `TRG 09:00-17:00` shreds into NaN and silently skips every check on that day, which
+ * reads as "no problem found".
  *
  * ── AND THE DAYS THAT REFUSE A CHANGE (`checkDayRules`) ──────────────────────────────────────────
  *
- * A day before the member's start date (whole-app check, Nov 2026): the Calendar, its legend and
- * Team Week never show a change there (`isBeforeMemberStart`), so one saved was receipted and then
- * invisible for ever. And an Other day on Christmas Day or Boxing Day — "Sundays and Boxing Day can
- * never be training/Other days" (owner, Jul 2026); "There cannot be training or meeting on December
- * 25th or 26th" (owner, 21 Nov 2026). And a Spare turn on Christmas Day or Boxing Day —
- * "Christmas days and Boxing days cannot be spare days even if they fall in a usually spare week"
- * (owner, 19 Nov 2026). All are refused at the grid's pills as a Sunday's are; this is the backstop
- * at Save, for a row that reaches it another way.
+ * A day before the member's start date: the Calendar, its legend and Team Week never show a change there
+ * (`isBeforeMemberStart`), so one saved would be receipted and then invisible for ever. An Other day on
+ * Christmas Day or Boxing Day — "Sundays and Boxing Day can never be training/Other days" (owner, Jul 2026);
+ * "There cannot be training or meeting on December 25th or 26th" (owner, 21 Nov 2026). And a Spare turn on
+ * Christmas Day or Boxing Day — "Christmas days and Boxing days cannot be spare days even if they fall in a
+ * usually spare week" (owner, 19 Nov 2026). All are refused at the grid's pills as a Sunday's are; this is
+ * the backstop at Save, for a row that reaches it another way.
  *
- * And the weeks the grid may be moved to at all — the configured years (`weekStepAllowed`,
- * `linkableDate`), below.
+ * And the weeks the grid may be moved to at all — the configured years (`weekStepAllowed`, `linkableDate`),
+ * below.
  *
  * Pure — no DOM, no Firebase. Tested by admin-shift-rules.test.mjs.
  */
@@ -202,10 +196,10 @@ export function christmasDayName(iso) {
     return /^\d{4}-12-25$/.test(iso) ? 'Christmas Day' : isBoxingDay(iso) ? 'Boxing Day' : null;
 }
 
-// ── THE CONFIGURED YEARS ARE THE EDGE OF THE WEEK GRID (whole-app check, Nov 2026) ─────────────────
-// The Calendar and Team Week stop at CONFIG.MIN_YEAR–MAX_YEAR, and so do the bank-holiday tables. Admin's
-// arrows, swipe, date picker and `?date=` did not, so they walked on into weeks with no bank holidays
-// marked, where anything saved could never be opened on the Calendar — and without any sign.
+// ── THE CONFIGURED YEARS ARE THE EDGE OF THE WEEK GRID ─────────────────────────────────────────────
+// The Calendar, Team Week and the bank-holiday tables stop at CONFIG.MIN_YEAR–MAX_YEAR, so Admin's arrows,
+// swipe, date picker and `?date=` do too: beyond them nothing saved could ever be opened on the Calendar, and
+// no bank holiday is marked.
 
 /** May the week grid move `days` from `iso`? Never further outside the configured years; always back
  *  towards them, so a week reached some other way (an old record's ✎ Edit) is not a dead end.

@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * al-allowance-figures.js — the year's leave allowances taken from the clerks' sheet (Firestore
- * `alAllowances`), as this page has read them. Pure and import-free: what it holds is handed in by a
- * reader (al-allowance-read.js on the Calendar and Admin, the leave sheet's check on Operations), and
+ * `alAllowances`), as this page has read them. Pure and import-free: what it holds is handed in by a reader
+ * (al-allowance-read.js on the Calendar and Admin, the leave sheet's check on Operations), and
  * `getALEntitlement` (al-contract.js) asks it, so no surface needs a figure passed through it by hand.
  *
  * Owns: the figures this page holds, the shape a stored figure must have, its document id, and how the
@@ -12,19 +12,18 @@
  *
  * ── WHY A HELD SET, NOT AN ARGUMENT (owner, 30 Nov 2026) ────────────────────────────────────────
  *
- * The allowance is asked for in a chain: a year's figure decides whether the Boxing Day before was
- * spent that December, and so back to the first Christmas the rules apply to (al-entitlement.js →
- * `boxingDayLieuYear`). Threading a lookup through every call of `entitlementFor` would touch every
- * surface that draws a balance, and one forgotten argument would quietly read the code's figure. So the
- * one function that decides a contract figure asks this module, and every surface gets the stored
- * figure by loading it, not by passing it. Loaded nothing — offline, a failed read, a test — and every
- * answer is exactly the code's, as before.
+ * The allowance is asked for in a chain: a year's figure decides whether the Boxing Day before was spent that
+ * December, and so back to the first Christmas the rules apply to (al-entitlement.js → `boxingDayLieuYear`).
+ * Threaded through every call of `entitlementFor`, one forgotten argument would quietly read the code's
+ * figure. So the one function that decides a contract figure asks this module, and every surface gets the
+ * stored figure by loading it. Loaded nothing — offline, a failed read, a test — and every answer is exactly
+ * the code's.
  *
  * ── A FIGURE THAT IS NOT WHOLE IS NO FIGURE ─────────────────────────────────────────────────────
  *
- * `allowanceRow` takes only what the rules let in (firestore.rules → alAllowances): a member's name, a
- * year 2025–2035, a whole number of days 0–60, `source: 'leave_sheet'`. Anything else — a test's seeded
- * override row, a hand-edited document — is ignored, so it can never become somebody's allowance.
+ * `allowanceRow` takes only what the rules let in (firestore.rules → alAllowances): a member's name, a year
+ * 2025–2035, a whole number of days 0–60, `source: 'leave_sheet'`. Anything else — a test's seeded override
+ * row, a hand-edited document — is ignored, so it can never become somebody's allowance.
  */
 
 /** The years a stored figure may be for — firestore.rules' bounds. */

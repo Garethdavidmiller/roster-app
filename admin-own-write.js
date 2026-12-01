@@ -10,44 +10,42 @@
  *   so this module loads in Node); a row's states (admin-week-row-state.js).
  * Edit here for: what happens to a staged row when the page itself changes its day.
  *
- * ── THE DEFECT IT CLOSES (Nov 2026, review) ─────────────────────────────────────────────────────
+ * ── WHY ─────────────────────────────────────────────────────────────────────────────────────────
  *
- * The week save is CHECKED (v25.89/v25.90): each day it writes or clears must still hold the record
- * its ROW was drawn from (`drawnDays`, admin-week-row-state.js; `commitChecked`,
- * admin-override-store.js). Each write above left the grid alone while a change was staged in it, so
- * as not to throw that change away. Together they refused the admin's own work: a row went on
- * comparing with a record the page had itself just deleted or replaced, the next Save said "Someone
- * else has changed …", and its advice — reload — discarded every staged change.
+ * The week save is CHECKED: each day it writes or clears must still hold the record its ROW was drawn from
+ * (`drawnDays`, admin-week-row-state.js; `commitChecked`, admin-override-store.js). A write above that left
+ * the grid alone while a change was staged would refuse the admin's own work: the row compares with a record
+ * the page itself just deleted or replaced, Save says "Someone else has changed …", and its advice — reload —
+ * discards every staged change.
  *
  * ── THE RULE: ONLY THE DAYS THE WRITE TOUCHED ───────────────────────────────────────────────────
  *
- * Nothing staged: the whole week is redrawn, as it always was. Something staged: only the rows of the
- * days the write touched are looked at, each against what the day holds NOW (the cache, which the
- * write has just updated, read by drawing the week afresh), and only a row whose record changed is
- * replaced — with exactly the row a full redraw would draw. Every other row, staged or not, keeps the
- * record it was drawn from, and that is what keeps a COLLEAGUE'S change refused exactly as before: a
- * read that brought it into the page under a staged row never redraws that row, and nor does a write
- * to another day. Redrawing the week and putting the staged rows back would have put the colleague's
- * record under the staged edit, and the save would then have written over it.
+ * Nothing staged: the whole week is redrawn. Something staged: only the rows of the days the write touched
+ * are looked at, each against what the day holds NOW (the cache, which the write has just updated, read by
+ * drawing the week afresh), and only a row whose record changed is replaced — with exactly the row a full
+ * redraw would draw. Every other row, staged or not, keeps the record it was drawn from, and that is what
+ * keeps a COLLEAGUE'S change refused: a read that brought it in under a staged row never redraws that row,
+ * and nor does a write to another day. Redrawing the week and putting the staged rows back would put the
+ * colleague's record under the staged edit, and the save would write over it.
  *
  * ── A STAGED CHANGE ON A DAY THE WRITE CHANGED IS CLEARED AND NAMED, NEVER SAVED OVER IT ────────
  *
- * It was made over one version of the day. Saving it over another would silently undo what the page
- * has just done — a leave booking turned back into the shift typed before it, a leave-year move
- * reversed, an import a delete uncovered replaced unseen. So the day is drawn as it now stands and the
- * card that made the write names it: "Your unsaved change to Mon 24 Aug in Change a Shift was cleared,
- * because that day has just changed. Set it again if you still want it." The other staged rows stay,
- * and the day set again saves, because its row now compares with what the day holds. Two consequences:
+ * It was made over one version of the day. Saving it over another would silently undo what the page has just
+ * done — a leave booking turned back into the shift typed before it, a leave-year move reversed, an import a
+ * delete uncovered replaced unseen. So the day is drawn as it now stands and the card that made the write
+ * names it: "Your unsaved change to Mon 24 Aug in Change a Shift was cleared, because that day has just
+ * changed. Set it again if you still want it." The other staged rows stay, and the day set again saves,
+ * because its row now compares with what the day holds. Two consequences:
  *   · a staged REMOVAL whose record the write has already removed is simply redrawn, unnamed — what it
  *     asked for has happened, and there is nothing to set again;
  *   · clearing a staged row is a change to the staged rows, so `markChanged` runs, as a tap would: it
  *     drops the over-allowance bar's captured batch, whose "Save anyway" would write the cleared change.
- * A colleague's change ALREADY in the page for a touched day surfaces the same way — the row shows it
- * and the staged change is cleared — rather than being refused at Save. Never written over: the day is
- * on screen as it is before anybody sets it again.
+ * A colleague's change ALREADY in the page for a touched day surfaces the same way — the row shows it and the
+ * staged change is cleared — rather than being refused at Save. Never written over: the day is on screen as
+ * it is before anybody sets it again.
  *
- * Tested by admin-own-write.test.mjs (the rule, the words, the sync over a fake grid drawn by the real
- * row state) and, through each writer, admin-saved-changes.test.mjs, admin-overrides.test.mjs and
+ * Tested by admin-own-write.test.mjs (the rule, the words, the sync over a fake grid drawn by the real row
+ * state) and, through each writer, admin-saved-changes.test.mjs, admin-overrides.test.mjs and
  * e2e/admin-saves.spec.js ("THE PAGE'S OWN WRITE IS NOT A COLLEAGUE'S").
  */
 

@@ -2,33 +2,28 @@
 /**
  * admin-leave-year-save.js — the save behind the "which year's allowance" panel.
  *
- * Moves one January leave day between the two allowances it may come out of: the previous year's
- * (`leaveYear` set) or its own (`leaveYear: null`, the field absent). The day stays annual leave and
- * nothing else about it changes. The owner's decisions are in leave-year.js; the CAP ("no more than
- * the previous year has left") is the panel's to refuse (`leaveYearChoices.prevOpen`), because it is
- * a count across documents that the rules cannot take and the panel is where it is shown.
- *
- * Its own module because admin-overrides.js is at its ratchet cap (coordinator-ratchet.test.mjs) and
- * this is a write with a rule in it — see the stale-page refusal below — rather than wiring.
+ * Moves one January leave day between the two allowances it may come out of: the previous year's (`leaveYear`
+ * set) or its own (`leaveYear: null`, the field absent). The day stays annual leave and nothing else about it
+ * changes. The owner's decisions are in leave-year.js; the CAP ("no more than the previous year has left") is
+ * the panel's to refuse (`leaveYearChoices.prevOpen`), because it is a count across documents that the rules
+ * cannot take and the panel is where it is shown.
  *
  * ── THE SAME WRITE AS EVERY MANUAL SAVE ─────────────────────────────────────────────────────────
  *
- * Delete-then-set onto the fixed id (override-id.js), `source: 'manual'` — the only source a member
- * or manager may write, so an imported leave day becomes the member's own record — and carrying what
- * the record already said: `replacedType`, so a swapped-in day still costs a day after it moves, and
- * its `note` (v25.89: it was written as '', which dropped a note while promising nothing changed).
+ * Delete-then-set onto the fixed id (override-id.js), `source: 'manual'` — the only source a member or
+ * manager may write, so an imported leave day becomes the member's own record — and carrying what the record
+ * already said: `replacedType`, so a swapped-in day still costs a day after it moves, and its `note`.
  *
  * ── A STALE PAGE MAY NOT WRITE A DAY OFF BACK INTO EXISTENCE ────────────────────────────────────
  *
  * The save is a fresh annual-leave record, so on a page loaded this morning it would resurrect leave
- * cancelled on another device since, or write leave over a shift a manager has just given. So the
- * check and the write are ONE transaction (`commitIfUnchanged`, admin-override-store.js, v25.89): the
- * record shown must still be there and unchanged, every record the save deletes must be the one this
- * page loaded, and the fixed id must hold nothing it has not. Until v25.89 they were a re-read and a
- * separate batch, and a shift a manager saved between the two was turned back into leave (external
- * review, Nov 2026). The fields carried over are read from the server's copy inside the transaction,
- * never the page's. What it cannot see — a re-import on another device that adds a record beside the
- * one shown — is the saves' accepted last-writer-wins.
+ * cancelled on another device since, or write leave over a shift a manager has just given. So the check and
+ * the write are ONE transaction (`commitIfUnchanged`, admin-override-store.js): the record shown must still
+ * be there and unchanged, every record the save deletes must be the one this page loaded, and the fixed id
+ * must hold nothing it has not — a separate re-read and batch let a shift saved between the two be turned
+ * back into leave. The fields carried over are read from the server's copy inside the transaction, never the
+ * page's. What it cannot see — a re-import on another device that adds a record beside the one shown — is the
+ * saves' accepted last-writer-wins.
  */
 
 import { db, doc, serverTimestamp, auth, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
@@ -43,8 +38,10 @@ import { renderTable } from './admin-saved-changes.js';
 import { syncWeekAfterOwnWrite } from './admin-own-write.js';
 import { withSlowSaveNotice } from './slow-save.js';
 
-/** What this save's own refusals say. `saveFailureMessage` shows a refusal's `line` as it is; thrown
- *  as bare messages, all three read "check your connection" (whole-app check, 10 Nov 2026). */
+/**
+ * What this save's own refusals say. `saveFailureMessage` shows a refusal's `line` as it is; thrown as bare
+ * messages, all three would read "check your connection".
+ */
 const REFUSALS = {
     'auth/session-expired': "You've been signed out, so nothing was saved — please sign in again.",
     'cache/load-failed':    "This member's saved changes couldn't be loaded, so nothing was saved. Reload the page, then try again.",
@@ -78,16 +75,16 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
 
     const fixedId = manualOverrideId(memberName, date);
     const dropped = new Set(idsReplacedBy(memberName, date, shown.id));
-    // …AND EVERY OTHER JANUARY LEAVE DAY OF THE YEAR, AS THIS PAGE LOADED IT (external review of v26.55). The cap
-    // ("no more than the previous year has left") is a count across these days, and two editors moving DIFFERENT
-    // days each checked only their own: both saw the last day free, and the year went to 33 of 32. Checked in the
-    // same transaction, a colleague's move of any of them changes a record this save read, so the second save is
-    // re-run, finds it changed, and is refused with the same line as a change to the day itself.
+    // …AND EVERY OTHER JANUARY LEAVE DAY OF THE YEAR, AS THIS PAGE LOADED IT. The cap ("no more than the
+    // previous year has left") is a count across these days, and two editors moving DIFFERENT days, each
+    // checking only their own, can both see the last day free and take the year to 33 of 32. Checked in the
+    // same transaction, a colleague's move of any of them changes a record this save read, so the second save
+    // is re-run, finds it changed, and is refused with the same line as a change to the day itself.
     const january = `${date.slice(0, 4)}-01-`;
-    // EACH SIBLING'S FIXED ID TOO (external review of v26.58). A colleague's move of an IMPORTED day deletes the
-    // import and writes the day at its fixed id (`idsReplacedBy`): a record gone is no difference to the check, so
-    // read only at the import's id, that move went unseen. The fixed id is read as this page holds it (usually
-    // nothing), so the moved day written there is a change; a sibling already at its fixed id is one id, read once.
+    // EACH SIBLING'S FIXED ID TOO. A colleague's move of an IMPORTED day deletes the import and writes the
+    // day at its fixed id (`idsReplacedBy`): a record gone is no difference to the check, so read only at the
+    // import's id, that move goes unseen. The fixed id is read as this page holds it (usually nothing), so
+    // the moved day written there is a change; a sibling already at its fixed id is one id, read once.
     const siblings = [...buildMemberDateMap(memberName).values()]
         .filter(o => o && o.type === 'annual_leave' && String(o.date).startsWith(january) && o.date !== date && o.id)
         .flatMap(o => [o.id, manualOverrideId(memberName, o.date)]);
@@ -113,7 +110,7 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
             tx.set(doc(db, COLLECTIONS.overrides, fixedId), buildOverrideWrite(fields, serverTimestamp()));
         },
         // A re-run after a commit whose answer was lost reads THIS move — another year, another stamp — and
-        // must not call it a colleague's change and say nothing was saved (v25.89, review; commitIfUnchanged).
+        // must not call it a colleague's change and say nothing was saved (commitIfUnchanged).
         { mustExist: [shown.id], line: LEAVE_YEAR_CHANGED_LINE, alreadyDone: movedHere })), { held: false });
     const saved = done ? latest.get(fixedId) : null;   // already there: the server's own copy, its stamp included
     const docs = [saved ? buildOverrideCacheRecord(fixedId, saved, saved.createdAt) : buildOverrideCacheRecord(fixedId, fields, new Date())];
