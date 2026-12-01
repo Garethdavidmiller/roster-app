@@ -71,13 +71,13 @@ let _createLightbox = null;
  * `<optgroup>` becomes a titled group; ungrouped options become one untitled group, and
  * the two can coexist (the member selects put "—" separators and real names side by side).
  * An option's `data-meta` becomes its second line.
- * @param {any} select
+ * @param {HTMLSelectElement} select
  * @returns {SheetGroup[]}
  */
 export function readGroups(select) {
     const groups = /** @type {SheetGroup[]} */ ([]);
     let loose = /** @type {SheetGroup|null} */ (null);
-    const opt = (/** @type {any} */ o) => ({
+    const opt = (/** @type {HTMLOptionElement} */ o) => ({
         value: String(o.value ?? ''),
         label: String(o.textContent ?? '').trim(),
         meta: String(o.dataset?.meta ?? ''),
@@ -87,7 +87,7 @@ export function readGroups(select) {
     // `disabled hidden`, a value holder for "nothing chosen yet", not a row to offer. The sheet drew
     // it anyway, as a greyed row above the first grade heading. A merely
     // DISABLED option is still drawn: the calendar's first-run "— Choose your name —" relies on it.
-    const shown = (/** @type {any} */ o) => !o.hidden;
+    const shown = (/** @type {HTMLElement} */ o) => !o.hidden;
     for (const child of Array.from(select.children || [])) {
         const el = /** @type {any} */ (child);
         const tag = String(el.tagName || '').toUpperCase();
@@ -106,13 +106,13 @@ export function readGroups(select) {
 /**
  * The label the trigger should show: the selected option's text, or a placeholder when
  * the select is empty. Never the raw value — a value is an id, and this is a face.
- * @param {any} select
+ * @param {HTMLSelectElement} select
  * @param {string} [placeholder]
  * @returns {string}
  */
 export function triggerLabel(select, placeholder = 'Choose…') {
     const list = select?.options ? Array.from(select.options) : [];
-    const chosen = /** @type {any} */ (list[select.selectedIndex]);
+    const chosen = /** @type {HTMLOptionElement|undefined} */ (list[select.selectedIndex]);
     const text = String(chosen?.textContent ?? '').trim();
     return text || placeholder;
 }
@@ -128,7 +128,7 @@ export function triggerLabel(select, placeholder = 'Choose…') {
  * one typeface at one size, where character count and rendered width agree closely enough that the
  * control stops moving — which is the whole ask. The `max-width` cap catches any case where it
  * does not, exactly as it did for the native select.
- * @param {any} select
+ * @param {HTMLSelectElement} select
  * @param {string} [placeholder]
  * @returns {string}
  */
@@ -136,7 +136,7 @@ export function widestOptionLabel(select, placeholder = 'Choose…') {
     const list = select?.options ? Array.from(select.options) : [];
     let widest = '';
     for (const o of list) {
-        const text = String(/** @type {any} */ (o)?.textContent ?? '').trim();
+        const text = String(/** @type {HTMLOptionElement|undefined} */ (o)?.textContent ?? '').trim();
         if (text.length > widest.length) widest = text;
     }
     // No options yet (they arrive after boot on half these controls) — the placeholder is what the
@@ -472,7 +472,7 @@ export function enhanceSelect(select, opts = {}) {
             // `paint()` then repaints from the select on `input`, so if a consumer normalises the
             // value (the roster upload snaps a date) the face ends on what the select actually holds.
             onPreview: value => {
-                const chosen = /** @type {any} */ (Array.from(select.options).find(o => /** @type {any} */ (o).value === value));
+                const chosen = /** @type {HTMLOptionElement|undefined} */ (Array.from(select.options).find(o => /** @type {HTMLOptionElement} */ (o).value === value));
                 if (chosen) face.textContent = String(chosen.textContent ?? '').trim();
             },
             focusOnPick: opts.focusOnPick,

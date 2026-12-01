@@ -40,12 +40,12 @@ import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 // ── RENDER CACHE ──────────────────────────────────────────────────────────────
 // Avoids the parse+layout cost of innerHTML when the rendered string is identical
 // (e.g. period change → multiple upstream calls with no change in field values).
-/** @type {any} */ let _lastRosterRowsHtml = null;
+/** @type {string|null} */ let _lastRosterRowsHtml = null;
 
 /**
  * Formats hours+minutes as a compact string: "7h 30m", "7h", or "30m".
- * @param {any} h
- * @param {any} m
+ * @param {number|string} h
+ * @param {number|string} m
  */
 function fmtH(h, m) {
   if (h && m) return `${h}h ${m}m`;
@@ -57,8 +57,8 @@ function fmtH(h, m) {
  * Maps a suggestion category to a confidence badge descriptor.
  * Returns null for base-roster rows — no badge needed when the source is the
  * scheduled rota. Badges only appear when the source or certainty is non-obvious.
- * @param {any} cat
- * @param {any} fromOv
+ * @param {string} cat
+ * @param {unknown} fromOv  read for its truth only
  * @param {number} [estimateHours] the hours of a DEFAULT inside this row's figure — 8 for an untimed
  *        Other rest day, 7 for a bare Training day on a bank holiday — or 0 when there is none
  */
@@ -98,8 +98,8 @@ function renderRosterDayList(days) {
 /**
  * Fills a single H/M field pair if NEITHER box was typed by the member (each blank or previously
  * roster-filled).
- * @param {any} hId
- * @param {any} mId
+ * @param {string} hId
+ * @param {string} mId
  * @param {any} hVal
  * @param {any} mVal
  */
@@ -135,14 +135,14 @@ function _suggestIfBlank(hId, mId, hVal, mVal) {
 
 /**
  * Per-period localStorage key for the last roster snapshot used for auto-fill.
- * @param {any} pNum
+ * @param {number|string} pNum
  */
 export const snapKey = pNum => `${pcPrefix()}snap_${pNum}`;
 
 /**
  * Saves the suggestion values that were just applied so that loadPeriodData can restore
  * the roster-suggested class on those fields after a page reload.
- * @param {any} pNum
+ * @param {number|string} pNum
  * @param {any} s
  */
 function _saveRosterSnap(pNum, s) {
@@ -158,7 +158,7 @@ function _saveRosterSnap(pNum, s) {
 
 /**
  * Merges just these pairs into the snapshot, leaving every other category's entry as it was.
- * @param {any} pNum
+ * @param {number|string} pNum
  * @param {{ hId: string, mId: string, hVal: any, mVal: any }[]} pairs
  */
 function _mergeRosterSnap(pNum, pairs) {
@@ -192,7 +192,7 @@ export function recordCalendarFigures(pNum) {
 /** Re-adds roster-suggested to any field whose current value still matches the last
  *  roster snapshot. Called immediately after writeFormData in loadPeriodData so that
  *  _suggestIfBlank can update those fields when Firestore returns new data.
- * @param {any} pNum
+ * @param {number|string} pNum
  */
 export function _restoreRosterSuggested(pNum) {
   let snap;

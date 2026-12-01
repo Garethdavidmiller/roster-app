@@ -50,7 +50,7 @@
  *   (WCAG 2.5.3; 6 Nov 2026)
  */
 function armConfirm(btn, armedText, idleText, armedName) {
-    /** @type {any} */ (btn).armedAt = performance.now();
+    /** @type {HTMLElement & { armedAt?: number }} */ (btn).armedAt = performance.now();
     btn.classList.add('confirming');
     btn.textContent = armedText;
     const idle = btn.dataset.idleLabel || btn.getAttribute('aria-label');
@@ -97,7 +97,7 @@ export function twoTap(btn, armedText, idleText, armedName, armedFor = '') {
         armConfirm(btn, armedText, idleText, armedName);
         return false;
     }
-    return performance.now() - (/** @type {any} */ (btn).armedAt ?? 0) >= TWO_TAP_MIN_MS;
+    return performance.now() - (/** @type {HTMLElement & { armedAt?: number }} */ (btn).armedAt ?? 0) >= TWO_TAP_MIN_MS;
 }
 
 /**

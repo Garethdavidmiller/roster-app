@@ -139,8 +139,8 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_FE
     for (const m of reads) {
         const read = (/** @type {any} */ (res))[m].bind(res);
         (/** @type {any} */ (res))[m] = () => read().then(
-            (/** @type {any} */ v) => { release(); return v; },
-            (/** @type {any} */ err) => { release(); throw classify(err); });
+            (/** @type {unknown} */ v) => { release(); return v; },
+            (/** @type {unknown} */ err) => { release(); throw classify(err); });
     }
     return res;
 }
@@ -218,7 +218,7 @@ export function isFetchAborted(/** @type {any} */ err) {
  * Operations' Reset turned every one of those into a bare "Retry" button that could never succeed,
  * with the sentence only in the console. A 4xx is an ANSWER — retrying cannot change it — so it is
  * returned with its reason; a 5xx, a network failure or a timeout is not a refusal and returns null.
- * @param {any} err
+ * @param {{ message?: string }|null|undefined} err
  * @returns {{ status: number, reason: string }|null}
  */
 export function serverRefusal(err) {

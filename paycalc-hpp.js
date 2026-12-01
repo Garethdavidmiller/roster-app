@@ -309,7 +309,7 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
         ? ` <span class="hpp-partial-hint">This may be a little high: your Year to Date pay includes any Holiday Pay Premium on your ${fdLong(u.payday)} payslip, and the calculator has no record of that to take out.</span>`
         : '';
       // What the figure COVERS, said: a part-year figure for a year that has ended reads as low.
-      const yearLast = /** @type {any} */ (periodsInTaxYear(ty, getPeriods()).pop());
+      const yearLast = /** @type {Period} */ (periodsInTaxYear(ty, getPeriods()).pop());
       const part = y.upTo && yearLast && y.upTo.num < yearLast.num && payslipMayBeInHand(yearLast)
         ? ` <span class="hpp-partial-hint">It covers ${ty.label} only up to that payslip, so it may be low — the Year to Date pay on your ${fdLong(yearLast.payday)} payslip covers the whole year.</span>` : '';
       basisEl.innerHTML = !y.below

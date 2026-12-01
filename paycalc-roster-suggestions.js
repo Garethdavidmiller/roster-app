@@ -38,23 +38,23 @@ const _NO_CHANGES = new Map();
 const _payslipKey = p => `${formatISO(p.start)}..${formatISO(p.cutoff)}`;
 
 /** Test-only: inject a pre-built overrides map so unit tests bypass Firestore. It stands for every payslip. */
-export function _setOverridesForTest(/** @type {any} */ map) { _overridesByDate = map; _byPayslip.clear(); }
+export function _setOverridesForTest(/** @type {Map<string, any>} */ map) { _overridesByDate = map; _byPayslip.clear(); }
 
 /** Test-only: inject an extra date as a BH for a given year. Ensures cache is
  *  populated from real BHs first, then adds the extra date. */
-export function _addBhDateForTest(/** @type {any} */ year, /** @type {any} */ iso) {
+export function _addBhDateForTest(/** @type {number} */ year, /** @type {string} */ iso) {
     if (!_bhDateKeyCache.has(year)) {
-        _bhDateKeyCache.set(year, new Set(bhsForYear(year).map(/** @param {any} bh */ bh => `${bh.getMonth()}-${bh.getDate()}`)));
+        _bhDateKeyCache.set(year, new Set(bhsForYear(year).map(/** @param {Date} bh */ bh => `${bh.getMonth()}-${bh.getDate()}`)));
     }
     const d = parseISODate(iso);
     _bhDateKeyCache.get(year).add(`${d.getMonth()}-${d.getDate()}`);
 }
 
 /** Test-only: remove a previously-injected BH date from the per-year cache. */
-export function _removeBhDateForTest(/** @type {any} */ year, /** @type {any} */ iso) {
+export function _removeBhDateForTest(/** @type {number} */ year, /** @type {string} */ iso) {
     if (_bhDateKeyCache.has(year)) {
         const d = parseISODate(iso);
-        /** @type {any} */ (_bhDateKeyCache.get(year)).delete(`${d.getMonth()}-${d.getDate()}`);
+        /** @type {Set<string>} */ (_bhDateKeyCache.get(year)).delete(`${d.getMonth()}-${d.getDate()}`);
     }
 }
 
@@ -72,7 +72,7 @@ let _resetState = 'base-only';
 
 /** Called from onPeriodChange, and by the year fill (paycalc-year-card.js), to reset the cache before a
  *  new fetch starts — and to bump the fetch token, so a late fetch from before the reset writes nothing. */
-export function resetOverrides(/** @type {any} */ newState) {
+export function resetOverrides(/** @type {string} */ newState) {
   _overrideFetchToken++;
   _overridesByDate = new Map();
   _byPayslip.clear();
@@ -100,16 +100,16 @@ export function getOverridesFetchState(p) {
 // 28-day scan.
 const _bhDateKeyCache = new Map();
 
-function _isDateBH(/** @type {any} */ d) {
+function _isDateBH(/** @type {Date} */ d) {
   const y = d.getFullYear();
   if (!_bhDateKeyCache.has(y)) {
-    _bhDateKeyCache.set(y, new Set(bhsForYear(y).map(/** @param {any} bh */ bh => `${bh.getMonth()}-${bh.getDate()}`)));
+    _bhDateKeyCache.set(y, new Set(bhsForYear(y).map(/** @param {Date} bh */ bh => `${bh.getMonth()}-${bh.getDate()}`)));
   }
-  return /** @type {any} */ (_bhDateKeyCache.get(y)).has(`${d.getMonth()}-${d.getDate()}`);
+  return /** @type {Set<string>} */ (_bhDateKeyCache.get(y)).has(`${d.getMonth()}-${d.getDate()}`);
 }
 
 // ── OVERTIME FORMATTER ────────────────────────────────────────────────────────
-const _fmtOt = (/** @type {any} */ m) => { const h = Math.floor(m / 60), mm = m % 60; return `+${h}h${mm ? ' ' + mm + 'm' : ''}`; };
+const _fmtOt = (/** @type {number} */ m) => { const h = Math.floor(m / 60), mm = m % 60; return `+${h}h${mm ? ' ' + mm + 'm' : ''}`; };
 
 // ── FIRESTORE FETCH ───────────────────────────────────────────────────────────
 /**

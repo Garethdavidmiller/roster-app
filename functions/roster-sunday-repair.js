@@ -45,14 +45,14 @@ const BLANK_SATURDAY = blankCellMeaning(6, 'Saturday');
 /** The Sunday scan saw NOTHING in the cell (no answer, BLANK or EMPTY) — the only reading the PDF
  *  grid can contradict. A scan that wrote a dash answered about a mark, so it is a rest code below,
  *  not this (`isPhysicallyBlank` says why). */
-const scanSawEmpty = (/** @type {any} */ raw) => isPhysicallyBlank(raw);
+const scanSawEmpty = (/** @type {unknown} */ raw) => isPhysicallyBlank(raw);
 
 /** The Sunday scan saw a printed rest code. NA and NS on a Sunday are both the rest day a Sunday
  *  already is (cell-day-rules.js, which also reads `N.A.` as `NA`). OFF is the rest code the CES and
  *  bilingual sheets PRINT (roster-prompt.js), and the column scan already reads it as rest
  *  (BLANK_SCAN_TOKENS) — leaving it out here meant a slid CES or bilingual week was not realigned
  *  at this stage (whole-app review, Nov 2026). A lone dash is any of the three (`LONE_DASHES`). */
-const scanSawRestCode = (/** @type {any} */ raw) => {
+const scanSawRestCode = (/** @type {unknown} */ raw) => {
     const s = String(raw).trim().toUpperCase();
     return s === 'RD' || isLoneDash(s) || s === 'OFF' || isNotAvailable(s) || isNotAvailableSunday(s);
 };

@@ -68,12 +68,12 @@ export function readPayslipHpp(p) {
  * Guards BH/Boxing fields against periods without those days — storage can restore a hidden row's value.
  * Exported for paycalc-backpay.js.
  * @param {Period} p - Period object.
- * @param {any} d - Saved period data from localStorage.
+ * @param {Record<string, any>} d - Saved period data from localStorage.
  */
 export function _decodeHours(p, d) {
   // Read every field AS A NUMBER: a backup made elsewhere can hold "5", and `"5" + 0.5` is "50.5"
   // (fifty hours of overtime where the form showed five). Text that is not a figure is 0.
-  const n = (/** @type {any} */ v) => Number(v) || 0;
+  const n = (/** @type {unknown} */ v) => Number(v) || 0;
   return {
     satHrs:  n(d.satH)  + n(d.satM)  / 60,
     bhHrs:   hasBankHoliday(p) ? (n(d.bhH)   + n(d.bhM)   / 60) : 0,
@@ -90,7 +90,7 @@ export function _decodeHours(p, d) {
  * year block and the rough Year to Date premium), matching what calculate() does with the pension
  * box: nothing inside an opt-out spell; the payslip's own figure when it reads as one, floored at £0
  * because a negative would add untaxed headroom; otherwise the period default, scaled for a joining period.
- * @param {Period|null|undefined} p @param {any} d - the saved payslip, or null @param {number} factor - getProRateFactor(p)
+ * @param {Period|null|undefined} p @param {Record<string, any>|null} d - the saved payslip, or null @param {number} factor - getProRateFactor(p)
  * @returns {number}
  */
 export function savedPeriodPension(p, d, factor) {
@@ -112,7 +112,7 @@ export function savedPeriodPension(p, d, factor) {
  * leave — so it needs no holiday premium and does NOT accrue HPP (.claude/rules/paycalc.md
  * invariant 6, owner-confirmed; a real payslip shows the HPP lump as its own line).
  * @param {Period} p - Period object.
- * @param {any} d - Saved period data.
+ * @param {Record<string, any>} d - Saved period data.
  * @param {number} rate - Hourly rate.
  */
 export function _varPayForPeriod(p, d, rate) {

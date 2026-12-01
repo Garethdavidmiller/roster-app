@@ -81,7 +81,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
 
   const alPanel = /** @type {HTMLElement|null} */ (document.getElementById('alLightboxContent'));
   const alLb = createLightbox({
-    overlay:  /** @type {any} */ (lb),
+    overlay:  /** @type {HTMLElement} */ (lb),
     content:  /** @type {HTMLElement} */ (alPanel),
     closeBtn: /** @type {HTMLElement} */ (document.getElementById('alLightboxClose')),
     onOpen:   () => { alYear = getDisplayYear(); loadALStats(); },
@@ -268,7 +268,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // saved copy it is; else the '…' placeholders as before. A malformed memo falls through to placeholders.
     /** @type {any} */
     let memo = null;
-    if (keepsBalance) memo = readLeaveBalance(/** @type {any} */ (member).name, year);
+    if (keepsBalance) memo = readLeaveBalance(/** @type {TeamMember} */ (member).name, year);
     const memoShown = !!(memo && Number.isFinite(memo.taken) && Number.isFinite(memo.booked) && Number.isFinite(memo.entitlement));
     if (memoShown) {
       renderALStats(memo);
@@ -312,7 +312,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
         // week before is read too, for a Spare week over New Year (countedAlDates).
         getDocs(query(
           collection(db, COLLECTIONS.overrides),
-          where('memberName', '==', /** @type {any} */ (member).name),
+          where('memberName', '==', /** @type {TeamMember} */ (member).name),
           where('date', '>=', `${Math.min(boxingDayForAllowance(year), CHRISTMAS_LEAVE_FROM_YEAR - 1)}-12-26`),
           where('date', '<=', `${year + 1}-01-31`)
         )),
@@ -330,7 +330,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       if (myGen !== _alLoadGen) return;
       snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => {
         const data = d.data();
-        if (data.memberName !== /** @type {any} */ (member).name) return;
+        if (data.memberName !== /** @type {TeamMember} */ (member).name) return;
         memberOverrides.push(data);
       });
       // WHICH DAYS COUNT, AND TOWARDS WHICH YEAR, IS ONE QUESTION WITH ONE ANSWER — `countedAlDates`
@@ -393,7 +393,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       // made this the reader's own: access lost, a sign-out or session expiry in another tab, another
       // member signed in. Each of those deletes this device's copy (CALENDAR_DATA.md 17), and a save
       // decided before the read wrote the balance back after the deletion.
-      if (keepsBalanceFor(/** @type {any} */ (member).name)) saveLeaveBalance(/** @type {any} */ (member).name, year, fresh);
+      if (keepsBalanceFor(/** @type {TeamMember} */ (member).name)) saveLeaveBalance(/** @type {TeamMember} */ (member).name, year, fresh);
     } catch (e) {
       if (myGen !== _alLoadGen) return;   // a newer load superseded this one — don't clobber its result
       // Memo already on screen → keep the last-good figures, no partial or blank clobber, but SAY
@@ -448,7 +448,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
 
   /**
    * One shift badge, built as elements. Same class, emoji and word as every other badge in the app.
-   * @param {string} shift @param {any} [who]  the member's `permanentShift`, as the cell honours it
+   * @param {string} shift @param {Partial<TeamMember>|null} [who]  the member's `permanentShift`, as the cell honours it
    * @returns {HTMLElement}
    */
   function _badge(shift, who) {
@@ -517,7 +517,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
 
   const dayPanel = /** @type {HTMLElement|null} */ (document.getElementById('dayDetailContent'));
   const detailLb = dayLb ? createLightbox({
-    overlay:  /** @type {any} */ (dayLb),
+    overlay:  /** @type {HTMLElement} */ (dayLb),
     content:  /** @type {HTMLElement} */ (dayPanel),
     closeBtn: /** @type {HTMLElement} */ (document.getElementById('dayDetailClose')),
     onClose:  refocusRebuiltDay,

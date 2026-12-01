@@ -74,7 +74,7 @@ const SUNDAY = 0;
  * Does this reading say the cell was EMPTY — no answer at all, or one of `BLANK_READINGS`? This is
  * what a cell MEANS, so the row read, the column scan and the geometry path's check of an empty read
  * all ask it.
- * @param {any} raw
+ * @param {unknown} raw
  * @returns {boolean}
  */
 function isBlankReading(raw) {
@@ -82,7 +82,7 @@ function isBlankReading(raw) {
     return BLANK_READINGS.includes(String(raw).trim().toUpperCase());
 }
 
-/** Is this a lone dash (`LONE_DASHES`), and nothing else? @param {any} raw @returns {boolean} */
+/** Is this a lone dash (`LONE_DASHES`), and nothing else? @param {unknown} raw @returns {boolean} */
 function isLoneDash(raw) {
     return LONE_DASHES.includes(String(raw ?? '').trim());
 }
@@ -93,7 +93,7 @@ function isLoneDash(raw) {
  * reading is contradicted by an occupied cell. A scan that wrote a dash was answering about a mark,
  * and the grid reads a lone dash as empty (`printsNothing`), so an occupied cell beside that scan is
  * two readings disagreeing about what is printed — a question for the review, not a vote either way.
- * @param {any} raw
+ * @param {unknown} raw
  * @returns {boolean}
  */
 function isPhysicallyBlank(raw) {
@@ -108,7 +108,7 @@ function isPhysicallyBlank(raw) {
  * occupied, as it was until Nov 2026, a dash-printed Sunday the model read as a shift could never be
  * refused, and the import wrote it as a worked Sunday, pre-ticked; read as empty, the claim is
  * refused and goes to the review.
- * @param {any} text
+ * @param {unknown} text
  * @returns {boolean}
  */
 function printsNothing(text) {
@@ -118,7 +118,7 @@ function printsNothing(text) {
 
 /** Separators dropped before matching, so `N.A.` and `N/A` are the `NA` they spell. A cell
  *  that still does not match goes to review as unreadable, which is the safe failure.
- *  @param {any} raw @param {Set<string>} tokens */
+ *  @param {unknown} raw @param {Set<string>} tokens */
 function isWholeCell(raw, tokens) {
     if (raw === undefined || raw === null) return false;
     const s = String(raw).trim().toUpperCase();
@@ -129,14 +129,14 @@ function isWholeCell(raw, tokens) {
  * Is this cell `NA` / `N/A` — not available? (`normaliseShift` records it as the rest day.)
  *
  * Matches the WHOLE cell, never a substring: `NAT` and `ANA` are not this, and a time is not this.
- * @param {any} raw
+ * @param {unknown} raw
  * @returns {boolean}
  */
 function isNotAvailable(raw) { return isWholeCell(raw, NOT_AVAILABLE_TOKENS); }
 
 /**
  * Is this cell `NS` — not available on a Sunday? (A rest day on any day — `normaliseShift`.)
- * @param {any} raw
+ * @param {unknown} raw
  * @returns {boolean}
  */
 function isNotAvailableSunday(raw) { return isWholeCell(raw, NOT_AVAILABLE_SUNDAY_TOKENS); }

@@ -89,7 +89,7 @@ export const DEFAULT_BLOCK_TARGET = 3;
  *
  * A spare line returns null — deliberately. It has no times at all, so "how far did the working day
  * move" has no answer for it; see the module header on why null must not become zero.
- * @param {any} row
+ * @param {Record<string, string>|null|undefined} row  a line: day key → shift
  */
 export function lineStartProfile(row) {
     if (!row) return null;
@@ -100,8 +100,8 @@ export function lineStartProfile(row) {
 /**
  * How far the working day moves from `a` to `b`, in minutes, or null if it cannot be measured.
  * Positive = later (the body-clock-friendly direction).
- * @param {any} a
- * @param {any} b
+ * @param {Record<string, string>|null|undefined} a
+ * @param {Record<string, string>|null|undefined} b
  */
 export function weekStep(a, b) {
     return _stepBetween(lineStartProfile(a), lineStartProfile(b));
@@ -127,8 +127,8 @@ function _stepBetween(/** @type {number|null} */ pa, /** @type {number|null} */ 
  *
  * `days` is what the person experiences and is the right figure for fatigue. `given` is what the
  * design actually cost, and is the right figure for judging the design.
- * @param {any} a - line w
- * @param {any} b - line w+1
+ * @param {Record<string, string>|null|undefined} a - line w
+ * @param {Record<string, string>|null|undefined} b - line w+1
  * @returns {{days: number, given: number}}
  */
 export function breakLength(a, b) {
@@ -146,8 +146,8 @@ export function breakLength(a, b) {
  *
  * This is the one turnaround `runDesignChecks` cannot see from inside a single line: it is the
  * transition the ROTATION creates, and it exists only because of which line follows which.
- * @param {any} a
- * @param {any} b
+ * @param {Record<string, string>|null|undefined} a
+ * @param {Record<string, string>|null|undefined} b
  */
 export function boundaryRest(a, b) {
     if (!a || !b) return null;
