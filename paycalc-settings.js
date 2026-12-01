@@ -208,10 +208,12 @@ export function wirePensionControls({ autosave, unread = () => {} }) {
     autosave();
     if (dormant != null) keepSavedPension(p.num, dormant);
   };
-  /** Repaint and save the payslip on screen, or — its own figure unread — neither. @param {any} p */
+  /** Repaint and save the payslip on screen, or — its own figure unread on an UNLOCKED box — neither. A LOCKED
+   *  box paints nothing, so a tick goes on to the save, whose own checked read says "Not saved" and keeps Retry
+   *  (e2e/paycalc-saving.spec.js); only an unlocked box was painted with the default and saved over. @param {any} p */
   const _settle = (p) => {
     const saved = _own(p);
-    if (saved.unread) { unread(); return; }
+    if (saved.unread && !_amt()?.disabled) { unread(); return; }
     _repaint(saved.own, p);
     _persist(saved.own, p);
   };
