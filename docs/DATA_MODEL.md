@@ -286,7 +286,8 @@ savedAt           Firestore server timestamp — when the Save wrote this log. I
 savedBy           the admin's own name (`memberName()`), never anybody else's
 appVersion        the release that wrote it (APP_VERSION)
 inLine            list of "Name|YYYY-MM-DD" — every sheet leave day the app held as leave once the Save was
-                  done: the days it added and the days that were already right. 1 to 4,000 entries
+                  done: the days it added and the days that were already right. Up to 4,000; empty only
+                  where `removed` or `allowances` is not
 added             list of "Name|YYYY-MM-DD" — the days this Save CREATED, the only days an undo may remove.
                   Never longer than inLine
 writesMarked      Optional, and only ever `true` — every leave record this Save wrote carries this log's id
@@ -318,6 +319,7 @@ fromShift         Optional list of "Name|YYYY-MM-DD|<value>" — the days among 
 allowances        Optional list of "Name|YYYY|<old>|<new>" — each allowance the Save set from the sheet (owner,
                   30 Nov 2026; `alAllowances` below), <old> empty where the app had no stored figure, so the undo
                   puts the old one back. At most 400. Accepted by the rules from v27.62
+startedAt         Optional timestamp, when the Save began; the undo goes from it where earlier than savedAt
 undoneAt          Firestore server timestamp — set once, by an undo; absent until then
 undoneBy          the admin's own name, set with undoneAt
 undone            list of "Name|YYYY-MM-DD" — what the undo took back: every added day gone by its end, whether
