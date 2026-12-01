@@ -11,40 +11,35 @@
  *
  * ── WHY IT EXISTS ──────────────────────────────────────────────────────────────────────────────
  *
- * An unreadable cell with no candidate readings was a DEAD END: the row said "check the paper
- * roster" and the only way to act on it was to finish the review, leave for the Admin page, and
- * remember the person and the day. The real Supervisor roster contains cells like `SEE NATHAN` and
- * `See CEM`, which no parser will ever read as a shift, so the dead end is not a rare corner.
+ * Without it an unreadable cell with no candidate readings is a DEAD END: finish the review, leave for Admin,
+ * and remember the person and the day. The real Supervisor roster holds cells like `SEE NATHAN` and
+ * `See CEM`, which no parser will ever read as a shift, so it is not a rare corner.
  *
  * ── THE THREE RULES ────────────────────────────────────────────────────────────────────────────
  *
- * 1. **The pills are generated from `PILL_TYPES`** — the ONE declaration of which pills exist and
- *    in what order — so this control and Change a Shift cannot drift apart. That includes `other`
- *    since v22.50: its `FLAVOUR[" RDW"][" HH:MM-HH:MM"]` grammar arrives with the same sub-controls
- *    the week editor has, generated from `OTHER_FLAVOURS` and composed by `composeOtherValue`, so
- *    nothing about the grammar is authored twice. Spare is the one flavour not offered here: it is
- *    its own override type, not an Other flavour (owner decision).
- * 2. **Sunday exclusions are consulted, never restated.** `isForbiddenOnSunday` is the list; it has
- *    seven numbered enforcement layers already and an eighth copy is how one of them goes stale.
- * 3. **An entry passes the guards a parsed value passes.** `commitEntry` composes through
- *    `manualCellValue` and then `normaliseCellValue` (roster-cell-rules.js), so entering a value can
- *    never be a route to write something the parsed path would have refused.
+ * 1. **The pills are generated from `PILL_TYPES`** — the ONE declaration of which pills exist and in what
+ *    order — so this control and Change a Shift cannot drift apart. That includes `other`: its
+ *    `FLAVOUR[" RDW"][" HH:MM-HH:MM"]` grammar arrives with the week editor's sub-controls, generated from
+ *    `OTHER_FLAVOURS` and composed by `composeOtherValue`, so nothing about the grammar is authored twice.
+ *    Spare is the one flavour not offered here: it is its own override type, not an Other flavour (owner
+ *    decision).
+ * 2. **Sunday exclusions are consulted, never restated.** `isForbiddenOnSunday` is the list; it has seven
+ *    numbered enforcement layers already and an eighth copy is how one of them goes stale.
+ * 3. **An entry passes the guards a parsed value passes.** `commitEntry` composes through `manualCellValue`
+ *    and then `normaliseCellValue` (roster-cell-rules.js), so entering a value can never be a route to write
+ *    something the parsed path would have refused.
  *
  * ── WHY THE TIMES ARE TEXT AND NOT `<input type="time">` ───────────────────────────────────────
  *
- * `type="time"` was written first — it validates by construction and needs no formatter, which is a
- * real argument. It was replaced on a MEASUREMENT. Chromium renders that control from the OS/browser
- * format settings, not from the page, so it showed `06:00 AM` / `02:00 PM` even with
- * `navigator.language` forced to `en-GB` (checked, because the obvious explanation — an en-US test
- * browser — turned out to be the wrong one). Every other time on this page is 24-hour, and the shift
- * badges beside this control read `13:30-21:00`, so a 12-hour box in the one place the admin TYPES
- * is both inconsistent and genuinely ambiguous.
+ * Measured: Chromium renders `type="time"` from the OS/browser format settings, not the page, so it showed
+ * `06:00 AM` / `02:00 PM` even with `navigator.language` forced to `en-GB`. Every other time on this page is
+ * 24-hour (the badges beside it read `13:30-21:00`), so a 12-hour box where the admin TYPES is inconsistent
+ * and ambiguous.
  *
- * Text does not weaken the guard: `manualCellValue` requires a REAL clock time on both boxes —
- * the shape AND hours 00–23, minutes 00–59 — so a half-typed or impossible time produces no entry
- * and writes nothing. (It checked only the shape for one release, which let `29:00` through.) What it needs instead is to SAY
- * so, which is what the hint under the boxes is for — and what `patchEntryRow` keeps true as the
- * admin types, because a re-render would destroy the field they are typing into.
+ * Text does not weaken the guard: `manualCellValue` requires a REAL clock time on both boxes — the shape AND
+ * hours 00–23, minutes 00–59 (shape alone once let `29:00` through) — so a half-typed or impossible time
+ * writes nothing. What it needs instead is to SAY so: the hint under the boxes, which `patchEntryRow` keeps
+ * true as the admin types, because a re-render would destroy the field being typed into.
  */
 
 import { escapeHtml as esc, isSunday, isChristmasRD, parseISODate } from './roster-data.js';
@@ -62,18 +57,21 @@ const HINT_TODO = 'Enter both times in 24-hour form, e.g. 06:20';
 /** An Other day with no flavour yet. (Its times are optional: once a flavour is chosen the draft
  *  composes with both boxes blank, and the hint already says "this day will be saved".) */
 const HINT_FLAVOUR = 'Choose the kind of Other day above.';
-/** The two questions, STATED (v22.51). The control carried an `aria-label` and nothing on screen,
- *  so a sighted admin met six unlabelled buttons in a grey box — and, once Other was picked, six
- *  more of them. Naming each question is what makes the second group read as a narrowing of the
- *  first rather than a competing row of equals. */
+/**
+ * The two questions, STATED on screen: with only an `aria-label`, a sighted admin met six unlabelled buttons,
+ * then six more. Naming each makes the second group read as a narrowing of the first rather than a competing
+ * row of equals.
+ */
 const Q_TYPE = 'What kind of day was it?';
 const Q_OTHER = 'Which kind of Other day?';
-/** AN ABSENCE ENTERED ON A BASE REST DAY IS ASKED ABOUT, never rewritten. The rest-day guard turns it into
- *  RD — right for a real rest day, wrong for a swapped week — so, unasked, Save would write a Rest Day over any
- *  record already on the day. A GUARDED row asks the roster's own absence the same question with the same two
- *  answers, and so does this: only "Swapped" writes, and it writes the value as covering a swapped-in working
- *  day. LEAVE there is not guarded (owner, 30 Nov 2026: it is leave, and counts), so it asks nothing —
- *  .claude/rules/roster-import.md → the `GUARDED` row. */
+/**
+ * AN ABSENCE ENTERED ON A BASE REST DAY IS ASKED ABOUT, never rewritten. The rest-day guard turns it into RD
+ * — right for a real rest day, wrong for a swapped week — so, unasked, Save would write a Rest Day over any
+ * record already on the day. A GUARDED row asks the roster's own absence the same question with the same two
+ * answers, and so does this: only "Swapped" writes, as covering a swapped-in working day. LEAVE there is not
+ * guarded (owner, 30 Nov 2026: it is leave, and counts), so it asks nothing — .claude/rules/roster-import.md
+ * → the `GUARDED` row.
+ */
 const Q_SWAP = 'A rest day on the base roster. Was it a swapped working day?';
 const HINT_SWAP_ASK = 'Answer the question above \u2014 nothing is saved for this day until you do.';
 const HINT_SWAP_YES = '\u2713 this day will be saved, as a swapped working day';
@@ -85,21 +83,19 @@ const HINT_CHRISTMAS = 'The app\u2019s Christmas leave decides 25 and 26 Decembe
 const HINT_REST_AS_BASE = '\u2713 A rest day on the base roster too \u2014 nothing new is recorded for this day.';
 
 /**
- * The in-place "enter it myself" control for an unreadable cell (v22.17). Why it exists, the three
- * rules it keeps and why the times are text boxes are the module header's; it is not repeated here.
+ * The in-place "enter it myself" control for an unreadable cell. Why it exists, the three rules it keeps and
+ * why the times are text boxes are the module header's.
  *
- * Both groups state their question on screen (v22.51). They had an `aria-label` and nothing else,
- * so a sighted admin met six unlabelled buttons in a grey box, then six more; and the two reasons a
- * control is locked — a Sunday, a rest day — lived in `title` attributes, which a phone never shows.
- * The note naming what a Sunday DOES allow is derived from `isForbiddenOnSunday` (rule 2).
- *
+ * Both groups state their question on screen, and the reasons a control is locked (a Sunday, a rest day) are
+ * on screen too — never in `title`, which a phone never shows. The note naming what a Sunday DOES allow is
+ * derived from `isForbiddenOnSunday` (rule 2).
  * @param {string} key @param {CellState} s @param {string} date
  */
 export function entryControlHtml(key, s, date) {
     const d = s.draft || { type: null, from: '', to: '' };
     const sun = isSunday(date);
-    // 25 and 26 December can never be Other days (owner, Jul 2026), so the pill is not offered —
-    // the guard (`christmas-other`) would refuse what it entered anyway (review, 21 Nov 2026).
+    // 25 and 26 December can never be Other days (owner, Jul 2026), so the pill is not offered — the guard
+    // (`christmas-other`) would refuse it anyway.
     const xmas = isChristmasRD(parseISODate(date));
     const pills = PILL_TYPES.map(t => {
         const off = (sun && isForbiddenOnSunday(t)) || (xmas && t === 'other');
@@ -107,21 +103,19 @@ export function entryControlHtml(key, s, date) {
             data-key="${esc(key)}" data-entry-type="${t}" aria-pressed="${d.type === t}"
             ${off ? 'disabled' : ''}>${esc(TYPES[t].pill)}</button>`;
     }).join('');
-    // The Sunday exclusions are DERIVED for the note as well as for the pills (rule 2). A `title`
-    // is not a mobile affordance and every admin here is on a phone, so the reason four of the six
-    // pills are dead has to be on screen — but naming them in prose would be one more copy of a
-    // list with seven enforcement layers, so it names what is LEFT, read from `isForbiddenOnSunday`.
+    // The Sunday exclusions are DERIVED for the note as well as for the pills (rule 2). The reason four of
+    // the six pills are dead has to be on screen (no `title` on a phone), but naming them would be one more
+    // copy of a list with seven enforcement layers, so it names what is LEFT, read from
+    // `isForbiddenOnSunday`.
     const sunNote = !sun ? '' : `<p class="roster-entry-sunday">Only ${
         esc(PILL_TYPES.filter(t => !isForbiddenOnSunday(t)).map(t => TYPES[t].pill).join(' and '))
     } can be recorded on a Sunday — Sunday work is always RDW.</p>`;
     const isOther   = d.type === 'other';
     const needsTime = d.type === 'shift' || d.type === 'rdw' || isOther;
     const baseIsRd  = isRestShift(s.baseShift);
-    // An Other day's value is a GRAMMAR — `FLAVOUR[" RDW"][" HH:MM-HH:MM"]` — so it needs the same
-    // three sub-controls the week editor gives it. They are generated from `OTHER_FLAVOURS`, the ONE
-    // declaration of which flavours exist, and composed by `composeOtherValue`, the writer half of
-    // the grammar that the week editor's save path already calls: this control authors nothing of
-    // its own, so the two surfaces cannot disagree about what a Training day is.
+    // An Other day's value is a GRAMMAR — `FLAVOUR[" RDW"][" HH:MM-HH:MM"]` — so it needs the week editor's
+    // three sub-controls, generated from `OTHER_FLAVOURS` and composed by `composeOtherValue`: this control
+    // authors nothing of its own, so the two surfaces cannot disagree about what a Training day is.
     const otherOpts = !isOther ? '' : `<div class="roster-entry-other">
             <p class="roster-entry-q roster-entry-q--sub">${Q_OTHER}</p>
             <div class="roster-entry-flavours" role="group" aria-label="Type of day">
@@ -174,27 +168,20 @@ function isoFromKey(key) {
 }
 
 /**
- * Re-draw ONE row's entry control, leaving the rest of the review alone (v22.50).
+ * Re-draw ONE row's entry control, leaving the rest of the review alone.
  *
- * The sibling of `patchEntryRow` below, and it exists for the same reason one step further out.
- * That one says a re-render would destroy the input being typed into; this one says a re-render
- * ALSO destroys the admin's place in a long review. `renderReviewTable` rebuilds every section and
- * replaces the list container outright, so the document momentarily holds no rows at all, the
- * scroll position clamps to the shorter page, and pressing a disclosure button throws the reader
- * back to the top. Reported from the station, then measured at 390x844: scrollY 1286 -> 462 on a
- * single tap, and again on every pill after it.
- *
- * Picking a type genuinely changes the control (which pill is lit, whether the time boxes are
- * needed), so it must be re-drawn — but only IT.
- *
+ * The sibling of `patchEntryRow`, one step further out: `renderReviewTable` replaces the list container
+ * outright, so the scroll position clamps and a tap throws the reader back to the top of a long review
+ * (measured at 390x844: scrollY 1286 -> 462 on one tap). Picking a type genuinely changes the control, so it
+ * is re-drawn — but only IT.
  * @param {Element} rowEl the `.roster-change-row` @param {string} key @param {CellState} st its cell state
  */
 export function redrawEntry(rowEl, key, st) {
     const el = rowEl?.querySelector('.roster-entry');
     if (!el) return;
-    // FOCUS SURVIVES THE REDRAW (whole-app fix, Nov 2026). The pressed control is one of the elements
-    // replaced, so a keyboard or switch user's focus fell to the page body on every pill, chip, tick
-    // and answer. The same control is found again by what it IS — its type, flavour or answer.
+    // FOCUS SURVIVES THE REDRAW. The pressed control is one of the elements replaced, so a keyboard or switch
+    // user's focus would fall to the body on every pill, chip, tick and answer. The same control is found
+    // again by what it IS — its type, flavour or answer.
     const active = /** @type {HTMLElement|null} */ (el.ownerDocument?.activeElement ?? null);
     const was = active && el.contains(active) ? active : null;
     const same = !was ? '' : ['data-entry-type', 'data-entry-flavour', 'data-entry-swap']
@@ -227,23 +214,18 @@ export function toggleEntry(rowEl, btn, key, st, open) {
 }
 
 /**
- * Keep a row honest while the admin types (v22.17).
- *
- * The keystroke path deliberately does NOT re-render — that would destroy the input being typed
- * into — so without this the row went on reading "Not saved · couldn't read — check the paper
- * roster" while the summary above had already counted the entry. The screen contradicted itself.
- *
+ * Keep a row honest while the admin types. The keystroke path deliberately does NOT re-render — that would
+ * destroy the input being typed into — so without this the row would go on reading "couldn't read — check the
+ * paper roster" while the summary above had already counted the entry.
  * @param {Element|null|undefined} rowEl @param {boolean} done
  * @param {CellState} [st] the cell state — pass it and the hint speaks for ANY draft, not just a timed one
  */
 export function patchEntryRow(rowEl, done, st) {
     if (!rowEl) return;
-    // TWO ROW SHAPES REACH HERE (v22.54), and since polish round 2 their TAG follows one rule:
-    // `unreadableTagClass` — "couldn't read" styling until something will be written, the decision
-    // styling once it will. v22.54 kept the options row on `act-choice` in every state, which made
-    // an unanswered options row look unlike the garbled row saying the identical words (owner-
-    // approved change). What v22.54 got right still holds: a row whose READING is picked stays a
-    // decision while a half-finished entry is open beside it, so its words must say so too.
+    // TWO ROW SHAPES REACH HERE, and their TAG follows one rule: `unreadableTagClass` — "couldn't read"
+    // styling until something will be written, the decision styling once it will (owner-approved). A row
+    // whose READING is picked stays a decision while a half-finished entry is open beside it, so its words
+    // must say so too.
     const cls = st ? unreadableTagClass(st) : (done ? 'act-choice' : 'act-read');
     const left = entryLeftAsRest(st);
     const act = rowEl.querySelector('.roster-act');
@@ -268,10 +250,8 @@ export function patchEntryRow(rowEl, done, st) {
         btn.classList.toggle('is-chosen', done);
         btn.setAttribute('aria-pressed', String(done));
     }
-    // ONE function decides what this line says (v22.50). This used to pick between two constants,
-    // which was right while the only draft was a shift with two times — and silently wrong the
-    // moment an Other day arrived, because it runs AFTER `redrawEntry` and overwrote a correct
-    // "choose the type of Other day" with "enter both times". Pass the state and it cannot.
+    // ONE function decides what this line says, from the state: this runs AFTER `redrawEntry`, and choosing
+    // between two constants overwrote a correct "choose the type of Other day" with "enter both times".
     const hint = rowEl.querySelector('.roster-entry-hint');
     if (hint) hint.textContent = st ? entryHint(st.draft || {}, st) : (done ? HINT_DONE : HINT_TODO);
     // The row's tint follows the chip: unanswered until something will be written.
@@ -279,17 +259,13 @@ export function patchEntryRow(rowEl, done, st) {
 }
 
 /**
- * Paint an UNREADABLE row's controls from its state — every one of them, by the render's own rules
- * (whole-app fix, Nov 2026).
+ * Paint an UNREADABLE row's controls from its state — every one of them, by the render's own rules. The four
+ * paths that change the row — a press in the editor, a keystroke, a picked reading, Skip — each patched a
+ * different subset, so the lit buttons fell out of step with what Save writes. One function paints the lot,
+ * and every path calls it.
  *
- * Since v22.50 the row is patched in place, and the four paths that change it — a press inside the
- * editor, a keystroke, a picked reading, Skip — each patched a different subset. So the lit buttons
- * fell out of step with what Save writes: Skip stayed lit beside a finished entry, a picked reading
- * stayed lit while Save wrote the entry typed after it, and Skip left the editor open saying "this
- * day will be saved". One function now paints the lot, and every path calls it.
- *
- * The rules: a reading is lit when it is the answer; Skip when nothing is; the enter button when the
- * entry is, and marked open while its editor is. A closed editor leaves the row.
+ * The rules: a reading is lit when it is the answer; Skip when nothing is; the enter button when the entry
+ * is, and marked open while its editor is. A closed editor leaves the row.
  * @param {Element|null|undefined} rowEl the `.roster-change-row` @param {CellState|undefined} st its cell state
  */
 export function paintUnreadableRow(rowEl, st) {
@@ -329,9 +305,11 @@ function draftValue(d, st) {
     return { value: r.value ?? null, error: r.error ?? '' };
 }
 
-/** The line under the boxes. It must never say "will be saved" over a draft that would not be.
- *  PLAIN text: the markup site escapes it, and `patchEntryRow` writes it as text (whole-app review, 24 Nov 2026).
- *  @param {EntryDraft} d @param {CellState} st @returns {string} */
+/**
+ * The line under the boxes. It must never say "will be saved" over a draft that would not be. PLAIN text: the
+ * markup site escapes it, and `patchEntryRow` writes it as text.
+ *  @param {EntryDraft} d @param {CellState} st @returns {string}
+ */
 function entryHint(d, st) {
     const { value, error } = draftValue(d, st);
     if (value && st?.christmas && draftRestGuarded(d, st)) return HINT_CHRISTMAS;
@@ -347,10 +325,8 @@ function entryHint(d, st) {
 }
 
 /**
- * Apply a click inside the control to the draft, then commit it.
- *
- * Lives here rather than in the review's delegated handler because the coordinator sits AT its
- * ratchet cap and, more to the point, because which sub-controls exist is this module's business.
+ * Apply a click inside the control to the draft, then commit it. Here rather than in the review's delegated
+ * handler because which sub-controls exist is this module's business.
  * @param {HTMLElement} el the clicked element @param {CellState} st the cell state @returns {boolean} handled
  */
 export function entryClick(el, st) {
@@ -370,13 +346,9 @@ export function entryClick(el, st) {
 }
 
 /**
- * Turn the in-progress draft into a committed entry, or into nothing (v22.17).
- *
- * The composed value goes through `normaliseCellValue` — the SAME guards an ordinary parsed value
- * gets (the Sunday rewrite, the absence-on-a-rest-day rewrite, the RDW display marker). Entering a
- * value must never be a route to write something the parsed path would have refused; the pick
- * control already works this way and this joins it.
- *
+ * Turn the in-progress draft into a committed entry, or into nothing. The composed value goes through
+ * `normaliseCellValue` — the SAME guards a parsed value gets (the Sunday rewrite, the absence-on-a-rest-day
+ * rewrite, the RDW display marker), as the pick control does (rule 3).
  * @param {CellState} s a cell state
  */
 export function commitEntry(s) {
