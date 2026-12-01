@@ -8,6 +8,9 @@ import { expect } from '@playwright/test';
 import { ROTATING_LINES } from '../link-designer-design.js';
 import { shouldReport } from '../client-errors.js';
 import { TWO_TAP_MIN_MS } from '../two-tap.js';
+import { CALENDAR_NOTICE_FLAGS, NOTICE_FLAGS } from './notice-flags.js';
+
+export { CALENDAR_NOTICE_FLAGS, NOTICE_FLAGS };
 
 // Collect uncaught JS exceptions on a page. Firebase network/auth errors are
 // filtered out — they're expected when running against localhost with no valid
@@ -36,24 +39,6 @@ export function collectFatalErrors(page) {
     return errors;
 }
 /**
- * The Calendar's one-time notices, flagged done by every seeder below — ONE list (27 Nov 2026). It was five
- * hand-kept copies (the four seeders' and `clearNoticeFlags`' default), changed together each time a notice
- * went up; and a spec that signs in at the front door had none, so the New link vote notice opened over its menu
- * button 1.5s after the sign-in. Each key is a notice's own DONE key in calendar-notices.js; a spec ABOUT a
- * notice re-enables it with `clearNoticeFlags`.
- */
-export const CALENDAR_NOTICE_FLAGS = Object.freeze([
-    'myb_notice_timetable_2026_done',
-    'myb_notice_ytd_figures_2026_done',
-    'myb_notice_install_app_2026_done',
-    'myb_notice_timetable_soon_2026_done',    // 16 Nov – 12 Dec 2026 (v26.21): left out until the 72-hour review (v24.96)
-    'myb_notice_newlink_vote_2026_done',      // the New link vote notice, 26 Nov – 5 Dec 2026 (v26.90)
-    'myb_notice_move_to_main_2026_done',      // the move-to-the-main-address notice, GitHub Pages only, 26 Nov – 31 Dec 2026 (v26.90)
-    'myb_notice_team_view_2026_done',         // the Team View notice, from 27 Nov 2026 for 90 days
-    'myb_notice_links_selector_2026_done',    // the Links Selector notice, 28 Nov – 11 Dec 2026
-]);
-
-/**
  * Flag every Calendar notice done, and nothing else — for a spec that reaches the Calendar without a seeded
  * session or member (a sign-in at the front door), which no seeder's suppression covers.
  * @param {import('@playwright/test').Page} page
@@ -70,25 +55,9 @@ export function suppressCalendarNotices(page) {
 // tests only need a session that is unexpired, and mirroring the real term would make every spec
 // a place the policy is restated (it changed 30 → 60 at v20.47 and nothing here needed to move).
 //
-// IT ALSO SUPPRESSES THE CALENDAR'S ONE-TIME NOTICES, and this is the THIRD seeder to need that
-// (v21.34). `seedMember` and `seedMemberSession` both got it; this one was missed, and it is the
-// seeder the authenticated-page specs use. A notice opens 1,500ms after load on `/` and its dialog
-// intercepts pointer events, so any spec that clicks something on the Calendar after ~1.5s is
-// racing it — and loses whenever the machine is slow enough. That is what had `overtime.spec.js`'s
-// "every signed-in page offers the reviewer the pill" failing in CI while passing everywhere else:
-// its sweep starts at `/`, the burger click was still retrying at 1,500ms, and the notice then
-// covered it for the remaining 28 seconds of the timeout.
-//
-// A spec that is ABOUT a notice re-enables it with `clearNoticeFlags`, which runs a later
+// IT ALSO MARKS EVERY ONE-TIME NOTICE DONE (NOTICE_FLAGS, e2e/notice-flags.js — whose header says why), as every
+// seeder here does. A spec that is ABOUT a notice re-enables it with `clearNoticeFlags`, which runs a later
 // addInitScript — later init scripts run after this one, so the remove wins.
-//
-// THE PAYCALC NOTICE JOINED IT AT v21.91, and how it got here is the useful part. That key was set
-// by FIVE specs individually, each with its own copy of the literal, because the seeder had never
-// owned it. Re-posting the notice on a new key therefore broke fifteen tests across four files that
-// were still setting the old one — and four MORE specs open paycalc.html having never suppressed it
-// at all, which was invisible for as long as the notice sat past its expiry. A per-spec list that is
-// only exercised when a notice happens to be live is not a list anybody maintains. It belongs here,
-// once, with the other two.
 export function seedSession(page, name = 'G. Miller') {
     return page.addInitScript(([n, flags]) => {
         localStorage.setItem('myb_admin_session', JSON.stringify({
@@ -97,30 +66,18 @@ export function seedSession(page, name = 'G. Miller') {
             expiry: Date.now() + 90 * 24 * 60 * 60 * 1000,   // arbitrary future — NOT SESSION_MS
         }));
         for (const k of flags) localStorage.setItem(k, '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
-        localStorage.setItem('myb_pc_hpp_notice_2526_shown', '1');   // the Pay page's premium notice, 16 Nov 2026 – 8 Jan 2027 (v26.22)
-        // The Link Designer first-visit panel ("How the Link Designer works") joined them at the 1.63 upgrade, for the
-        // reason above: it opens after load and covers the burger, and Overtime's every-page sweep
-        // dismissed it only if it was ALREADY up — under WebKit 2359 it opened a moment later, every
-        // time. The Link Designer specs set this key themselves, which is why only a sweep passing THROUGH
-        // Link Designer met the panel; the one spec ABOUT it re-enables it with clearNoticeFlags.
-        localStorage.setItem('myb_links_welcome_seen', '1');
-        // The Links Selector's ? panel opens by itself on a first visit too (v27.23), over the burger and the pickers, so
-        // every sweep through the page met it; the specs ABOUT it clear this once (`firstVisit`, links-selector.spec.js).
-        localStorage.setItem('myb_links_selector_welcome_seen', '1');
-    }, [name, [...CALENDAR_NOTICE_FLAGS]]);
+    }, [name, [...NOTICE_FLAGS]]);
 }
 
 /**
- * Undo the seeders' suppression, for a spec whose subject is which notices open at all (v21.81 —
- * the audience gate). Call it AFTER the seeders, because later init scripts run last.
+ * Undo the seeders' suppression, for a spec whose subject is which notices open at all (the
+ * audience gate). Call it AFTER the seeders, because later init scripts run last.
  *
  * PASS THE ONE KEY YOU MEAN whenever more than one notice is live. Only one can be on screen at a
  * time: whichever reaches `openNoticeIfClear` first wins, the loser stays closed and unflagged, and
  * a spec asserting on the loser fails for a reason that has nothing to do with what it is testing.
- * (`sign-in-2026` was retired at v23.23 and `al-booking-2026` at v24.91.) The default names every
- * live notice, and only one of them can open on such a load: the Year to Date notice (v24.86) and
- * the install notice (v24.91) are wired only once the timetable notice was dismissed on an earlier
+ * The default names every Calendar notice, and only one of them can open on such a load: the Year
+ * to Date notice and the install notice are wired only once the timetable notice was dismissed on an earlier
  * load, so clearing all three shows the timetable one. A spec about a follower clears its key alone
  * — the seeders have already marked the notices before it done.
  *
@@ -148,28 +105,25 @@ export function clearNoticeFlags(page, keys = [...CALENDAR_NOTICE_FLAGS]) {
  * @param {import('@playwright/test').Page} page @param {string} name
  */
 export function seedSessionOnce(page, name = 'G. Miller') {
-    return page.addInitScript((n) => {
+    return page.addInitScript(([n, flags]) => {
         if (sessionStorage.getItem('__e2e_session_seeded')) return;
         sessionStorage.setItem('__e2e_session_seeded', '1');
         localStorage.setItem('myb_admin_session', JSON.stringify({
             name: n, ver: 2, expiry: Date.now() + 90 * 24 * 60 * 60 * 1000,
         }));
-    }, name);
+        for (const k of flags) localStorage.setItem(k, '1');
+    }, [name, [...NOTICE_FLAGS]]);
 }
 
 // Seed a chosen calendar member so index.html renders the grid instead of the first-run
 // "choose your name" prompt (shown when no visible member is saved and the session, if any, has no visible row).
 //
-// ALSO SUPPRESSES THE CALENDAR'S ONE-TIME NOTICES, because a seeded member is exactly the audience
-// for one: it opens 1,500ms after load on a fade and its dialog intercepts pointer events, so any
-// calendar spec that clicks something after ~1.5s was racing it — two flaked under full-suite load,
-// and the axe suite hit the same race from the other side. A spec that is ABOUT a notice re-enables
-// it with `clearNoticeFlags`, which runs later and so wins.
+// ALSO MARKS EVERY ONE-TIME NOTICE DONE, as seedSession does — a seeded member is exactly the audience for one.
 export function seedMember(page, name = 'G. Miller') {
     return page.addInitScript(([n, flags]) => {
         localStorage.setItem('myb_roster_selected_member', n);
         for (const k of flags) localStorage.setItem(k, '1');
-    }, [name, [...CALENDAR_NOTICE_FLAGS]]);
+    }, [name, [...NOTICE_FLAGS]]);
 }
 
 // Select the first real grade, then its first member, and return that member's expected
@@ -363,10 +317,10 @@ export function seedMemberSession(page, name = 'G. Miller') {
             expiry: Date.now() + 90 * 24 * 60 * 60 * 1000,   // arbitrary future — NOT SESSION_MS
         }));
         localStorage.setItem('myb_roster_selected_member', n);
-        // Same notice suppression as seedMember, same reason — see the note there.
+        // Same notice suppression as seedSession, same reason — see the note there.
         for (const k of flags) localStorage.setItem(k, '1');
         window.__E2E = Object.assign(window.__E2E || {}, { authUser: true });
-    }, [name, [...CALENDAR_NOTICE_FLAGS]]);
+    }, [name, [...NOTICE_FLAGS]]);
 }
 
 /**
@@ -396,9 +350,8 @@ export function seedCalendarMember(page, name = 'G. Miller') {
             if (sessionStorage.getItem('__e2e_member_flags_seeded')) return;
             sessionStorage.setItem('__e2e_member_flags_seeded', '1');
         } catch (_) { /* private mode: seed every load, as seedSession does */ }
-        for (const k of [...flags, 'myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_shown', 'myb_links_welcome_seen',
-            'myb_links_selector_welcome_seen']) localStorage.setItem(k, '1');
-    }, [name, [...CALENDAR_NOTICE_FLAGS]]);
+        for (const k of flags) localStorage.setItem(k, '1');
+    }, [name, [...NOTICE_FLAGS]]);
 }
 
 /**
@@ -957,18 +910,28 @@ export async function pastDoubleTap(page) {
 
 /**
  * Serve the app as if from the GitHub Pages mirror: the page's one test for it (`onPagesMirror`,
- * notif.js) is rewritten to true, LOUD if that test moves. settings-app.js's own copies are rewritten
- * too while they last.
+ * notif.js) is rewritten to true, LOUD if that test moves.
  * @param {import('@playwright/test').Page} page
  */
 export async function asMirror(page) {
-    for (const [file, required] of /** @type {const} */ ([['notif.js', true], ['settings-app.js', false]])) {
-        await page.route(`**/${file}`, async route => {
-            const res = await route.fetch();
-            const src = await res.text();
-            const host = '/github\\.io$/i.test(window.location.hostname)';
-            if (required && !src.includes(host)) throw new Error(`${file}: the mirror test moved — update asMirror`);
-            await route.fulfill({ response: res, contentType: 'text/javascript', body: src.replaceAll(host, 'true') });
-        });
-    }
+    await page.route('**/notif.js', async route => {
+        const res = await route.fetch();
+        const src = await res.text();
+        const host = '/github\\.io$/i.test(window.location.hostname)';
+        if (!src.includes(host)) throw new Error('notif.js: the mirror test moved — update asMirror');
+        await route.fulfill({ response: res, contentType: 'text/javascript', body: src.replaceAll(host, 'true') });
+    });
+}
+
+/**
+ * Wait until an overlay has come to rest: every transition and animation on its `.lb-overlay` and everything inside
+ * it has finished, so what is measured next is the panel the reader sees, not a frame of its scale-in. Call it once
+ * the overlay is `.open`. POLLED, never a fixed sleep: `createLightbox` adds `.open` in a requestAnimationFrame, which
+ * WebKit throttles hard on a page it is not painting, so a loaded runner can start the transition after any sleep you
+ * pick. `getAnimations` flushes style, so a transition that has just begun is counted.
+ * @param {import('@playwright/test').Locator} inside the overlay, or any element in it
+ */
+export async function waitForOverlayAtRest(inside) {
+    await expect.poll(() => inside.evaluate(el => (el.closest('.lb-overlay') || el).getAnimations({ subtree: true }).length),
+        { message: 'the overlay never came to rest' }).toBe(0);
 }

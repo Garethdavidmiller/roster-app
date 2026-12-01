@@ -22,8 +22,9 @@ const _ss = new Map();
 mock.module('../firebase-client.js', {
     namedExports: { recordPerfSample: (/** @type {any} */ s) => { _samples.push(s); } },
 });
+const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
 mock.module('../roster-data.js', {
-    namedExports: { CONFIG: { ADMIN_NAMES: ['G. Miller'] } },
+    namedExports: { ..._realRosterData, CONFIG: { ADMIN_NAMES: ['G. Miller'] } },
 });
 
 global.sessionStorage = /** @type {any} */ ({

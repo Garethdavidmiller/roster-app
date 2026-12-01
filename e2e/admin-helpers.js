@@ -5,25 +5,16 @@
  * Moved here when admin.spec.js was split by feature (25 Nov 2026), each declaration unchanged but for
  * its `export`. A helper only one spec uses stays in that spec, beside the tests it serves.
  */
-import { expect } from './fixtures.js';
+import { expect, withRosterRows } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, waitForReadsToLand } from './helpers.js';
 
-// AN INVENTED MEMBER, SERVED INTO THE ROSTER FILE FOR ONE TEST (as paycalc-grades.spec.js serves its promoted manager).
-// A test that puts leave, an absence or a rest-day change on somebody uses this, never a colleague looked up
-// from `teamMembers`: the page prints the member's name beside the record ("Deleted 1 absence day for …"), and
-// a failing assertion copies that line into the CI log.
+// AN INVENTED MEMBER, SERVED INTO THE ROSTER FILE FOR ONE TEST (withRosterRows, fixtures.js). A test that puts leave,
+// an absence or a rest-day change on somebody uses this, never a colleague looked up from `teamMembers`: the page
+// prints the member's name beside the record ("Deleted 1 absence day for …").
 /** A main-line CEA who exists only in the test. @param {number} [currentWeek] */
 export const inventedCea = (currentWeek = 1) => ({ name: 'Q. Example', currentWeek, rosterType: 'main', role: 'CEA' });
 /** @param {import('@playwright/test').Page} page @param {ReturnType<typeof inventedCea>} member */
-export async function serveInventedMember(page, member) {
-    await page.route('**/roster-member-data.js', async (route) => {
-        const res = await route.fetch();
-        const entry = `{ name: '${member.name}', currentWeek: ${member.currentWeek}, rosterType: '${member.rosterType}', role: '${member.role}' }`;
-        const body = (await res.text()).replace(/\n\];\s*$/, `\n    ${entry},\n];\n`);
-        expect(body, 'premise: the invented member reached the served roster').toContain(member.name);
-        await route.fulfill({ response: res, body });
-    });
-}
+export const serveInventedMember = (page, member) => withRosterRows(page, [member]);
 
 /** Open Admin on a FUTURE week (Mon 7 Dec 2026). The Calendar drops a stored future month, so only
  *  the Calendar pill's `?date=` can get a member there (whole-app review, B3). The MEMBER seeder,

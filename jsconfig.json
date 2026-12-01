@@ -15,7 +15,7 @@
         "generate-sri.mjs",
         "scripts",
         "functions",
-        "test-fixtures",
+        "test-fixtures/**/*.mjs",
         ".claude",
         "e2e",
         "experiments",

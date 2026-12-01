@@ -20,6 +20,7 @@ import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } f
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { seedMember, seedMemberSession, seedSession, signInThroughOverlay, collectFatalErrors, clearNoticeFlags, suppressCalendarNotices, isTouchProject, recordFirstFrameText, firstFrameText } from './helpers.js';
 import { forcePasswordSet } from './fixtures.js';
+import { NOTICE_FLAGS } from './notice-flags.js';
 
 // (Until v24.34 every test here pinned `CONFIG.CALENDAR_PIN_ACCESS` on, and four more proved the
 // "switched OFF" Calendar. The switch was retired — the rules had long since stopped letting its
@@ -1298,22 +1299,15 @@ test('a TEAM VIEW member waits for the confirmation too, and their team grid sti
 // identity is gone, the stub ready to sign in, and the server's answer about the last reset.
 /** @param {import('@playwright/test').Page} page @param {number} resetAgoMs  0 = never reset */
 async function heldSessionWithReset(page, resetAgoMs) {
-    await page.addInitScript(() => {
+    await page.addInitScript((flags) => {
         const DAY = 86_400_000;
         localStorage.setItem('myb_admin_session', JSON.stringify({
             name: 'G. Miller', ver: 2, expiry: Date.now() + 30 * DAY, createdAt: Date.now() - 10 * DAY,
         }));
         localStorage.setItem('myb_roster_selected_member', 'G. Miller');
-        localStorage.setItem('myb_notice_timetable_2026_done', '1');
-        localStorage.setItem('myb_notice_ytd_figures_2026_done', '1');
-        localStorage.setItem('myb_notice_install_app_2026_done', '1');
-        localStorage.setItem('myb_notice_timetable_soon_2026_done', '1');   // 16 Nov – 12 Dec 2026 (v24.96; v26.21)
-        localStorage.setItem('myb_notice_newlink_vote_2026_done', '1');   // the New link vote notice, 26 Nov – 5 Dec 2026 (v26.90)
-        localStorage.setItem('myb_notice_move_to_main_2026_done', '1');   // the move-to-the-main-address notice, GitHub Pages only, 26 Nov – 31 Dec 2026 (v26.90)
-        localStorage.setItem('myb_notice_team_view_2026_done', '1');   // the Team View notice, from 27 Nov 2026 for 90 days
-        localStorage.setItem('myb_notice_links_selector_2026_done', '1');   // the Links Selector notice, 28 Nov – 11 Dec 2026
+        for (const k of flags) localStorage.setItem(k, '1');
         window.__E2E = Object.assign(window.__E2E || {}, { signInEstablishes: true });
-    });
+    }, [...NOTICE_FLAGS]);
     await page.route('https://firestore.googleapis.com/**/documents/passwordStatus/**', route => route.fulfill(resetAgoMs
         ? { status: 200, contentType: 'application/json',
             body: JSON.stringify({ fields: { resetAt: { timestampValue: new Date(Date.now() - resetAgoMs).toISOString() } } }) }

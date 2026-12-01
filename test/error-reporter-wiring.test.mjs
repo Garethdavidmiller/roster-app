@@ -29,7 +29,8 @@ let authBlob = null;
 mock.module('../firebase-client.js', { namedExports: { logClientError: (/** @type {any} */ rec) => { writes.push(rec); }, auth: null } });
 mock.module('../ls.js', { namedExports: { lsGet: () => authBlob } });
 mock.module('../session.js', { namedExports: { AUTH_KEY: 'test_auth_key' } });
-mock.module('../roster-data.js', { namedExports: { APP_VERSION: '99.99' } });
+const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
+mock.module('../roster-data.js', { namedExports: { ..._realRosterData, APP_VERSION: '99.99' } });
 
 /** @type {Record<string, (e: any) => void>} */
 const listeners = {};

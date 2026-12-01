@@ -34,35 +34,21 @@
 
 import { expect } from './fixtures.js';
 import { seedSession, seedMember } from './helpers.js';
+import { NOTICE_FLAGS } from './notice-flags.js';
 
 /** A Wednesday inside G. Miller's rendered roster window — a stable "Today" cell and a
  *  deterministic pay period, independent of the wall clock the suite runs on. */
 export const FIXED_TIME = new Date('2026-07-15T09:00:00Z');
 
-/** Pre-dismiss every one-time overlay/notice so no lightbox floats over the captured layout.
- *  Keys are the real localStorage flags each surface checks (kept in sync with the app). */
+/** Pre-dismiss every one-time overlay/notice so no lightbox floats over the captured layout: every notice
+ *  (NOTICE_FLAGS, e2e/notice-flags.js), the Pay page's legacy data-ownership prompt and the Calendar's
+ *  notification prompt strip. */
 export function dismissOneTimeOverlays(page) {
-    return page.addInitScript(() => {
-        const flags = {
-            'myb_pc_ytd_notice_2_shown': '1',  // paycalc Year-to-Date notice (run 2, v21.91)
-            'myb_pc_hpp_notice_2526_shown': '1', // paycalc Holiday Pay Premium notice, 16 Nov 2026 – 8 Jan 2027 (v26.22)
-            'myb_pc_ns_migrated': '1',         // paycalc legacy data-ownership prompt
-            'myb_notif_prompt_done': '1',      // calendar notification prompt strip
-            'myb_links_welcome_seen': '1',     // links first-visit notice
-            'myb_links_selector_welcome_seen': '1', // the Links Selector's ? panel, opened by itself on a first visit (v27.23)
-            'myb_notice_timetable_2026_done': '1',   // the new-timetable calendar notice (v24.82)
-            'myb_notice_ytd_figures_2026_done': '1', // the Year to Date calendar notice (v24.86)
-            'myb_notice_install_app_2026_done': '1', // the install calendar notice (v24.91)
-            'myb_notice_timetable_soon_2026_done': '1', // the timetable calendar notice, 16 Nov – 12 Dec 2026 (v24.96; v26.21)
-            'myb_notice_newlink_vote_2026_done': '1', // the New link vote notice, 26 Nov – 5 Dec 2026 (v26.90)
-            'myb_notice_move_to_main_2026_done': '1', // the move-to-the-main-address notice, GitHub Pages only (v26.90)
-            'myb_notice_team_view_2026_done': '1', // the Team View notice, from 27 Nov 2026 (90 days)
-            'myb_notice_links_selector_2026_done': '1', // the Links Selector notice, 28 Nov – 11 Dec 2026
-        };
-        for (const [k, v] of Object.entries(flags)) {
-            try { localStorage.setItem(k, v); } catch { /* iOS private mode — ignore */ }
+    return page.addInitScript((keys) => {
+        for (const k of keys) {
+            try { localStorage.setItem(k, '1'); } catch { /* iOS private mode — ignore */ }
         }
-    });
+    }, [...NOTICE_FLAGS, 'myb_pc_ns_migrated', 'myb_notif_prompt_done']);
 }
 
 /**

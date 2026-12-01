@@ -11,6 +11,7 @@
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -24,7 +25,7 @@ mock.module(R + 'notif.js', { namedExports: { notifSupported: () => true, peekNo
     enableNotifications: () => enable(), disableNotifications: () => disable(), releaseDevicePush: async () => {}, onPagesMirror: () => mirror } });
 mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, suppressNextPop() {}, pinCloseButton() {},
     registerPopInterceptor() {}, whenHistorySettled: (fn) => fn(), watchScrollFade: () => () => {}, closeOnBackdropTap() {} } });
-mock.module(R + 'ls.js', { namedExports: { lsGet: () => null, lsSet() {}, lsDel() {} } });
+installMemoryStorage();   // the real ls.js, over empty memory storage
 mock.module(R + 'usage-reporter.js', { namedExports: { recordUsage() {}, recordOpen() {} } });
 function el() { const a = new Map(); const on = {}; return { on, dataset: {}, style: {}, textContent: '', hidden: false, disabled: false,
     classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener: (t, f) => { on[t] = f; }, removeEventListener() {},

@@ -68,15 +68,12 @@ mock.module('../ls.js', {
 const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', {
     namedExports: {
+        // The shipped module — gradeForRole and the money parsers included, so the gradeForRole block below
+        // tests the rule and not a copy; only what is listed below is replaced.
+        ..._realRosterData,
         teamMembers: _members, APP_VERSION: '13.00',
         getBankHolidays: () => [],   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
         CONFIG: { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
-        formatISO: d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
-        parseSmartFloat: v => parseFloat(String(v)),
-        parseSmartFloatOrNull: _realRosterData.parseSmartFloatOrNull,
-        // The REAL rule (v24.86: it lives in roster-data.js now, re-exported by paycalc-settings.js).
-        // A copy here would turn the gradeForRole block below into a test of the copy.
-        gradeForRole: _realRosterData.gradeForRole,
     },
 });
 mock.module('../paycalc-roster-suggestions.js', {

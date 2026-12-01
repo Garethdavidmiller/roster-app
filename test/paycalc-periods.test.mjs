@@ -14,10 +14,11 @@
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { calcProRateFactor, computeTax, getThresholds } from '../paycalc-calc.js';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // ── Mock-controllable state ───────────────────────────────────────────────────
 
-const _ls             = new Map();
+const { store: _ls } = installMemoryStorage();
 let   _session        = null;
 const _teamMembersData = [];        // mutated per-test; same reference used by mock
 let   _bhDatesForYear = {};         // year → Date[] — controls the getBankHolidays mock bhsForYear reads
@@ -55,28 +56,11 @@ mock.module('../session.js', {
     },
 });
 
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet:  k      => _ls.has(k) ? _ls.get(k) : null,
-        lsSet:  (k, v) => { _ls.set(k, String(v)); },
-        lsDel:  k      => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; },
-        lsKeys: ()     => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => ({ ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
-        // The real semantics, not a stub that always succeeds: these mocks back onto a Map
-        // that cannot fail, so both simply mirror what ls.js does when storage works.
-        lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
-        lsMove: (/** @type {string} */ a, /** @type {string} */ b, /** @type {any} */ v) => {
-            const val = v === undefined ? (_ls.has(a) ? _ls.get(a) : null) : v;
-            if (val === null) return false;
-            _ls.set(b, String(val)); _ls.delete(a); return true;
-        },
-    },
-});
-
-// The REAL role → grade rule (roster-data.js since v24.86), so the mock cannot restate it.
-const { gradeForRole: _realGradeForRole } = await import('../roster-data.js?real');
+// The REAL module — its role → grade rule and money parsers among it — so the mock cannot restate them.
+const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', {
     namedExports: {
-        gradeForRole:    _realGradeForRole,
+        ..._realRosterData,   // the shipped module; only what is listed below is replaced
         // The REAL bhsForYear (paycalc-periods.js, Nov 2026) over these dates: Boxing Day dropped.
         getBankHolidays: /** @param {number} y */ y => _bhDatesForYear[y] || [],
         teamMembers:     _teamMembersData,
@@ -84,12 +68,6 @@ mock.module('../roster-data.js', {
         CONFIG:          { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
         avatarInitials:  () => '??',
         avatarHue:       () => 0,
-        formatISO:       /** @param {Date} d */ d =>
-            `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
-        parseSmartFloat: /** @param {any} v */ v => parseFloat(String(v)),
-        // Reached through paycalc-settings → paycalc-form-data (the shared pension rule). Nothing in
-        // this suite parses money, so the plain form is enough.
-        parseSmartFloatOrNull: /** @param {any} v */ v => { const n = parseFloat(String(v)); return Number.isFinite(n) ? n : null; },
     },
 });
 

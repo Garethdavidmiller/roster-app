@@ -12,23 +12,15 @@
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const _ls = new Map();
-/** Keys whose read storage refuses — `lsGetChecked` answers `ok: false` for them. */
-const _fail = new Set();
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: (/** @type {string} */ k) => (!_fail.has(k) && _ls.has(k) ? _ls.get(k) : null),   // a refused read answers null, as ls.js's
-        lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
-        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
-        lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
-        lsMove: () => false,
-    },
-});
+// The REAL ls.js over memory storage; `_fail` holds keys whose read storage refuses (`lsGetChecked` → `ok: false`).
+const { store: _ls, refuse: { read: _fail } } = installMemoryStorage();
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: { getRosterSuggestion: async () => ({}), fetchOverridesForPeriod: async () => {} },
 });
-mock.module('../roster-data.js', { namedExports: { teamMembers: [], getBankHolidays: () => [] } });   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
+const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
+mock.module('../roster-data.js', { namedExports: { ..._realRosterData, teamMembers: [], getBankHolidays: () => [] } });   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
 
 /** A fake element: a value, text, a class set, and children a select's `options` can list. */
 function el(value = '') {

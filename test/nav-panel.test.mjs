@@ -15,12 +15,13 @@ import assert from 'node:assert/strict';
 // re-exports it), so the mock below uses production behaviour directly instead of a hand-copied
 // mirror that could drift from the real bucket-allowlist rule.
 import { isSafeStorageUrl, officeViewerUrl, resolveDocumentOpenUrl } from '../storage-utils.js';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // In-memory localStorage backing the ls.js mock — seeded/read directly by tests.
-const store = new Map();
+const { store } = installMemoryStorage();
 // Order of the sign-out steps, recorded by the notif.js mock and the page callbacks.
 /** @type {string[]} */
 const signOutLog = [];
@@ -73,13 +74,6 @@ mock.module('../overlay.js', {
         closeOnBackdropTap: (/** @type {any} */ overlay, /** @type {() => void} */ close) => {
             overlay.addEventListener('click', (/** @type {any} */ e) => { if (e.target === overlay) close(); });
         },
-    },
-});
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: (k)    => (store.has(k) ? store.get(k) : null),
-        lsSet: (k, v) => { store.set(k, String(v)); },
-        lsDel: (k)    => { store.delete(k); },
     },
 });
 /** Every open counter the drawer fired, as `[id, identity]` — recorded, so a test can say which ones it expects. @type {Array<[string, any]>} */

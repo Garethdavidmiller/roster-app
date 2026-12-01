@@ -417,6 +417,8 @@ roster-app/
 │   ├── roster-pdf-geometry/ ← does the roster PDF already contain the grid the AI reconstructs? **Yes**. Not a CI gate; needs `pdfjs-dist` pinned to v4
 │   └── viewer-persistence-proof/ ← did the retired PIN's Calendar viewer die with the browser session? It did not; proven in real Chromium. Historical since the PIN's cleanup release; not a CI gate
 ├── test-fixtures/
+│   ├── e2e-firebase-stub.js ← the Firebase SDK as the BROWSER suites see it: e2e/fixtures.js serves it for every gstatic URL, steered by `window.__E2E`. Runs in the page; linted and type-checked
+│   ├── memory-storage.mjs ← a real `Storage` in memory, so a unit test runs the REAL ls.js over it (seeded, inspected, refusing by key) instead of mocking ls.js
 │   ├── firebase-sdk/ ← a RECORDING fake of the three Firebase SDK modules and the resolve hook that answers the CDN URLs with them; `state.mjs` records every write
 │   ├── link-designer-designs/ ← real Link Designer grids kept UNCHANGED as fixtures for the compare tests, because the asserted figures are theirs
 │   ├── xlsx-write.mjs ← a real .xlsx built at test time for the leave file's session script. Invented people only
@@ -428,87 +430,88 @@ roster-app/
 │   └── pre-commit          ← the enforced pre-commit hook — see CLAUDE.md → "Same-commit rule"
 ├── robots.txt              ← staff-only and deliberately ALLOWS crawling (the control is `noindex`). **Do not change it to Disallow** — its comments say why
 ├── .nojekyll               ← empty marker that makes a branch-built GitHub Pages site skip Jekyll; see CLAUDE.md → Workflows
-├── test/                   ← the Node unit suites (`npm test` and its lanes; `README.md` → "The test lanes"). Run from the repo root: `node [flags] scripts/run-tests.mjs test/<file>`. Each file addresses the repo through `REPO_ROOT_URL`, never its own folder
-│   ├── nav-gates.test.mjs      ← the pills drawn against the pages `requirePage` admits, for every roster name and nobody. Part of test:hygiene
-│   ├── notice-archive.test.mjs ← the archive's rules and what the App Notices panel reads back. Part of test:hygiene
-│   ├── card-collapse.test.mjs  ← the deep link's behaviour and overlay.js's re-exports. Part of test:hygiene
-│   ├── admin-day-pills.test.mjs ← each day's pills and chips over a fake row, and the grid's call. Part of test:hygiene
-│   ├── admin-own-write.test.mjs ← the rule, the words and the sync over a fake grid. Part of test:hygiene
-│   ├── admin-bulk-apply.test.mjs ← each reason, read off `SUNDAY_FORBIDDEN_TYPES` and `PILL_TYPES`. Part of test:hygiene
-│   ├── admin-bulk-bar.test.mjs ← the bar over a fake grid: arming a type, the count and Apply's reason, a press staging only what it may. Part of test:unit
-│   ├── overflow-hint.test.mjs  ← the overflow rule, the re-measure after a resize, and the no-ResizeObserver path. Part of test:hygiene
-│   ├── link-designer-design-doc.test.mjs ← the design-shape invariants, across every producer. Part of test:hygiene
-│   ├── link-designer-design-load.test.mjs ← the two design readers in sequence, the legacy migration and which design opens. Part of test:hygiene
-│   ├── link-designer-compare-analysis.test.mjs ← compare analysis on two real proposal sheets. Part of test:hygiene
-│   ├── link-designer-grid-input.test.mjs ← the grid's keyboard rule and a mouse stroke's bookkeeping. Part of test:hygiene
-│   ├── link-designer-grid.test.mjs / link-designer-brush-bar.test.mjs / link-designer-build-button.test.mjs / link-designer-window-editor.test.mjs ← the grid's shift list, totals and footer; the paint bar's times; the Build press's box reading; the window editor through its listeners. Part of test:hygiene
-│   ├── operations-attention.test.mjs ← the strip's pure decision, against claiming too little or too much. Part of test:hygiene
-│   ├── operations-doc-links.test.mjs ← what Document links says and sends. Part of test:hygiene
-│   ├── operations-reset.test.mjs ← every sentence Account status's Reset says, held to what the answer reports. Part of test:hygiene
-│   ├── guide-search.test.mjs ← the pure search rules: laundered doubt, an unfindable answer, a doubled one. Part of test:hygiene
-│   ├── guide-index-parity.test.mjs ← the generated index is TRUE of the guide pages, and its wiring. Part of test:hygiene
+├── test/                   ← the Node unit suites (`npm test` and its lanes; `README.md` → "The test lanes"). Run from the repo root: `node [flags] scripts/run-tests.mjs test/<file>`. Each file addresses the repo through `REPO_ROOT_URL`, never its own folder. A file's LANE is its own `// @lane` line (scripts/test-lanes.mjs) — never restated in a row here
+│   ├── e2e-firebase-stub.test.mjs ← the browser suites' Firebase stub answers as the SDK does where the app branches (an empty collection is `empty`)
+│   ├── nav-gates.test.mjs      ← the pills drawn against the pages `requirePage` admits, for every roster name and nobody
+│   ├── notice-archive.test.mjs ← the archive's rules and what the App Notices panel reads back
+│   ├── card-collapse.test.mjs  ← the deep link's behaviour and overlay.js's re-exports
+│   ├── admin-day-pills.test.mjs ← each day's pills and chips over a fake row, and the grid's call
+│   ├── admin-own-write.test.mjs ← the rule, the words and the sync over a fake grid
+│   ├── admin-bulk-apply.test.mjs ← each reason, read off `SUNDAY_FORBIDDEN_TYPES` and `PILL_TYPES`
+│   ├── admin-bulk-bar.test.mjs ← the bar over a fake grid: arming a type, the count and Apply's reason, a press staging only what it may
+│   ├── overflow-hint.test.mjs  ← the overflow rule, the re-measure after a resize, and the no-ResizeObserver path
+│   ├── link-designer-design-doc.test.mjs ← the design-shape invariants, across every producer
+│   ├── link-designer-design-load.test.mjs ← the two design readers in sequence, the legacy migration and which design opens
+│   ├── link-designer-compare-analysis.test.mjs ← compare analysis on two real proposal sheets
+│   ├── link-designer-grid-input.test.mjs ← the grid's keyboard rule and a mouse stroke's bookkeeping
+│   ├── link-designer-grid.test.mjs / link-designer-brush-bar.test.mjs / link-designer-build-button.test.mjs / link-designer-window-editor.test.mjs ← the grid's shift list, totals and footer; the paint bar's times; the Build press's box reading; the window editor through its listeners
+│   ├── operations-attention.test.mjs ← the strip's pure decision, against claiming too little or too much
+│   ├── operations-doc-links.test.mjs ← what Document links says and sends
+│   ├── operations-reset.test.mjs ← every sentence Account status's Reset says, held to what the answer reports
+│   ├── guide-search.test.mjs ← the pure search rules: laundered doubt, an unfindable answer, a doubled one
+│   ├── guide-index-parity.test.mjs ← the generated index is TRUE of the guide pages, and its wiring
 │   ├── override-utils.test.mjs            ← tests for override-utils.js
-│   ├── print-guard.test.mjs               ← print-guard.js on every home-screen launch on an iPhone or iPad. Part of test:hygiene
-│   ├── clock-input.test.mjs               ← the clock-box guard and shaper. Part of test:hygiene
+│   ├── print-guard.test.mjs               ← print-guard.js on every home-screen launch on an iPhone or iPad
+│   ├── clock-input.test.mjs               ← the clock-box guard and shaper
 │   ├── roster-data.test.mjs    ← tests for roster-data.js
 │   ├── paycalc.test.mjs        ← tests for paycalc-calc.js
 │   ├── paycalc-roster-suggestions.test.mjs ← (--experimental-test-module-mocks)
 │   ├── roster-parse-helpers.test.mjs / link-designer-design.test.mjs / admin-rangepicker.test.mjs / client-errors.test.mjs / usage-stats.test.mjs / usage-staff-pages.test.mjs / perf-stats.test.mjs
-│   ├── functions-surface.test.mjs ← pins functions/index.js's exports (the DEPLOY surface — a dropped re-export deletes a function). Runs in test:functions
-│   ├── fetch-timeout.test.mjs ← the Cloud Function call bound, including somebody else's abort. Part of test:hygiene
-│   ├── error-reporter.test.mjs ← the Error Log noise filters, each pinned from both sides. Part of test:hygiene
-│   ├── error-reporter-wiring.test.mjs ← the reporter's WIRING through the real `initErrorReporter`. Part of test:unit
-│   ├── ls-persist.test.mjs ← the durable-storage request and its gate. Part of test:hygiene
-│   ├── storage-utils.test.mjs ← the pure Storage helpers, including the URL allowlist. Part of test:hygiene
-│   ├── document-url.test.mjs  ← what a server answer means for a member opening a document. Part of test:hygiene
-│   ├── auth-identity.test.mjs ← the account email derivation. Part of test:hygiene
+│   ├── functions-surface.test.mjs ← pins functions/index.js's exports (the DEPLOY surface — a dropped re-export deletes a function)
+│   ├── fetch-timeout.test.mjs ← the Cloud Function call bound, including somebody else's abort
+│   ├── error-reporter.test.mjs ← the Error Log noise filters, each pinned from both sides
+│   ├── error-reporter-wiring.test.mjs ← the reporter's WIRING through the real `initErrorReporter`
+│   ├── ls-persist.test.mjs ← the durable-storage request and its gate
+│   ├── storage-utils.test.mjs ← the pure Storage helpers, including the URL allowlist
+│   ├── document-url.test.mjs  ← what a server answer means for a member opening a document
+│   ├── auth-identity.test.mjs ← the account email derivation
 │   ├── notif.test.mjs         ← notif.js (--experimental-test-module-mocks)
-│   ├── notif-card-core.test.mjs ← the Notifications card's words for every device. Part of test:hygiene
-│   ├── notif-card.test.mjs    ← the Notifications card's wiring through the real `initNotificationsCard`. Part of test:unit
-│   ├── surname-parity.test.mjs ← the account identifier derivation stays in sync across the ESM/CommonJS boundary. Part of test:hygiene
-│   ├── payday-cutoff-parity.test.mjs ← the server's cut-off rule reads the GENERATED cycle and agrees with roster-data.js's paydays. Part of test:hygiene
+│   ├── notif-card-core.test.mjs ← the Notifications card's words for every device
+│   ├── notif-card.test.mjs    ← the Notifications card's wiring through the real `initNotificationsCard`
+│   ├── surname-parity.test.mjs ← the account identifier derivation stays in sync across the ESM/CommonJS boundary
+│   ├── payday-cutoff-parity.test.mjs ← the server's cut-off rule reads the GENERATED cycle and agrees with roster-data.js's paydays
 │   ├── import-graph.test.mjs   ← circular imports across all root ES modules
-│   ├── slow-save.test.mjs ← the slow-save watcher; the wording never says saved. Part of test:hygiene
-│   ├── admin-day-change.test.mjs ← a staged day's before → after, and the change that leaves a day as it was. Part of test:hygiene
-│   ├── admin-save-receipt.test.mjs ← a receipt that leaves something out or lists days out of order. Part of test:hygiene
-│   ├── christmas-leave.test.mjs ← the Christmas rules against the real roster, and that only al-entitlement.js may call `getALEntitlement`. Part of test:hygiene
-│   ├── al-leave-file.test.mjs ← a leave file refused for each way it can be wrong, and the seal. Invented people only. Part of test:hygiene
-│   ├── al-leave-compare.test.mjs ← the sheet beside the app over invented people on real patterns. Part of test:hygiene
-│   ├── leave-file-script.test.mjs ← the leave-file session script on a workbook built at test time. Invented people only. Part of test:hygiene
-│   ├── leave-file-privacy.test.mjs ← A LEAVE FILE NEVER ENTERS THE TREE, by any route or name. Part of test:hygiene
-│   ├── al-allowance-figures.test.mjs ← a stored allowance through getALEntitlement, entitlementFor, the notes and the reader, offline included. Part of test:unit
-│   ├── al-leave-plan.test.mjs ← what an Annual Leave sheet Save writes, over invented people and the real comparison. Part of test:hygiene
-│   ├── al-leave-save.test.mjs ← the Save, its log and its Undo on a transaction-faithful fake Firestore. Part of test:unit
-│   ├── al-leave-words.test.mjs ← every sentence the Annual Leave sheet card says, and that every code and state has words of its own. Part of test:hygiene
-│   ├── al-entitlement.test.mjs ← a wrong AL figure in both directions, and the two answers agreeing. Part of test:hygiene
-│   ├── leave-year.test.mjs ← which year's allowance a day comes out of, and the switch's shipped value. Part of test:hygiene
-│   ├── admin-leave-year.test.mjs ← the Admin leave-year panel's markup and wiring. Part of test:hygiene
-│   ├── admin-al-year.test.mjs ← which year the Admin AL figures state. Part of test:hygiene
-│   ├── admin-al-banner.test.mjs ← the AL banner draws alPosition's figures or nothing. Part of test:hygiene
-│   ├── admin-booked-periods.test.mjs ← the booked-periods year selector and its precedence. Part of test:hygiene
-│   ├── two-tap.test.mjs ← the two-tap control and a feedback line's fade, driven directly. Part of test:hygiene
-│   ├── admin-confirm-bar.test.mjs ← the over-allowance bar: a card may hide only its own question. Part of test:hygiene
+│   ├── slow-save.test.mjs ← the slow-save watcher; the wording never says saved
+│   ├── admin-day-change.test.mjs ← a staged day's before → after, and the change that leaves a day as it was
+│   ├── admin-save-receipt.test.mjs ← a receipt that leaves something out or lists days out of order
+│   ├── christmas-leave.test.mjs ← the Christmas rules against the real roster, and that only al-entitlement.js may call `getALEntitlement`
+│   ├── al-leave-file.test.mjs ← a leave file refused for each way it can be wrong, and the seal. Invented people only
+│   ├── al-leave-compare.test.mjs ← the sheet beside the app over invented people on real patterns
+│   ├── leave-file-script.test.mjs ← the leave-file session script on a workbook built at test time. Invented people only
+│   ├── leave-file-privacy.test.mjs ← A LEAVE FILE NEVER ENTERS THE TREE, by any route or name
+│   ├── al-allowance-figures.test.mjs ← a stored allowance through getALEntitlement, entitlementFor, the notes and the reader, offline included
+│   ├── al-leave-plan.test.mjs ← what an Annual Leave sheet Save writes, over invented people and the real comparison
+│   ├── al-leave-save.test.mjs ← the Save, its log and its Undo on a transaction-faithful fake Firestore
+│   ├── al-leave-words.test.mjs ← every sentence the Annual Leave sheet card says, and that every code and state has words of its own
+│   ├── al-entitlement.test.mjs ← a wrong AL figure in both directions, and the two answers agreeing
+│   ├── leave-year.test.mjs ← which year's allowance a day comes out of, and the switch's shipped value
+│   ├── admin-leave-year.test.mjs ← the Admin leave-year panel's markup and wiring
+│   ├── admin-al-year.test.mjs ← which year the Admin AL figures state
+│   ├── admin-al-banner.test.mjs ← the AL banner draws alPosition's figures or nothing
+│   ├── admin-booked-periods.test.mjs ← the booked-periods year selector and its precedence
+│   ├── two-tap.test.mjs ← the two-tap control and a feedback line's fade, driven directly
+│   ├── admin-confirm-bar.test.mjs ← the over-allowance bar: a card may hide only its own question
 │   ├── admin-week-editor.test.mjs ← the week grid's three silent failures and the Save button agreeing with staged edits (--experimental-test-module-mocks)
 │   ├── admin-saved-changes.test.mjs ← the Saved Changes controls, executed (--experimental-test-module-mocks)
 │   ├── admin-period-delete.test.mjs ← a Recorded-dates delete through the real function, every dependency injected (--experimental-test-module-mocks)
 │   ├── admin-range-booking.test.mjs ← the shared save path behind both booking cards
-│   ├── admin-card-config.test.mjs ← what each booking card hands the shared factory. Part of test:unit
+│   ├── admin-card-config.test.mjs ← what each booking card hands the shared factory
 │   ├── paycalc-roster-hint.test.mjs ← "Fill from calendar" across its await: a payslip switched mid-fetch is written nothing
 │   ├── paycalc-year-card.test.mjs ← the "This tax year so far" block and its bulk fill on a completed tax year
-│   ├── paycalc-role-card.test.mjs ← the Pay page's refusal and sign-in wording. Part of test:hygiene
-│   ├── paycalc-sticky-total.test.mjs ← the take-home bar's state machine against a hand-built DOM. Part of test:hygiene
+│   ├── paycalc-role-card.test.mjs ← the Pay page's refusal and sign-in wording
+│   ├── paycalc-sticky-total.test.mjs ← the take-home bar's state machine against a hand-built DOM
 │   ├── admin-override-store.test.mjs ← the Admin override store executed — the order its reads write the cache in (--experimental-test-module-mocks)
-│   ├── admin-period-dates.test.mjs ← booked-date runs: merging across a worked day and splitting a real run. Part of test:hygiene
-│   ├── admin-override-coverage.test.mjs ← the cache's authority answer, wrong in either direction. Part of test:hygiene
-│   ├── touch-gate-parity.test.mjs ← **a touch-only test must run on every touch engine** (a skip is green). Part of test:hygiene
-│   ├── hidden-member-visibility.test.mjs ← **a leaver is off the roster everywhere it is listed**, and every copy agrees. Part of test:hygiene
-│   ├── team-week-start.test.mjs ← which week the team grid opens on. Part of test:hygiene
-│   ├── team-overlap.test.mjs ← "Who's on with me": midnight, the overnights either side, touching ends, the order, the words for a stretch together. Part of test:hygiene
+│   ├── admin-period-dates.test.mjs ← booked-date runs: merging across a worked day and splitting a real run
+│   ├── admin-override-coverage.test.mjs ← the cache's authority answer, wrong in either direction
+│   ├── touch-gate-parity.test.mjs ← **a touch-only test must run on every touch engine** (a skip is green)
+│   ├── hidden-member-visibility.test.mjs ← **a leaver is off the roster everywhere it is listed**, and every copy agrees
+│   ├── team-week-start.test.mjs ← which week the team grid opens on
+│   ├── team-overlap.test.mjs ← "Who's on with me": midnight, the overnights either side, touching ends, the order, the words for a stretch together
 │   ├── calendar-day-sheet.test.mjs ← the day sheet's lift
 │   ├── sheet-drag.test.mjs ← every phone sheet: the drag, its wiring, each `.lb-sheet` whole, one breakpoint
-│   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait. Part of test:hygiene
-│   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one. Part of test:hygiene
-│   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries. Part of test:hygiene
+│   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait
+│   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one
+│   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries
 │   ├── operations-account-setup.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
 │   ├── admin-overrides.test.mjs ← Change a Shift's helpers and the two Sunday rules in `recordRangeOverrides` (--experimental-test-module-mocks)
 │   ├── operations-roster-upload.test.mjs ← the parsed-value → override type mapping and the stale-claim batch retry (--experimental-test-module-mocks)
@@ -517,90 +520,90 @@ roster-app/
 │   ├── nav-panel.test.mjs      ← the drawer: guards, sign-out order, its lightboxes, Back, the document open (--experimental-test-module-mocks)
 │   ├── nav-bell.test.mjs      ← the drawer's notification bell under racing answers
 │   ├── nav-guide-fold.test.mjs ← the guide list following the Reference fold
-│   ├── about-markup-parity.test.mjs ← every app page's About markup carries every id about-lightbox.js looks up. Part of test:hygiene
-│   ├── header-badge-fit.test.mjs ← the sub-page header re-measured once Inter has swapped in, so the app's name is never left cut. Part of test:hygiene
-│   ├── sw-register.test.mjs    ← the service-worker registration and update reloads. Part of test:hygiene
-│   ├── status-text.test.mjs ← the decorative-glyph rule from both sides. Part of test:hygiene
-│   ├── status-glyph-parity.test.mjs ← the decorative-glyph rule across the tree. Part of test:hygiene
-│   ├── storage-key-parity.test.mjs ← a cross-file storage key has ONE spelling. Part of test:hygiene
-│   ├── settings-status.test.mjs ← the Settings summary: never false reassurance, never a false alarm. Part of test:hygiene
-│   ├── roster-cell-rules.test.mjs ← the guards between "the PDF said X" and "we wrote Y". Part of test:hygiene
-│   ├── huddle-table-grid.test.mjs ← the physical-column walk. Part of test:hygiene
-│   ├── upload-commit.test.mjs ← the ambiguous-commit verdict. Part of test:hygiene
-│   ├── documents-client.test.mjs ← the document upload sequence executed against fakes. Part of test:hygiene
-│   ├── analytics-client.test.mjs ← the error log and counters executed against a fake Firestore. Part of test:hygiene
-│   ├── doc-retention.test.mjs ← the six-month sweep with a competing writer slipped in. Part of test:hygiene
-│   ├── sw-internals.test.mjs   ← service-worker.js's pure helpers, evaluated from the worker's own source. Part of test:hygiene
-│   ├── sw-notification-tap.test.mjs   ← the worker's `notificationclick`, run as the real script. Part of test:hygiene
-│   ├── sw-fetch-doc.test.mjs   ← the worker's document and JS/CSS fetch branches. Part of test:hygiene
-│   ├── sw-lifecycle.test.mjs ← the worker's install and activate steps. Part of test:hygiene
-│   ├── auth-init-parity.test.mjs ← Firebase Auth initialised with no popup/redirect resolver. Part of test:hygiene
-│   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source. Part of test:hygiene
+│   ├── about-markup-parity.test.mjs ← every app page's About markup carries every id about-lightbox.js looks up
+│   ├── header-badge-fit.test.mjs ← the sub-page header re-measured once Inter has swapped in, so the app's name is never left cut
+│   ├── sw-register.test.mjs    ← the service-worker registration and update reloads
+│   ├── status-text.test.mjs ← the decorative-glyph rule from both sides
+│   ├── status-glyph-parity.test.mjs ← the decorative-glyph rule across the tree
+│   ├── storage-key-parity.test.mjs ← a cross-file storage key has ONE spelling
+│   ├── settings-status.test.mjs ← the Settings summary: never false reassurance, never a false alarm
+│   ├── roster-cell-rules.test.mjs ← the guards between "the PDF said X" and "we wrote Y"
+│   ├── huddle-table-grid.test.mjs ← the physical-column walk
+│   ├── upload-commit.test.mjs ← the ambiguous-commit verdict
+│   ├── documents-client.test.mjs ← the document upload sequence executed against fakes
+│   ├── analytics-client.test.mjs ← the error log and counters executed against a fake Firestore
+│   ├── doc-retention.test.mjs ← the six-month sweep with a competing writer slipped in
+│   ├── sw-internals.test.mjs   ← service-worker.js's pure helpers, evaluated from the worker's own source
+│   ├── sw-notification-tap.test.mjs   ← the worker's `notificationclick`, run as the real script
+│   ├── sw-fetch-doc.test.mjs   ← the worker's document and JS/CSS fetch branches
+│   ├── sw-lifecycle.test.mjs ← the worker's install and activate steps
+│   ├── auth-init-parity.test.mjs ← Firebase Auth initialised with no popup/redirect resolver
+│   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
-│   ├── auth-state-core.test.mjs ← the pure identity state machine. Part of test:hygiene
-│   ├── auth-state.test.mjs     ← the auth store. Part of test:hygiene
-│   ├── auth-policy.test.mjs    ← the page × status × role decision matrix, fail-closed on an unknown page. Part of test:hygiene
-│   ├── select-sheet-pick.test.mjs ← WHEN a dropdown pick is applied. Part of test:hygiene
-│   ├── select-sheet.test.mjs ← the app's own dropdown never shows a list that is not the select's. Part of test:hygiene
-│   ├── select-sheet-parity.test.mjs ← **every `<select>` is enhanced, or native BY NAME with a reason**, and what an enhancement breaks. Part of test:hygiene
-│   ├── native-surface-parity.test.mjs ← **the OS draws nothing the app can draw itself**. Part of test:hygiene
-│   ├── overlay.test.mjs        ← the overlay helpers. Part of test:hygiene
-│   ├── date-picker.test.mjs    ← the date picker's pure month grid. Part of test:hygiene
-│   ├── date-format.test.mjs    ← the date composers against literal strings. Part of test:hygiene
-│   ├── month-vocabulary-parity.test.mjs ← no shipped module asks a formatter for a month NAME. Part of test:hygiene
-│   ├── overlay-parity.test.mjs ← the lightbox rules across every page. Part of test:hygiene
-│   ├── overlay-history.test.mjs ← the Android-Back overlay history stack. Part of test:hygiene
+│   ├── auth-state-core.test.mjs ← the pure identity state machine
+│   ├── auth-state.test.mjs     ← the auth store
+│   ├── auth-policy.test.mjs    ← the page × status × role decision matrix, fail-closed on an unknown page
+│   ├── select-sheet-pick.test.mjs ← WHEN a dropdown pick is applied
+│   ├── select-sheet.test.mjs ← the app's own dropdown never shows a list that is not the select's
+│   ├── select-sheet-parity.test.mjs ← **every `<select>` is enhanced, or native BY NAME with a reason**, and what an enhancement breaks
+│   ├── native-surface-parity.test.mjs ← **the OS draws nothing the app can draw itself**
+│   ├── overlay.test.mjs        ← the overlay helpers
+│   ├── date-picker.test.mjs    ← the date picker's pure month grid
+│   ├── date-format.test.mjs    ← the date composers against literal strings
+│   ├── month-vocabulary-parity.test.mjs ← no shipped module asks a formatter for a month NAME
+│   ├── overlay-parity.test.mjs ← the lightbox rules across every page
+│   ├── overlay-history.test.mjs ← the Android-Back overlay history stack
 │   ├── calendar-state.test.mjs / calendar-member.test.mjs / calendar-overrides.test.mjs ← the Calendar's state, member and override modules, including bounded reads (--experimental-test-module-mocks)
 │   ├── calendar-renderer.test.mjs   ← the Calendar's cells and grid with the roster rules real (--experimental-test-module-mocks)
 │   ├── calendar-initial-fetch.test.mjs ← the initial fetch, the sync chip and the two-phase load
 │   ├── calendar-initial-fetch-midload.test.mjs ← back in view while the first load is out: a locked Calendar draws nothing (--experimental-test-module-mocks)
 │   ├── paycalc-periods.test.mjs ← the pay periods and their helpers (--experimental-test-module-mocks)
 │   ├── paycalc-hpp.test.mjs    ← the Holiday Pay Premium module (--experimental-test-module-mocks)
-│   ├── paycalc-fill-year.test.mjs ← the bulk fill, by what it can destroy. Part of test:hygiene
-│   ├── paycalc-hpp-schedule.test.mjs ← the Holiday Pay Premium payslip ↔ tax-year relation and its inverse. Part of test:hygiene
+│   ├── paycalc-fill-year.test.mjs ← the bulk fill, by what it can destroy
+│   ├── paycalc-hpp-schedule.test.mjs ← the Holiday Pay Premium payslip ↔ tax-year relation and its inverse
 │   ├── paycalc-migrations.test.mjs ← the paycalc namespace and its one-shot migration (--experimental-test-module-mocks)
-│   ├── paycalc-format.test.mjs ← the paycalc formatters, including the 60→next-hour guard. Part of test:hygiene
-│   ├── paycalc-copy-parity.test.mjs ← the copy that decides where a member types a number. **The payslip prints a worked Sunday as "RDW Sun 1.5"** — Sunday Working, not Rest Day Working. Part of test:hygiene
-│   ├── paycalc-result-headline.test.mjs ← never calling an estimate an actual. Part of test:hygiene
+│   ├── paycalc-format.test.mjs ← the paycalc formatters, including the 60→next-hour guard
+│   ├── paycalc-copy-parity.test.mjs ← the copy that decides where a member types a number. **The payslip prints a worked Sunday as "RDW Sun 1.5"** — Sunday Working, not Rest Day Working
+│   ├── paycalc-result-headline.test.mjs ← never calling an estimate an actual
 │   ├── paycalc-ytd-card.test.mjs ← the Year to Date card's note, chip and source anchor (--experimental-test-module-mocks)
-│   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel. Part of test:hygiene
+│   ├── paycalc-disclosures.test.mjs ← every disclosure's `aria-expanded` and arrow in step with its panel
 │   ├── paycalc-payslip-header.test.mjs ← Prev / Next at the ends, the rate notice on today's payslip only, the print line
-│   ├── pay-audience.test.mjs ← who the Pay Calculator admits, by the role at the time, and who is sent the pay reminder. Part of test:hygiene
-│   ├── paycalc-money-banner.test.mjs ← the two money banners never overstating, and the take-home's lump rules behind them. Part of test:hygiene
-│   ├── paycalc-clear-confirm.test.mjs ← the two-tap Clear: no delete nobody confirmed. Part of test:hygiene
-│   ├── paycalc-save-line.test.mjs ← the "not saved" line: no Retry the words do not name, no "saved" over a refused setting. Part of test:hygiene
-│   ├── paycalc-unread.test.mjs ← unread is never "nothing saved". Part of test:hygiene
-│   ├── paycalc-store.test.mjs ← the write gate refuses while unread. Part of test:hygiene
-│   ├── paycalc-store-parity.test.mjs ← no pay-data write goes around the gate. Part of test:hygiene
-│   ├── paycalc-breakdown.test.mjs ← the pay-result card builders. Part of test:hygiene
+│   ├── pay-audience.test.mjs ← who the Pay Calculator admits, by the role at the time, and who is sent the pay reminder
+│   ├── paycalc-money-banner.test.mjs ← the two money banners never overstating, and the take-home's lump rules behind them
+│   ├── paycalc-clear-confirm.test.mjs ← the two-tap Clear: no delete nobody confirmed
+│   ├── paycalc-save-line.test.mjs ← the "not saved" line: no Retry the words do not name, no "saved" over a refused setting
+│   ├── paycalc-unread.test.mjs ← unread is never "nothing saved"
+│   ├── paycalc-store.test.mjs ← the write gate refuses while unread
+│   ├── paycalc-store-parity.test.mjs ← no pay-data write goes around the gate
+│   ├── paycalc-breakdown.test.mjs ← the pay-result card builders
 │   ├── paycalc-form-data.test.mjs ← the paycalc form round trip, a case per historical defect (--experimental-test-module-mocks)
 │   ├── paycalc-period-merge.test.mjs ← two tabs on one payslip: the merge rule, a clear made elsewhere, and the question
-│   ├── paycalc-backpay-state.test.mjs ← the back-pay boxes, a case per historical defect. Part of test:hygiene
+│   ├── paycalc-backpay-state.test.mjs ← the back-pay boxes, a case per historical defect
 │   ├── paycalc-backpay.test.mjs ← the back-pay lump sum assembled end to end, figures derived from the tax-year table
-│   ├── paycalc-grade.test.mjs ← which grade a payslip's days were worked under. Part of test:hygiene
-│   ├── paycalc-pension.test.mjs ← the pension timeline and its parse boundary. Part of test:hygiene
-│   ├── paycalc-inventory.test.mjs ← the pay-key inventory in both directions, against every key builder in the tree. Part of test:hygiene
-│   ├── paycalc-transfer.test.mjs ← the pay-data backup's trust boundary and round trip. Part of test:hygiene
-│   ├── typecheck-scope.test.mjs ← what `npm run typecheck` covers, and the trigger for revisiting its gaps. Part of test:hygiene
-│   ├── lint-scope.test.mjs ← each file linted in the environment it runs in. Skips without ESLint. Part of test:hygiene
-│   ├── paycalc-notice-order.test.mjs ← the Year to Date notice opens last, through `openNoticeIfClear`. Part of test:hygiene
-│   ├── paycalc-current-year.test.mjs ← **the tax year staff are actually being paid in**; fails loudly when a new tax year arrives, on purpose. Part of test:hygiene
-│   ├── paycalc-key-parity.test.mjs ← localStorage key SHAPE, so the pay-data transfer stays complete. Part of test:hygiene
-│   ├── link-designer-design-library.test.mjs ← the Link Designer import panel and bin through their listeners. Part of test:unit
-│   ├── link-designer-design-store.test.mjs ← the design store's concurrency protocol with a competing writer. Part of test:hygiene
-│   ├── link-designer-queued-saves.test.mjs ← which copy of a queued Link Designer save is kept. Part of test:hygiene
-│   ├── link-designer-design-header.test.mjs ← the Link Designer masthead: never "saved" over unseen edits. Part of test:hygiene
-│   ├── link-designer-import.test.mjs ← the design importer: a wrong claim is refused, never quietly shrunk. Part of test:hygiene
-│   ├── link-designer-contract.test.mjs ← the generator never produces a link that UNDERPAYS. Part of test:hygiene
-│   ├── link-designer-default-targets.test.mjs ← the default target table's literal against every claim made about it. Part of test:hygiene
-│   ├── link-designer-generator-targets.test.mjs ← the generator card's target table through its real listeners. Part of test:unit
-│   ├── link-designer-target-sets-store.test.mjs ← the saved sets' Firestore half: a failed read is never an empty collection. Part of test:hygiene
-│   ├── link-designer-target-sets.test.mjs ← saved target sets refused whole when corrupt, and the ownership answer; twins in firestore.rules.test.mjs. Part of test:hygiene
-│   ├── link-designer-target-hours.test.mjs ← the generator card's verdict, too kind or too harsh. Part of test:hygiene
-│   ├── link-designer-rotation-parity.test.mjs ← the rotation LENGTH is declared once and stated nowhere. Part of test:hygiene
-│   ├── roster-prompt-parity.test.mjs ← the roster-parse PROMPT checked as code. Part of test:hygiene
-│   ├── paycalc-inputs.test.mjs ← the pay form's input helpers. Part of test:hygiene
+│   ├── paycalc-grade.test.mjs ← which grade a payslip's days were worked under
+│   ├── paycalc-pension.test.mjs ← the pension timeline and its parse boundary
+│   ├── paycalc-inventory.test.mjs ← the pay-key inventory in both directions, against every key builder in the tree
+│   ├── paycalc-transfer.test.mjs ← the pay-data backup's trust boundary and round trip
+│   ├── typecheck-scope.test.mjs ← what `npm run typecheck` covers, and the trigger for revisiting its gaps
+│   ├── lint-scope.test.mjs ← each file linted in the environment it runs in. Skips without ESLint
+│   ├── paycalc-notice-order.test.mjs ← the Year to Date notice opens last, through `openNoticeIfClear`
+│   ├── paycalc-current-year.test.mjs ← **the tax year staff are actually being paid in**; fails loudly when a new tax year arrives, on purpose
+│   ├── paycalc-key-parity.test.mjs ← localStorage key SHAPE, so the pay-data transfer stays complete
+│   ├── link-designer-design-library.test.mjs ← the Link Designer import panel and bin through their listeners
+│   ├── link-designer-design-store.test.mjs ← the design store's concurrency protocol with a competing writer
+│   ├── link-designer-queued-saves.test.mjs ← which copy of a queued Link Designer save is kept
+│   ├── link-designer-design-header.test.mjs ← the Link Designer masthead: never "saved" over unseen edits
+│   ├── link-designer-import.test.mjs ← the design importer: a wrong claim is refused, never quietly shrunk
+│   ├── link-designer-contract.test.mjs ← the generator never produces a link that UNDERPAYS
+│   ├── link-designer-default-targets.test.mjs ← the default target table's literal against every claim made about it
+│   ├── link-designer-generator-targets.test.mjs ← the generator card's target table through its real listeners
+│   ├── link-designer-target-sets-store.test.mjs ← the saved sets' Firestore half: a failed read is never an empty collection
+│   ├── link-designer-target-sets.test.mjs ← saved target sets refused whole when corrupt, and the ownership answer; twins in firestore.rules.test.mjs
+│   ├── link-designer-target-hours.test.mjs ← the generator card's verdict, too kind or too harsh
+│   ├── link-designer-rotation-parity.test.mjs ← the rotation LENGTH is declared once and stated nowhere
+│   ├── roster-prompt-parity.test.mjs ← the roster-parse PROMPT checked as code
+│   ├── paycalc-inputs.test.mjs ← the pay form's input helpers
 │   ├── paycalc-settings.test.mjs ← the money-critical rate and pension wrappers delegate correctly (--experimental-test-module-mocks)
 │   ├── paycalc-grade-setting.test.mjs ← the grade setting loaded and saved through its real entry points (--experimental-test-module-mocks)
 │   ├── paycalc-grade-wiring.test.mjs ← the dated grade through the settings module and the real period table (--experimental-test-module-mocks)
@@ -610,120 +613,120 @@ roster-app/
 │   ├── operations-errors.test.mjs ← the Error Log card: overlapping reads paint only the newest (--experimental-test-module-mocks)
 │   ├── firestore.rules.test.mjs ← the Firestore security rules over every collection, under the emulators (`npm run test:rules`); gates every PR and the rules deploy
 │   ├── storage.rules.test.mjs  ← the Storage security rules, with `npm run test:rules`
-│   ├── storage-rules-static.test.mjs ← the upload size cap is present in every Storage upload block. Part of test:hygiene
-│   ├── rules-claim-gate.test.mjs ← every rule that asks for a session also requires a claim (AUTH_AND_SESSIONS 9). Part of test:hygiene
-│   ├── upload-cap-parity.test.mjs ← the document-upload cap, declared in three languages, held equal. Part of test:hygiene
-│   ├── dependency-pin-parity.test.mjs ← a library pinned in more than one place is ONE version (Mammoth, PDF.js). Part of test:hygiene
+│   ├── storage-rules-static.test.mjs ← the upload size cap is present in every Storage upload block
+│   ├── rules-claim-gate.test.mjs ← every rule that asks for a session also requires a claim (AUTH_AND_SESSIONS 9)
+│   ├── upload-cap-parity.test.mjs ← the document-upload cap, declared in three languages, held equal
+│   ├── dependency-pin-parity.test.mjs ← a library pinned in more than one place is ONE version (Mammoth, PDF.js)
 │   ├── sw-asset-check.test.mjs ← deployment hygiene: the SW asset lists, `APP_VERSION`, roster-members.json, the VAPID key in both places, the docs' stamps
-│   ├── csp-hygiene.test.mjs    ← firebase.json's CSP permits every host the app contacts; its required host list is hand-maintained. Part of test:hygiene
-│   ├── hosting-ignore-parity.test.mjs ← **tooling is not part of the served app**: the dot-directories in firebase.json's ignore list. Part of test:hygiene
-│   ├── csp-meta-parity.test.mjs ← the RULE every page's generated `<meta>` CSP follows: the firebase.json header minus what a meta cannot carry. Part of test:hygiene
-│   ├── generated-copies.test.mjs ← everything `npm run generate:copies` writes is committed as it would write it now. Part of test:hygiene
-│   ├── file-index-generator.test.mjs ← `npm run generate:file-index` adds and removes module rows and touches nothing else; the real index needs nothing. Part of test:hygiene
-│   ├── guide-sources.test.mjs ← GUIDE_SOURCES.md's structure and its two-way contract with the pages. Part of test:hygiene
-│   ├── app-name-parity.test.mjs ← **"MYB" may name the STATION, never the SOFTWARE** ("Marylebone Roster"). Part of test:hygiene
-│   ├── rdw-term-parity.test.mjs ← **RDW has one name on screen: "Rest Day Working"**. Part of test:hygiene
-│   ├── uk-english-parity.test.mjs ← **the app speaks UK English**; its word list: its header. Part of test:hygiene
-│   ├── welcome-email-parity.test.mjs ← the rules the welcome email's generated copies follow (grade, Pay Calculator section, phone fit). Part of test:hygiene
-│   ├── al-copy-parity.test.mjs ← the Annual Leave help teaches the rule the save follows. Part of test:hygiene
-│   ├── admin-al-week-save.test.mjs ← a week-grid save's annual leave. Part of test:hygiene
-│   ├── card-header-parity.test.mjs ← the card-header conventions. Part of test:hygiene
-│   ├── page-identity-parity.test.mjs ← page colour through `--page-accent`. Part of test:hygiene
-│   ├── coordinator-ratchet.test.mjs ← **coordinators coordinate; domain modules decide** — a size RATCHET. Part of test:hygiene
+│   ├── csp-hygiene.test.mjs    ← firebase.json's CSP permits every host the app contacts; its required host list is hand-maintained
+│   ├── hosting-ignore-parity.test.mjs ← **tooling is not part of the served app**: the dot-directories in firebase.json's ignore list
+│   ├── csp-meta-parity.test.mjs ← the RULE every page's generated `<meta>` CSP follows: the firebase.json header minus what a meta cannot carry
+│   ├── generated-copies.test.mjs ← everything `npm run generate:copies` writes is committed as it would write it now
+│   ├── file-index-generator.test.mjs ← `npm run generate:file-index` adds and removes module rows and touches nothing else; the real index needs nothing
+│   ├── guide-sources.test.mjs ← GUIDE_SOURCES.md's structure and its two-way contract with the pages
+│   ├── app-name-parity.test.mjs ← **"MYB" may name the STATION, never the SOFTWARE** ("Marylebone Roster")
+│   ├── rdw-term-parity.test.mjs ← **RDW has one name on screen: "Rest Day Working"**
+│   ├── uk-english-parity.test.mjs ← **the app speaks UK English**; its word list: its header
+│   ├── welcome-email-parity.test.mjs ← the rules the welcome email's generated copies follow (grade, Pay Calculator section, phone fit)
+│   ├── al-copy-parity.test.mjs ← the Annual Leave help teaches the rule the save follows
+│   ├── admin-al-week-save.test.mjs ← a week-grid save's annual leave
+│   ├── card-header-parity.test.mjs ← the card-header conventions
+│   ├── page-identity-parity.test.mjs ← page colour through `--page-accent`
+│   ├── coordinator-ratchet.test.mjs ← **coordinators coordinate; domain modules decide** — a size RATCHET
 │   ├── stylesheet-ratchet.test.mjs ← the stylesheet size ratchet
-│   ├── doc-size-ratchet.test.mjs ← every document's size ceiling in characters, so a document cannot quietly grow. Part of test:hygiene
-│   ├── public-data-classification.test.mjs ← **`roster-data.js` is served to anyone who asks**: every field needs a classification. Part of test:hygiene
+│   ├── doc-size-ratchet.test.mjs ← every document's size ceiling in characters, so a document cannot quietly grow
+│   ├── public-data-classification.test.mjs ← **`roster-data.js` is served to anyone who asks**: every field needs a classification
 │   ├── payroll-anonymity.test.mjs ← no roster NAME on the same line as a payroll term anywhere in the tracked tree (the mirror serves it). Its header
-│   ├── doc-parity.test.mjs ← the documentation is CHECKED: routing, wiring, symbols, counts, and this tree's caps. Part of test:hygiene
-│   ├── module-coverage-parity.test.mjs ← **is there a module nobody thought about at all?** Part of test:hygiene
-│   ├── mutate-script.test.mjs ← `scripts/mutate.mjs`, run. Part of test:hygiene
-│   ├── mutation-sweep-script.test.mjs ← `scripts/mutation-sweep.mjs`, run on scratch manifests, and the real manifest's `--check-only`: a stale entry fails here. Part of test:hygiene
-│   ├── run-tests-script.test.mjs ← `scripts/run-tests.mjs`, run on scratch suites. Part of test:hygiene
-│   ├── bump-version-script.test.mjs ← `scripts/bump-version.mjs`, run on a scratch copy and in a scratch repository with a remote. Part of test:hygiene
-│   ├── version-claims.test.mjs ← `scripts/version-claims.mjs`'s rule. Part of test:hygiene
-│   ├── shift-clock.test.mjs ← `scripts/shift-clock.mjs`, run in a child Node at a fixed `TEST_NOW`. Part of test:unit
-│   ├── refresh-visual-script.test.mjs ← `scripts/refresh-visual-baselines.mjs`, run in a scratch repository. Part of test:hygiene
-│   ├── audit-deps-script.test.mjs ← `scripts/audit-functions-deps.sh`, run with a fake `npm`. Part of test:hygiene
-│   ├── server-identity.test.mjs ← a Playwright run never tests another checkout's server. Part of test:hygiene
+│   ├── doc-parity.test.mjs ← the documentation is CHECKED: routing, wiring, symbols, counts, and this tree's caps
+│   ├── module-coverage-parity.test.mjs ← **is there a module nobody thought about at all?**
+│   ├── mutate-script.test.mjs ← `scripts/mutate.mjs`, run
+│   ├── mutation-sweep-script.test.mjs ← `scripts/mutation-sweep.mjs`, run on scratch manifests, and the real manifest's `--check-only`: a stale entry fails here
+│   ├── run-tests-script.test.mjs ← `scripts/run-tests.mjs`, run on scratch suites
+│   ├── bump-version-script.test.mjs ← `scripts/bump-version.mjs`, run on a scratch copy and in a scratch repository with a remote
+│   ├── version-claims.test.mjs ← `scripts/version-claims.mjs`'s rule
+│   ├── shift-clock.test.mjs ← `scripts/shift-clock.mjs`, run in a child Node at a fixed `TEST_NOW`
+│   ├── refresh-visual-script.test.mjs ← `scripts/refresh-visual-baselines.mjs`, run in a scratch repository
+│   ├── audit-deps-script.test.mjs ← `scripts/audit-functions-deps.sh`, run with a fake `npm`
+│   ├── server-identity.test.mjs ← a Playwright run never tests another checkout's server
 │   ├── runner-parity.test.mjs ← **an opt-in spec must not run in the behavioural lanes**
 │   ├── firebase-client.test.mjs ← the Firestore and Auth I/O layer through the real module against the recording fake SDK
-│   ├── auth-endpoints.test.mjs ← the account-and-credential handlers through the real code against fakes. Runs in test:functions
-│   ├── account-lifecycle.test.mjs ← functions/account-lifecycle.js's pure rules at their edges. Runs in test:functions
-│   ├── documents-endpoints.test.mjs ← the document domain's handlers executed: no double push, no silent non-push. Runs in test:functions
-│   ├── push-transport.test.mjs ← the two push senders: **too wide is a leak, miscounted is a lie**. Runs in test:functions
-│   ├── error-log-notify.test.mjs ← the Error Log notification's sender executed: the admin's devices only, once an hour. Runs in test:functions
-│   ├── index-endpoints.test.mjs ← the composition root's handler executed: `parseRosterPDF`'s admin guard, its request and its answer. Runs in test:functions
-│   ├── overtime-endpoints.test.mjs ← the Overtime endpoints executed against fakes. Runs in test:functions
-│   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide** (an author `display:` out-specifies it). Part of test:hygiene
-│   ├── pre-commit-parity.test.mjs ← the pre-commit hook can READ what it checks. Part of test:hygiene
-│   ├── page-start.test.mjs   ← the start-up's ORDER: Back guard before any decision, the re-decision after an in-place sign-in, the reload with no session. Part of test:unit
-│   ├── page-session.test.mjs ← the shared sign-out and session-loss routines, asserted as an ORDER, and the back/forward-cache guard. Part of test:unit
-│   ├── page-contract-parity.test.mjs ← **a new app page joins EVERY contract, or fails here**. Part of test:hygiene
+│   ├── auth-endpoints.test.mjs ← the account-and-credential handlers through the real code against fakes
+│   ├── account-lifecycle.test.mjs ← functions/account-lifecycle.js's pure rules at their edges
+│   ├── documents-endpoints.test.mjs ← the document domain's handlers executed: no double push, no silent non-push
+│   ├── push-transport.test.mjs ← the two push senders: **too wide is a leak, miscounted is a lie**
+│   ├── error-log-notify.test.mjs ← the Error Log notification's sender executed: the admin's devices only, once an hour
+│   ├── index-endpoints.test.mjs ← the composition root's handler executed: `parseRosterPDF`'s admin guard, its request and its answer
+│   ├── overtime-endpoints.test.mjs ← the Overtime endpoints executed against fakes
+│   ├── page-visibility-parity.test.mjs ← **`hidden` must actually hide** (an author `display:` out-specifies it)
+│   ├── pre-commit-parity.test.mjs ← the pre-commit hook can READ what it checks
+│   ├── page-start.test.mjs   ← the start-up's ORDER: Back guard before any decision, the re-decision after an in-place sign-in, the reload with no session
+│   ├── page-session.test.mjs ← the shared sign-out and session-loss routines, asserted as an ORDER, and the back/forward-cache guard
+│   ├── page-contract-parity.test.mjs ← **a new app page joins EVERY contract, or fails here**
 │   ├── overtime-data.test.mjs ← the Overtime clock and what a call says when it does not come back (--experimental-test-module-mocks)
 │   ├── overtime-roster.test.mjs ← whose roster reached the member's device, and whether it was read at all (--experimental-test-module-mocks)
 │   ├── overtime-form.test.mjs ← the member's Overtime form after a submission it cannot see (--experimental-test-module-mocks)
 │   ├── overtime-review-controller.test.mjs ← which Overtime week is on screen when reads resolve out of order (--experimental-test-module-mocks)
-│   ├── overtime-manager.test.mjs ← the reviewer's by-day view: **no response and not available never merge**. Part of test:hygiene
-│   ├── overtime-parity.test.mjs ← the two copies of `deriveHistory` agree by behaviour. Part of test:hygiene
-│   ├── overtime-format.test.mjs ← the Overtime client's words and its deadline clock. Part of test:hygiene
-│   ├── overtime-clock.test.mjs ← overtime-clock.js: one door to the clock, no imports. Part of test:hygiene
-│   ├── trains-assemble.test.mjs ← the timetable builder (`assemble.py`) joins a continued train only to its ONE continuation, run on synthetic books. Part of test:hygiene; skipped without python3
-│   ├── trains-change.test.mjs ← what the Trains page says changes, against hand-checked facts from the printed books. Part of test:hygiene
-│   ├── trains-journey.test.mjs ← the Trains lookup box: the reader, the station found, the trains that answer, on the real timetables. Part of test:hygiene
-│   ├── trains-questions.test.mjs ← every question in `trains-questions.mjs` (data: one line a typed question and its reading; its header says how to add one) through `parseQuestion`, and each reading answered. Part of test:hygiene
-│   ├── trains-stations.test.mjs ← the Trains page from a station, and its words. Part of test:hygiene
+│   ├── overtime-manager.test.mjs ← the reviewer's by-day view: **no response and not available never merge**
+│   ├── overtime-parity.test.mjs ← the two copies of `deriveHistory` agree by behaviour
+│   ├── overtime-format.test.mjs ← the Overtime client's words and its deadline clock
+│   ├── overtime-clock.test.mjs ← overtime-clock.js: one door to the clock, no imports
+│   ├── trains-assemble.test.mjs ← the timetable builder (`assemble.py`) joins a continued train only to its ONE continuation, run on synthetic books. Skipped without python3
+│   ├── trains-change.test.mjs ← what the Trains page says changes, against hand-checked facts from the printed books
+│   ├── trains-journey.test.mjs ← the Trains lookup box: the reader, the station found, the trains that answer, on the real timetables
+│   ├── trains-questions.test.mjs ← every question in `trains-questions.mjs` (data: one line a typed question and its reading; its header says how to add one) through `parseQuestion`, and each reading answered
+│   ├── trains-stations.test.mjs ← the Trains page from a station, and its words
 │   ├── newlink-data.test.mjs ← the new link page says what the pack says (the generator in `--check` mode)
 │   ├── newlink-config.test.mjs ← the new link page's switch held to its gate and audience
 │   ├── newlink-render.test.mjs ← every surface the new link page can show: evenly, not your roster, taught in place
 │   ├── newlink-boundary.test.mjs ← a proposal never reaches a roster surface, by the real import graph — the Links Selector's modules included
 │   ├── links-selector-core.test.mjs ← the Links Selector's rules: the rotation against every proposal's grid, blank before the start, Christmas, a clock change, and a choice that names nothing
-│   ├── pdf-viewer-core.test.mjs ← the PDF viewer's rules; the wiring is e2e/newlink.spec.js. Part of test:hygiene
-│   ├── member-identity.test.mjs ← the server's name binding. Part of test:hygiene
-│   ├── doc-url-core.test.mjs ← the short-lived document URL's rules, read against firestore.rules itself. Part of test:hygiene
-│   ├── doc-link-rotation.test.mjs ← the document link rotation against write-logging fakes. Part of test:hygiene
-│   ├── error-log-notice.test.mjs ← the Error Log notification's rules and words. Part of test:hygiene
-│   ├── london-clock.test.mjs ← london-clock.js's extraction. Part of test:hygiene
-│   ├── overtime-core.test.mjs ← the Overtime rules by the way each can be wrong unnoticed. Part of test:hygiene
-│   ├── text-scale.test.mjs ← the compact-row decision both ways, and the probe's fallbacks. Part of test:hygiene
-│   ├── calendar-controls-parity.test.mjs ← four static contracts on index.css's control rows. Part of test:hygiene
-│   ├── day-detail-explains.test.mjs ← **if a symbol can appear in a CELL, the day panel explains it in FULL WORDS**. Part of test:hygiene
-│   ├── calendar-snapshot.test.mjs ← every refusal of the own-roster copy. Part of test:hygiene
-│   ├── calendar-own-copy.test.mjs ← which records the own-roster copy keeps, and when the Calendar offers it. Part of test:hygiene
-│   ├── calendar-data-state.test.mjs ← showing too much or too little, which is why `cached` is its own state. Part of test:hygiene
-│   ├── calendar-legend.test.mjs ← the legend by cost: never speaking for a month we have not got. Part of test:hygiene
+│   ├── pdf-viewer-core.test.mjs ← the PDF viewer's rules; the wiring is e2e/newlink.spec.js
+│   ├── member-identity.test.mjs ← the server's name binding
+│   ├── doc-url-core.test.mjs ← the short-lived document URL's rules, read against firestore.rules itself
+│   ├── doc-link-rotation.test.mjs ← the document link rotation against write-logging fakes
+│   ├── error-log-notice.test.mjs ← the Error Log notification's rules and words
+│   ├── london-clock.test.mjs ← london-clock.js's extraction
+│   ├── overtime-core.test.mjs ← the Overtime rules by the way each can be wrong unnoticed
+│   ├── text-scale.test.mjs ← the compact-row decision both ways, and the probe's fallbacks
+│   ├── calendar-controls-parity.test.mjs ← four static contracts on index.css's control rows
+│   ├── day-detail-explains.test.mjs ← **if a symbol can appear in a CELL, the day panel explains it in FULL WORDS**
+│   ├── calendar-snapshot.test.mjs ← every refusal of the own-roster copy
+│   ├── calendar-own-copy.test.mjs ← which records the own-roster copy keeps, and when the Calendar offers it
+│   ├── calendar-data-state.test.mjs ← showing too much or too little, which is why `cached` is its own state
+│   ├── calendar-legend.test.mjs ← the legend by cost: never speaking for a month we have not got
 │   ├── calendar-access-state.test.mjs ← the one copy of whether Calendar access is held, and that both gates agree
 │   ├── calendar-sequences.test.mjs ← the Calendar's access, reads and redraws through thousands of seeded random event ORDERS; `CALENDAR_SEQUENCE_SEED` replays a failure (--experimental-test-module-mocks)
 │   ├── calendar-redraw.test.mjs ← the four rules of when the Calendar may draw, against a test-owned clock
 │   ├── calendar-drawer.test.mjs ← the Calendar's menu built and rebuilt for the session saved at the time
-│   ├── calendar-doc-access.test.mjs ← the document gate defaults SHUT. Part of test:hygiene
-│   ├── calendar-access-core.test.mjs ← the Calendar access decision as states the app can really be in. Part of test:hygiene
+│   ├── calendar-doc-access.test.mjs ← the document gate defaults SHUT
+│   ├── calendar-access-core.test.mjs ← the Calendar access decision as states the app can really be in
 │   ├── calendar-access.test.mjs ← the gate's decision, cards, grant and loss, asserting ORDER; an identity with no session is never granted (--experimental-test-module-mocks)
 │   ├── calendar-access-gate.test.mjs ← **no access, no override data** — the cache never consults the rules (--experimental-test-module-mocks)
-│   ├── calendar-viewer-parity.test.mjs ← the retired PIN stays retired: no grant in the rules, no exchange, secret or account guard on the server, one boot persistence path, nothing in the client that mints or recognises a PIN session, and the PIN never in the repository. Part of test:hygiene
+│   ├── calendar-viewer-parity.test.mjs ← the retired PIN stays retired: no grant in the rules, no exchange, secret or account guard on the server, one boot persistence path, nothing in the client that mints or recognises a PIN session, and the PIN never in the repository
 │   ├── calendar-notices.test.mjs ← who a Calendar notice is addressed to, and whether it asks (--experimental-test-module-mocks)
 │   ├── install-route.test.mjs ← the install notice's route through the real `installRoute()`
 │   ├── calendar-doc-viewer.test.mjs ← the Circular/Newsletter in-app viewer (--experimental-test-module-mocks)
-│   ├── calendar-huddle-viewer.test.mjs ← the Daily Huddle viewer and the document gate. Part of test:unit
-│   ├── calendar-keyboard.test.mjs ← the Calendar's keyboard grammar and page shortcuts. Part of test:unit
-│   ├── calendar-month-jump.test.mjs ← the month/year jump picker, and a lost grant stopping it. Part of test:unit
-│   ├── calendar-notif-prompt.test.mjs ← the notification strip's two access rules. Part of test:unit
-│   ├── page-css-parity.test.mjs ← a page may only use classes its OWN stylesheets define. Part of test:hygiene
-│   ├── css-var-parity.test.mjs ← every `var(--x)` a page can reach is declared on that page. Part of test:hygiene
-│   ├── css-hex-parity.test.mjs ← the "never hardcode hex" rule; the exemptions: its header. Part of test:hygiene
+│   ├── calendar-huddle-viewer.test.mjs ← the Daily Huddle viewer and the document gate
+│   ├── calendar-keyboard.test.mjs ← the Calendar's keyboard grammar and page shortcuts
+│   ├── calendar-month-jump.test.mjs ← the month/year jump picker, and a lost grant stopping it
+│   ├── calendar-notif-prompt.test.mjs ← the notification strip's two access rules
+│   ├── page-css-parity.test.mjs ← a page may only use classes its OWN stylesheets define
+│   ├── css-var-parity.test.mjs ← every `var(--x)` a page can reach is declared on that page
+│   ├── css-hex-parity.test.mjs ← the "never hardcode hex" rule; the exemptions: its header
 │   ├── firestore-contract-parity.test.mjs ← the client's lists match the literals `firestore.rules` restates
-│   ├── focus-ring-parity.test.mjs ← the focus ring: tokens only, and an indicator wherever the outline is removed. Part of test:hygiene
-│   ├── type-scale-parity.test.mjs ← the `--type-*` scale is the scale. Part of test:hygiene
-│   ├── radius-scale-parity.test.mjs ← corners are `--radius-*` tokens. Part of test:hygiene
-│   ├── error-text-parity.test.mjs ← error words are `--error-text`. Part of test:hygiene
-│   ├── shadow-parity.test.mjs ← the box-shadow count may only come down. Part of test:hygiene
-│   ├── lightbox-transform-parity.test.mjs ← **the lightbox entry animation must not be frozen by SPECIFICITY**. Part of test:hygiene
-│   ├── chip-radius-parity.test.mjs ← a chip must not wear the lightbox/panel corner. Part of test:hygiene
-│   ├── auth-plan-parity.test.mjs ← the security plan written once: SECURITY_RELEASE_PLAN.md's Track E phase list whole and agreeing with its status table, the canonical rollout line, C5's unadopted second route marked in both places, the invariants for unbuilt work routed to the plan, and the folded sign-in documents kept gone. Part of test:hygiene
-│   ├── tips-content.test.mjs ← every page's tips and HELP_CONTENT in the shape their renderers require. Part of test:hygiene
-│   ├── glossary.test.mjs ← the glossary's words, one line each, and the test that decides which panels link to it. Part of test:hygiene
+│   ├── focus-ring-parity.test.mjs ← the focus ring: tokens only, and an indicator wherever the outline is removed
+│   ├── type-scale-parity.test.mjs ← the `--type-*` scale is the scale
+│   ├── radius-scale-parity.test.mjs ← corners are `--radius-*` tokens
+│   ├── error-text-parity.test.mjs ← error words are `--error-text`
+│   ├── shadow-parity.test.mjs ← the box-shadow count may only come down
+│   ├── lightbox-transform-parity.test.mjs ← **the lightbox entry animation must not be frozen by SPECIFICITY**
+│   ├── chip-radius-parity.test.mjs ← a chip must not wear the lightbox/panel corner
+│   ├── auth-plan-parity.test.mjs ← the security plan written once: SECURITY_RELEASE_PLAN.md's Track E phase list whole and agreeing with its status table, the canonical rollout line, C5's unadopted second route marked in both places, the invariants for unbuilt work routed to the plan, and the folded sign-in documents kept gone
+│   ├── tips-content.test.mjs ← every page's tips and HELP_CONTENT in the shape their renderers require
+│   ├── glossary.test.mjs ← the glossary's words, one line each, and the test that decides which panels link to it
 │   ├── workflow-hygiene.test.mjs ← the CI workflows: pins, timeouts, concurrency and the job list
-│   ├── guide-app-parity.test.mjs ← the Staff & Admin Guide against the app's own lists. Part of test:hygiene
-│   ├── guide-colour-parity.test.mjs ← the guide palettes' contract with the app. Part of test:hygiene
+│   ├── guide-app-parity.test.mjs ← the Staff & Admin Guide against the app's own lists
+│   ├── guide-colour-parity.test.mjs ← the guide palettes' contract with the app
 │   ├── module-parse.test.mjs   ← every root JS module parses as an ES module (`node --check` misses ES-module syntax errors)
 ├── e2e/                    ← the Playwright smoke suite (`npm run test:e2e`): every page in headless Chromium with the Firebase SDK stubbed. NOT part of `npm test`; CSP header violations need `npm run test:csp`
 │   ├── calendar-day-detail.spec.js ← the Calendar's day-detail panel: what a day is, what it changed from, its personal actions, one Back out
@@ -801,8 +804,9 @@ roster-app/
 │   ├── server-identity.mjs ← that `globalSetup`: a reused server must prove it is this checkout's, or the run stops
 │   ├── flaky-reporter.mjs ← names each test that passed only on its CI retry, on the run's summary
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`, in a file that imports nothing (its header says why)
-│   ├── helpers.js          ← shared spec helpers
-│   └── fixtures.js         ← hermetic Firebase: local stubs for the SDK; `writeBatch` RECORDS its payloads so a spec asserts what was written
+│   ├── helpers.js          ← shared spec helpers, the session seeders among them
+│   ├── notice-flags.js     ← every one-time notice the seeders mark done, in ONE list (calendar-notices.test.mjs checks it against the notices)
+│   └── fixtures.js         ← hermetic Firebase: serves test-fixtures/e2e-firebase-stub.js for the SDK, plus the suite's routes and CONFIG overrides
 ├── playwright.config.mjs   ← Playwright config: the chromium and mobile-chrome smoke projects; its `testIgnore` is checked by runner-parity.test.mjs
 ├── playwright.csp.mjs      ← config for the deployed-CSP proof against the Hosting emulator
 ├── playwright.visual.mjs   ← config for the Chromium visual baselines (the report-only `visual` job)

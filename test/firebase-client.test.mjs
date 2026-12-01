@@ -962,3 +962,56 @@ describe('whenOwnWritesSentFor — the records from this device\'s cache, then t
         assert.deepEqual(state.cacheReads, []);
     });
 });
+
+// ── the writers stay inside the rules' field lists ───────────────────────────────────────────
+//
+// `npm run test:rules` runs the real writers of some collections against the emulator; these three
+// write through firebase-client.js, which the emulator suite does not load. So the payload each REAL
+// writer hands the SDK is checked here against every `hasOnly([...])` its collection's rules block
+// states: a field added to the writer and not to the rule is refused on every save, and nothing else
+// would say so before a member met it.
+describe('every field a writer sends is one its collection\'s rules allow (hasOnly)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const RULES = readFileSync(new URL('./firestore.rules', REPO_ROOT_URL), 'utf8');
+    /** The hasOnly lists in one collection's match block, by what they constrain. @param {string} col */
+    const allowed = (col) => {
+        const at = RULES.indexOf(`match /${col}/{`);
+        assert.ok(at >= 0, `no rules block for ${col}`);
+        const next = RULES.indexOf('\n    match /', at + 1);
+        const block = RULES.slice(at, next < 0 ? undefined : next);
+        const lists = (re) => [...block.matchAll(re)].map(m => [...m[1].matchAll(/'([^']+)'/g)].map(q => q[1]));
+        return {
+            top: lists(/request\.resource\.data\.(?:keys\(\)|diff\(resource\.data\)\.affectedKeys\(\))\.hasOnly\(\[([^\]]*)\]\)/g),
+            nested: (/** @type {string} */ field) => lists(new RegExp(`request\\.resource\\.data\\.${field}\\.keys\\(\\)\\.hasOnly\\(\\[([^\\]]*)\\]\\)`, 'g')),
+        };
+    };
+    /** @param {string} col @param {string[]} sent @param {string[][]} lists */
+    const within = (col, sent, lists) => {
+        assert.ok(lists.length, `${col}: no hasOnly list was read from firestore.rules`);
+        for (const list of lists) {
+            assert.deepEqual(sent.filter(k => !list.includes(k)), [], `${col}: the writer sends fields its rule refuses (allowed: ${list})`);
+        }
+    };
+
+    test('staffContact — saveStaffContact', async () => {
+        signIn();
+        await fc.saveStaffContact(MEMBER, 'a@chilternrailways.co.uk');
+        const [w] = writes('staffContact/');
+        within('staffContact', Object.keys(w.data), allowed('staffContact').top);
+    });
+    test('passwordStatus — savePasswordSetAt, on create and on update', async () => {
+        signIn();
+        await fc.savePasswordSetAt(MEMBER);
+        const [w] = writes('passwordStatus/');
+        within('passwordStatus', Object.keys(w.data), allowed('passwordStatus').top);
+        assert.equal(allowed('passwordStatus').top.length, 2, 'both the create list and the update\'s affectedKeys were read');
+    });
+    test('pushSubscriptions — savePushSubscription, its keys map included', async () => {
+        signIn({ uid: 'uid_springer' });
+        await fc.savePushSubscription(subscription('https://push.example/abc'));
+        const [w] = writes('pushSubscriptions/');
+        const rules = allowed('pushSubscriptions');
+        within('pushSubscriptions', Object.keys(w.data), rules.top);
+        within('pushSubscriptions.keys', Object.keys(w.data.keys), rules.nested('keys'));
+    });
+});

@@ -5,17 +5,18 @@
  * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/session.test.mjs
  *
  * firebase-client.js is mocked (CDN imports, Firebase Auth).
- * ls.js is backed by an in-memory Map so tests can seed and inspect it.
+ * ls.js is the real module, over memory storage (test-fixtures/memory-storage.mjs) the tests seed and inspect.
  */
 
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-// In-memory store backing the ls.js mock.
-const store = new Map();
+// The REAL ls.js, over memory storage the tests seed and inspect.
+const { store } = installMemoryStorage();
 let _signOutCalled = false;
 /** When set, the signOut mock REJECTS with this code — the fail-closed sign-out tests. A function
  *  of the call number gives each call its own answer ('ok' or a code). @type {string | ((n: number) => string)} */
@@ -152,14 +153,6 @@ const _pushReleases = [];
 let _duringPushRelease = null;
 mock.module('../notif.js', {
     namedExports: { releaseDevicePush: async () => { _pushReleases.push(auth.currentUser); if (_duringPushRelease) await _duringPushRelease(); } },
-});
-
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: k      => store.has(k) ? store.get(k) : null,
-        lsSet: (k, v) => { store.set(k, String(v)); },
-        lsDel: k      => { store.delete(k); },
-    },
 });
 
 const {
@@ -1754,7 +1747,6 @@ describe('B5: superseded login is identity-honest, not a spurious failure', () =
     });
 });
 
-
 // ── A RESTORED ACCOUNT THIS BROWSER CANNOT SIGN OUT (sessions-4, Nov 2026) ──────────────────────
 // Before a member signs in, an account restored here that is not theirs — an old anonymous one,
 // another member's — is signed out. That one sign-out was the only one in the file left uncaught, so
@@ -2007,8 +1999,6 @@ describe('a silent re-sign-in after an admin reset', () => {
         assert.equal(store.has(AUTH_KEY), false, 'and its session was left standing');
     });
 });
-
-
 
 // ── The installed app stays signed in (owner, 26 Nov 2026) ───────────────────────────────────────
 // "If it is on someone's personal mobile, why am I asking them to sign in every 60 days." In the app

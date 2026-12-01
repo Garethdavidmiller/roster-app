@@ -26,8 +26,9 @@ mock.module('../calendar-overrides.js', { namedExports: {
     answerStillWanted: () => hasAccess,
     hasOverrideAccess: () => hasAccess,
 } });
+const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', { namedExports: {
-    formatISO: (/** @type {Date} */ d) => d.toISOString().slice(0, 10),
+    ..._realRosterData,   // the shipped module; only CONFIG's bounds are replaced
     CONFIG: { MIN_YEAR: 2024, MAX_YEAR: 2040 },
 } });
 

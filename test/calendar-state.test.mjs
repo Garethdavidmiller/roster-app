@@ -9,18 +9,13 @@
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const store = new Map();
+const { store } = installMemoryStorage();
 
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: k      => (store.has(k) ? store.get(k) : null),
-        lsSet: (k, v) => { store.set(k, String(v)); },
-        lsDel: k      => { store.delete(k); },
-    },
-});
+const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
 mock.module('../roster-data.js', {
-    namedExports: { CONFIG: { MIN_YEAR: 2024, MAX_YEAR: 2030 } },
+    namedExports: { ..._realRosterData, CONFIG: { MIN_YEAR: 2024, MAX_YEAR: 2030 } },
 });
 
 // Seed a valid month/year so restoreViewedMonth picks it up on import, stored just now — a month is

@@ -12,12 +12,11 @@
  */
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const _ls = new Map();
-/** Keys whose read storage refuses — `lsGetChecked` answers `ok: false`, and `lsGet` null, as ls.js's. */
-const _fail = new Set();
-/** Keys whose verified delete does not verify — `lsDelVerified` answers false and the key stays. */
-const _delRefuse = new Set();
+// The REAL ls.js over memory storage. `_fail`: keys whose read storage refuses (`lsGetChecked` answers `ok: false`,
+// `lsGet` null). `_delRefuse`: keys whose removal storage refuses (`lsDelVerified` answers false and the key stays).
+const { store: _ls, refuse: { read: _fail, remove: _delRefuse } } = installMemoryStorage();
 /** @type {{ name: string }|null} */
 let _session = null;
 
@@ -39,26 +38,14 @@ mock.module('../session.js', {
         ensureFirebaseSession: async () => {}, sessionReady: Promise.resolve(), resolveSession: () => {},
     },
 });
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: (/** @type {string} */ k) => (!_fail.has(k) && _ls.has(k) ? _ls.get(k) : null),
-        lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
-        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { if (_delRefuse.has(k)) return false; _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
-        lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
-        lsMove: () => false,
-    },
-});
 const _realRosterData = await import('../roster-data.js?real');
 const { teamMembers } = await import('../roster-member-data.js');
 mock.module('../roster-data.js', {
     namedExports: {
+        ..._realRosterData,   // the shipped module; only what is listed below is replaced
         teamMembers, APP_VERSION: '13.00',
         getBankHolidays: () => [],   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
         CONFIG: { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
-        formatISO: _realRosterData.formatISO,
-        parseSmartFloat: (/** @type {any} */ v) => parseFloat(String(v)),
-        parseSmartFloatOrNull: _realRosterData.parseSmartFloatOrNull,
-        gradeForRole: _realRosterData.gradeForRole,
     },
 });
 mock.module('../paycalc-roster-suggestions.js', {

@@ -8,7 +8,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMember, isTouchProject, scaleText } from './helpers.js';
-import { PT_QUIET, LUMP_QUIET, AUDIT_DAY, payPageReady, openReturning } from './paycalc-helpers.js';
+import { PT_QUIET, AUDIT_DAY, payPageReady, openReturning } from './paycalc-helpers.js';
 
 // ── THE STYLESHEET, READ LINE BY LINE (whole-app check, 10 Nov 2026) ─────────────────────────────
 // paycalc.css findings that only a rendered page shows: each test measures what a member sees.
@@ -467,7 +467,7 @@ test('paycalc: a banner\'s "view … card" link is a thumb-sized target, and tak
     await page.clock.setFixedTime(new Date('2026-08-20T09:00:00Z'));   // the award payslip offers the lump
     await seedSession(page);
     await seedMember(page);
-    await page.addInitScript(LUMP_QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     await expect(page.locator('#bpActiveBanner')).toBeVisible();
     await page.locator('#bpBannerViewLink').evaluate(el => el.scrollIntoView({ block: 'center' }));

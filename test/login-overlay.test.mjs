@@ -23,6 +23,7 @@
 import { test, describe, beforeEach, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 /** A minimal element for the card's block at the end of this file — only what initLoginOverlay touches. */
 class FakeEl {
@@ -102,12 +103,7 @@ mock.module('../firebase-client.js', { namedExports: {
 let releases = 0;
 mock.module('../notif.js', { namedExports: { releaseDevicePush: async () => { releases++; } } });
 mock.module('../mirror-move.js', { namedExports: { mirrorCardLine: () => null } });
-const store = new Map();
-mock.module('../ls.js', { namedExports: {
-    lsGet: (/** @type {string} */ k) => store.get(k) ?? null,
-    lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { store.set(k, String(v)); },
-    lsDel: (/** @type {string} */ k) => { store.delete(k); },
-} });
+const { store } = installMemoryStorage();
 let unlocks = 0;   // scroll-lock releases — see dismissLoginOverlay below
 mock.module('../overlay.js', { namedExports: { lockBodyScroll: () => {}, unlockBodyScroll: () => { unlocks++; }, trapFocus: () => {}, createLightbox: () => ({ open() {}, close() {} }) } });
 // The sign-in pickers go through the app's own sheet (v23.49). Its own behaviour is covered by
