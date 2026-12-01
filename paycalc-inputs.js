@@ -1,15 +1,12 @@
 // @ts-check
-// Pay-calculator form-field input helpers — extracted from paycalc-app.js (v18.60, review item 10:
-// "continue focused coordinator extraction"). These read/normalise the numbers a member types into
-// the hours & figures fields, own the live "= 7h 30m" decimal-conversion hint and the Tax Code box's
-// warning.
+// Pay-calculator form-field input helpers, extracted from paycalc-app.js. They read/normalise the numbers a
+// member types into the hours & figures fields, and own the live "= 7h 30m" decimal-conversion hint and the
+// Tax Code box's warning.
 //
-// They depend ONLY on the DOM (`document`) plus the helpers imported below (pure, but for setStatus,
-// which only writes the element it is handed) — NO coordinator closure state — so they lift cleanly
-// out of paycalc-app.js's init() and are
-// unit-testable in Node against a fake `document` (paycalc-inputs.test.mjs). The event WIRING that
-// USES them (autoDecimalHours, onHhMm) stays in the coordinator, because it closes over
-// calculate()/autosave()/period state; it simply calls these primitives.
+// They depend ONLY on the DOM (`document`) plus the helpers imported below — NO coordinator closure state —
+// so they are unit-testable in Node against a fake `document` (paycalc-inputs.test.mjs). The event WIRING
+// that USES them (autoDecimalHours, onHhMm) stays in the coordinator, because it closes over
+// calculate()/autosave()/period state.
 
 import { parseSmartFloat, parseSmartFloatOrNull } from './roster-data.js';
 import { clampMinute, decimalToHM } from './paycalc-format.js';
@@ -24,21 +21,20 @@ export function numVal(id) {
 }
 
 /** @param {string} id */
-// Math.max(0, …) floors at zero: hours/minutes can never be negative, and on desktop the
-// numeric field will accept a typed/pasted "-5" (mobile's numeric keypad has no minus), which
-// would otherwise subtract pay. Used only for hour/minute reads (hhmmDec) — never a signed field.
+// Floors at zero: on desktop the numeric field accepts a typed/pasted "-5", which would otherwise subtract
+// pay. Used only for hour/minute reads (hhmmDec) — never a signed field.
 export function intVal(id)    { return Math.max(0, parseInt(/** @type {HTMLInputElement} */ (document.getElementById(id))?.value ?? '') || 0); }
 
 /**
- * What an hours box holding MORE than whole hours means, as hours + minutes — or null for whole
- * hours or nothing, which the box's own integer read handles. PURE. Two shapes:
+ * What an hours box holding MORE than whole hours means, as hours + minutes — or null for whole hours or
+ * nothing, which the box's own integer read handles. PURE. Two shapes:
  *  - a decimal, "7.5" → 7h 30m — and with a decimal COMMA, "7,5", which a decimal-comma region's
- *    keypad offers (whole-app review, Oct 2026; how a bare ",5" parses is `parseSmartFloat`'s rule);
- *  - a clock time, "7:30" → 7h 30m (whole-app review, Nov 2026). The box is text, so a desk keyboard
- *    can type one, and `parseInt` stopped at the colon: priced and saved as 7h while still reading
- *    "7:30". Minutes above 59 are held at 59, as the minutes box holds them.
- * The ONE reader behind the price (`hmPair`), the live "= 7h 30m" preview and the blur split, so
- * what is priced, what is stored and what the member sees afterwards cannot disagree.
+ *    keypad offers (how a bare ",5" parses is `parseSmartFloat`'s rule);
+ *  - a clock time, "7:30" → 7h 30m: the box is text, so a desk keyboard can type one, and `parseInt`
+ *    stopped at the colon (priced and saved as 7h while still reading "7:30"). Minutes above 59 are
+ *    held at 59, as the minutes box holds them.
+ * The ONE reader behind the price (`hmPair`), the live "= 7h 30m" preview and the blur split, so what is
+ * priced, what is stored and what the member sees afterwards cannot disagree.
  * @param {string} raw the hours box's text
  * @returns {{ h: number, m: number } | null}
  */
@@ -50,10 +46,9 @@ export function hoursTextToHM(raw) {
 }
 
 /**
- * An hours/minutes pair as whole hours + minutes, reading a DECIMAL or a clock time still in the
- * hours box the way the blur split (`autoDecimalHours`) will write it (`hoursTextToHM`), the minutes
- * box REPLACED. Before this, "7.5" read as parseInt's 7 until blur — priced 7h live, and stored 7h
- * by any autosave that ran while the field was focused.
+ * An hours/minutes pair as whole hours + minutes, reading a DECIMAL or a clock time still in the hours box
+ * the way the blur split (`autoDecimalHours`) will write it (`hoursTextToHM`), the minutes box REPLACED —
+ * otherwise "7.5" priced 7h live, and any autosave while the field was focused stored 7h.
  * @param {string} hId @param {string} mId
  * @returns {{ h: number, m: number }}
  */
@@ -100,19 +95,16 @@ export function _decHintEl(hId, make) {
 }
 
 /**
- * The Decimal Hours Converter's answer for what the member typed: "7 hrs 30 mins", "15 mins",
- * "7 hrs", or "–" when there is nothing usable to convert. PURE.
+ * The Decimal Hours Converter's answer for what the member typed: "7 hrs 30 mins", "15 mins", "7 hrs", or "–"
+ * when there is nothing usable to convert. PURE.
  *
- * A decimal COMMA is a decimal point here too, as it is in every other figure box on the page
- * (`hmPair` above): a phone set to a decimal-comma region offers "," on the decimal keypad, and the
- * converter's bare `parseFloat("7,5")` read 7 — the iPhone audit, 7 Nov 2026. `parseSmartFloatOrNull`,
- * not `parseSmartFloat`: that one floors a blank or unreadable box to 0, and the card would then
- * answer "0 mins" to a question nobody had asked yet.
+ * A decimal COMMA is a decimal point here too, as in every other figure box on the page (a decimal-comma
+ * region's keypad offers ","). `parseSmartFloatOrNull`, not `parseSmartFloat`: that one floors a blank or
+ * unreadable box to 0, and the card would answer "0 mins" to a question nobody had asked yet.
  *
- * It answers ONLY for what it can read whole: a plain number, or a clock time, which is already hours
- * and minutes. The parser alone stops at the first character it cannot use, so the card answered
- * "7 hrs" to "7:30" and "1000 hrs" to "1e3" — for something nobody typed (whole-app check, 10 Nov
- * 2026). A clock time with 60 minutes or more is not one, and answers "–".
+ * It answers ONLY for what it can read whole: a plain number, or a clock time. The parser alone stops at the
+ * first character it cannot use, so it would answer "7 hrs" to "7:30" and "1000 hrs" to "1e3". A clock time
+ * with 60 minutes or more is not one, and answers "–".
  * @param {string} raw the box's text
  * @returns {string}
  */
@@ -146,15 +138,14 @@ export function decPreview(hId) {
 }
 
 /**
- * The Tax Code box's own warning, for a code `computeTax` does not recognise (whole-app review,
- * Nov 2026): said where the code is typed, as the Income Tax row says it under the figure. The words
- * are `taxCodeNotRecognised`'s. Built on first need, as the box's markup has no slot for it, and
- * named by the box's `aria-describedby`, so a screen reader hears it on returning to the box.
+ * The Tax Code box's own warning, for a code `computeTax` does not recognise: said where the code is typed,
+ * as the Income Tax row says it under the figure, in `taxCodeNotRecognised`'s words. Built on first need (the
+ * box's markup has no slot for it) and named by the box's `aria-describedby`, so a screen reader hears it on
+ * returning to the box.
  *
- * HELD BACK WHILE THE BOX HAS FOCUS. Every code passes through unrecognised shapes on the way to a
- * real one — "1257" before "1257L" — and a red line flashing at each keystroke is noise; the Income
- * Tax row already follows live. It appears once the member leaves the box, which the coordinator
- * recalculates on.
+ * HELD BACK WHILE THE BOX HAS FOCUS: every code passes through unrecognised shapes on the way ("1257" before
+ * "1257L"), and a red line flashing at each keystroke is noise. It appears once the member leaves the box,
+ * which the coordinator recalculates on.
  * @param {{ code: string, recognised: boolean }} s  `computeTax`'s `code` and `recognised`
  * @returns {void}
  */
@@ -178,12 +169,11 @@ export function paintTaxCodeWarning({ code, recognised }) {
 }
 
 /**
- * Let go of the field being typed in, so whatever it does on leaving — a `change` handler, the
- * "7.5" → 7h 30m split — happens NOW, while the page is still on the payslip it was typed for.
- * Only a field: a focused button or bar keeps its focus. Used by `wireIosTap`'s `releaseFocus`, and
- * by the coordinator when the page is hidden (the iPhone audit, 7 Nov 2026): the prior-year Holiday
- * Pay Premium commits only on `change`, and a figure typed and then swiped away from was lost
- * whenever the page did not come back.
+ * Let go of the field being typed in, so whatever it does on leaving — a `change` handler, the "7.5" → 7h 30m
+ * split — happens NOW, while the page is still on the payslip it was typed for. Only a field: a focused
+ * button or bar keeps its focus. Used by `wireIosTap`'s `releaseFocus`, and by the coordinator when the page
+ * is hidden: the prior-year Holiday Pay Premium commits only on `change`, so a figure typed and then swiped
+ * away from was lost whenever the page did not come back.
  * @returns {void}
  */
 export function commitFocusedField() {
@@ -194,39 +184,28 @@ export function commitFocusedField() {
 /**
  * Wire an element so its action fires on iOS even when tapping it dismisses the soft keyboard.
  *
- * THE FAILURE THIS EXISTS FOR (measured on the ± sign button, re-reported v21.66 on the roster
- * fill controls): tapping a button while a number input is focused makes iOS dismiss the keyboard
- * first, and the viewport shift that follows cancels the touch-to-click synthesis — `click` never
- * fires. To the member the button "doesn't always work": it works whenever the keyboard happens to
- * be down, and swallows the tap whenever it is up, which on a form you type hours into is most of
- * the time. `touchend` fires BEFORE the dismissal, so the action runs from there on touch devices,
- * with `click` kept for mouse/keyboard/assistive tech.
+ * THE FAILURE: tapping a button while a number input is focused makes iOS dismiss the keyboard first, and the
+ * viewport shift cancels the touch-to-click synthesis — `click` never fires, so on a form you type hours into
+ * the button "doesn't always work". `touchend` fires BEFORE the dismissal, so the action runs from there on
+ * touch devices, with `click` kept for mouse/keyboard/assistive tech.
  *
  * Two guards, both load-bearing:
  *  - `preventDefault()` on the touchend (registered passive:false — iOS defaults touchend to
- *    passive) suppresses the synthesised click on the taps where it WOULD have fired, so the
- *    action can never run twice; a TIME WINDOW covers browsers that synthesise one anyway.
+ *    passive) suppresses the synthesised click where it WOULD have fired, so the action never runs
+ *    twice; a TIME WINDOW covers browsers that synthesise one anyway. Not a sticky boolean cleared
+ *    by the expected click: that click often never arrives, and the flag then swallowed the next
+ *    genuine mouse click or keyboard Enter on a hybrid device. A synthesised click follows its touch
+ *    within a few hundred milliseconds; anything later is a new gesture and must always work.
+ *  - A movement gate: the fill controls are full-width rows a scroll flick can begin and END on,
+ *    and "Replace with calendar values" is destructive. A touch that moved more than the slop, or
+ *    was ever multi-finger, is a scroll, not a tap, and falls through to the browser.
  *
- *    The window replaces a sticky boolean (v21.78, external review). The old flag was set on
- *    touchend and cleared by the click it expected — but the whole reason `preventDefault()` is
- *    there is that the click often never arrives, and then the flag stayed set for ever and
- *    swallowed the next genuine activation: a mouse click or a keyboard Enter on a hybrid device,
- *    once, silently. The existing tests all fired the synthetic click, so they exercised the
- *    branch the implementation was NOT written for. A synthesised click follows its touch within
- *    a few hundred milliseconds; anything later is a new gesture and must always work.
- *  - A movement gate: the ± button shipped without one and its targets are tiny, but the fill
- *    controls are full-width rows a scroll flick can begin and END on — and "Replace with calendar
- *    values" is destructive. A touch that moved more than the slop, or was ever multi-finger, is a
- *    scroll, not a tap, and must fall through to the browser (which will not send a click either).
- *
- * `releaseFocus` (the iPhone audit, 7 Nov 2026): the `preventDefault()` that stops the duplicate
- * click ALSO cancels the tap's move of focus, so the field being typed in keeps it — the keyboard
- * stays up, and a field that commits only on leaving (the prior-year Holiday Pay Premium commits on
- * `change`) commits LATER, after the action has moved the page to another payslip or tax year. With
- * the option, the touch path lets go of the field first (`commitFocusedField`), as a native tap
- * would have. For navigation, the peer stepper, Save and the take-home bar; NOT for the ± sign button,
- * whose own field the member is still typing in, nor the calendar fill, which leaves the keyboard
- * where it was.
+ * `releaseFocus`: the `preventDefault()` that stops the duplicate click ALSO cancels the tap's move of focus,
+ * so the field keeps it — and a field that commits only on `change` (the prior-year Holiday Pay Premium)
+ * commits LATER, after the action has moved the page to another payslip or tax year. With the option, the
+ * touch path lets go of the field first (`commitFocusedField`), as a native tap would. For navigation, the
+ * peer stepper, Save and the take-home bar; NOT for the ± sign button, whose own field the member is still
+ * typing in, nor the calendar fill, which leaves the keyboard where it was.
  *
  * @param {HTMLElement} el
  * @param {(e: Event) => void} action  Receives the triggering event (touchend or click), so
@@ -240,13 +219,9 @@ export function wireIosTap(el, action, { releaseFocus = false } = {}) {
    *  here does); the cost of being too short is running the action twice on one tap. */
   const CLICK_ECHO_MS = 700;
   let sx = 0, sy = 0, moved = false, lastTouchActivation = 0;
-  // A DISABLED CONTROL MUST NOT ACT — on any path (v21.77). The browser suppresses `click` on a
-  // disabled button for us, which is the whole reason the disabled state is trusted elsewhere; it
-  // does NOT suppress touch events, which are dispatched to the hit target regardless. So the
-  // `touchend` route added here to survive the iOS keyboard-dismiss also walked straight past
-  // `disabled`, and a greyed-out button would have fired on a phone and not on a desktop — the
-  // hardest kind of report to believe. Checked at EVENT time, not wiring time: every consumer of
-  // this helper toggles `disabled` while the page is open.
+  // A DISABLED CONTROL MUST NOT ACT — on any path. The browser suppresses `click` on a disabled button but
+  // NOT touch events, so the `touchend` route would fire a greyed-out button on a phone and not on a desktop.
+  // Checked at EVENT time, not wiring time: every consumer toggles `disabled` while the page is open.
   const inert = () => /** @type {any} */ (el).disabled === true
       || el.getAttribute?.('aria-disabled') === 'true';
   el.addEventListener('touchstart', (e) => {

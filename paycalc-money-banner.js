@@ -2,32 +2,29 @@
 /**
  * paycalc-money-banner.js — the two opt-in money banners on the result card.
  *
- * Owns: what the back-pay and Holiday Pay Premium banners SAY, the three states each can be in, and
- *   their controls — the opt-in ticks and the "view … card" links, with the HPP card's link to the
- *   back-pay card (`wireBannerTicks`, out of paycalc-app.js on 25 Nov 2026).
+ * Owns: what the back-pay and Holiday Pay Premium banners SAY, the three states each can be in, and their
+ * controls — the opt-in ticks and the "view … card" links, with the HPP card's link to the back-pay card
+ * (`wireBannerTicks`).
  * Does NOT own: the amounts (paycalc-backpay.js / paycalc-hpp.js), or whether the lump is added to the
- *   estimate (`takeHomeInputs`, paycalc-calc.js — the rule the ticks below feed).
+ * estimate (`takeHomeInputs`, paycalc-calc.js — the rule the ticks below feed).
  *
  * ── WHY ONE MODULE FOR TWO BANNERS ──────────────────────────────────────────────────────────────
  *
- * They are the same shape twice, and were maintained as two hand-kept copies inside `calculate()`
- * until v22.56. Each has THREE states — the sum is included · the sum is available and NOT included
- * · there is nothing to say — and each pairs a sentence with an opt-in tick.
+ * They are the same shape twice. Each has THREE states — the sum is included · the sum is available and NOT
+ * included · there is nothing to say — and each pairs a sentence with an opt-in tick.
  *
- * **The invariant: a banner may only say "Includes" when the sum is actually in the figure above
- * it.** Those two states differ by hundreds of pounds and the difference is invisible — the estimate
- * looks equally plausible either way, and a member who reads "could land on this payslip" as
- * "is on this payslip" has no way to notice. The word and the tick have to be the same fact.
+ * **The invariant: a banner may only say "Includes" when the sum is actually in the figure above it.** Those
+ * two states differ by hundreds of pounds and the difference is invisible: a member who reads "could land on
+ * this payslip" as "is on this payslip" has no way to notice. The word and the tick have to be the same fact.
  *
- * A second rule falls out of the first and is easy to lose in a tidy-up: **a figure that is not yet
- * confirmed says so, on both paths.** Back pay hedges with "Estimated … could land"; HPP with
- * "Estimated Holiday Pay Premium". Dropping the hedge would make an unconfirmed number read as a
- * settled one, which is the same defect wearing different words.
+ * A second rule falls out of the first and is easy to lose in a tidy-up: **a figure that is not yet confirmed
+ * says so, on both paths.** Back pay hedges with "Estimated … could land"; HPP with "Estimated Holiday Pay
+ * Premium". Dropping the hedge makes an unconfirmed number read as a settled one.
  *
  * The copy builders are PURE, so both banners' wording can be held side by side and asserted not to
- * contradict their own tick. `paintBanner` is the only part that touches the page, and it hides the
- * banner by the same route on both — a banner left visible with stale text is the third way this
- * goes wrong. Tested by paycalc-money-banner.test.mjs.
+ * contradict their own tick. `paintBanner` is the only part that touches the page, and it hides the banner by
+ * the same route on both — a banner left visible with stale text is the third way this goes wrong. Tested by
+ * paycalc-money-banner.test.mjs.
  */
 
 import { fmt, estimated } from './paycalc-format.js';
@@ -37,17 +34,14 @@ import { hppIncKey } from './paycalc-migrations.js';
 import { paySet, payDel } from './paycalc-store.js';
 
 /**
- * The back-pay banner's words. `included` is the opt-in tick's own state, and it is what decides
- * between the two sentences — never the availability, which is only whether there is anything to
- * offer.
+ * The back-pay banner's words. `included` is the opt-in tick's own state, and it decides between the two
+ * sentences — never the availability, which is only whether there is anything to offer.
  *
- * The note says how to sharpen a lump WORKED OUT from hours, so it is empty for one the member typed
- * from the payslip (`fromPayslip`, the card's "Enter the amount from your payslip"): hours change
- * nothing there, and the payslip's own figure has nothing left to sharpen.
+ * The note says how to sharpen a lump WORKED OUT from hours, so it is empty for one the member typed from the
+ * payslip (`fromPayslip`): hours change nothing there.
  *
- * A confirmed award's lump "will land" only until its payslip arrives (17 Nov 2026). From the
- * payslip's cut-off it may be in the member's hand (`inHand`, paycalc-periods.js → payslipMayBeInHand),
- * and the lump IS on it — a payslip paid in August 2026, or October 2025, still said "will land".
+ * A confirmed award's lump "will land" only until its payslip arrives: from the payslip's cut-off it may be
+ * in the member's hand (`inHand`, paycalc-periods.js → payslipMayBeInHand), and the lump IS on it.
  *
  * @param {object} s
  * @param {number} s.thisPeriod   the lump actually added to this estimate (0 = opted out)
@@ -73,14 +67,13 @@ export function backPayBannerCopy({ thisPeriod, amount, isEstimate, aprilYear, f
 }
 
 /**
- * The HPP banner's words. Same two sentences, and one difference that is deliberate: the note
- * appears ONLY when the member has opted in to a figure that is still an estimate, because that is
- * the only state where there is something for them to do when the payslip arrives.
+ * The HPP banner's words. Same two sentences, and one deliberate difference: the note appears ONLY when the
+ * member has opted in to a figure that is still an estimate — the only state where there is something to do
+ * when the payslip arrives.
  *
- * A CONFIRMED premium is never hedged. It is the figure the member copied off this very payslip
- * (the HPP card's box asks for the Holiday Pay Premium line on the January payslip, and this banner
- * shows only on that payslip), so it IS on this payslip — "could land" undersold a fact the member
- * had just read, where back pay's confirmed award says it "will land", and "is on" once in hand.
+ * A CONFIRMED premium is never hedged: it is the figure the member copied off this very payslip (the HPP card
+ * asks for the January payslip's Holiday Pay Premium line, and this banner shows only on that payslip), so it
+ * IS on this payslip — "could land" undersold a fact the member had just read.
  *
  * @param {object} s
  * @param {number} s.forPeriod    the premium actually added to this estimate (0 = opted out)
@@ -141,14 +134,14 @@ export function paintBanner({ rootId, textId, tickId, noteId, available, include
 const viewCard = (cardId, bodyId, toggleId) => { openCard(cardId, bodyId, toggleId, { smooth: true }); };
 
 /**
- * Wire the two banners' controls, once, at init: each opt-in tick, each "view … card" link, and the
- * HPP card's "Expecting a pay rise? Calculate back pay →" link, which goes the same way as the banner's.
+ * Wire the two banners' controls, once, at init: each opt-in tick, each "view … card" link, and the HPP
+ * card's "Expecting a pay rise? Calculate back pay →" link, which goes the same way as the banner's.
  *
- * THE HPP TICK targets the tax year stamped on it at paint (`paintBanner`'s `tickYear`, as
- * `data-year`) — the year whose premium lands on the payslip on screen — so this one listener is
- * always about the right year; the flag it sets (`hppIncKey`) is the `premium.included` that
- * `takeHomeInputs` reads. THE BACK-PAY TICK is a proxy for the card's own (hidden) `#bpIncludeTick`,
- * the state-holder: setting that and firing its change reuses the card's whole persist-and-re-price.
+ * THE HPP TICK targets the tax year stamped on it at paint (`paintBanner`'s `tickYear`, as `data-year`) — the
+ * year whose premium lands on the payslip on screen — so this one listener is always about the right year;
+ * the flag it sets (`hppIncKey`) is the `premium.included` that `takeHomeInputs` reads. THE BACK-PAY TICK is
+ * a proxy for the card's own (hidden) `#bpIncludeTick`, the state-holder: setting that and firing its change
+ * reuses the card's whole persist-and-re-price.
  * @param {{ calculate: () => void }} deps  the coordinator's re-price
  */
 export function wireBannerTicks({ calculate }) {

@@ -2,39 +2,37 @@
 /**
  * paycalc-result-headline.js — WHICH figure is the headline, and what it is called.
  *
- * Owns: the result card's headline label and figure, the summary rows when a confirmed payslip is
- *   on screen, the breakdown button's label, the sticky bar's amount, label and accessible name, and
- *   the Year to Date line under the figure with its button (`renderYtdLine` / `wireYtdLine`), and a
- *   payslip with no figure at all (`renderUnpricedPayslip` — a role with no confirmed rates), and
- *   "Check against your payslip" at the card's foot (`renderActualCheck`).
- * Does NOT own: any calculation (paycalc-calc.js), the breakdown rows (paycalc-breakdown.js), or
- *   the sticky bar's show/hide behaviour (paycalc-sticky-total.js).
+ * Owns: the result card's headline label and figure, the summary rows when a confirmed payslip is on screen,
+ * the breakdown button's label, the sticky bar's amount, label and accessible name, the Year to Date line
+ * under the figure with its button (`renderYtdLine` / `wireYtdLine`), a payslip with no figure at all
+ * (`renderUnpricedPayslip` — a role with no confirmed rates), and "Check against your payslip" at the card's
+ * foot (`renderActualCheck`).
+ * Does NOT own: any calculation (paycalc-calc.js), the breakdown rows (paycalc-breakdown.js), or the sticky
+ * bar's show/hide behaviour (paycalc-sticky-total.js).
  * Edit here for: the words beside the money. Do not edit here for: the money.
  *
  * ── WHY THIS IS ITS OWN MODULE ──────────────────────────────────────────────────────────────────
  *
- * Extracted from `calculate()` in paycalc-app.js at v22.56, and not for line count. It is TWO
- * PARALLEL BRANCHES — a confirmed payslip figure, or the calculator's estimate — WRITING THE SAME
- * SIX DOM TARGETS. That shape has exactly one failure mode and it is silent: a target written on
- * one path and not the other keeps whatever the previous render left there, so the screen shows one
- * branch's number under the other branch's label. Nothing throws. The figure looks right.
+ * It is TWO PARALLEL BRANCHES — a confirmed payslip figure, or the calculator's estimate — WRITING THE SAME
+ * SIX DOM TARGETS. That shape has one failure mode and it is silent: a target written on one path and not the
+ * other keeps what the previous render left, so the screen shows one branch's number under the other branch's
+ * label. Nothing throws. The figure looks right.
  *
- * **The invariant: the headline figure and the words beside it must always agree.** An actual is
- * never called an estimate and an estimate is never called an actual — they differ by real money,
- * and the whole reason the actuals overlay exists is to compare the two.
+ * **The invariant: the headline figure and the words beside it must always agree.** An actual is never called
+ * an estimate and an estimate is never called an actual — they differ by real money, and the whole reason the
+ * actuals overlay exists is to compare the two.
  *
- * The sticky bar names the payday because a scrolled-away £ must say WHICH payslip it belongs to
- * (the back-pay lump lands on exactly one), in two weights because one flat muted string read as
- * noise — on both branches.
+ * The sticky bar names the payday because a scrolled-away £ must say WHICH payslip it belongs to (the
+ * back-pay lump lands on exactly one), in two weights because one flat muted string read as noise — on both
+ * branches.
  *
- * `headlineLabels` is PURE and holds every word, so the agreement is testable without a DOM; the
- * renderer below is the part that touches the page, and its own contract is that it writes every
- * target on both paths. Tested by paycalc-result-headline.test.mjs.
+ * `headlineLabels` is PURE and holds every word, so the agreement is testable without a DOM; the renderer
+ * below writes every target on both paths. Tested by paycalc-result-headline.test.mjs.
  *
  * ── THE ACTUALS PATH IS DEVELOPER-ONLY, AND STAYS THAT WAY ──────────────────────────────────────
  *
- * `actual` is non-null only for a device that has imported payslip figures into localStorage, for
- * the one member gated by `isActualsDev`. The data is never served and never leaves the device
+ * `actual` is non-null only for a device that has imported payslip figures into localStorage, for the one
+ * member gated by `isActualsDev`. The data is never served and never leaves the device
  * (.claude/rules/paycalc.md → Example payslips). This module takes the resolved value as an argument and
  * makes no decision about who may see it — the gate stays with the caller, where the identity is.
  */
@@ -61,13 +59,11 @@ import { openCard } from './card-collapse.js';
 export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeriod = 0,
                                  bpIsEstimate = false, hppIsEstimate = false }) {
     const when = payday ? fdShort(payday) : null;
-    // The accessible name says the same thing as the visible label. It is built from the same
-    // branch deliberately: a screen-reader user and a sighted user must not be told different
-    // things about whether the number in front of them is confirmed. `stickyWords` is the strip's
-    // own label as plain text, and the bar's NAME leads with it, then the amount (v25.27, WCAG 2.5.3
-    // Label in Name): somebody driving the phone by voice says what the strip shows. It read
-    // "Estimated take-home for the 25 Sep payslip" over a strip reading "Paid 25 Sep · Estimated
-    // take-home £1,642.07", which held every fact and none of the strip's words in its order.
+    // The accessible name says the same thing as the visible label, built from the same branch: a
+    // screen-reader user and a sighted user must not be told different things about whether the number is
+    // confirmed. `stickyWords` is the strip's own label as plain text, and the bar's NAME leads with it, then
+    // the amount (WCAG 2.5.3 Label in Name), so somebody driving the phone by voice says what the strip
+    // shows.
 
     if (hasActual) {
         return {
@@ -84,10 +80,9 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
         };
     }
 
-    // What the estimate INCLUDES, when it includes something a member would otherwise not expect.
-    // Only on the card: the sticky strip stays compact, and it is the payslip identity that has to
-    // survive scrolling, not the composition.
-    // Each part hedged by its OWN flag: the combined case once took back pay's for both.
+    // What the estimate INCLUDES, when it includes something a member would otherwise not expect. Only on the
+    // card: the sticky strip stays compact — the payslip identity has to survive scrolling, not the
+    // composition. Each part hedged by its OWN flag: the combined case once took back pay's for both.
     const parts = [
         ...(bpThisPeriod > 0 ? [estimated('back pay', bpIsEstimate)] : []),
         ...(hppForPeriod > 0 ? [estimated('HPP', hppIsEstimate)] : []),
@@ -122,11 +117,10 @@ function actualSummaryHtml(/** @type {any} */ actual, /** @type {number} */ esti
 }
 
 /**
- * Paint the headline. **Every target is written on both paths** — that is the contract, not a
- * coincidence of the current code: a target left unwritten on one branch keeps the other branch's
- * value from the previous render, which is how a confirmed figure ends up under an estimate's label.
- * The one exception is `#summary`, which the estimate path leaves to the caller because the ordinary
- * summary rows are built by paycalc-breakdown.js; it is named here rather than left to be noticed.
+ * Paint the headline. **Every target is written on both paths** — that is the contract, not a coincidence of
+ * the current code: a target left unwritten on one branch keeps the other branch's value from the previous
+ * render. The one exception is `#summary`, which the estimate path leaves to the caller because the ordinary
+ * summary rows are built by paycalc-breakdown.js.
  *
  * @param {object} cfg
  * @param {any} cfg.actual        the device-local payslip record, or null for the estimate path
@@ -142,13 +136,11 @@ export function renderResultHeadline({ actual, net, payday, bpThisPeriod = 0, hp
     const byId = (/** @type {string} */ id) => document.getElementById(id);
 
     const netLabel = byId('netLabel');
-    // setStatus on BOTH paths: two branches doing the same thing two ways is what this module exists
-    // to end. What it HIDES differs, though: setStatus hides only a glyph in its
-    // closed vocabulary (`STATUS_GLYPHS`, status-text.js). ✅ is in it, so the actual path's glyph
-    // leaves the accessibility tree; 💷 is not, so the estimate path's label passes through
-    // untouched and its glyph is read. `#netLabel` is not itself a live
-    // region (`#netDisplay` beside it is), so nothing is announced either way, and `textContent`
-    // still reads back the original string on both paths.
+    // setStatus on BOTH paths. What it HIDES differs: setStatus hides only a glyph in its closed vocabulary
+    // (`STATUS_GLYPHS`, status-text.js) — ✅ is in it, so the actual path's glyph leaves the accessibility
+    // tree; 💷 is not, so the estimate path's glyph is read. `#netLabel` is not a live region (`#netDisplay`
+    // beside it is), so nothing is announced either way, and `textContent` still reads back the original
+    // string on both paths.
     if (netLabel) setStatus(netLabel, L.netLabel);
 
     const bdBtn = byId('bdBtn');
@@ -163,9 +155,8 @@ export function renderResultHeadline({ actual, net, payday, bpThisPeriod = 0, hp
 
     const stickyBar = byId('stickyTotal');
     // What pressing it DOES: it scrolls to the result card and leaves the breakdown shut
-    // (paycalc-sticky-total.js) — it said "tap to view the full breakdown" (72-hour review, 6 Nov 2026).
-    // No "up" or "back": the bar shows whether the result is above the reader or below. And no "tap"
-    // (desktop audit, 7 Nov 2026): a keyboard reaches this bar as often as a thumb does.
+    // (paycalc-sticky-total.js). No "up" or "back" (the result may be above or below), and no "tap" — a
+    // keyboard reaches this bar as often as a thumb does.
     if (stickyBar) stickyBar.setAttribute('aria-label', `${L.stickyWords} ${amount} — go to the result`);
 
     if (actual) {
@@ -177,16 +168,15 @@ export function renderResultHeadline({ actual, net, payday, bpThisPeriod = 0, hp
 }
 
 /**
- * A payslip this calculator cannot price (paycalc-grade.js → unpricedPayslipLine) has NO figure: the
- * headline and the sticky bar read "£–", the line says why in the figure's place, and
- * `body.payslip-unpriced` hides everything a figure would have fed (paycalc.css). Called on EVERY
- * calculate() run, with '' for a payslip that can be priced, so a refusal never outlives its payslip
- * — the same both-paths contract as the headline above.
+ * A payslip this calculator cannot price (paycalc-grade.js → unpricedPayslipLine) has NO figure: the headline
+ * and the sticky bar read "£–", the line says why in the figure's place, and `body.payslip-unpriced` hides
+ * everything a figure would have fed (paycalc.css). Called on EVERY calculate() run, with '' for a payslip
+ * that can be priced, so a refusal never outlives its payslip — the same both-paths contract as the headline
+ * above.
  *
- * THE LABEL IS WRITTEN HERE TOO (18 Nov 2026): calculate() stops before `renderResultHeadline` on
- * this path, so "£–" sat under the LAST payslip's label — "(inc. back pay)" over a payslip with no
- * figure at all. It is the plain estimate label: the slot's name, with the line beneath saying why
- * it is empty.
+ * THE LABEL IS WRITTEN HERE TOO: calculate() stops before `renderResultHeadline` on this path, so "£–"
+ * otherwise sat under the LAST payslip's label ("(inc. back pay)"). It is the plain estimate label, with the
+ * line beneath saying why it is empty.
  * @param {string} line  the refusal, or '' for a payslip that can be priced
  */
 export function renderUnpricedPayslip(line) {
@@ -204,14 +194,13 @@ export function renderUnpricedPayslip(line) {
 }
 
 /**
- * "Check against your payslip" at the result card's foot: the member's own payslip figures set
- * against this estimate. Shown from the payslip's CUT-OFF, because a payslip arrives before it pays —
- * `inHand`, which the caller asks of `payslipMayBeInHand` (paycalc-periods.js, whose import chain
- * reaches the SDK, so this module stays loadable in Node). The verdict names THIS estimate's tax code and pension first
- * (buildActualCheck), and the other lines are compared with the SAME figures the summary rows show
- * (buildActualComparison), never guessing a cause; the payslip's pay figure is its Taxable Pay, after
- * the pension, so it is set against "Pay after pension deduction". Moved here from calculate()
- * (16 Nov 2026): it is the card's other statement about the figure, and touches no coordinator state.
+ * "Check against your payslip" at the result card's foot: the member's own payslip figures set against this
+ * estimate. Shown from the payslip's CUT-OFF, because a payslip arrives before it pays — `inHand`, which the
+ * caller asks of `payslipMayBeInHand` (paycalc-periods.js, whose import chain reaches the SDK, so this module
+ * stays loadable in Node). The verdict names THIS estimate's tax code and pension first (buildActualCheck),
+ * and the other lines are compared with the SAME figures the summary rows show (buildActualComparison), never
+ * guessing a cause; the payslip's pay figure is its Taxable Pay, after the pension, so it is set against "Pay
+ * after pension deduction".
  * @param {{ inHand: boolean, net: number, taxCode: string, recognised: boolean, deducted: number, ytdFrom: string,
  *   estimate: { gross: number, pension: number, tax: number, ni: number, net: number } }} o
  *   deducted — the pension the estimate actually took; ytdFrom — the payslip its Year to Date figures
@@ -240,10 +229,9 @@ export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, 
 }
 
 /**
- * The Year to Date line under the take-home £ (owner, 7 Nov 2026). Written on EVERY run, shown or
- * hidden, for the reason this module exists: a run that skipped it would leave the previous
- * payslip's date on screen. Whether it shows is not decided here — `from` is `ytdUpdateFrom`'s
- * answer (paycalc-periods.js), and the caller passes null beside a confirmed payslip.
+ * The Year to Date line under the take-home £ (owner, 7 Nov 2026). Written on EVERY run, shown or hidden — a
+ * run that skipped it would leave the previous payslip's date on screen. Whether it shows is `from`,
+ * `ytdUpdateFrom`'s answer (paycalc-periods.js); the caller passes null beside a confirmed payslip.
  * @param {{ payday: Date } | null} from  the payslip to copy the figures from, or null
  */
 export function renderYtdLine(from) {
