@@ -602,7 +602,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // to double-check.
         if (parsedResult.crossCheck && parsedResult.crossCheck !== 'complete' && parsedResult.crossCheck !== 'not-applicable') {
             const ccNote = document.createElement('div');
-            ccNote.className = 'roster-crosscheck-note';
+            ccNote.className = 'roster-crosscheck-note note-box note-box--amber';
             ccNote.setAttribute('role', 'status');
             // NEVER NAME THE MECHANISM (v22.23, external review). This said "the independent column
             // check", which was wrong twice: it is implementation language nobody using the uploader
@@ -622,7 +622,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // so an older deployed Function stays silent rather than false-alarming.
         if (Array.isArray(parsedResult.missingMembers) && parsedResult.missingMembers.length) {
             const mmNote = document.createElement('div');
-            mmNote.className = 'roster-crosscheck-note';
+            mmNote.className = 'roster-crosscheck-note note-box note-box--amber';
             mmNote.setAttribute('role', 'status');
             const names = parsedResult.missingMembers.map(/** @param {string} n */ n => esc(n)).join(', ');
             mmNote.innerHTML = `<span aria-hidden="true">⚠</span> <strong>Not found in this read:</strong> ${names}. If they should be on this roster, check the PDF — the read may have skipped a row — or read the roster again.`;
@@ -634,7 +634,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // line per name. An older Function sends no field, which is read as none.
         for (const name of Array.isArray(parsedResult.duplicateMembers) ? parsedResult.duplicateMembers : []) {
             const dupNote = document.createElement('div');
-            dupNote.className = 'roster-crosscheck-note';
+            dupNote.className = 'roster-crosscheck-note note-box note-box--amber';
             dupNote.setAttribute('role', 'status');
             dupNote.innerHTML = `<span aria-hidden="true">⚠</span> ${esc(name)} appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.`;
             changeList.appendChild(dupNote);
@@ -662,7 +662,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         const geoNote = geometryCopy(parsedResult?.geometry);
         if (geoNote) {
             const g = document.createElement('div');
-            g.className = 'roster-crosscheck-note';
+            g.className = 'roster-crosscheck-note note-box note-box--amber';
             g.setAttribute('role', 'status');
             g.innerHTML = geoNote;
             changeList.appendChild(g);

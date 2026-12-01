@@ -99,7 +99,7 @@ const CAPS = {
     // 3832 → 3875 (29 Nov 2026, at 3,875), MOVED: the status strip Settings and Operations now share (owner: "why are
     // the two messages at the top not consistent") came here from settings.css, which lost 39 lines, and operations.css 18.
     // 3875 → 3850 (29 Nov 2026): reset after a comment trim (3,777 measured), measured + 50, rounded up.
-    'shared.css':     3850,   // every page's tokens, controls, overlays, pickers and the drawn checkbox
+    'shared.css':     3870,   // every page's tokens, controls, overlays, pickers, the drawn checkbox, and December's festive background (temporary)
     // 3776 → 3786 (27 Nov 2026): the Pages mirror's desktop line, a new surface on every page and the sign-in card.
     // 2700 → 2650 (Nov 2026, at 2,574): the week grid's five-column template and the two blocks that
     // restated the stacked one over it became one rule; dead and inert rules out (css-admin-ops-15).

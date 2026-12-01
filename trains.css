@@ -24,16 +24,13 @@ body {
     color: var(--text-dark);
 }
 
-.app { max-width: var(--content-max-width); margin: 0 auto; }
+.app { max-width: var(--sub-page-max-width); margin: 0 auto; }   /* the sub-pages' one column (shared.css) */
 /* The desktop's two columns, ONE definition: the content's columns, the views-and-day row and the overview
    card's halves all split here, so the page's right-hand edge is one line (three splits left three edges). */
 .app { --tr-side: 420px; --tr-gap: 24px; }
 /* A desktop's measure for the station box and the lookup's single list: one value, two places. */
 .app { --tr-field-max: 480px; }
 .app-header { margin-bottom: 4px; }
-@media (min-width: 768px) {
-    .app-header { max-width: var(--content-max-width); margin-left: auto; margin-right: auto; }
-}
 
 .card {
     background: var(--surface);
@@ -387,7 +384,7 @@ Designer grid's heads wear. */
 /* "No change" is the absence of news: plain quiet text, so the chips that remain are the changes. */
 .tr-chip--same { padding-inline: 0; background: none; color: var(--text-light); font-weight: 600; }
 .tr-row--same td { color: var(--text-light); font-weight: 400; }
-.tr-none { color: var(--text-faint); }
+.tr-none { color: var(--text-light); }
 .tr-days {
     display: block;
     /* The days a train runs and where it goes: read, not decoration — the badge size and the mid grey, not 10px

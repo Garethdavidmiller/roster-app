@@ -406,7 +406,7 @@ export function updateRateForPeriod(ty, p) {
       ? gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), start: p.start, today: new Date() })
       : '';
     note.textContent = rate == null ? unpricedLineFor(p) : [step, split].filter(Boolean).join(' ');
-    note.style.display = note.textContent ? '' : 'none';
+    note.hidden = !note.textContent;
   }
 }
 

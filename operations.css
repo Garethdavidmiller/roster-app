@@ -15,7 +15,7 @@ body {
 }
 
 .container {
-    max-width: var(--content-max-width);
+    max-width: var(--sub-page-max-width);   /* the sub-pages' one column (shared.css) */
     width: 100%;
     margin: 0 auto;
     display: none;
@@ -35,7 +35,7 @@ body {
 /* The header is <main>'s sibling (inside it, it was not the banner landmark), so it takes here what
    the grid gave it: the page's band, 4px above the first card at every width as on Settings, and
    the hide until sign-in. e2e/pages.spec.js holds all three. */
-.app-header { max-width: var(--content-max-width); margin: 0 auto 4px; }
+.app-header { margin-bottom: 4px; }
 body:not(.auth-ready) .app-header { display: none; }
 body.auth-ready .container { display: grid; }
 /* ── Needs attention strip ─────────────────────────────────────────────────────────────────
@@ -328,22 +328,13 @@ body.auth-ready .container { display: grid; }
    instruction under it were the same weight, so three of these stacked gave the eye nowhere to
    land — and they are stacked routinely, one per witness. Still heavier than body text: the note
    with no lead sentence is the higher-severity one, and must not end up the quietest. */
-.roster-crosscheck-note {
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--warning-amber);
-    background: color-mix(in oklch, var(--warning-amber) 12%, white);
-    border: 1px solid color-mix(in oklch, var(--warning-amber) 45%, white);
-    border-radius: var(--radius-sm);
-    padding: 8px 10px;
-    margin-bottom: 10px;
-}
+.roster-crosscheck-note { font-weight: 600; margin-bottom: 10px; }   /* an amber note (shared.css .note-box) */
 .roster-crosscheck-note strong { font-weight: 700; }
 /* Day-drift warning banner on a review section whose parsed week correlates with the member's
    base pattern ONE DAY out (detectShiftedRow) — the independent check on the AI read. */
 .roster-shift-warning {
     font-size: var(--type-small);
-    color: var(--error-red);
+    color: var(--error-text);
     background: color-mix(in oklch, var(--error-red) 8%, white);
     border: 1px solid color-mix(in oklch, var(--error-red) 40%, white);
     border-radius: var(--radius-sm);
@@ -899,23 +890,16 @@ body.auth-ready .container { display: grid; }
 .ops-left-column,
 .ops-right-column { display: contents; }
 
-/* Group labels: with every card collapsed, the page was near-identical bars with no hierarchy. The
-   SAME recipe as Settings' `.settings-section-label` — one element, a small bold signpost on the
-   navy canvas, its colour through the on-navy token — and the same ELEMENT, an h2, so a screen
-   reader's list of headings names the groups here as it does on Settings. */
-.ops-group-label {
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--on-navy-muted);
-    margin: 4px 0 -4px 2px;
-}
+/* Group labels (shared.css `.group-label`, as Settings'): with every card collapsed, the page was
+   near-identical bars with no hierarchy. Here the grid's 12px gap spaces it, so the margin below is
+   pulled in to leave the label the same 8px from its card as Settings'. */
+.container .group-label { margin-bottom: -4px; }
 /* The first label in each column shouldn't add space above the column's first card. */
-.ops-left-column > .ops-group-label:first-child,
-.ops-right-column > .ops-group-label:first-child { margin-top: 0; }
+.ops-left-column > .group-label:first-child,
+.ops-right-column > .group-label:first-child { margin-top: 0; }
 
 @media (min-width: 1024px) {
     body.auth-ready .container {
-        max-width: var(--content-max-width);
         /* A 440px left column lets the wordy upload cards' hints settle to two lines; the right column
            still lands ~636px, the wider of the two (the desktop-columns e2e asserts it). */
         grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
@@ -952,7 +936,7 @@ body.auth-ready .container { display: grid; }
     .ops-right-column { grid-column: 2; }
     /* The flex `gap: 16px` already spaces the label off the card above it; cancel the extra
        margin so the label sits tight to the card it introduces, not midway between the two. */
-    .ops-group-label { margin: 0 0 -8px 2px; }
+    .container .group-label { margin: 0 0 -8px 2px; }
 
     /* NO width cap on `.huddle-upload-btn`: a button short of the row it submits leaves a gutter on
        ONE side, which reads as unfinished (css-tokens.md); every action spans its card. */
@@ -1011,7 +995,7 @@ body.auth-ready .container { display: grid; }
     transform: scale(var(--press-scale));
 }
 .email-set-btn--remove {
-    color: var(--error-red);
+    color: var(--error-text);
     border-color: var(--border-mid);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1080,7 +1064,7 @@ body.auth-ready .container { display: grid; }
 .email-set-error {
     width: 100%;
     font-size: var(--type-small);
-    color: var(--error-red);
+    color: var(--error-text);
     min-height: 1em;
 }
 
@@ -1186,7 +1170,7 @@ body.auth-ready .container { display: grid; }
     font-size: var(--type-badge);
     color: var(--text-mid);
 }
-.acct-email--none { font-style: italic; color: var(--text-faint); }
+.acct-email--none { font-style: italic; color: var(--text-light); }
 .btn-acct-reset {
     flex-shrink: 0;
     font-family: inherit;
@@ -1286,21 +1270,13 @@ body.auth-ready .container { display: grid; }
 #authSetupResult.visible  { display: block; }
 .auth-result-line  { margin: 0 0 6px; }
 .auth-result-info  { color: var(--primary-blue); }
-.auth-result-error { color: var(--error-red); }
+.auth-result-error { color: var(--error-text); }
 
 /* Warning shown when the admin sign-in couldn't be confirmed. Prepended into .container, a grid:
    it spans both desktop columns and keeps the cards' one left edge — the grid gap spaces it
    (whole-app review, 24 Nov 2026). */
-.ops-auth-warning {
-    grid-column: 1 / -1;
-    margin: 0;
-    padding: 12px 14px;
-    background: var(--error-bg);
-    border-left: 4px solid var(--error-banner);
-    border-radius: var(--radius-xs);
-    font-size: var(--type-body);
-    color: var(--text-dark);
-}
+/* An error note (shared.css .note-box) at the body's size: it speaks for the whole page. */
+.ops-auth-warning { grid-column: 1 / -1; font-size: var(--type-body); padding: 12px 14px; }
 
 /* ---- Roster review ---- */
 /* The review section starts hidden; JS adds .visible to show it */
@@ -1338,16 +1314,7 @@ body.auth-ready .container { display: grid; }
 .error-row--resolved .error-msg { color: var(--text-mid); }
 
 /* No-silent-caps banner: the unresolved query hit its 100-record cap. */
-.error-truncation-note {
-    font-size: var(--type-small);
-    font-weight: 600;
-    color: var(--warning-amber);
-    background: color-mix(in oklch, var(--warning-amber) 12%, white);
-    border: 1px solid color-mix(in oklch, var(--warning-amber) 45%, white);
-    border-radius: var(--radius-sm);
-    padding: 8px 10px;
-    margin-bottom: 10px;
-}
+.error-truncation-note { font-weight: 600; margin-bottom: 10px; }   /* an amber note (shared.css .note-box) */
 
 .error-summary {
     display: flex;
@@ -1356,11 +1323,11 @@ body.auth-ready .container { display: grid; }
     align-items: baseline;
     margin-bottom: 6px;
 }
-.error-when    { font-size: var(--type-small); color: var(--text-faint); white-space: nowrap; }
+.error-when    { font-size: var(--type-small); color: var(--text-light); white-space: nowrap; }
 .error-member  { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); }
 .error-page    { font-size: var(--type-small); color: var(--text-mid); font-family: monospace; }
-.error-version { font-size: var(--type-badge); color: var(--text-faint); font-family: monospace; }
-.error-msg     { font-size: var(--type-small); color: var(--error-red); flex: 1 1 100%; word-break: break-word; margin-top: 2px; }
+.error-version { font-size: var(--type-badge); color: var(--text-light); font-family: monospace; }
+.error-msg     { font-size: var(--type-small); color: var(--error-text); flex: 1 1 100%; word-break: break-word; margin-top: 2px; }
 
 .error-stack-details { margin-bottom: 6px; }
 .error-stack-details summary {
@@ -1398,7 +1365,7 @@ body.auth-ready .container { display: grid; }
 .error-log-toolbar { margin: 2px 0 12px; }
 /* Error Log header count chip: red text on the shared .card-year-chip base — an error
    count wants the eye. Only ever visible when non-empty (0 → :empty hides it), so no state class. */
-.errorlog-count-chip { color: var(--error-red); }
+.errorlog-count-chip { color: var(--error-text); }
 /* Per-card "Try again" button (B2) — retries just this monitoring card, not a whole-page reload. */
 .card-retry-btn { margin-top: 10px; }
 
@@ -1422,7 +1389,7 @@ body.auth-ready .container { display: grid; }
    once the row got tight (v18.94 fix — the row was measured at 375px, which v18.93 never was). */
 .rr-main  { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 100%; overflow: hidden; }
 .rr-main strong { font-size: var(--type-body); color: var(--primary-blue); }
-.rr-when  { font-size: var(--type-small); color: var(--text-faint); }
+.rr-when  { font-size: var(--type-small); color: var(--text-light); }
 .rr-remedy {
     font-size: var(--type-small);
     color: var(--text-mid);
@@ -1502,13 +1469,9 @@ body.auth-ready .container { display: grid; }
     background-color: var(--surface-sunken); border-radius: var(--radius-sm);
 }
 .al-sheet-age { font-size: var(--type-label); color: var(--text-mid); }
-/* A caveat wears the page's own warning panel (.auth-gap-line, .roster-crosscheck-note): bold amber
-   text on its own read louder than the headline it qualifies. */
-.al-sheet-warn {
-    font-size: var(--type-label); font-weight: 400; color: var(--warning-amber); padding: 8px 10px;
-    background-color: color-mix(in oklch, var(--warning-amber) 12%, white);
-    border: 1px solid color-mix(in oklch, var(--warning-amber) 45%, white); border-radius: var(--radius-sm);
-}
+/* A caveat is an amber note (shared.css .note-box), as .roster-crosscheck-note is, at its summary's size and
+   weight: bold amber text on its own read louder than the headline it qualifies. */
+.al-sheet-warn { font-size: var(--type-label); }
 .al-sheet-overall { font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
 .al-sheet-totals, .al-sheet-list {
     margin: 0; padding-left: 18px; font-size: var(--type-label); color: var(--text-dark);
@@ -1929,7 +1892,7 @@ body.auth-ready .container { display: grid; }
 .speed-verdict--ok   { background: color-mix(in oklch, var(--warning-amber) 12%, white); border-color: color-mix(in oklch, var(--warning-amber) 45%, white); }
 .speed-verdict--ok   .speed-verdict-num { color: var(--warning-amber); }
 .speed-verdict--bad  { background: var(--error-bg);                                      border-color: color-mix(in oklch, var(--error-red) 35%, white); }
-.speed-verdict--bad  .speed-verdict-num { color: var(--error-red); }
+.speed-verdict--bad  .speed-verdict-num { color: var(--error-text); }
 .speed-verdict--none .speed-verdict-num { color: var(--text-mid); }
 
 .speed-legend {
