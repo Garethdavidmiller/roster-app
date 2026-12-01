@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: November 2026 — v27.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v27.80 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -401,8 +401,9 @@ it now.
 
 - **Git history keeps it — and so does one commit's SUBJECT line**, which every commit list shows.
   Rewriting either is the owner's call and has not been taken.
-- **The guard reads only the member table:** `roster-data.test.mjs` fails on a comment there about a
-  person's circumstances. `payroll-anonymity.test.mjs` matches a name and a payroll or balance term on
+- **The guards read only the member table:** `roster-data.test.mjs` fails on a comment there about a
+  person's circumstances, and `public-data-classification.test.mjs` on one carrying a date, history, a
+  quote or a leave figure. `payroll-anonymity.test.mjs` matches a name and a payroll or balance term on
   ONE line (leave figures within three), which is how this one passed.
 
 ### Admin/manager password is surname-derived (F-SEC-1) — the owner chose leave-as-is
