@@ -922,3 +922,16 @@ export async function asMirror(page) {
         await route.fulfill({ response: res, contentType: 'text/javascript', body: src.replaceAll(host, 'true') });
     });
 }
+
+/**
+ * Wait until an overlay has come to rest: every transition and animation on its `.lb-overlay` and everything inside
+ * it has finished, so what is measured next is the panel the reader sees, not a frame of its scale-in. Call it once
+ * the overlay is `.open`. POLLED, never a fixed sleep: `createLightbox` adds `.open` in a requestAnimationFrame, which
+ * WebKit throttles hard on a page it is not painting, so a loaded runner can start the transition after any sleep you
+ * pick. `getAnimations` flushes style, so a transition that has just begun is counted.
+ * @param {import('@playwright/test').Locator} inside the overlay, or any element in it
+ */
+export async function waitForOverlayAtRest(inside) {
+    await expect.poll(() => inside.evaluate(el => (el.closest('.lb-overlay') || el).getAnimations({ subtree: true }).length),
+        { message: 'the overlay never came to rest' }).toBe(0);
+}

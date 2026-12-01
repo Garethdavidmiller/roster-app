@@ -9,7 +9,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
-import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -261,7 +261,7 @@ test.describe('install notice — on an iPhone', () => {
         // THE WHOLE CARD FITS — no line under the fade, and the ✕ is not the only way out that can be seen.
         // scrollHeight against clientHeight, never a screenshot: a card caught mid-animation is scaled.
         await expect(page.locator('#installNoticeHave'), 'folded into the iPhone line').toBeHidden();
-        await page.waitForTimeout(600);   // past the open's scale-in
+        await waitForOverlayAtRest(page.locator('#installNoticeContent'));   // past the open's scale-in
         const fit = await page.locator('#installNoticeContent').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
         expect(fit.scroll, `the card scrolls: ${fit.scroll}px of content in ${fit.client}px`).toBeLessThanOrEqual(fit.client);
         const close = page.locator('#installNoticeClose');
@@ -527,7 +527,7 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
     const notice = page.locator('#teamNoticeLb');
     await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
     await expect(page.locator('#teamNoticeContent .lightbox-app-name')).toHaveText('See who you’re on duty with');
-    await page.waitForTimeout(600);                           // the open transition, so the card is measured at rest
+    await waitForOverlayAtRest(page.locator('#teamNoticeContent'));   // so the card is measured at rest
     const fit = await page.locator('#teamNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
     expect(fit, 'the card scrolls inside itself on an iPhone SE').toBeLessThanOrEqual(0);
     await page.locator('#teamNoticeShow').click();
@@ -563,7 +563,7 @@ for (const [width, height] of [[360, 740], [375, 667]]) {
         const notice = page.locator('#selectorNoticeLb');
         await expect(notice, 'every notice before it answered by the seeders').toHaveClass(/\bopen\b/, { timeout: 15_000 });
         await expect(page.locator('#selectorNoticeContent .lightbox-app-name')).toHaveText('See the proposals as a calendar');
-        await page.waitForTimeout(600);                           // the open transition, so the card is measured at rest
+        await waitForOverlayAtRest(page.locator('#selectorNoticeContent'));   // so the card is measured at rest
         const fit = await page.locator('#selectorNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
         expect(fit, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
         const go = page.locator('#selectorNoticeGo');
