@@ -7,7 +7,7 @@
  *   (`fmtPeriodDate`) or a range (`fmtPeriodRange`) into the words a manager reads — and, since
  *   v25.90, name the days a refused save found changed (`namedDays`), in the same words — and keep a
  *   date, a pair of times or a name on one line where the page writes them (`keepWholeParts`,
- *   `keepWholeHtml`), and a failed read's ↻ Try again (`retryButtonHtml`).
+ *   `keepWholeHtml`, `receiptListNode`), and a failed read's ↻ Try again (`retryButtonHtml`).
  * Does NOT own: the list, its year selector, the merge, or any DOM. Those are
  *   `admin-booked-periods.js`, which already takes all four as injected handles.
  * Edit here for: what counts as a gap, or how a period is worded.
@@ -158,4 +158,27 @@ export function keepWholeHtml(text, names = []) {
  */
 export function retryButtonHtml(attrs) {
     return `<button type="button" class="btn-action btn-secondary card-retry-btn" ${attrs}>↻ Try again</button>`;
+}
+
+/**
+ * A receipt's day lines as a `<ul>`, each date and pair of times kept on one line (`keepWholeParts`) — built as
+ * nodes, because the lines carry names and values that are data. The week grid's receipt and the range cards' use
+ * it, so the two cannot wrap a line differently.
+ * @param {Document} doc @param {string[]} lines
+ * @returns {HTMLUListElement}
+ */
+export function receiptListNode(doc, lines) {
+    const ul = doc.createElement('ul');
+    for (const l of lines) {
+        const li = doc.createElement('li');
+        for (const [s, whole] of keepWholeParts(l)) {
+            if (!whole) { li.appendChild(doc.createTextNode(s)); continue; }
+            const span = doc.createElement('span');
+            span.className = 'keep-whole';
+            span.textContent = s;
+            li.appendChild(span);
+        }
+        ul.appendChild(li);
+    }
+    return ul;
 }

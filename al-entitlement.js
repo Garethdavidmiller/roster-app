@@ -44,7 +44,7 @@
 import { getBaseShift, isSunday, isChristmasRD, parseISODate, formatISO } from './roster-data.js';
 import { getALEntitlement, dispatcherBaseAL, allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance } from './al-allowance-figures.js';
-import { isRestShift, isContractedWorkOverride, contractEvidence, shouldReplaceOverride, isBeforeMemberStart } from './override-utils.js';
+import { isRestShift, isContractedWorkOverride, contractEvidence, shouldReplaceOverride, isBeforeMemberStart, winnersByDate } from './override-utils.js';
 import { leaveYearOf, offeredJanuaries } from './leave-year.js';
 import { isChristmasClosureDate, boxingDayLieuDays, boxingDayForAllowance, allowanceYearsOf } from './christmas-leave.js';
 import { roleOn } from './roster-roles.js';
@@ -610,12 +610,7 @@ function lateWords(boxingYear, year) {
  */
 export function winningEntriesOfType(overrides, memberName, type) {
     if (!Array.isArray(overrides)) return [];
-    const winnerByDate = /** @type {Map<string, any>} */ (new Map());
-    for (const o of overrides) {
-        if (!o || o.memberName !== memberName || !o.date) continue;
-        if (shouldReplaceOverride(winnerByDate.get(o.date), o)) winnerByDate.set(o.date, o);
-    }
-    return [...winnerByDate.values()]
+    return [...winnersByDate(overrides, memberName).values()]
         .filter(o => o.type === type)
         .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 }

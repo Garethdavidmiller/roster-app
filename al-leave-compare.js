@@ -135,7 +135,7 @@
  */
 
 import { getBaseShift, parseISODate, isSunday, isOtherStaff } from './roster-data.js';
-import { shouldReplaceOverride, isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, tsToMillis } from './override-utils.js';
+import { isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, tsToMillis, winnersByDate } from './override-utils.js';
 import { consumesEntitlement, costsWithoutSpareCap, alPosition, entitlementFor, entitlementNote, countedAlDates, boxingDayLieuIn } from './al-entitlement.js';
 import { allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance, ALLOWANCE_YEARS, ALLOWANCE_MAX } from './al-allowance-figures.js';
@@ -184,21 +184,6 @@ export function leaveRecordability(member, year) {
     if (member.hidden) return 'leaver';
     if (allowance === null) return 'no-allowance';
     return null;
-}
-
-/**
- * The record that wins each date, across ALL of one member's records — not only their leave, the
- * same resolution `countedAlDates` makes (an orphaned leave copy beside a newer shift must not win).
- * @param {any[]} records @param {string} name
- * @returns {Map<string, any>}
- */
-export function winnersByDate(records, name) {
-    /** @type {Map<string, any>} */ const out = new Map();
-    for (const r of records || []) {
-        if (!r || r.memberName !== name || typeof r.date !== 'string') continue;
-        if (shouldReplaceOverride(out.get(r.date), r)) out.set(r.date, r);
-    }
-    return out;
 }
 
 /**

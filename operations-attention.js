@@ -143,7 +143,7 @@ export function allClear(reports) {
 }
 
 /** What the strip says once every item has answered with nothing to do. */
-export const ALL_CLEAR_LINE = 'Nothing needs your attention';
+const ALL_CLEAR_LINE = 'Nothing needs your attention';
 
 /**
  * The Staff Login Accounts card's two items, reported from ONE answer of its audit — or withdrawn

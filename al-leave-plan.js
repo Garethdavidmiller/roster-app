@@ -101,7 +101,7 @@
  */
 
 import { manualOverrideId } from './override-id.js';
-import { nextReplacedType, isForbiddenOnSunday, shouldReplaceOverride, isChristmasOrBoxingDay, chunkByWrites } from './override-utils.js';
+import { nextReplacedType, isForbiddenOnSunday, isChristmasOrBoxingDay, chunkByWrites, winnersByDate } from './override-utils.js';
 import { replacedTypeForSwap } from './al-swapped-days.js';
 import { nextLeaveYear, isValidLeaveYear } from './leave-year.js';
 import { isSunday } from './roster-data.js';
@@ -353,8 +353,7 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
  */
 function removeFor({ name, date, mine }) {
     const onDay = mine.filter(r => r.date === date);
-    /** @type {any} */ let winner = null;
-    for (const r of onDay) if (shouldReplaceOverride(winner ?? undefined, r)) winner = r;
+    const winner = winnersByDate(onDay, name).get(date) ?? null;
     const replacedFrom = winner?.type === LEAVE && typeof winner.replacedType === 'string' && winner.replacedType ? winner.replacedType : null;
     return { kind: 'remove', date, fixedId: manualOverrideId(name, date), shown: winner,
         replaces: onDay.filter(r => r.type === LEAVE), fields: null, replacedFrom };
@@ -370,8 +369,7 @@ function removeFor({ name, date, mine }) {
 function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
     const fixedId = manualOverrideId(name, date);
     const onDay = mine.filter(r => r.date === date);
-    /** @type {any} */ let winner = null;
-    for (const r of onDay) if (shouldReplaceOverride(winner ?? undefined, r)) winner = r;
+    const winner = winnersByDate(onDay, name).get(date) ?? null;
     const atFixed = onDay.find(r => r.id === fixedId) ?? null;
     // Whatever won the day, and every manual copy of it, except the fixed id, which is overwritten.
     /** @type {Map<string, any>} */ const replaces = new Map();

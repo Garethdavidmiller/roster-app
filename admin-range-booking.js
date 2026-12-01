@@ -32,7 +32,7 @@ import { teamMembers } from './roster-data.js';
 import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate, isSaveInFlight, setSaveInFlight,
          hasOverrideAuthorityFor } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
-import { keepWholeHtml, keepWholeParts } from './admin-period-dates.js';
+import { keepWholeHtml, receiptListNode } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
 import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally } from './admin-al-projection.js';
@@ -273,20 +273,7 @@ export function createRangeBookingSection(cfg) {
             const doc  = feedbackEl.ownerDocument;
             const wrap = doc.createElement('div');
             wrap.className = 'save-receipt';
-            const ul = doc.createElement('ul');
-            for (const l of lines) {
-                const li = doc.createElement('li');
-                // Each date and pair of times kept on one line (keepWholeParts); the words read the same.
-                for (const [s, whole] of keepWholeParts(l)) {
-                    if (!whole) { li.appendChild(doc.createTextNode(s)); continue; }
-                    const span = doc.createElement('span');
-                    span.className = 'keep-whole';
-                    span.textContent = s;
-                    li.appendChild(span);
-                }
-                ul.appendChild(li);
-            }
-            wrap.appendChild(ul);
+            wrap.appendChild(receiptListNode(doc, lines));
             feedbackEl.appendChild(wrap);
         }
     }

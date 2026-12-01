@@ -50,7 +50,7 @@
 /** @typedef {{ toSave: any[], toDelete: any[], skipped?: string[], kept?: string[] }} HeldBatch */
 /** @typedef {() => ({ headline: string, detail: string }|null)} Recheck  the asker's check, run again */
 /** What the bar says when a question asked again finds the booking now fits. */
-export const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ leave sheet: within the allowance',
+const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ leave sheet: within the allowance',
     sub: 'Select Save anyway to record it, or Cancel.' });
 
 /**

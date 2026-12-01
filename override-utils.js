@@ -12,6 +12,13 @@ export {
     isRestShift, OTHER_FLAVOURS, OTHER_RDW_DEFAULT_MINS, isOtherValue, parseOtherValue, composeOtherValue, resolveOtherPay,
 } from './other-day.js';
 
+/** Retired override types: no record is of these TYPES since the 4 Nov 2026 conversion (DATA_MODEL.md). THE NAMES
+ *  SURVIVE AS A HISTORIC `replacedType` on leave and absences recorded over those days, and decide whether that leave
+ *  cost a day (`contractEvidence`), so the sets below still classify them and firestore.rules still accepts them.
+ *  Dropping them would quietly move leave balances. override-utils.test.mjs holds both sets and the rules' list to
+ *  this declaration. */
+export const LEGACY_OVERRIDE_TYPES = Object.freeze(['allocated', 'overtime', 'swap']);
+
 /**
  * The override types that put CONTRACTED work on a day, as opposed to work the member volunteered for.
  *
@@ -21,13 +28,6 @@ export {
  * OVERTIME (declining it is not leave). Reusing that set would charge leave for declining overtime.
  * The retired type names split the same way — see `LEGACY_OVERRIDE_TYPES`.
  */
-/** Retired override types: no record is of these TYPES since the 4 Nov 2026 conversion (DATA_MODEL.md). THE NAMES
- *  SURVIVE AS A HISTORIC `replacedType` on leave and absences recorded over those days, and decide whether that leave
- *  cost a day (`contractEvidence`), so the sets below still classify them and firestore.rules still accepts them.
- *  Dropping them would quietly move leave balances. override-utils.test.mjs holds both sets and the rules' list to
- *  this declaration. */
-export const LEGACY_OVERRIDE_TYPES = Object.freeze(['allocated', 'overtime', 'swap']);
-
 export const CONTRACTED_WORK_TYPES = new Set([
     'shift', 'spare_shift', 'other',  // the last two only on a ROSTERED day — isContractedWorkOverride
     'allocated', 'swap',              // retired — a historic `replacedType` only; contracted, like `shift`
@@ -363,6 +363,22 @@ export function shouldReplaceOverride(existing, incoming) {
     if (existingIsImport && !incomingIsImport) return true;   // manual beats import
     if (!existingIsImport && incomingIsImport) return false;  // import can't beat manual
     return tsToMillis(incoming.createdAt) >= tsToMillis(existing.createdAt);
+}
+
+/**
+ * The record that wins each date, across ALL of one member's records — not only their leave: an orphaned leave
+ * copy beside a newer shift must not win. `shouldReplaceOverride` decided once per date, as every surface reads a
+ * day; use this rather than a loop of its own.
+ * @param {any[]|null|undefined} records @param {string} name
+ * @returns {Map<string, any>}
+ */
+export function winnersByDate(records, name) {
+    /** @type {Map<string, any>} */ const out = new Map();
+    for (const r of records || []) {
+        if (!r || r.memberName !== name || typeof r.date !== 'string') continue;
+        if (shouldReplaceOverride(out.get(r.date), r)) out.set(r.date, r);
+    }
+    return out;
 }
 
 /**

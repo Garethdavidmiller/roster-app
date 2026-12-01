@@ -359,7 +359,7 @@ Not a module — the pieces a locked-out member's "ask the admin" request passes
 - **Exports:** `initAccountStatus` · `createResetRequests`
 
 ### `operations-reports.js` / `operations-errors.js` / `operations-usage.js` / `operations-speed.js`
-- **Exports of `operations-reports.js`:** `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `staffPageIds` · `withEveryStaffPage` · `_cardLoadError` · `_usageMonthLabel` · `_relativeTime`
+- **Exports of `operations-reports.js`:** `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `staffPageIds` · `withEveryStaffPage` · `_cardLoadError` · `_monthToggle` · `_usageMonthLabel` · `_relativeTime`
 - **Exports of `operations-errors.js`:** `initErrorLog`
 - **Exports of `operations-usage.js`:** `initUsageCard`
 - **Exports of `operations-speed.js`:** `initPageSpeedCard`
@@ -521,7 +521,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `LEAVE_FILE_FORMAT` · `LEAVE_FILE_VERSION` · `LEAVE_FILE_MAX_AGE_DAYS` · `LEAVE_FILE_MAX_BYTES` · `GRADES` · `FOUND_IN` · `NOT_IMPORTED_REASONS` · `canonicalJson` · `leaveFileDigest` · `sealLeaveFile` · `isRealIsoDate` · `isSundayIso` · `isChristmasIso` · `leaveFileAgeDays` · `londonDayOf` · `usedRow` · `personSums` · `readLeaveFile` · `validateLeaveFile` · `describeRefusal`
 
 ### `al-leave-compare.js`
-- **Exports:** `DAY_STATES` · `NEEDS_A_LOOK` · `COUNT_KEYS` · `REMOVAL_VERDICTS` · `TIMED_SHIFT` · `leaveRecordability` · `winnersByDate` · `removalVerdict` · `comparePerson` · `compareLeaveFile`
+- **Exports:** `DAY_STATES` · `NEEDS_A_LOOK` · `COUNT_KEYS` · `REMOVAL_VERDICTS` · `TIMED_SHIFT` · `leaveRecordability` · `removalVerdict` · `comparePerson` · `compareLeaveFile`
 
 ### `al-leave-plan.js`
 - **Exports:** `oldestSaveableYear` · `ANSWERS` · `ABSENCE_ANSWERS` · `SHIFT_ANSWERS` · `REPLACED_ANSWERS` · `ANSWERS_BY_KIND` · `dayKey` · `parseDayKey` · `writableDate` · `removableDate` · `questionsFor` · `questionKinds` · `carryAnswers` · `isReplacedQuestion` · `isAbsenceQuestion` · `isShiftQuestion` · `planPerson` · `writesFor` · `saveParts` · `saveTotals` · `recordsAfter` · `saveRefusal`
@@ -632,10 +632,10 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `planAlWeekSave` · `planAlDelete`
 
 ### `admin-al-spare-note.js`
-- **Exports:** `spareShiftNote` · `countSpareDays` · `spareDaysOf` · `spareWeekDaysOf`
+- **Exports:** `spareShiftNote` · `spareDaysOf` · `spareWeekDaysOf`
 
 ### `admin-period-dates.js`
-- **Exports:** `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml` · `retryButtonHtml`
+- **Exports:** `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml` · `retryButtonHtml` · `receiptListNode`
 
 ### `admin-booked-periods.js`
 - **Exports:** `periodDelete` · `splitAtYearEnd` · `bookedYears` · `pickBookedYear` · `createBookedPeriods`
@@ -644,7 +644,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `createPeriodDelete`
 
 ### `admin-confirm-bar.js`
-- **Exports:** `RECHECK_FITS` · `createConfirmBar`
+- **Exports:** `createConfirmBar`
 
 ### `two-tap.js`
 - **Exports:** `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm`
@@ -710,7 +710,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `TIMETABLE_CHANGE` · `TIMETABLE_SEND_HOUR` · `timetableListed` · `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `MAIN_ADDRESS` · `MIRROR_OFF_LINE` · `notifCardWords`
 
 ### `doc-upload.js`
-- **Exports:** `hiddenByNewerLine` · `isPdfFile` · `isDocxFile` · `initDocUploadCard`
+- **Exports:** `isPdfFile` · `isDocxFile` · `initDocUploadCard`
 
 ### `operations-account-setup.js`
 - **Exports:** `initAuthSetup`
@@ -911,7 +911,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `NEWSLETTER_CARD` · `CARD_TIPS`
 
 ### `operations-attention.js`
-- **Exports:** `ATTENTION_CATALOGUE` · `attentionBadge` · `buildAttentionItems` · `allClear` · `ALL_CLEAR_LINE` · `reportLoginAccounts` · `withdrawLoginAccounts` · `createAttentionStrip`
+- **Exports:** `ATTENTION_CATALOGUE` · `attentionBadge` · `buildAttentionItems` · `allClear` · `reportLoginAccounts` · `withdrawLoginAccounts` · `createAttentionStrip`
 
 ### `operations-doc-links.js`
 - **Exports:** `ROTATE_LINKS_URL` · `docLinksRequestInFlight` · `requestLinkRotation` · `describePreview` · `describeResult` · `checkFailure` · `runFailure` · `initDocLinksCard`
@@ -973,7 +973,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `isClockTime` · `formatClockInput` · `finaliseClockInput` · `noteClockBoxBefore` · `shapeClockBox` · `shapeClockBoxInPlace` · `settleClockBox` · `clockTextStatus` · `readClockBox` · `timePairError` · `composeTimedValue`
 
 ### `override-utils.js`
-- **Exports:** `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `shouldReplaceOverride` · `withOutrankedManualCopies` · `reconcileRangeIntoCache` · `computePeriodDeleteIds` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
+- **Exports:** `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `reconcileRangeIntoCache` · `computePeriodDeleteIds` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
 
 ### `other-day.js`
 - **Exports:** `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay`

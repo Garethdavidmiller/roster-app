@@ -134,6 +134,40 @@ function _cardLoadError(content, message, retryFn) {
     content.appendChild(btn);
 }
 
+/**
+ * The "This month / Last month" pair the Usage and App Speed cards share: a labelled group of two buttons, each saying
+ * whether it is pressed, starting on "This month".
+ * @param {(which: 'this'|'last') => void} onChange called with the month newly pressed, never for the one already on
+ * @returns {HTMLElement}
+ */
+function _monthToggle(onChange) {
+    const group = document.createElement('div');
+    group.className = 'speed-toggle';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Time window');
+    /** @type {'this'|'last'} */ let active = 'this';
+    for (const [key, label] of /** @type {Array<['this'|'last', string]>} */ ([['this', 'This month'], ['last', 'Last month']])) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'speed-toggle-btn' + (key === active ? ' speed-toggle-btn--on' : '');
+        btn.textContent = label;
+        btn.dataset.month = key;
+        btn.setAttribute('aria-pressed', String(key === active));
+        btn.addEventListener('click', () => {
+            if (active === key) return;
+            active = key;
+            group.querySelectorAll('.speed-toggle-btn').forEach(b => {
+                const on = /** @type {HTMLElement} */ (b).dataset.month === active;
+                b.classList.toggle('speed-toggle-btn--on', on);
+                b.setAttribute('aria-pressed', String(on));
+            });
+            onChange(key);
+        });
+        group.appendChild(btn);
+    }
+    return group;
+}
+
 /** "2026-06" → "June 2026" for the Usage card heading. */
 function _usageMonthLabel(/** @type {string} */ ym) {
     const [y, m] = String(ym).split('-').map(Number);
@@ -158,4 +192,4 @@ function _relativeTime(/** @type {Date} */ date) {
     return `${rel} · ${exact}`;
 }
 
-export { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _usageMonthLabel, _relativeTime };
+export { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _monthToggle, _usageMonthLabel, _relativeTime };

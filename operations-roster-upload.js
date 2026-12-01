@@ -577,11 +577,6 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             outcomeEl.innerHTML = html;
         }
 
-        // ---- Cross-check confidence note (v16.70) ----
-        // The server's column cross-check FAILS OPEN when the AI omits columnScan — sensible for
-        // availability, but the reduced confidence must not be invisible to the admin. Only shown
-        // when the (new) field is present and not 'complete', so an older deployed Function stays
-        // silent rather than false-alarming.
         changeList.innerHTML = '';
 
         // ---- The original roster (v22.16; DEAD from the day it shipped, fixed v22.52) ----
@@ -599,7 +594,12 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 + `📄 Download the original roster (${esc(pdfFile.name)})</button>`);
         }
 
-        // 'not-applicable' (v24.23): the grid placed every day, so there is nothing to double-check.
+        // ---- Cross-check confidence note ----
+        // The server's column cross-check FAILS OPEN when the AI omits columnScan — sensible for
+        // availability, but the reduced confidence must not be invisible to the admin. Only shown
+        // when the field is present and not 'complete', so an older deployed Function stays silent
+        // rather than false-alarming. 'not-applicable': the grid placed every day, so there is nothing
+        // to double-check.
         if (parsedResult.crossCheck && parsedResult.crossCheck !== 'complete' && parsedResult.crossCheck !== 'not-applicable') {
             const ccNote = document.createElement('div');
             ccNote.className = 'roster-crosscheck-note';

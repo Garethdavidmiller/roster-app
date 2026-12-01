@@ -52,7 +52,7 @@ const NEWEST_WAIT_MS = 3000;
  * @param {string} newest  both dates as app copy spells them
  * @returns {string}
  */
-export function hiddenByNewerLine(noun, date, newest) {
+function hiddenByNewerLine(noun, date, newest) {
   return `${noun} uploaded for ${date} — but staff are shown the newest one, dated ${newest}, so they won’t see this one.`;
 }
 

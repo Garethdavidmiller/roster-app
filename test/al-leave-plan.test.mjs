@@ -23,14 +23,14 @@ import { readFileSync } from 'node:fs';
 import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
     writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
     questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate, saveParts } from '../al-leave-plan.js';
-import { LOG_MAX_DAYS, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays } from '../al-leave-log.js';
+import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays } from '../al-leave-log.js';
 import { receiptWords, savedCounts } from '../al-leave-words.js';
 import { comparePerson, DAY_STATES } from '../al-leave-compare.js';
 import { getBaseShift, parseISODate, isSunday, isBankHoliday } from '../roster-data.js';
 import { manualOverrideId } from '../override-id.js';
 import { SUNDAY_FORBIDDEN_TYPES } from '../override-utils.js';
 import { consumesEntitlement } from '../al-entitlement.js';
-import { winnersByDate } from '../al-leave-compare.js';
+import { winnersByDate } from '../override-utils.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from '../al-leave-file.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -1038,6 +1038,15 @@ describe('the log is built from what the app holds after the Save', () => {
         const removedCap = /removed\.size\(\) <= (\d+)/.exec(block);
         assert.ok(removedCap, 'the cap on removed was not found in the alUploads rules');
         assert.equal(Number(removedCap[1]), LOG_MAX_DAYS, 'a log removing as many days as it may hold in line is accepted');
+    });
+
+    // …AND LOG_MAX_ALLOWANCES IS THE RULES' CAP ON `allowances`: above it the client would build a log the rules refuse.
+    test('LOG_MAX_ALLOWANCES is the cap firestore.rules puts on a log’s allowances', () => {
+        const rules = readFileSync(new URL('./firestore.rules', REPO_ROOT_URL), 'utf8');
+        const block = rules.slice(rules.indexOf('match /alUploads/'));
+        const cap = /allowances\.size\(\) <= (\d+)/.exec(block);
+        assert.ok(cap, 'the cap on allowances was not found in the alUploads rules');
+        assert.equal(Number(cap[1]), LOG_MAX_ALLOWANCES);
     });
 });
 

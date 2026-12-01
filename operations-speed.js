@@ -37,7 +37,7 @@ import {
     compactPct, THIN_SAMPLE,
 } from './perf-stats.js';
 import { escapeHtml } from './roster-data.js';
-import { PRIVACY_FOOTER, PAGE_META, _cardLoadError, _usageMonthLabel } from './operations-reports.js';
+import { PRIVACY_FOOTER, PAGE_META, _cardLoadError, _monthToggle, _usageMonthLabel } from './operations-reports.js';
 
 /** WHEN THE TIMING CHANGED, in the card's words: v24.98, the release `CLEAN_TIMINGS_FROM` and `UPDATE_OPENS_FROM`
  *  name, shipped on 26 October 2026. The card says the time rather than the version, which is developer-speak that
@@ -398,11 +398,7 @@ async function initPageSpeedCard() {
         content.innerHTML = '';
 
         // ── Window toggle: This month / Last month (trend across deploys; stable early in a month) ──
-        let active = 'thisMonth';
-        const toggle = document.createElement('div');
-        toggle.className = 'speed-toggle';
-        toggle.setAttribute('role', 'group');
-        toggle.setAttribute('aria-label', 'Time window');
+        /** @type {'thisMonth'|'lastMonth'} */ let active = 'thisMonth';
         const body = document.createElement('div');
 
         /** Render the body for the active window. */
@@ -457,24 +453,7 @@ async function initPageSpeedCard() {
             body.appendChild(footer());
         };
 
-        [['thisMonth', 'This month'], ['lastMonth', 'Last month']].forEach(([key, label]) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'speed-toggle-btn' + (key === active ? ' speed-toggle-btn--on' : '');
-            btn.textContent = label;
-            btn.setAttribute('aria-pressed', String(key === active));
-            btn.addEventListener('click', () => {
-                if (active === key) return;
-                active = key;
-                toggle.querySelectorAll('.speed-toggle-btn').forEach((b, i) => {
-                    const on = (i === 0 ? 'thisMonth' : 'lastMonth') === active;
-                    b.classList.toggle('speed-toggle-btn--on', on);
-                    b.setAttribute('aria-pressed', String(on));
-                });
-                render();
-            });
-            toggle.appendChild(btn);
-        });
+        const toggle = _monthToggle((which) => { active = which === 'this' ? 'thisMonth' : 'lastMonth'; render(); });
 
         content.appendChild(toggle);
         content.appendChild(body);

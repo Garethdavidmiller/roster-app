@@ -11,7 +11,7 @@
  * Initialised by admin-app.js via initOverrides().
  */
 
-import { teamMembers, getBaseShift, formatISO, isSunday, parseISODate } from './roster-data.js';
+import { teamMembers, getBaseShift, formatISO, parseISODate } from './roster-data.js';
 import { shouldReplaceOverride, buildOverrideWrite, buildOverrideCacheRecord, nextLeaveYear, chunkByWrites } from './override-utils.js';
 import { manualOverrideId } from './override-id.js';
 import { db, doc, serverTimestamp, auth, writeWithClaimRetry, COLLECTIONS } from './firebase-client.js';
@@ -360,8 +360,8 @@ export function validateShiftRules(toSave, memberName, toDelete = []) {
 // ── RANGE ABSENCE SAVE ───────────────────────────────────────────────────────
 /**
  * Writes a batch of AL or absence overrides for a date range.
- * Filters out rest days and Sundays — EXCEPT rest days passed in `swappedDates`, which the admin
- * has declared swapped-in working days; writes RD corrections for Sundays that
+ * Filters out rest days and Sundays (`rangeWriteDates`: the range card skips every rest day, owner,
+ * 30 Nov 2026 — leave on one that counts is the week grid's); writes RD corrections for Sundays that
  * have a worked base shift. Updates the in-memory cache, re-renders the table,
  * and brings the week grid into line with the booking (admin-own-write.js).
  *
@@ -374,13 +374,11 @@ export function validateShiftRules(toSave, memberName, toDelete = []) {
  * @param {string}   opts.memberName
  * @param {string[]} opts.dates       Full date range including rest days
  * @param {string}   opts.changedBy   Written to the Firestore changedBy field
- * @param {string[]} [opts.swappedDates] Rest days the admin has DECLARED swapped-in working days,
- *        written as leave that COSTS a day (`replacedType: 'shift'`). Only the AL card supplies these.
  * @returns {Promise<{workingCount: number, sundayCount: number, cleared: string[]}>} `cleared`: the days whose
  *          change staged in Change a Shift the booking cleared — and on an error after part of it landed, `err.cleared`
  * @throws {Error} 'auth/session-expired' if no Firebase Auth session, or Firestore error
  */
-export async function recordRangeOverrides({ type, value, memberName, dates, changedBy, swappedDates = [] }) {
+export async function recordRangeOverrides({ type, value, memberName, dates, changedBy }) {
     // auth.currentUser is briefly null while a returning session restores; without this wait a save in
     // that window throws a FALSE 'auth/session-expired'. As executeSave().
     await sessionReady;
@@ -395,11 +393,8 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
 
     const ovByDate = buildMemberDateMap(memberName);   // priority-correct: manual beats roster_import
 
-    // Declared swapped-in rest days fail `isWorkingDate` (hence the question), so they are unioned in,
-    // with a forced `replacedType` below. Never a Sunday: it holds no annual leave, for any grade.
-    const swapped = new Set((Array.isArray(swappedDates) ? swappedDates : []).filter(d => !isSunday(d)));
-    // Which dates are written: `rangeWriteDates` — an answered-"free" rest day never (review A2).
-    const workingDates = rangeWriteDates({ type, dates, memberObj, ovByDate, swappedDates: [...swapped] });
+    // Which dates are written: `rangeWriteDates` — never a rest day the range skips.
+    const workingDates = rangeWriteDates({ type, dates, memberObj, ovByDate });
 
     // A Sunday in the range with a worked base shift gets an RD correction, so the shift does not show
     // during the absence — unless it already holds a rest value or a WORKED record it would erase. ONE
@@ -437,8 +432,8 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
                 const fill = (w) => { docs = []; delIds = new Set(); slice.forEach(op => {
                     const existing = ovByDate.get(op.date);
                     // Read BEFORE the delete, which destroys it: the only record that a swapped-in day was
-                    // contracted work, and of a moved January day's year. A declared swap records `shift`.
-                    const replacedType = replacedTypeOnWrite(existing, op.type, swapped.has(op.date));
+                    // contracted work, and of a moved January day's year.
+                    const replacedType = replacedTypeOnWrite(existing, op.type, false);
                     const fixedId = manualOverrideId(memberName, op.date);   // one per member and date
                     for (const id of idsReplacedBy(memberName, op.date, existing?.id)) {
                         if (!delIds.has(id)) { w.delete(doc(db, COLLECTIONS.overrides, id)); delIds.add(id); }

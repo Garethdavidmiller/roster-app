@@ -9,7 +9,7 @@
 import { sessionReady } from './session.js';
 import { withClaimRetry, getUsageStats, getSignInStats } from './firebase-client.js';
 import { escapeHtml } from './roster-data.js';
-import { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _usageMonthLabel } from './operations-reports.js';
+import { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _monthToggle, _usageMonthLabel } from './operations-reports.js';
 
 // ============================================
 // USAGE CARD
@@ -75,11 +75,7 @@ async function initUsageCard() {
         _appendOriginSection(content, stats.origins || []);
 
         // Page popularity — This month / Last month toggle (trend; stable early in a month).
-        let popActive = 'this';
-        const popToggle = document.createElement('div');
-        popToggle.className = 'speed-toggle';
-        popToggle.setAttribute('role', 'group');
-        popToggle.setAttribute('aria-label', 'Time window');
+        /** @type {'this'|'last'} */ let popActive = 'this';
         const heading = _sectionHeading('\u{1F440}', 'Page popularity', true);
         const headingText = /** @type {HTMLElement} */ (heading.lastElementChild);
         const popBody = document.createElement('div');
@@ -153,24 +149,7 @@ async function initUsageCard() {
             }
         };
 
-        [['this', 'This month'], ['last', 'Last month']].forEach(([key, label]) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'speed-toggle-btn' + (key === popActive ? ' speed-toggle-btn--on' : '');
-            btn.textContent = label;
-            btn.setAttribute('aria-pressed', String(key === popActive));
-            btn.addEventListener('click', () => {
-                if (popActive === key) return;
-                popActive = key;
-                popToggle.querySelectorAll('.speed-toggle-btn').forEach((b, i) => {
-                    const on = (i === 0 ? 'this' : 'last') === popActive;
-                    b.classList.toggle('speed-toggle-btn--on', on);
-                    b.setAttribute('aria-pressed', String(on));
-                });
-                renderPop();
-            });
-            popToggle.appendChild(btn);
-        });
+        const popToggle = _monthToggle((which) => { popActive = which; renderPop(); });
 
         // Heading FIRST, then its toggle. Appended the other way round, the "This month / Last
         // month" buttons sat above the only text that says what they filter — so they read as
