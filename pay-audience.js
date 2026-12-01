@@ -30,10 +30,11 @@
 import { gradeForRole, isOtherStaff } from './roster-data.js';
 import { roleOn, rolesInRange } from './roster-roles.js';
 import { PAGE_POLICIES, requirePageAuth } from './auth-policy.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * True when the member's grade on `date` is one the Pay Calculator has confirmed rates for.
- * @param {any} member  teamMembers entry, or null
+ * @param {TeamMember|null|undefined} member  teamMembers entry, or null
  * @param {Date} date
  * @returns {boolean}
  */
@@ -45,7 +46,7 @@ export function pricedGradeOn(member, date) {
  * True when the member held a grade with confirmed rates on ANY day from `start` to `end`, both
  * inclusive — counting only days they were employed: a day before a `startDate` is nobody's grade
  * (a `noProRate` secondment return was employed throughout, so theirs all count).
- * @param {any} member  teamMembers entry, or null
+ * @param {TeamMember|null|undefined} member  teamMembers entry, or null
  * @param {Date} start @param {Date} end
  * @returns {boolean}
  */
@@ -66,7 +67,7 @@ export function heldPricedGrade(member, start, end) {
  * Staff from a priced grade keeps that grade in `roleHistory`, which priced its old payslips while the
  * policy said refuse. So the policy is asked here, with the row's own flag, and wins: the page, the
  * Calendar's notices and Settings' Pay card then give one answer.
- * @param {any} member  teamMembers entry, or null
+ * @param {TeamMember|null|undefined} member  teamMembers entry, or null
  * @param {{ periods?: Array<{ start: Date, cutoff: Date }>, today?: Date }} [o]
  * @returns {boolean}
  */
@@ -92,7 +93,7 @@ export function payCalculatorPrices(member, { periods = [], today = new Date() }
  * Settings Notifications card both ask this. Settings asked `payCalculatorPrices`, so a member the Pay page
  * admits on an old payslip was promised a reminder the server never sends them. `pay-audience.test.mjs`
  * holds it equal to the generator's lists for every row on the roster.
- * @param {any} member  teamMembers entry, or null
+ * @param {TeamMember|null|undefined} member  teamMembers entry, or null
  * @returns {boolean}
  */
 export function sentPayReminder(member) {

@@ -34,6 +34,8 @@ import { setStatus } from './status-text.js';
 // reaches the gstatic SDK, so it cannot load in Node), and is re-exported here for its importers.
 export { HM_PAIRS } from './paycalc-format.js';
 import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
+/** @typedef {import('./paycalc-periods.js').Period} Period */
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 // ── RENDER CACHE ──────────────────────────────────────────────────────────────
 // Avoids the parse+layout cost of innerHTML when the rendered string is identical
@@ -386,7 +388,7 @@ export function updateRosterHint() {
 /**
  * Show (or hide) a notice when the logged-in member started mid-period,
  * explaining that their contracted hours have been pro-rated.
- * @param {any} p - Current period object.
+ * @param {Period|null|undefined} p - Current period object.
  */
 export function updateJoinerNotice(p) {
   const el = document.getElementById('joinerNotice');
@@ -546,7 +548,7 @@ function _hasEntry(cat) {
  * before its clear. On COMPLETE data that null IS the calendar answering "none", so it is answered
  * with zeros the clear can act on. On base-only it stays null — the missing record might be exactly
  * the hours on screen, the rule `clearZeros` already keeps.
- * @param {any} p @param {any} member
+ * @param {Period} p @param {TeamMember|null|undefined} member
  */
 function _suggestionOrNone(p, member) {
   const s = getRosterSuggestion(p, member);
@@ -594,7 +596,7 @@ export function fillCategoryFromRoster(cat, autosave) {
  * 11): the suggestion feeds the live £ but is NOT saved, or merely VIEWING a payslip would count it
  * as "entered" for HPP, the year so far and back pay. Saving needs an explicit act: typing anything
  * (autosave takes the gold values with it) or the Fill from calendar buttons.
- * @param {any} p - the payslip the fetch is for
+ * @param {Period} p - the payslip the fetch is for
  * @param {string} memberName
  * @param {{ calculate: () => void, touchedSinceFetch: () => boolean, loadWasCorrupt: () => boolean }} coordinator
  *   touchedSinceFetch — the member typed into or cleared an hours field while the fetch was in

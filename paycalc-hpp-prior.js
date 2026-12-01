@@ -27,6 +27,8 @@ import { fmt, fdLong, isDataEmpty } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { hppPayslipForTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { resolveHppForPeriod, readHppState, _varPayForPeriod, _hoursEstimate, priorHppToStore, _typedByMember, _sourceOf } from './paycalc-hpp-reads.js';
+/** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── PRIOR YEAR HPP SECTION ───────────────────────────────────────────────────
 // Shows the previous tax year's HPP estimate (or confirmed actual) in the HPP card.
@@ -37,7 +39,7 @@ import { resolveHppForPeriod, readHppState, _varPayForPeriod, _hoursEstimate, pr
  * and repaint the section. The caller commits on `change` (leaving the field), never per keystroke,
  * which flashed "✓ Confirmed £8.00" on the way to 843 and let a stray key delete a confirmed figure.
  * The first tax year on record has no prior year to commit to.
- * @param {any} ty - the viewed payslip's tax year @param {string} raw - the field's text
+ * @param {TaxYear} ty - the viewed payslip's tax year @param {string} raw - the field's text
  */
 export function commitPriorHppActual(ty, raw) {
   const idx = CONFIG.TAX_YEARS.findIndex(t => t.label === ty.label);
@@ -84,7 +86,7 @@ function _priorSourcePrompt(priorTy, source) {
 
 /**
  * Update the prior-year HPP section of the HPP card.
- * @param {any} ty - Current tax year object from CONFIG.TAX_YEARS.
+ * @param {TaxYear} ty - Current tax year object from CONFIG.TAX_YEARS.
  * Stores and deletes only through the write gate, which refuses while anything is unread (paycalc-store.js).
  * @param {{ hold?: boolean }} [o]  calcHPP's: something is unread, so the confirm box is locked — its read may be the failed one
  */
@@ -149,7 +151,7 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
       // year prices at last year's rate, never the current one — and per payslip, by the grades its
       // days were worked under (settledRateFor).
       let _priorVar = 0;
-      _priorPeriods.forEach(/** @param {any} p */ p => {
+      _priorPeriods.forEach(/** @param {Period} p */ p => {
         try {
           const parsed = readSavedPeriod(p.num);
           if (parsed.error) { _priorSkipped++; if (parsed.unread) _priorUnread++; console.warn('[PayCalc] HPP prior-year unreadable period', p.num); return; }

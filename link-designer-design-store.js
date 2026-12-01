@@ -370,7 +370,7 @@ export function createDesignStore(deps) {
                     return moved ? { by: d.updatedBy || 'Someone', at: d.updatedAt || null, rev: liveRev } : null;
                 };
                 try {
-                    await withClaimRetry(() => runTx([ref], async (/** @type {any} */ tx) => {
+                    await withClaimRetry(() => runTx([ref], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                         // A retried transaction must not keep the losing attempt's verdict. Pinned by
                         // "a RETRIED forced save decides afresh" in link-designer-design-store.test.mjs.
                         deletedData = null; gone = false; movedOn = null;
@@ -412,7 +412,7 @@ export function createDesignStore(deps) {
             // "offline" may not buy the path rule 2 keeps for the absence of a server. (Create and
             // delete, with no read to serialise, ask `offlineNow()` first.) `rename` tries first too.
             try {
-                await withClaimRetry(() => runTx([ref], async (/** @type {any} */ tx) => {
+                await withClaimRetry(() => runTx([ref], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     const snap = await tx.get(ref);
                     // A document that has GONE (removed for good from the bin) takes the same exit
                     // as the forced path's `gone`, with no deleter. Writing here would recreate it
@@ -485,7 +485,7 @@ export function createDesignStore(deps) {
             /** What the transaction found where a live design should be. @type {any} */
             let gone = null;
             try {
-                await withClaimRetry(() => runTx([ref], async (/** @type {any} */ tx) => {
+                await withClaimRetry(() => runTx([ref], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     gone = null;
                     const snap = await tx.get(ref);
                     // IS IT STILL A LIVE DESIGN? Asked like every other transaction here: binned
@@ -575,7 +575,7 @@ export function createDesignStore(deps) {
             if (offlineNow()) return consultThenQueue();
             /** @type {any} */ let found = null;
             try {
-                await withClaimRetry(() => runTx([ref], async (/** @type {any} */ tx) => {
+                await withClaimRetry(() => runTx([ref], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     found = null;   // a retried transaction re-decides from scratch
                     const snap = await tx.get(ref);
                     if (!snap.exists()) { found = { status: 'gone' }; return; }
@@ -604,7 +604,7 @@ export function createDesignStore(deps) {
          */
         async binIfStill(id, by, stillMatches) {
             let moved = false;
-            await withClaimRetry(() => runTx([refFor(id)], async (/** @type {any} */ tx) => {
+            await withClaimRetry(() => runTx([refFor(id)], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                 moved = false;
                 const snap = await tx.get(refFor(id));
                 if (!snap.exists() || isDeleted(snap.data()) || !stillMatches(snap.data())) return;
@@ -636,7 +636,7 @@ export function createDesignStore(deps) {
             /** @type {{name: any, patterns: any, window: any}|null} */
             let content = null;
             try {
-                await withClaimRetry(() => runTx([ref], async (/** @type {any} */ tx) => {
+                await withClaimRetry(() => runTx([ref], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     const snap = await tx.get(ref);
                     // WHAT IS ACTUALLY THERE, asked inside the transaction, as `purge` does: the row
                     // pressed came from a bin loaded earlier. Gone for good, the merge would write a
@@ -683,7 +683,7 @@ export function createDesignStore(deps) {
             const ref = refFor(id);
             let outcome = /** @type {'removed'|'gone'} */ ('removed');
             try {
-                await withClaimRetry(() => runTx([ref], async (/** @type {any} */ tx) => {
+                await withClaimRetry(() => runTx([ref], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     const snap = await tx.get(ref);
                     if (!snap.exists()) { outcome = 'gone'; return; }
                     if (!isDeleted(snap.data())) throw new Error('design-restored');

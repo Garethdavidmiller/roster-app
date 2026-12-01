@@ -77,7 +77,7 @@ export const DEFAULT_FETCH_TIMEOUT_MS = 65_000;
 /** @returns {Error} the caller-cancelled error, tagged so `isFetchAborted` can spot it. */
 function abortedError() {
     const e = new Error('Request cancelled');
-    /** @type {any} */ (e).code = FETCH_ABORTED_CODE;
+    /** @type {{ code?: string }} */ (e).code = FETCH_ABORTED_CODE;
     return e;
 }
 
@@ -197,7 +197,7 @@ export async function fetchBytesWhileArriving(url, { signal = null } = {}, stall
 /** @param {number} timeoutMs @returns {Error} our bound's error, tagged so `isFetchTimeout` spots it. */
 function timeoutError(timeoutMs) {
     const e = new Error(`Request timed out after ${Math.round(timeoutMs / 1000)}s`);
-    /** @type {any} */ (e).code = FETCH_TIMEOUT_CODE;
+    /** @type {{ code?: string }} */ (e).code = FETCH_TIMEOUT_CODE;
     return e;
 }
 

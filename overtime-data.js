@@ -88,7 +88,7 @@ async function postOnce(name, body, opts, fresh) {
         // The SDK draws the line itself: a refresh that cannot reach the network (its own timeout
         // included) fails `auth/network-request-failed`, and it treats any OTHER failure as a token
         // that is no longer valid. So `offline` is that one code: nothing was sent, try again.
-        const code = /** @type {any} */ (err)?.code === 'auth/network-request-failed' ? 'offline' : 'no-session';
+        const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code === 'auth/network-request-failed' ? 'offline' : 'no-session';
         return { ok: false, code };
     }
 

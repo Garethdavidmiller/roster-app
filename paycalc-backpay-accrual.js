@@ -22,6 +22,7 @@ import { RATE_125, RATE_150, RATE_300, capHours, awardFromForYear } from './payc
 import { periodsInTaxYear } from './paycalc-hpp-schedule.js';
 import { CONFIG as PERIOD_CONFIG } from './paycalc-periods.js';
 import { allRatesOnRecord } from './paycalc-backpay-state.js';
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── PAID-IN PERIOD (pure) ─────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ import { allRatesOnRecord } from './paycalc-backpay-state.js';
  */
 export function paidInPeriodNum(periods, awardFrom) {
   if (!awardFrom) return null;
-  const p = periods.find(/** @param {any} x */ x => x.payday >= awardFrom);
+  const p = periods.find(/** @param {{num:number, payday:Date}} x */ x => x.payday >= awardFrom);
   return p ? p.num : null;
 }
 

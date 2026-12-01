@@ -67,7 +67,7 @@ export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, 
         const anchor = await fs.getDoc(fs.doc(fs.db, collectionName, excludeDate));
         serverNow = anchor.exists() ? /** @type {any} */ (anchor.data())?.uploadedAt?.toDate?.() : null;
     } catch (e) {
-        console.warn(`[pruneOldDocs] ${collectionName} could not read a server time — skipping:`, /** @type {any} */ (e)?.code);
+        console.warn(`[pruneOldDocs] ${collectionName} could not read a server time — skipping:`, /** @type {{ code?: string }|null|undefined} */ (e)?.code);
         return;
     }
     if (!serverNow) {
@@ -92,7 +92,7 @@ export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, 
                 // between it and here meant deleting the FRESH metadata and cleaning up the stale
                 // object — document vanished, newer file orphaned. Re-read, and stand down if the
                 // path has moved.
-                const removed = await fs.runTransaction(fs.db, async (/** @type {any} */ tx) => {
+                const removed = await fs.runTransaction(fs.db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     const ref  = fs.doc(fs.db, collectionName, d.id);
                     const cur  = await tx.get(ref);
                     if (!cur.exists()) return false;                       // already gone

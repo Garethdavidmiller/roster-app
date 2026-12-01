@@ -45,6 +45,7 @@ import { fmtPeriodDate } from './admin-period-dates.js';
 import { formatISO } from './roster-data.js';
 import { saveFailureMessage } from './claim-retry.js';
 import { withClearedDays } from './admin-own-write.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** "3 days left", "1 day left", "2 over" — a remaining figure as a reader says it. @param {number} n */
 export function leftWords(n) {
@@ -132,7 +133,7 @@ export function initLeaveYearPanel(given) {
 
     /** Are the clerks' figures known this visit (header)? */
     const figuresKnown = () => !deps.allowance || deps.allowance.state() === 'loaded';
-    /** The panel's model for `member` now, or none. @param {any} member */
+    /** The panel's model for `member` now, or none. @param {TeamMember|null|undefined} member */
     const groupsFor = (member) => ((leaveYearChoiceEnabled() && member && deps.hasAuthority(member.name))
         ? leaveYearChoices({ overrides: deps.getOverrides(), member, todayStr: deps.todayStr() })
         : []);

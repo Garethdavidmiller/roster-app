@@ -33,6 +33,7 @@ import { readLeaveBalance, saveLeaveBalance, sweepRetiredLeaveKeys } from './cal
 import { readAllowances, allowanceState, allowanceHeld, allowanceSheetLine, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 import { wireSheetDrag } from './sheet-drag.js';
 import { liftDayAboveSheet } from './calendar-day-sheet.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox.
@@ -74,7 +75,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
 
   /** The earliest year ‹ steps back to: the calendar's own first year, or the member's start year if
    *  later — a year before they joined has no allowance (al-contract.js), so a joiner's ‹ landed on a
-   *  page of dashes one tap back. @param {any} member */
+   *  page of dashes one tap back. @param {TeamMember|null|undefined} member */
   const firstLeaveYear = (member) => Math.max(CONFIG.MIN_YEAR,
     member?.startDate instanceof Date ? member.startDate.getFullYear() : CONFIG.MIN_YEAR);
 
@@ -134,7 +135,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     alErrorEl.hidden = !text;
   }
 
-  /** Why a year has no allowance, in one line, for the em-dash state. @param {any} member @param {number} year */
+  /** Why a year has no allowance, in one line, for the em-dash state. @param {TeamMember|null|undefined} member @param {number} year */
   function noAllowanceLine(member, year) {
     if (member?.startDate instanceof Date && year < member.startDate.getFullYear()) {
       return `No allowance for ${year}: that is before their start date.`;   // "their": the panel may show a colleague

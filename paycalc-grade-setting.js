@@ -30,6 +30,7 @@ import {
 import { lsGet, lsSet, lsDel, lsGetChecked } from './ls.js';
 import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { setStatus } from './status-text.js';
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── THE GRADE SETTING, AND A PAYSLIP'S GRADE DAYS ─────────────────────────────
 // Which grade prices a payslip (paycalc-grade.js): 'roster' — the roster's dated grades, the default
@@ -85,7 +86,7 @@ function invalidateGrade() { _gradeCache = null; }
  * gradeDays). With nobody the roster holds there is nothing to ask — the page refuses before anything
  * is priced (paycalc-app.js) — so CEA stands in, as it always has, for the test harnesses and the
  * instant before the refusal paints.
- * @param {any} p
+ * @param {Period|null|undefined} p
  * @returns {import('./paycalc-grade.js').GradePart[]}
  */
 export function gradeDaysFor(p) {
@@ -98,7 +99,7 @@ export function gradeDaysFor(p) {
  * Can the signed-in member's payslip be priced — every one of its days under a grade with rates? A
  * member is admitted by the role AT THE TIME (pay-audience.js), so a payslip worked under a role with
  * no rates can be on screen; every figure it would feed is refused, never priced as CEA.
- * @param {any} p @returns {boolean}
+ * @param {Period|null|undefined} p @returns {boolean}
  */
 export function isPeriodPriced(p) { return !!p && payslipPriced(gradeDaysFor(p)); }
 
@@ -106,12 +107,12 @@ export function isPeriodPriced(p) { return !!p && payslipPriced(gradeDaysFor(p))
  * What the payslip on screen says in place of its figure when it cannot be priced (paycalc-grade.js →
  * unpricedPayslipLine), naming the nearest payslip the member can see that CAN be — the latest before
  * it, else the first after. '' for a payslip that can be priced.
- * @param {any} p @returns {string}
+ * @param {Period|null|undefined} p @returns {string}
  */
 export function unpricedLineFor(p) {
   const m = getLoggedMember();
   if (!p || !m || isPeriodPriced(p)) return '';
-  const priced = /** @type {any[]} */ (visiblePeriods().filter(/** @param {any} x */ x => isPeriodPriced(x)));
+  const priced = /** @type {any[]} */ (visiblePeriods().filter(/** @param {Period|null|undefined} x */ x => isPeriodPriced(x)));
   const near = [...priced].reverse().find(x => x.num < p.num) ?? priced.find(x => x.num > p.num);
   return unpricedPayslipLine({ stretches: rosterStretches(m, p.start, p.cutoff), start: p.start, cutoff: p.cutoff, nearest: near?.payday ?? null });
 }
@@ -121,7 +122,7 @@ export function unpricedLineFor(p) {
  * spans a promotion is 140 too. Without a payslip, the hours of a chosen grade, else CEA's — and a
  * payslip that cannot be priced (isPeriodPriced) still has hours to cap the Hours card's boxes by,
  * though no figure is priced from them.
- * @param {any} [p]
+ * @param {Period|null|undefined} [p]
  * @returns {number}
  */
 export function getContr(p) {

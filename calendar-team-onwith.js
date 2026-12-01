@@ -45,6 +45,7 @@ import { DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';
 import { isBeforeMemberStart } from './override-utils.js';
 import { worstKnowledge, decideDisplay } from './calendar-data-state.js';
 import { workedTimes, whoIsOnWith, togetherWords } from './team-overlap.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * Local midnight of `iso`, moved by `by` days. Parsed with `parseISODate` (local noon), never
@@ -132,7 +133,7 @@ export function rolesInOrder(own) {
 /**
  * A shift as the grid's cell draws it: the same tint class, emoji and text, read out as the cell's label. A
  * neighbouring day's shift says whose day it is ("Fri") inside the chip.
- * @param {CellDisplay} cellDisplay @param {any} member @param {Date} date
+ * @param {CellDisplay} cellDisplay @param {TeamMember|null|undefined} member @param {Date} date
  * @param {boolean} [sameDay]  false for a neighbouring day's shift
  * @returns {string}
  */

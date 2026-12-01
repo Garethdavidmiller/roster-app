@@ -81,7 +81,7 @@ export function legendVisibility({ types, isDispatcher, displayMonth, easterMont
  * `rosterType` kept the Night key up for months after a move away from Dispatch, and down after a
  * move onto it.
  *
- * @param {any} member @param {number} year @param {number} month 0-11
+ * @param {import('./roster-data.js').TeamMember|null|undefined} member @param {number} year @param {number} month 0-11
  * @param {(member: any, date: Date) => any} resolve  `resolveMemberRoster`, injected (rule 4)
  * @returns {boolean}
  */

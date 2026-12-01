@@ -15,6 +15,7 @@ import { getBaseShift, formatISO, parseISODate } from './roster-data.js';
 import { bhsForYear } from './paycalc-periods.js';
 import { parseOtherValue, resolveOtherPay, OTHER_RDW_DEFAULT_MINS, shouldReplaceOverride, isBeforeMemberStart } from './override-utils.js';
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 // ── OVERRIDE CACHE ────────────────────────────────────────────────────────────
 // Per-date override cache for the current period — YYYY-MM-DD → { type, value }.
@@ -209,7 +210,7 @@ const BARE_DAY_LABEL = `${BARE_TRAINING_DAY_MINS / 60}h default — adjust to ac
  * Returns null if there are no special-category shifts in the period.
  *
  * @param {{ start: Date, cutoff: Date }} p - Pay period object
- * @param {any} member - teamMembers entry for the logged-in user (caller's responsibility)
+ * @param {TeamMember|null|undefined} member - teamMembers entry for the logged-in user (caller's responsibility)
  * @returns {object|null}
  */
 export function getRosterSuggestion(p, member) {

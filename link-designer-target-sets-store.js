@@ -87,7 +87,7 @@ export function createTargetSetStore({ db, doc, getDocs, runTransaction, writeWi
         async writeIfUnchanged(set, payload) {
             const seen = set.updatedAt?.toMillis?.() ?? null;
             let moved = false;
-            await writeWithClaimRetry(() => runTransaction(db, async (/** @type {any} */ tx) => {
+            await writeWithClaimRetry(() => runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                 moved = false;                       // a retried transaction re-decides from scratch
                 const ref = doc(db, collectionPath, set.id);
                 const snap = await tx.get(ref);

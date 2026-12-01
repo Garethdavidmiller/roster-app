@@ -34,6 +34,7 @@ import { fmt, fdList, fdShort } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { lsGet } from './ls.js';
 import { paySetBothVerified, unreadNow } from './paycalc-store.js';
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /** @type {{ tyLabel: string, lines: string[] }|null} last fill's receipt, shown until the year changes */
 let _receipt = null;
@@ -254,7 +255,7 @@ async function _runFill(btn) {
             try { answer = await answerWithin(fetchOverridesForPeriod(cur, member.name), _fetchTimeoutMs); } catch { /* hint bar shows base-only */ }
             if (answer === 'timeout') resetOverrides('base-only');
         }
-        const isHeld = (/** @type {any} */ p) => held.has(p.num);
+        const isHeld = (/** @type {Period} */ p) => held.has(p.num);
         _receipt = { tyLabel: ty.label, lines: fillYearReceipt({ ...receipt,
             unsaved: receipt.unsaved.filter(p => !isHeld(p)), held: receipt.unsaved.filter(isHeld) }, fdShort) };
         _filling = false;        // before the coordinator's re-render, so the button it draws is live

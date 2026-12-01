@@ -337,7 +337,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
             await firebaseSignOut(auth);
         } catch (err) {
             console.warn('[Auth] could not sign out the account restored here — sign-in attempt ended:',
-                /** @type {any} */ (err)?.code ?? /** @type {any} */ (err)?.message);
+                /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ message?: string }|null|undefined} */ (err)?.message);
             recordError('auth/previous-user-shed-failed');
             return commit('none', false);
         }
@@ -697,7 +697,7 @@ export async function reconcileExpiredIdentity() {
         await firebaseSignOut(auth);
         console.warn('[Auth] Signed out a Firebase identity whose local session had expired (Finding #9).');
     } catch (err) {
-        console.warn('[Auth] expired-identity signOut failed:', /** @type {any} */ (err)?.message);
+        console.warn('[Auth] expired-identity signOut failed:', /** @type {{ message?: string }|null|undefined} */ (err)?.message);
     }
 }
 
@@ -771,7 +771,7 @@ export async function releasePushForEndingHold() {
         const { releaseDevicePush } = await import('./notif.js');
         await releaseDevicePush();
     } catch (err) {
-        console.warn('[Auth] could not release this device\'s push record:', /** @type {any} */ (err)?.message);
+        console.warn('[Auth] could not release this device\'s push record:', /** @type {{ message?: string }|null|undefined} */ (err)?.message);
     }
 }
 

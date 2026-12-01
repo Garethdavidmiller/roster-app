@@ -183,7 +183,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
             if (answer === 'off-lapsed') showFailed();
             else if (answer === 'on') announce('Notifications are on.');
         } catch (err) {
-            console.warn('[Notifications] Enable failed:', /** @type {any} */ (err).message);
+            console.warn('[Notifications] Enable failed:', /** @type {{ message?: string }} */ (err).message);
         }
     });
 

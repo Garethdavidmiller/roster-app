@@ -39,6 +39,7 @@ import { PROPOSALS, proposalsAtoZ as aToZ } from './link-designer-proposals.js';
 import { DAYS, ROTATING_LINES, isCoverWeek } from './link-designer-design.js';
 import { isChristmasRD, getBaseShift, getShiftClass, isWorkedShift } from './roster-data.js';
 import { isChristmasDueByPattern, isChristmasLeaveDay } from './christmas-leave.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * The Sunday the new link starts, as the Links Selector draws it — PROVISIONAL (owner, 27 Nov 2026: "It should
@@ -112,7 +113,7 @@ export function dayOn(proposal, startLine, date) {
  * anything RECORDED — leave, absence, a changed shift — which lives in Firestore behind a claim; this page reads none of it
  * (owner: "Leave out"), and the column says so. Nor does it know which week of a proposal the member would start on: that
  * is decided later, which the page says too.
- * @param {any} member a teamMembers row
+ * @param {TeamMember|null|undefined} member a teamMembers row
  * @param {Date} date
  * @returns {{ blank: false, shift: string, line: number, christmasLeave: boolean }} never blank: a roster has every day
  */

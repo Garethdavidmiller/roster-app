@@ -48,6 +48,7 @@ import { isRestShift, isContractedWorkOverride, contractEvidence, shouldReplaceO
 import { leaveYearOf, offeredJanuaries } from './leave-year.js';
 import { isChristmasClosureDate, boxingDayLieuDays, boxingDayForAllowance, allowanceYearsOf } from './christmas-leave.js';
 import { roleOn } from './roster-roles.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * A member's WHOLE annual-leave allowance for a year — the one door every surface reads it through.
@@ -58,7 +59,7 @@ import { roleOn } from './roster-roles.js';
  * It is not inside `getALEntitlement` because christmas-leave.js imports al-contract.js, so
  * al-contract.js cannot import it back. christmas-leave.test.mjs fails if any module but this one
  * calls `getALEntitlement`, since a second door would quietly leave the earned day out.
- * @param {any} member  teamMembers entry
+ * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {number|string} year
  * @param {Array<any>} [overrides] the member's overrides
  * @returns {number|null}
@@ -88,7 +89,7 @@ export function entitlementFor(member, year, overrides = []) {
  * its leave depends on the day carried in from the Boxing Day before, and so on back to the first
  * Christmas these rules apply to — a surface needs the member's records from that year on (the
  * Calendar's leave panel reads from it). Every grade alike, a Dispatcher included (owner, 29 Nov 2026).
- * @param {any} member  teamMembers entry
+ * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {number|string} boxingYear  the Boxing Day's year
  * @param {Array<any>} [overrides] the member's overrides
  * @returns {number|null}  the allowance year holding the day
@@ -109,7 +110,7 @@ export function boxingDayLieuYear(member, boxingYear, overrides = []) {
  * The days in lieu for working Boxing Day that `year`'s allowance holds, by where they came from:
  * `carried`, the Boxing Day before, unless it was spent that December; `late`, this year's own,
  * spent on leave after it (`boxingDayLieuYear`). Each 0 or 1.
- * @param {any} member @param {number|string} year @param {Array<any>} [overrides]
+ * @param {TeamMember|null|undefined} member @param {number|string} year @param {Array<any>} [overrides]
  * @returns {{ carried: number, late: number }}
  */
 function boxingDayLieuSplit(member, year, overrides = []) {
@@ -124,7 +125,7 @@ function boxingDayLieuSplit(member, year, overrides = []) {
  * The days in lieu for working Boxing Day that `year`'s allowance holds (0, 1 or 2): what `entitlementFor`
  * adds to the contract figure. The leave sheet's comparison takes it off the app's figure to compare the
  * contract alone with the sheet's (al-leave-compare.js → `allowanceSet`), because a stored figure never
- * holds it (al-contract.js header). @param {any} member @param {number|string} year @param {Array<any>} [overrides]
+ * holds it (al-contract.js header). @param {TeamMember|null|undefined} member @param {number|string} year @param {Array<any>} [overrides]
  * @returns {number}
  */
 export function boxingDayLieuIn(member, year, overrides = []) {
@@ -146,7 +147,7 @@ export function boxingDayLieuIn(member, year, overrides = []) {
  * `written` is the record the save puts there — leave by default; an absence takes the day in lieu
  * back exactly as leave does (`projectAbsenceRange`, admin-al-projection.js). It lives here because
  * the Absence range's writer asks it too, and that module imports the writer's (al-swapped-days.js).
- * @param {any} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
+ * @param {TeamMember} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @param {{type: string, value: string}} [written]
  * @returns {boolean}
  */
@@ -170,7 +171,7 @@ export function lowersAllowance(member, date, ovByDate, written = { type: 'annua
  * set makes a rest day on record free while the identical day being booked is not. `admin-al.js`
  * routes new dates through `isWorkingDate`; the week-grid save has no such filter, so it calls this.
  *
- * @param {any} member the team-member object
+ * @param {TeamMember|null|undefined} member the team-member object
  * @param {string} date ISO `YYYY-MM-DD`
  * @param {Map<string, any>|null} [ovByDate] the overrides in play, keyed by date. Omit only where
  *        there genuinely are none to hand — without it a swapped-in day reads as a rest day.
@@ -201,7 +202,7 @@ export const SPARE_WEEK_MAX_DAYS = 4;
  *
  * This is what the booking preview CALLS the day (admin-al-spare-note.js). It is NOT what the week's
  * cap counts: that is the week as rostered, assigned days included (`rosteredSpareDay`).
- * @param {any} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
+ * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @returns {boolean}
  */
 export function spareUnderneath(member, date, ovByDate) {
@@ -233,7 +234,7 @@ export function spareUnderneath(member, date, ovByDate) {
  * work of 35 hours, which is what the cap is for; a Dispatcher's Spare days each cost one day.
  *
  * Exported so the booking preview's Spare line counts the same days the cap does (admin-al-spare-note.js).
- * @param {any} member @param {string} date
+ * @param {TeamMember|null|undefined} member @param {string} date
  * @returns {boolean}
  */
 export function rosteredSpareDay(member, date) {
@@ -259,7 +260,7 @@ export function spareWeekDays(date) {
  * week cost a day each, in date order, and any after them cost nothing (owner, 21 Nov 2026: "1 a day,
  * at most 4"). Every day of the week as rostered counts (`rosteredSpareDay`), and only a day that
  * would cost on its own.
- * @param {any} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
+ * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @returns {boolean}
  */
 function pastSpareWeekCap(member, date, ovByDate) {
@@ -276,7 +277,7 @@ function pastSpareWeekCap(member, date, ovByDate) {
 /**
  * Would leave on `date` cost a day ON ITS OWN — every rule but the Spare week's? `consumesEntitlement`
  * is this plus the week's cap; the cap asks this of the week's earlier days, so it cannot recurse.
- * @param {any} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
+ * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @returns {boolean}
  */
 export function costsWithoutSpareCap(member, date, ovByDate) {
@@ -624,7 +625,7 @@ export function winningEntriesOfType(overrides, memberName, type) {
  *
  * Previously reimplemented four times, and the previews counted a base-RD day with an RDW override
  * as REST while the save paths counted it as WORKED. This is the save/write rule, for both.
- * @param {any} memberObj  teamMembers entry
+ * @param {TeamMember|null|undefined} memberObj  teamMembers entry
  * @param {string} dateStr  YYYY-MM-DD
  * @param {Map<string, any>|null} [ovByDate]  from buildMemberDateMap. Omit only where there are none to
  *        hand — like `consumesEntitlement`'s, an absent map means "no override", never a crash.

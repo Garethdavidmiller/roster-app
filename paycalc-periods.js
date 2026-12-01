@@ -51,12 +51,15 @@ export const CONFIG = {
 //   start   = Sunday after the previous period's cutoff (first day shifts count)
 //   payday  = Friday 6 days after cutoff (the day Chiltern pay into your account)
 // Fully determined by CONFIG, so cached once (calculate() runs several times per keystroke).
-/** @type {any} */
+/** One pay period, as `getPeriods` builds it. `num` is the INTERNAL id (above), never the printed one.
+ *  @typedef {{ payday: Date, start: Date, cutoff: Date, num: number }} Period */
+/** @type {Period[]|null} */
 let _periodsCache = null;
 
 /** Return the full array of pay periods for the supported date range. Cached. */
 export function getPeriods() {
   if (_periodsCache) return _periodsCache;
+  /** @type {Period[]} */
   const out = [];
   for (let offset = CONFIG.FIRST_OFFSET; offset <= CONFIG.LAST_OFFSET; offset++) {
     const payday = new Date(CONFIG.ANCHOR_DATE);
@@ -73,10 +76,10 @@ export function getPeriods() {
 /**
  * The period whose internal number is `n` — undefined when the grid has none.
  * @param {number} n  an internal `p.num` (37…62), never the number printed on the payslip
- * @returns {any}
+ * @returns {Period|undefined}
  */
 export function periodByNum(n) {
-  return getPeriods().find((/** @type {any} */ x) => x.num === n);
+  return getPeriods().find((/** @type {Period} */ x) => x.num === n);
 }
 
 /**
@@ -111,20 +114,20 @@ let _firstEmployedPNum = null;
  * The first payslip a member was employed for: the first period whose window ends on or after their
  * start date — exactly where `calcProRateFactor` stops being 0. Anybody with no `startDate`, and a
  * full-year `noProRate` secondment return, counts from the grid's first payslip.
- * @param {any} member @returns {any} the period
+ * @param {import('./roster-data.js').TeamMember|null|undefined} member @returns {Period} the period
  */
 function _joinPeriod(member) {
   const periods = getPeriods();
   const start = member?.startDate;
   if (!start || member?.noProRate) return periods[0];
-  return periods.find((/** @type {any} */ p) => start <= p.cutoff) || periods[periods.length - 1];
+  return periods.find((/** @type {Period} */ p) => start <= p.cutoff) || periods[periods.length - 1];
 }
 
 /**
  * The first period of the member's JOIN tax year — the earliest period they may view. Genuine new
  * starters (a `startDate`, and NOT a full-year `noProRate` secondment return) are clamped to their
  * join year; everyone else sees the whole supported range. Pure — exported for tests.
- * @param {any} member - teamMembers entry (or null).
+ * @param {import('./roster-data.js').TeamMember|null|undefined} member - teamMembers entry (or null).
  * @returns {number} period num (>= the supported range's first period).
  */
 export function computeEarliestVisiblePNum(member) {
@@ -137,18 +140,18 @@ export function computeEarliestVisiblePNum(member) {
  * The payslips the Pay page can show `member` — from their earliest visible period to the grid's
  * last: the span `payCalculatorPrices` (pay-audience.js) is asked over by the page's gate and by
  * Settings' Pay Calculator Data card, so both admit the same members. Pure.
- * @param {any} member - teamMembers entry (or null)
- * @returns {any[]}
+ * @param {import('./roster-data.js').TeamMember|null|undefined} member - teamMembers entry (or null)
+ * @returns {Period[]}
  */
 export function payslipsShownTo(member) {
   const floor = computeEarliestVisiblePNum(member);
-  return getPeriods().filter((/** @type {any} */ p) => p.num >= floor);
+  return getPeriods().filter((/** @type {Period} */ p) => p.num >= floor);
 }
 
 /** Store the current member's earliest visible period — and the first payslip they were employed
  *  for, which the Year to Date rules below keep to (a payslip from before somebody started has no
  *  figures of theirs on it). Call once from init before building selects. */
-export function setEarliestVisiblePeriod(/** @type {any} */ member) {
+export function setEarliestVisiblePeriod(/** @type {import('./roster-data.js').TeamMember|null|undefined} */ member) {
   _earliestVisiblePNum = computeEarliestVisiblePNum(member);
   _firstEmployedPNum = _joinPeriod(member).num;
 }
@@ -166,11 +169,11 @@ export function getEarliestVisiblePNum() {
 /** getPeriods() filtered to the periods the current member may view. */
 export function visiblePeriods() {
   const floor = getEarliestVisiblePNum();
-  return getPeriods().filter((/** @type {any} */ p) => p.num >= floor);
+  return getPeriods().filter((/** @type {Period} */ p) => p.num >= floor);
 }
 
 /** True if any period of the given tax year is visible to the current member. */
-export function isTaxYearVisible(/** @type {any} */ ty) {
+export function isTaxYearVisible(/** @type {{ last: number }} */ ty) {
   return (48 + ty.last) >= getEarliestVisiblePNum();
 }
 
@@ -182,7 +185,7 @@ export function isTaxYearVisible(/** @type {any} */ ty) {
 export function todaysPeriodNum() {
   const periods = getPeriods();
   const today = new Date();
-  const upcoming = periods.find((/** @type {any} */ p) => p.payday > today);
+  const upcoming = periods.find((/** @type {Period} */ p) => p.payday > today);
   return upcoming ? upcoming.num : periods[periods.length - 1].num;
 }
 
@@ -192,13 +195,13 @@ export function currentPeriodNum() {
 }
 
 /** The period on screen — the one the period selector shows — or undefined before it is built.
- *  @returns {any} */
+ *  @returns {Period|undefined} */
 export function viewedPeriod() {
   return periodByNum(currentPeriodNum());
 }
 
 /** True if 26 Dec falls within this period's shift window. */
-export function hasBoxingDay(/** @type {any} */ p) {
+export function hasBoxingDay(/** @type {{ start: Date, cutoff: Date }} */ p) {
   const start  = new Date(p.start.getFullYear(),  p.start.getMonth(),  p.start.getDate());
   const cutoff = new Date(p.cutoff.getFullYear(), p.cutoff.getMonth(), p.cutoff.getDate());
   for (let y = start.getFullYear(); y <= cutoff.getFullYear(); y++) {
@@ -229,12 +232,12 @@ export function bhsForYear(year) {
 }
 
 /** True if any bank holiday (excluding Boxing Day) falls within this period. */
-export function hasBankHoliday(/** @type {any} */ p) {
+export function hasBankHoliday(/** @type {{ start: Date, cutoff: Date }} */ p) {
   const start  = new Date(p.start.getFullYear(),  p.start.getMonth(),  p.start.getDate());
   const cutoff = new Date(p.cutoff.getFullYear(), p.cutoff.getMonth(), p.cutoff.getDate());
   const years  = new Set([start.getFullYear(), cutoff.getFullYear()]);
   for (const y of years) {
-    if (bhsForYear(y).some((/** @type {any} */ bh) => bh >= start && bh <= cutoff)) return true;
+    if (bhsForYear(y).some((/** @type {Date} */ bh) => bh >= start && bh <= cutoff)) return true;
   }
   return false;
 }
@@ -250,7 +253,7 @@ export const CONDITIONAL_ROWS = [
 ];
 
 /** Show/hide the bank-holiday input rows depending on whether the period has a BH. */
-export function updateBhRows(/** @type {any} */ p) {
+export function updateBhRows(/** @type {{ start: Date, cutoff: Date }} */ p) {
   CONDITIONAL_ROWS.forEach(({ condition, rows, fields }) => {
     const show = condition(p);
     rows.forEach(id => document.getElementById(id)?.classList.toggle('hidden', !show));
@@ -261,8 +264,9 @@ export function updateBhRows(/** @type {any} */ p) {
 // ── PERIOD SELECT ─────────────────────────────────────────────────────────────
 // Selects the payslip `pNum` — and does NOTHING when this select does not offer it, where
 // `select.value = x` would empty the select (the back-pay paid-in list relies on that).
-export function _setSelectPeriod(/** @type {any} */ sel, /** @type {any} */ pNum) {
-  for (const o of sel.options) {
+// `sel` is typed as `getElementById` answers; it is always a `<select>`.
+export function _setSelectPeriod(/** @type {HTMLElement|null} */ sel, /** @type {number} */ pNum) {
+  for (const o of /** @type {HTMLSelectElement} */ (sel).options) {
     if (+o.value === pNum) {
       o.selected = true;
       // SAY SO. Setting `selected` fires no event, and what a member READS is the enhanced trigger
@@ -270,7 +274,7 @@ export function _setSelectPeriod(/** @type {any} */ sel, /** @type {any} */ pNum
       // went on naming the period left (a wrong TAX YEAR under a take-home figure).
       // Deliberately NOT bubbling: this fires on the initial load too, and paycalc delegates `input`
       // on #hoursCard to mark the hours touched. The trigger listens on the select itself.
-      sel.dispatchEvent(new Event('input', { bubbles: false }));
+      /** @type {HTMLSelectElement} */ (sel).dispatchEvent(new Event('input', { bubbles: false }));
       return;
     }
   }
@@ -282,13 +286,13 @@ export function _setSelectPeriod(/** @type {any} */ sel, /** @type {any} */ pNum
  * back-pay paid-in, the pension opt-out, the student-loan stop and a chosen grade's first payslip
  * (paycalc-grade-setting.js) — so a member meets one way of naming a payslip: staff remember
  * paydates, not period numbers (owner, Jul 2026); the printed P-number is the cross-check.
- * @param {any} sel @param {any[]} periods
+ * @param {Node} sel  a select, or a fragment headed for one @param {Period[]} periods
  * @param {{ currentPNum?: number }} [o]
  *   `currentPNum` marks the payslip being earned with "● ". Every list heads a tax year the same way,
  *   "Tax year 2026/27" (owner, 8 Nov 2026).
  */
 export function appendPayslipOptions(sel, periods, { currentPNum } = {}) {
-  /** @type {any} */ let group = null;
+  /** @type {HTMLOptGroupElement|null} */ let group = null;
   /** @type {string|null} */ let label = null;
   for (const p of periods) {
     const ty = getTaxYearForOffset(p.num - 48);
@@ -301,7 +305,7 @@ export function appendPayslipOptions(sel, periods, { currentPNum } = {}) {
     const o = document.createElement('option');
     o.value = String(p.num);
     o.textContent = (currentPNum && p.num === currentPNum ? '● ' : '') + `Paid ${fdLong(p.payday)} · P${payslipPeriodNum(p)}`;
-    group.appendChild(o);
+    /** @type {HTMLOptGroupElement} */ (group).appendChild(o);   // the first period always opens a group
   }
 }
 
@@ -335,7 +339,7 @@ export function offerRecordedPayslip(sel, num) {
   sel.insertBefore(node, sel.querySelector('optgroup'));
 }
 
-function _populatePeriodSelect(/** @type {any} */ el, /** @type {any} */ periods, { placeholder, currentPNum } = /** @type {{ placeholder?: string, currentPNum?: number }} */ ({})) {
+function _populatePeriodSelect(/** @type {HTMLElement|null} */ el, /** @type {Period[]} */ periods, { placeholder, currentPNum } = /** @type {{ placeholder?: string, currentPNum?: number }} */ ({})) {
   if (!el) return;
   el.innerHTML = placeholder ? `<option value="">${placeholder}</option>` : '';
   appendPayslipOptions(el, periods, { currentPNum });
@@ -346,7 +350,7 @@ function _populatePeriodSelect(/** @type {any} */ el, /** @type {any} */ periods
  * its first tax year or after its last — so the current payslip is never read as the one asked for.
  * Pure, so the words are pinned; '' when there is nothing to say.
  * @param {string} askedFor  the date or month the link named, as words — '' when it matched
- * @param {any[]} periods  the payslips on offer
+ * @param {Period[]} periods  the payslips on offer
  * @returns {string}
  */
 export function periodLinkMissNote(askedFor, periods) {
@@ -375,19 +379,19 @@ export function periodLinkMissNote(askedFor, periods) {
  * and a month to come the one due in it. The payslip just paid is one press of ← Earlier away.
  * The rule this replaced kept the paid one for the whole month, for "a member checking the payslip in
  * their hand"; the owner's reading is that by then the member is earning the next one.
- * @param {any[]} periods  the payslips on offer, oldest first
+ * @param {Period[]} periods  the payslips on offer, oldest first
  * @param {number} year
  * @param {number} month  1-based, as the link writes it
  * @param {Date} [now]
- * @returns {any|null}
+ * @returns {Period|null}
  */
 export function periodPaidInMonth(periods, year, month, now = new Date()) {
-  const inMonth = periods.filter((/** @type {any} */ p) => p.payday.getFullYear() === year && p.payday.getMonth() === month - 1);
+  const inMonth = periods.filter((/** @type {Period} */ p) => p.payday.getFullYear() === year && p.payday.getMonth() === month - 1);
   if (!inMonth.length) return null;
-  const unpaid = inMonth.find((/** @type {any} */ p) => p.payday > now);
+  const unpaid = inMonth.find((/** @type {Period} */ p) => p.payday > now);
   if (unpaid) return unpaid;
   const thisMonth = now.getFullYear() === year && now.getMonth() === month - 1;
-  return (thisMonth && periods.find((/** @type {any} */ p) => p.payday > now)) || inMonth[inMonth.length - 1];
+  return (thisMonth && periods.find((/** @type {Period} */ p) => p.payday > now)) || inMonth[inMonth.length - 1];
 }
 
 /**
@@ -404,7 +408,7 @@ export function buildPeriodSelect() {
   const today   = new Date();
 
   // The current earning period (first future payday) — also the default selection.
-  const upcoming     = periods.find((/** @type {any} */ p) => p.payday > today);
+  const upcoming     = periods.find((/** @type {Period} */ p) => p.payday > today);
   const _currentPNum = upcoming ? upcoming.num : periods[periods.length - 1].num;
   let defPNum        = _currentPNum;
 
@@ -415,7 +419,7 @@ export function buildPeriodSelect() {
   let _askedFor = '';   // the payslip a link asked for and the list does not hold, as words
   if (_paydayParam) {
     const [_py, _pm, _pd] = _paydayParam.split('-').map(Number);
-    const _matched = periods.find((/** @type {any} */ p) =>
+    const _matched = periods.find((/** @type {Period} */ p) =>
       p.payday.getFullYear() === _py &&
       p.payday.getMonth()    === _pm - 1 &&
       p.payday.getDate()     === _pd
@@ -447,10 +451,10 @@ export function buildPeriodSelect() {
 // paid payslips anchored those figures one payslip early, and the cumulative method counted that
 // payslip's pay twice (measured: £193.40 of tax over on a £3,300 payslip). Hence the rules below.
 
-/** @returns {{ upcoming: any, today: number }} the first unpaid payslip and its number, at `now`. */
+/** @returns {{ upcoming: Period|null, today: number }} the first unpaid payslip and its number, at `now`. */
 function _todayAt(/** @type {Date} */ now) {
   const periods = getPeriods();
-  const upcoming = periods.find((/** @type {any} */ p) => p.payday > now) ?? null;
+  const upcoming = periods.find((/** @type {Period} */ p) => p.payday > now) ?? null;
   return { upcoming, today: upcoming ? upcoming.num : periods[periods.length - 1].num };
 }
 
@@ -471,7 +475,7 @@ export function payslipMayBeInHand(p, now = new Date()) {
  * May `p` be picked as the source of `ty`'s Year to Date figures? Any of the year's PAID payslips —
  * and, from its cut-off, the payslip about to be paid, because it may already be in the member's hand.
  * Never a payslip from before the member started: it carries no figures of theirs.
- * @param {any} p @param {{ first:number, last:number }} ty @param {Date} [now]
+ * @param {{ num: number, cutoff: Date }} p @param {{ first:number, last:number }} ty @param {Date} [now]
  * @param {number} [firstPNum] the member's first payslip — `setEarliestVisiblePeriod` records it
  */
 export function ytdSourceOffered(p, ty, now = new Date(), firstPNum = _firstEmployed()) {
@@ -542,7 +546,7 @@ export const YTD_SRC_EARLY = 'early';
  * recorded is the stamp's business, a deliberate '0' (detached) stays detached, and a payslip already
  * paid or a source at or after the one named is left alone.
  * @param {string|null} raw  what storage holds
- * @param {{ p: any, ty: { first: number }, now?: Date, firstPNum?: number }} a
+ * @param {{ p: Period|undefined, ty: { first: number }, now?: Date, firstPNum?: number }} a
  * @returns {number|null}
  */
 export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum = _firstEmployed() }) {
@@ -569,7 +573,7 @@ export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum =
  *    `misfit`, computeTax's `ytdMisfit` — or a pair not yet complete); elsewhere it offers the payslip
  *    before this one to update from once that one has been paid — only when that payslip is newer
  *    than the source, and never one from before the member started.
- * @param {{ p: any, ty: { label: string, first: number }, src: number, hasFigures: boolean,
+ * @param {{ p: Period, ty: { label: string, first: number }, src: number, hasFigures: boolean,
  *           inUse?: boolean, taxCode?: string, misfit?: boolean, now?: Date, firstPNum?: number }} a
  * @returns {{ note: string, noteLive: boolean, chip: string, chipLive: boolean }}
  */
@@ -615,7 +619,7 @@ export function buildYtdSourceSelect(ty) {
   const sel = document.getElementById('ytdSrcSelect');
   if (!sel) return;
   const paid = visiblePeriods()
-    .filter((/** @type {any} */ p) => ytdSourceOffered(p, ty))
+    .filter((/** @type {Period} */ p) => ytdSourceOffered(p, ty))
     .reverse();
   // Short placeholder: a longer one truncated at 390px, and the label above asks the full question.
   _populatePeriodSelect(sel, paid, { placeholder: '— choose a payslip —' });
@@ -632,7 +636,7 @@ export function buildBackPayPeriodSelect(minPNum = 0, maxPNum = Infinity) {
   const sel = document.getElementById('backPayPeriod');
   if (!sel) return;
   // A new starter can only pay a lump into a period they can view (visiblePeriods).
-  const periods = visiblePeriods().filter((/** @type {any} */ p) => p.num >= minPNum && p.num <= maxPNum);
+  const periods = visiblePeriods().filter((/** @type {Period} */ p) => p.num >= minPNum && p.num <= maxPNum);
   _populatePeriodSelect(sel, periods, { placeholder: '— select when the lump sum will land —' });
 }
 
@@ -675,7 +679,7 @@ export function jumpToTaxYear(tyIndex, onPeriodChange) {
 export function prevPeriod(onPeriodChange) {
   const sel     = /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect'));
   const periods = visiblePeriods(); // clamp: never step before a new starter's join year
-  const idx     = periods.findIndex((/** @type {any} */ x) => x.num === +sel.value);
+  const idx     = periods.findIndex((/** @type {Period} */ x) => x.num === +sel.value);
   if (idx > 0) { _setSelectPeriod(sel, periods[idx - 1].num); onPeriodChange(); }
 }
 
@@ -686,7 +690,7 @@ export function prevPeriod(onPeriodChange) {
 export function nextPeriod(onPeriodChange) {
   const sel     = /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect'));
   const periods = visiblePeriods();
-  const idx     = periods.findIndex((/** @type {any} */ x) => x.num === +sel.value);
+  const idx     = periods.findIndex((/** @type {Period} */ x) => x.num === +sel.value);
   if (idx < periods.length - 1) { _setSelectPeriod(sel, periods[idx + 1].num); onPeriodChange(); }
 }
 
@@ -711,9 +715,9 @@ export function nextPeriod(onPeriodChange) {
  *  - never for a payslip from before the member started (`firstPNum`), which carries none of theirs;
  *  - and only once the payslip to copy from can be in the member's hand (from its cut-off).
  * Which payslip that is, is `ytdCopyFrom` — shared with the source a re-typed pair moves to.
- * @param {{ p: any, ty: { first: number }, src: number, inUse: boolean, taxCode: string,
+ * @param {{ p: Period|null|undefined, ty: { first: number }, src: number, inUse: boolean, taxCode: string,
  *           recognised?: boolean, misfit?: boolean, now?: Date, firstPNum?: number }} a
- * @returns {any} the period to copy the figures from, or null
+ * @returns {Period|null} the period to copy the figures from, or null
  */
 export function ytdUpdateFrom({ p, ty, src, inUse, taxCode, recognised = true, misfit = false, now = new Date(), firstPNum = _firstEmployed() }) {
   if (!p) return null;
@@ -737,14 +741,15 @@ export function ytdUpdateFrom({ p, ty, src, inUse, taxCode, recognised = true, m
  * year's first payslip, a payslip from before the member started, or one not yet in their hand (from
  * its cut-off). The ONE rule behind the take-home line (`ytdUpdateFrom`) and the source a re-typed
  * pair moves to (`ytdSourceAfterRetype`), so the payslip the line names is the payslip recorded.
- * @param {{ p: any, ty: { first: number }, now: Date, firstPNum: number }} a
- * @returns {any}
+ * @param {{ p: Period|null|undefined, ty: { first: number }, now: Date, firstPNum: number }} a
+ * @returns {Period|null}
  */
 function ytdCopyFrom({ p, ty, now, firstPNum }) {
   const prevP = p ? periodByNum(p.num - 1) : null;
   if (!prevP) return null;
-  if (p.num < _todayAt(now).today) return null;
-  if (p.num <= 48 + ty.first) return null;
+  // (a `prevP` exists only when `p` does)
+  if (/** @type {Period} */ (p).num < _todayAt(now).today) return null;
+  if (/** @type {Period} */ (p).num <= 48 + ty.first) return null;
   if (prevP.num < firstPNum) return null;
   return payslipMayBeInHand(prevP, now) ? prevP : null;
 }

@@ -30,6 +30,7 @@ import { shiftWords, shiftExplanation, splitShiftLine, CHRISTMAS_LEAVE_WORDS } f
 import { getCurrentMember } from './calendar-member.js';
 import { rosterOverridesCache, monthKey } from './calendar-overrides.js';
 import { knowledgeOf, decideDisplay } from './calendar-data-state.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 const fullDayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -110,7 +111,7 @@ export function dayMarkers(f) {
  *     transition month the header suppresses the week label altogether (`isTransitionMonth`), and
  *     the panel is then the only place the week is available.
  *
- * @param {any} member the team member record
+ * @param {TeamMember|null|undefined} member the team member record
  * @param {Date} date  the date whose week is wanted
  * @returns {string} e.g. `'CEA Week 15'` — or `''` where the member has no rotating week
  */
@@ -307,7 +308,7 @@ export function setSnapshotSource(fn) { _snapshotSource = fn; }
  * with no AL key) or disagree with the grid. The ready metric in calendar-app.js deliberately does
  * NOT ask this: its own comment says why.
  *
- * @param {any} member - whose month; null or undefined means no stored copy can apply
+ * @param {TeamMember|null|undefined} member - whose month; null or undefined means no stored copy can apply
  * @param {number} year
  * @param {number} month - 0-indexed
  * @param {Map<string, any>|null} [given] - a copy the caller already holds (the pre-grant paint);

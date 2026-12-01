@@ -64,6 +64,7 @@
 
 import { roleOn, rolesInRange } from './roster-roles.js';
 import { storedAllowance } from './al-allowance-figures.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The grades this app holds a leave figure for. Anything else (Management) has none on record. */
 const GRADES_WITH_LEAVE = Object.freeze(['CEA', 'CES', 'Dispatcher']);
@@ -72,7 +73,7 @@ const GRADES_WITH_LEAVE = Object.freeze(['CEA', 'CES', 'Dispatcher']);
  * The grade that decides `member`'s leave allowance for `year` (owner, 16 Nov 2026 — header): the
  * grade on 31 December, or, when that grade has no leave figure, the most recent grade held during
  * the year that does. Without a `roleHistory` it is `role`, for every year, as it always was.
- * @param {any} member  teamMembers entry
+ * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {number|string} year
  * @returns {string|undefined}
  */
@@ -91,19 +92,19 @@ export function allowanceRole(member, year) {
 
 /** A Dispatcher's leave for `year` BEFORE any day in lieu: the joining year's transcribed `proRatedAL`,
  *  else 22. The one figure the allowance (getALEntitlement) and its caption's split (dispatcherBreakdown,
- *  al-entitlement.js) both start from, so the two cannot diverge. @param {any} member @param {number} year */
+ *  al-entitlement.js) both start from, so the two cannot diverge. @param {TeamMember|null|undefined} member @param {number} year */
 export function dispatcherBaseAL(member, year) { return member?.proRatedAL?.[year] ?? 22; }
 
 /** A Dispatcher's days in lieu for bank holidays worked in `year`, as the roster clerks credit them: the
  *  member row's `lieuDays[year]`, else 0 (owner, 29 Nov 2026 — header). Never counted from the roster.
- *  @param {any} member @param {number} year @returns {number} */
+ *  @param {TeamMember|null|undefined} member @param {number} year @returns {number} */
 export function dispatcherLieuDays(member, year) { return member?.lieuDays?.[year] ?? 0; }
 
 /**
  * The GRADE's own figure for `year` — 22 for a Dispatcher, 34 for a CES, 32 or 34 for a CEA by contract —
  * with no joining year's pro-rating, no days in lieu and no stored figure: what a colleague on the same
  * grade reads, which a stored figure is said to differ from (al-entitlement.js → `entitlementNote`).
- * Null where the grade has no leave figure here. @param {any} member @param {number} year @returns {number|null}
+ * Null where the grade has no leave figure here. @param {TeamMember|null|undefined} member @param {number} year @returns {number|null}
  */
 export function gradeAllowance(member, year) {
     const role = allowanceRole(member, year);
@@ -123,7 +124,7 @@ export function gradeAllowance(member, year) {
  * the day in lieu earned by working the Boxing Day before, when due at work (christmas-leave.js).
  * `christmas-leave.test.mjs` fails if any other module calls this directly.
  *
- * @param {any}    member    - teamMembers entry
+ * @param {TeamMember|null|undefined}    member    - teamMembers entry
  * @param {number} [year]    - calendar year; defaults to current year
  * @returns {number|null} null when there is no entitlement on record for this member — the member
  *   could not be resolved at all, no grade they held that year has a leave figure here, or the year
@@ -136,13 +137,13 @@ export function getALEntitlement(member, year = new Date().getFullYear()) {
     // THE CLERKS' FIGURE, WHERE ONE IS HELD, REPLACES THE CODE'S (header) — but never where the code has
     // none: a year before the start date, or a grade with no leave on record, stays null.
     if (code === null) return null;
-    return storedAllowance(member.name, year) ?? code;
+    return storedAllowance(/** @type {TeamMember} */ (member).name, year) ?? code;   // no member has no code figure
 }
 
 /**
  * The contract figure from the code alone — the member table's grade, `proRatedAL` and `lieuDays` — as
  * `getALEntitlement` returned it before the stored figures (header).
- * @param {any} member @param {number} year @returns {number|null}
+ * @param {TeamMember|null|undefined} member @param {number} year @returns {number|null}
  */
 function codeALEntitlement(member, year) {
     if (!member) return null;   // unresolved member — see the null convention below

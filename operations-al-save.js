@@ -163,7 +163,7 @@ export async function finishPendingLog({ file, comparison, records, allowanceRow
             drop();
             if (changedDays(lists)) recorded = true;
         } catch (err) {
-            console.error('[AL sheet] an earlier Save is still not recorded:', /** @type {any} */ (err)?.code ?? 'unknown');
+            console.error('[AL sheet] an earlier Save is still not recorded:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
         }
     }
     return recorded ? SAVE_WORDS.nowRecorded : null;
@@ -312,7 +312,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             // and a click has nobody else to hand that to. A code only, as everywhere in this card.
             undo.addEventListener('click', () => {
                 runUndo(/** @type {any} */ (last)).catch((err) =>
-                    console.error('[AL sheet] the Undo could not run:', /** @type {any} */ (err)?.code ?? /** @type {any} */ (err)?.name ?? 'unknown'));
+                    console.error('[AL sheet] the Undo could not run:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown'));
             });
             row.append(el('p', '', lastSaveWords({ savedAt: stampDate(last.savedAt), savedBy: last.savedBy, ...dayCounts(last),
                 latest: last === judged?.newest })), undo);
@@ -413,7 +413,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             // runSave catches every failure it expects. A fault past those must not escape as an unhandled
             // rejection, whose message the Error Log would keep: it could quote the file, so its type only.
             button.addEventListener('click', () => {
-                runSave().catch(err => console.error('[AL sheet] the Save failed past its own checks:', /** @type {any} */ (err)?.name ?? 'unknown'));
+                runSave().catch(err => console.error('[AL sheet] the Save failed past its own checks:', /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown'));
             });
             return bar;
         },
@@ -444,7 +444,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 out = await saveLeavePlans(chosen, { uploadId: id,
                     onProgress: (done, n) => hooks.say([savingWords(done, n, setting)], 'working') });
             } catch (err) {
-                console.error('[AL sheet] the Save failed:', /** @type {any} */ (err)?.code ?? /** @type {any} */ (err)?.name ?? 'unknown');
+                console.error('[AL sheet] the Save failed:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown');
                 out = { saved: new Map(), refused: new Map(), attempted: new Map(), unconfirmed: new Map(), stopped: 'failed', code: null, partial: true,
                     allowancesSet: [], allowancesRefused: [] };
             }
@@ -460,7 +460,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                     const years = [...new Set(chosen.flatMap(p => (p.allowance ? [p.allowance.year] : [])))];
                     allowanceRows = years.length ? await readAllowanceRows({ years }) : [];
                 } catch (err) {
-                    console.error('[AL sheet] the records were not read after the Save:', /** @type {any} */ (err)?.code ?? 'unknown');
+                    console.error('[AL sheet] the records were not read after the Save:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
                     _pending.push({ digest: file.digest, id, plans: chosen, me, exclude: out.refused, attempted: out.attempted, unconfirmed: out.unconfirmed, startedAt });
                     logLines.push(SAVE_WORDS.unreadAfter);
                     reread = null;
@@ -514,7 +514,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             // A fault, not a refusal: every failure the Save expects is caught where it happens. It must
             // not leave "Saving…" on screen and the card locked for good, and what landed is unknown, so
             // the line says neither "saved" nor "nothing": the fresh check below shows what landed.
-            console.error('[AL sheet] the Save’s answer failed:', /** @type {any} */ (err)?.name ?? 'unknown');
+            console.error('[AL sheet] the Save’s answer failed:', /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown');
             receipt = [SAVE_WORDS.failed];
         }
         if (sentNothing) {
@@ -551,7 +551,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         try {
             await writeUploadLog(id, fields);
         } catch (err) {
-            console.error('[AL sheet] the Save was not recorded:', /** @type {any} */ (err)?.code ?? 'unknown');
+            console.error('[AL sheet] the Save was not recorded:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
             _pending.push({ digest: file.digest, id, plans: chosen, me: savedBy, exclude, attempted, unconfirmed, startedAt });
             return changedDays(lists) ? [SAVE_WORDS.notRecordedYet] : [];
         }
@@ -580,7 +580,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             try {
                 records = await readMemberRecords(/** @type {string[]} */ (names));
             } catch (err) {
-                const code = /** @type {any} */ (err)?.code;
+                const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
                 console.error('[AL sheet] the records were not read for the Undo:', code ?? 'unknown');
                 receipt = [code === CACHED_READ ? SAVE_WORDS.undoOffline : SAVE_WORDS.undoUnread];
                 tone = 'err';
@@ -598,7 +598,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 if (res.kept.length || res.allowancesKept.length) tone = 'err';
             }
         } catch (err) {
-            const code = /** @type {any} */ (err)?.code;
+            const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
             console.error('[AL sheet] the Undo stopped:', code ?? 'unknown');
             // Neither the store nor a fresh read of the log: nothing was sent (al-leave-save.js → header).
             sentNothing = code === STORE_UNLOADED || code === LOG_UNREAD;

@@ -143,6 +143,7 @@ import { projectAlBooking } from './admin-al-projection.js';
 import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
 import { leaveYearOf } from './leave-year.js';
 import { usedRow } from './al-leave-file.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The states a sheet day can be in, in the order the card lists them. */
 export const DAY_STATES = Object.freeze(['not-in-app', 'rest-day', 'free-in-app', 'other-year', 'differs', 'worked',
@@ -167,7 +168,7 @@ export const TIMED_SHIFT = /^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0
  * Can the app record leave for this person in this year? `null` when it can; otherwise why not, as
  * one of the leave file's own codes (`NOT_IMPORTED_REASONS`). Stage 1 uses it to decide who goes in
  * the file at all; the card asks it again, because the roster may have changed since.
- * @param {any} member a teamMembers entry, or undefined when the name is not on the roster
+ * @param {TeamMember|null|undefined} member a teamMembers entry, or undefined when the name is not on the roster
  * @param {number} year
  * @returns {null|'leaver'|'manager'|'no-allowance'|'not-in-app'}
  */

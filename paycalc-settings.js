@@ -33,6 +33,8 @@ import {
   parsePensionTimeline, serialisePensionTimeline, isOptedOutAt,
   withOptOutStartAt, withRejoinAt, optOutStartsAt, migrateLegacyOptOut,
 } from './paycalc-pension.js';
+/** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // `gradeForRole` — which pay grade a member's ROLE is, or null when this app has no confirmed
 // rates for it. It lives in roster-data.js (the Calendar asks it too); re-exported for this module's readers.
@@ -43,7 +45,7 @@ export { getGradeSetting, getLoggedMember, renderGradePrompt, isPeriodPriced, un
 /**
  * Return effective contracted hours for the given period, pro-rated if the
  * logged-in member started mid-period.
- * @param {any} p - Period object with .start and .cutoff Date properties.
+ * @param {Period|null|undefined} p - Period object with .start and .cutoff Date properties.
  * @returns {number} Contracted hours (full or pro-rated).
  */
 export function getEffectiveContr(p) {
@@ -56,7 +58,7 @@ export function getEffectiveContr(p) {
 
 /** Returns the fraction of the period that the logged-in member was employed — calcProRateFactor
  *  (paycalc-calc.js) holds the formula invariant. */
-/** @param {any} p */
+/** @param {Period|null|undefined} p */
 export function getProRateFactor(p) {
   if (!p) return 1;
   if (getLoggedMember()?.noProRate) return 1;
@@ -85,7 +87,7 @@ function savePensionTimeline(timeline) {
  * £115.92 onto its take-home). No period in hand answers CONTRIBUTING — the answer that changes no
  * stored figure.
  *
- * @param {any} [pObj] @returns {boolean}
+ * @param {Period|null|undefined} [pObj] @returns {boolean}
  */
 export function isPensionOptedOut(pObj) {
   return isOptedOutAt(getPensionTimeline(), pObj?.num ?? null);
@@ -95,7 +97,7 @@ export function isPensionOptedOut(pObj) {
  *  Disabled rather than hidden — the figure still answers "what came off my pay?", as nil.
  *  Takes the VIEWED period: the lock follows the timeline, so a payslip from before the member left
  *  the scheme stays editable and keeps its real figure.
- *  @param {any} [pObj] */
+ *  @param {Period|null|undefined} [pObj] */
 export function applyPensionOptOutUI(pObj) {
   const out = isPensionOptedOut(pObj);
   const amt = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'));
@@ -148,7 +150,7 @@ export function buildPensionFromSelect(timeline) {
  * getPensionDefault) × the joining-period pro-rate. The ONE statement of that rule — the field's
  * figure below rounds it, and a saved payslip with no figure of its own is priced on it as it stands
  * (paycalc-hpp.js → `savedPeriodPension`, which passes the factor it already holds).
- * @param {any} p @param {number} [factor] getProRateFactor(p), unless the caller holds it
+ * @param {Period|null|undefined} p @param {number} [factor] getProRateFactor(p), unless the caller holds it
  * @returns {number}
  */
 export function joinerDefaultPension(p, factor = getProRateFactor(p)) {
@@ -158,7 +160,7 @@ export function joinerDefaultPension(p, factor = getProRateFactor(p)) {
 /**
  * This period's DEFAULT pension as the £ number the field would show: `joinerDefaultPension`,
  * rounded to 2dp. The ONE source for every comparison/write of it. No period → the bare current default.
- * @param {any} [p] @returns {number}
+ * @param {Period|null|undefined} [p] @returns {number}
  */
 export function periodDefaultPension(p) {
   return p
@@ -191,11 +193,11 @@ export function wirePensionControls({ autosave, unread = () => {} }) {
   // stored pension, as loadPeriodData would — never the scheme default — and a LOCKED one leaves it
   // dormant behind the lock's £0.00, which every surface prices at £0.
   // A CHECKED read: `unread` when storage refused it, which is never "no figure of its own".
-  const _own = (/** @type {any} */ p) => {
+  const _own = (/** @type {Period|undefined} */ p) => {
     const read = p ? readSavedPeriod(p.num) : null;
     return { unread: !!read?.unread, own: read?.data?.pension ?? null };
   };
-  const _repaint = (/** @type {number|null} */ own, /** @type {any} */ p) => {
+  const _repaint = (/** @type {number|null} */ own, /** @type {Period|undefined} */ p) => {
     const amt = _amt();
     if (!amt || amt.disabled) return;
     amt.value = own != null ? String(own) : periodDefaultPension(p).toFixed(2);
@@ -203,14 +205,14 @@ export function wirePensionControls({ autosave, unread = () => {} }) {
   // `autosave` persists the field and re-prices. Behind a locked £0.00 the payslip's own figure is
   // kept by the round trip (`readFormData`'s `savedPension`) and put back here too, so it lies
   // dormant rather than lost whatever save this module is handed.
-  const _persist = (/** @type {number|null} */ own, /** @type {any} */ p) => {
+  const _persist = (/** @type {number|null} */ own, /** @type {Period|undefined} */ p) => {
     const dormant = _amt()?.disabled ? own : null;
     autosave();
-    if (dormant != null) keepSavedPension(p.num, dormant);
+    if (dormant != null) keepSavedPension(/** @type {Period} */ (p).num, dormant);   // a figure was read from `p`, so there is one
   };
   /** Repaint and save the payslip on screen, or — its own figure unread on an UNLOCKED box — neither. A LOCKED
    *  box paints nothing, so a tick goes on to the save, whose own checked read says "Not saved" and keeps Retry
-   *  (e2e/paycalc-saving.spec.js); only an unlocked box was painted with the default and saved over. @param {any} p */
+   *  (e2e/paycalc-saving.spec.js); only an unlocked box was painted with the default and saved over. @param {Period|undefined} p */
   const _settle = (p) => {
     const saved = _own(p);
     if (saved.unread && !_amt()?.disabled) { unread(); return; }
@@ -263,7 +265,7 @@ function keepSavedPension(pNum, pension) {
  *
  *  It changes the DEFAULT, never a stored figure, and only from the payslip the member named onwards.
  */
-/** @param {any} [pObj] */
+/** @param {Period|null|undefined} [pObj] */
 export function getPensionDefault(pObj) {
   if (isPensionOptedOut(pObj)) return 0;
   // Both grades share PENSION_STEPS, so any grade the payslip was worked under gives the same figure.
@@ -281,7 +283,7 @@ export function getPensionDefault(pObj) {
  * figure for the year, else the grade default. The rate is FIXED BY GRADE and never stored
  * (invariant 8). The mid-year pre/post-rise step is applied per period by getRateForPeriod.
  * @param {string} grade - 'cea' | 'ces'
- * @param {any} ty
+ * @param {TaxYear} ty
  * @returns {number}
  */
 export function settledRate(grade, ty) {
@@ -296,8 +298,8 @@ export function settledRate(grade, ty) {
  * at the settled rate — the Holiday Pay Premium estimate, which does that on purpose (paycalc.md).
  * null for a payslip with a day under a role that has no rates — never CEA's rate in its place
  * (invariant 13): the caller leaves that payslip out.
- * @param {any} p
- * @param {any} [ty] - p's tax year (derived when omitted)
+ * @param {Period|null|undefined} p
+ * @param {TaxYear} [ty] - p's tax year (derived when omitted)
  * @returns {number|null}
  */
 export function settledRateFor(p, ty = taxYearForPeriod(p)) {
@@ -316,14 +318,14 @@ export function settledRateFor(p, ty = taxYearForPeriod(p)) {
  * member's dates produce one today, and paycalc-grade-wiring.test.mjs fails the commit that would.
  * null when neither the window nor the payslip on screen was worked under a grade with rates — a
  * manager's award is not this calculator's to price, so the card refuses (invariant 13).
- * @param {any} awardTy
+ * @param {TaxYear} awardTy
  * @returns {string|null} 'cea' | 'ces' | null
  */
 export function awardGrade(awardTy) {
   if (awardTy) {
     // The window calcBackPay accrues (awardWindow), capped at today's payslip.
     const parts = awardWindow(getPeriods(), awardTy, { capNum: todaysPeriodNum() })
-      .flatMap(/** @param {any} p */ p => gradeDaysFor(p));
+      .flatMap(/** @param {Period|null|undefined} p */ p => gradeDaysFor(p));
     const { grade, mixed } = windowGrade(parts);
     if (mixed) console.warn('[PayCalc] back pay: the ' + awardTy.label + ' award window spans a change of grade — priced at the later one');
     if (grade) return grade;
@@ -344,8 +346,8 @@ export function awardGrade(awardTy) {
  * that 35 hours at £21.49 and 105 at £22.60 do (paycalc-grade.js). The field shows it to the penny;
  * calculate() uses this figure, never the field's rounding. A payslip with a day under a role that
  * has no rates has NO rate (null) — never CEA's in its place (invariant 13).
- * @param {any} ty - the period's tax year
- * @param {any} [p] - the period (omitted → the settled rate of a chosen grade, else CEA's)
+ * @param {TaxYear} ty - the period's tax year
+ * @param {Period|null|undefined} [p] - the period (omitted → the settled rate of a chosen grade, else CEA's)
  * @returns {{ rate: number|null, preAward: boolean }}
  */
 export function periodRate(ty, p) {
@@ -363,7 +365,7 @@ export function periodRate(ty, p) {
  * The Settings card's collapsed summary for a payslip: "✓ 2026/27 — £21.49/hr", with "· pre-rise" on
  * a payslip paid before its year's award — or, for a payslip that cannot be priced, no rate at all.
  * ONE writer for the coordinator's summary and confirmSettings', so the two cannot disagree.
- * @param {any} ty @param {any} [p] @returns {string}
+ * @param {TaxYear} ty @param {Period|null|undefined} [p] @returns {string}
  */
 export function settingsSummary(ty, p) {
   const { rate, preAward } = periodRate(ty, p);
@@ -375,8 +377,8 @@ export function settingsSummary(ty, p) {
  * Load the rate for the given period into the hourly rate field — `periodRate`'s answer, to the
  * penny, with its label and the plain-English line under it. The field is display: calculate() asks
  * `periodRate` itself, so a payslip spanning a change of grade is priced at the unrounded blend.
- * @param {any} ty  - the period's tax year
- * @param {any} [p] - the period (enables the mid-year step; omitted → settled rate only)
+ * @param {TaxYear} ty  - the period's tax year
+ * @param {Period|null|undefined} [p] - the period (enables the mid-year step; omitted → settled rate only)
  */
 export function updateRateForPeriod(ty, p) {
   const { rate, preAward } = periodRate(ty, p);
@@ -419,7 +421,7 @@ let _ytdUnreadYear = null;
  * reads (paycalc-unread.js): a read storage refused leaves both boxes blank and DISABLED, and every
  * Settings save leaves the stored figures alone, because a blank box there is not the member's — any
  * edit in Settings writes the two boxes, and it wrote that blank over the real figures.
- * @param {any} ty
+ * @param {TaxYear} ty
  * @returns {boolean} false when either read failed — the payslip's estimate is then withheld
  */
 export function updateYtdForTaxYear(ty) {
@@ -438,7 +440,7 @@ export function updateYtdForTaxYear(ty) {
 // ── SETTINGS SAVE / LOAD ──────────────────────────────────────────────────────
 
 /** Per-tax-year localStorage key for the "confirmed" flag. */
-/** @param {any} ty */
+/** @param {TaxYear} ty */
 export function settingsKey(ty) { return `${pcPrefix()}setup_${ty.label.replace('/', '_')}`; }
 
 /** The card's line while a settings write has not read back. One sentence, shared by the autosave and Save. */
@@ -573,7 +575,7 @@ export function confirmSettings(calculate, { unread = null } = {}) {
       // `unhandledrejection`, not `console.warn`), so the member is told: a PARTIAL SUCCESS, as
       // `readSavedPeriod`'s `{data, error}` lets back-pay and HPP say a period is corrupt.
       _pensionPatchFailed = true;
-      console.warn('[paycalc] pension patch skipped — period ' + pNum + ' is unreadable:', /** @type {any} */ (err)?.message);
+      console.warn('[paycalc] pension patch skipped — period ' + pNum + ' is unreadable:', /** @type {{ message?: string }|null|undefined} */ (err)?.message);
     }
   }
   // The marks that say this year is confirmed: if they did not keep, the card asks again next time —
@@ -611,7 +613,7 @@ export function confirmSettings(calculate, { unread = null } = {}) {
 
 /** Programmatic open/close for the Settings card — keeps aria-expanded in
  *  sync with the classes that initCardCollapse manages on user toggles. */
-/** @param {any} open */
+/** @param {boolean} open */
 function setSettingsCardOpen(open) {
   const body = document.getElementById('settingsBody');
   // aria-expanded and the turn live on the collapse CONTROL (the chevron), not the header, which is not a button.
@@ -645,8 +647,8 @@ let _settingsHintDefault = null;
  *   tax year" notice; a new member already sees it open (loadSettings). Never for a year that is over.
  * - The "New tax year" notice names ONE year, so it goes when another is on screen, or Save would
  *   check the wrong year.
- * @param {any} ty  the payslip's tax year
- * @param {any} p   the payslip on screen
+ * @param {TaxYear} ty  the payslip's tax year
+ * @param {Period|null|undefined} p   the payslip on screen
  */
 export function paintSettingsForYear(ty, p) {
   const tyConfirmed = lsGet(settingsKey(ty));
@@ -777,7 +779,7 @@ export function loadSettings() {
   const _curP = periodByNum(todaysPeriodNum());
   let _tl = parsePensionTimeline(tlRaw);
   if (tlRaw === null && legacyOut === '1') {
-    const _firstOfYear = getPeriods().find(/** @param {any} x */ x => taxYearForPeriod(x)?.label === LEGACY_OPT_OUT_YEAR)?.num ?? null;
+    const _firstOfYear = getPeriods().find(/** @param {Period|null|undefined} x */ x => taxYearForPeriod(x)?.label === LEGACY_OPT_OUT_YEAR)?.num ?? null;
     const _migrated = migrateLegacyOptOut(true, _firstOfYear);
     // Past the write gate, as every conversion a load runs (paycalc-store-parity.test.mjs says why): it is
     // decided by this load's own reads, and refused it would leave "contributing" on screen for the next

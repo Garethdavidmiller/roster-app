@@ -27,6 +27,7 @@ export const TAX_YEARS = [
   // once the NEXT award is ANNOUNCED: set rateUnconfirmed: true on its tax year until its payslip
   // lands, then set its londonAllow/londonAllowPre/londonAllowFrom + AWARD_RATES.rate and drop the flag.
 ];
+/** One `TAX_YEARS` entry. @typedef {typeof TAX_YEARS[number]} TaxYear */
 
 // ── Tax & NI thresholds by tax year ───────────────────────────────────────
 // All annual figures ÷ 13 to give 4-weekly amounts.
@@ -489,7 +490,7 @@ export function computeGross(i) {
  * A JOINER'S share scales London and the contracted hours (£276.16 × 14/28 on the real 8 May 2026
  * payslip); bank holiday and Boxing Day hours count only in a payslip holding those days, as a save
  * can restore figures into rows the page hides. The page's side-effect-free lookups are passed in.
- * @param {any} p @param {any} ty its TAX_YEARS row
+ * @param {any} p @param {TaxYear} ty its TAX_YEARS row
  * @param {{ rate: number, peerDays: number, otherAdj: number, hours: (hId: string, mId: string) => number,
  *   hasBankHoliday: (p: any) => boolean, hasBoxingDay: (p: any) => boolean, getProRateFactor: (p: any) => number,
  *   getEffectiveContr: (p: any) => number }} i

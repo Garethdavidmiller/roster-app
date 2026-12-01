@@ -225,7 +225,7 @@ const ALLOWANCE_REFUSED = 'leave-sheet/allowance-changed';
 async function setAllowanceChecked(name, a) {
     const ref = doc(db, COLLECTIONS.alAllowances, allowanceDocId(a.year, name));
     let attempt = 0;
-    await runTransaction(db, async (/** @type {any} */ tx) => {
+    await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
         attempt++;
         const snap = await tx.get(ref);
         const now = snap.exists() ? (snap.data() ?? {}) : null;
@@ -356,7 +356,7 @@ export function newUploadLogId() {
  */
 export async function writeUploadLog(id, fields) {
     const ref = doc(db, COLLECTIONS.alUploads, id);
-    return writeWithClaimRetry(() => runTransaction(db, async (/** @type {any} */ tx) => {
+    return writeWithClaimRetry(() => runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
         if ((await tx.get(ref)).exists()) return 'already';
         tx.set(ref, { ...fields, savedAt: serverTimestamp() });
         return 'written';
@@ -385,7 +385,7 @@ export async function pruneUploadLogs(keepFrom) {
         }
         return ids.length;
     } catch (err) {
-        console.error('[AL sheet] old upload logs were not deleted:', /** @type {any} */ (err)?.code ?? 'unknown');
+        console.error('[AL sheet] old upload logs were not deleted:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
         return 0;
     }
 }
@@ -456,7 +456,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     // The log as the server holds it NOW, before anything is sent (header): undone since the check, it writes nothing.
     /** @type {any} */ let now;
     try {
-        now = await runTransaction(db, async (/** @type {any} */ tx) => {
+        now = await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
             const snap = await tx.get(doc(db, COLLECTIONS.alUploads, log.id));
             return snap.exists() ? (snap.data() ?? {}) : null;
         });
@@ -511,7 +511,7 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     const ref = doc(db, COLLECTIONS.alUploads, log.id);
     // An added day put back as an absence is taken back as surely as a deleted one: it is no longer the Save's.
     const undone = [...new Set([...removed, ...plan.gone, ...reabsent, ...reshifted])].sort();
-    const logged = await writeWithClaimRetry(() => runTransaction(db, async (/** @type {any} */ tx) => {
+    const logged = await writeWithClaimRetry(() => runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists()) return 'missing';
         if ('undoneAt' in (snap.data() ?? {})) return 'already';
@@ -538,7 +538,7 @@ async function putAllowancesBack(log, undoneBy) {
         const entry = parseAllowanceEntry(raw);
         if (!entry) continue;
         const ref = doc(db, COLLECTIONS.alAllowances, allowanceDocId(entry.year, entry.name));
-        const step = await withSlowSaveNotice(writeWithClaimRetry(() => runTransaction(db, async (/** @type {any} */ tx) => {
+        const step = await withSlowSaveNotice(writeWithClaimRetry(() => runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
             const snap = await tx.get(ref);
             const verdict = undoAllowanceStep(entry, snap.exists() ? (snap.data() ?? {}) : null, log);
             if (verdict !== 'put-back') return verdict;

@@ -27,6 +27,8 @@ import { paidInPeriodNum, _awardBackdateDate, awardLumpNonPremium, awardWindow }
 import { resolveAuthoritativeRates } from './paycalc-backpay-state.js';
 import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumStillToEstimate } from './paycalc-hpp-reads.js';
 import { updatePriorHpp } from './paycalc-hpp-prior.js';
+/** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── HPP ESTIMATOR ─────────────────────────────────────────────────────────────
 // Formula from Chiltern payroll: (variable pay above basic) × 4/52 = HPP — the genuinely VARIABLE
@@ -84,7 +86,7 @@ export function knownYtdLumps({ covered, readSaved, rateFor, hppCarrier, priorHp
  * Expected NON-premium taxable pay (basic + London − pension) summed over the tax-year periods the
  * Year to Date figure covers (up to its source payslip, or today if unknown). Subtracted from the
  * YTD Taxable Pay to leave the premium pay that accrues HPP. Reads live grade/rate/pension via the
- * settings + calc helpers, so it tracks the mid-year rate/London steps. @param {any} ty
+ * settings + calc helpers, so it tracks the mid-year rate/London steps. @param {TaxYear} ty
  * @returns {{ nonPremium: number, count: number, upTo: any, unpricedAward: any, unrecordedPremium: any, unpriced: any }}
  *   `upTo` — the last payslip the figure covers. `unpricedAward` — the payslip carrying a back-pay
  *   lump inside the figure that the record cannot split, else null. `unrecordedPremium` — the January
@@ -97,10 +99,10 @@ function _expectedNonPremiumYtd(ty) {
   // cap at the last PAID payslip (`ytdAutoSource`'s assumption): the payslip still being earned is in
   // no Taxable Pay figure, and counting its basic would leave the estimate a payslip's basic short.
   const now    = new Date();
-  const capNum = srcNum || ([...getPeriods()].reverse().find(/** @param {any} p */ p => p.payday <= now)?.num ?? 0);
-  const covered = periodsInTaxYear(ty, getPeriods()).filter(/** @param {any} p */ p => p.num <= capNum);
+  const capNum = srcNum || ([...getPeriods()].reverse().find(/** @param {Period} p */ p => p.payday <= now)?.num ?? 0);
+  const covered = periodsInTaxYear(ty, getPeriods()).filter(/** @param {Period} p */ p => p.num <= capNum);
   const upTo = covered[covered.length - 1] ?? null;
-  const unpriced = covered.find(/** @param {any} p */ p => !isPeriodPriced(p)) ?? null;
+  const unpriced = covered.find(/** @param {Period|null|undefined} p */ p => !isPeriodPriced(p)) ?? null;
   if (unpriced) return { nonPremium: 0, count: covered.length, upTo, unpricedAward: null, unrecordedPremium: null, unpriced };
   let nonPremium = 0;
   for (const p of covered) {
@@ -127,7 +129,7 @@ function _expectedNonPremiumYtd(ty) {
   const _prior = _paid ? resolveHppForPeriod(lsGet(hppActualKey(_paid.taxYear)), lsGet(hppEstKey(_paid.taxYear))) : null;
   nonPremium += knownYtdLumps({
     covered, readSaved: readSavedPeriod,
-    rateFor: (/** @type {any} */ p) => /** @type {number} */ (periodRate(ty, p).rate),
+    rateFor: (/** @type {Period} */ p) => /** @type {number} */ (periodRate(ty, p).rate),
     hppCarrier: _paid?.payslip ?? null,
     priorHppAmount: _prior?.amount ?? 0,
     awardCarrier: _award?.carrier ?? null,
@@ -135,13 +137,13 @@ function _expectedNonPremiumYtd(ty) {
   });
   // A lump inside the figure that the record cannot split is NAMED on the card, never guessed.
   const unpricedAward = (_award && _award.nonPremium == null
-    && covered.some(/** @param {any} p */ p => p.num === _award.carrier.num)) ? _award.carrier : null;
+    && covered.some(/** @param {Period} p */ p => p.num === _award.carrier.num)) ? _award.carrier : null;
   // So is a PREMIUM inside the figure that no tax year on record claims: the first year's
   // January payslip carries the year before's, which TAX_YEARS does not hold (16 Jan 2026, 2024/25's),
   // so it cannot come out. Nor can a year ON record whose premium the member has not recorded (no
   // confirmed figure and no estimate) — read as £0, it went uncaveated. A member with no payslip in
   // that year (premiumStillToEstimate's 'none') had none to record.
-  const _jan = covered.find(/** @param {any} p */ p => p.payday.getMonth() === 0);
+  const _jan = covered.find(/** @param {Period} p */ p => p.payday.getMonth() === 0);
   const _priorKnown = !!_paid && (!!_prior?.hasActual || (_prior?.amount ?? 0) > 0 || premiumStillToEstimate(_paid.taxYear) === 'none');
   const unrecordedPremium = (_jan && !_priorKnown && getProRateFactor(_jan) > 0) ? _jan : null;
   return { nonPremium, count: covered.length, upTo, unpricedAward, unrecordedPremium, unpriced: null };
@@ -150,7 +152,7 @@ function _expectedNonPremiumYtd(ty) {
 /**
  * The pay award's back-pay lump paid INSIDE `ty`: the payslip carrying it, and its non-premium share
  * from the record (`awardLumpNonPremium` — null when a rate it needs is not on record). Null for a
- * year whose award is undecided: no date, so no lump has been paid into any figure. @param {any} ty
+ * year whose award is undecided: no date, so no lump has been paid into any figure. @param {TaxYear} ty
  * @param {string} grade @returns {{ carrier: any, nonPremium: number|null }|null}
  */
 function _awardLumpInYear(ty, grade) {
@@ -158,14 +160,14 @@ function _awardLumpInYear(ty, grade) {
   if (!from) return null;
   const periods = getPeriods();
   const carrierNum = paidInPeriodNum(periods, from);
-  const carrier = periods.find(/** @param {any} p */ p => p.num === carrierNum);
+  const carrier = periods.find(/** @param {Period} p */ p => p.num === carrierNum);
   if (!carrier) return null;
   const nonPremium = awardLumpNonPremium({
     window: awardWindow(periods, ty, { awardFrom: from }),   // the award's own window, no cap (awardWindow)
     auth: resolveAuthoritativeRates(ty, awardRatesFor(grade, ty.label)),
     backdate: _awardBackdateDate(ty),
     effContr: getEffectiveContr, proRateFactor: getProRateFactor,
-    peerDays: (/** @type {any} */ p) => Number(readSavedPeriod(p.num)?.data?.peer) || 0,
+    peerDays: (/** @type {Period} */ p) => Number(readSavedPeriod(p.num)?.data?.peer) || 0,
   });
   return { carrier, nonPremium };
 }
@@ -173,7 +175,7 @@ function _awardLumpInYear(ty, grade) {
 /** The 'ytd'-mode rough figure and its ingredients, read live from the Year to Date card.
  *  hpp is 0 when the source can't estimate (no Taxable Pay entered, or no covered periods yet —
  *  the caller branches on taxable/count for the specific message). Shared by _renderHppManual
- *  and the per-radio figures (_updateModeAmounts) so the two can never disagree. @param {any} ty
+ *  and the per-radio figures (_updateModeAmounts) so the two can never disagree. @param {TaxYear} ty
  *  @returns {{ taxable: number, nonPremium: number, count: number, extra: number, hpp: number,
  *              below: boolean, upTo: any, unpricedAward: any, unrecordedPremium: any, unpriced: any }} */
 function _ytdRoughHpp(ty) {
@@ -220,7 +222,7 @@ export function applyHppMode(mode = '') {
 const _hppChoiceUnreadable = new Set();
 
 /** Persist the card's mode + the exact-figure input for a tax year (one JSON blob). The 'ytd' mode
- *  has no input of its own (it reads the Year to Date card), so only the mode + exact are stored. @param {any} ty */
+ *  has no input of its own (it reads the Year to Date card), so only the mode + exact are stored. @param {TaxYear} ty */
 export function saveHppState(ty) {
   if (!ty) return;
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById('hppExactAmt'));
@@ -230,7 +232,7 @@ export function saveHppState(ty) {
 
 /** Restore a tax year's saved mode + exact-figure input into the DOM (called before calcHPP reads it
  *  on a period/year change). Missing or unreadable → default 'hours'. Read through `readHppState`,
- *  which is total: this runs inside start-up (onPeriodChange), where a throw breaks every load. @param {any} ty */
+ *  which is total: this runs inside start-up (onPeriodChange), where a throw breaks every load. @param {TaxYear} ty */
 export function restoreHppState(ty) {
   const s = readHppState(ty);
   if (ty) { if (s.damaged) _hppChoiceUnreadable.add(ty.label); else _hppChoiceUnreadable.delete(ty.label); }
@@ -241,7 +243,7 @@ export function restoreHppState(ty) {
 
 /** The status-word label: bare "Estimated" when a prior-year subhead carries the year, else the
  *  self-contained form. The member's OWN figure ('exact' mode) is not an estimate, so it is labelled
- *  as theirs; the two estimate modes ('hours', 'ytd') keep "Estimated". @param {any} ty @param {string} [mode] */
+ *  as theirs; the two estimate modes ('hours', 'ytd') keep "Estimated". @param {TaxYear} ty @param {string} [mode] */
 function _hppLabelText(ty, mode = 'hours') {
   const idx = CONFIG.TAX_YEARS.findIndex(t => t.label === ty.label);
   const hasPrior = idx > 0 && isTaxYearVisible(CONFIG.TAX_YEARS[idx - 1]);
@@ -249,7 +251,7 @@ function _hppLabelText(ty, mode = 'hours') {
   return hasPrior ? 'Estimated' : `Estimated ${ty.label} Holiday Pay Premium`;
 }
 
-/** The "how it's calculated" explainer, shared by both modes (it describes what HPP IS). @param {any} ty */
+/** The "how it's calculated" explainer, shared by both modes (it describes what HPP IS). @param {TaxYear} ty */
 function _hppNoteHtml(ty) {
   return `<strong>How it's calculated (confirmed by Chiltern payroll):</strong> Your pay above basic — all your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays — × 7.69% (that's 4 weeks' leave out of 52). Basic pay, London Allowance, peer training, expenses and bonuses are not included. This estimate covers the <strong>tax year ${ty.label}</strong> — Chiltern will pay it in <strong>January ${ty.hppPaidJan}</strong>, and it shows as <strong>Holiday Pay Premium</strong> on that payslip. The more of your payslips you enter above, the closer this gets to the full-year figure.`;
 }
@@ -259,7 +261,7 @@ function _hppNoteHtml(ty) {
  *  - 'ytd'   : derive a ROUGH premium figure from the Year to Date card's Taxable Pay (#ytdPay).
  *  - 'exact' : the member's own entered figure (#hppExactAmt). `ytdRead`: calcHPP's.
  *  Nothing is stored or deleted while anything is unread: the write gate refuses it (paycalc-store.js).
- *  @param {any} ty @param {string} mode @param {{ ytdRead?: boolean }} [o] */
+ *  @param {TaxYear} ty @param {string} mode @param {{ ytdRead?: boolean }} [o] */
 function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
   const amountEl = document.getElementById('hppAmount');
   const basisEl  = document.getElementById('hppBasis');
@@ -331,7 +333,7 @@ function _renderHppManual(ty, mode, { ytdRead = true } = {}) {
  * Print each amount-source's CURRENT figure beside its radio, so choosing a mode is informed — and a
  * big gap between "from my payslips" and "from Year to Date" itself signals incomplete hours.
  * Estimates carry a leading "≈"; the member's own figure is plain; a source with nothing shows nothing.
- * @param {any} ty @param {{ hpp: number, pCount: number }} hoursRes
+ * @param {TaxYear} ty @param {{ hpp: number, pCount: number }} hoursRes
  */
 function _updateModeAmounts(ty, hoursRes) {
   const set = /** @param {string} id @param {string} txt */ (id, txt) => {
@@ -361,7 +363,7 @@ export function calcHPP({ hold = false, ytdRead = true } = {}) {
   const allPeriods = getPeriods();
 
   const pNum    = currentPeriodNum();
-  const curP    = allPeriods.find(/** @param {any} x */ x => x.num === pNum);
+  const curP    = allPeriods.find(/** @param {Period} x */ x => x.num === pNum);
   const ty      = taxYearForPeriod(curP);
 
   // Label + explainer are set once, up front. The explainer is the same in every amount-source mode;

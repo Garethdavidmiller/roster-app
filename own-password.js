@@ -89,7 +89,7 @@ export function buildPasswordClient({ auth, reauthenticateWithCredential, EmailA
                 return;
             } catch (e) {
                 lastErr = e;
-                if (!isCredentialRejection(/** @type {any} */ (e)?.code)) break;
+                if (!isCredentialRejection(/** @type {{ code?: string }|null|undefined} */ (e)?.code)) break;
             }
         }
         throw lastErr;

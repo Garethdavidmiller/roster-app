@@ -81,7 +81,7 @@ import { SIGNED_OUT_CODE } from './claim-retry.js';
 
 /**
  * Firestore error codes that warrant a single retry — transient service unavailability only.
- * @type {Set<string>}
+ * @type {Set<string|undefined>}  asked with an error's code, which may be missing
  */
 const RETRIABLE_FIRESTORE_CODES = new Set(['unavailable', 'deadline-exceeded', 'internal']);
 
@@ -240,7 +240,7 @@ export function buildDocumentClient({
                 live = snap.exists() ? snap.data() : null;
             } catch (readErr) {
                 readable = false;
-                console.warn(`[upload] ${logTag} write refused, and the record could not be read; cannot confirm:`, /** @type {any} */ (readErr)?.code);
+                console.warn(`[upload] ${logTag} write refused, and the record could not be read; cannot confirm:`, /** @type {{ code?: string }|null|undefined} */ (readErr)?.code);
             }
             const livePath = live ? (live.storagePath ?? legacyDocPath(collectionName, date, live.fileType)) : null;
             const verdict = resolveUploadCommit({ ourPath: newStoragePath, oldPath: oldStoragePath, livePath, readable });
@@ -296,7 +296,7 @@ export function buildDocumentClient({
                     // Could not read either, so we know nothing. That is NOT permission to re-issue
                     // — see `upload-commit.js`, which turns it into `ambiguous` rather than `retry`.
                     readable = false;
-                    console.warn(`[upload] ${logTag} post-failure read failed; cannot confirm:`, /** @type {any} */ (readErr)?.code);
+                    console.warn(`[upload] ${logTag} post-failure read failed; cannot confirm:`, /** @type {{ code?: string }|null|undefined} */ (readErr)?.code);
                 }
                 const livePath = liveNow
                     ? (liveNow.storagePath ?? legacyDocPath(collectionName, date, liveNow.fileType))
@@ -335,7 +335,7 @@ export function buildDocumentClient({
                     // if the document is still what the check was made against. The verdict comes
                     // from the same `resolveUploadCommit`, not a restatement of it — a second copy
                     // of these rules is how the first one drifted.
-                    await runTransaction(db, async (/** @type {any} */ tx) => {
+                    await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                         const ref  = doc(db, collectionName, date);
                         const snap = await tx.get(ref);
                         const now  = snap.exists() ? snap.data() : null;
@@ -365,7 +365,7 @@ export function buildDocumentClient({
             // they are listed: our write MAY have committed, so deleting the object could leave a
             // live document pointing at nothing. `upload/superseded` deliberately does NOT — there
             // the read PROVED somebody else's document is live, so ours is an orphan with a known name.
-            const _code = /** @type {any} */ (err)?.code;
+            const _code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
             const _retriable = RETRIABLE_FIRESTORE_CODES.has(_code);
             if (!_retriable && _code !== 'upload/unconfirmed' && _code !== SIGNED_OUT_CODE) {
                 deleteObject(storageRef).catch(/** @param {any} e */ e => console.warn(`[upload] ${logTag} rollback failed:`, e));

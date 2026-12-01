@@ -30,6 +30,8 @@ import { hppTaxYearForPayslip, periodsInTaxYear } from './paycalc-hpp-schedule.j
 // isDataEmpty (no hours or special flags entered) lives in paycalc-format.js — the fill-year module
 // needs it without this import chain — and every caller imports it from there.
 import { isDataEmpty } from './paycalc-format.js';
+/** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /**
  * Resolve which HPP figure applies for a tax year's January payslip: a CONFIRMED actual —
@@ -52,7 +54,7 @@ export function resolveHppForPeriod(actualRaw, estRaw) {
 
 /** The premium payslip `p` carries (invariant 4) — confirmed figure, estimate, opt-in tick — read CHECKED
  *  (paycalc-unread.js rule 1): unchecked, a refused confirmed figure priced the take-home on the estimate,
- *  and a refused estimate or tick on no premium, unsaid. `ok: false` is unread. @param {any} p
+ *  and a refused estimate or tick on no premium, unsaid. `ok: false` is unread. @param {Period|null|undefined} p
  *  @returns {{ ok: boolean, ty: any, amount: number, isEstimate: boolean, hasActual: boolean, included: boolean }} */
 export function readPayslipHpp(p) {
   const ty = hppTaxYearForPayslip(p, getPeriods(), CONFIG.TAX_YEARS);
@@ -65,7 +67,7 @@ export function readPayslipHpp(p) {
  * Decode stored hour fields from a period data object into decimal totals.
  * Guards BH/Boxing fields against periods without those days — storage can restore a hidden row's value.
  * Exported for paycalc-backpay.js.
- * @param {any} p - Period object.
+ * @param {Period} p - Period object.
  * @param {any} d - Saved period data from localStorage.
  */
 export function _decodeHours(p, d) {
@@ -88,7 +90,7 @@ export function _decodeHours(p, d) {
  * year block and the rough Year to Date premium), matching what calculate() does with the pension
  * box: nothing inside an opt-out spell; the payslip's own figure when it reads as one, floored at £0
  * because a negative would add untaxed headroom; otherwise the period default, scaled for a joining period.
- * @param {any} p @param {any} d - the saved payslip, or null @param {number} factor - getProRateFactor(p)
+ * @param {Period|null|undefined} p @param {any} d - the saved payslip, or null @param {number} factor - getProRateFactor(p)
  * @returns {number}
  */
 export function savedPeriodPension(p, d, factor) {
@@ -109,7 +111,7 @@ export function savedPeriodPension(p, d, factor) {
  * London Allowance is a FIXED allowance paid EVERY period — including the periods you are on
  * leave — so it needs no holiday premium and does NOT accrue HPP (.claude/rules/paycalc.md
  * invariant 6, owner-confirmed; a real payslip shows the HPP lump as its own line).
- * @param {any} p - Period object.
+ * @param {Period} p - Period object.
  * @param {any} d - Saved period data.
  * @param {number} rate - Hourly rate.
  */
@@ -134,7 +136,7 @@ export function _varPayForPeriod(p, d, rate) {
  * backup made elsewhere, and reading `.mode` off it must not throw during start-up. A read storage
  * REFUSED is `damaged` too (paycalc-unread.js): it was "no saved choice", so calcHPP ran in hours mode
  * and stored that estimate over the figure the member had typed themselves.
- * @param {any} ty
+ * @param {TaxYear} ty
  * @returns {{ mode: 'hours'|'ytd'|'exact'|null, exact: string, damaged: boolean }}
  */
 export function readHppState(ty) {
@@ -159,7 +161,7 @@ export function readHppState(ty) {
  * Rate: THIS tax year's settled rate — deliberately NOT the live #hourlyRate field, which shows the
  * PRE-AWARD rate on a pre-award period, so the whole-year estimate would SHIFT with the period viewed.
  *
- * @param {any} ty @param {any[]} allPeriods
+ * @param {TaxYear} ty @param {any[]} allPeriods
  * @returns {{ hpp: number, totalVar: number, pCount: number, usingActuals: boolean,
  *             paidCount: number, skipped: number[], unread: number, total: number, missingPaid: Date[] }}
  */
@@ -167,7 +169,7 @@ export function _hoursEstimate(ty, allPeriods) {
   // Exclude periods ENTIRELY before a mid-year joiner's start (getProRateFactor 0 — never for a
   // noProRate return or a member with no startDate), and payslips under a role with no rates.
   const periods = periodsInTaxYear(ty, allPeriods)
-    .filter(/** @param {any} p */ p => getProRateFactor(p) !== 0 && isPeriodPriced(p));
+    .filter(/** @param {Period} p */ p => getProRateFactor(p) !== 0 && isPeriodPriced(p));
 
   let totalVar     = 0;
   let pCount       = 0;
@@ -183,7 +185,7 @@ export function _hoursEstimate(ty, allPeriods) {
   // replaces the entered-hours estimate — read once here, not per period.
   const _actuals = isActualsDev(getLoggedMember()) ? readPayslipActuals() : null;
 
-  periods.forEach(/** @param {any} p */ p => {
+  periods.forEach(/** @param {Period} p */ p => {
     try {
       const _hppActual = _actuals?.[formatISO(p.payday)];
       if (_hppActual?.varPay != null) {
@@ -234,7 +236,7 @@ export function priorHppToStore(raw) {
  *    the Year to Date pay on the year's LAST payslip — a rough figure from an earlier one covers part
  *    of the year, and is the low figure the notice is there to replace.
  *  - 'open' — anything else; an hours estimate from part of the year is no reason to stay quiet.
- * @param {any} ty  a CONFIG.TAX_YEARS entry @returns {'none'|'done'|'open'}
+ * @param {TaxYear} ty  a CONFIG.TAX_YEARS entry @returns {'none'|'done'|'open'}
  */
 export function premiumStillToEstimate(ty) {
   const own  = periodsInTaxYear(ty, getPeriods());
