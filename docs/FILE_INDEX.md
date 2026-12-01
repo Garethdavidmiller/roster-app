@@ -839,7 +839,9 @@ roster-app/
 │   ├── mutation-sweep.mjs        ← `npm run test:mutation`: every manifest entry through mutate.mjs, one table; fails on a survivor or a stale entry. Weekly in `mutation.yml`. Its header
 │   ├── mutation-manifest.mjs     ← the WIRING lines that sweep breaks — money, access, naming — each with its narrowest test and what it would break. Its header
 │   ├── refresh-visual-baselines.mjs ← `npm run test:visual:refresh` — updates only the failed visual baselines, or copies CI's render from the artifact. Its header
-│   └── typecheck.mjs             ← `npm run typecheck`; with no local compiler it REFUSES rather than run an unpinned `npx tsc`
+│   ├── typecheck.mjs             ← `npm run typecheck`; with no local compiler it REFUSES rather than run an unpinned `npx tsc`
+│   ├── jsconfig.sw.json          ← the service worker's own strict type-check, against the WebWorker lib (`npm run typecheck` runs it)
+│   └── sw-globals.d.ts           ← the service worker's scope and events, merged onto the WebWorker lib's for that check; read only by the type-checker
 ├── jsconfig.json               ← TypeScript config for `// @ts-check`; its `exclude` list is pinned by `typecheck-scope.test.mjs`
 ├── firebase.json           ← Firebase Hosting config: CSP headers, cache rules, redirects, emulator ports. **Change the CSP header, then `npm run generate:copies`** — it writes every page's `<meta>`
 ├── firestore.rules         ← Firestore security rules (deploy-rules.yml, gated by firestore.rules.test.mjs)

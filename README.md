@@ -30,23 +30,22 @@ estate depends on an install, whatever a failed install in a sandbox suggests.
 | Cloud Functions handlers | `npm run test:functions` | `cd functions && npm ci` — these `require()` the real Firebase Admin SDK, and the roster-geometry suite drives the real PDF parser |
 | Security rules | `npm run test:rules` | the Firebase emulator binary, plus a root `npm ci` |
 | Lint, browser tests | `npm run lint` · `npm run test:e2e` | a root `npm ci` |
-| Typecheck — the browser modules AND the Cloud Functions | `npm run typecheck` | a root `npm ci` and `cd functions && npm ci` — the Functions' types are firebase-admin's, firebase-functions' and Node's own |
+| Typecheck — the pages, the service worker AND the Cloud Functions | `npm run typecheck` | a root `npm ci` and `cd functions && npm ci` — the Functions' types are firebase-admin's, firebase-functions' and Node's own |
 | Signed-in browser journeys | `npm run test:signed-in` | Java 21 for the Firestore emulator, a root `npm ci`, `cd functions && npm ci`, and Playwright's Chromium and WebKit |
 
 With a root install and the Functions install, `npm run check` is the full pre-push gate: lint, typecheck, then `npm test`.
 
 ### Do not substitute `npx tsc`
 
-`npm run typecheck` runs the TypeScript version this project pins against two projects: `jsconfig.json`
-(the browser modules) and `functions/jsconfig.json` (the Cloud Functions, CommonJS on Node, equally
-`strict`). If that compiler is not installed — or the Functions' own install is missing, without
+`npm run typecheck` runs the TypeScript version this project pins against three `strict` projects:
+`jsconfig.json` (the pages), `scripts/jsconfig.sw.json` (the worker) and `functions/jsconfig.json`
+(the Functions, on Node). If that compiler is not installed — or the Functions' own install is missing, without
 which every `require` of the Firebase SDKs reads as a missing module — the command **refuses and
 says so** rather than reaching for `npx`: an unpinned compiler on a tree with no `node_modules` reports
 missing-module errors for devDependencies that were never installed, which look like application
 defects and are not.
 
-What the typecheck actually covers — the service worker is the one area still outside both projects —
-is recorded, with the measurements behind that decision, in `typecheck-scope.test.mjs`.
+What each project covers: `typecheck-scope.test.mjs`; the `{any}` left in each file: `any-ratchet.test.mjs`.
 
 ### There are no secrets in this tree
 
