@@ -2,24 +2,23 @@
 /**
  * links-selector-app.js — coordinator for links-selector.html, the Links Selector.
  *
- * Choose a shortlisted proposal and the week you would start on, and see your months as the Calendar shows them, with
- * the Calendar's swipe (Month) — or press Year for the proposal's whole year in twelve small months (buildSelectorYear),
- * Compare all for every proposal side by side, the same month from the same week, or With my roster for the reader's own
- * roster today beside the chosen proposal (buildSelectorTable). None of the three is ever where the page
- * opens by itself (owner, 28 Nov 2026: "not as the default view"): only its tab, or an address that asks for it
- * (`?view=year`, `?view=compare`, `?view=mine`), and this device never keeps one. The rules — which line a date falls on, blank days before the start, Christmas, what the address
- * and this device remember — are links-selector-core.js; the month is links-selector-render.js; this file wires the
- * page: the sign-in gate, the two pickers, the month buttons and swipe, and the day panel.
+ * Choose a shortlisted proposal and a starting week and see your months as the Calendar shows them, with its
+ * swipe (Month) — or Year (twelve small months, buildSelectorYear), Compare all (every proposal side by side,
+ * same month, same week) or With my roster (the reader's own roster today beside the chosen proposal,
+ * buildSelectorTable). None of the three is ever where the page opens by itself (owner, 28 Nov 2026: "not as
+ * the default view"): only its tab or an address asking for it (`?view=year|compare|mine`), and this device
+ * never keeps one. The rules are links-selector-core.js, the month links-selector-render.js; this file wires
+ * the page: the sign-in gate, the two pickers, the month buttons and swipe, and the day panel.
  *
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
  *
- * The New CEA Link page's audience (owner: "Same as new link page"), open since 28 Nov 2026 after a beta for the admin
- * alone — one switch, `CONFIG.LINKS_SELECTOR_OPEN`, read by auth-policy.js for the page and its drawer pill together.
+ * The New CEA Link page's audience (owner: "Same as new link page"), behind one switch,
+ * `CONFIG.LINKS_SELECTOR_OPEN`, read by auth-policy.js for the page and its drawer pill together.
  *
  * ── WHAT IT NEVER DOES ─────────────────────────────────────────────────────────────────────────
  *
- * Read or write Firestore for the roster, or draw anybody's leave, absences or changed shifts (owner: "Leave out"). It
- * signs in like every page, so the error reporter and the usage count work as they do everywhere; nothing else is sent.
+ * Read or write Firestore for the roster, or draw anybody's leave, absences or changed shifts (owner: "Leave
+ * out"). It signs in like every page, so the error reporter and usage count work; nothing else is sent.
  */
 
 import { SHARED_SCREEN } from './login-core.js';
@@ -109,9 +108,9 @@ function start(member, admitted) {
 
 /** The one card a signed-in colleague the page is not (yet) for is shown — the app's refusal card. @param {string} member */
 function showNotForYou(member) {
-    // WHICH ANSWER IS TRUE is asked of the reader, not of the switch: would the page admit them once it opens
-    // (`selectorRoles(true)`, the policy's own open list)? Asked of `CONFIG.LINKS_SELECTOR_OPEN`, a colleague on a
-    // bilingual contract was told during the beta that it "isn't open to you yet" — a promise it will never keep.
+    // WHICH ANSWER IS TRUE is asked of the reader, not the switch: would the page admit them once open
+    // (`selectorRoles(true)`)? Asked of `CONFIG.LINKS_SELECTOR_OPEN`, a bilingual-contract colleague was told
+    // it "isn't open to you yet" — a promise it will never keep.
     const roles = /** @type {Record<string, boolean>} */ (rolesFor(member));
     const { title, why, newlink } = refusalWords({ otherStaff: roles.otherStaff === true, inAudience: selectorRoles(true).some(r => roles[r] === true) });
     // The way to the proposals, worded as the About panel's own link to them (#selectorNewlinkLink), for the one reader
@@ -158,11 +157,11 @@ function runSelector(member) {
     const choice = initialChoice(location.search, storedChoice());
     let proposal = /** @type {NonNullable<ReturnType<typeof proposalById>>} */ (proposalById(choice.proposalId));
     let line = choice.line;
-    // The reader's own roster line, for "Compare with mine": a teamMembers row that is not an Other Staff login. Without one
-    // (a name not on the roster) the tab is not offered, and an address asking for that view opens the month.
-    // A MANAGER'S ROW IS NOT A ROSTER (review, 28 Nov 2026): a `managerOnly` row is a login, its pattern fields placeholders
-    // (roster-member-data.js), so "Your roster today" drew a manager the first week of the main link as theirs. Left out as
-    // the rest of the app leaves it out (pay-audience.js, calendar-own-copy.js), and a `hidden` leaver with it.
+    // The reader's own roster line, for "Compare with mine": a teamMembers row that is not an Other Staff
+    // login; without one the tab is not offered, and an address asking for that view opens the month. A
+    // MANAGER'S ROW IS NOT A ROSTER: a `managerOnly` row's pattern fields are placeholders
+    // (roster-member-data.js), so it drew a manager the main link's first week as theirs. Left out as the
+    // rest of the app does (pay-audience.js, calendar-own-copy.js), with a `hidden` leaver.
     const myRow = teamMembers.find(m => m.name === member && !isOtherStaff(m) && !m.hidden && !m.managerOnly) ?? null;
     /** @type {string} */
     let view = choice.view === MINE_VIEW && !myRow ? MONTH_VIEW : choice.view;
@@ -180,9 +179,9 @@ function runSelector(member) {
     const paintProposal = enhanceSelect(proposalSel, { title: 'Which proposal?', placeholder: 'Choose a proposal', createLightbox });
     const paintLine = enhanceSelect(lineSel, { title: 'Which week do you start on?', placeholder: 'Choose a week', searchLabel: 'Search weeks', createLightbox });
 
-    // WHAT THIS IS AND HOW TO READ IT, in the order a colleague needs it (staff-copy.md: discover, understand, act): not
-    // their roster; what the two choices mean; what happens each week; and why January starts blank. "Date not final"
-    // rather than "provisional", which is the word nobody uses out loud.
+    // WHAT THIS IS AND HOW TO READ IT, in the order a colleague needs it (staff-copy.md: discover,
+    // understand, act): not their roster; what the two choices mean; what happens each week; why January
+    // starts blank. "Date not final", not "provisional", the word nobody says aloud.
     const start = startDate();
     const note = el('selectorNote');
     // Each view says what its columns are, and the one thing a side-by-side could mislead about: the same week number is
@@ -211,8 +210,8 @@ function runSelector(member) {
     el('selectorStartBtn').setAttribute('aria-label', `${formatDayMonth(start)}: go to the week the new link starts`);
 
     // ── the day panel ───────────────────────────────────────────────────────────────────────────
-    // On a phone a bottom sheet, as the Calendar's is (owner, 29 Nov 2026): the same handle and drag, the tapped
-    // day ringed and kept in view above it (calendar-day-sheet.js), the ring taken off as it closes.
+    // On a phone a bottom sheet, as the Calendar's (owner, 29 Nov 2026): same handle and drag, the tapped day
+    // ringed and kept in view above it (calendar-day-sheet.js), the ring removed as it closes.
     /** @type {HTMLElement|null} */
     let openCell = null;
     const dayLb = createLightbox({
@@ -289,9 +288,9 @@ function runSelector(member) {
     const title = () => `${view === YEAR_VIEW ? year : `${MONTH_NAMES[month]} ${year}`} — Links Selector — Marylebone Roster`;
     const prevBtn = /** @type {HTMLButtonElement} */ (el('prevMonth'));
     const nextBtn = /** @type {HTMLButtonElement} */ (el('nextMonth'));
-    // THE CALENDAR'S WAY AT THE ENDS (calendar-app.js → updateNavButtonState): `aria-disabled` and a faded button, never
-    // `disabled` — a disabled button drops the focus it holds, so pressing Next →, key by key, into December 2028 left the
-    // keyboard on <body>. The press itself is refused in `step`.
+    // THE CALENDAR'S WAY AT THE ENDS (calendar-app.js → updateNavButtonState): `aria-disabled` and faded,
+    // never `disabled` — a disabled button drops its focus, leaving the keyboard on <body>. The press is
+    // refused in `step`.
     function updateNav() {
         for (const [btn, delta] of /** @type {Array<[HTMLButtonElement, number]>} */ ([[prevBtn, -1], [nextBtn, 1]])) {
             const to = shift(delta);
@@ -312,15 +311,13 @@ function runSelector(member) {
         el('selectorPrintChoice').textContent = `${what} · starting in week ${line}`
             + ` · ${view === COMPARE_VIEW ? 'proposals are not rosters' : view === MINE_VIEW ? 'the proposal is not a roster' : 'a proposal, not a roster'} · ${printedStamp(now, formatClock(now))}`;
     }
-    // THE CALENDAR'S KEY RULE (calendar-legend.js), handed this page's month: an item shows only in a month that has it.
-    // No member is drawn, so its "member" is an empty one — never on the Dispatcher roster, so no Night key — and its month
-    // is always a drawn grid ('render'). This page's own two follow its month too: the blank days, and Today, which is
-    // drawn only where today has a line — so not at all before the link starts, where a Today key would explain nothing.
+    // THE CALENDAR'S KEY RULE (calendar-legend.js), handed this page's month: an item shows only in a month
+    // that has it. No member is drawn, so "member" is an empty one (never Dispatcher, so no Night key) and
+    // the month is always a drawn grid ('render'). This page's own two follow its month too: the blank days,
+    // and Today, drawn only where today has a line — not before the link starts.
     const legend = createLegend({
         getCurrentMember: () => ({}),
-        // In Compare, what ANY column has: the key under the table explains every column.
-        // Beside your roster, what either column has (a Spare on your own roster too).
-        // In the Year view, what any month of the year has.
+        // Compare: what ANY column has. Beside your roster: what either column has. Year: what any month has.
         getShiftTypesInMonth: (_m, y, mo) => view === YEAR_VIEW ? shiftTypesInYear(proposal, line, y)
             : view === COMPARE_VIEW ? shiftTypesInMonthAll(proposalsAtoZ(), line, y, mo)
             : view === MINE_VIEW && myRow ? new Set([...shiftTypesInMonth(proposal, line, y, mo), ...rosterTypesInMonth(myRow, y, mo)])
@@ -341,9 +338,11 @@ function runSelector(member) {
         const todayShown = now.getFullYear() === year && (view === YEAR_VIEW || now.getMonth() === month) && lineOn(1, now) !== null;
         if (todayKey) todayKey.style.display = todayShown ? '' : 'none';
     }
-    /** Draw the shown month. @param {{ keepDay?: boolean }} [opts] `keepDay`: a redraw of the SAME month (a return to the
-     *  app) gives the keyboard back to the same day, as the Calendar's background repaint does (`focusDay`); a press that
-     *  changes the month gives it to the new grid's entry day. */
+    /**
+     * Draw the shown month. @param {{ keepDay?: boolean }} [opts] `keepDay`: a redraw of the SAME month (a
+     * return to the app) gives the keyboard back to the same day, as the Calendar's background repaint does
+     * (`focusDay`); a press that changes the month gives it to the new grid's entry day.
+     */
     function render({ keepDay = false } = {}) {
         // KEEP THE KEYBOARD ON THE GRID, as the Calendar's renderCalendar does: replacing the month drops a focused day to
         // <body>, and then ← → change the month instead of moving between days.
@@ -362,13 +361,14 @@ function runSelector(member) {
         updateLegend();
         stampPrint();
     }
-    /** THE ONE WRITER OF THE ADDRESS: the proposal, the week, the view and the month on screen, so a link copied at any
-     *  moment opens what is shown. Every draw writes it (a press, a key, the month picker, Today, a choice), and so does a
-     *  swipe's commit, which moves the month without a draw. Replaced, never pushed: a month is not a page to go Back to.
-     *  WRITTEN ONCE THE HISTORY HAS SETTLED (`whenHistorySettled`; at once when nothing is pending): the month picker
-     *  closes and draws in one step, and its close's `history.back()` lands AFTER the draw — so an address written then
-     *  went onto the picker's own Back entry and was thrown away with it, leaving the month it was opened on. Read as it
-     *  lands, so it is always the choice on screen then. */
+    /**
+     * THE ONE WRITER OF THE ADDRESS: proposal, week, view and month on screen, so a link copied at any moment
+     * opens what is shown. Every draw writes it, and so does a swipe's commit (which moves the month without
+     * a draw). Replaced, never pushed: a month is not a page to go Back to. WRITTEN ONCE THE HISTORY HAS
+     * SETTLED (`whenHistorySettled`): the month picker's close `history.back()` lands AFTER its draw, so an
+     * address written at once went onto the picker's own Back entry and was thrown away with it. Read as it
+     * lands, so it is the choice on screen then.
+     */
     function writeAddress() {
         whenHistorySettled(() => {
             try { history.replaceState(history.state, '', choiceQuery(proposal, line, view, { year, month }) + location.hash); } catch { /* a sandboxed frame */ }
@@ -382,9 +382,11 @@ function runSelector(member) {
         ({ year, month } = to);
         return true;
     }
-    /** A press of Prev or Next (and PgUp/PgDn and ← →, which press them). Refused mid-swipe, as the Calendar's are: a month
-     *  drawn under a finger would be overtaken by the swipe's own commit. At the faded end button a true no-op, nothing
-     *  re-announced. @param {number} delta */
+    /**
+     * A press of Prev or Next (and PgUp/PgDn and ← →). Refused mid-swipe, as the Calendar's are: a month
+     * drawn under a finger would be overtaken by the swipe's commit. At the faded end button a true no-op.
+     * @param {number} delta
+     */
     function step(delta) {
         if (isSwipeCooldown()) return;
         if (changeMonth(delta)) { render(); announce(); }
@@ -399,9 +401,8 @@ function runSelector(member) {
     }
 
     // ── the four views: Month | Year | Compare all | With my roster ───────────────────────────────────
-    // Every one always named, the one shown pressed and in the page's colour (Team Week View's grade tabs). A press on the
-    // one already shown does nothing, so nothing is redrawn or re-announced. "With my roster" is offered only to a reader
-    // with a roster line.
+    // Every one always named, the shown one pressed in the page's colour (Team Week View's grade tabs). A
+    // press on the shown one does nothing. "With my roster" only for a reader with a roster line.
     const viewBtns = /** @type {Array<[HTMLElement, string]>} */ ([[el('selectorViewMonth'), MONTH_VIEW], [el('selectorViewYear'), YEAR_VIEW],
         [el('selectorViewCompare'), COMPARE_VIEW], [el('selectorViewMine'), MINE_VIEW]]);
     el('selectorViewMine').hidden = !myRow;
@@ -464,13 +465,12 @@ function runSelector(member) {
         year = FIRST_MONTH.year; month = FIRST_MONTH.month;
         render(); announce();
     });
-    // THE CALENDAR'S OWN KEYS AND HOVER LINE (calendar-keyboard.js), not a copy: ← → change the month until a day has focus,
-    // then the arrows walk the days, PgUp/PgDn change the month, Enter opens a day, T goes to this month (the opening one)
-    // and P prints — with the Calendar's guards (an open overlay, the drawer, a swipe in flight). Registered in the Calendar's
-    // order, the shortcuts first. There is no team view or first run here, so those two answer no; the one LOCKED state is
-    // the sign-in card a lost session puts up (page-session.js), and behind it the keys must not move the month, as the
-    // Calendar's do not behind its lock. No pay day leads to the calculator from a proposal, so Enter on a payday opens the
-    // day like any other.
+    // THE CALENDAR'S OWN KEYS AND HOVER LINE (calendar-keyboard.js), not a copy: ← → change the month until a
+    // day has focus, then walk the days; PgUp/PgDn change the month; Enter opens a day; T goes to this month;
+    // P prints — with the Calendar's guards (an open overlay, the drawer, a swipe in flight), registered in
+    // its order. No team view or first run here; the one LOCKED state is the lost-session sign-in card
+    // (page-session.js), behind which the keys must not move the month. Enter on a payday opens the day like
+    // any other.
     initCalendarShortcuts({
         getAccessType: () => (document.getElementById('loginOverlay') ? 'none' : 'named'),
         isTeamViewMode: () => false, isFirstRun: () => false,
@@ -479,9 +479,9 @@ function runSelector(member) {
         print: () => { stampPrint(); window.print(); },
     });
     initCalendarKeyboard({ navigateToPaycalc: () => false, openDayDetail: /** @type {any} */ (openDayDetail) });
-    // THE CALENDAR'S MONTH PICKER (owner, 28 Nov 2026: "The month doesn't have the drop down selector"), opened by the month's
-    // name as on the Calendar, handed this page's month and its two years. Every month of both is in range, so a choice
-    // never lands outside it.
+    // THE CALENDAR'S MONTH PICKER (owner, 28 Nov 2026: "The month doesn't have the drop down selector"),
+    // opened by the month's name, handed this page's month and its two years; every month of both is in
+    // range.
     initMonthJump({
         renderCalendar: render, announceMonthChange: announce,
         getAccessType: () => (document.getElementById('loginOverlay') ? 'none' : 'named'),
@@ -493,16 +493,16 @@ function runSelector(member) {
     });
     initCalendarTooltip();
 
-    // With `months` given the swipe builds, bounds, titles and settles through the page's own months, so two of its
-    // Calendar-only deps — the month read's repaint and the day panel for its adjacent panels — are never called here;
-    // they are passed because the signature is the Calendar's. The key IS updated on a commit.
+    // With `months` given, the swipe builds, bounds, titles and settles through the page's own months, so two
+    // Calendar-only deps are never called here — passed because the signature is the Calendar's. The key IS
+    // updated on a commit.
     initSwipeHandler({
         isTeamViewMode: () => false,
         changeMonth,
         renderCalendar: render,
-        // a swipe's commit updates the key, as the Calendar's does: it never calls render() — so it stamps the printed
-        // heading too, or Safari's AirPrint (no `beforeprint`) printed the year swiped away from (review, 28 Nov 2026)
-        // …and keeps the address on the month swiped to, which no draw writes here.
+        // A swipe's commit never calls render(), so it updates the key, stamps the printed heading (or
+        // Safari's AirPrint, with no `beforeprint`, printed the year swiped away from) and keeps the address
+        // on the month swiped to.
         updateLegend: () => { updateLegend(); stampPrint(); writeAddress(); },
         updateNavButtonState: updateNav,
         openDayDetail: null,
@@ -518,12 +518,11 @@ function runSelector(member) {
     // The print time is stamped again as the browser prints, where it says it is printing (Safari's AirPrint does not —
     // CLAUDE.md, the iOS hazards — and keeps the time of the last redraw or the P key).
     window.addEventListener('beforeprint', stampPrint);
-    // An installed app is reopened, not reloaded: the month shown is redrawn, so today's ring and the Today key move on
-    // with the date. The month itself stays where the colleague left it; T goes to today's. NOT under an open panel: the
-    // panel gives focus back to the day it was opened from when it closes, and a redraw under it would have put that day
-    // out of the page, leaving the keyboard on <body> (where ← → change the month). NOT mid-swipe either: the swipe's
-    // panels live in the grid a redraw replaces — the Calendar's rule (calendar-redraw.js). Either way the next press
-    // draws the month afresh.
+    // An installed app is reopened, not reloaded: the shown month is redrawn, so today's ring and the Today
+    // key move with the date; the month stays where it was left. NOT under an open panel (it returns focus to
+    // its day on close, and a redraw would remove that day, leaving the keyboard on <body>), and NOT
+    // mid-swipe (its panels live in the grid a redraw replaces — calendar-redraw.js). The next press draws
+    // afresh.
     onReturnToPage(0, () => {
         if (document.body.classList.contains('lb-open') || isSwipeGestureActive()) return;
         render({ keepDay: true });
@@ -538,15 +537,16 @@ function runSelector(member) {
     render();
 
     // ── what it is and how to read it ─────────────────────────────────────────────────────────
-    // The app's own ? and Tips panel (tips-lightbox.js), and the FIRST-VISIT ORIENTATION is that same panel opened by
-    // itself (owner, 28 Nov 2026: "nothing to say what it is and how to use it") — the Link Designer's welcome, not a
-    // dated notice: a dated one expires and is then marked seen unshown, and this explanation never stops being needed.
-    // Flagged as it opens, so a colleague who leaves without closing it is not shown it again; never stacked on another
-    // overlay (`openNoticeIfClear` defers it, unflagged, to the next visit); and not where storage keeps no flag, where
-    // it would open on every visit.
-    // AFTER THE SESSION HAS SETTLED, and the notices' 1500ms after it (/new-notice): a colleague whose password the admin
-    // has just reset is asked for a new one (password-force.js) once the session is ready, and the panel opened at once
-    // would sit UNDER that card, closing on its Escape. Asked then, `openNoticeIfClear` sees the card and waits a visit.
+    // The app's own ? and Tips panel (tips-lightbox.js); the FIRST-VISIT ORIENTATION is that panel opened by
+    // itself (owner, 28 Nov 2026: "nothing to say what it is and how to use it") — the Link Designer's
+    // welcome, not a dated notice, which expires and is then marked seen unshown. Flagged as it opens, so
+    // leaving without closing it does not reshow it; never stacked on another overlay (`openNoticeIfClear`
+    // defers it, unflagged, to the next visit); not where storage keeps no flag, where it would open every
+    // visit.
+    // AFTER THE SESSION HAS SETTLED, plus the notices' 1500ms (/new-notice): a colleague whose password was
+    // just reset is asked for a new one (password-force.js) then, and the panel opened at once would sit
+    // UNDER that card, closing on its Escape. Asked then, `openNoticeIfClear` sees the card and waits a
+    // visit.
     const tips = initTipsLightbox(CARD_TIPS);
     if (tips && !lsGet(WELCOME_KEY) && lsAvailable()) {
         sessionReady.catch(() => {}).finally(() => setTimeout(() => {

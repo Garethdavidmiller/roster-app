@@ -4,35 +4,35 @@
  *
  * ── WHAT THE PAGE IS FOR ───────────────────────────────────────────────────────────────────────
  *
- * Colleagues asked to SEE a proposal as a calendar (owner, 27 Nov 2026): choose one of the shortlisted proposals and the
- * line you would start on, and the page draws your months the way the Calendar draws them — the same grid, the same
- * badges, the same swipe — so a rota on paper becomes days you can recognise. The New CEA Link page shows the same
- * proposals as WEEK NUMBERS, and deliberately so (newlink-boundary.test.mjs: a proposal must never be read as somebody's
- * roster); this page puts them on DATES, and is built to be unmistakable instead: its own name, a note on every month that
- * it is a proposal, and no record of anybody's. Nothing here reads or writes Firestore.
+ * Colleagues asked to SEE a proposal as a calendar (owner, 27 Nov 2026): choose a shortlisted proposal and a
+ * starting line, and the page draws your months as the Calendar does — same grid, badges and swipe. The New
+ * CEA Link page shows the same proposals as WEEK NUMBERS on purpose (newlink-boundary.test.mjs: a proposal
+ * must never be read as somebody's roster); this page puts them on DATES and is built to be unmistakable
+ * instead: its own name, a proposal note on every month, and nobody's records. Nothing here reads or writes
+ * Firestore.
  *
  * ── THE ROTATION ───────────────────────────────────────────────────────────────────────────────
  *
- * "Start on line x" means: in the week beginning Sunday `STARTS`, you work line x; each Sunday after it you move DOWN one
- * line, and after the last line you go back to line 1 — the way every rotating link in the app turns
- * (roster-data.js → getWeekNumberForDate). So the line on a date is one function of the start line and the whole weeks
- * since `STARTS`, and a month can never disagree with the month before it.
+ * "Start on line x": in the week beginning Sunday `STARTS` you work line x; each Sunday after you move DOWN
+ * one line, and after the last go back to line 1 — as every rotating link turns (roster-data.js →
+ * getWeekNumberForDate). So the line on a date is one function of the start line and whole weeks since
+ * `STARTS`, and no month can disagree with the one before.
  *
  * ── THE DAYS IT DOES NOT DRAW ──────────────────────────────────────────────────────────────────
  *
- * Before `STARTS` every day is BLANK (owner, 27 Nov 2026: "Blank days"): today's link still runs then, and drawing it here
- * would put a real roster beside a proposed one. No leave, absence or changed shift is drawn on any day (owner: "Leave
- * out") — a proposal has none. Christmas follows the Calendar's own rule (christmas-leave.js): on 25 and 26 December a
- * day the proposal has you working shows as annual leave that is never counted, and anything else is a rest day.
+ * Before `STARTS` every day is BLANK (owner, 27 Nov 2026: "Blank days"): today's link still runs then, and
+ * drawing it would put a real roster beside a proposed one. No leave, absence or changed shift on any day
+ * (owner: "Leave out"). Christmas follows the Calendar's rule (christmas-leave.js): on 25 and 26 December a
+ * working day shows as never-counted annual leave, anything else as rest.
  *
  * ── WHAT IT REMEMBERS ──────────────────────────────────────────────────────────────────────────
  *
- * The choice travels in the address (`?proposal=MB-26-V6&line=7&month=2027-02`), so a colleague can send the exact view
- * to somebody else — the MONTH on screen included (review, 30 Nov 2026: a February comparison sent as a link opened on
- * January, and the proposal, week and view being right made the wrong month easy to miss) — and the proposal and line
- * are kept on this device so the page reopens where it was left. A choice from either that names no proposal or no line
- * is ignored, never guessed at; an address with no month, or one outside the page's months, opens where it always has
- * (`openingMonth`). The month is never kept on this device: a page opened afresh starts at today's month.
+ * The choice travels in the address (`?proposal=MB-26-V6&line=7&month=2027-02`) so a colleague can send the
+ * exact view — the MONTH included, since a comparison sent for February opening on January was easy to miss —
+ * and the proposal and line are kept on this device so the page reopens where it was left. A choice naming no
+ * real proposal or line is ignored, never guessed; an address with no month, or one outside the page's
+ * months, opens on `openingMonth`. The month is never kept on this device: a fresh page starts at today's
+ * month.
  */
 
 import { PROPOSALS, proposalsAtoZ as aToZ } from './link-designer-proposals.js';
@@ -42,9 +42,9 @@ import { isChristmasDueByPattern, isChristmasLeaveDay } from './christmas-leave.
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
- * The Sunday the new link starts, as the Links Selector draws it — PROVISIONAL (owner, 27 Nov 2026: "It should
- * provisionally start on Sunday 17th January"). newlink-config.js → STARTS holds the month the link starts ('2027-01');
- * this page needs the day, and the test holds the two to one month. Change both when the day is agreed.
+ * The Sunday the new link starts, as the Links Selector draws it — PROVISIONAL (owner, 27 Nov 2026: "It
+ * should provisionally start on Sunday 17th January"). newlink-config.js → STARTS holds the month
+ * ('2027-01'); the test holds the two to one month. Change both when the day is agreed.
  */
 export const STARTS = '2027-01-17';
 
@@ -84,9 +84,9 @@ export function lineOn(startLine, date) {
  */
 
 /**
- * What the proposal gives on `date` to somebody starting on `startLine`.
- * `blank` before the link starts. On 25 and 26 December the Calendar's rule: a day the proposal has you WORKING is annual
- * leave that is never counted (`christmasLeave`), and every other day — a rest day, a spare day, a Sunday — is a rest day.
+ * What the proposal gives on `date` to somebody starting on `startLine`; `blank` before the link starts. On
+ * 25 and 26 December the Calendar's rule: a WORKING day is never-counted annual leave (`christmasLeave`),
+ * every other day a rest day.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal
  * @param {number} startLine
  * @param {Date} date
@@ -106,13 +106,11 @@ export function dayOn(proposal, startLine, date) {
 }
 
 /**
- * The reader's OWN roster on `date`, as it is today — for "Compare with mine" (owner, 28 Nov 2026: "Do 5 … clear labelling").
- *
- * The member's base roster only, by the Calendar's own two rules: `getBaseShift` (the pattern, its start date and any
- * scheduled move, with 25 and 26 December at rest) and Christmas leave on top (`isChristmasLeaveDay`). What it never adds is
- * anything RECORDED — leave, absence, a changed shift — which lives in Firestore behind a claim; this page reads none of it
- * (owner: "Leave out"), and the column says so. Nor does it know which week of a proposal the member would start on: that
- * is decided later, which the page says too.
+ * The reader's OWN roster on `date`, as it is today — for "Compare with mine" (owner, 28 Nov 2026: "Do 5 …
+ * clear labelling"). The base roster only, by the Calendar's two rules: `getBaseShift` (pattern, start date,
+ * scheduled moves, 25/26 December at rest) and Christmas leave on top (`isChristmasLeaveDay`). Nothing
+ * RECORDED — that lives in Firestore behind a claim, and this page reads none of it (owner: "Leave out"); nor
+ * which week of a proposal the member would start on, decided later. The page says both.
  * @param {TeamMember|null|undefined} member a teamMembers row
  * @param {Date} date
  * @returns {{ blank: false, shift: string, line: number, christmasLeave: boolean }} never blank: a roster has every day
@@ -127,8 +125,8 @@ export function rosterDayOn(member, date) {
 export const proposalsAtoZ = () => aToZ(PROPOSALS);
 
 /**
- * Is this line a cover week? The Link Designer's own rule (`isCoverWeek`): spare Monday to Saturday, whatever the Sunday —
- * the rule the New CEA Link page reads too, so the two pages cannot count a proposal's cover weeks differently.
+ * Is this line a cover week? The Link Designer's rule (`isCoverWeek`: spare Monday to Saturday, whatever the
+ * Sunday), which the New CEA Link page reads too, so the two cannot count cover weeks differently.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal @param {number} line
  */
 export function isCoverLine(proposal, line) {
@@ -165,9 +163,9 @@ export function monthLines(startLine, year, month) {
 }
 
 /**
- * The kinds of day a month of the proposal draws, in the Calendar's own words for its key (calendar-overrides.js →
- * getShiftTypesInMonth): 'SPARE' and 'AL' are the two a proposal can have. Read through `dayOn`, as the grid is, so the
- * key can never name a day the grid does not show.
+ * The kinds of day a month of the proposal draws, in the Calendar's key words (calendar-overrides.js →
+ * getShiftTypesInMonth): 'SPARE' and 'AL' are the two a proposal can have. Read through `dayOn`, as the grid
+ * is, so the key never names a day the grid does not show.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal @param {number} startLine
  * @param {number} year @param {number} month 0-indexed
  * @returns {Set<string>}
@@ -204,11 +202,10 @@ export function shiftTypesInMonthAll(proposals, startLine, year, month) {
  */
 
 /**
- * The rows of Compare for one month, top to bottom (owner, 28 Nov 2026: the proposals side by side, same month, same week).
- * One row per date from the link's start, each week headed by its number — a week's number is the SAME in every column,
- * because every proposal is shown from the one starting week — and the days before the link starts folded into one row,
- * as the month leaves them blank. What each proposal gives on a date is `dayOn`, asked by the renderer per column, so a
- * column can never disagree with that proposal's own month.
+ * The rows of Compare for one month (owner, 28 Nov 2026: the proposals side by side, same month, same week).
+ * One row per date from the link's start, each week headed by its number — the SAME in every column, as all
+ * start from one week — and the days before the start folded into one row. Each cell is `dayOn`, asked per
+ * column, so a column never disagrees with that proposal's own month.
  * @param {number} startLine @param {number} year @param {number} month 0-indexed
  * @returns {CompareRow[]}
  */
@@ -242,21 +239,22 @@ export function shiftTypesInYear(proposal, startLine, year) {
 }
 
 /**
- * ── WHAT A MONTH ADDS UP TO (owner, 28 Nov 2026: "Do your suggestions") ─────────────────────────────────────────────
+ * ── WHAT A MONTH ADDS UP TO (owner, 28 Nov 2026: "Do your suggestions")
+ * ─────────────────────────────────────────────
  *
- * A line of counts under each month, so a colleague reads "2 full weekends off" instead of counting squares — and, side by
- * side, reads the difference between proposals in one row. The rules, each the owner's choice of the ones offered:
- * - **Earlies, lates, rest days and full weekends off are always counted**, a 0 included: "0 weekends off" is the answer.
- *   Nights, spare days, Sunday shifts and Christmas leave are named only in a month that has them.
- * - **A full weekend off is a Saturday and the Sunday after it, both rest days.** It belongs to the Saturday's month, so a
- *   weekend across the turn of a month is counted once.
- * - **A Sunday shift is counted on its own, as overtime** (CLAUDE.md → "Sundays are non-contracted"), never among the
- *   earlies and lates: a proposal with Sunday turns must not look busier in its contracted week than it is.
- * - **Only the days from the link's start are counted** (`countedDates`), in every column, so January 2027 is a short month
- *   and says so — and "Your roster today" is counted over the SAME days as the proposal beside it.
+ * A line of counts under each month, so a colleague reads "2 full weekends off" instead of counting squares,
+ * and side by side reads the difference in one row. Each rule the owner's choice:
+ * - **Earlies, lates, rest days and full weekends off are always counted**, 0 included ("0 weekends off" is
+ *   the answer). Nights, spare days, Sunday shifts and Christmas leave only in a month that has them.
+ * - **A full weekend off is a Saturday and the Sunday after, both rest days**, counted in the Saturday's
+ *   month, so once.
+ * - **A Sunday shift is counted on its own, as overtime** (CLAUDE.md → "Sundays are non-contracted"), never
+ *   among earlies and lates, or Sunday turns make the contracted week look busier.
+ * - **Only days from the link's start are counted** (`countedDates`), in every column — "Your roster today"
+ *   over the SAME days.
  * - **No hours.** A total of hours reads as pay, which this page does not show.
- * Every day is read through the column's own `dayAt`, so a total can never disagree with the days drawn above it.
- *
+ * Every day is read through the column's own `dayAt`, so a total never disagrees with the days drawn above
+ * it.
  * @typedef {{ early: number, late: number, night: number, spare: number, rest: number, weekendsOff: number,
  *   sunday: number, christmasLeave: number }} DayTotals
  */
@@ -309,9 +307,9 @@ export function dayTotals(dayAt, dates) {
 }
 
 /**
- * Each count, in the order a colleague weighs them, with the emoji the app gives that kind of day (a weekend, which is not
- * a kind of day, takes the ? panel's 🛋️), its words, and its name as a row of the side-by-side table — "Sunday shifts" there, as the
- * note under that table already says they are overtime. `always`: named even at 0.
+ * Each count, in the order a colleague weighs them, with the app's emoji for that kind of day (a weekend
+ * takes the ? panel's 🛋️), its words, and its row name in the side-by-side table ("Sunday shifts", the note
+ * there saying they are overtime). `always`: named even at 0.
  * @type {ReadonlyArray<{ key: keyof DayTotals, icon: string, one: string, many: string, label: string, always: boolean }>}
  */
 const TOTAL_KINDS = Object.freeze([
@@ -336,8 +334,8 @@ export function totalsWords(t) {
 }
 
 /**
- * Several columns' totals as table rows — a row per count, a number per column — so the side-by-side table reads across:
- * "Earlies 7 9 0". A count no column has is left out, as under one month; one any column has is shown in every column.
+ * Several columns' totals as table rows — a row per count, a number per column ("Earlies 7 9 0"). A count no
+ * column has is left out; one any column has shows in every column.
  * @param {ReadonlyArray<DayTotals>} columns
  * @returns {Array<{ key: keyof DayTotals, icon: string, label: string, counts: number[] }>}
  */
@@ -365,17 +363,16 @@ export function openingMonth(today = new Date()) {
 }
 
 /**
- * The choice to open with: the address's, else this device's, else the first proposal on line 1. Each half is taken only
- * when it names a real proposal or a real line, and the two sources are read SEPARATELY, so a link naming only a line
- * keeps the proposal this device last showed.
+ * The choice to open with: the address's, else this device's, else the first proposal on line 1. Each half is
+ * taken only when real, and the two sources are read SEPARATELY, so a link naming only a line keeps this
+ * device's proposal.
  *
- * `ignored` names each half the ADDRESS gave and this page could not use — a link to a proposal since dropped from the
- * shortlist, or a line mistyped — so the page can say so rather than quietly show something else (`ignoredWords`). What
- * this device kept is never reported: it is the page's own note, and a stale one is simply replaced.
+ * `ignored` names each half the ADDRESS gave that could not be used (a dropped proposal, a mistyped line), so
+ * the page says so rather than quietly show something else (`ignoredWords`). What this device kept is never
+ * reported — a stale note is simply replaced.
  *
- * `month` is the month the address names (`?month=2027-02`), or null when it names none or one the page cannot show —
- * then the page opens on `openingMonth`, as every link sent before the month was in the address does. A month the page
- * cannot show is not reported in `ignored`: the proposal and week shown are still the ones sent.
+ * `month` is the address's month, or null when none or unshowable — then `openingMonth`, as for older links.
+ * An unshowable month is not in `ignored`: the proposal and week shown are still the ones sent.
  * @param {string} search the page's `location.search`
  * @param {{ proposal?: unknown, line?: unknown }|null} stored what this device kept
  * @returns {{ proposalId: string, line: number, ignored: Array<'proposal'|'line'>, view: 'month'|'year'|'compare'|'mine',
@@ -404,8 +401,8 @@ export function initialChoice(search, stored) {
 }
 
 /**
- * What the page says when the address named something it could not show, or '' when it named nothing wrong. It says what
- * IS shown instead, so a colleague who followed somebody's link knows they are not looking at what was sent.
+ * What the page says when the address named something it could not show, or ''. It says what IS shown
+ * instead, so a colleague following a link knows they are not looking at what was sent.
  * @param {ReadonlyArray<'proposal'|'line'>} ignored from `initialChoice`
  * @param {string} proposalName the proposal shown
  * @param {number} line the line shown
@@ -419,13 +416,12 @@ export function ignoredWords(ignored, proposalName, line) {
 }
 
 /**
- * The refusal card's words for a signed-in colleague the page does not admit. Three answers, each true for its reader:
- * an Other Staff login has no roster line at all; a colleague outside the New CEA Link page's audience (a bilingual
- * contract, a Dispatcher) keeps their own link, so the page will never be for them — said so during the beta too, where
- * "not open to you yet" would promise what it never will; and everybody else is waiting for the beta to end.
- * `newlink` is true only for that last reader: they are in the New CEA Link page's audience, so the card may send them
- * there; neither of the other two can open it. The words state no count of proposals — the shortlist is PROPOSALS, and
- * a number written here is a copy waiting to drift from it.
+ * The refusal card's words for a signed-in colleague the page does not admit — three answers, each true for
+ * its reader: an Other Staff login has no roster line; a colleague outside the New CEA Link page's audience
+ * (a bilingual contract, a Dispatcher) keeps their own link, so the page will never be for them ("not open to
+ * you yet" would promise what it never will); everybody else waits for the beta to end. `newlink` is true
+ * only for that last reader, the one who can open the New CEA Link page. No count of proposals: a number here
+ * is a copy waiting to drift from PROPOSALS.
  * @param {{ otherStaff: boolean, inAudience: boolean }} who `inAudience`: would the page admit them once it opens?
  * @returns {{ title: string, why: string, newlink: boolean }}
  */
@@ -459,8 +455,8 @@ export function monthParam({ year, month }) {
 }
 
 /**
- * The month an address names, or null when it names none, names it in any other spelling, or names one outside the months
- * the page shows (`inRange`) — never an error, and never a guess at what was meant.
+ * The month an address names, or null for none, any other spelling, or one outside the months shown
+ * (`inRange`) — never an error, never a guess.
  * @param {string|null|undefined} value the address's `month`
  * @returns {{ year: number, month: number }|null} month 0-indexed
  */

@@ -2,46 +2,47 @@
 /**
  * newlink-render.js — every word of HTML on the new link page (newlink.html), as pure functions.
  *
- * The coordinator (newlink-app.js) decides WHICH view is on screen; this module builds it, from the generated figures
- * (newlink-data.js), the built-in proposals (link-designer-proposals.js) and the page's settings (newlink-config.js). Nothing here
- * reads the DOM, the clock or the network, so every surface the page can show is testable in Node
- * (newlink-render.test.mjs).
+ * The coordinator (newlink-app.js) decides WHICH view is on screen; this module builds it from the generated
+ * figures (newlink-data.js), the built-in proposals (link-designer-proposals.js) and the settings
+ * (newlink-config.js). Nothing here reads the DOM, the clock or the network, so every surface is testable in
+ * Node (newlink-render.test.mjs).
  *
  * ── THREE RULES THE PAGE KEEPS ─────────────────────────────────────────────────────────────────
  *
- *  1. EVENLY. The three proposals appear A to Z everywhere, in the same colour, and nothing here names a recommendation
- *     (owner, 2 Nov 2026: "No, three evenly"). The one mark that singles a design out is the sheet's own — bold green on
- *     the best of the three FOR ONE KIND OF COLLEAGUE, row by row — and it lands on each of the three somewhere.
- *  2. NOT YOUR ROSTER. A proposal's weeks are labelled as a proposal wherever they are drawn, numbered by week rather than
- *     dated, and framed unlike any roster surface — so a screenshot of one cannot be mistaken for a roster.
- *  3. TEACH IN PLACE (CLAUDE.md → "Plain English that TEACHES"). Each figure is a row a colleague can read without the
- *     pack: the sheet's own label, today beside it for scale, and the sentence that sums it up first.
+ *  1. EVENLY. The three proposals appear A to Z everywhere, in the same colour, and nothing names a
+ *     recommendation (owner, 2 Nov 2026: "No, three evenly"). The one mark that singles a design out is the
+ *     sheet's own — bold green on the best of the three FOR ONE KIND OF COLLEAGUE, row by row — and it lands
+ *     on each of the three somewhere.
+ *  2. NOT YOUR ROSTER. A proposal's weeks are labelled as a proposal wherever drawn, numbered by week rather
+ *     than dated, and framed unlike any roster surface — so a screenshot cannot be mistaken for a roster.
+ *  3. TEACH IN PLACE (CLAUDE.md → "Plain English that TEACHES"). Each figure is a row a colleague can read
+ *     without the pack: the sheet's label, today beside it for scale, and the summing-up sentence first.
  *
- * No `title` attribute anywhere: an OS tooltip is invisible on a phone (native-surface-parity). A short form that needs
- * its long form says it to a screen reader in a visually hidden span instead.
+ * No `title` attribute anywhere: an OS tooltip is invisible on a phone (native-surface-parity). A short form
+ * that needs its long form says it to a screen reader in a visually hidden span.
  */
 import { escapeHtml as esc } from './roster-data.js';
 import { proposalDisplayName, proposalsAtoZ } from './link-designer-proposals.js';
-// The shift rules are the Link Designer's, read rather than restated (25 Nov 2026): this page counted a cover week only when
-// all SEVEN days were SPARE while `isCoverWeek` deliberately ignores Sunday, so a cover week written with a rest-day Sunday
-// was drawn as a week of loose cells and left out of the count. link-designer-design.js already loads here, via link-designer-proposals.js.
+// The shift rules are the Link Designer's, read rather than restated: a local copy counted a cover week only
+// when all SEVEN days were SPARE, while `isCoverWeek` deliberately ignores Sunday. link-designer-design.js
+// already loads here via link-designer-proposals.js.
 import { DAYS, isCoverWeek, startMinutes, classifyShift } from './link-designer-design.js';
 import { formatDayMonthYear, DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';
 
 /**
- * THE WAY TO THE LINKS SELECTOR (owner, 28 Nov 2026: "There needs to be a link from New CEA Link to Links Selector and vice
- * versa"): the page that draws one of these proposals on DATES, as the Calendar draws a month. Its address takes the
- * proposal's sheet code as `proposal` (links-selector-core.js → initialChoice and choiceQuery; newlink-render.test.mjs holds
- * the two to one word) and keeps the line this device last chose, so a link names the proposal and nothing else.
+ * THE WAY TO THE LINKS SELECTOR (owner, 28 Nov 2026: "There needs to be a link from New CEA Link to Links
+ * Selector and vice versa"), the page that draws a proposal on DATES. Its address takes the sheet code as
+ * `proposal` (links-selector-core.js → initialChoice and choiceQuery; newlink-render.test.mjs holds the two
+ * to one word) and keeps the line this device last chose, so a link names the proposal and nothing else.
  */
 export const SELECTOR_URL = './links-selector.html';
 /** The Links Selector, opened on one proposal. @param {Proposal} p */
 export const selectorHref = (p) => `${SELECTOR_URL}?proposal=${encodeURIComponent(p.code)}`;
 
 /**
- * A way to the Links Selector, drawn as the pack's file rows are (`fileRow`): a white raised row, because on this page raised
- * means pressable, with the destination's name in the row's pill where a file says its pages — so a colleague learns
- * the tool's name as they meet it, the name the drawer gives it. `hidden` is said to a screen reader only, after the words.
+ * A way to the Links Selector, drawn as the pack's file rows are (`fileRow`): a white raised row (raised
+ * means pressable), with the destination's drawer name in the row's pill, so a colleague learns the tool's
+ * name as they meet it. `hidden` is said to a screen reader only, after the words.
  * @param {string} words @param {string} href @param {string} [hidden]
  */
 function selectorRow(words, href, hidden = '') {
@@ -69,8 +70,8 @@ export const designName = proposalDisplayName;
 export const aToZ = proposalsAtoZ;
 
 /**
- * A 'YYYY-MM-DD' day as a local-noon Date, or null. A malformed date is null, never "Invalid Date" — nor the day it rolls
- * over to: `new Date` turns 31 February into 3 March without complaint, so the parts must come back as they went in.
+ * A 'YYYY-MM-DD' day as a local-noon Date, or null — never "Invalid Date", nor the day it rolls over to: `new
+ * Date` turns 31 February into 3 March, so the parts must come back as they went in.
  * @param {string|null|undefined} iso
  */
 function parseIsoDay(iso) {
@@ -81,8 +82,8 @@ function parseIsoDay(iso) {
 }
 
 /**
- * The closing date in words, with its year ("Monday 30 November 2026", as a date with its year is written everywhere in
- * the app) — or "a date to be agreed" while there is none (owner: "Not set yet"), or one that cannot be read.
+ * The closing date in words, with its year ("Monday 30 November 2026") — or "a date to be agreed" while there
+ * is none (owner: "Not set yet"), or one that cannot be read.
  * @param {string|null} closes 'YYYY-MM-DD'
  */
 export function closesWords(closes) {
@@ -91,9 +92,9 @@ export function closesWords(closes) {
 }
 
 /**
- * When the new link starts, with its preposition: "in January 2027" for a month, 'YYYY-MM' — the day is not known yet
- * (owner, 8 Nov 2026) — or "on 18 January 2027" for a day, 'YYYY-MM-DD', once one is set. Null for anything else, so the
- * page says nothing rather than something untrue.
+ * When the new link starts, with its preposition: "in January 2027" for a month 'YYYY-MM' (the day is not
+ * known yet — owner, 8 Nov 2026), or "on 18 January 2027" for a day 'YYYY-MM-DD'. Null for anything else, so
+ * the page says nothing rather than something untrue.
  * @param {string|null|undefined} starts
  */
 export function startsWords(starts) {
@@ -109,12 +110,12 @@ export function startsWords(starts) {
 /**
  * Where the page's story is, from its settings and today (owner, 10 Nov 2026: "Add a 'decided' state"):
  *   - 'decided' — `chosen` names one of the shortlist: the page says so and invites no more views;
- *   - 'open'    — nothing chosen, and the link's start not yet come: "Nothing is decided", and "Have your say";
- *   - 'waiting' — nothing chosen, and the start HAS come: the safety net the owner asked for. The page stops inviting views
- *                 and stops saying nothing is decided, and says only who will confirm the outcome — never a decision of
- *                 its own. A month ('YYYY-MM') is reached on its first day, as the status line reads it.
- * A name that is not one of the shortlist is REFUSED — treated as nothing chosen — so a typo can never announce a design
- * nobody chose (newlink-config.test.mjs fails on one before it ships). `today` is 'YYYY-MM-DD'; without it, nothing has come.
+ *   - 'open' — nothing chosen, start not yet come: "Nothing is decided", and "Have your say";
+ *   - 'waiting' — nothing chosen and the start HAS come: the safety net the owner asked for. No more inviting
+ *     views or saying nothing is decided; only who will confirm the outcome — never a decision of its own. A
+ *     month ('YYYY-MM') is reached on its first day.
+ * A name not on the shortlist is REFUSED (treated as nothing chosen), so a typo can never announce a design
+ * nobody chose (newlink-config.test.mjs). `today` is 'YYYY-MM-DD'; without it, nothing has come.
  * @param {{ proposals: ReadonlyArray<Proposal>, chosen?: string|null, starts?: string|null, today?: string|null }} o
  * @returns {{ phase: 'open'|'decided'|'waiting', chosen: Proposal|null }}
  */
@@ -126,16 +127,16 @@ export function statusPhase({ proposals, chosen = null, starts = null, today = n
 }
 
 /**
- * The status card's hint, under its title, for a phase (`statusPhase`): "For discussion, not a decision" only while views
- * are asked for. Once a design is chosen it is untrue, and once the start has come with none it claims what the page no
- * longer may (owner, 10 Nov 2026) — so the hint is empty, and the card's own first line says where things stand.
+ * The status card's hint for a phase: "For discussion, not a decision" only while views are asked for. Once
+ * chosen it is untrue, and once the start has come with none it claims what the page no longer may (owner, 10
+ * Nov 2026) — so it is empty, and the card's first line says where things stand.
  * @param {'open'|'decided'|'waiting'} phase
  */
 export const statusHint = (phase) => phase === 'open' ? 'For discussion, not a decision' : '';
 
 /**
- * Whether the link's start is certainly behind us: a day from that day; a month, whose day is not known, only from the next
- * month — during it the link "starts in January", which stays true however far into January it is read.
+ * Whether the link's start is certainly behind us: a day from that day; a month (day unknown) only from the
+ * next month — during it "starts in January" stays true.
  * @param {string} starts 'YYYY-MM' or 'YYYY-MM-DD' @param {string} today 'YYYY-MM-DD'
  */
 function startIsPast(starts, today) {
@@ -145,42 +146,38 @@ function startIsPast(starts, today) {
 }
 
 /**
- * The status card's body: what the page is, the three names (one equal tile each, A to Z), and — while views are wanted — by
- * when. `timetable` and `today` are 'YYYY-MM-DD'; with no `today` the line reads as it does before the timetable changes.
- * `chosen` and `contact` are the settings `statusPhase` and the safety net read (newlink-config.js, CHOSEN and CONTACT).
- * `calendar`: offer the way to the Links Selector, under the three names — for a reader it admits (auth-policy.js →
- * `canOpenSelector`, which newlink-app.js asks), so nobody is offered a page that would refuse them.
+ * The status card's body: what the page is, the three names (one equal tile each, A to Z), and — while views
+ * are wanted — by when. `timetable` and `today` are 'YYYY-MM-DD'. `chosen` and `contact` are the settings
+ * `statusPhase` and the safety net read (newlink-config.js). `calendar`: offer the way to the Links Selector
+ * only to a reader it admits (auth-policy.js → `canOpenSelector`), so nobody is offered a page that would
+ * refuse them.
  * @param {{ proposals: ReadonlyArray<Proposal>, closes: string|null, starts?: string|null, timetable?: string|null, today?: string|null,
  *   chosen?: string|null, contact?: string, calendar?: boolean }} o
  */
 export function renderStatus({ proposals, closes, starts = null, timetable = null, today = null, chosen = null, contact = '', calendar = false }) {
-    // Each tile LOOKS pressable — white, raised, the page's button recipe — so it is one: it opens that proposal's weeks
-    // (the review, 2 Nov 2026: three raised tiles that did nothing broke the page's own rule that raised means pressable).
-    // The name and nothing else: the sheet code told a colleague nothing and took a second line on a phone, so it lives on
-    // the weeks' caption, beside the grid it identifies, and nowhere a choice is made.
+    // Each tile LOOKS pressable (white, raised, the page's button recipe), so it is one: it opens that
+    // proposal's weeks — raised tiles that did nothing broke the page's own rule. The name only: the sheet
+    // code told a colleague nothing and took a second line on a phone, so it lives on the weeks' caption.
     const tiles = aToZ(proposals).map(p => `<li><button type="button" class="nl-name" data-open-weeks="${esc(p.id)}"><span class="nl-name-title">${esc(designName(p))}</span><span class="nl-name-go">See its weeks</span></button></li>`).join('');
-    // "Have your say" is a way there, as the name tiles are: it opens and shows that card.
-    // The link and the timetable change on DIFFERENT dates (owner, 2 Nov 2026), and the gap is the question a colleague
-    // asks next: which link do I work in between? Today's, until the new one starts.
+    // "Have your say" is a way there, as the name tiles are. The link and the timetable change on DIFFERENT
+    // dates (owner, 2 Nov 2026), and the gap is the next question — which link do I work in between? Today's,
+    // until the new one starts.
     const from = startsWords(starts);
-    // THE TENSE FOLLOWS THE DATE (test audit, 7 Nov 2026). With no date logic the line would still say, in January, that the
-    // link "starts on 1 January 2027" and that "the new timetable comes first, in December". ISO dates compare as strings.
-    // Once the link's own start has come the sentence goes, rather than guessing what happened next — this page's rule,
-    // as in weeksShape: say nothing rather than something untrue. A MONTH ('YYYY-MM') is reached on its first day, which
-    // a 'YYYY-MM-DD' today compares as at or after: with the day not known, from 1 January the line could already be untrue.
+    // THE TENSE FOLLOWS THE DATE, or in January the line would still say the link "starts on 1 January 2027".
+    // ISO dates compare as strings. Once the link's start has come the sentence goes rather than guessing
+    // what happened next — say nothing rather than something untrue. A MONTH ('YYYY-MM') is reached on its
+    // first day (a 'YYYY-MM-DD' today compares at or after it).
     const reached = (/** @type {string|null} */ iso) => !!(iso && today && today >= iso);
     const timetableLine = reached(timetable) ? 'The new timetable started in December' : 'The new timetable comes first, in December';
-    // The two words after the preposition stay together (a no-break space): "18 January", "January 2027". At 390px the
-    // line broke after the "1" of "1 January" and left it stranded.
-    // "UNTIL THEN" SITS BESIDE THE START IT MEANS (the bug check, 9 Nov 2026). It closed the timetable's sentence — "The new
-    // timetable comes first, in December, and today's link carries on until then" — where the nearest "then" is December, so
-    // it could be read as today's link ending with the timetable. It belongs to the link's start, in the link's sentence.
+    // The two words after the preposition stay together with a no-break space ("18 January", "January 2027");
+    // at 390px "1" was stranded. "UNTIL THEN" SITS BESIDE THE START IT MEANS: at the end of the timetable's
+    // sentence its nearest "then" was December, reading as today's link ending with the timetable.
     const held = (/** @type {string} */ words) => esc(words).replace(/^(in|on) (\S+) /, '$1 $2\u00a0');
     const when = from && !reached(starts) ? ` The new link starts ${held(from)}, and today’s link carries on until then. ${timetableLine}.` : '';
-    // THE THREE STATES (`statusPhase`). Once a design is CHOSEN the start is still said, because it is no longer a guess about
-    // a decision still to come: "starts" through a month whose day is not known, "started" once that month — or the day,
-    // when one is set — is past. With nothing chosen by the start, the page WAITS: it neither invents an outcome nor goes
-    // on saying nothing is decided, and only says who will confirm it (owner, 10 Nov 2026).
+    // THE THREE STATES (`statusPhase`). Once CHOSEN the start is still said — no longer a guess about a
+    // decision to come: "starts" through a month whose day is unknown, "started" once that month (or the set
+    // day) is past. With nothing chosen by the start the page WAITS: it neither invents an outcome nor goes
+    // on saying nothing is decided, only who will confirm it (owner, 10 Nov 2026).
     const { phase, chosen: picked } = statusPhase({ proposals, chosen, starts, today });
     const began = phase === 'decided' && from && reached(starts) ? ` The new link ${startIsPast(/** @type {string} */ (starts), /** @type {string} */ (today)) ? 'started' : 'starts'} ${held(from)}.` : '';
     const lead = phase === 'decided' ? `<strong>${esc(designName(/** @type {Proposal} */ (picked)))} has been chosen.</strong>${when}${began}
@@ -189,14 +186,13 @@ export function renderStatus({ proposals, closes, starts = null, timetable = nul
         These are the three proposals on the shortlist, in alphabetical order.`
         : `<strong>Nothing is decided.</strong>${when}
         These are the three proposals on the shortlist, in alphabetical order.`;
-    // "BY" A DAY THAT HAS GONE IS UNTRUE (owner, 9 Nov 2026: "Yes" to hiding it once the date has passed). The closing date
-    // is the last day for views, so the line shows on it and goes from the day after; with no date set — or one that cannot
-    // be read — it reads "before the decision is made" (until 28 Nov 2026, "by a date to be agreed"), which is when views
-    // stop being heard, and never goes while the page is open.
-    // Outside 'open' views are not asked for at all, and the coordinator takes the Have your say card away with the line.
-    // THE CARD OUTLIVES THE DATE (owner, 22 Nov 2026: "Keep until decided"): once the closing date has passed, this line drops
-    // its "by", but the Have your say card stays until a design is chosen, or the start comes with none — views are still
-    // heard until the decision. Pinned by newlink-render.test.mjs and e2e/newlink.spec.js.
+    // "BY" A DAY THAT HAS GONE IS UNTRUE (owner, 9 Nov 2026). The closing date is the last day for views, so
+    // the line shows on it and goes the day after; with no readable date it reads "before the decision is
+    // made" and never goes while the page is open. Outside 'open' views are not asked for, and the
+    // coordinator removes the Have your say card with the line.
+    // THE CARD OUTLIVES THE DATE (owner, 22 Nov 2026: "Keep until decided"): past the closing date the line
+    // drops its "by", but the card stays until a design is chosen or the start comes with none. Pinned by
+    // newlink-render.test.mjs and e2e/newlink.spec.js.
     const dated = closesWords(closes) !== closesWords(null);
     const passed = dated && !!today && today > /** @type {string} */ (closes);
     const until = dated ? `by <strong>${esc(closesWords(closes))}</strong>` : 'before the decision is made';
@@ -208,9 +204,9 @@ export function renderStatus({ proposals, closes, starts = null, timetable = nul
 }
 
 /**
- * What a proposal IS, counted from the rotas: its length, its set weeks and its cover weeks — said once, at the top, because
- * "cover week" is used by every card below and was explained only in a grey note halfway down (the review, 2 Nov 2026).
- * Said only while the three agree; a proposal of another shape makes this say nothing rather than something untrue.
+ * What a proposal IS, counted from the rotas — its length, set weeks and cover weeks — said once at the top,
+ * because every card below uses "cover week". Said only while the three agree; otherwise nothing rather than
+ * something untrue.
  * @param {ReadonlyArray<Proposal>} proposals
  */
 function weeksShape(proposals) {
@@ -220,11 +216,11 @@ function weeksShape(proposals) {
     });
     const [{ weeks, cover }] = shapes;
     if (!cover || !shapes.every(s => s.weeks === weeks && s.cover === cover)) return '';
-    // "IF A COVER WEEK FALLS BADLY" IS SAID HERE, ONCE (owner, 12 Nov 2026: "It should be for dummies"): every card below uses
-    // the phrase, and a reader meeting it cold could not know it means the four shifts landing in the worst place — with the
-    // cover week's Sunday worked as overtime too, as RULES.md §3 counts every worst case (the 22 Nov review: Balanced V6's 10
-    // days in a row needs that Sunday). AND WHAT A LINK IS (the same review): the page's own title uses the word, and a
-    // newcomer may not know it — said as the Link Designer says it, "the rota everyone works through in turn"
+    // "IF A COVER WEEK FALLS BADLY" IS SAID HERE, ONCE (owner, 12 Nov 2026: "It should be for dummies"):
+    // every card uses it, and it means the four shifts landing in the worst place — with the cover week's
+    // Sunday worked as overtime too, as RULES.md §3 counts every worst case. AND WHAT A LINK IS: the page's
+    // title uses the word, so it is said as the Link Designer says it, "the rota everyone works through in
+    // turn".
     return `<p class="nl-lead">A <strong>link</strong> is the set of weeks everyone works through in turn: one week each, then on to
         the next, and from the last back to the first. Each proposal is ${weeks} weeks long: ${weeks - cover} weeks of set shifts, and
         ${cover} <strong>cover weeks</strong> kept free to cover leave and absence. A cover week has four shifts between Monday and
@@ -238,10 +234,9 @@ export function renderList(items, cls = 'nl-list') {
 }
 
 /**
- * What all three give everyone and what they cost — two panels side by side on a wide screen, stacked on a phone, and
- * never one without the other. The headings are NOUNS the lines complete — "What it costs everyone: 42 finishes a year at
- * 23:00 or later" — because "Everyone gives up" turned half its own lines upside down (giving up late finishes would be a
- * gain; the review, 2 Nov 2026).
+ * What all three give everyone and what they cost — side by side wide, stacked on a phone, never one without
+ * the other. The headings are NOUNS the lines complete ("What it costs everyone: 42 finishes a year at 23:00
+ * or later"): "Everyone gives up" turned half its lines upside down.
  * @param {{ gains: ReadonlyArray<string>, costs: ReadonlyArray<string> }} o
  */
 export function renderCommon({ gains, costs }) {
@@ -255,16 +250,15 @@ export function renderCommon({ gains, costs }) {
 }
 
 /**
- * Where the three differ: for each proposal, A to Z, what it does better than BOTH of the other two and what it does worse —
- * the at-a-glance sheet's points, by its rule (newlink-data.js → DIFFERS, from edge-cost.mjs). The card the owner asked for
- * (12 Nov 2026): the page showed what the three share, and how each suits one kind of colleague, but what sets each apart was
- * only on the PDF.
+ * Where the three differ: for each proposal, A to Z, what it does better than BOTH others and worse — the
+ * at-a-glance sheet's points by its rule (newlink-data.js → DIFFERS, from edge-cost.mjs). Asked for by the
+ * owner (12 Nov 2026).
  *
- * EVENLY (rule 1): every proposal gets the same two panels, in the same order, drawn exactly as "Whichever is chosen" draws a
- * gain and a cost (`.nl-side`), so the shape favours none. The LENGTHS are the rule's — a point is listed only where a figure
- * is clearly better, or worse, than both of the others — and the rule beneath says so, with what a count of points does NOT
- * mean, because "which has the most ticks?" is the first thing a hurried reader does with three lists. Every figure side by
- * side is the one-page comparison, offered as the pack card offers it (`fileRow`), so it opens in the PDF viewer the same way.
+ * EVENLY (rule 1): every proposal gets the same two panels, drawn as "Whichever is chosen" draws a gain and a
+ * cost (`.nl-side`), so the shape favours none. The LENGTHS are the rule's — a point is listed only where a
+ * figure is clearly better, or worse, than both others — and the rule beneath says so, with what a count of
+ * points does NOT mean ("which has the most ticks?" is the hurried reader's first move). The one-page
+ * comparison is offered as the pack card offers it (`fileRow`), opening in the PDF viewer.
  * @param {{ differs: ReadonlyArray<import('./newlink-data.js').Differ>, rule: string, glance: PackFile|null, base: string }} o
  *   `glance` the one-page comparison from the pack — none, and the card offers no file
  */
@@ -284,11 +278,10 @@ export function renderDiffers({ differs, rule, glance, base }) {
 export const ifYou = (who) => `If you ${who.replace(/^…/, '')}`;
 
 /**
- * Where a column heading's long words may break, with a hyphen (the large-text check, 9 Nov 2026). With a phone's text at
- * 1.3 times, "BALANCED" was wider than its column at 360px and 375px and ran into the next heading. A soft hyphen is drawn
- * only where the line breaks, so wherever a word fits nothing changes. A long word not listed here still cannot spill —
- * newlink.css lets a heading break anywhere as a last resort — but it breaks with no hyphen, so a new design's long word
- * belongs here. e2e/newlink.spec.js measures every heading at 1.3 times the text.
+ * Where a heading's long words may break, with a hyphen: at 1.3× text "BALANCED" overran its column at
+ * 360–375px. A soft hyphen is drawn only where the line breaks. An unlisted long word still cannot spill
+ * (newlink.css lets a heading break anywhere as a last resort) but breaks with no hyphen, so a new design's
+ * long word belongs here. e2e/newlink.spec.js measures every heading at 1.3×.
  * @type {Readonly<Record<string, string>>}
  */
 const HEADING_BREAKS = Object.freeze({ Balanced: 'Bal\u00adanced', Crossing: 'Cross\u00ading', Middle: 'Mid\u00addle' });
@@ -299,11 +292,10 @@ function headingText(text) {
 }
 
 /**
- * A figure's words, escaped, with each run its no-break spaces hold together ("£140 more", "8h 06m") kept as ONE unit that
- * can still fit a narrow cell (bug check, 9 Nov 2026). The no-break spaces keep "£140" and "more" on one line wherever they
- * fit, but a no-break space is never a place to break: at 320px, or with a phone's text made larger, "£140 more" ran into
- * the next column. As an inline-block (newlink.css → .nl-nb) the run moves to a line of its own, whole, when it can, and
- * wraps inside itself only when even that line is too narrow. Wherever it fits, nothing changes.
+ * A figure's words, escaped, with each no-break run ("£140 more", "8h 06m") kept as ONE unit that can still
+ * fit a narrow cell: a no-break space is never a break point, so at 320px or with larger text the run
+ * overflowed into the next column. As an inline-block (newlink.css → .nl-nb) the run moves whole to its own
+ * line when it can, and wraps inside only when that line is too narrow.
  * @param {string} text
  */
 function figureText(text) {
@@ -311,9 +303,9 @@ function figureText(text) {
 }
 
 /**
- * One kind of colleague's figures: today and the three proposals, a row per measure. Each row's label sits on its own
- * line above its four figures, so a phone never has to squeeze a label and four figures onto one line — and every figure
- * is tied to its label and its column by `headers`, so a screen reader reads "Average early, Middle Ground, 8h 09m".
+ * One kind of colleague's figures: today and the three proposals, a row per measure. Each label sits on its
+ * own line above its four figures, so a phone never squeezes both onto one line, and `headers` ties every
+ * figure to label and column ("Average early, Middle Ground, 8h 09m").
  * @param {Persona} p @param {ReadonlyArray<string>} columns
  */
 export function renderFigures(p, columns) {
@@ -332,8 +324,8 @@ export function renderFigures(p, columns) {
 }
 
 /**
- * The key beneath one table, saying only what that table uses (TEACH IN PLACE — the review, 2 Nov 2026: the green and
- * "up to" were explained only in the last card, which opens collapsed). Nothing when the table needs no key.
+ * The key beneath one table, saying only what that table uses (TEACH IN PLACE: explained only in a collapsed
+ * last card, the green and "up to" went unread). Nothing when no key is needed.
  * @param {Persona} p
  */
 export function figuresKey(p) {
@@ -346,8 +338,8 @@ export function figuresKey(p) {
 }
 
 /**
- * The "What it means if you…" panel for a choice: nothing chosen → the six one-line answers; one → its sentence and
- * figures; 'all' → every one. The sentence always comes before the table (Discover → Understand → Act).
+ * The "What it means if you…" panel: nothing chosen → the six one-line answers; one → its sentence and
+ * figures; 'all' → every one. The sentence always precedes the table (Discover → Understand → Act).
  * @param {ReadonlyArray<Persona>} personas @param {ReadonlyArray<string>} columns @param {string|null} chosen  a persona id, 'all', or null
  */
 export function renderPersonas(personas, columns, chosen) {
@@ -365,8 +357,8 @@ export function renderPersonas(personas, columns, chosen) {
 }
 
 /**
- * The tiles that choose a kind of colleague, plus "Everything": each the app's emoji over a short label, white and raised
- * on the card, the page's teal once chosen — a picker that looks pressable before it is pressed.
+ * The tiles that choose a kind of colleague, plus "Everything": emoji over a short label, white and raised,
+ * the page's teal once chosen — a picker that looks pressable before it is pressed.
  * @param {ReadonlyArray<Persona>} personas @param {string|null} chosen
  */
 export function renderPersonaChips(personas, chosen) {
@@ -376,20 +368,18 @@ export function renderPersonaChips(personas, chosen) {
 }
 
 /**
- * What kind of duty a roster cell is, by its start: the app's own classes (CLAUDE.md → Shift types) — Early 04:00–10:59,
- * Late 11:00–20:59, Night 21:00–03:59 — so a proposal's cell is coloured as the Calendar and Link Designer colour the same shift.
- * The pack's line between an early and a late is the same 11:00, so the colours agree with every figure on the page. None
- * of the three has a night today (the latest start is 15:45); a design that had one would draw it as a night, not a late
- * (the 22 Nov review), and the key would say so (`renderWeeksKey`).
+ * What kind of duty a cell is, by its start: the app's own classes (CLAUDE.md → Shift types), so a proposal's
+ * cell is coloured as the Calendar and Link Designer colour the same shift; the pack's early/late line is the
+ * same 11:00. A night would be drawn as a night, not a late, and the key would say so (`renderWeeksKey`).
  * @param {string} s  'HH:MM-HH:MM', 'RD' or 'SPARE'
  * @returns {'early'|'late'|'night'|'rest'|'cover'|'unknown'}
  */
 export function dutyKind(s) {
     if (s === 'RD') return 'rest';
     if (s === 'SPARE') return 'cover';
-    // The boundaries are `classifyShift`'s (link-designer-design.js), never restated here; what it cannot read it calls a night,
-    // which is right for the Link Designer grid's `N:` flag and wrong for a cell drawn on this page — so an unreadable value is
-    // asked first, through the same strict reading of a time, and stays 'unknown'.
+    // The boundaries are `classifyShift`'s (link-designer-design.js), never restated. What it cannot read it
+    // calls a night — right for the grid's `N:` flag, wrong here — so an unreadable value is asked first,
+    // through the same strict time reading, and stays 'unknown'.
     if (startMinutes(s) === null) return 'unknown';
     return /** @type {'early'|'late'|'night'} */ (classifyShift(s));
 }
@@ -410,10 +400,10 @@ function dayCell(s) {
 }
 
 /**
- * One proposal's weeks, Sunday to Saturday as the paper rosters run. A cover week (`isCoverWeek`: SPARE Monday to Saturday)
- * is one cell across the week, because its four shifts are not set until nearer the time. Its Sunday is not contracted and
- * not asked about, so one written as anything but SPARE — a rest day, an overtime duty — keeps its own cell beside it.
- * `calendar`: end with the way to see these weeks as a calendar, in the Links Selector (`renderAllWeeks` says when).
+ * One proposal's weeks, Sunday to Saturday as the paper rosters run. A cover week (`isCoverWeek`: SPARE
+ * Monday to Saturday) is one cell across the week, its four shifts not yet set. Its Sunday is not contracted,
+ * so one written as anything but SPARE keeps its own cell beside it. `calendar`: end with the way to see
+ * these weeks as a calendar in the Links Selector.
  * @param {Proposal} p @param {{ calendar?: boolean }} [opts]
  */
 export function renderWeeks(p, { calendar = false } = {}) {
@@ -436,12 +426,10 @@ export function renderWeeks(p, { calendar = false } = {}) {
 }
 
 /**
- * Every proposal's weeks, A to Z, the chosen one marked. A phone shows the chosen one and its tabs; a wide screen shows the
- * three side by side and no tabs (newlink.css), which compares them at a glance and gives none of them the first look — the
- * one a default tab gave to the first name in the alphabet (the review, 2 Nov 2026). Each keeps its own flag, so any one of
- * them, cropped, still says what it is.
- * Under each grid, for a reader the Links Selector admits (`calendar`), the way to see that proposal on dates — where the
- * reader has just read its weeks and the question is what they would look like as months.
+ * Every proposal's weeks, A to Z, the chosen one marked. A phone shows the chosen one and its tabs; a wide
+ * screen shows all three side by side with no tabs (newlink.css) — a default tab gave the first name in the
+ * alphabet the first look. Each keeps its own flag, so any one cropped still says what it is. Under each
+ * grid, for a reader the Links Selector admits (`calendar`), the way to see it on dates.
  * @param {ReadonlyArray<Proposal>} proposals @param {string} chosen  a proposal id @param {{ calendar?: boolean }} [opts]
  */
 export function renderAllWeeks(proposals, chosen, opts = {}) {
@@ -449,11 +437,10 @@ export function renderAllWeeks(proposals, chosen, opts = {}) {
 }
 
 /**
- * The key ABOVE the weeks: what each colour and word means, before 26 rows of it (it sat beneath them, a thousand pixels
- * from the tabs on a phone — the review, 2 Nov 2026). Sunday is said here too: the grids show Sunday shifts, and that
- * they are overtime was written only in the notes, which open folded. A Night swatch only where a proposal has a night,
- * so the key never explains a colour the grids do not use. And the printed sheets' own words (the 22 Nov review): the sheet
- * this page sends a reader to heads its weeks "LINE" and marks a cover week "SP".
+ * The key ABOVE the weeks, before 26 rows of them (beneath, it was a thousand pixels from the tabs on a
+ * phone). Sunday is said here: the grids show Sunday shifts, and their being overtime was only in folded
+ * notes. A Night swatch only where a proposal has a night, so the key never explains an unused colour. And
+ * the printed sheets' own words: the sheet heads its weeks "LINE" and marks a cover week "SP".
  * @param {ReadonlyArray<Proposal>} [proposals]
  */
 export function renderWeeksKey(proposals = []) {
@@ -472,10 +459,10 @@ export function renderWeeksKey(proposals = []) {
 }
 
 /**
- * The three equal tabs that choose which proposal's weeks are drawn, A to Z — and beneath them the days of the week, for
- * when the tabs have stuck and the grid's own headings have scrolled away (the 22 Nov 2026 review: halfway down 26 rows a
- * time could not be tied to a day). The row is decorative (`aria-hidden`: every cell is already tied to its day by the
- * table) and hidden until newlink-app.js marks the tabs stuck, which also lays each day over its own column.
+ * The three equal tabs choosing whose weeks are drawn, A to Z — and beneath them the days of the week, for
+ * when the tabs have stuck and the grid's headings have scrolled away (halfway down 26 rows a time could not
+ * be tied to a day). The row is `aria-hidden` (the table already ties each cell to its day) and hidden until
+ * newlink-app.js marks the tabs stuck.
  * @param {ReadonlyArray<Proposal>} proposals @param {string} chosen  a proposal id
  */
 export function renderWeeksTabs(proposals, chosen) {
@@ -484,10 +471,10 @@ export function renderWeeksTabs(proposals, chosen) {
 }
 
 /**
- * One pack file as a row to press: what it is, and how long. The ONE builder, so a file offered anywhere on the page — the
- * pack card's list, or the comparison under "Where they differ" — looks, reads and opens the same: in the PDF viewer, by its
- * `data-file` (newlink-app.js), and as a real link to the file for a modified click. Its design is said to a screen reader
- * first, because a row read on its own ("The proposal sheet") does not say whose.
+ * One pack file as a row to press: what it is and how long. The ONE builder, so a file offered anywhere
+ * looks, reads and opens the same — in the PDF viewer by its `data-file` (newlink-app.js), and as a real link
+ * for a modified click. Its design is said to a screen reader first, because "The proposal sheet" alone does
+ * not say whose.
  * @param {PackFile} f @param {string} base
  */
 export function fileRow(f, base) {
@@ -496,10 +483,10 @@ export function fileRow(f, base) {
 }
 
 /**
- * The pack's colleague files, a group per proposal A to Z, then what applies to all three. Each OPENS ON THIS PAGE, in the
- * app's PDF viewer with a ✕ (pdf-viewer.js, wired by newlink-app.js through `data-file`): opened as a link, an app
- * installed from the github.io address showed the PDF in its own window, where an iPhone has no way back (owner, 10 Nov
- * 2026). The link stays a real link to the file, so a Ctrl-, Cmd- or middle-click still gives a desktop reader a tab.
+ * The pack's colleague files, a group per proposal A to Z, then what applies to all three. Each OPENS ON THIS
+ * PAGE in the app's PDF viewer with a ✕ (pdf-viewer.js, via `data-file`): as a link, an app installed from
+ * github.io showed the PDF in its own window, where an iPhone has no way back (owner, 10 Nov 2026). It stays
+ * a real link, so a modified click still gives a desktop reader a tab.
  * @param {ReadonlyArray<PackFile>} pack @param {string} base  where docs/links-26/ is served
  */
 export function renderPack(pack, base) {
@@ -514,15 +501,16 @@ export function renderPack(pack, base) {
 }
 
 /**
- * The one-page comparison in the pack, found by its file rather than its place in the list — "Where they differ" offers it
- * only while the pack has it. Null when it has gone.
+ * The one-page comparison, found by its file rather than its place in the list — "Where they differ" offers
+ * it only while the pack has it. Null when it has gone.
  * @param {ReadonlyArray<PackFile>} pack
  */
 export const glanceFile = (pack) => pack.find(f => f.path.endsWith('at-a-glance.pdf')) ?? null;
 
 /**
- * The one line a screen reader hears when the choice of colleague changes (a polite live region: newlink-app.js). "The six
- * short answers" is the way back's own name (`renderPersonas`), so the button and the line agree.
+ * The one line a screen reader hears when the choice of colleague changes (a polite live region:
+ * newlink-app.js). "The six short answers" is the way back's own name (`renderPersonas`), so button and line
+ * agree.
  * @param {ReadonlyArray<Persona>} personas @param {string|null} chosen  a persona id, 'all', or null
  */
 export function personaStatus(personas, chosen) {
@@ -536,8 +524,8 @@ export function personaStatus(personas, chosen) {
 export const weeksStatus = (p) => `Showing ${designName(p)}’s ${Object.keys(p.patterns).length} weeks, below.`;
 
 /**
- * The weeks card's title, counted from the proposals ("The 26 weeks"), as every other count on the page is — or plain
- * "The weeks" while the three are not the same length.
+ * The weeks card's title, counted from the proposals ("The 26 weeks") — or plain "The weeks" while the three
+ * are not the same length.
  * @param {ReadonlyArray<Proposal>} proposals
  */
 export function weeksTitle(proposals) {

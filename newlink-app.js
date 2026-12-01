@@ -1,41 +1,41 @@
 // @ts-check
 /**
- * newlink-app.js — coordinator for newlink.html: the three shortlisted proposals for the new CEA link (from January 2027), presented to
- * the colleagues who will work it.
+ * newlink-app.js — coordinator for newlink.html: the three shortlisted proposals for the new CEA link (from
+ * January 2027), presented to the colleagues who will work it.
  *
- * Owns: what its access gate shows a colleague it is not for (the gate and the session wiring are page-start.js's), and which view is on screen — the kind of colleague chosen in "What it means
- * if you…" and the proposal whose weeks are drawn. Every word of HTML is `newlink-render.js`; every figure is the
- * generated `newlink-data.js` (from the pack's own tooling, docs/links-26/tooling/newlink-data.mjs); every decision —
- * the phase, the closing date, the audience — is `newlink-config.js`. The proposals' content needs no network: once
- * opened, it reads offline. The page still signs in (and reads the account's password status), and records its usage,
- * timing and errors, as every page does. Only the pack's files need a connection, and they open in the app's PDF viewer (pdf-viewer.js).
+ * Owns what its access gate shows a colleague it is not for (the gate and session wiring are
+ * page-start.js's), and which view is on screen — the kind of colleague chosen in "What it means if you…" and
+ * the proposal whose weeks are drawn. Every word of HTML is `newlink-render.js`; every figure the generated
+ * `newlink-data.js` (docs/links-26/tooling/newlink-data.mjs); every decision — phase, closing date, audience
+ * — `newlink-config.js`. The proposals read offline once opened; the page still signs in (and reads the
+ * password status) and records usage, timing and errors as every page does. Only the pack's files need a
+ * connection, opening in the app's PDF viewer (pdf-viewer.js).
  *
  * ── WHY THE PAGE EXISTS ────────────────────────────────────────────────────────────────────────
  *
- * Short Run was shown to colleagues first; the designs beside it were drawn up afterwards, and since 8 Nov 2026 the shortlist
- * is Balanced V6, Level Crossing and Middle Ground, each keeping closing weeks apart (Short Run left it then). A slide deck
- * shown once cannot answer "what does it mean for ME?" a week later, and three decks side by side cannot be compared on a
- * phone. So the page leads with what has changed since Short Run was shown (folded since 12 Nov 2026, as the owner agreed:
- * it is for those who saw Short Run, and a first look starts with the three), then what all three share, then what sets
- * each apart from the other two, then lets each colleague pick the way they work and read the three against today for
+ * A slide deck shown once cannot answer "what does it mean for ME?" a week later, and three decks cannot be
+ * compared on a phone. Since 8 Nov 2026 the shortlist is Balanced V6, Level Crossing and Middle Ground (Short
+ * Run, shown first, left it then). The page leads with what changed since Short Run was shown (folded since
+ * 12 Nov 2026, as the owner agreed — a first look starts with the three), then what all three share, then
+ * what sets each apart, then lets each colleague pick the way they work and read the three against today for
  * exactly that — the pack's one-page sheet, made into a choice.
  *
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
  *
- * Every colleague on a normal CEA contract and the managers while `PHASE` is 'open' (owner, 9 Nov 2026), with the admin and
- * the named previewers (CONFIG.NEWLINK_PREVIEW), who have it alone in 'preview' (auth-policy.js `newlink`,
- * nav-destinations.js `newlinkAudienceOnly`, both read through `canOpenNewlink`). The sign-in is the
- * app's ordinary front door rather than a protection — the proposals are public files — and the retired station PIN never read
- * this page (owner: "No, signed-in only"); a leftover PIN session signs out on arrival, as on every page.
+ * Every colleague on a normal CEA contract and the managers while `PHASE` is 'open' (owner, 9 Nov 2026), with
+ * the admin and the named previewers (CONFIG.NEWLINK_PREVIEW), who have it alone in 'preview' (auth-policy.js
+ * `newlink`, nav-destinations.js `newlinkAudienceOnly`, both through `canOpenNewlink`). The sign-in is the
+ * ordinary front door, not a protection — the proposals are public files — and the retired station PIN never
+ * read this page (owner: "No, signed-in only").
  *
- * ── AND WHO IT IS NOT FOR IS TOLD, NOT SENT AWAY ────────────────────────────────────────────────────────────────
+ * ── AND WHO IT IS NOT FOR IS TOLD, NOT SENT AWAY ────────────────────────────────────────────────
  *
- * A link to this page travels in group chats, so colleagues it is not for open it: a bilingual contract, which keeps its
- * own links (owner, 8 Nov 2026), a CES, a Dispatcher. A silent jump to the Calendar after the sign-in told them nothing,
- * so the card says what the page is and who it is for (`ABOUT`, as Admin, Pay and Trains do), and a signed-in colleague outside the
- * audience gets the page's chrome — header, drawer, sign-out — round one card saying the same, with the way back
- * (`showNotForYou`, in the app's one refusal card, role-card.js). Those are the only words on the page that are not
- * newlink-render.js's: they belong to the gate.
+ * A link travels in group chats, so colleagues it is not for open it: a bilingual contract (keeps its own
+ * links — owner, 8 Nov 2026), a CES, a Dispatcher. A silent jump to the Calendar told them nothing, so the
+ * sign-in card says what the page is and who it is for (`ABOUT`, as Admin, Pay and Trains do), and a
+ * signed-in colleague outside the audience gets the page's chrome round one card saying the same, with the
+ * way back (`showNotForYou`, role-card.js). Those are the only words not from newlink-render.js: they belong
+ * to the gate.
  */
 
 import { SHARED_SCREEN } from './login-core.js';
@@ -64,11 +64,11 @@ import { renderStatus, statusPhase, statusHint, renderList, renderCommon, render
 const CARDS = ['nlChanges', 'nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlSay', 'nlPack', 'nlHow'];
 
 /**
- * What the page is and who it is for — on the sign-in card (login-overlay.js → `about`) and on the card a colleague outside
- * the audience is shown, the same words in both, so the page's two answers to "not for you" read as one door (the Pay
- * Calculator's arrangement). The audience is auth-policy.js `newlinkAudience`; the bilingual contract's own links are the
- * owner's of 8 Nov 2026 (newlink-config.js → AUDIENCE). It names nobody as deciding anything (newlink-config.js → WHO IS
- * IN CHARGE).
+ * What the page is and who it is for — on the sign-in card (login-overlay.js → `about`) and on the card a
+ * colleague outside the audience sees, the same words, so the two "not for you" answers read as one door (the
+ * Pay Calculator's arrangement). The audience is auth-policy.js `newlinkAudience`; the bilingual exclusion
+ * the owner's of 8 Nov 2026 (newlink-config.js → AUDIENCE). It names nobody as deciding anything
+ * (newlink-config.js → WHO IS IN CHARGE).
  */
 const ABOUT = Object.freeze({
     lines: Object.freeze([
@@ -84,13 +84,12 @@ export function init() {
     // Tear down a lingering privileged Firebase identity whose local session has expired.
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures; this only keeps an unexpected one from going unhandled
 
-    // The start-up every card-opening page shares (page-start.js), decided from the LOCAL session, as Operations does —
-    // the auth store is often still initialising here, and a role-gated page must not treat "pending" as "allowed".
-    // Signed in, and either in the audience or not: a colleague it is not for gets the page's chrome round a card saying
-    // so, never a silent jump to the roster — the pill is not offered to them, but a shared link still brings them here.
-    // So the refusal keeps the session: it is a real view by a real member, signed in, guarded and counted. The standard
-    // lost-session card carries this page's `about`, arriving with the member's name chosen and saying why they are asked.
-    // The shared-screen line every sign-in card carries (polish review, 26 Nov 2026: this one stopped without it).
+    // The shared start-up (page-start.js), decided from the LOCAL session as Operations does — the auth store
+    // is often still initialising, and a role-gated page must not treat "pending" as "allowed". A colleague
+    // it is not for gets the chrome round a card saying so, never a silent jump: the pill is not offered to
+    // them, but a shared link still brings them here, so the refusal keeps the session (a real view, signed
+    // in, guarded, counted). The lost-session card carries this page's `about` and the shared-screen line
+    // every sign-in card carries.
     startPage({ page: 'newlink', label: 'New CEA Link', about: { ...ABOUT, footnote: SHARED_SCREEN }, refusalKeepsSession: true,
         run: (member) => start(member, true),
         refuse: (_decision, { member }) => start(/** @type {string} */ (member), false) });
@@ -143,9 +142,9 @@ function start(member, admitted) {
 }
 
 /**
- * The page for a signed-in colleague it is not for (sign-in audit B1): one card in place of the proposals — what the page
- * is and who it is for, in the sign-in card's own box and words (`ABOUT`), and the way back to their roster. The header,
- * the drawer and Sign out are wired as on any page, by `start`.
+ * The page for a signed-in colleague it is not for: one card in place of the proposals — what the page is and
+ * who it is for, in the sign-in card's box and words (`ABOUT`), and the way back to their roster. Header,
+ * drawer and Sign out are wired by `start`.
  * @param {string} member  the signed-in name
  */
 function showNotForYou(member) {
@@ -165,9 +164,9 @@ function showNotForYou(member) {
 }
 
 /**
- * Everything that does not depend on a choice: the status, the lists, the pack, the notes. NO PREVIEW BANNER (owner, 8 Nov
- * 2026: "Remove the preview banner as it will be going live soon"): the admin and the named previewers see exactly what
- * colleagues will, and who the page will reach is newlink-config.js → AUDIENCE, held to the roster by its test.
+ * Everything that does not depend on a choice: the status, the lists, the pack, the notes. NO PREVIEW BANNER
+ * (owner, 8 Nov 2026: "Remove the preview banner as it will be going live soon"): previewers see exactly what
+ * colleagues will; who it reaches is newlink-config.js → AUDIENCE, held to the roster by its test.
  */
 function renderStatic() {
     drawStatus();
@@ -182,10 +181,10 @@ function renderStatic() {
 }
 
 /**
- * The pack's files open in the app's PDF viewer, on this page (pdf-viewer.js — why: pdf-viewer-core.js's header), wherever
- * the page offers one: the full pack's list, and the one-page comparison under "Where they differ". One listener on each
- * list, so a redraw of it keeps working. A click with a modifier is left alone: Ctrl, Cmd or the middle button asks the
- * browser for a tab, and the link is still a real link to the file.
+ * The pack's files open in the app's PDF viewer on this page (pdf-viewer.js; why: pdf-viewer-core.js's
+ * header), from the full pack's list and the one-page comparison under "Where they differ". One listener per
+ * list, so a redraw keeps working. A modified click is left alone: the link is still real, and the browser
+ * gives a tab.
  */
 function wirePack() {
     const viewer = initPdfViewer();
@@ -213,11 +212,10 @@ const WEEKS_PARAM = 'weeks';
 let statusDay = '';
 
 /**
- * The status card, for today. Drawn again only when the day has moved, so a return on the same day leaves it — and a
- * name tile holding focus — exactly as it was. Its taps are delegated to the card itself (`wireChoices`), so a redraw
- * keeps them. The day can move the page out of 'open' — the link's start coming with nothing chosen (`statusPhase`) — so
- * the two other things that ask for views are settled here too: the card's "For discussion, not a decision", and the
- * Have your say card, both shown only while the page is open (owner, 10 Nov 2026).
+ * The status card, for today — redrawn only when the day has moved, so a same-day return leaves it (and a
+ * focused name tile) as it was; its taps are delegated to the card (`wireChoices`). The day can move the page
+ * out of 'open' (the start coming with nothing chosen — `statusPhase`), so "For discussion, not a decision"
+ * and the Have your say card, shown only while open (owner, 10 Nov 2026), are settled here too.
  */
 function drawStatus() {
     const today = formatISO(new Date());
@@ -255,9 +253,9 @@ function wireChoices(cards) {
     drawWeeks();
     followStuckTabs();
 
-    // Delegated, and the pressed button keeps focus across the redraw: the chips are rebuilt, so the handler puts focus
-    // back on the new copy of the one that was pressed rather than dropping it to <body>. What changed is said in ONE
-    // line (a polite live region) — never by making the panel live, which would read a whole table aloud on every press.
+    // Delegated, and the pressed chip keeps focus across the redraw (put back on the rebuilt copy, not
+    // dropped to <body>). What changed is said in ONE line (a polite live region) — never by making the panel
+    // live, which would read a whole table aloud on every press.
     el('nlPersonaChips')?.addEventListener('click', (e) => {
         const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-persona]'));
         if (!b) return;
@@ -326,10 +324,10 @@ function wireChoices(cards) {
 }
 
 /**
- * The days of the week under the stuck tabs (newlink-render.js → renderWeeksTabs). Once the chosen grid's own headings have
- * scrolled up under the tabs, the row shows, each day laid over its own column as the browser drew it — so it lines up at
- * any text size, and follows the grid when the grid itself is scrolled sideways. Read on a frame, from scroll and resize:
- * nothing here stores a position, so a redraw of the tabs or the grid can never leave it stale.
+ * The days of the week under the stuck tabs (newlink-render.js → renderWeeksTabs). Once the grid's own
+ * headings scroll under the tabs the row shows, each day laid over its column as the browser drew it — so it
+ * lines up at any text size and follows a sideways-scrolled grid. Read on a frame from scroll and resize;
+ * nothing stores a position, so a redraw cannot leave it stale.
  */
 function followStuckTabs() {
     let queued = false;
