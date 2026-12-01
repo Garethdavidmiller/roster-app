@@ -14,8 +14,8 @@
 
         /* Hidden until JS confirms authentication — prevents flash of admin UI if module fails.
            overflow-x: clip keeps overflow out of the body's padding without creating a scroll
-           container. Capped at --content-max-width, as every page but the Calendar. */
-        .container { max-width: var(--content-max-width); width: 100%; margin: 0 auto; display: none; gap: 12px; box-sizing: border-box; overflow-x: hidden; overflow-x: clip; }
+           container. Capped at the sub-pages' one column, --sub-page-max-width (shared.css). */
+        .container { max-width: var(--sub-page-max-width); width: 100%; margin: 0 auto; display: none; gap: 12px; box-sizing: border-box; overflow-x: hidden; overflow-x: clip; }
         /* ── THE TRACK MUST BE ALLOWED TO SHRINK ──────────────────────────────────────────────
            With no `grid-template-columns` this grid's one `auto` track has a min-content minimum,
            so one child that will not shrink widens every sibling, and `overflow-x: clip` then shaves
@@ -28,7 +28,7 @@
         /* The header is <main>'s sibling (inside it, it was not the banner landmark), so it takes here what
            the grid gave it: the page's band, 4px above the first card at every width as on Settings, and
            the hide until sign-in. e2e/pages.spec.js holds all three. */
-        .app-header { max-width: var(--content-max-width); margin: 0 auto 4px; }
+        .app-header { margin-bottom: 4px; }
         body:not(.auth-ready) .app-header { display: none; }
         body.auth-ready .container { display: grid; }
         /* AN OTHER STAFF LOGIN: the refusal card alone (admin.html → #adminRoleCard; its look is
@@ -2127,7 +2127,6 @@
            total, ~1px over, silently swallowed by overflow-x:clip). */
         @media (min-width: 1024px) {
             body.auth-ready .container {
-                max-width: var(--content-max-width);
                 grid-template-columns: minmax(580px, 1fr) minmax(340px, 420px);
                 column-gap: 24px;
                 align-items: start;

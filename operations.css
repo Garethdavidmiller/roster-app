@@ -15,7 +15,7 @@ body {
 }
 
 .container {
-    max-width: var(--content-max-width);
+    max-width: var(--sub-page-max-width);   /* the sub-pages' one column (shared.css) */
     width: 100%;
     margin: 0 auto;
     display: none;
@@ -35,7 +35,7 @@ body {
 /* The header is <main>'s sibling (inside it, it was not the banner landmark), so it takes here what
    the grid gave it: the page's band, 4px above the first card at every width as on Settings, and
    the hide until sign-in. e2e/pages.spec.js holds all three. */
-.app-header { max-width: var(--content-max-width); margin: 0 auto 4px; }
+.app-header { margin-bottom: 4px; }
 body:not(.auth-ready) .app-header { display: none; }
 body.auth-ready .container { display: grid; }
 /* ── Needs attention strip ─────────────────────────────────────────────────────────────────
@@ -915,7 +915,6 @@ body.auth-ready .container { display: grid; }
 
 @media (min-width: 1024px) {
     body.auth-ready .container {
-        max-width: var(--content-max-width);
         /* A 440px left column lets the wordy upload cards' hints settle to two lines; the right column
            still lands ~636px, the wider of the two (the desktop-columns e2e asserts it). */
         grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);

@@ -38,7 +38,8 @@
       font-size: var(--type-body); color: var(--text-dark);
     }
 
-    .app { max-width: 480px; margin: 0 auto; }
+    /* The sub-pages' one column (shared.css, --sub-page-max-width): the tablet column, then the band. */
+    .app { max-width: var(--sub-page-max-width); margin: 0 auto; }
 
     /* The header (.app-header, h1, .badge-page, .app-icon) is shared.css's; this page adds only a
        bottom margin (admin uses a grid gap). */
@@ -1007,8 +1008,6 @@
 
     /* ── Tablet: 768px — single column, more breathing room ── */
     @media (min-width: 768px) {
-      .app { max-width: 720px; }
-
       /* Period selector: pull nav pills onto same line as the dropdown */
       .period-controls {
         display: grid;
@@ -1038,9 +1037,7 @@
        .pc-side in col 3, so neither column's height can open a void in the other. Below 1024px nothing here
        applies (the base rules). Rationale: .claude/rules/paycalc.md → Desktop workspace. */
     @media (min-width: 1024px) {
-      /* The 1100px band: two work columns + a ~400px sidebar (1400px ran descriptions unreadably long). */
-      .app { max-width: var(--content-max-width); }
-
+      /* The 1100px band (.app, through --sub-page-max-width): two work columns + a ~400px sidebar. */
       /* The reading measure lives on the PARAGRAPH, never the box: the boxes span the work columns
          (below), so the page has one left and one right edge, and the prose inside keeps a measure.
          A 576px box cap tracked nothing — 104px short of the column at 1280, past it at 1024. */

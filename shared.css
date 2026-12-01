@@ -322,6 +322,14 @@
     /* ── Page shell ──────────────────────────────────────────────── */
     /* Two desktop content widths, single-sourced. Only the CALENDAR earns the wide cap — its
        7-column month grid and Team Week View use the space. EVERY other page uses the narrower
+    /* BELOW 1024px every sub-page takes ONE column (owner, 1 Dec 2026), so the header, ☰ and the badge
+       stand in the same place on every hop. 720px is Pay's tablet form, the widest a single column of
+       fields reads well at; admin's week and the Link Designer's table both fit it. Narrower than
+       720px plus the gutter, every page is the window less the gutter. */
+    --tablet-max-width:   720px;
+    /* The one width a sub-page's column and header ask for: the tablet column, then the desktop band
+       from 1024px (the @media below :root). The Calendar keeps its own. */
+    --sub-page-max-width: var(--tablet-max-width);
        content cap, so forms and prose stay a comfortable width and the page chrome does not
        re-lay-out on every desktop hop (columns are the answer to a wide band and small cards).
        NO PAGE IS AN EXCEPTION: every served page uses one of these two. */
@@ -497,6 +505,8 @@
 }
 
 /* The dynamic-viewport half of `--modal-max-h` (its declaration in `:root` says why). */
+/* From 1024px a sub-page's column is the desktop band (--sub-page-max-width, above). */
+@media (min-width: 1024px) { :root { --sub-page-max-width: var(--content-max-width); } }
 @supports (height: 1dvh) { :root { --modal-max-h: 86dvh; } }
 
 /* Reduced motion: neutralise the button press so scale(var(--press-scale))
@@ -2035,6 +2045,13 @@ button.lightbox-bug-link {
    Used by every app page except index.html, which has its own
    full-bleed header and does not use these rules.
    ============================================================ */
+    /* The page's column, at every width (--sub-page-max-width): the burger and the badge sit over the
+       cards' edges, and in one place on every page. A page adds only its margin below. `width`, because
+       auto margins shrink a flex item to its content (the Links Selector's header is one). */
+    width: 100%;
+    box-sizing: border-box;
+    max-width: var(--sub-page-max-width);
+    margin-inline: auto;
 .app-header {
     padding: 14px 18px;
     display: flex;
@@ -3113,7 +3130,7 @@ button.nav-panel-link--notices {
    banner, Settings' "things to finish"): rounded, bordered, left-aligned, the news in bold amber first. */
 .login-mirror, .mirror-move { background: var(--gold-wash-bg); border: 1px solid var(--gold-wash-border); color: var(--text-mid); font-size: var(--type-label); line-height: 1.45; text-align: left; text-wrap: pretty; }
 .login-mirror { border-radius: var(--radius-field); padding: 12px 14px; margin: 0 0 20px; }
-.mirror-move { border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: 12px 16px; margin: 0 auto var(--space-4); max-width: var(--content-max-width); }
+.mirror-move { border-radius: var(--radius-lg); box-shadow: var(--shadow-1); padding: 12px 16px; margin: 0 auto var(--space-4); max-width: var(--sub-page-max-width); }
 .mirror-move-head { font-weight: 700; color: var(--warning-amber); }
 .mirror-move-pay { display: block; margin-top: 4px; }
 .mirror-move-link { font-weight: 700; color: var(--primary-blue); text-decoration: underline; text-underline-offset: 2px; }

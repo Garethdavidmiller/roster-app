@@ -667,6 +667,38 @@ test('below 1024px the app\'s name keeps to the room between ☰ and the badge, 
     }
 });
 
+// ── BELOW 1024px EVERY SUB-PAGE IS ONE COLUMN (owner, 1 Dec 2026) ─────────────────────────────────
+// Settings and Overtime sat in a 560/600px column, Pay in 480/720px and the rest spanned the window, so
+// ☰ jumped by up to 120px on a hop. One token, `--sub-page-max-width` (shared.css), now sizes every
+// sub-page's column and its header; the Calendar keeps its own header (css-tokens.md).
+test('below 1024px ☰ and the page badge stand in the same place on every sub-page', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'one window width at a time');
+    test.setTimeout(120_000);
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_links_welcome_seen', '1');
+        const w = /** @type {any} */ (window);
+        w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
+    });
+    for (const width of [700, 900]) {
+        await page.setViewportSize({ width, height: 900 });
+        /** @type {Record<string, string>} */ const seen = {};
+        for (const p of APP_PAGES_LIST.filter(x => x.file !== 'index.html')) {
+            await page.goto(p.url);
+            await waitForPageSettled(page);
+            const at = await page.evaluate(() => {
+                /** @param {string} s */
+                const r = (s) => { const e = document.querySelector(`.app-header ${s}`)?.getBoundingClientRect(); return e && e.width ? e : null; };
+                const burger = r('#navMenuBtn'), badge = r('.badge-page');
+                return burger && badge ? `☰ ${Math.round(burger.left)} · badge ends ${Math.round(badge.right)}` : null;
+            });
+            if (at) seen[p.file] = at;
+        }
+        expect(Object.keys(seen).length, `at ${width}px too few pages showed their header`).toBeGreaterThan(6);
+        expect(new Set(Object.values(seen)).size, `at ${width}px ☰ moves between pages: ${JSON.stringify(seen, null, 1)}`).toBe(1);
+    }
+});
+
 test('on a phone the app\'s name stops short of the badge, at the normal size and in larger text', async ({ page }) => {
     // With no gap in `.app-header`, an ellipsised "Mary…" met the page badge with 0px between them —
     // at 320px on New link, Overtime and Settings at the normal size, and on every card page at 375px in

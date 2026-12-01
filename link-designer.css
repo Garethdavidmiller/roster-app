@@ -42,8 +42,8 @@ body {
 }
 
 .container {
-    /* A wider page stretched each shift label across a ~170px cell. */
-    max-width: var(--content-max-width);
+    /* The sub-pages' one column (shared.css); a wider page stretched each shift label across a ~170px cell. */
+    max-width: var(--sub-page-max-width);
     width: 100%;
     margin: 0 auto;
     display: none;
@@ -61,7 +61,7 @@ body {
 body.auth-ready .container { display: grid; }
 /* The header is <main>'s sibling (inside it, it was not the banner landmark), so it takes the
    band, 4px above the first card, and the hide until sign-in here (e2e/pages.spec.js). */
-.app-header { max-width: var(--content-max-width); margin: 0 auto 4px; }
+.app-header { margin-bottom: 4px; }
 body:not(.auth-ready) .app-header { display: none; }
 
 /* ---- Header end ---- the flex wrapper the page badge sits in. */
