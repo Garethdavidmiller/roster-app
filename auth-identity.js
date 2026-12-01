@@ -57,12 +57,11 @@ export function nameToEmail(fullName) {
 }
 
 /**
- * The padded surname password — the account's INITIAL / admin-reset credential. Firebase Auth
- * requires ≥6 chars, so a short surname is repeated to reach the minimum; an empty surname falls
- * back to a run of 'x' (an unusable password that simply won't match any real account — the client
- * never throws here, unlike the functions-side `nameToPassword`). This is the SINGLE client source
- * for the padding (previously inline in session.js); both the sign-in candidate list and the
- * Settings reauth use it via `credentialCandidatesFor`, so the rule exists exactly once.
+ * The padded surname password — the account's INITIAL / admin-reset credential. Firebase Auth requires ≥6
+ * chars, so a short surname is repeated to reach the minimum; an empty surname falls back to a run of 'x' (an
+ * unusable password that matches no real account — the client never throws here, unlike the functions-side
+ * `nameToPassword`). The SINGLE client source for the padding: the sign-in candidates and the Settings reauth
+ * use it via `credentialCandidatesFor`.
  *   "G. Miller" → "miller"   ·   "A. Tuck" → "tucktu"   ·   "Madonna" (no surname) → "xxxxxx"
  * @param {string} fullName
  * @returns {string}
@@ -100,16 +99,14 @@ export function credentialCandidatesFor(fullName, typed) {
 }
 
 /**
- * Whether a member has MIGRATED to their own chosen password (AUTH_AND_SESSIONS.md → "Password migration status").
+ * Whether a member has MIGRATED to their own chosen password (AUTH_AND_SESSIONS.md → "Password migration
+ * status").
  *
- * Migrated ⇔ they have set a password (`passwordSetAt` present) AND it is at least as new as the
- * most recent admin reset (`resetAt`) — a later admin reset returns the account to the surname
- * default and re-flags it un-migrated. Reads Firestore Timestamp-like fields by duck-typing
- * `.toMillis()` (so this stays Firebase-free and unit-testable); a missing/parse-less field is 0.
- *
- * Single source for the Operations Account-status table (`operations-app.js`) and the Settings
- * status chip/nudge (`settings-password-card.js`) — previously duplicated inline in both, which risked drift.
- *
+ * Migrated ⇔ they have set a password (`passwordSetAt` present) AND it is at least as new as the most recent
+ * admin reset (`resetAt`) — a later reset returns the account to the surname default and re-flags it. Reads
+ * Timestamp-like fields by duck-typing `.toMillis()` (Firebase-free, unit-testable); a missing field is 0.
+ * Single source for the Operations Account-status table and the Settings chip/nudge
+ * (settings-password-card.js).
  * @param {{ passwordSetAt?: any, resetAt?: any }|null|undefined} status  the passwordStatus doc
  * @returns {boolean}
  */
@@ -154,9 +151,8 @@ export function validateNewPassword(fullName, next, confirm) {
 
 /**
  * Which field a `validateNewPassword` refusal is ABOUT, so both surfaces send the caret there. Derived
- * exactly, never from "the two boxes differ": a short new password with an empty Confirm box differs
- * too, and Settings sent the caret to Confirm while its message spoke of the new one (sign-in check,
- * 11 Nov 2026 — the forced change had its own exact copy since v18.94; this is now the one).
+ * exactly, never from "the two boxes differ": a short new password with an empty Confirm differs too, and the
+ * caret went to Confirm while the message spoke of the new one.
  * @param {string} next  the new password, trimmed  @param {string} confirm  the confirmation, trimmed
  * @returns {'new'|'confirm'}
  */
@@ -166,10 +162,10 @@ export function newPasswordProblemField(next, confirm) {
 
 /**
  * What to say when CHANGING a password fails, and which field to return to — ONE ladder for Settings →
- * Password and the forced change (sign-in check, 11 Nov 2026: the two copies had drifted apart). Each
- * surface keeps only what is its own: `auth/requires-recent-login`, whose remedy differs by surface.
- * Ordered by CAUSE, then by STAGE: a failure after re-authentication succeeded is never "current
- * password incorrect", which sent members to an admin reset over a network blip.
+ * Password and the forced change (two copies had drifted apart). Each surface keeps only what is its own:
+ * `auth/requires-recent-login`, whose remedy differs by surface. Ordered by CAUSE, then by STAGE: a failure
+ * after re-authentication succeeded is never "current password incorrect", which sent members to an admin
+ * reset over a network blip.
  * @param {string} code  the Firebase error code, '' for none
  * @param {boolean} reauthed  whether re-authentication had already succeeded (or was not needed)
  * @returns {{ message: string, focus: 'current'|'new'|null, escape?: true }}  `escape`: no retyping gets
@@ -188,16 +184,15 @@ export function passwordChangeFailure(code, reauthed) {
 }
 
 /**
- * Firebase Auth error codes that mean the supplied credentials are DEFINITIVELY wrong — as opposed to
- * a transient failure (network / rate-limit / provider outage / requires-recent-login). Only on one of
- * these should a candidate-ladder try the NEXT password: a non-credential failure must stop
- * immediately, or the next candidate would be tried needlessly (duplicate traffic, worse
- * rate-limiting, a misleading final error). `invalid-credential` is the modern
+ * Firebase Auth error codes that mean the supplied credentials are DEFINITIVELY wrong — as opposed to a
+ * transient failure (network / rate-limit / provider outage / requires-recent-login). Only on one of these
+ * should a candidate ladder try the NEXT password: a non-credential failure must stop immediately (duplicate
+ * traffic, worse rate-limiting, a misleading final error). `invalid-credential` is the modern
  * email-enumeration-safe code; the others cover older SDK phrasings.
  *
- * Single source shared by the sign-in candidate ladder (session.js) AND the Settings reauth
- * (firebase-client.js `reauthenticateWithPassword`) so the two can't drift (AUTH_AND_SESSIONS.md → "The gated dual-attempt").
- * Module-private: both ask through `isCredentialRejection`, and nothing ever imported the set itself.
+ * Shared by the sign-in candidate ladder (session.js) AND the Settings reauth (`reauthenticateWithPassword`)
+ * so the two can't drift (AUTH_AND_SESSIONS.md → "The gated dual-attempt"). Module-private: both ask through
+ * `isCredentialRejection`.
  * @type {Set<string>}
  */
 const CREDENTIAL_REJECTION_CODES = new Set([
@@ -229,10 +224,9 @@ export function sessionPredatesReset(sessionCreatedMs, resetAtMs) {
 }
 
 /**
- * Read the member's `resetAt` out of a Firestore REST document (Oct 2026, bug check of the reset
- * refusal). The silent re-sign-in now asks BEFORE it signs in — see `probeResetAtMs` in
- * firebase-client.js for why — so it reads `passwordStatus/{name}` through the REST API, whose
- * answer is `{ fields: { resetAt: { timestampValue: "…" } } }`.
+ * Read the member's `resetAt` out of a Firestore REST document: the silent re-sign-in asks BEFORE it signs in
+ * (`probeResetAtMs`, firebase-client.js says why), so it reads `passwordStatus/{name}` through the REST API,
+ * whose answer is `{ fields: { resetAt: { timestampValue: "…" } } }`.
  * @param {number} status  the HTTP status of the read
  * @param {unknown} body   its parsed JSON, or null
  * @returns {number|null}  ms since epoch; 0 = never reset (no document, or no `resetAt`); null = unknown

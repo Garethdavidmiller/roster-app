@@ -1,18 +1,17 @@
 // @ts-check
 /**
- * settings-password-card.js — the Settings page's Password card (AUTH_AND_SESSIONS.md → "Chosen passwords" — self-service
- * chosen password + migration status).
+ * settings-password-card.js — the Settings page's Password card (AUTH_AND_SESSIONS.md → "Chosen passwords" —
+ * self-service chosen password + migration status).
  *
- * Moved out of `settings-app.js` on 25 Nov 2026, unchanged but for its inputs, when that coordinator
- * reached its size cap: the card is one subject with its own reads, its own form and its own save. The
- * coordinator hands it what it needs — the member, the page's `reportSetting` and the collapse-handle
- * table — and reads back one thing: whether a save is on its way (`passwordSaving`), which holds a
- * release's reload and makes signing out ask first (settings-app.js → `_busy`, `beforeSignOut`).
+ * One subject with its own reads, form and save. The coordinator hands it the member, the page's
+ * `reportSetting` and the collapse-handle table, and reads back one thing: whether a save is on its way
+ * (`passwordSaving`), which holds a release's reload and makes signing out ask first (settings-app.js →
+ * `_busy`, `beforeSignOut`).
  *
  * The rules a member is held to are not here: the new password's validity is `validateNewPassword`
- * (auth-identity.js, shared with the forced change), the save's sequence and deadline are
- * `runPasswordSave` (own-password.js), and "has this member set their own password" is
- * `isPasswordMigrated`. This module wires them to the card. Behaviour-tested in e2e/settings.spec.js.
+ * (auth-identity.js, shared with the forced change), the save's sequence and deadline are `runPasswordSave`
+ * (own-password.js), and "has this member set their own password" is `isPasswordMigrated`. This module wires
+ * them to the card. Behaviour-tested in e2e/settings.spec.js.
  */
 
 import { getPasswordStatus, reauthenticateWithPassword, changeOwnPassword, withClaimRetry } from './firebase-client.js';
@@ -59,10 +58,8 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
     if (!curEl || !newEl || !confEl || !saveBtn || !feedback) { reportSetting('password', 'error', 'Couldn’t check'); return; }
     cardHandles['password'] = initCardCollapse('passwordToggleHeader', 'passwordBody', 'passwordChevron');
 
-    // ONE reveal control, covering all THREE fields (v22.37, owner review). The old `Show`
-    // button sat beside New and also governed Confirm — defensible, and not what its placement
-    // said. A labelled checkbox states which of its two positions it is in, and reaches Current
-    // as well, which is where a mistyped password most often comes from.
+    // ONE reveal control, covering all THREE fields (owner review): a labelled checkbox states which of its
+    // two positions it is in, and reaches Current as well, where a mistyped password most often comes from.
     const pwShow = /** @type {HTMLInputElement|null} */ (document.getElementById('pwShowAll'));
     /** @param {boolean} reveal */
     const setRevealed = (reveal) => {
@@ -101,10 +98,10 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
     /** A save is on its way, or no longer — Cancel waits for it. @param {boolean} on */
     const setSaving = (on) => { _passwordSaving = on; if (cancelBtn) cancelBtn.disabled = on; };
 
-    // THE FORM IS FOR THE PASSWORD MANAGER (iPhone audit, Nov 2026; the sign-in card's shape): it
-    // files a new password under the username in the SAME form — this member's roster name. It never
-    // goes anywhere: every submit is cancelled, and it is submitted only once a write is CONFIRMED
-    // (`onWriteConfirmed`), so a password manager is never offered one the account does not have.
+    // THE FORM IS FOR THE PASSWORD MANAGER (the sign-in card's shape): it files a new password under the
+    // username in the SAME form — this member's roster name. It never goes anywhere: every submit is
+    // cancelled, and it is submitted only once a write is CONFIRMED (`onWriteConfirmed`), so a password
+    // manager is never offered one the account does not have.
     const userEl = /** @type {HTMLInputElement|null} */ (document.getElementById('pwUsername'));
     if (userEl) userEl.value = member ?? '';
     form?.addEventListener('submit', e => e.preventDefault());
@@ -120,21 +117,19 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         feedback.className   = `contact-feedback${state ? ' ' + state : ''}`;
     };
 
-    // Reflect migration status (header chip + nudge banner). Best-effort — a failed read leaves
-    // both blank. Migrated ⇔ passwordSetAt exists AND is at least as new as any resetAt
-    // (AUTH_AND_SESSIONS.md → "Password migration status").
-    // `optimisticMigrated` lets the just-completed save flip the UI to migrated WITHOUT waiting on
-    // the serverTimestamp() to resolve (an immediate local-cache read returns passwordSetAt:null
-    // right after the write, which would briefly flash "using surname" under the ✓ message).
+    // Reflect migration status (header chip + nudge banner). Best-effort — a failed read leaves both blank.
+    // Migrated ⇔ passwordSetAt exists AND is at least as new as any resetAt (AUTH_AND_SESSIONS.md → "Password
+    // migration status"). `optimisticMigrated` lets a just-completed save flip the UI to migrated without
+    // waiting for the serverTimestamp (an immediate cache read returns passwordSetAt:null, which would flash
+    // "using surname" under the ✓ message).
     //
-    // ── ONLY THE LATEST READ PAINTS, AND A CONFIRMED WRITE IS LATCHED (settings review, Nov 2026) ──
-    // The first read can be the slow one — a cold connection — while the read after a successful
-    // change is answered at once from the local cache. Painting each answer as it landed let the
-    // FIRST read, arriving last, turn "✓ Password set" back into "Using surname" (or "Couldn’t
-    // check") under the member who had just set it. So every call is numbered and only the newest
-    // may paint; and once a password write on this device is confirmed (`optimisticMigrated` — the
-    // card's own save, or the forced overlay's event) migrated is held for the page's life: no read
-    // made before the write can know about it, and nothing on this page un-sets a password.
+    // ── ONLY THE LATEST READ PAINTS, AND A CONFIRMED WRITE IS LATCHED ──
+    // The first read can be the slow one while the read after a change is answered at once from cache, so
+    // painting each as it landed let the FIRST read, arriving last, turn "✓ Password set" back into "Using
+    // surname". So every call is numbered and only the newest may paint; and once a password write on this
+    // device is confirmed (`optimisticMigrated` — the card's own save, or the forced overlay's event)
+    // migrated is held for the page's life: no read made before the write can know about it, and nothing on
+    // this page un-sets a password.
     let _statusRead = 0;
     let _writeConfirmed = false;
     async function refreshStatus(optimisticMigrated = false) {
@@ -144,11 +139,11 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         if (optimisticMigrated) _writeConfirmed = true;
         const mine = ++_statusRead;
         const paint = (/** @type {boolean} */ migrated) => {
-            // Every path into `paint(true)` is real evidence: the server says migrated, or a password
-            // write on THIS device just succeeded (`optimisticMigrated` — the card's own save, and the
-            // forced overlay's `myb:password-set`). Nothing paints migrated on a guess.
-            // Through `setStatus`: this chip leads with a tick, and a live header a screen
-            // reader walks would otherwise announce it as a word (status-text.js).
+            // Every path into `paint(true)` is real evidence: the server says migrated, or a password write
+            // on THIS device just succeeded (`optimisticMigrated` — the card's own save, and the forced
+            // overlay's `myb:password-set`). Nothing paints migrated on a guess. Through `setStatus`: the
+            // chip leads with a tick, which a screen reader would otherwise announce as a word
+            // (status-text.js).
             if (chip) setStatus(chip, migrated ? '✓ Password set' : 'Using surname');
             if (nudge) {
                 nudge.hidden = migrated;
@@ -156,12 +151,10 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
                 if (!migrated) nudge.textContent =
                     'Your password is your surname — anyone who knows your name could guess it. Set one only you know below.';
             }
-            // THE FORM IS BEHIND A DOOR ONCE THERE IS NOTHING TO FIX (v22.37, owner review).
-            // A migrated member met three empty password fields on every visit, which reads as
-            // a form they have to fill in rather than as a setting that is already right.
-            // `_pwFormOpened` makes this ONE-WAY: once Change password has been pressed, a
-            // later refresh (the optimistic repaint after a successful save, say) must not
-            // fold the form away under someone who is typing in it.
+            // THE FORM IS BEHIND A DOOR ONCE THERE IS NOTHING TO FIX (owner review): three empty fields on
+            // every visit read as a form to fill in rather than a setting already right. `_pwFormOpened`
+            // makes this ONE-WAY: once Change password has been pressed, a later refresh (the optimistic
+            // repaint after a save) must not fold the form away under someone typing in it.
             if (settled && form) {
                 settled.hidden = !migrated || _pwFormOpened;
                 form.hidden    = migrated && !_pwFormOpened;
@@ -188,10 +181,9 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         }
     }
     refreshStatus();
-    // The forced overlay (password-force.js) can change the password AFTER this card has already
-    // read passwordStatus, leaving the header chip saying "using surname" until a reload (FIX,
-    // v18.94). It dispatches this when it succeeds; optimistic because the serverTimestamp hasn't
-    // resolved yet.
+    // The forced overlay (password-force.js) can change the password AFTER this card read passwordStatus,
+    // leaving the chip on "using surname" until a reload. It dispatches this on success; optimistic because
+    // the serverTimestamp hasn't resolved yet.
     document.addEventListener('myb:password-set', () => refreshStatus(true));
 
     /** True while a password write has passed its deadline but may still be in flight. */
@@ -223,12 +215,11 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
     };
 
     /**
-     * The write passed its deadline and is still running. Say exactly that — the one thing we must
-     * NOT say is that it failed, because it may be about to succeed, and the member would then be
-     * signing in with a password that no longer exists (external review, v18.97).
+     * The write passed its deadline and is still running. Say exactly that — never that it failed: it may be
+     * about to succeed, and the member would then be signing in with a password that no longer exists.
      *
-     * The fields are deliberately left FILLED: if the write did land, what they typed is now their
-     * password, and clearing it would destroy the only copy on screen.
+     * The fields are deliberately left FILLED: if the write did land, what they typed is now their password,
+     * and clearing it would destroy the only copy on screen.
      * @param {Promise<{status:string, value?:any}>} settled
      */
     const onIndeterminate = (settled) => {
@@ -251,10 +242,8 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         const next    = newEl.value.trim();
         const confirm = confEl.value.trim();
         if (!current.trim())  { setFeedback('Enter your current password.', 'err'); curEl.focus(); return; }
-        // Length / match / surname-block now come from the SHARED validator (auth-identity.js,
-        // v18.92) so this card and the forced overlay can never disagree about what a valid
-        // password is — two copies of a rule is how the Other-day grammar drifted (v18.91). The
-        // messages and their order are unchanged.
+        // Length / match / surname-block come from the SHARED validator (auth-identity.js), so this card and
+        // the forced overlay can never disagree about what a valid password is.
         const invalid = validateNewPassword(member, next, confirm);
         if (invalid) {
             setFeedback(invalid, 'err');
@@ -274,10 +263,9 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         /** Where the caret goes after a refusal — never left on the page (sign-in check, 11 Nov 2026). */
         let refocus = /** @type {HTMLElement|null} */ (null);
         try {
-            // Wait for the session like every other write here (v18.84): initApp() runs while
-            // ensureNamedSession is in flight, so an early save could meet a null auth.currentUser
-            // ("Not signed in", read as a wrong CORRECT password) or, on a shared device mid-switch,
-            // the PREVIOUS member's account.
+            // Wait for the session like every other write here: initApp() runs while ensureNamedSession is in
+            // flight, so an early save could meet a null auth.currentUser ("Not signed in", read as a wrong
+            // CORRECT password) or, on a shared device mid-switch, the PREVIOUS member's account.
             await sessionReady;
             // The sequence is own-password.js's (`runPasswordSave`, shared with the forced change, whose
             // header says why each call is time-boxed as it is). The write is COUNTED while it runs, so
@@ -290,13 +278,11 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         } catch (e) {
             const code = /** @type {{ code?: string }|null|undefined} */ (e)?.code || '';
             refocus = saveBtn;
-            // Map by CAUSE and by STAGE — the ladder the forced change reads too (auth-identity.js).
-            // A stale sign-in is this card's own: its remedy here is to sign out and back in.
-            // Effectively unreachable today: the card re-authenticates with the current password
-            // just above, which is exactly what makes a sign-in "recent". It stays as a guard: if
-            // that step were ever skipped, reordered or changed, Firebase would refuse with this
-            // code, and the generic "wasn’t updated — try again shortly" line would send the member
-            // to retry something only signing out and back in can fix.
+            // Map by CAUSE and by STAGE — the ladder the forced change reads too (auth-identity.js). A stale
+            // sign-in is this card's own: its remedy here is to sign out and back in. Effectively unreachable
+            // today (the card re-authenticates just above, which makes a sign-in "recent"), but kept as a
+            // guard: if that step were ever skipped or reordered, the generic "try again shortly" line would
+            // send the member to retry something only signing out and back in can fix.
             if (code === 'auth/requires-recent-login') setFeedback('For your security, sign out and back in, then change your password.', 'err');
             else {
                 const f = passwordChangeFailure(code, reauthed);
