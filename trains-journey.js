@@ -178,7 +178,8 @@ export function dayDate(day, now) {
  * "5.15" is 17:15), and the answer says which it took (`renderJourney`, `readAs`). Only for a station's
  * journey, and only today's.
  * NOT FROM 8:00 TO 12:59: those are the commuter's morning in every recorded question
- * (test/trains-questions.mjs). Words are still said back, and "tonight" makes it evening. "05:15", "17:15"
+ * (test/trains-questions.mjs). Words are still said back, and "tonight" makes 5:00–12:59 evening, whatever the clock
+says ("7:30 tonight" asked at 19:40 is 19:30, never tomorrow's 07:30); 1:00–4:59 tonight is after midnight. "05:15", "17:15"
  * and "5.15pm" are exact.
  * @param {string} time  the time as read exactly, 'HH:MM'
  * @param {''|'figures'|'words'} twelve  how it was typed on a 12-hour clock with no a.m. or p.m. ("5.15", "half five"); '' otherwise
@@ -190,7 +191,7 @@ function readTime(time, twelve, day, now) {
     const h = Number(time.slice(0, 2)), m = Number(time.slice(3));
     const hhmm = (/** @type {number} */ t) => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     if (!twelve || h < 1 || h > 12) return { time, clock: false, said: false };
-    if (day === 'tonight' && h >= 8) return { time: hhmm(((h + 12) % 24) * 60), clock: false, said: true };
+    if (day === 'tonight' && h >= 5) return { time: hhmm(((h + 12) % 24) * 60), clock: false, said: true };
     if (h > 7 || !['', 'today', 'tonight'].includes(day)) return { time, clock: false, said: twelve === 'words' || h <= 7 };
     if (!now) return { time, clock: true, said: true };
     const from = now.getHours() * 60 + now.getMinutes();
@@ -266,10 +267,12 @@ export function parseQuestion(text, now = null) {
     const day = dayAt < 0 ? '' : NAMED_DAYS[lc(tokens[dayAt])];
     const dayFrom = dayAt > 0 && /^(?:on|this|next)$/i.test(tokens[dayAt - 1]) ? dayAt - 1 : dayAt;
     const dayText = dayAt < 0 ? '' : tokens.splice(dayFrom, dayAt - dayFrom + 1).join(' ');
-    // A dash between two places is "to"; one joining a name to London ("Aylesbury-Marylebone") is split there.
+    // A dash between a place and London is "to"; one joining a name to London ("Aylesbury-Marylebone") is split there.
+    // Only with London on one side: "Haddenham - Thame Parkway" is one station's own name, dash and all.
     const word = (/** @type {string|undefined} */ t) => !!t && !WORDS.has(lc(t)) && !/\d/.test(t) && !namedTime(t);
     // A dash on one side only, "Banbury -Marylebone", is the same dash.
-    tokens = tokens.flatMap((t, i) => /^[-–—]+$/.test(t) && word(tokens[i - 1]) && word(tokens[i + 1]) ? ['to']
+    tokens = tokens.flatMap((t, i) => /^[-–—]+$/.test(t) && word(tokens[i - 1]) && word(tokens[i + 1])
+        && (LONDON.has(lc(tokens[i - 1])) || LONDON.has(lc(tokens[i + 1]))) ? ['to']
         : (/^([^-–—]*)[-–—]+([^-–—]*)$/.exec(t) ?? []).slice(1).some(p => LONDON.has(lc(p))) ? t.split(/[-–—]+/).flatMap((p, k) => k ? ['to', p] : [p]).filter(Boolean)
         : [t]);
     // The London end named: which way it says the train goes; then taken out, so the place is the other station.
