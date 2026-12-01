@@ -85,9 +85,9 @@ export function statusFailureLine(status) {
  */
 export function shiftDisplay(shiftStr, date = null) {
     if (isUnknownEncoded(shiftStr)) {
-        // WHOSE WORDS (review, Nov 2026). The server upper-cases a cell it cannot read before quoting
-        // it (`normaliseShift`), so a value with a lower-case letter is a sentence the import wrote —
-        // "no Monday cell was read — check the PDF" — and quoted, it read as text printed on the roster.
+        // WHOSE WORDS. The server upper-cases a cell it cannot read before quoting it (`normaliseShift`), so
+        // a value with a lower-case letter is a sentence the import wrote — "no Monday cell was read — check
+        // the PDF" — and quoted, it would read as text printed on the roster.
         const said = stripUnknown(shiftStr);
         const words = /[a-z]/.test(said) ? escapeHtml(said) : `couldn't read “${escapeHtml(said)}”`;
         return `<span class="review-shift-unreadable">⚠ ${words}</span>`;
@@ -196,9 +196,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     /** @type {Map<string, any>|null} */ let _cellStates   = null;      // computed Map: "memberName|date" → { state, parsedShift, manualValue, manualId, chosen }
     /** @type {Map<string, any>} */ let _shown = new Map();   // every record the review LOADED, by id: what a deleted one must still be
     /** @type {File|null} */ let _parsedFile = null;  // the PDF that WAS read — the picker may hold a newer one
-    // A SAVE STILL WAITING FOR THE SERVER keeps every way to a second one shut (whole-app fix, Nov 2026).
-    // Any touch in the review re-ran refreshOutcome, which handed Save back mid-save; a roster import
-    // mints new ids, so the second press wrote a second copy of every row (slow-save.js's rule 2).
+    // A SAVE STILL WAITING FOR THE SERVER keeps every way to a second one shut: any touch in the review
+    // re-runs refreshOutcome, which would hand Save back mid-save, and a roster import mints new ids, so a
+    // second press writes a second copy of every row (slow-save.js's rule 2).
     let _saving = false;
     let _readWeek = '';   // the week ending a read in flight was SENT with — see the week's change listener
     const lockForSave = (/** @type {boolean} */ on) => {
@@ -210,14 +210,12 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // release covers (owner, 10 Nov 2026 — the rule and its reasoning are in roster-alignment.js).
     weekEndingEl.value = defaultWeekEnding(Date.now());
 
-    // ---- Snap any non-Saturday selection to the nearest Saturday ----
-    // HTML date inputs have no built-in day-of-week restriction, so we enforce
-    // it here: if the user picks a date that isn't a Saturday, we move it forward
-    // to the next Saturday automatically.
+    // ---- Snap any non-Saturday selection to the next Saturday ----
+    // HTML date inputs have no day-of-week restriction, so it is enforced here.
     weekEndingEl.addEventListener('change', () => {
-        // LOCKED WHILE A READ IS OUT (whole-app fix, Nov 2026): the date picker's trigger does not follow
-        // the input's `disabled`, so a week picked mid-read is put back here, before the trigger re-reads
-        // the value — the form must show the week that was SENT, which is the week the review is for.
+        // LOCKED WHILE A READ IS OUT: the date picker's trigger does not follow the input's `disabled`, so a
+        // week picked mid-read is put back here, before the trigger re-reads the value — the form must show
+        // the week that was SENT, which is the week the review is for.
         if (_readWeek) { weekEndingEl.value = _readWeek; return; }
         if (!weekEndingEl.value) return;
         const picked = parseISODate(weekEndingEl.value);
@@ -247,10 +245,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             fileInput.value           = '';
             return;
         }
-        // HALF the server's 20 MB (`MAX_FILE_BYTES`, functions/index.js), on purpose (v9.65): this
-        // page reads the whole file into memory as base64 before it sends it (`fileToBase64`), so a
-        // 20 MB file is about 27 MB of text, and briefly a second copy as the prefix is cut — memory
-        // an iPhone may not give a page. The lower cap only refuses early, with its own message.
+        // HALF the server's 20 MB (`MAX_FILE_BYTES`, functions/index.js), on purpose: this page reads the
+        // whole file into memory as base64 before it sends it (`fileToBase64`), so a 20 MB file is about 27
+        // MB of text, and briefly a second copy as the prefix is cut — memory an iPhone may not give a page.
+        // The lower cap only refuses early, with its own message.
         if (file.size > 10 * 1024 * 1024) {
             fileNameEl.classList.remove('visible');
             parseBtn.disabled         = true;
@@ -295,9 +293,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
             // Call the Cloud Function
             parseFeedback.textContent = PARSE_WAIT_LINE;
-            // A moving indicator alongside the (changing) status text — a 15–130s wait with only
-            // static text reads as "stuck", and reloading throws away the whole parse. Removed in
-            // the finally so it never lingers; CSS drops the motion under reduced-motion (B1).
+            // A moving indicator alongside the (changing) status text — a 15–130s wait with only static text
+            // reads as "stuck", and reloading throws away the whole parse. Removed in the finally so it never
+            // lingers; CSS drops the motion under reduced-motion.
             parseFeedback.className   = 'huddle-feedback huddle-feedback--working';
 
             const idToken = await getIdToken();
@@ -329,9 +327,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     throw Object.assign(new Error(words || `Server error (${response.status})`),
                         { adminLine: words || statusFailureLine(response.status) });
                 }
-                // THE BODY IS INSIDE THE BOUND TOO (whole-app fix, Nov 2026). `fetch` resolves on the
-                // headers, and the timer was cleared there, so a body that stalled after them left the
-                // read on "Reading…" for ever — the hole fetch-timeout.js closed for its own callers.
+                // THE BODY IS INSIDE THE BOUND TOO. `fetch` resolves on the headers, so a timer cleared there
+                // leaves a body that stalls after them on "Reading…" for ever — the hole fetch-timeout.js
+                // closes for its own callers.
                 _parsedResult = await response.json();
             } finally {
                 clearTimeout(abortTimer);
@@ -471,10 +469,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             }
             // A sign-out is AMBIGUOUS even on chunk 1 (the batch may still land): close as partial.
             if (_applyErr?.partialCommit || _applyErr?.code === SIGNED_OUT_CODE) {
-                // Earlier chunks committed before the failure — partial import is live in Firestore.
-                // CLOSE the review (its remaining rows are now ambiguous against the partially-applied
-                // state; reading the roster again re-reads the truth via the v16.25 fail-closed
-                // conflict-read). This page has no Saved Changes list, so none is named.
+                // Earlier chunks committed before the failure — partial import is live in Firestore. CLOSE
+                // the review (its remaining rows are now ambiguous against the partially-applied state;
+                // reading the roster again re-reads the truth through the fail-closed conflict-read). This
+                // page has no Saved Changes list, so none is named.
                 reviewSection.classList.remove('visible');
                 _parsedResult = null;
                 _cellStates   = null;
@@ -553,11 +551,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             // A refused read has no outcome to summarise: "Save 41 changes" beside
             // "nothing has been selected" is what makes a safety gate read as a suggestion.
             if (o.blocked) {
-                // The Save button is REMOVED, not relabelled (v22.16 polish). Leaving it in place
-                // reading "Read the roster again" put an instruction on a dead control while the
-                // button that actually does that — "Upload a different file" — sat underneath it
-                // as the quiet secondary. A disabled control telling you what to do is the worst
-                // of both: it looks like the way forward and it is not.
+                // The Save button is REMOVED, not relabelled: a disabled control reading "Read the roster
+                // again" puts an instruction on a dead control, above the button that actually does that
+                // ("Upload a different file") — it looks like the way forward and it is not.
                 applyBtn.hidden = true;
                 applyBtn.disabled = true;
                 cancelBtn?.classList.add('roster-cancel-btn--primary');
@@ -579,15 +575,15 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
         changeList.innerHTML = '';
 
-        // ---- The original roster (v22.16; DEAD from the day it shipped, fixed v22.52) ----
-        // Two silent traps, both easy to walk back into. (1) The button is DELEGATED like every
-        // other control here — its own `addEventListener` did not survive the clone at the foot of
-        // this function (`cloneNode` copies no listeners), so it did nothing for six releases and
-        // looked perfect in a screenshot. (2) It DOWNLOADS: a `blob:` document inherits this page's
-        // `object-src 'none'` (measured), which blocks the embed Chrome renders a PDF in, so a tab
-        // opened on it painted blank (`noopener` is not involved — measured too). Admitting `blob:`
-        // to `object-src` was declined (owner, Sep 2026): a permanent relaxation on every page, both
-        // origins, for one button. e2e/operations.spec.js takes delivery of the file, not its button.
+        // ---- The original roster ----
+        // Two silent traps, both easy to walk back into. (1) The button is DELEGATED like every other control
+        // here — its own `addEventListener` would not survive the clone at the foot of this function
+        // (`cloneNode` copies no listeners), and a dead button looks perfect in a screenshot. (2) It
+        // DOWNLOADS: a `blob:` document inherits this page's `object-src 'none'` (measured), which blocks the
+        // embed Chrome renders a PDF in, so a tab opened on it paints blank (`noopener` is not involved —
+        // measured too). Admitting `blob:` to `object-src` was declined (owner, Sep 2026): a permanent
+        // relaxation on every page, both origins, for one button. e2e/operations.spec.js takes delivery of
+        // the file, not its button.
         const pdfFile = _parsedFile;
         if (pdfFile) {
             changeList.insertAdjacentHTML('beforeend', `<button type="button" class="roster-download-pdf">`
@@ -604,22 +600,21 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             const ccNote = document.createElement('div');
             ccNote.className = 'roster-crosscheck-note note-box note-box--amber';
             ccNote.setAttribute('role', 'status');
-            // NEVER NAME THE MECHANISM (v22.23, external review). This said "the independent column
-            // check", which was wrong twice: it is implementation language nobody using the uploader
-            // should have to learn, AND — established against three real rosters — that check is not
-            // independent at all. It is a second reading by the same model of the same PDF in the
-            // same call, so it agrees with the row read precisely when the row read is wrong.
-            // Describe what the ADMIN must do, and let OPERATIONS_REFERENCE hold the mechanism.
+            // NEVER NAME THE MECHANISM. "The independent column check" was wrong twice: implementation
+            // language nobody using the uploader should have to learn, AND — established against three real
+            // rosters — not independent at all: a second reading by the same model of the same PDF in the
+            // same call, which agrees with the row read precisely when the row read is wrong. Describe what
+            // the ADMIN must do, and let OPERATIONS_REFERENCE hold the mechanism.
             setStatus(ccNote, parsedResult.crossCheck === 'unavailable'
                 ? '⚠ These days couldn\'t be double-checked automatically — compare each one with the PDF before saving, or read the roster again.'
                 : '⚠ Some days couldn\'t be double-checked automatically — compare those days with the PDF before saving.');
             changeList.appendChild(ccNote);
         }
-        // ---- Missing-member note (Finding #3) ----
+        // ---- Missing-member note ----
         // The server flags any roster member of this type it never found a row for. A dropped row is
         // invisible in the list below (the person just isn't shown), so surface the names explicitly.
-        // Advisory — could be a genuine absence (leaver/starter/other page). Guarded on the (new) field
-        // so an older deployed Function stays silent rather than false-alarming.
+        // Advisory — could be a genuine absence (leaver/starter/other page). Guarded on the field so an older
+        // deployed Function stays silent rather than false-alarming.
         if (Array.isArray(parsedResult.missingMembers) && parsedResult.missingMembers.length) {
             const mmNote = document.createElement('div');
             mmNote.className = 'roster-crosscheck-note note-box note-box--amber';
@@ -628,10 +623,10 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             mmNote.innerHTML = `<span aria-hidden="true">⚠</span> <strong>Not found in this read:</strong> ${names}. If they should be on this roster, check the PDF — the read may have skipped a row — or read the roster again.`;
             changeList.appendChild(mmNote);
         }
-        // ---- A member the read listed more than once (whole-app fix, Nov 2026) ----
-        // The server keeps ONE row per name, the first that is not empty (a Dispatch sheet prints an
-        // empty placeholder row above the real one), and names each member it skipped a row for: one
-        // line per name. An older Function sends no field, which is read as none.
+        // ---- A member the read listed more than once ----
+        // The server keeps ONE row per name, the first that is not empty (a Dispatch sheet prints an empty
+        // placeholder row above the real one), and names each member it skipped a row for: one line per name.
+        // An older Function sends no field, which is read as none.
         for (const name of Array.isArray(parsedResult.duplicateMembers) ? parsedResult.duplicateMembers : []) {
             const dupNote = document.createElement('div');
             dupNote.className = 'roster-crosscheck-note note-box note-box--amber';
@@ -693,9 +688,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     ${canWrite ? `<button class="roster-skip-all-btn" data-member="${esc(entry.memberName)}" aria-pressed="false">Skip all</button>` : ''}
                 </div>`;
 
-            // Day-drift: the one check that does NOT come from the model (roster-alignment.js).
-            // WARN-ONLY until v22.16; the rows now start unticked — computeCellStates owns that
-            // decision, this states it.
+            // Day-drift: the one check that does NOT come from the model (roster-alignment.js). The rows
+            // start unticked — computeCellStates owns that decision, this states it.
             const drift = alignment.byMember.get(entry.memberName) || null;
             if (drift && !alignment.blocked) {
                 section.classList.add('roster-person-suspect');
@@ -812,28 +806,20 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                         if (mPill) mPill.classList.remove('cv-dim');
                         if (pPill) pPill.classList.add('cv-dim');
                     } else if (s.state === 'GUARDED' && nowSkipped && s.chosen != null) {
-                        // An ANSWERED rest day writes: "swapped" records the roster's value,
-                        // and "rest day" deletes an old import. Skip all left the answer standing, so
-                        // the skipped, inert section was still written by Save — the v21.94 shape
-                        // below, on the row type added after it. Unanswered writes nothing, and
-                        // Restore does not re-answer, for the same reason as that row.
+                        // An ANSWERED rest day writes: "swapped" records the roster's value, and "rest day"
+                        // deletes an old import. So Skip all clears the answer, or the skipped, inert section
+                        // would still be written by Save. Unanswered writes nothing, and Restore does not
+                        // re-answer, for the same reason as the row below.
                         s.chosen = null;
                         rowHtml.innerHTML = guardedInner(rowHtml.dataset.key ?? '', s);
                     } else if (s.state === 'UNREADABLE') {
-                        // SKIP ALL MUST SKIP THE ROW THE ADMIN WAS LEAST SURE ABOUT.
-                        //
-                        // This branch did not exist. UNREADABLE gained a writable `chosen` at
-                        // v19.32 (the two-way pick); Skip all predates it and was never extended —
-                        // so an admin who picked a reading and then pressed Skip all got a dimmed,
-                        // `inert` section whose picked value was still WRITTEN by Save, with the
-                        // chosen button keeping its highlight under the overlay.
-                        //
-                        // `null` is the state's own "writes nothing" value, which is what an
-                        // untouched row already holds. Restoring (un-skipping) deliberately does
-                        // NOT re-pick: there is no safe default here, which is the whole reason
-                        // the row starts on neither.
-                        // Every UNREADABLE row, not only one with readings: an ENTERED value on a row
-                        // without them was still written by Save from under the overlay.
+                        // SKIP ALL MUST SKIP THE ROW THE ADMIN WAS LEAST SURE ABOUT: an UNREADABLE row's
+                        // picked reading under a dimmed, `inert` section would still be WRITTEN by Save, its
+                        // button keeping its highlight under the overlay. `null` is the state's own "writes
+                        // nothing" value, which is what an untouched row already holds. Restoring
+                        // (un-skipping) deliberately does NOT re-pick: there is no safe default here, which
+                        // is the whole reason the row starts on neither. Every UNREADABLE row, not only one
+                        // with readings: an ENTERED value is written from under the overlay too.
                         if (nowSkipped) {
                             s.chosen = null;
                             s.entered = null;
@@ -920,12 +906,12 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             }
         });
 
-        // A time box changes the draft on every keystroke, not on blur: an admin who types a time
-        // and presses Save without leaving the field would otherwise save nothing, with the value
-        // visibly on screen. `input` also fires for the native picker.
-        // `shape` is the keystroke rule while typing and the settled one when the box is LEFT: a
-        // three-digit "240" stays as typed until then, because it may be the start of "2400"
-        // (clock-input.js, whole-app review Oct 2026), and only leaving it says it is 02:40.
+        // A time box changes the draft on every keystroke, not on blur: an admin who types a time and presses
+        // Save without leaving the field would otherwise save nothing, with the value visibly on screen.
+        // `input` also fires for the native picker.
+        // `shape` is the keystroke rule while typing and the settled one when the box is LEFT: a three-digit
+        // "240" stays as typed until then, because it may be the start of "2400" (clock-input.js), and only
+        // leaving it says it is 02:40.
         const entryTime = (/** @type {Event} */ e, /** @type {(el: HTMLInputElement) => string} */ shape) => {
             const el = /** @type {HTMLInputElement} */ (e.target);
             if (!el.classList?.contains('roster-entry-time')) return;
@@ -936,10 +922,9 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             el.value = shaped;
             s.draft = { ...s.draft, [el.dataset.part === 'to' ? 'to' : 'from']: el.value };
             commitEntry(s);
-            // PATCH THE ROW, do not re-render it. A full render on every keystroke would destroy the
-            // input the admin is typing into. But leaving the row alone was worse than it looked:
-            // the head still read "Not saved · couldn't read — check the paper roster" while the
-            // summary above had already counted the entry, so the screen contradicted itself.
+            // PATCH THE ROW, do not re-render it: a full render on every keystroke would destroy the input
+            // being typed into, and leaving the row alone would leave it reading "couldn't read — check the
+            // paper roster" while the summary above had already counted the entry.
             paintUnreadableRow(el.closest('.roster-change-row'), s);
             refreshOutcome();
         };

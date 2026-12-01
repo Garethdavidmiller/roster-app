@@ -9,32 +9,28 @@
  * Edit here for: a guard, or a new override type the import can produce.
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
  *
- * ── WHY IT IS ITS OWN MODULE (v22.17) ──────────────────────────────────────────────────────────
+ * ── WHY IT IS ITS OWN MODULE ───────────────────────────────────────────────────────────────────
  *
- * Two consumers and a cycle. `operations-roster-upload.js`'s state machine has always needed these; the
- * in-place entry control now needs `normaliseCellValue` too, so an entered value passes exactly the
- * guards a parsed one does. Neither of the obvious homes works: they cannot live in
- * `override-utils.js`, because they need `isSunday` and `roster-data.js` already imports
- * override-utils (a cycle `import-graph.test.mjs` refuses), and they cannot live in the entry
- * control, because the state machine would then import the widget.
- *
- * A module that imports both and is imported by neither of them resolves it — and it is the honest
- * home anyway. These are RULES about meaning, not coordination, and the ratchet said so first.
+ * Two consumers and a cycle. `operations-roster-upload.js`'s state machine needs these, and so does the
+ * in-place entry control, so an entered value passes exactly the guards a parsed one does. They cannot live
+ * in `override-utils.js`, because they need `isSunday` and `roster-data.js` already imports override-utils (a
+ * cycle `import-graph.test.mjs` refuses), nor in the entry control, because the state machine would then
+ * import the widget. A module that imports both and is imported by neither resolves it — and these are RULES
+ * about meaning, not coordination.
  *
  * ── THE GUARDS ARE NOT OPTIONAL, AND THE REASON IS IN THEM ─────────────────────────────────────
  *
- * Every path that produces a value for the review — the parsed cell, a picked reading, an entered
- * shift — goes through `normaliseCellValue`. Two copies of these rules would eventually let one of
- * those paths write a Sunday AL, which is the one thing the seven-layer Sunday rule exists to prevent.
+ * Every path that produces a value for the review — the parsed cell, a picked reading, an entered shift —
+ * goes through `normaliseCellValue`. Two copies of these rules would eventually let one of those paths write
+ * a Sunday AL, which is the one thing the seven-layer Sunday rule exists to prevent.
  */
 
 import { isSunday, isChristmasRD, parseISODate } from './roster-data.js';
 import { sundaySafeValue, isOtherValue } from './override-utils.js';
 
-// ── THE TWO REVIEW-ONLY ENCODINGS, DEFINED ONCE (whole-app fix, Nov 2026) ─────────────────────────
-// They were written out in this module, in roster-alignment.js and in roster-review-states.js, whose
-// comment said a second copy was what it avoided. This module is the one all three can import
-// without a cycle; roster-review-states.js re-exports them for the renderer and its tests.
+// ── THE TWO REVIEW-ONLY ENCODINGS, DEFINED ONCE ──────────────────────────────────────────────────
+// This module is the one roster-alignment.js and roster-review-states.js can both import without a cycle;
+// roster-review-states.js re-exports them for the renderer and its tests.
 
 /** The review's internal marker for "this worked time is rest-day working". The value SAVED to
  *  Firestore is the bare time — the RDW-ness lives in the override's `type` — so this prefix
@@ -51,29 +47,24 @@ export const isUnknownEncoded = /** @param {unknown} v */ v => typeof v === 'str
 export const stripUnknown     = /** @param {any} v */ v => v.slice(UNKNOWN_PREFIX.length);
 
 /**
- * Normalise one parsed cell value into the pair the review table compares and saves.
- *
- * Extracted from computeCellStates (v19.32) because a SECOND consumer arrived: an unreadable cell
- * where the two AI reads disagreed now offers both readings as a pick, and a picked value has to
- * pass exactly the same guards a parsed one does. Two copies of these rules would eventually let a
- * pick write a Sunday AL — the one thing the Sunday layer exists to prevent.
+ * Normalise one parsed cell value into the pair the review table compares and saves — for a parsed cell and
+ * for a picked reading alike, so both pass exactly the same guards (header).
  *
  * Both guards are deliberate and documented elsewhere:
  *  · SUNDAY (CLAUDE.md): Sundays are non-contracted for every grade, so a PDF marking one as AL,
  *    Absent, or an Other-family day is invalid — it becomes RD, matches the rest-day base, and is
  *    never written. A worked Sunday TIME is untouched (it becomes RDW downstream).
- *  · BASE REST DAY (v16.19, owner Jul 2026): full-pay absence applies only to days the member was
+ *  · BASE REST DAY (owner, Jul 2026): full-pay absence applies only to days the member was
  *    rostered to WORK. This is the overpay guard for blanket Mon–Fri "OD" markings.
- *    ANNUAL LEAVE IS NO LONGER GUARDED HERE (owner, 30 Nov 2026): "If an original roster upload has an
+ *    ANNUAL LEAVE IS NOT GUARDED HERE (owner, 30 Nov 2026): "If an original roster upload has an
  *    annual leave on a rest day then that should be treated as annual leave." AL printed on a base rest
  *    day passes as AL, and the save records it as leave that counts (roster-import-save.js). Only on
  *    25 and 26 December is it still turned into a rest day: the app's Christmas leave decides those.
  *
- * `display` keeps the "RDW|" marker while `value` is stripped: the stripped form compares correctly
- * against stored plain-time docs (so re-imports don't churn), while the marked form is what gets
- * SAVED — without it a weekday rest-day-worked import writes {type:'shift'} and the overtime is lost
- * from both the calendar badge and paycalc's RDW pre-fill (v16.23).
- *
+ * `display` keeps the "RDW|" marker while `value` is stripped: the stripped form compares correctly against
+ * stored plain-time docs (so re-imports don't churn), while the marked form is what gets SAVED — without it a
+ * weekday rest-day-worked import writes {type:'shift'} and the overtime is lost from both the calendar badge
+ * and paycalc's RDW pre-fill.
  * @param {string} rawShift  parsed value, possibly "RDW|HH:MM-HH:MM"
  * @param {string} baseShift the member's base roster value for that date
  * @param {string} date      "YYYY-MM-DD"
@@ -106,10 +97,10 @@ export function normaliseCellValue(rawShift, baseShift, date) {
     // A spare day on 25 or 26 December is refused whatever the weekday — Sunday's guard lets a Spare
     // turn through, so this runs after it (owner, 19 Nov 2026; christmas-leave.js, rule 1).
     const christmasSpare = sundaySafe0 === 'SPARE' && isChristmasRD(parseISODate(date));
-    // An Other day is judged from what the roster PRINTED, before the Sunday guard runs: on a Sunday
-    // 25 or 26 December (Boxing Day 2027, Christmas Day 2033) that guard has already turned a timed
-    // Training day into plain hours, and asking it afterwards recorded worked hours on a day that
-    // cannot be an Other day (review, 22 Nov 2026). The Christmas reason wins over the Sunday one.
+    // An Other day is judged from what the roster PRINTED, before the Sunday guard runs: on a Sunday 25 or 26
+    // December (Boxing Day 2027, Christmas Day 2033) that guard has already turned a timed Training day into
+    // plain hours, and asking afterwards would record worked hours on a day that cannot be an Other day. The
+    // Christmas reason wins over the Sunday one.
     const christmasOther = isOtherValue(parsedValue) && isChristmasRD(parseISODate(date));
     const sundaySafe  = (christmasSpare || christmasOther) ? 'RD' : sundaySafe0;
     const normRest = /** @param {any} s */ s => (s === 'OFF' ? 'RD' : s);
@@ -134,15 +125,11 @@ export function normaliseCellValue(rawShift, baseShift, date) {
 }
 
 /**
- * Map a shift value to the Firestore override `type` field.
- * This mirrors the existing override type vocabulary.
- * Module-scope + exported (v15.34) so the classification is unit-testable —
- * it is pure (uses only isSunday and the module's value helpers).
+ * Map a shift value to the Firestore override `type` field — the existing override type vocabulary. Exported
+ * so the classification is unit-testable; pure (uses only isSunday and the module's value helpers).
  *
- * The base shift is NOT a parameter (whole-app fix, Nov 2026): it was passed by every caller and read
- * by none. A caller still passing it would hand a shift where the date belongs and silently lose the
- * Sunday rule, so anything that is not an ISO date there is refused loudly instead.
- *
+ * The base shift is NOT a parameter: a caller passing one would hand a shift where the date belongs and
+ * silently lose the Sunday rule, so anything that is not an ISO date there is refused loudly instead.
  * @param {string} value     - e.g. "05:30-11:30", "SPARE", "AL", "SICK", "RD", "TRG RDW"
  * @param {string|null} date - ISO date string "YYYY-MM-DD" — used to detect Sunday
  * @returns {string}  override type
@@ -164,10 +151,9 @@ export function shiftValueToOverrideType(value, date = null) {
     if (value === 'AL')    return 'annual_leave';
     if (value === 'SICK')  return 'sick';
     if (value === 'SPARE') return 'spare_shift';
-    // Training / Induction / Assessment (OTHER_DAYS.md) — flavour sentinel, optional
-    // " RDW" marker, optional actual times. Checked before RD/RDW: a 'TRG RDW' value must
-    // classify as an Other day, not fall through on its RDW substring (no clash today — the
-    // bare-'RDW' and pipe checks are exact/prefix — but the ordering makes that explicit).
+    // Training / Induction / Assessment (OTHER_DAYS.md) — flavour sentinel, optional " RDW" marker, optional
+    // actual times. Checked before RD/RDW, so a 'TRG RDW' value classifies as an Other day rather than on its
+    // RDW substring.
     if (isOtherValue(value)) return 'other';
     if (value === 'RD' || value === 'OFF') return 'correction';
     // Pipe-encoded RDW from AI: "RDW|14:30-22:00" — explicit flag regardless of base shift
@@ -184,10 +170,10 @@ export function shiftValueToOverrideType(value, date = null) {
 /**
  * Is this a worked-time value whose start and end are the SAME clock time?
  *
- * Equal times are the one range shape that is always wrong here: every duration helper in the app
- * treats `end <= start` as an overnight wrap, so a zero-length range is read as TWENTY-FOUR HOURS
- * and reaches pay. `end < start` is deliberately NOT caught — a genuine overnight shift is ordinary
- * on this roster. Accepts the internal `RDW|` encoding as well as a bare time (v20.39).
+ * Equal times are the one range shape that is always wrong here: every duration helper in the app treats
+ * `end <= start` as an overnight wrap, so a zero-length range is read as TWENTY-FOUR HOURS and reaches pay.
+ * `end < start` is deliberately NOT caught — a genuine overnight shift is ordinary on this roster. Accepts
+ * the internal `RDW|` encoding as well as a bare time.
  * @param {string} value
  * @returns {boolean}
  */

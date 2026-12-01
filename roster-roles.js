@@ -3,28 +3,27 @@
 // A MEMBER'S GRADE ON A DATE
 // ============================================
 //
-// `role` on a `teamMembers` entry is the grade NOW. Every list reads it as that — the pickers, Team
-// Week, the roster import's name lists — so a change of grade reaches them with
-// the release that makes it. `roleHistory` records the grades held BEFORE it, each with the LAST day
-// it applied (`until`, midnight local, inclusive), oldest first:
+// `role` on a `teamMembers` entry is the grade NOW. Every list reads it as that — the pickers, Team Week, the
+// roster import's name lists — so a change of grade reaches them with the release that makes it.
+// `roleHistory` records the grades held BEFORE it, each with the LAST day it applied (`until`, midnight
+// local, inclusive), oldest first:
 //
 //     role: 'CES', roleHistory: [{ role: 'CEA', until: new Date(2026, 10, 21) }]
 //
-// is a CEA up to and including Saturday 21 November 2026 and a CES from the Sunday. This module is
-// the one reader of the pair. Its caller is the Pay Calculator, the one surface that must know the
-// grade on a DAY rather than now: a promotion is released days before it starts, so pricing by `role`
-// alone would reprice the periods worked before it at the new grade's rates. The leave allowance asks
-// it too, for the grade that decides a YEAR (`allowanceRole`, al-contract.js — owner, 16 Nov 2026).
+// is a CEA up to and including Saturday 21 November 2026 and a CES from the Sunday. This module is the one
+// reader of the pair. Its caller is the Pay Calculator, the one surface that must know the grade on a DAY
+// rather than now: a promotion is released days before it starts, so pricing by `role` alone would reprice
+// the periods worked before it at the new grade's rates. The leave allowance asks it too, for the grade that
+// decides a YEAR (`allowanceRole`, al-contract.js — owner, 16 Nov 2026).
 //
-// A grade is not carried on `rosterChanges`, because a change of grade and a change of line are
-// different facts: most line moves change no grade, and a CEA promoted on a fixed pattern changes
-// grade without moving line.
+// A grade is not carried on `rosterChanges`, because a change of grade and a change of line are different
+// facts: most line moves change no grade, and a CEA promoted on a fixed pattern changes grade without moving
+// line.
 //
-// It lives in a module of its own, rather than in roster-data.js beside `resolveMemberRoster`, because
-// roster-data.js is held at its size cap (coordinator-ratchet.test.mjs) and this is a rule that can be
-// tested on its own. Pure: no imports, no DOM, nothing stored. OPERATIONS_REFERENCE.md → "A member
-// changes grade" is the procedure; never delete a `roleHistory` entry, for the reason a `rosterChanges`
-// entry is never deleted — without it the member reads as the new grade on every day they have worked.
+// A rule tested on its own, so not in roster-data.js beside `resolveMemberRoster`. Pure: no imports, no DOM,
+// nothing stored. OPERATIONS_REFERENCE.md → "A member changes grade" is the procedure; never delete a
+// `roleHistory` entry, for the reason a `rosterChanges` entry is never deleted — without it the member reads
+// as the new grade on every day they have worked.
 
 /** A calendar day as one comparable number (yyyymmdd), read from the Date's LOCAL fields. @param {Date} d */
 function dayNumber(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
