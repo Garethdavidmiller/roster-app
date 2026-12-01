@@ -234,7 +234,7 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
             // The rows a removal deletes, which must still be there when the check first reads (header) —
             // not the copies an add replaces, which may go by any hand: the add lands over the day either way.
             const mustExistFirst = part.filter(w => w.kind === 'remove').flatMap(w => w.replaces.map(r => r.id));
-            /** The part's writes, onto the recorder and then the transaction — which may run again. @param {Pick<import('firebase/firestore').WriteBatch, 'set'|'delete'>} w */
+            /** The part's writes, onto the recorder and then the transaction — which may run again. @param {import('./admin-override-store.js').DayWriter} w */
             const fill = (w) => {
                 for (const pw of part) {
                     for (const r of pw.replaces) w.delete(doc(db, COLLECTIONS.overrides, r.id));
@@ -350,7 +350,7 @@ function partsSender(kept, { commitChecked, DELETE_REFUSED }) {
                 while (part.length) {
                     try {
                         const these = part;
-                        await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked((/** @type {Pick<import('firebase/firestore').WriteBatch, 'set'|'delete'>} */ w) => fill(w, these),
+                        await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked((/** @type {import('./admin-override-store.js').DayWriter} */ w) => fill(w, these),
                             { ...check(these), line: REFUSED_LINE, holdOffline: false })), { batched: true, held: false });
                         done.push(...these.map(it => dayKey(name, it.date)));
                         break;

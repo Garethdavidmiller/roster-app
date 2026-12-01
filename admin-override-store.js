@@ -310,6 +310,14 @@ export const CHANGED_ELSEWHERE_LINE = 'Someone else has changed this since your 
 /** What a delete refused because the check could not reach the server says. */
 export const UNCHECKED_DELETE_LINE = "Couldn't check for newer changes, so nothing was deleted. Reconnect and try again.";
 
+/** @typedef {import('firebase/firestore').DocumentReference} DocRef */
+/** @typedef {import('firebase/firestore').DocumentData} DocData */
+/**
+ * The two writes a save of days makes, on whatever carries them: a transaction, a batch, or the recorder
+ * `commitChecked` runs a save against first.
+ * @typedef {{ set: (ref: DocRef, data: DocData) => unknown, delete: (ref: DocRef) => unknown }} DayWriter
+ */
+
 /**
  * The cached rows whose server copy is no longer what this page showed, or that the server cannot vouch for
  * (gone is not a difference). A PRE-CHECK outside any transaction, so a list several chunks long is refused
@@ -323,10 +331,10 @@ async function findChangedSince(rows) {
     for (let i = 0; i < rows.length; i += 20) {
         const part = rows.slice(i, i + 20);
         const snaps = await Promise.all(part.map(r => getDoc(doc(db, COLLECTIONS.overrides, r.id))));
-        snaps.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ snap, /** @type {number} */ j) => {
+        snaps.forEach((/** @type {import('firebase/firestore').DocumentSnapshot} */ snap, /** @type {number} */ j) => {
             refuseCachedRead(snap);
             if (!snap.exists()) return;
-            const now = /** @type {any} */ (snap.data()), was = part[j];
+            const now = snap.data(), was = part[j];
             if (!sameOverrideRecord(was, now)) changed.push({ ...was, now });
         });
     }
@@ -414,7 +422,7 @@ export function asShown(ids) {
  * because the SDK's whole-queue wait can be held for good by ANOTHER account's leftover write). Still queued
  * at the bound → `unavailable`: `commitChecked` holds a save behind the queue, and a removal is refused.
  * @param {Iterable<string|{id: string}>} items
- * @param {(tx: any, latest: Map<string, any>) => void} write  adds the writes to `tx`; `latest` is each
+ * @param {(tx: DayWriter, latest: Map<string, any>) => void} write  adds the writes to `tx`; `latest` is each
  *        id's server data (or null) as this attempt read it — called again on every re-run
  * @param {{ mustExist?: Iterable<string>, mustBeAbsent?: Iterable<string>, mustExistFirst?: Iterable<string>,
  *           line?: string|((dates: string[]) => string),
@@ -495,7 +503,7 @@ const NO_SERVER = new Set(['unavailable', 'deadline-exceeded']);
  * Commit an ordinary save of days: checked in ONE transaction when the server is reachable, held as a batch
  * when not. `write` (sets at fixed ids, deletes of replaced copies) runs first against a recorder, so the
  * check knows each document from the save itself and recognises its own records after a lost answer.
- * @param {(w: any) => void} write
+ * @param {(w: DayWriter) => void} write
  * @param {{ shownFor: (memberName: string, date: string) => any, removed?: Iterable<string|{id: string}>,
  *           line: string|((dates: string[]) => string), holdOffline?: boolean, lostAnswerOnly?: boolean,
  *           mustExistFirst?: Iterable<string> }} opts
@@ -516,8 +524,8 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
     if (!holdOffline || globalThis.navigator?.onLine !== false) {
         /** @type {Map<string, any>} */ const sets = new Map();
         /** @type {Set<string>} */ const deletes = new Set();
-        write({ set: (/** @type {any} */ ref, /** @type {any} */ data) => sets.set(ref.id, data),
-            delete: (/** @type {any} */ ref) => deletes.add(ref.id) });
+        write({ set: (/** @type {DocRef} */ ref, /** @type {DocData} */ data) => sets.set(ref.id, data),
+            delete: (/** @type {DocRef} */ ref) => deletes.add(ref.id) });
         /** @type {Array<string|any>} */ const items = [...removed, ...deletes];
         /** @type {string[]} */ const mustExist = [];
         /** @type {string[]} */ const mustBeAbsent = [];
@@ -548,8 +556,8 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
     // delete-only save is refused rather than held.
     const batch = writeBatch(db);
     let sets = 0, deletes = 0;
-    write({ set: (/** @type {any} */ ref, /** @type {any} */ data) => { sets++; batch.set(ref, data); },
-        delete: (/** @type {any} */ ref) => { deletes++; batch.delete(ref); } });
+    write({ set: (/** @type {DocRef} */ ref, /** @type {DocData} */ data) => { sets++; batch.set(ref, data); },
+        delete: (/** @type {DocRef} */ ref) => { deletes++; batch.delete(ref); } });
     if (deletes > 0 && sets === 0) {
         throw Object.assign(new Error('a save that only removes is never held offline'), { code: 'unavailable' });
     }

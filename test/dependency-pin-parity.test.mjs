@@ -220,6 +220,18 @@ describe('firebase — the rules tests run the SDK the app loads', () => {
         assert.match(read('./.github/dependabot.yml'), /^\s*- dependency-name: "firebase"\s*$/m,
             '.github/dependabot.yml must ignore firebase: a bot bump would move the test SDK off the app\'s');
     });
+
+    test('the type-checker reads the same package for the URLs, and names no version of its own', () => {
+        // scripts/firebase-sdk.d.ts maps each gstatic URL to the npm package's module, so the app is
+        // type-checked against the package pinned above. A version written there would be a second copy
+        // to move by hand; the wildcard means an SDK bump has nothing there to miss.
+        const dts = read('./scripts/firebase-sdk.d.ts');
+        const declared = [...dts.matchAll(/^declare module '([^']+)'/gm)].map(m => m[1]);
+        assert.ok(declared.length >= 3, `scripts/firebase-sdk.d.ts declares ${declared.length} SDK URLs — the reading is wrong`);
+        for (const url of declared)
+            assert.match(url, /^https:\/\/www\.gstatic\.com\/firebasejs\/\*\/firebase-[a-z]+\.js$/,
+                `scripts/firebase-sdk.d.ts declares ${url} — keep the version a wildcard`);
+    });
 });
 
 describe('DOMPurify — the vendored sanitiser is the release it says it is', () => {

@@ -18,7 +18,7 @@
  * ── WHY A RATCHET AND NOT A BAN ─────────────────────────────────────────────────────────────────
  *
  * Some of what is left is honest. A parsed JSON body before it is validated, a model's reply, a
- * Firebase SDK the browser loads from a URL the checker cannot follow, an error that is whatever was
+ * library the browser loads from a URL the checker cannot follow, an error that is whatever was
  * thrown, a test double's shape: `any` (or `unknown` with a check, where the code narrows) is what
  * those ARE, and inventing a type for them would be a claim the data does not support — worse than
  * the gap, because it reads as checked. A ban would force exactly that, or a pile of waivers. So the
@@ -52,8 +52,8 @@ const ANY_CEILINGS = {
     'admin-booked-periods.js':            3,
     'admin-confirm-bar.js':               1,
     'admin-day-change.js':                2,
-    'admin-leave-year-save.js':           2,
-    'admin-override-store.js':            9,
+    'admin-leave-year-save.js':           1,
+    'admin-override-store.js':            2,
     'admin-range-booking.js':             1,
     'admin-rangepicker.js':               3,
     'admin-saved-changes.js':             4,
@@ -88,12 +88,11 @@ const ANY_CEILINGS = {
     'client-errors.js':                   5,
     'display-mode.js':                    3,
     'doc-dates.js':                       1,
-    'doc-retention.js':                   2,
+    'doc-retention.js':                   1,
     'doc-upload.js':                      1,
     'documents-client.js':                4,
     'error-reporter.js':                  1,
     'fetch-timeout.js':                   7,
-    'firebase-client.js':                 1,
     'huddle.js':                          2,
     'install-prompt.js':                  1,
     'leave-year.js':                      1,
@@ -177,7 +176,7 @@ const ANY_CEILINGS = {
     'print-guard.js':                     1,
     'roster-cell-rules.js':               3,
     'roster-entry-control.js':            20,
-    'roster-import-save.js':              2,
+    'roster-import-save.js':              1,
     'roster-review-rows.js':              1,
     'roster-review-states.js':            11,
     'select-sheet.js':                    5,
@@ -213,12 +212,11 @@ const ANY_CEILINGS = {
 };
 
 /**
- * The served scripts' opt-outs. Each is a URL import the checker cannot resolve (the Firebase SDK from
- * gstatic, in firebase-client.js) or a library put on `window` at run time (Mammoth, in huddle.js). The
- * vendored `purify.es.mjs` is not ours to annotate, and `.mjs` is not counted. Ratcheted like `{any}`.
+ * The served scripts' opt-outs: a library put on `window` at run time (Mammoth, in huddle.js). The
+ * Firebase SDK's gstatic imports had four until 1 Dec 2026, when scripts/firebase-sdk.d.ts gave the
+ * checker the npm package's types for each URL. The vendored `purify.es.mjs` is not ours to annotate, and `.mjs` is not counted. Ratcheted like `{any}`.
  */
 const OPT_OUT_CEILINGS = {
-    'firebase-client.js': 4,
     'huddle.js':          1,
 };
 

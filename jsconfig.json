@@ -2,10 +2,20 @@
     "compilerOptions": {
         "checkJs": true,
         "target": "ES2022",
-        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "lib": [
+            "ES2022",
+            "DOM",
+            "DOM.Iterable"
+        ],
         "noEmit": true,
         "strict": true
     },
+    "include": [
+        "**/*"
+    ],
+    "files": [
+        "scripts/firebase-sdk.d.ts"
+    ],
     "exclude": [
         "node_modules",
         "service-worker.js",

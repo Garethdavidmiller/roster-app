@@ -850,6 +850,7 @@ roster-app/
 │   ├── refresh-visual-baselines.mjs ← `npm run test:visual:refresh` — updates only the failed visual baselines, or copies CI's render from the artifact. Its header
 │   ├── typecheck.mjs             ← `npm run typecheck`; with no local compiler it REFUSES rather than run an unpinned `npx tsc`
 │   ├── jsconfig.sw.json          ← the service worker's own strict type-check, against the WebWorker lib (`npm run typecheck` runs it)
+│   ├── firebase-sdk.d.ts         ← each gstatic Firebase SDK URL firebase-client.js imports, declared as the npm `firebase` package's module (any version: it names none), for the root type-check
 │   └── sw-globals.d.ts           ← the service worker's scope and events, merged onto the WebWorker lib's for that check; read only by the type-checker
 ├── jsconfig.json               ← TypeScript config for `// @ts-check`; its `exclude` list is pinned by `typecheck-scope.test.mjs`
 ├── firebase.json           ← Firebase Hosting config: CSP headers, cache rules, redirects, emulator ports. **Change the CSP header, then `npm run generate:copies`** — it writes every page's `<meta>`
