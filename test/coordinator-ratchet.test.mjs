@@ -759,7 +759,7 @@ const CAPS = {
     // 1100 → 900 in the staff PIN's server release (Nov 2026): `unlockCalendarViewer` went, and with it
     // a quarter of the file (806 measured after). Brought down with the code — measured + 50, to the
     // next 50 — and kept rather than dropped, so crossing LARGE_THRESHOLD again is still a decision.
-    'functions/index.js':                 900,   // the composition root; its exports ARE the deploy surface
+    'functions/index.js':                 720,   // the composition root; its exports ARE the deploy surface
     // NEW at the v24.28 review, three lines under LARGE_THRESHOLD (897): the auth endpoints — the
     // password reset, account set-up — are the security-sensitive half of the
     // Functions, and a module that close to the line would otherwise cross it with nobody deciding
