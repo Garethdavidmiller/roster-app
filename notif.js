@@ -43,15 +43,13 @@ export function notifOffByChoice() {
     return lsGet(USER_OFF_KEY) === '1';
 }
 /**
- * No subscription: a lapse, unless the member chose it — or this device never had one to lose (owner,
- * 26 Nov 2026). Granted permission with no subscription is also what a device looks like that was
- * granted permission once and never subscribed here (a permission given to another feature, or a
- * turn-on that failed before its first save), and the card told that member notifications "have
- * stopped". The VAPID fingerprint is the device's memory of a subscription: written only once one
- * exists (a successful `subscribe`, or `getNotifState` finding a live one), and cleared by nothing,
- * so an absent fingerprint means nothing here was ever on. The cost, accepted: a device whose
- * storage was wiped (Safari's seven-day eviction) and whose subscription then lapsed reads as plain
- * off — which still offers Turn on, the one thing either member needs to do.
+ * No subscription: a lapse, unless the member chose it — or this device never had one to lose (owner, 26 Nov
+ * 2026). Granted permission with no subscription is also a device granted permission once and never
+ * subscribed here, which must not be told notifications "have stopped". The VAPID fingerprint is the device's
+ * memory of a subscription: written only once one exists (a successful `subscribe`, or `getNotifState`
+ * finding a live one), and cleared by nothing, so an absent fingerprint means nothing here was ever on. The
+ * accepted cost: a wiped storage (Safari's seven-day eviction) plus a lapse reads as plain off — which still
+ * offers Turn on, the one thing either member needs.
  */
 const noSubState = () => (notifOffByChoice() || lsGet(VAPID_VER_KEY) === null ? 'off-default' : 'off-lapsed');
 
@@ -60,11 +58,10 @@ const noSubState = () => (notifOffByChoice() || lsGet(VAPID_VER_KEY) === null ? 
 export { isIOS, isStandalone as isStandalonePWA };
 
 /**
- * True on the GitHub Pages mirror (`garethdavidmiller.github.io/roster-app/`) rather than the main
- * address. Matched on the host alone: nothing else the app is served from ends in `github.io`. Most
- * staff still open the app there (CLAUDE.md → Project identity), so this is not a rump to discount —
- * what it changes is only where an INSTALL comes from: never the mirror, which would pin a member to
- * the address the app is moving off. One copy, for the same reason as `isStandalonePWA`.
+ * True on the GitHub Pages mirror (`garethdavidmiller.github.io/roster-app/`) rather than the main address.
+ * Matched on the host alone: nothing else the app is served from ends in `github.io`. Many staff still open
+ * the app there (CLAUDE.md → Project identity); what it changes is only where an INSTALL comes from — never
+ * the mirror, which would pin a member to the address the app is moving off. One copy, as `isStandalonePWA`.
  * @returns {boolean}
  */
 export function onPagesMirror() {
@@ -72,9 +69,8 @@ export function onPagesMirror() {
 }
 
 /**
- * Whether push notifications can be used here at all. Folds in the iOS rule that
- * Web Push only works inside a Home Screen PWA — in a Safari tab the APIs are
- * either missing or silently fail, so the bell should not appear.
+ * Whether push notifications can be used here at all. Folds in the iOS rule that Web Push only works inside a
+ * Home Screen PWA — in a Safari tab the APIs are missing or silently fail, so the bell should not appear.
  * @returns {boolean}
  */
 export function notifSupported() {
@@ -84,9 +80,8 @@ export function notifSupported() {
 }
 
 /**
- * swReady() can pend forever when SW registration fails
- * (e.g. private browsing on some Android builds). Race it against a timeout
- * so the Notifications card buttons never get stuck at "Turning on…" indefinitely.
+ * swReady() can pend forever when SW registration fails (e.g. private browsing on some Android builds), so
+ * race it against a timeout — the Notifications card buttons never sit on "Turning on…" indefinitely.
  */
 function swReady() {
     // The timer is cleared once the race settles — left armed, every call that found the worker
@@ -108,14 +103,12 @@ function vapidKey() {
 }
 
 /**
- * How long turning notifications on — or the daily re-save in `getNotifState` — waits for the server
- * to take the record. A Firestore write settles only when the server
- * acknowledges it, and with no connection that is never — only a sign-out bounded it — so the
- * Settings card sat on "Turning on…", and the bell and the Calendar's strip waited with it. Past this
- * the save counts as failed. Turning on, the rollback below runs, so the 'off-lapsed' the device then
- * reports is TRUE whatever becomes of the queued write: should it land later, its record names an
- * endpoint that no longer exists, and the next send's 410 deletes it. The member can simply turn it
- * on again once there is a signal. The re-save rolls nothing back; its own comment says why.
+ * How long turning notifications on — or the daily re-save in `getNotifState` — waits for the server to take
+ * the record. A Firestore write settles only on the server's acknowledgement, never with no connection, so
+ * without this the card, the bell and the Calendar's strip sat on "Turning on…". Past this the save counts as
+ * failed. Turning on, the rollback below runs, so the 'off-lapsed' the device reports is TRUE whatever
+ * becomes of the queued write: landing later, its record names an endpoint that no longer exists, and the
+ * next send's 410 deletes it. The re-save rolls nothing back; its own comment says why.
  */
 const SAVE_LIMIT_MS = 15_000;
 
@@ -136,9 +129,9 @@ async function subscribe() {
         await saveWithinLimit(sub);
     } catch (err) {
         // Couldn't persist the subscription (a keyless PushSubscription on some Android builds, or a
-        // Firestore rejection). Roll back the BROWSER subscription so the device reads as 'off-lapsed'
-        // and can retry — instead of leaving the bell "on" forever with no server record and no pushes
-        // (review B2). Without the rollback getSubscription() would keep returning a live sub → 'on'.
+        // Firestore rejection). Roll back the BROWSER subscription so the device reads as 'off-lapsed' and
+        // can retry — otherwise getSubscription() keeps returning a live sub → 'on' for ever, with no server
+        // record and no pushes.
         await sub.unsubscribe().catch(() => {});
         throw err;
     }
@@ -169,25 +162,20 @@ export async function getNotifState() {
         let sub   = await reg.pushManager.getSubscription();
         if (!sub) return noSubState();
 
-        // Rotate ONLY on a genuine key change: a NON-NULL stored fingerprint that DIFFERS.
-        // A null read (localStorage unavailable/evicted on a budget Android, or never recorded)
-        // must NOT trigger rotation — the old `!== FINGERPRINT` churned unsubscribe→resubscribe on
-        // EVERY load of such a device (the post-subscribe lsSet also couldn't stick), and a failed
-        // resubscribe mid-churn silently lapsed a working device. On null we keep the live
-        // subscription and just (re)record the fingerprint best-effort below. A genuinely-rotated
-        // old-key sub whose fingerprint was ALSO evicted still self-heals via fanOutPush's 410
-        // cleanup → re-subscribe.
+        // Rotate ONLY on a genuine key change: a NON-NULL stored fingerprint that DIFFERS. A null read
+        // (localStorage unavailable/evicted on a budget Android, or never recorded) must NOT trigger rotation
+        // — that churned unsubscribe→resubscribe on EVERY load of such a device, and a failed resubscribe
+        // mid-churn silently lapsed a working device. On null keep the live subscription and (re)record the
+        // fingerprint below. A rotated old-key sub whose fingerprint was ALSO evicted still self-heals via
+        // fanOutPush's 410 cleanup → re-subscribe.
         const _storedFp = lsGet(VAPID_VER_KEY);
         if (_storedFp !== null && _storedFp !== VAPID_FINGERPRINT) {
-            // The Push API rejects subscribe() with a NEW applicationServerKey while a
-            // subscription for the OLD key still exists (InvalidStateError), so the old
-            // subscription must be removed FIRST — accepting a brief no-subscription
-            // window. The reverse order (subscribe new, then unsubscribe old) can never
-            // succeed when the key actually changes: subscribe() throws, the new
-            // fingerprint is never recorded, and the migration retries on every state
-            // check — leaving the bell stuck. If subscribe() now fails after the
-            // unsubscribe, getSubscription() returns null next time → 'off-lapsed', and
-            // the user can re-enable (no infinite retry). See .claude/rules/notifications.md → "VAPID fingerprint migration".
+            // The Push API rejects subscribe() with a NEW applicationServerKey while a subscription for the
+            // OLD key exists (InvalidStateError), so the old one must be removed FIRST — a brief
+            // no-subscription window. The reverse order can never succeed when the key changes: subscribe()
+            // throws, the fingerprint is never recorded, and the migration retries on every state check. If
+            // subscribe() now fails, getSubscription() returns null next time → 'off-lapsed', and the user
+            // can re-enable. See .claude/rules/notifications.md → "VAPID fingerprint migration".
             await sub.unsubscribe().catch(e => console.warn('[Notifications] Old sub cleanup failed (non-fatal):', /** @type {{ message?: string }} */ (e).message));
             sub = await subscribe();
         } else {
@@ -195,34 +183,27 @@ export async function getNotifState() {
             // localStorage is unavailable) so a device that CAN persist stops re-checking, without
             // ever churning one that can't.
             if (_storedFp !== VAPID_FINGERPRINT) lsSet(VAPID_VER_KEY, VAPID_FINGERPRINT);
-            // Re-persist the subscription to self-heal a record fanOutPush deleted on a transient
-            // error — but THROTTLE it. getNotifState runs on EVERY calendar load (the most-used,
-            // offline-first page), so an unconditional write here was a redundant pushSubscriptions
-            // write competing with the page's own Firestore traffic every launch. Once per ~24h
-            // per device keeps the self-heal without the per-open write.
-            // UNLESS THE ENDPOINT CHANGED: the push service rotated the
-            // subscription and the service worker renewed it (`pushsubscriptionchange`), so the
-            // server record names a dead endpoint until this re-save — the throttle must not hold it.
-            // …AND UNLESS THE DEVICE CHANGED HANDS: a session that ENDED without a
-            // sign-out (it expired) left the record owned by the last member, so the next one's
-            // targeted notices went nowhere and the last member's kept arriving here — for up to a
-            // day behind the throttle. The rules now let the same browser take its record over
-            // (same endpoint and keys), so re-save the moment the signed-in account differs.
+            // Re-persist the subscription to self-heal a record fanOutPush deleted on a transient error —
+            // THROTTLED to ~24h per device: getNotifState runs on EVERY calendar load, and an unconditional
+            // write competed with the page's own Firestore traffic every launch.
+            // UNLESS THE ENDPOINT CHANGED: the push service rotated the subscription and the service worker
+            // renewed it (`pushsubscriptionchange`), so the server record names a dead endpoint until this
+            // re-save.
+            // …AND UNLESS THE DEVICE CHANGED HANDS: a session that ENDED without a sign-out left the record
+            // owned by the last member, so the next one's targeted notices went nowhere and the last member's
+            // kept arriving. The rules let the same browser take its record over (same endpoint and keys), so
+            // re-save the moment the signed-in account differs.
             const lastSave = parseInt(lsGet(SUB_RESAVE_KEY) || '0', 10);
             const rotated  = lsGet(SUB_ENDPOINT_KEY) !== sub.endpoint;
             const uid      = currentAuthUid();
             const handedOn = uid !== null && lsGet(SUB_OWNER_KEY) !== uid;
             if (rotated || handedOn || !Number.isFinite(lastSave) || Date.now() - lastSave > SUB_RESAVE_MS) {
-                // GUARD the self-heal save (whole-codebase review, nav/notif finding #1): this write
-                // must NOT propagate to the outer catch, which returns 'off-lapsed'. A transient
-                // Firestore failure (offline/blip) on this ~daily best-effort re-save would otherwise
-                // mislabel a genuinely-LIVE subscription as lapsed. Only stamp the throttle timestamp
-                // on success, so a failed save simply retries on the next load instead of churning
-                // the bell state. (The enable + VAPID-rotation saves already guard their own writes.)
-                // TIME-LIMITED like them: a Firestore write settles only when the server
-                // acknowledges it, so with no connection this waited for ever, and the bell and the
-                // Calendar's renewal with it. At the limit it is a transient failure like any other —
-                // the subscription stays 'on', the stamp is withheld, and the next load tries again.
+                // GUARD the self-heal save: it must NOT propagate to the outer catch, which returns
+                // 'off-lapsed' — a transient failure on this best-effort re-save would mislabel a LIVE
+                // subscription as lapsed. The throttle is stamped only on success, so a failed save retries
+                // next load. TIME-LIMITED like the others: with no connection the write never settles, and
+                // the bell and the Calendar's renewal would wait with it. At the limit it is a transient
+                // failure — the subscription stays 'on', the stamp is withheld.
                 try {
                     await saveWithinLimit(sub);
                     lsSet(SUB_RESAVE_KEY, String(Date.now()));
@@ -230,14 +211,12 @@ export async function getNotifState() {
                     _rememberOwner();
                 } catch (e) {
                     if (/** @type {{ message?: string }|null|undefined} */ (e)?.message === 'push/subscription-missing-keys') {
-                        // STRUCTURAL failure: the browser handed back a keyless subscription (some Android
-                        // builds) that can never receive pushes. ROLL IT BACK (unsubscribe) — like the
-                        // enable path does — rather than just reporting 'off-lapsed' while leaving the dead
-                        // sub live: leaving it meant getSubscription() kept returning it, so every calendar
-                        // load re-ran this save→throw cycle (the throttle never stamps), AND the nav bell
+                        // STRUCTURAL failure: a keyless subscription (some Android builds) can never receive
+                        // pushes. ROLL IT BACK, as the enable path does: left live, getSubscription() kept
+                        // returning it, every calendar load re-ran this save→throw cycle, AND the bell
                         // (peekNotifState, no key check) showed 'on' while this said 'off-lapsed'. After the
-                        // unsubscribe, getSubscription() returns null next load → clean 'off-lapsed' on both
-                        // surfaces, and re-enabling mints a fresh, KEYED subscription.
+                        // unsubscribe both surfaces read a clean 'off-lapsed', and re-enabling mints a fresh,
+                        // KEYED subscription.
                         await sub.unsubscribe().catch(() => {});
                         sub = null;
                     } else {
@@ -275,11 +254,9 @@ export async function peekNotifState() {
         /** @type {PushSubscription|null} */
         const sub = await reg.pushManager.getSubscription();
         if (!sub) return noSubState();
-        // A keyless subscription (some Android builds) can never receive a push. Report 'off-lapsed',
-        // not 'on' — matching getNotifState's structural check — so the nav bell / settings card don't
-        // claim notifications are on for a dead sub on non-calendar pages. Peek stays side-effect-free
-        // (no unsubscribe here; getNotifState does the actual rollback, on the next signed-in Calendar
-        // load or the next time Settings opens signed in — notif-card.js).
+        // A keyless subscription (some Android builds) can never receive a push: 'off-lapsed', not 'on',
+        // matching getNotifState's structural check. Peek stays side-effect-free; getNotifState does the
+        // rollback, on the next signed-in Calendar load or Settings open (notif-card.js).
         if (sub.getKey && (!sub.getKey('p256dh') || !sub.getKey('auth'))) return 'off-lapsed';
         return 'on';
     } catch (err) {
@@ -305,10 +282,9 @@ export async function enableNotifications({ beforeSubscribe } = {}) {
 }
 
 /**
- * Tell every other notification control on the page what the setting is now (whole-app review, Oct
- * 2026). The drawer's bell and the Settings card each repainted only themselves, so turning
- * notifications off with the bell left the card on "✓ On" and the summary on "You're all set" until
- * a reload. Listeners re-read the state rather than trusting `detail`, which is there for logs.
+ * Tell every other notification control on the page what the setting is now: the drawer's bell and the
+ * Settings card each repainted only themselves, so turning off with the bell left the card on "✓ On" until a
+ * reload. Listeners re-read the state rather than trusting `detail`, which is there for logs.
  * @template T
  * @param {T} state
  * @returns {T}
@@ -325,14 +301,12 @@ function _announce(state) {
 async function _enableNotifications(beforeSubscribe) {
     if (!notifSupported()) return 'unsupported';
     // NEVER TURNED ON AT THE PAGES MIRROR (owner, 26 Nov 2026). A subscription made there belongs to the
-    // mirror's origin, which will close, and a member who also turns them on at the main address gets
-    // every broadcast twice (`fanOutPush` sends to both records). The Settings card and the Calendar
-    // strip already offered no Turn on there, and the drawer's bell did; refused HERE, at the one
-    // function every turn-on goes through, so no caller can reopen it. Answered 'off-default' — off,
-    // nothing changed — which every caller already reads as an answer needing no failure message (the
-    // bell and the card say nothing, the strip shows nothing). Before the permission request, so the
-    // browser is never asked (nor PROMPT_DISMISSED set: nothing was asked). Turning OFF is untouched,
-    // so a device subscribed there before v26.92 can still switch them off.
+    // mirror's origin, which will close, and a member who also turns them on at the main address gets every
+    // broadcast twice (`fanOutPush` sends to both records). Refused HERE, at the one function every turn-on
+    // goes through, so no caller can reopen it. 'off-default' — off, nothing changed — which every caller
+    // reads as needing no failure message. Before the permission request, so the browser is never asked (nor
+    // PROMPT_DISMISSED set). Turning OFF is untouched, so a device subscribed there earlier can still switch
+    // them off.
     if (onPagesMirror()) return 'off-default';
     try {
         // Synchronous up to here: the request below is still inside the caller's tap (see above).
@@ -368,11 +342,10 @@ async function _disableNotifications() {
         if (sub) {
             const { endpoint } = sub;
             await sub.unsubscribe();
-            // STARTED, NOT AWAITED. A Firestore delete resolves only on
-            // the server's acknowledgement, so offline this waited for ever and the control sat on
-            // "Turning off…". The browser subscription is already gone, which is what stops the
-            // notices; the record is tidied when the connection returns, or by the server on its
-            // next send (a 410 from the push service deletes it).
+            // STARTED, NOT AWAITED: a Firestore delete resolves only on the server's acknowledgement, so
+            // offline the control sat on "Turning off…". The browser subscription is already gone, which
+            // stops the notices; the record is tidied when the connection returns, or by the server's next
+            // send (a 410 deletes it).
             deletePushSubscription(endpoint).catch(() => {});
         }
     } catch (err) {
@@ -426,14 +399,12 @@ export async function releaseDevicePush(timeoutMs = 1500) {
     let timer;
     await Promise.race([work, new Promise(r => { timer = setTimeout(r, timeoutMs); })]);
     clearTimeout(timer);
-    // THE TIME BOX EXPIRED WITH A SUBSCRIPTION IN HAND AND ITS RECORD NOT CONFIRMED GONE (external
-    // review, Oct 2026). Walking away here left the record owned by the person signing out AND the
-    // browser still subscribed — the one outcome this function exists to prevent: on a slow network
-    // the departing member's targeted notices kept arriving on a device they had left. A delete still
-    // in flight cannot be trusted to land either — the sign-out that follows takes away the identity
-    // the rule needs. So drop the browser subscription, exactly as a refused delete does; the next
-    // send 410s and the server deletes the record. Bounded too: unsubscribe is local, but a sign-out
-    // still must not wait on a browser that will not answer.
+    // THE TIME BOX EXPIRED WITH A SUBSCRIPTION IN HAND AND ITS RECORD NOT CONFIRMED GONE. Walking away would
+    // leave the record owned by the person signing out AND the browser subscribed — on a slow network the
+    // departing member's targeted notices would keep arriving on a device they had left. A delete still in
+    // flight cannot be trusted to land: the sign-out that follows takes away the identity the rule needs. So
+    // drop the browser subscription, as a refused delete does; the next send 410s and the server deletes the
+    // record. Bounded too: a sign-out must not wait on a browser that will not answer.
     if (sub && !released) {
         const dropping = /** @type {PushSubscription} */ (sub).unsubscribe()
             .catch(e => console.warn('[Notifications] Sign-out could not drop the subscription:', /** @type {{ message?: string }|null|undefined} */ (e)?.message));

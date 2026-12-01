@@ -69,10 +69,9 @@ export const SESSION_VER = 2; // bump to force all existing sessions to re-login
 // 60 DAYS (owner), and NO idle cutoff (AUTH_AND_SESSIONS.md 2) — renewed on each open in the INSTALLED app
 // only (`renewInstalledSession`; owner, 26 Nov 2026). The bound is not what protects an account: every
 // genuine revocation (`clearSession`, a disabled account, revoked credentials, the claim sweeps) is
-// immediate. One thing READS this number: Operations → Usage's "signed in within 30 days"
-// (operations-usage.js, `_appendSignInSection`).
-// The idle clock was removed rather than lengthened: a dormant policy gets "restored" by someone who assumes
-// it was load-bearing.
+// immediate. Operations → Usage's "signed in within 30 days" READS this number (operations-usage.js,
+// `_appendSignInSection`).
+// No idle clock: a dormant policy gets "restored" by someone who assumes it was load-bearing.
 
 /** @type {(value: any) => void} */
 let _sessionResolve;
@@ -163,10 +162,9 @@ export { AUTH_RESTORE_TIMEOUT_MS };
  * pages that read `auth.currentUser` after the restore. Fast path: `auth.currentUser || await
  * restoreFirstAuthUser()`.
  *
- * BOUNDED, in the shared primitive rather than in whichever coordinator remembered. **It resolves `null` on
- * timeout rather than rejecting, deliberately**: every caller already treats null as "nobody is signed in",
- * and a rejection would be unhandled on a path that only fires when something is already wrong. 8s is a hang,
- * not a slow phone; earlier would tell a signed-in admin their session is missing.
+ * BOUNDED, and **resolves `null` on timeout rather than rejecting**: every caller treats null as "nobody is
+ * signed in", and a rejection would be unhandled on a path that only fires when something is already wrong.
+ * 8s is a hang, not a slow phone.
  *
  * It delegates to the one boot answer (`authBootstrap`, firebase-client.js), and the value is GROUND TRUTH: a
  * member who signed out after boot reads as signed out.
@@ -256,10 +254,9 @@ export async function ensureFirebaseSession(name, _gen, password) {
     ]);
     clearTimeout(_readyTimer);
     if (!_ready) { recordError('auth/timeout'); if (fresh()) _authStartStalled = true; return commit('none', false); }
-    // Fast path: an already-live `auth.currentUser` (e.g. the second call of an in-place sign-in); null
-    // during a cold restore, so wait for the first emission. The primed promise is awaited for its TIMING
-    // only and the VALUE read fresh: it may be minutes old, and on a shared device would hold the previous
-    // member's user.
+    // Fast path: an already-live `auth.currentUser`; null during a cold restore, so wait for the first
+    // emission. The primed promise is awaited for its TIMING only and the VALUE read fresh: it may be minutes
+    // old, and on a shared device hold the previous member's user.
     await _consumePrimedAuthUser();
     const existing = auth.currentUser || await restoreFirstAuthUser();
     // Gen-guard EVERY shared-auth mutation from here down: a SUPERSEDED attempt resuming after this await
@@ -353,7 +350,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
         }
         try {
             await signInWithEmailAndPassword(auth, email, candidate);
-            // LANDED AFTER A SIGN-OUT. The login overlay's bound (SIGN_IN_GIVE_UP_MS) gives up and calls
+            // LANDED AFTER A SIGN-OUT. The overlay's bound (SIGN_IN_GIVE_UP_MS) gives up and calls
             // clearSession(), but the request can still land, leaving Firebase signed in with no app session
             // on a shared device. Undo it only when clearSession() is the LAST thing that happened — a newer
             // attempt owns the account.
@@ -491,7 +488,7 @@ export async function refreshClaimsIfStale(epoch) {
  * READ (AUTH_AND_SESSIONS.md 2).
  *
  * ⚠️ Passive expiry clears localStorage only — it does NOT sign Firebase out: this runs synchronously at
- * module eval, before the auth restore, and an async sign-out here would race the Calendar's `decideAccess`.
+ * module eval, before the auth restore, and an async sign-out would race the Calendar's `decideAccess`.
  * Firebase is signed out by clearSession(), by `reconcileExpiredIdentity()` after the restore, or replaced at
  * the next login.
  *
