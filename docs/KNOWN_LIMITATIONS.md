@@ -8,25 +8,18 @@ These are documented decisions, not oversights. Read before filing a bug or sugg
 workaround · the planned fix, or the decision not to fix and whose it was. The reasoning a module
 header already holds is pointed at, not copied.
 
-Every heading here should read as **still true today**. When an item closes, delete it — git holds
-it — and keep any durable lesson in the module header or contract that owns it, and any decision in
-`DECISIONS.md`. `doc-parity.test.mjs` fails on a heading that reads as closed. How each item came to
-be is in git (the items closed before 25 Nov 2026 are in `git show 28b217d0:docs/ROADMAP_HISTORY.md`).
+Every heading here should read as **still true today**. When an item closes, move it to
+`archive/KNOWN_LIMITATIONS.md` (which also holds this file's longer accounts, as of 1 Dec 2026) and keep any
+durable lesson in the module header or contract that owns it, and any decision in `DECISIONS.md`.
+`doc-parity.test.mjs` fails on a heading that reads as closed.
 
 ---
 
 ## Left open by the full check of 3 November 2026 — each an owner decision
 
-The bug, regression and technical-debt check of 3 Nov 2026 fixed what was plainly broken. These it
-left, each for a decision rather than a default:
-
-- **Weight.** `.git` was about 1.4 GB on 3 Nov 2026; sixteen committed copies of the Links 26 pack zip
-  added ~15 MB each. The zip is now built on demand and untracked (owner, 3 Nov 2026 —
-  `docs/links-26/tooling/pack.py`), and `docs/links-24` (its own 13 MB zip) was removed on 7 Nov 2026
-  (owner: no longer of use; `git checkout 924b9dbc -- docs/links-24` restores it). Both stay in
-  history: rewriting it was ruled out. What the Link Designer tests and tooling still read was moved first
-  (`test-fixtures/link-designer-designs/`, `docs/links-26/tooling/reference-24/`,
-  `docs/links-26/tooling/default-baseline.mjs`).
+- **Weight.** `.git` is large (about 1.4 GB on 3 Nov 2026) from committed copies of the Links 26 pack zip
+  and `docs/links-24`; the zip is now built on demand and untracked (`docs/links-26/tooling/pack.py`), and
+  rewriting history was ruled out.
 - **Size.** Several modules sit exactly at their cap in `coordinator-ratchet.test.mjs`, and the
   largest stylesheets in `stylesheet-ratchet.test.mjs`. A file at its cap takes the next feature only
   by extracting something first; raising a cap in passing is not the answer (the ratchet's header).
@@ -43,13 +36,10 @@ left, each for a decision rather than a default:
 
 ## A searchable dropdown shows fewer matches above a phone keyboard — an owner decision (29 Nov 2026)
 
-Since the dropdowns became bottom sheets (v27.43) a list with a search box is a fixed 85svh sheet
-(`shared.css`, `.lb-sheet.picker-sheet-overlay--search`), so the box sits lower than the old pinned-top
-panel put it: its bottom edge moved from 151px to 215px down at 375×553 (an iPhone SE in Safari). With
-the keyboard up, about one or two matches show while typing instead of three or four. It was MEASURED
-with an assumed keyboard height, not seen on a phone. The list no longer slides under the keyboard,
-which was the 7 Nov iPhone fix, and that still holds. The option, not taken without the owner: while
-the box has focus on a phone, grow the sheet to nearly full height so the box rises above the keyboard.
+A list with a search box is a fixed 85svh bottom sheet (`.lb-sheet.picker-sheet-overlay--search`,
+`shared.css`), so with the keyboard up about one or two matches show while typing (measured with an assumed
+keyboard height, not seen on a phone). The option, not taken without the owner: grow the sheet to nearly
+full height while the box has focus on a phone.
 
 ## The Pages mirror costs every cold load 21% more bytes (measured 5 Sep 2026)
 
@@ -63,16 +53,13 @@ Calendar's 52 critical-path files: `myb-roster.web.app` **339 KB**, the Pages mi
 
 ## The deploy gate can flake, and a failed deploy does not retry itself
 
-`e2e.yml`'s `unit` job and `deploy-hosting.yml`'s `check` job run the identical `npm run check`, and a
-deploy has failed it once while the same commit's pull request passed (Aug 2026: one unit test, not
-reproduced in nine local runs, never named — the log was too large to fetch and its tail held only
-passes). Staff stay on the previous release meanwhile.
+`deploy-hosting.yml`'s `check` job runs the same `npm run check` as the pull request, and has failed it
+once while the pull request passed (Aug 2026, one unit test, never named). Staff stay on the previous
+release meanwhile.
 
-- **Who notices:** the `deploy-failure` issue (`.github/actions/report-deploy-failure`, whose header
-  says why an issue and why repeats comment). The reporter needs the deploy job and every gate before
-  it, with `if: failure() || contains(needs.*.result, 'cancelled')`, so setup failures and timeouts
-  are reported too (`workflow-hygiene.test.mjs` holds the shape). An outage that takes down
-  `checkout` or the action itself takes the reporter with it; nothing inside a workflow can report that.
+- **Who notices:** the `deploy-failure` issue (`.github/actions/report-deploy-failure`). The reporter
+  needs the deploy job and every gate before it, so setup failures and timeouts are reported too
+  (`workflow-hygiene.test.mjs`); an outage that takes down `checkout` or the action takes it with it.
 - **Workaround:** if it recurs, **pull the log promptly** — the one chance to name the test — then run
   the workflow on `main` (Actions → Run workflow). Do the same when a documentation-only commit
   (`paths-ignore`) would otherwise leave production stale; a re-run of an old run stops itself once a
@@ -90,20 +77,13 @@ shard and a WebKit-only flake would keep staff on a stale version. Since 17 Nov 
 few Safari tests gate the release"). Merging with `webkit` red and the rest green is designed behaviour
 unless the merge ruleset requires it (OPERATIONS_REFERENCE.md → "The Pages mirror", step 1).
 
-- **Measured flake** (Aug 2026): one test failing 1 run in 6 locally, and no overlap between the
-  failing sets of two CI runs on one commit — covered by one retry in CI (`playwright.webkit.mjs`).
-- **How to read red:** an engine difference fails both attempts, so **a red `webkit` means something**.
-  Different failing names between runs ⇒ flake; the same test failing again ⇒ investigate.
-- **A pass on retry is named** (29 Nov 2026): `e2e/flaky-reporter.mjs` lists each test that passed only on its
-  retry on the run's summary and as a warning, so a repeat offender is seen (Trains' "a redraw that changes
-  nothing writes nothing" was one, now fixed).
-- **A pass on retry can still be a real bug** (14 Nov 2026): the day panel's focus test failed about one
-  run in five, and the cause was the app — a lightbox closed before its first frame ran that frame
-  afterwards (`createLightbox`, `overlay.js`). Before calling a test a flake, give it one run that logs.
-- **A long flow on this engine is split, not given more time** (15 Nov 2026): at a desktop width on the
-  Link Designer page each change to the page costs WebKit a 300–450 ms frame, measured, and Playwright waits
-  two frames before each click — one test spent 35–58 s of its 60 that way while the app answered in
-  under 40 ms. It became two tests (`e2e/link-designer.spec.js`).
+- **How to read red:** one retry in CI covers the measured flake (`playwright.webkit.mjs`); an engine
+  difference fails both attempts, so **a red `webkit` means something**. Different failing names between
+  runs ⇒ flake; the same test failing again ⇒ investigate. `e2e/flaky-reporter.mjs` names each pass on retry.
+- **A pass on retry can still be a real bug** (a lightbox closed before its first frame once ran that frame
+  afterwards, `createLightbox`). Before calling a test a flake, give it one run that logs.
+- **A long flow on this engine is split, not given more time** (WebKit spends 300–450 ms a frame on the
+  Link Designer page at desktop width; `e2e/link-designer.spec.js`).
 
 ## Two editors on one day: warned whenever the server can be asked
 
@@ -146,54 +126,30 @@ arrives (reported Oct 2026 on iPhones, once on Android). The time is spent waiti
 server; the notice names the signal only when the browser reports being offline.
 
 **The cause found: another account's unsent write.** A checked save first waits up to
-`OWN_WRITES_WAIT_MS` for this device's earlier saves. That wait never ends while ANOTHER account's
-unsent write is in Firestore's on-device queue, because the SDK looks up the highest unsent batch
-without bounding the search to the signed-in account (getHighestUnacknowledgedBatchId,
-`@firebase/firestore` 4.19 to 4.20 — reproduced on the emulators on both engines, held by signed-in
-journey 19). The usual source was the retired staff PIN's queued page views. Whether a member is hit
-depends on how their account id sorts, which is why it looked like a few people's phones. The first
-"ran out" reading of the diagnostic (an installed iPhone, 23 Nov 2026) confirmed it.
+`OWN_WRITES_WAIT_MS` for this device's earlier saves, and that wait never ends while ANOTHER account's
+unsent write is in Firestore's on-device queue: the SDK's highest-unsent-batch lookup is not bounded to the
+signed-in account (`@firebase/firestore` 4.19–4.20; signed-in journey 19 reproduces it).
 
 **What the app does** (the reasoning is in the headers of `claim-retry.js` and `firebase-client.js`):
+**online, every phone asks the save's own records FIRST** (`ownWritesSentFor`, owner's choice, 27 Nov 2026) —
+clear, the save goes straight on; a record still queued, or one the cache cannot answer, waits as before.
+Offline the wait comes first, and when it runs out the records are asked. Admin's saves, the roster import
+and the Link Designer designs use it. **The price:** this account's own unsent write to a record the save
+does NOT touch is not waited for; a phone with full bars and no data spends about sixteen seconds before a
+save is held.
 
-- Until the PIN's cleanup release (27 Nov 2026), ending a leftover PIN session first gave its queued
-  writes two seconds to leave. With the account deleted they never can, so that went too; the two
-  points below are what answers a leftover now.
-- When the wait runs out, the save's own records are asked (v26.63, owner's choice of fix, 24 Nov 2026 —
-  `ownWritesSentFor`): if none still has a write of THIS account's pending, the transaction goes ahead.
-  **The price:** a phone with full bars and no data spends about sixteen seconds before a save is
-  held — accepted.
-- **Online, every phone asks the records FIRST** (v27.08, owner's choice, 27 Nov 2026), so a leftover
-  costs nothing: clear, the save goes straight on, with no wait at all; a record still queued, or one
-  the cache cannot answer, waits as before. Offline the wait still comes first. It replaced a per-phone
-  note (v26.84, 25 Nov 2026) that still cost every affected phone eight seconds on its first save and
-  again weekly. Admin's saves, the roster import and the Link Designer DESIGNS use it. **The price:** this
-  account's own unsent write to a record the save does NOT touch is not waited for — the transaction
-  never reads that record. The leftover itself stays in the phone's storage, a few harmless bytes.
-
-**Who notices:** the Error Log. Each "Slow save (diagnostic)" entry carries the save's time, the time
-**in the background**, a **sign-in token** time, and how the own-saves wait went (`trackOwnWritesWaits`,
-`slow-save.js`). Read them in that order: background time first (iOS freezes a backgrounded app and the
-clock runs on); then a token taking seconds means auth; a token in milliseconds with a long wait points
-at the connection (timing starts at the 8-second mark). When two saves overlap the wait figure can be
-the other's ("(2 waits)" counts waits heard). These entries are not counted as unresolved errors
-(`DIAGNOSTIC_PREFIX`, `client-errors.js`); the admin's notification counts them apart
-(OPERATIONS_REFERENCE.md → "The Error Log notification").
+**Who notices:** the Error Log's "Slow save (diagnostic)" entries — the save's time, the time **in the
+background**, a **sign-in token** time and the own-saves wait (`trackOwnWritesWaits`, `slow-save.js`). Read
+them in that order: background first (iOS freezes a backgrounded app and the clock runs on), then a token
+taking seconds means auth, then a long wait points at the connection. They are not counted as unresolved
+errors (`DIAGNOSTIC_PREFIX`; OPERATIONS_REFERENCE.md → "The Error Log notification").
 
 **What is still open:**
 
-- **The fault itself is Firebase's, and is still in `@firebase/firestore` 4.20.0** (Firebase 13.4.0, the
-  newest release on 27 Nov 2026 — checked in the published package, and journey 19 still reproduces it,
-  though on WebKit only on most runs since 30 Nov 2026: a run without it is a warning on the run, not a failure).
-  Nothing in the app now waits on it. Clearing the leftover from the SDK's storage was offered and not
-  chosen (owner, 24 Nov 2026): it edits the SDK's private storage, which an update could change; and the
-  SDK's public clear-the-cache function would also discard the member's own unsent saves, which only the
-  broken wait could say were there. If a release bounds the lookup to the signed-in account, nothing
-  here needs to change.
-- **Whether anything else is slow is unmeasured.** Long-polling on iPhones was prepared and not shipped
-  (5 Oct 2026: App Speed's data contradicted the premise). The readings so far (Nov 2026) were each just
-  past eight seconds, on screen, token 0.0s — the cause above. Read the iPhone entries before choosing
-  another fix.
+- **The fault itself is Firebase's** and is still in the SDK; nothing in the app now waits on it. Clearing
+  the leftover from the SDK's storage was offered and not chosen (owner, 24 Nov 2026): it edits private
+  storage, and the public clear-the-cache would discard the member's own unsent saves.
+- **Whether anything else is slow is unmeasured.** Read the iPhone entries before choosing another fix.
 
 ## The iPhone status bar is solid — and was changed without a device to test on
 
@@ -233,15 +189,10 @@ protect a tab-only member who stays away a week. Whether Safari grants `navigato
 ## Development-tool advisories that only a downgrade would clear
 
 The ROOT tree is development tooling only (the Firebase CLI, the rules harness, Playwright, ESLint);
-nothing in it is served. **Do not trust a count written here; run `npm audit`.** Its shape on
-27 Nov 2026 (Firebase CLI 15.36.0, ESLint 10.15.0): moderate findings only, none high or critical.
+nothing in it is served. **Do not trust a count written here; run `npm audit`.**
 
-- **Inside `firebase-tools`** (pubsub, opentelemetry, archiver, gaxios, glob, uuid and neighbours): npm
-  offers only `npm audit fix --force`, which DOWNGRADES the CLI a major version — declined. They clear
-  as the CLI updates; re-run `npm audit` after each CLI bump. `hono`, under the CLI's MCP SDK, clears
-  with a plain `npm audit fix` inside the existing ranges, once the update bot's two-week cooldown
-  allows the newer releases.
-- **Inside ESLint's own packages** — npm's offer is likewise a major downgrade.
+- **Inside `firebase-tools` and ESLint's own packages**: npm offers only `npm audit fix --force`, which
+  DOWNGRADES a major version — declined. They clear as the tools update; re-run `npm audit` after each bump.
 - **`gaxios` (F-DEP-1).** `firebase-tools` declares `gaxios@^6.7.0`; the fix is in `7.x`. **Do not force
   it with `overrides`:** 6→7 is a major API change an intermediate Google dependency is not ready for,
   and it would risk the deploy and emulator toolchain. Close it when `firebase-tools` widens the range:
@@ -269,17 +220,13 @@ Both WebKit lanes run at the iPhone Pro geometry staff carry (`IPHONE_PRO_VIEWPO
 
 ### The Playwright upgrade — the baselines come from CI's render, not the container's
 
-- **A container's render differs from CI's, even on the same browser build.** At the Playwright 1.63
-  upgrade, baselines redrawn in the dev container on CI's Chromium build and Ubuntu 24.04 all failed on
-  CI: the container breaks some lines of Inter differently. **When the lane on a pull request disagrees
-  with a baseline drawn here, believe the lane**, and take the actuals from that pull request's
-  `visual-diffs` artifact (check its digest; `scripts/refresh-visual-baselines.mjs`). It is why the
-  update bot leaves `@playwright/test` alone: each release's baselines are redrawn from its own CI
-  render, by hand.
-- **The repository's Playwright can be ahead of the dev container's browsers** (it is on 26 Nov 2026).
-  **Workaround:** launch Chromium with `executablePath: '/opt/pw-browsers/chromium'` from a scratch
-  config that imports the project's, with `testDir` and the web server's `cwd` absolute. WebKit takes
-  `npx playwright install webkit`, about a minute. CI installs its own browsers.
+- **A container's render differs from CI's, even on the same browser build** (it breaks some lines of
+  Inter differently). **When the lane on a pull request disagrees with a baseline drawn here, believe the
+  lane**, and take the actuals from that pull request's `visual-diffs` artifact (check its digest;
+  `scripts/refresh-visual-baselines.mjs`). It is why the update bot leaves `@playwright/test` alone.
+- **The repository's Playwright can be ahead of the dev container's browsers.** **Workaround:** launch
+  Chromium with `executablePath: '/opt/pw-browsers/chromium'` from a scratch config that imports the
+  project's, with `testDir` and the web server's `cwd` absolute; WebKit takes `npx playwright install webkit`.
 
 ### Every browser job is pinned to Ubuntu 24.04
 
@@ -395,16 +342,11 @@ longer served; the committed `docs/AL_WORKBOOK.md` keeps the method and worked e
 
 ### A row comment that said too much about a colleague remains in git HISTORY
 
-From v22.41 to 10 November 2026 the comment over one row of the world-readable member table (and
-`docs/MAINTENANCE_CALENDAR.md`) said more about that colleague than their roster move. No file carries
-it now.
-
-- **Git history keeps it — and so does one commit's SUBJECT line**, which every commit list shows.
-  Rewriting either is the owner's call and has not been taken.
-- **The guards read only the member table:** `roster-data.test.mjs` fails on a comment there about a
-  person's circumstances, and `public-data-classification.test.mjs` on one carrying a date, history, a
-  quote or a leave figure. `payroll-anonymity.test.mjs` matches a name and a payroll or balance term on
-  ONE line (leave figures within three), which is how this one passed.
+Until 10 November 2026 a comment over one row of the world-readable member table said more about that
+colleague than their roster move. No file carries it now; **git history keeps it, and so does one commit's
+SUBJECT line** — rewriting either is the owner's call. The guards read only the member table
+(`roster-data.test.mjs`, `public-data-classification.test.mjs`); `payroll-anonymity.test.mjs` matches a name
+and a payroll term on ONE line (leave figures within three).
 
 ### Admin/manager password is surname-derived (F-SEC-1) — the owner chose leave-as-is
 
@@ -467,8 +409,7 @@ AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)".
 
 ### A signed-in session lasts 60 days regardless of use — renewed on each open in the installed app (owner decisions — accepted trade)
 
-`SESSION_MS` in `session.js` is set at sign-in and is the only clock (owner decisions: v20.41 removed
-the 7-day inactivity cutoff, v20.47 doubled 30 days to 60). In the app installed on a phone it is
+`SESSION_MS` in `session.js` is set at sign-in and is the only clock (owner decisions). In the app installed on a phone it is
 renewed on each open (owner, 26 Nov 2026 — `renewInstalledSession`; AUTH_AND_SESSIONS.md 2), so a
 member using it at least every two months never signs in again; a browser tab or desktop keeps the
 fixed 60 days. **Do not restore an inactivity cutoff** on the assumption it was load-bearing. `session.test.mjs` pins the properties;
@@ -490,25 +431,17 @@ fixed 60 days. **Do not restore an inactivity cutoff** on the assumption it was 
 **One interaction to expect on iOS.** `decideAccess` grants `named` only when a live local session is
 backed by a **restored Firebase identity** (`calendar-access-core.js`). A device holding the session
 without the identity shows the member sign-in card ("This device needs to sign you in again…"); a
-silent re-sign-in is tried first and one tap on "Sign in" recovers it. It will generate support
-questions, mostly from iPhones — expect it rather than diagnose it. **The cause is NOT Safari's
-seven-day rule** (corrected 7 Nov 2026): that deletes all of a site's storage together, so its victim
-arrives signed out, not at this card. The likelier route is an IndexedDB read that fails (WebKit closes
-IndexedDB connections in hidden pages, and Firebase Auth falls back to localStorage, where no user is
-stored) — unconfirmed on a device. What the seven-day rule really costs is "iPhones keep two separate
-copies of what the app stores, and Safari clears one of them", above.
+silent re-sign-in is tried first and one tap on "Sign in" recovers it. Expect support questions, mostly
+from iPhones, rather than diagnose it. **The cause is NOT Safari's seven-day rule** (that deletes all
+storage together, so its victim arrives signed out); the likelier route is an IndexedDB read that fails in
+a hidden page — unconfirmed on a device.
 
 ### The four v11 security tasks — task #1 still binds; the other three are history
 
-**Task #1 — every domain the app is served from must be in the GCP API-key referrer allowlist.** The
-rule, the allowlist and the symptom are `CLAUDE.md` → Project identity (the ⚠️ referrer note), the one
-copy; a domain added there goes into `ADMIN_FUNCTION_ORIGINS` in `functions/index.js` in the same
-change. **Who notices:** nobody on screen — every Firebase Auth call from a missing domain fails with
-nothing naming the cause, as in May 2026. `live-health.yml` catches it on its next run.
-
-Tasks #2–#4 (per-member write isolation, the HPP variable-pay split — now `.claude/rules/paycalc.md`
-invariant 6 — and the pay reminder push) shipped; their record is
-`git show 28b217d0:docs/ROADMAP_HISTORY.md` → "The four v11 security tasks".
+**Task #1 — every domain the app is served from must be in the GCP API-key referrer allowlist**, and in
+`ADMIN_FUNCTION_ORIGINS` in `functions/index.js` in the same change. The one copy of the rule is `CLAUDE.md`
+→ Project identity. **Who notices:** nobody on screen; `live-health.yml` on its next run. Tasks #2–#4
+shipped (`git show 28b217d0:docs/ROADMAP_HISTORY.md`).
 
 ### Deep-review residuals (July 2026) — accepted / inherent, not code-fixable
 
@@ -548,18 +481,11 @@ swallows the error (best-effort analytics), and the card would silently stop cha
 
 ### The Usage counts are a trend, and not comparable across v25.00 — accepted
 
-The Usage card review (v25.00, Oct 2026) changed what three figures count, so months either side are
-not the same measure:
-
-- **Page views** stopped counting the app's own reload after an update — about one Calendar open in
-  seven in September. Every month the card can show is now counted the new way, so it no longer says so;
-  a month before November 2026, read from the data, runs about that much higher.
-- **"Last 30 days"** counts each member-device on its LATEST active day (`rollingMove`,
-  `usage-stats.js`). The old count froze on the first day and missed about 1 in 30 daily users, 1 in 6
-  weekly and 1 in 5 monthly (simulated), so the figures and the address bars step up as devices
-  update — not growth.
-- **The station PC counted** while the staff PIN opened the Calendar; since its retirement (23 Nov 2026)
-  the Calendar counts only once a signed-in member is granted access (`calendarAuthReady`).
+v25.00 (Oct 2026) changed what the figures count, so a month before November 2026, read from the data, is
+not the same measure: page views then included the app's own reload after an update (about one Calendar
+open in seven); "Last 30 days" now counts each member-device on its LATEST active day (`rollingMove`,
+`usage-stats.js`), so the figures stepped up as devices updated — not growth; and since the PIN's
+retirement the Calendar counts only once a signed-in member is granted access (`calendarAuthReady`).
 
 **Inherent:** a moved count is a `+1` on today and a `-1` on the day it left, in one write; if the
 original `+1` was lost, the `-1` lands on a day that never had it, so a negative day bucket in
@@ -618,16 +544,9 @@ arrange exactly that). Closing it fully needs a "sign out everywhere, keep the p
 > sequenced last, **monitor-first** (log-only, register every domain and debug token, then enforce one
 > product at a time), because the silent-failure risk below is real.
 
-App Check (only our own pages may reach Firestore/Storage) was declined as an immediate action:
-
-- It needs client SDK init in `firebase-client.js` wired to a provider (e.g. reCAPTCHA Enterprise) — a
-  real code change with its own outage risk, not a console toggle.
-- It shares task #1's failure mode: miss a served domain (`web.app`, `firebaseapp.com`,
-  `garethdavidmiller.github.io`) or hit a provider hiccup and writes fail silently.
-- It gates which clients connect, not what a signed-in client may read; `overrides` reads already need
-  a member identity or the admin claim (since 26 Aug 2026).
-- The payoff for this threat model (unadvertised app, small known team) is low; the Aug 2026 external
-  review recommended it for the telemetry and reset-request paths, the same sequenced-last position.
+App Check (only our own pages may reach Firestore/Storage) is a real code change with its own outage
+risk, shares task #1's silent failure mode (miss a served domain and writes fail), gates which clients
+connect rather than what a signed-in client may read, and pays little for this threat model.
 
 **Revisit when** the app is advertised more widely or becomes official Chiltern infrastructure.
 
@@ -884,9 +803,8 @@ mixed-version incident is seen.
 - **`https://myb-roster.web.app`** (+ `myb-roster.firebaseapp.com`) — Firebase Hosting, **canonical**:
   the URL for any new install and the origin in notification payloads (`STAFF_SITE_URL`).
 - **`https://garethdavidmiller.github.io/roster-app/`** — the GitHub Pages mirror (note the sub-path).
-  **Installed users are now roughly level between the two** (owner, 27 Nov 2026; in Sep 2026 most staff
-  were here — the move is gradual by design, and it is working). It serves no redirects and no HTTP
-  headers, so anything leaning on either misses everybody here.
+  Installed users are roughly level between the two (owner, 27 Nov 2026). It serves no redirects and no
+  HTTP headers, so anything leaning on either misses everybody here.
 
 **Why both are safe:** push delivery is origin-independent, and the service worker re-bases a
 notification's target onto its own `registration.scope` (`notificationclick`, `service-worker.js`), so
@@ -916,16 +834,12 @@ every installed phone fine).
 - **Never treat "my phone works" as evidence the site is up.** Test the live URLs in a fresh private
   window — the checklist and cadence are **CLAUDE.md → "Deployment health check"** — after any change to
   `firebase.json` (CSP/headers), the Firebase SDK version, the API-key allowlist or the hosting setup.
-- **Who else notices:** `live-health.yml`, on a four-hourly schedule that GitHub keeps about three times
-  a day, runs `npm run test:live` on a GitHub runner — root, `admin.html` and `paycalc.html` on BOTH
-  origins: served, splash down, something usable, no console errors. It demands a DIRECT connection
-  (`LIVE_REQUIRE_DIRECT=1`; the relayed fallback cannot see the referrer restriction). A page still
-  failing a minute later is reported on the `deploy-failure` issue. The hourly
-  `production-currency.yml` is a different question — the served VERSION — and reads a stuck splash as
-  current. Neither replaces the manual check after a `firebase.json`, SDK or allowlist change.
-- **One red line is the policy working** (measured 12 Nov 2026): leaving a page with an open Firestore
-  connection can log a refused `www.google.com/images/cleardot.gif` — Firestore's transport testing the
-  network after closing (`e2e/csp.spec.js` names it). It shows on a fresh load only with *Preserve log* on.
+- **Who else notices:** `live-health.yml` (`npm run test:live` on a GitHub runner, both origins, a DIRECT
+  connection; a page still failing a minute later is reported on the `deploy-failure` issue), and
+  `production-currency.yml` for the served VERSION, which reads a stuck splash as current. Neither replaces
+  the manual check after a `firebase.json`, SDK or allowlist change.
+- **One red line is the policy working:** a refused `www.google.com/images/cleardot.gif` after leaving a page
+  with an open Firestore connection (`e2e/csp.spec.js` names it).
 - **A deploy-ignore pattern must never match a file the app imports at runtime.** That outage was a
   `**/*.mjs` in `firebase.json`'s hosting `ignore` dropping `purify.es.mjs`. No test guards this
   direction: when adding a runtime asset with a test-like extension, check every `ignore` glob.
@@ -949,20 +863,15 @@ Power Automate sends `text/plain` for PDF and DOCX alike, so `ingestHuddle` read
 
 ### The base-roster drift detector is BLIND on a flat pattern — measured 60% coverage
 
-`detectShiftedRow` (`roster-alignment.js`) correlates the parsed week with the member's base pattern at
-offsets −1/0/+1 and needs a ±1 alignment to beat 0 by ≥3 matches — evidence that exists only where a
-week has SHAPE. On a flat line (`RD · 09:00–16:00 ×5 · RD`) a one-day slip moves two cells, never three,
-so it rightly reports nothing. **Measured 2 Sep 2026** over every active member, ten weeks, both
-directions: **538 of 900 one-day shifts detected, 60%**; three members on flat fixed lines were blind in
-at least 18 of their 20 cases. So the people hardest to check by eye are the ones it cannot speak for.
+`detectShiftedRow` (`roster-alignment.js`) needs a ±1 alignment to beat 0 by ≥3 matches against the base
+pattern — evidence that exists only where a week has SHAPE. On a flat line a one-day slip moves two cells,
+never three, so it rightly reports nothing (measured 2 Sep 2026: 60% of one-day shifts detected). So the
+people hardest to check by eye are the ones it cannot speak for.
 
-- **What still covers them:** the PDF's own grid. On the geometry path each day is placed by coordinate
-  (`functions/roster-prompt.js`) once the sheet's header has been read Sunday to Saturday
-  (`readGridPage`, `functions/roster-geometry.js`), so a row cannot slip. On the PDF fallback the
-  geometry witness still refuses a claim in an empty cell; its column order comes from a page's printed
-  header (a page with no header, in a file no page contradicts, is read Sunday first — the order of every
-  roster measured). When `geometry.status` is `unavailable` these members have no independent check, and
-  the review says so (`geometryCopy`, `roster-alignment.js`).
+- **What still covers them:** the PDF's own grid — on the geometry path each day is placed by coordinate
+  once the header is read Sunday to Saturday (`readGridPage`, `functions/roster-geometry.js`); on the PDF
+  fallback the geometry witness still refuses a claim in an empty cell. When `geometry.status` is
+  `unavailable` these members have no independent check, and the review says so (`geometryCopy`).
 - **Decision:** recorded, not fixed — a fix needs a second pattern-independent witness or a weaker
   threshold, and the latter would trade silence for false refusals on the rotating links. Revisit if a
   flat-line member is ever the one a misread week lands on.
@@ -984,23 +893,18 @@ empty read of a filled cell, goes to the review (`reviewRestReadsOfEmptyCells`,
   scan uses `blank`, `OFF` and `-` interchangeably, so a scan `blank` is no evidence of an empty cell.
   The reasoning is in `applyColumnScanCrossCheck`'s header (`functions/roster-parse-helpers.js`).
 
-**Worth watching on a live Dispatch import.** Over the 12-document geometry corpus (1 Sep 2026,
-`experiments/roster-pdf-geometry`), blank Mon–Sat cells are 1 in 678 on CEA, none on Supervisors, and
-**48 in 324 (15%) on Dispatch** — four people who appear there and work most of their week elsewhere,
-exactly the case the rule exists for. When a row's Monday to Saturday are all unread its Sunday is
-unread too (`computeCellStates`, November 2026), so a Dispatch import sends roughly a dozen rows to the
-review, each answerable in place. If that proves tiresome, whether a member blank Mon–Sat on a SECOND
-sheet should be skipped wholesale is a product decision, not a bug.
+**Worth watching on a live Dispatch import.** Blank Mon–Sat cells are about 15% on Dispatch (people who
+work most of their week elsewhere), and such a row's Sunday is unread too (`computeCellStates`), so a
+Dispatch import sends roughly a dozen rows to the review, each answerable in place. If that proves tiresome,
+skipping a member blank Mon–Sat on a SECOND sheet wholesale is a product decision, not a bug.
 
 ### On the PDF path the Sunday scan outvotes the row read and the column scan
 
-When the row read and column scan both see a shift on Sunday and the Sunday scan alone reads it empty,
-`applySundayScanCorrections` (`functions/roster-sunday-repair.js`) treats the row as slid: a day right if
-Saturday read empty, else the Sunday is disputed and the geometry witness or the review settles it.
-**Measured** over synthetic weeks (November 2026): of 53,248 single wrong Sunday-scan readings, 4,096 end
-with values on the wrong day; where the witness can read the grid it refuses 3,440 of those and misses
-656. **Decision:** recorded, not changed — a lazily copied column scan agrees with a drifted row, and on
-that row the Sunday scan is the only read that saw the empty cell. The geometry path asks for no scan.
+`applySundayScanCorrections` (`functions/roster-sunday-repair.js`) treats a row as slid when only the
+Sunday scan reads Sunday empty. A single wrong Sunday-scan reading can therefore misplace a week, and the
+geometry witness, where it can read the grid, refuses most of those (measured November 2026). **Decision:**
+recorded, not changed — a lazily copied column scan agrees with a drifted row, and on that row the Sunday
+scan is the only read that saw the empty cell. The geometry path asks for no scan.
 
 ### The sheet's own week is checked only where its heading can be read
 
@@ -1025,13 +929,9 @@ and regenerating in the same commit (the `/new-starter` and `/leaver` skills inc
 The workspace's rules are `.claude/rules/link-designer.md`. What it deliberately does not do, or cannot
 know:
 
-- **Duplicate names are refused from the list you LOADED, not from the collection.**
-  `link-designer-design-naming.js` refuses a name already in this page's list, but two designers holding the
-  same list can each create "Option B" — random Firestore ids, both writes succeed, neither is told. The
-  promise is "you cannot knowingly create a duplicate", not "duplicates cannot exist", though the
-  message reads like the stronger one. **Decision:** not closed — server-owned uniqueness is real
-  machinery for a handful of designers who rarely overlap. Revisit if that changes; the shape is
-  `link-designer-target-sets-store.js`'s transaction.
+- **Duplicate names are refused from the list you LOADED, not from the collection**
+  (`link-designer-design-naming.js`): two designers can each create "Option B". **Decision:** not closed for
+  a handful of designers; the shape if it changes is `link-designer-target-sets-store.js`'s transaction.
 - **The rotation's length and cover weeks rest on evidence class C** — the owner's verbal account
   (`docs/links-26/RULES.md`, which advises getting staffing levels in writing before a design is put
   forward). Fine to build against; not something to present to an assessing manager as a requirement.
@@ -1039,57 +939,34 @@ know:
   `DEFAULT_MAX_RUN`; with the full objective set on, the status line states the achieved figure and the
   shortfall. The trade is **weekends off**: on the 24-line default every weight that reached the target
   cost 3–4 full weekends. **An owner decision still to be made** — a longer run inside the company limit
-  against weekends staff feel — so it is recorded, not tuned (`docs/LINK_DESIGNER_REFERENCE.md` → Line order, the
+  against weekends staff feel — so it is recorded, not tuned (`docs/archive/LINK_DESIGNER_REFERENCE.md` → Line order, the
   run-cap switch has the measurements).
 - **Designs longer than the rotation are left exactly as they are** (`.claude/rules/link-designer.md` →
   Line numbering). The admin's *Keep only the shortlist* bins every design saved before 2 Nov 2026 in
   one press; until then a designer can work on a link nobody is building.
-- **The fatigue-factor panel is an AID, not a fatigue risk assessment** — the risk is a design with few
-  findings being read as approved. It reports which ORR p3 factors are *present*; the ORR's escalation
-  (justify, minimise, assess the residual) is a human process it does not perform.
-  - **FF19 is the owner's reading**, rendered "(definition to confirm)": "a rest day resets it", more
-    lenient than ORR 7.71. On the strict wording all 9 proposal sheets of 28 Sep 2026 have FF19; the
-    owner's reading left 4 clear. The other rows were checked against ORR's *Managing rail staff
-    fatigue* (Aug 2024) on 28 Sep 2026 (`link-designer-fatigue.js`).
-  - **A cover week's hours are an assumption, stated**: the 55-hour row counts each worked cover day,
-    Sunday included, as a quarter of the contracted week (8h 45m) and shows the floor beside it
-    (17 Nov 2026). A count of long duties cannot see a cover week, so it is a floor, and says so.
-  - **Coverage is not completeness.** The night-shift family is asserted not-applicable because CEAs
-    work no nights, and flips live if any duty reaches 00:00–05:00; nothing models workload, commute or
-    circumstance.
-  - **The baseline is the MAIN cycle at its own length** (`weeklyRoster`). Splicing two unrelated
-    rotations end to end reports a longest run that belongs to the join, so a design's figures mean
-    something only once its lines are one rotation.
+- **The fatigue-factor panel is an AID, not a fatigue risk assessment** — it reports which ORR p3 factors
+  are *present*; the escalation is a human process. **FF19 is the owner's reading** ("a rest day resets
+  it", more lenient than ORR 7.71), rendered "(definition to confirm)"; a cover week's hours are a stated
+  assumption; nothing models workload, commute or circumstance; and the baseline is the MAIN cycle at its
+  own length (`link-designer-fatigue.js`).
 - **The generator's objectives genuinely conflict** — line ORDER is one scarce resource, and `gentle`
-  and `variety` are opposites (`docs/LINK_DESIGNER_REFERENCE.md` → Line order). The switches are the
+  and `variety` are opposites (`docs/archive/LINK_DESIGNER_REFERENCE.md` → Line order). The switches are the
   answer: the designer makes the trade.
 - **Interleaving the waves inside the generator is a WON'T-DO, measured** (`.claude/rules/link-designer.md`
   → the generator): a 6h25 turnaround and two long weekends lost for no gain. A test fails if it returns.
-- **The hard-limit check is a WORST CASE on a design, and it enforces nothing.** The consecutive-days
-  limit (`MAX_CONSECUTIVE_WORKED_DAYS`, `link-designer-limits.js`) is **Chiltern's roster limit**, from company
-  policy; its origin is the standard adopted after the **Hidden report** into the 1988 Clapham Junction
-  crash, withdrawn in 2007 — so Hidden is cited as an origin, never a current requirement, and it is not
-  legislation. It passes or fails and renders red on a breach, but:
-  - **It measures the LINK, not a person** — overtime, RDW, cover and swaps are invisible here.
-  - **It is a ceiling, not a prediction** — a spare week's four duties are placed by the clerk week by
-    week, so the figure is what the link *permits*; never quote it as how many days in a row people work.
-  - **It rests on a spare week being four duties, Monday to Saturday** (owner, Aug 2026), with its
-    Sunday counted as worked in the worst case (owner, 31 Oct 2026). If the cover model changes,
-    `SPARE_WORKED_DAYS` and `spareDrawsOnFour` (`link-designer-design.js`) move with it.
+- **The hard-limit check is a WORST CASE on a design, and it enforces nothing.** The consecutive-days limit
+  (`MAX_CONSECUTIVE_WORKED_DAYS`, `link-designer-limits.js`) is **Chiltern's roster limit**; the Hidden report
+  is cited as its origin, never a current requirement, and it is not legislation. **It measures the LINK, not
+  a person**; **it is a ceiling, not a prediction** — never quote it as how many days in a row people work;
+  and it rests on a spare week being four duties Monday to Saturday with its Sunday worked in the worst case
+  (`SPARE_WORKED_DAYS`, `spareDrawsOnFour`, `link-designer-design.js`).
 - **The generator and the grid lose their column headers on a PHONE.** Below 768px each table sits in an
-  `overflow-x: auto` wrapper, which per spec makes it a vertical scroll container too, so the sticky
-  header sticks to a box that never scrolls. **Do not "fix" it with `overflow-y: visible`** — the spec
-  overrides exactly that. Measured at 390×844: the grid is about 43% off-screen with no header for most
-  of the scroll. **Accepted:** the orientation panel says it is best on a desktop or tablet, ≥768px gets
-  the working layout (`link-designer.css` says why 768), and the real fix — a `max-height` nested scrollbox
-  around the main editing path — is a UX decision (`ROADMAP.md` → Link Designer generator). An e2e pins both
-  widths.
+  `overflow-x: auto` wrapper, which per spec makes it a vertical scroll container too, so the sticky header
+  sticks to a box that never scrolls. **Do not "fix" it with `overflow-y: visible`** — the spec overrides
+  exactly that. **Accepted:** the orientation panel says it is best on a desktop or tablet; the real fix (a
+  nested scrollbox) is a UX decision (`ROADMAP.md` → Link Designer generator). An e2e pins both widths.
 - **From 768px to about 830px, at Android's largest text, the grid cuts off its last totals column.**
-  From 768px the wrapper stops scrolling so the day header can stick (`link-designer.css`, the 768px block).
-  Below 1024px the totals' names and the days note may wrap, so it fits at normal text and 1.3×
-  (`e2e/link-designer.spec.js`); at 1.6× (Font size × Display size, invisible to
-  width queries) the table needs 754px and the card clips the last column with no scroll.
-  **Accepted: the owner kept the sticky day header** (10 November 2026).
+  **Accepted: the owner kept the sticky day header** (10 November 2026; `link-designer.css`, the 768px block).
 - **The coverage heat map counts pattern positions, not a named headcount** — every position, designed
   or not, on a scale relative to the week's own peak.
 - **EVERY line rotates and must be filled** — an all-rest line is unfinished, not a vacancy
@@ -1101,14 +978,10 @@ know:
 - **Save concurrency is warn-on-conflict, not merge.** A conflicting save names who saved last and offers
   **"Save mine as new"**; the whole document is still replaced (`link-designer-concurrency.js`). Two devices
   under the SAME display name with an unknown baseline do not conflict-prompt (`conflictOf`'s header).
-- **The consecutive-day hard limit has no document citation yet, and the panel SAYS so.** The evidence
-  gate needs class A or B before anything renders as "must be met"; this is class **C** (owner, Aug
-  2026), so the heading reads "Configured Chiltern limits — policy source outstanding".
-  `POLICY_SOURCE_CONFIRMED` (`link-designer-limits.js`) is its single home, tested in BOTH directions, so the day
-  the citation arrives is a test failure, not a forgotten edit. **Missing:** the policy's title, clause,
-  staff group and effective/review date. **To close:** put it in `CONFIRMED_BASIS`, flip the flag, run
-  `npm test`. Promoting the other limits (turn length, rest between turns, weekly ceiling) needs the
-  confirmed figures — never from recall.
+- **The consecutive-day hard limit has no document citation yet, and the panel SAYS so** (evidence class
+  C). `POLICY_SOURCE_CONFIRMED` (`link-designer-limits.js`) is its single home, tested in BOTH directions.
+  **To close:** put the policy's title, clause, staff group and dates in `CONFIRMED_BASIS`, flip the flag,
+  run `npm test`. Other limits need confirmed figures — never from recall.
 - **Delete is a SOFT delete and the bin is PERMANENT** (owner, 19 Sep 2026): nothing expires a binned
   design and nothing will (`.claude/rules/link-designer.md` → Deletion; `link-designer-deletion.js`'s header).
   `doc-parity.test.mjs` fails if a countdown constant comes back.

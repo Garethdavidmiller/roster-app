@@ -389,6 +389,7 @@ roster-app/
 │   ├── links-26/ ← the new CEA link, **26 lines**, from January 2027: `RULES.md`, `30-days-off/` (the shortlist's designs), `proposals/`, `presentations/` and `tooling/`; README.md is the current state, HISTORY.md the record. The New link page serves its pack PDFs live from here on the Pages mirror (`PACK_BASE`, newlink-config.js)
 │   ├── links-bilingual/ ← a shorter bilingual link: the 6-line options sheet (PDF), `RULES.md`, and `tooling/` (`options.json` the rosters; `check.mjs` checks them, `search.mjs` finds them, `sheet.mjs` builds the PDF). A discussion draft; served publicly by the Pages mirror, so it never names a colleague
 │   ├── timetable-dec26/ ← `tooling/` builds `trains-data.js` (the Trains page) from Chiltern's public December 2026 timetable PDFs, which are never committed; its README has the inputs and the method
+│   ├── archive/ ← SETTLED HISTORY, never the authority: closed decisions told in full, finished plans and readings, resolved limitations, the paused Link Designer reference. Not kept current, stamped or capped; one file per live document it came from; its README says the rules
 │   ├── DECISIONS.md ← what has already been DECIDED, and why, so it is not re-argued. A closed decision whose trigger fires MOVES back to ROADMAP.md
 │   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative for each subject, the `EXC-*` table of current production exceptions, and the four status words
 │   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE whether or not anyone plans it, each with a warning point
@@ -401,7 +402,7 @@ roster-app/
 │   ├── AUTH_AND_SESSIONS.md ← the authentication feature CONTRACT: session, identity and claim, the invariants across them, the architecture (two pure layers and a store), and the shipped design decisions ("Why it is this way"); what is still to do lives in SECURITY_RELEASE_PLAN.md
 │   ├── SECURITY_RELEASE_PLAN.md ← the security tracks' status: **the CANONICAL TRACK STATUS table** (update a stage there and nowhere else; `auth-plan-parity.test.mjs`), and the design and order of the security work NOT yet built (C6, F, C2, C5 and its **OPEN owner decision**, App Check, the rest of Track E)
 │   ├── RECOVERY_RUNBOOK.md      ← the "break glass" backup, rollback and disaster-recovery runbook, and the deploy identity (Workload Identity Federation)
-│   ├── LINK_DESIGNER_REFERENCE.md ← the Link Designer in full: how each part works and the measurements behind its rules. The invariants are `.claude/rules/link-designer.md`
+│   ├── LINK_DESIGNER_REFERENCE.md ← a stub while the Link Designer is paused: what is off and how to bring it and its full reference (in archive/) back. The invariants are `.claude/rules/link-designer.md`
 │   ├── PAYCALC_REFERENCE.md ← the Pay Calculator in full: the pay FIGURES (their one home), the payroll mechanics, state and layout. The invariants are `.claude/rules/paycalc.md`
 │   ├── PAYCALC_BACKPAY.md ← how a pay award reaches the Pay Calculator: the back-pay card, the mid-year rate step, the back-pay assembly. The figures stay in PAYCALC_REFERENCE.md
 │   ├── BRASS_PLAN.md ← modelling BRASS (the RPS pension top-up) in the pay calculator; nothing ships until its owner questions are answered

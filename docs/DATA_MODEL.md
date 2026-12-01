@@ -219,14 +219,6 @@ Also deleted: on the drawer's Sign out (`releaseDevicePush`, `notif.js`), and fo
 `setupRosterAuth`'s sweep (`releasePushForOwner`, `functions/push.js`). Why each exists:
 `.claude/rules/notifications.md`.
 
-**viewerAttempts** (the RETIRED staff PIN's throttle — leftover data, awaiting the owner's purge)
-
-Its only writer, `unlockCalendarViewer`, was deleted in the PIN's server release, and so was its rules
-block: no rule matches the collection, so every client is refused it, the admin included. What is left
-in it — throttle rows keyed by a hashed source, never a member or a raw address, and one
-`_lockout-record` of times and counts — is purged by hand (OPERATIONS_REFERENCE.md → "The staff PIN
-(retired)", step 3); **delete this entry then.**
-
 **clientErrors**
 ```
 memberName   Display name of the member whose session caught the error (≤ 100 chars)
