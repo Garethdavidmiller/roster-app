@@ -14,7 +14,7 @@
  */
 
 import { CONFIG, teamMembers, MONTH_ABB, formatISO, isSunday, parseISODate } from './roster-data.js';
-import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange, keepWholeParts } from './admin-period-dates.js';
+import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange, receiptListNode } from './admin-period-dates.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, onReturnToPage, leaveAfterAsking, DISCARD_QUESTION } from './page-session.js';
 import { startPage } from './page-start.js';
@@ -572,17 +572,7 @@ export function init() {
             const summary = document.createElement('summary');
             summary.textContent = `Show the ${lines.length === 1 ? 'day' : lines.length + ' days'}`;
             details.appendChild(summary);
-            const ul = document.createElement('ul');
-            // Each date and pair of times kept on one line (keepWholeParts); the words read the same.
-            lines.forEach(l => {
-                const li = document.createElement('li');
-                for (const [s, whole] of keepWholeParts(l)) {
-                    if (!whole) { li.append(s); continue; }
-                    const span = document.createElement('span'); span.className = 'keep-whole'; span.textContent = s; li.append(span);
-                }
-                ul.appendChild(li);
-            });
-            details.appendChild(ul);
+            details.appendChild(receiptListNode(document, lines));
             formFeedback.appendChild(details);
         }
         // A RECEIPT DOES NOT TIME OUT: the fold is an interactive control, and a timer would drop focus

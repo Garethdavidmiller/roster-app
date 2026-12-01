@@ -7,7 +7,7 @@
 // costs exactly one day of annual leave.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spareShiftNote, countSpareDays, spareDaysOf, spareWeekDaysOf } from '../admin-al-spare-note.js';
+import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from '../admin-al-spare-note.js';
 import { teamMembers, getBaseShift, isSunday } from '../roster-data.js';
 import { projectAlBooking } from '../admin-al-projection.js';
 
@@ -62,7 +62,7 @@ test('it is third person — a manager books on somebody else\'s behalf from thi
     }
 });
 
-// ── countSpareDays — a day is Spare only while it is STILL Spare (v24.44, owner-reported) ──────
+// ── spareDaysOf — a day is Spare only while it is STILL Spare (v24.44, owner-reported) ──────
 // The owner's Spare week was turned into real shifts by a roster upload; booking one of those days
 // off still said "This is a Spare day — the shift not yet assigned". The count read the base roster.
 
@@ -82,14 +82,14 @@ function findSpare() {
 test('a base Spare day with nothing over it counts', () => {
     const f = findSpare();
     assert.ok(f, 'fixture: no member has a non-Sunday Spare day in 2026');
-    assert.equal(countSpareDays(f.m, [f.iso], new Map()), 1);
-    assert.equal(countSpareDays(f.m, [f.iso], null), 1);
+    assert.equal(spareDaysOf(f.m, [f.iso], new Map()).length, 1);
+    assert.equal(spareDaysOf(f.m, [f.iso], null).length, 1);
 });
 
 test('a Spare day a roster upload has since ASSIGNED does not count', () => {
     const f = /** @type {any} */ (findSpare());
     const assigned = new Map([[f.iso, { type: 'shift', value: '06:00-14:00', source: 'roster_import' }]]);
-    assert.equal(countSpareDays(f.m, [f.iso], assigned), 0,
+    assert.equal(spareDaysOf(f.m, [f.iso], assigned).length, 0,
         'the shift has been assigned, so the note would describe a day that no longer exists');
 });
 
@@ -112,9 +112,9 @@ test('a saved Spare override counts even over a working base', () => {
     const f = /** @type {any} */ (findWorked());
     assert.ok(f, 'fixture: no member has a non-Sunday worked day in 2026');
     const spare = new Map([[f.iso, { type: 'spare_shift', value: 'SPARE' }]]);
-    assert.equal(countSpareDays(f.m, [f.iso], new Map()), 0, 'premise: the base alone is not Spare');
-    assert.equal(countSpareDays(f.m, [f.iso], spare), 1);
-    assert.equal(countSpareDays(null, [f.iso], spare), 0, 'no member, no count');
+    assert.equal(spareDaysOf(f.m, [f.iso], new Map()).length, 0, 'premise: the base alone is not Spare');
+    assert.equal(spareDaysOf(f.m, [f.iso], spare).length, 1);
+    assert.equal(spareDaysOf(null, [f.iso], spare).length, 0, 'no member, no count');
 });
 
 // ── …AND ONLY WHILE IT COSTS A DAY (whole-app check, 10 Nov 2026) ───────────────────────────────
@@ -141,7 +141,7 @@ test('a Spare turn saved on a base rest day is not counted — the booking charg
     const spare = new Map([[f.iso, { type: 'spare_shift', value: 'SPARE' }]]);
     const booked = projectAlBooking({ member: f.m, dates: [f.iso], ovByDate: spare });
     assert.deepEqual([booked.consuming, booked.freeWritten], [[], [f.iso]], 'premise: the booking records the day at no cost');
-    assert.equal(countSpareDays(f.m, [f.iso], spare), 0,
+    assert.equal(spareDaysOf(f.m, [f.iso], spare).length, 0,
         'the note would say "It still uses 1 day of annual leave" about a day the booking does not charge');
 });
 
@@ -154,7 +154,7 @@ test('over a month of Spare turns, the note counts exactly the days the booking 
     // Since 21 Nov 2026 a Spare week stops costing at four, so the Spare days BOOKED can outnumber
     // the days CHARGED — and the note is handed both (admin-al.js), so each must be right.
     const spareDays = spareDaysOf(f.m, dates, spare);
-    assert.equal(countSpareDays(f.m, dates, spare), spareDays.length);
+    assert.equal(spareDaysOf(f.m, dates, spare).length, spareDays.length);
     assert.equal(spareDays.filter(d => booked.consuming.includes(d)).length, booked.consuming.length,
         'every day the booking charges is a Spare day the note counts');
     assert.deepEqual([...booked.consuming, ...booked.freeWritten].filter(d => spareDays.includes(d)).sort(), spareDays,

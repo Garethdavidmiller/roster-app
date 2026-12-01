@@ -33,7 +33,7 @@
  *   IT IS BOUNDED. Only months near today are kept (MONTHS_BEFORE / MONTHS_AFTER), so it cannot grow
  *     into a history of somebody's leave.
  *
- * ── THE LEAVE BALANCE RIDES IN THE SAME COPY (16 Nov 2026) ──────────────────────────────────────
+ * ── THE LEAVE BALANCE RIDES IN THE SAME COPY ──────────────────────────────────────
  *
  * The Annual Leave panel paints the last balance it confirmed while it checks again
  * (calendar-al-lightbox.js). That memo used to be a key of its own per member and year,
@@ -68,7 +68,7 @@ const RESTAMP_AFTER_MS = 86_400_000;
 /** The leave years kept either side of today's: the panel steps a year at a time, and the year
  *  either side of now is as far as a member planning leave usually looks. */
 const LEAVE_YEARS_AROUND = 1;
-/** The retired per-member, per-year balance keys (until 16 Nov 2026). Swept, never read. */
+/** The retired per-member, per-year balance keys. Swept, never read. */
 const RETIRED_LEAVE_PREFIX = 'myb_al_stats_';
 
 /**
@@ -105,7 +105,7 @@ function trim(r) {
     if (r.source) out.source = String(r.source);
     if (r.changedBy) out.changedBy = String(r.changedBy);
     if (r.replacedType) out.replacedType = String(r.replacedType);
-    // The day panel names the allowance a moved January leave day comes out of (v25.18), so the
+    // The day panel names the allowance a moved January leave day comes out of, so the
     // stored copy carries it too — or a launch from it would drop the line until the read settled.
     if (Number.isInteger(r.leaveYear)) out.leaveYear = r.leaveYear;
     return out;

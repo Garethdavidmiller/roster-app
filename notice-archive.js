@@ -11,6 +11,7 @@
  * says nothing about whether notices were posted. Imports only `ls.js`, so it loads in Node.
  */
 import { lsGet, lsSet } from './ls.js';
+import { MONTH_ABB, formatDayMonthYear } from './date-format.js';
 
 /** localStorage key for the archived notices list. */
 const NOTICES_KEY = 'myb_app_notices';
@@ -19,16 +20,12 @@ const ARCHIVE_EXPIRY_DAYS = 180;
 /** The archive keeps the newest this many. */
 const ARCHIVE_MAX = 50;
 
-const _MONTHS = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
-/** @param {any} str */
+/** "D Mon YYYY" → epoch ms, the month read from the app's one table (date-format.js). @param {any} str */
 function _parseNoticeDate(str) {
     const [d, mon, y] = str.trim().split(/\s+/);
-    const m = /** @type {Record<string, any>} */ (_MONTHS)[mon];
-    return (m === undefined) ? NaN : new Date(+y, m, +d).getTime();
+    const m = MONTH_ABB.indexOf(mon);
+    return (m === -1) ? NaN : new Date(+y, m, +d).getTime();
 }
-
-const _MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
-                     'October', 'November', 'December'];
 
 /**
  * A notice's posting date as the app writes a date with its year: the month in full ("22 October 2026",
@@ -42,8 +39,7 @@ const _MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'J
 export function noticeDateInFull(dateStr) {
     const posted = _parseNoticeDate(String(dateStr ?? ''));
     if (isNaN(posted)) return dateStr ?? '';
-    const d = new Date(posted);
-    return `${d.getDate()} ${_MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+    return formatDayMonthYear(new Date(posted));
 }
 
 /**

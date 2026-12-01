@@ -6,7 +6,7 @@
  * had NO test of its own. That is not an oversight anybody could have noticed: it was extracted
  * from `computeCellStates` at v19.32 and moved into this module at v22.17, and the extraction that
  * gave it a SECOND consumer — the in-place entry control, where a person now types a value — is
- * exactly the change that makes the guards matter more. `admin-roster-upload.test.mjs` mentions it
+ * exactly the change that makes the guards matter more. `operations-roster-upload.test.mjs` mentions it
  * once, in a comment.
  *
  * Organised by what a wrong answer COSTS, because the four are not equivalent:
@@ -67,7 +67,7 @@ describe('writing a day the app forbids', () => {
     test('a BARE Other day on a Sunday is refused under its OWN reason, so the review holds it (owner, 7 Nov 2026)', () => {
         // "You can't have training or a meeting on a Sunday": not leave, which means not at work,
         // but a roster that cannot be right. `computeCellStates` holds every such row, whatever the
-        // base says — admin-roster-upload.test.mjs drives that through the state machine.
+        // base says — operations-roster-upload.test.mjs drives that through the state machine.
         for (const base of ['RD', '06:00-14:00']) {
             assert.equal(normaliseCellValue('MEET', base, SUN).value, 'RD', `base ${base}`);
             assert.equal(normaliseCellValue('MEET', base, SUN).guarded, 'sunday-other', `base ${base}`);

@@ -6,18 +6,18 @@
  *
  * Handed the mode, never holding it: calendar-team-view.js owns whether Team View is on and calls
  * `applyTeamViewChrome` each time that changes (the toggle, a relaunch into the grid, "Who’s on with me").
- * It left that file (Nov 2026) because none of it reads the week, the grade or the shared cache.
+ * It left that file because none of it reads the week, the grade or the shared cache.
  */
 
 /**
- * The landscape paper rule, owned by the MODE (v23.20).
+ * The landscape paper rule, owned by the MODE.
  *
- * It used to be installed by the About lightbox's own print button, which meant the paper the
- * roster landed on depended on WHICH ROUTE you printed by: the button gave A4 landscape, while
- * Ctrl+P, the browser's File → Print and AirPrint all fell through to the stylesheet's portrait
- * — measured, by rendering the same page both ways (297×210 against 210×297). (The `p` key does
- * not print here: `calendar-app.js` stops Team View's keys before it.) A seven-column grid of
- * shift times is a landscape document whichever control the reader happened to use.
+ * Installed by a print button, the paper the roster landed on would depend on WHICH ROUTE you
+ * printed by: the button gave A4 landscape, while Ctrl+P, the browser's File → Print and AirPrint
+ * all fell through to the stylesheet's portrait — measured, by rendering the same page both ways
+ * (297×210 against 210×297). (The `p` key does not print here: `initCalendarShortcuts` in
+ * `calendar-keyboard.js` stops Team View's keys before it.) A seven-column grid of shift times is a
+ * landscape document whichever control the reader happened to use.
  *
  * Owning it here also retires the leak it used to guard against. The rule is present exactly
  * while team view is, so it cannot linger into a later portrait calendar print; the old
@@ -43,10 +43,10 @@ export function applyTeamViewChrome(teamViewMode) {
     const teamBtn = document.getElementById('teamViewBtn');
     const legend  = document.querySelector('.legend');
     if (teamBtn) {
-        // AN ACTION IN BOTH VIEWS, NOT A TOGGLE (desktop audit, Nov 2026). In Team view it names
+        // AN ACTION IN BOTH VIEWS, NOT A TOGGLE. In Team view it names
         // the view it goes BACK to, so it is neither chosen nor pressed: it wore the chosen gold
         // and announced "pressed" while saying "Month". No `.active`, no `aria-pressed`.
-        // innerHTML, not textContent (v22.87): the icon is a span the compact form hides, and a
+        // innerHTML, not textContent: the icon is a span the compact form hides, and a
         // plain string here would put the raw emoji back the moment the view toggled. Static
         // markup, no data — nothing here comes from a user or a document.
         teamBtn.innerHTML = teamViewMode

@@ -44,7 +44,7 @@ test('paycalc: the back-pay lump scales the first period of the award window', a
     // The card computes whether or not it is open (v16.00) — the banner and take-home depend on it —
     // so the assertion does not need to expand anything. The hero £ is what the member reads.
     await expect(page.locator('#backPayTotalAmt')).toHaveText('£476.18');
-    await expect(page.locator('#backPayTotalBasis')).toHaveText('5 periods backdated at the rates on record');
+    await expect(page.locator('#backPayTotalBasis')).toHaveText('5 payslips backdated at the rates on record');
     // Compute mode, or the figure above came from a typed one and proves nothing.
     await expect(page.locator('#bpModeCompute')).toBeChecked();
     expect(errors, 'Uncaught JS exceptions on the back-pay card').toHaveLength(0);

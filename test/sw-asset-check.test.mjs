@@ -29,7 +29,7 @@ function toHundredths(v) {
 
 /** COMMENTS ARE NOT ENTRIES (test audit, 7 Nov 2026). Every membership check below read the raw
  *  text of an array, so an entry that had been COMMENTED OUT still counted as listed: commenting
- *  `"./calendar-app.js"` out of CORE_ASSETS, or `'calendar-state.js'` out of NETWORK_FIRST_FILES,
+ *  `"./calendar-app.js"` out of CORE_ASSETS, or `'calendar-state.js'` out of MANAGED_FILES,
  *  left all 511 tests in the 18 suites that read the worker green. The second is a mixed-version
  *  page — the module would fall through to the cache-first branch, whose `caches.match` prefers
  *  the OLDEST cache. The strip storage-key-parity.test.mjs uses (a test file cannot be imported
@@ -67,7 +67,7 @@ test('every root JS module is in BOTH the SW network-first list and a precache l
     // appear *somewhere* in the file, so a module that was network-first but never
     // precached (or vice-versa) passed silently — exactly the half-listed-module gap.
     const arrayOf = (name) => swArray(sw, name);
-    const networkFirst = arrayOf('NETWORK_FIRST_FILES');
+    const networkFirst = arrayOf('MANAGED_FILES');
     // A module is "precached" if it is in CORE_ASSETS (core app) or SUPPLEMENTARY_ASSETS
     // (the guides, cached individually). Both are required to be offline-available.
     const precache     = arrayOf('CORE_ASSETS') + arrayOf('SUPPLEMENTARY_ASSETS');
@@ -81,7 +81,7 @@ test('every root JS module is in BOTH the SW network-first list and a precache l
 
     assert.deepEqual(
         missingNetworkFirst, [],
-        `Root JS modules missing from NETWORK_FIRST_FILES:\n  ${missingNetworkFirst.join('\n  ')}`
+        `Root JS modules missing from MANAGED_FILES:\n  ${missingNetworkFirst.join('\n  ')}`
     );
     assert.deepEqual(
         missingPrecache, [],
@@ -96,12 +96,12 @@ test('every root .html and .css file is precached (offline availability, non-JS 
     // every other html/css lives in CORE_ASSETS. All root html/css are currently precached.
     //
     // IMPORTANT: the precache set is CORE_ASSETS + SUPPLEMENTARY_ASSETS ONLY — deliberately NOT
-    // NETWORK_FIRST_FILES. The warm-up (warmCacheAndSweepOld) fetches CORE/SUPPLEMENTARY/FONT/ICON/SDK
-    // but NEVER NETWORK_FIRST_FILES (which is purely a MATCH set: the managed files served from the
+    // MANAGED_FILES. The warm-up (warmCacheAndSweepOld) fetches CORE/SUPPLEMENTARY/FONT/ICON/SDK
+    // but NEVER MANAGED_FILES (which is purely a MATCH set: the managed files served from the
     // version's cache and never re-fetched once there — the name is history). A file
-    // listed only in NETWORK_FIRST_FILES is served-from-cache-if-present but never PRECACHED, so it is
+    // listed only in MANAGED_FILES is served-from-cache-if-present but never PRECACHED, so it is
     // unavailable on a device that installs and goes offline before ever visiting it. Including
-    // NETWORK_FIRST_FILES here (the pre-fix bug) made that regression pass CI. (Mirrors the JS test's
+    // MANAGED_FILES here (the pre-fix bug) made that regression pass CI. (Mirrors the JS test's
     // precache set above, which was already correct.)
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
     const arrayOf = (name) => swArray(sw, name);
@@ -122,7 +122,7 @@ test('purify.es.mjs is network-first AND precached (the .mjs runtime asset the .
     const arrayOf = (name) => swArray(sw, name);
     const inList = (list, f) => list.includes(`'${f}'`) || list.includes(`"${f}"`) || list.includes(`'./${f}'`) || list.includes(`"./${f}"`);
     const F = 'purify.es.mjs';
-    assert.ok(inList(arrayOf('NETWORK_FIRST_FILES'), F), 'purify.es.mjs must be in NETWORK_FIRST_FILES (served from the version cache, never re-fetched once there)');
+    assert.ok(inList(arrayOf('MANAGED_FILES'), F), 'purify.es.mjs must be in MANAGED_FILES (served from the version cache, never re-fetched once there)');
     assert.ok(inList(arrayOf('CORE_ASSETS') + arrayOf('SUPPLEMENTARY_ASSETS'), F), 'purify.es.mjs must be precached (offline DOCX sanitising)');
 });
 
@@ -375,7 +375,7 @@ test('every SW-listed asset actually exists on disk (no ghost entries)', () => {
     // This closes that gap by asserting the reverse direction. (v16.81 debt sweep.)
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
     const arrayOf = (name) => swArray(sw, name);
-    const LISTS = ['NETWORK_FIRST_FILES', 'CORE_ASSETS', 'SUPPLEMENTARY_ASSETS', 'FONT_ASSETS', 'ICON_ASSETS'];
+    const LISTS = ['MANAGED_FILES', 'CORE_ASSETS', 'SUPPLEMENTARY_ASSETS', 'FONT_ASSETS', 'ICON_ASSETS'];
     const ghosts = [];
     for (const name of LISTS) {
         const body = arrayOf(name);

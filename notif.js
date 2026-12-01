@@ -17,11 +17,11 @@
  *   notifOffByChoice()      → boolean — the member switched them off on this device (not a lapse)
  *   releaseDevicePush(ms?)  → Promise<void> — on SIGN-OUT: drop this device's server record
  *   isIOS()                 → boolean — an iPhone or iPad (iPadOS included)
- *   isStandalonePWA()       → boolean — running as the installed app, not in a browser tab
+ *   isStandalonePWA()       → boolean — running as the installed app, not in a browser tab (display-mode.js)
  *   onPagesMirror()         → boolean — served from the GitHub Pages mirror, not the main address
  *   state = 'on'|'off-default'|'off-lapsed'|'denied'|'unsupported'
  *
- * A DELIBERATE OFF IS 'off-default', NOT 'off-lapsed' (Sep 2026 review). Granted + no subscription is
+ * A DELIBERATE OFF IS 'off-default', NOT 'off-lapsed'. Granted + no subscription is
  * what a lapse and a Disable both look like to the browser, so the Settings card told a member who had
  * just switched them off that they "have stopped". `USER_OFF_KEY` records the choice on the device;
  * a successful subscribe clears it.
@@ -30,6 +30,7 @@
 import { savePushSubscription, deletePushSubscription, currentAuthUid } from './firebase-client.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { NOTIF_PROMPT_DONE } from './storage-keys.js';
+import { isIOS, isStandalone } from './display-mode.js';
 
 const VAPID_PUBLIC_KEY  = 'BDycpNlvciF7kfUv3yxSQ0iRzWdi3BDZipNf-vk7QYaOSsbbIgb5FRSW9GrJlZJlmThoyQrbK0t9sd3hEdmhgSg';
 const VAPID_VER_KEY     = 'myb_vapid_ver';
@@ -37,8 +38,8 @@ const VAPID_FINGERPRINT = VAPID_PUBLIC_KEY.slice(0, 12);
 const PROMPT_DISMISSED  = NOTIF_PROMPT_DONE;
 const SUB_RESAVE_KEY    = 'myb_push_resave_at';   // throttle for the periodic subscription re-save
 const SUB_RESAVE_MS     = 86400000;               // at most one keep-alive re-save per ~24h/device
-const SUB_ENDPOINT_KEY  = 'myb_push_saved_endpoint'; // the endpoint the server record was last saved for (v24.61)
-const SUB_OWNER_KEY     = 'myb_push_saved_owner';    // the uid the server record was last saved under (Oct 2026)
+const SUB_ENDPOINT_KEY  = 'myb_push_saved_endpoint'; // the endpoint the server record was last saved for
+const SUB_OWNER_KEY     = 'myb_push_saved_owner';    // the uid the server record was last saved under
 const USER_OFF_KEY      = 'myb_notif_user_off';   // device-level: the member pressed Disable here
 
 /** Record which account the server record was just saved under (null → nothing to record). */
@@ -61,22 +62,9 @@ export function notifOffByChoice() {
  */
 const noSubState = () => (notifOffByChoice() || lsGet(VAPID_VER_KEY) === null ? 'off-default' : 'off-lapsed');
 
-/** True on iOS/iPadOS (incl. iPadOS reporting as MacIntel with touch). */
-export function isIOS() {
-    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
-/**
- * True when running as an installed Home Screen PWA (standalone display mode). ONE copy (Nov 2026):
- * install-prompt.js, the Settings Notifications card and settings-app.js each kept their own, and
- * three copies of a platform test are three chances for one of them to be the one that is wrong.
- * @returns {boolean}
- */
-export function isStandalonePWA() {
-    return window.matchMedia?.('(display-mode: standalone)').matches === true ||
-           /** @type {any} */ (window.navigator).standalone === true;
-}
+/** iOS/iPadOS, and an installed Home Screen app — both answered by display-mode.js, the one copy of
+ *  each platform test; re-exported here for the modules that already ask notif.js. */
+export { isIOS, isStandalone as isStandalonePWA };
 
 /**
  * True on the GitHub Pages mirror (`garethdavidmiller.github.io/roster-app/`) rather than the main
@@ -98,7 +86,7 @@ export function onPagesMirror() {
  */
 export function notifSupported() {
     if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-    if (isIOS() && !isStandalonePWA()) return false;
+    if (isIOS() && !isStandalone()) return false;
     return true;
 }
 
@@ -109,7 +97,7 @@ export function notifSupported() {
  */
 function swReady() {
     // The timer is cleared once the race settles — left armed, every call that found the worker
-    // ready still kept an 8 s timer alive for nothing (v24.28 review).
+    // ready still kept an 8 s timer alive for nothing.
     /** @type {any} */ let timer;
     return Promise.race([
         navigator.serviceWorker.ready,
@@ -128,7 +116,7 @@ function vapidKey() {
 
 /**
  * How long turning notifications on — or the daily re-save in `getNotifState` — waits for the server
- * to take the record (whole-app check, 17 Nov 2026). A Firestore write settles only when the server
+ * to take the record. A Firestore write settles only when the server
  * acknowledges it, and with no connection that is never — only a sign-out bounded it — so the
  * Settings card sat on "Turning on…", and the bell and the Calendar's strip waited with it. Past this
  * the save counts as failed. Turning on, the rollback below runs, so the 'off-lapsed' the device then
@@ -195,7 +183,7 @@ export async function getNotifState() {
         // resubscribe mid-churn silently lapsed a working device. On null we keep the live
         // subscription and just (re)record the fingerprint best-effort below. A genuinely-rotated
         // old-key sub whose fingerprint was ALSO evicted still self-heals via fanOutPush's 410
-        // cleanup → re-subscribe. (v16.84 review fix.)
+        // cleanup → re-subscribe.
         const _storedFp = lsGet(VAPID_VER_KEY);
         if (_storedFp !== null && _storedFp !== VAPID_FINGERPRINT) {
             // The Push API rejects subscribe() with a NEW applicationServerKey while a
@@ -218,11 +206,11 @@ export async function getNotifState() {
             // error — but THROTTLE it. getNotifState runs on EVERY calendar load (the most-used,
             // offline-first page), so an unconditional write here was a redundant pushSubscriptions
             // write competing with the page's own Firestore traffic every launch. Once per ~24h
-            // per device keeps the self-heal without the per-open write (v16.19).
-            // UNLESS THE ENDPOINT CHANGED (v24.61, iOS audit B4): the push service rotated the
+            // per device keeps the self-heal without the per-open write.
+            // UNLESS THE ENDPOINT CHANGED: the push service rotated the
             // subscription and the service worker renewed it (`pushsubscriptionchange`), so the
             // server record names a dead endpoint until this re-save — the throttle must not hold it.
-            // …AND UNLESS THE DEVICE CHANGED HANDS (Oct 2026 review): a session that ENDED without a
+            // …AND UNLESS THE DEVICE CHANGED HANDS: a session that ENDED without a
             // sign-out (it expired) left the record owned by the last member, so the next one's
             // targeted notices went nowhere and the last member's kept arriving here — for up to a
             // day behind the throttle. The rules now let the same browser take its record over
@@ -238,7 +226,7 @@ export async function getNotifState() {
                 // mislabel a genuinely-LIVE subscription as lapsed. Only stamp the throttle timestamp
                 // on success, so a failed save simply retries on the next load instead of churning
                 // the bell state. (The enable + VAPID-rotation saves already guard their own writes.)
-                // TIME-LIMITED like them (17 Nov 2026): a Firestore write settles only when the server
+                // TIME-LIMITED like them: a Firestore write settles only when the server
                 // acknowledges it, so with no connection this waited for ever, and the bell and the
                 // Calendar's renewal with it. At the limit it is a transient failure like any other —
                 // the subscription stays 'on', the stamp is withheld, and the next load tries again.
@@ -400,7 +388,7 @@ async function _disableNotifications() {
         if (sub) {
             const { endpoint } = sub;
             await sub.unsubscribe();
-            // STARTED, NOT AWAITED (whole-app review, Oct 2026). A Firestore delete resolves only on
+            // STARTED, NOT AWAITED. A Firestore delete resolves only on
             // the server's acknowledgement, so offline this waited for ever and the control sat on
             // "Turning off…". The browser subscription is already gone, which is what stops the
             // notices; the record is tidied when the connection returns, or by the server on its
@@ -438,7 +426,7 @@ async function _disableNotifications() {
  * device being handed over.
  * Best-effort and TIME-BOXED — a sign-out must never wait on a service worker or a network that is
  * not answering. A delete still unconfirmed at the time box is treated as a refused one: the browser
- * subscription is dropped, because walking away left the record reachable (Oct 2026 review). THE
+ * subscription is dropped, because walking away left the record reachable. THE
  * COST, stated rather than discovered: on a slow or offline connection a delete that DID land can be
  * acknowledged too late, so a member signing out of their OWN phone on poor signal comes back to
  * notifications off — the bell reads "off-lapsed" and they switch them on again. Accepted: a member

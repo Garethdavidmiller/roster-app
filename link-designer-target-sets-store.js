@@ -12,15 +12,9 @@
  *
  * Two reasons, and the second is the one that matters.
  *
- * The coordinator hit its ratchet cap (v22.57). That is the trigger, not the argument: `link-designer-app.js`
- * had no room for the four-state picker the review asked for, and the rule the cap enforces is that
- * the next Link Designer rule goes in a domain module rather than back into the big file.
- *
- * The argument is that this code had NO TESTS AT ALL and could not have any. It is a transaction
- * with a conflict window in it, living inside a 3,000-line coordinator that imports the gstatic
- * Firebase SDK, so nothing about it could load in Node — the same wall that kept `pruneOldDocs` and
- * the design store untestable until each was pulled out. Every Firebase handle is INJECTED for
- * exactly that reason: `link-designer-target-sets-store.test.mjs` drives the real decision against a fake
+ * Its own module because it is a transaction with a conflict window in it, and inside the coordinator, which
+ * imports the gstatic Firebase SDK, nothing about it could load in Node to be tested. Every Firebase handle is
+ * INJECTED for exactly that reason: `link-designer-target-sets-store.test.mjs` drives the real decision against a fake
  * Firestore whose `onRead` seam runs a competing writer at the instant between the transaction's
  * read and its commit — the window no ordering of real calls can force.
  *

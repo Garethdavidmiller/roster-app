@@ -92,7 +92,7 @@ export const CARD_TIPS = {
                 heading: 'When something is missing',
                 items: [
                     { icon: '#️⃣', html: 'The count beside the card title is what is <strong>missing</strong> — “2 without a form” — not how many weeks are listed. “All created” means there is nothing to do here.' },
-                    // Added with the state itself (v20.94). Without it, "Weeks open by themselves"
+                    // Added with the state itself. Without it, "Weeks open by themselves"
                     // above is the only thing this panel says about the schedule, and a reviewer
                     // who has been told that will read a stuck week as normal.
                     { icon: '🌑', html: '<strong>Did not open overnight</strong> means the automatic run was due to open that week and did not. Use <strong>Open now</strong> on the row — it works whether or not anyone has worked out why the run stopped.' },
@@ -106,7 +106,7 @@ export const CARD_TIPS = {
                     { icon: '➕', html: '<strong>Add</strong> appears when more people are now eligible than the week was opened with — usually because somebody has just been invited.' },
                     { icon: '📅', html: 'It is offered only while the <strong>first deadline is still ahead</strong>. After that they join from the next week instead, so nobody is recorded as having missed a deadline they were never asked about.' },
                     { icon: '📁', html: '<strong>Previous weeks</strong> lists the weeks that have already run and are still kept — around 13 weeks — so you can look back at what was available when a decision was made.' },
-                    // Added with the feature (v20.95). Without it the only way to discover the
+                    // Added with the feature. Without it the only way to discover the
                     // control is to notice a small button on a row you are trying to scroll past.
                     { icon: '🚪', html: '<strong>Stop asking</strong>, beside a name in <em>Who is being asked</em>, is for somebody who has left. They come out of that week’s counts, stop seeing it on their own page, and a <strong>No longer asked</strong> note names them at the bottom. Their form is kept.' },
                     // NOT "always undone" (overtime-ui-2): a press made before the first deadline can
@@ -146,8 +146,8 @@ export const CARD_TIPS = {
             {
                 heading: 'What the markers mean',
                 items: [
-                    { icon: '🕐', html: '<strong>Submitted after initial deadline</strong> — nothing was received from that person until planning had already started.' },
-                    { icon: '✏️', html: '<strong>Changed after initial deadline</strong> shows what that day used to say. It appears only on days that actually moved, so wherever you see it, something changed there.' },
+                    { icon: '🕐', html: '<strong>Submitted after the first deadline</strong> — nothing was received from that person until planning had already started.' },
+                    { icon: '✏️', html: '<strong>Changed after the first deadline</strong> shows what that day used to say. It appears only on days that actually moved, so wherever you see it, something changed there.' },
                     { icon: '🔄', html: '<strong>Roster changed since this answer</strong> is the opposite: they have not changed their mind — their shift has moved under an answer that was tied to it.' },
                     // The last two had no line here until the overtime-ui sweep (Nov 2026).
                     { icon: '🆕', html: '<strong>Added after this week opened</strong> — they were asked after the week began, so a name under <em>No response</em> may simply be new to it rather than gone quiet.' },

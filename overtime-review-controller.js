@@ -72,9 +72,10 @@
 
 import * as OTD from './overtime-data.js';
 import {
-    weekLabel, weekSpan, deadlineLabel, rowStateCopy, countsCopy, isWithdrawn, putBackWindow, weekDates,
-    writeOutcomeUnknown,
+    weekLabel, weekSpan, rowStateCopy, countsCopy, isWithdrawn, putBackWindow,
+    weekDates, writeOutcomeUnknown,
 } from './overtime-format.js';
+import { deadlineLabel } from './overtime-phase.js';
 import { phaseAt } from './overtime-phase.js';
 import { renderWeekDetail as paintWeekDetail, stampPrinted, refocus, focusLost } from './overtime-manager.js';
 import { confirmDialog } from './overlay.js';
@@ -230,7 +231,7 @@ function renderHorizonRow(w) {
     // The scheduler tops these up nightly; this is the same thing, now, when you have just
     // invited somebody and want them to see a form.
     //
-    // ONE SERVER-SIDE NUMBER, not two subtracted here (v21.15). This used to be
+    // ONE SERVER-SIDE NUMBER, not two subtracted here. This used to be
     // `audienceCount - expected`, and those count different populations: `expected` is net of
     // withdrawals while the top-up compares against every participant document. So one use of
     // "Stop asking" gave the row a permanent "Add 1" that reported "Nobody new to add" and came
@@ -244,15 +245,14 @@ function renderHorizonRow(w) {
            <button type="button" class="ot-row-btn" data-open="${esc(w.weekEnding)}"
                    aria-pressed="${selectedWeek === w.weekEnding}">View</button>`
         : (w.canCreate
-            // Secondary, not primary: since v20.61 this week opens by itself overnight, so the
-            // button is the "I want it now" shortcut rather than the thing a reviewer must
-            // remember to press. Making it the loudest control on the row would teach a habit
-            // the system exists to remove.
+            // Secondary, not primary: the week opens by itself overnight, so the button is the "I want
+            // it now" shortcut rather than the thing a reviewer must remember to press. Making it the
+            // loudest control on the row would teach a habit the system exists to remove.
             //
-            // Unless the schedule has already failed this week (v20.94), where that reasoning
-            // inverts exactly: the system is not going to do it, the label says so, and a
-            // recessive button under a red label reads as "nothing you can do".
-            ? `<button type="button" class="ot-row-btn${w.state === 'not-created-overdue' ? ' ot-row-btn--primary' : ''}" data-create="${esc(w.weekEnding)}">Open now</button>`
+            // Unless the row is RED (`tone: 'bad'`) — the overnight run failed, or the first deadline
+            // has already passed with no form — where that reasoning inverts exactly: a recessive
+            // button under a red label reads as "nothing you can do".
+            ? `<button type="button" class="ot-row-btn${tone === 'bad' ? ' ot-row-btn--primary' : ''}" data-create="${esc(w.weekEnding)}">Open now</button>`
             : '');
     // A deadline that has gone is stated in the past tense (overtime-ui-16): the first row is always
     // a closed week, and it said "Closes …" beside "Form closed". Past at the instant, as phases are.
@@ -293,8 +293,7 @@ function renderPastWeekRow(w) {
  * Preview first, always. The server runs the SAME code for the preview and the commit, so what
  * a reviewer approves here is exactly what gets created — and the participant count is the part
  * worth approving, because during the restricted beta it is one rather than the whole team.
- */
-/**
+ *
  * ── A PRESS THAT SHOWS NOTHING HAS NOT HAPPENED ─────────────────────────────────────────────
  *
  * This used to go straight to the network. The dry run is a Cloud Function call — on 4G, from
@@ -331,11 +330,11 @@ async function previewWindow(weekEnding, btn) {
     if (text) {
         text.innerHTML = `Open the availability form for <strong>${esc(weekLabel(weekEnding))}</strong>?<br>`
             + `Roster week ${esc(weekSpan(w.weekStart, w.weekEnding))} · `
-            + `initial deadline ${esc(deadlineLabel(w.initialDeadlineAt))}<br>`
+            + `first deadline ${esc(deadlineLabel(w.initialDeadlineAt))}<br>`
             + `<strong>${w.audience === 'restricted' ? 'Beta audience' : 'All eligible staff'}</strong>`
             // Guarded because a deploy-window version skew (older function, newer client) would
             // otherwise print the literal word "undefined" into a confirmation about creating
-            // a week — omitting the count is honest, inventing one is not (v21.59).
+            // a week — omitting the count is honest, inventing one is not.
             + (Number.isFinite(w.expectedCount)
                 ? ` · ${w.expectedCount} expected ${w.expectedCount === 1 ? 'participant' : 'participants'}`
                 : '');
@@ -491,7 +490,7 @@ function wireConfirmBar() {
 /**
  * The pending auto-hide from the last SUCCESS flash.
  *
- * ── A TIMER FROM ONE MESSAGE MUST NOT CLOSE THE NEXT ONE (v21.15) ───────────────────────────
+ * ── A TIMER FROM ONE MESSAGE MUST NOT CLOSE THE NEXT ONE ───────────────────────────
  *
  * A success flash hides itself after 2.5 seconds, and that timer used to be untracked. Every
  * success is followed by `loadHorizon()`, so the reviewer is back in a live list with up to two
@@ -573,7 +572,6 @@ function hideConfirmBar() {
 
 // ── Week detail (filled in by the Manager workspace step) ───────────────────────────────────
 
-/** @param {string} weekEnding */
 /**
  * @param {string} weekEnding
  * @param {{ scroll?: boolean }} [opts] `scroll: false` when the page CHOSE the week rather than
@@ -624,11 +622,11 @@ async function renderWeekDetail(weekEnding) {
         // The week has left the horizon (a rebuild after it crossed retention mid-session).
         // A silent return here would strand whatever the card shows — including a disabled
         // "Refreshing…" button, which wireRefresh promises can never survive — so say what
-        // happened and clear the selection instead (v21.56, external sweep).
+        // happened and clear the selection instead (external sweep).
         selectedWeek = null;
         weekShown = null;
         host.innerHTML = '<div class="ot-state">That week is no longer available — pick a week above.</div>';
-        // EMPTY, not `hidden` (v21.94). `selectWeek` clears this chip by writing '' and relying on
+        // EMPTY, not `hidden`. `selectWeek` clears this chip by writing '' and relying on
         // the `.card-year-chip:empty { display: none }` rule; setting `hidden` here was a second
         // mechanism that nothing ever undoes, so once this branch ran the ratio was gone for the
         // rest of the page life — a later week would write `4/6` into an element still hidden.

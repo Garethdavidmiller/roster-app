@@ -415,10 +415,10 @@ test('paycalc: a payslip that cannot be read stops the backup, and the card name
     const status = page.locator('#ptSaveStatus');
     await page.locator('#ptDownload').click();
     await expect(status).toHaveText("The payslip paid 3 July 2026 (P16) couldn't be read on this device, so a backup made "
-        + 'now would be missing it. Nothing was saved. Tap Download backup to try again.');
+        + 'now would be missing it. Nothing was saved. Select Download backup to try again.');
     await expect(status).toHaveClass(/pt-status--warn/);
     await page.locator('#ptCopy').click();
-    await expect(status).toContainText('Nothing was copied. Tap Copy as text to try again.');
+    await expect(status).toContainText('Nothing was copied. Select Copy as text to try again.');
     expect(await page.evaluate(() => /** @type {any} */ (window).__copied.length), 'no partial copy reaches the clipboard').toBe(0);
     expect(downloads, 'no partial file is offered').toBe(0);
 

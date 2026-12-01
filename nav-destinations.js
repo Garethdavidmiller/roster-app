@@ -3,7 +3,7 @@
  * nav-destinations.js — WHERE the drawer can take you, as data: the page pills, the Latest documents,
  * the Reference guides, the App Notices section colours, and the one rule for which pills a person sees.
  *
- * Moved out of nav-panel.js (Nov 2026) so the lists are IMPORTED rather than read as text. About
+ * Moved out of nav-panel.js so the lists are IMPORTED rather than read as text. About
  * fourteen regexes in the test suite used to parse these arrays out of nav-panel.js's source, so a
  * reformatted line, a reordered key or a quote style changed what a parity test saw without changing
  * the app — and a test that cannot read the list fails as "re-anchor me", or worse, passes on half of
@@ -22,7 +22,7 @@
 
 /**
  * Page navigation destinations. The current page is NOT omitted — it renders as an inert
- * `aria-current` pill (see `visiblePills` and nav-panel.js's `_inject`), so the row is the same shape
+ * `aria-current` pill (see `visiblePills` and nav-panel-markup.js's `injectNavPanel`), so the row is the same shape
  * on every page and the drawer doubles as a map rather than a list of exits.
  * colorClass is the page's own colour, Admin's navy with gold text (css-tokens.md → "A page is one
  * colour and one emoji"); `label` is its emoji and name, which its header and About badges repeat.
@@ -114,7 +114,7 @@ export const NAV_GUIDES = Object.freeze([
  * One entry per section a notice can archive under, or its App Notices chip falls back to the
  * neutral grey; `calendar-notices.test.mjs` fails on an archived section with no entry here, and on
  * an entry with no `--on-navy-*` colour in shared.css.
- * `Links` stays beside `Link Designer`: a notice archived before the page was renamed (v27.10) keeps the old section name.
+ * `Links` stays beside `Link Designer`: a notice archived before the page was renamed keeps the old section name.
  * @type {Readonly<Record<string, string>>}
  */
 export const SECTION_MODS = Object.freeze({ Pay: 'pay', 'Link Designer': 'links', Links: 'links', Settings: 'settings', Operations: 'ops', Calendar: 'calendar', Trains: 'trains', 'New CEA Link': 'newlink', 'New link': 'newlink', 'Links Selector': 'selector' });

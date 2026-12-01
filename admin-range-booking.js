@@ -32,17 +32,17 @@ import { teamMembers } from './roster-data.js';
 import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate, isSaveInFlight, setSaveInFlight,
          hasOverrideAuthorityFor } from './admin-overrides.js';
 import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
-import { keepWholeHtml, keepWholeParts } from './admin-period-dates.js';
+import { keepWholeHtml, receiptListNode } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
-import { rangeSundayCorrections, yearShiftWords, sundayShiftWords } from './admin-al-projection.js';
+import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally } from './admin-al-projection.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { clearedDaysLine, withClearedDays } from './admin-own-write.js';
 import { setStatus } from './status-text.js';
 import { unconfirmedWriteLine, saveFailureMessage, signedOutLine } from './claim-retry.js';
-/** A failed read's way back: the Saved Changes card's own ↻ Retry (admin-override-store.js), never a reload, which
+/** A failed read's way back: the Saved Changes card's own ↻ Try again (admin-override-store.js), never a reload, which
  *  re-runs sign-in and every card and throws away what is staged in the week grid. */
-const RETRY_LINE = "Couldn't load this member's saved changes — open Saved Changes and select ↻ Retry.";
+const RETRY_LINE = 'Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.';
 
 /**
  * Why a card cannot yet say anything about `member`'s records — the preview's empty state and the Save click's
@@ -94,7 +94,7 @@ function unreadLine(member, { preview = false } = {}) {
  * @param {Function}          [cfg.onClick]       Runs at the very top of the save click, before the member/dates
  *   guard (AL: captures + resets the over-limit-confirmed flag, exactly as the old top-of-handler code did).
  * @param {(ctx: { member: string, dates: string[], memberObj: any, ovByDate: Map<string, any>|null })
- *   => any} [cfg.project]  WHAT THIS SAVE WILL DO (v23.79) — given the stored state. Its result is handed to `renderReady`
+ *   => any} [cfg.project]  WHAT THIS SAVE WILL DO — given the stored state. Its result is handed to `renderReady`
  *   as `projection` so the preview can describe the save truthfully rather than describing the roster,
  *   and its `counts.writing` decides whether Save has anything to record. Both cards supply one (the
  *   Absence card since Nov 2026, so a range whose days are all left as they are cannot be saved);
@@ -135,7 +135,7 @@ export function createRangeBookingSection(cfg) {
         return getDateRange(fromInput.value, toInput.value);
     }
 
-    /** True while this card's save is waiting on the server (v24.26). */
+    /** True while this card's save is waiting on the server. */
     let saving = false;
 
     /**
@@ -213,7 +213,7 @@ export function createRangeBookingSection(cfg) {
             sundayNote: sundayShiftWords(n),
         });
 
-        // "Is there anything to write?". `saving` first (v24.26): this runs on a date change and admin-app's
+        // "Is there anything to write?". `saving` first: this runs on a date change and admin-app's
         // _refreshAlPreview, so while a held save waits it would re-arm Save from the form alone — and
         // the held save's new documents are not in the cache yet, so a second tap books every day again.
         saveBtn.disabled = saving || p.toWrite === 0;
@@ -243,7 +243,7 @@ export function createRangeBookingSection(cfg) {
         const lines = (/** @type {any} */ args) => buildSaveReceipt({ toSave: [], removed: [], memberName: member,
             formatDate: formatDisplay, describe: () => 'Sunday, set as a rest day', ...args }).lines;
         return {
-            leftAlone: [...(skipped.length ? lines({ skipped, keptLeave }) : []), ...(cfg.leftAloneLines?.(plan.projection, plan.ovByDate) ?? [])],
+            leftAlone: [...(skipped.length ? lines({ skipped, keptLeave, fromRange: true }) : []), ...(cfg.leftAloneLines?.(plan.projection, plan.ovByDate) ?? [])],
             sundays: plan.sundays.length ? lines({ toSave: plan.sundays.map(date => ({ date, type: 'correction', value: 'RD' })) }) : [],
         };
     }
@@ -273,20 +273,7 @@ export function createRangeBookingSection(cfg) {
             const doc  = feedbackEl.ownerDocument;
             const wrap = doc.createElement('div');
             wrap.className = 'save-receipt';
-            const ul = doc.createElement('ul');
-            for (const l of lines) {
-                const li = doc.createElement('li');
-                // Each date and pair of times kept on one line (keepWholeParts); the words read the same.
-                for (const [s, whole] of keepWholeParts(l)) {
-                    if (!whole) { li.appendChild(doc.createTextNode(s)); continue; }
-                    const span = doc.createElement('span');
-                    span.className = 'keep-whole';
-                    span.textContent = s;
-                    li.appendChild(span);
-                }
-                ul.appendChild(li);
-            }
-            wrap.appendChild(ul);
+            wrap.appendChild(receiptListNode(doc, lines));
             feedbackEl.appendChild(wrap);
         }
     }
@@ -331,7 +318,7 @@ export function createRangeBookingSection(cfg) {
 
         if (cfg.preSave && cfg.preSave({ member, dates, memberObj: plan.memberObj })) return;
 
-        // ONE WRITE AT A TIME ON THIS PAGE (v24.38). This card and Change a Shift each read the same
+        // ONE WRITE AT A TIME ON THIS PAGE. This card and Change a Shift each read the same
         // day's existing record and each replace it; run together, both deleted the old document and
         // each wrote a new one, leaving two for the day. The grid's in-flight flag is the shared lock.
         if (isSaveInFlight()) {
@@ -342,7 +329,7 @@ export function createRangeBookingSection(cfg) {
         saving = true;
         setSaveInFlight(true);
         saveBtn.disabled    = true;
-        // No count on the button (21 Nov 2026): the range's length was neither the days charged nor
+        // No count on the button: the range's length was neither the days charged nor
         // the days written — "Saving 7 days…" under a preview of "4 days" over a Spare week.
         saveBtn.textContent = 'Saving…';
 
@@ -366,36 +353,23 @@ export function createRangeBookingSection(cfg) {
                 : sundayCount ? [`${sundayCount === 1 ? '1 Sunday' : `${sundayCount} Sundays`} in the range set as ${sundayCount === 1 ? 'a rest day' : 'rest days'}`] : [];
             // …and a change staged in Change a Shift on a booked day, which the booking cleared (admin-own-write.js).
             const lines = [...receipt.leftAlone, ...sundays, ...(cleared.length ? [clearedDaysLine(cleared)] : [])];
-            // Days that already held leave, as the preview counted them — only when the writer wrote the
-            // plan's days, for the Sundays' reason above: a receipt may not name a day it did not change.
+            // What the booking recorded, by the preview's own tally (`bookingTally`) — only when the writer wrote the
+            // plan's days, for the Sundays' reason above: a receipt may not name a day it did not change. An Absence
+            // card's projection has no leave lists, so its count is the days written.
             const asPlanned = workingCount === plan.toWrite;
             const proj = asPlanned ? plan.projection : null;
-            const held = proj?.counts.alreadyBooked ?? 0;
-            // …and the days it CHARGED and wrote at no cost, as the preview said them (21 Nov 2026): the
-            // count written read "Recorded 6 days" over a Spare week the preview called "4 days (+ 2 …)".
-            const heldSet = new Set(proj?.alreadyBooked ?? []);
-            const lieu = new Set(proj?.lieuLost ?? []);
-            // An Absence card's projection has no leave lists: nothing written there is "at no cost".
-            // …with a new day charged that only moved its Spare week's four, free on balance (`capFreed`).
-            const capFreed = typeof proj?.capFreed === 'number' ? proj.capFreed : 0;
-            const free = (Array.isArray(proj?.freeWritten) ? proj.freeWritten.filter((/** @type {string} */ d) => !heldSet.has(d) && !lieu.has(d)).length : 0) + capFreed;
-            // The years that RISE, a day given back to another year apart (`spent`, external review of v26.55).
-            const charged = typeof proj?.spent === 'number' ? proj.spent : proj?.charged;
-            // The days written that take a day in lieu back: recorded, and said (whole-app review, 24 Nov 2026).
-            const lieuWritten = [...lieu].filter(d => !heldSet.has(d));
-            // …counted ONCE (review of v26.72): a lieu day the booking also charges is in `charged` already, and
-            // "Recorded 2 days" said two for one (a Dispatcher's worked bank holiday did that until 29 Nov 2026). Only a
-            // lieu day the booking does not charge — leave over a worked Boxing Day — is added, or the receipt would say
-            // "Recorded 0 days".
-            const charging = new Set(proj?.consuming ?? []);
-            const recorded = proj && typeof charged === 'number'
-                ? charged + held + lieuWritten.filter(d => !charging.has(d)).length : workingCount;
+            const tally = proj ? bookingTally(proj) : null;
+            const held = tally?.held.length ?? 0;
+            const free = tally?.free ?? 0;
+            const capFreed = tally?.capFreed ?? 0;
+            const lieuWritten = tally?.lieuWritten ?? [];
+            const recorded = tally?.recorded ?? workingCount;
             const shift = proj ? yearShiftWords(proj.byYear) : '';
             _say('success');
             // Through setStatus even though the string arrives from a CONFIG CALL — `successFeedback`
-            // returns '✓ Recorded …', which no regex in status-glyph-parity can see (v21.94).
+            // returns '✓ Recorded …', which no regex in status-glyph-parity can see.
             _showSaved(cfg.successFeedback(recorded, member, held, free, capFreed, shift, lieuWritten), member, lines);
-            // A receipt that names days does not time out — the week grid's rule (v21.38): a manager
+            // A receipt that names days does not time out — the week grid's rule: a manager
             // checking it against a paper request can outlast any number picked here.
             if (!lines.length) fadeFeedback(feedbackEl, 'feedback', 7000);
             // The form resets and Change-a-Shift scrolls into view below, so also fire
@@ -422,14 +396,14 @@ export function createRangeBookingSection(cfg) {
             // Whatever is said, a change staged on a day that DID land was cleared, and is named (admin-own-write.js).
             _say('error', withClearedDays(unconfirmedWriteLine(err, 'this booking', 'Saved Changes')
                 // Signed out while a chunk waited (claim-retry.js): held for that account, and
-                // earlier chunks may have landed — the same check either way (v24.37). Or refused
-                // because an earlier write on this page is unconfirmed (v24.39).
+                // earlier chunks may have landed — the same check either way. Or refused
+                // because an earlier write on this page is unconfirmed.
                 ? '⚠ ' + ((/** @type {any} */ (err)).partialCommit ? signedOutLine('the rest of this booking', 'Saved Changes') : saveFailureMessage(err))
                 : (/** @type {any} */ (err)).partialCommit
                 // A long range failed mid-way after earlier chunks committed. recordRangeOverrides
                 // has already resynced the Saved-changes list from Firestore, so the admin can see
-                // exactly what did land before retrying (v16.25). A later part REFUSED because a
-                // colleague had changed one of its days is said as that, not as the connection (v25.90).
+                // exactly what did land before retrying. A later part REFUSED because a
+                // colleague had changed one of its days is said as that, not as the connection.
                 ? ((/** @type {any} */ (err)).code === DELETE_REFUSED
                     ? '⚠ Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
                     : '⚠ The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.')
@@ -447,7 +421,7 @@ export function createRangeBookingSection(cfg) {
             // SUCCESS path picker.reset() has already cleared the range and updatePreview() disabled
             // the button (empty selection); forcing disabled=false here left the primary action
             // clickable with nothing selected and an empty-state preview. updatePreview() is correct
-            // for BOTH outcomes (success → empty → disabled; error/no-op → range kept → enabled) (v16.19).
+            // for BOTH outcomes (success → empty → disabled; error/no-op → range kept → enabled).
             saveBtn.textContent = cfg.savingLabel;
             saving = false;
             setSaveInFlight(false);

@@ -77,22 +77,25 @@ export function hiddenAbsenceWords(before, after, date = '') {
 }
 
 /**
- * A staged day the save deliberately leaves alone — leave on a rest day the leave card's range skips (owner, 30 Nov
- * 2026; a week-grid day answered "No" from v23.88 until then) — in the words the receipt and the preview beside Save both say it in, so they are true BEFORE Save as
- * well as after it: never "was left". `kept`: the day already holds leave, which stands; tapping the day's lit AL
- * pill again stages its removal (admin-week-editor.js), which is what the bracket tells the reader.
- * CHRISTMAS DAY AND BOXING DAY are left alone for a different reason (v25.37): leave there is never counted, and a
- * member due at work already has it, shown from the roster — so the day is named as itself, not as a rest day it may
- * not have been.
- * @param {string} date ISO @param {boolean} kept @returns {string}
+ * A staged day the save deliberately leaves alone — leave on a rest day the leave card's range skips — in the words the
+ * receipt and the preview beside Save both say it in, so they are true BEFORE Save as well as after it: never "was
+ * left". `kept`: the day already holds leave, which stands, and the bracket says how to remove it. In the week grid
+ * that is tapping the day's lit AL pill again (admin-week-editor.js); the leave card's RANGE has no control for one
+ * day, so from there it points to Change a Shift, as the Absence card's lines do (`admin-sick.js`).
+ * CHRISTMAS DAY AND BOXING DAY are left alone for a different reason: leave there is never counted, and a member due
+ * at work already has it, shown from the roster — so the day is named as itself, not as a rest day it may not have
+ * been.
+ * @param {string} date ISO @param {boolean} kept @param {boolean} [fromRange] said by the leave card's range
+ * @returns {string}
  */
-export function leftAloneWords(date, kept) {
+export function leftAloneWords(date, kept, fromRange = false) {
+    const remove = fromRange ? 'to remove it, select AL on that day in Change a Shift' : 'to remove it, select AL on this day again';
     const xmas = isChristmasClosureDate(date) ? (date.endsWith('-12-25') ? 'Christmas Day' : 'Boxing Day') : '';
     if (xmas) return kept
-        ? `${xmas} — the leave already recorded here stays, and is never counted (to remove it, select AL on this day again)`
+        ? `${xmas} — the leave already recorded here stays, and is never counted (${remove})`
         : `${xmas}, never counted: nothing to record`;
     return kept
-        ? 'rest day — the leave already recorded here stays (to remove it, select AL on this day again)'
+        ? `rest day — the leave already recorded here stays (${remove})`
         : 'rest day — no leave needed, nothing to record';
 }
 
@@ -109,21 +112,23 @@ export function leftAloneWords(date, kept) {
  * @param {(dateISO: string) => string} args.formatDate display form, e.g. `13 Jul`
  * @param {(entry: {type: string, value: string}) => string} args.describe what a day now is, in the
  *   app's own words — injected because that vocabulary lives with the type table, not here
- * @param {string[]} [args.skipped] dates that were STAGED and deliberately not written — annual
- *   leave on a rest day the admin answered "rest day — free" (v23.88). Named in the lines, never
- *   counted as a change: nothing was written, and a save that quietly dropped a row would be the
- *   silent decision the swapped-day question exists to end.
+ * @param {string[]} [args.skipped] dates that were STAGED and deliberately not written — leave on a
+ *   rest day the leave card's range skips, or on Christmas Day or Boxing Day. Named in the lines, never
+ *   counted as a change: nothing was written, and a save that quietly dropped a row would be a silent
+ *   decision.
+ * @param {boolean} [args.fromRange] the leave card's range wrote it, so a kept day's removal is pointed at Change a
+ *   Shift (`leftAloneWords`)
  * @param {Map<string, string>} [args.changes] date → the day's before → after (`changeWords`), as the
  *   preview beside Save said it; a day with none is described by `describe`
  * @param {string[]} [args.keptLeave] the SUBSET of `skipped` that still holds a leave record after
- *   the save (v23.93). Nothing was written for these either — but the Calendar will go on showing
+ *   the save. Nothing was written for these either — but the Calendar will go on showing
  *   leave on them, so they may not be reported with the same words as a day that is genuinely
  *   clear. See the block above their line.
  * @returns {{ summary: string, lines: string[] }} `summary` is the headline; `lines` is one per day,
  *   in date order. `lines` is empty only when nothing changed, which callers already guard against.
  */
 export function buildSaveReceipt({ toSave, removed, memberName, formatDate, describe, skipped = [],
-                                   keptLeave = [], changes = new Map() }) {
+                                   keptLeave = [], changes = new Map(), fromRange = false }) {
     /** @type {Array<{ date: string, text: string }>} */
     const rows = [];
 
@@ -145,20 +150,17 @@ export function buildSaveReceipt({ toSave, removed, memberName, formatDate, desc
             : { date: '\uffff', text: 'A change was removed (its date could not be read)' });
     });
 
-    // A DAY DELIBERATELY LEFT ALONE IS PART OF WHAT HAPPENED (v23.88). Annual Leave on a rest day
-    // the admin answered "rest day — free" is not written at all — it costs nothing and there is
-    // nothing to record — and a save that quietly dropped a staged row would be the silent decision
-    // this whole area exists to end. It is named, and it is NOT counted as a change.
-    // …AND "NOTHING WAS WRITTEN" IS NOT THE SAME FACT AS "THIS DAY HAS NO LEAVE" (v23.93, external
-    // review of v23.92). A rest day answered "free" may already hold a leave document — every one
-    // the week grid wrote before v23.88 does — and answering the question does not remove it, which
-    // is correct: removal is selecting AL on the day again (an untick never deletes since the owner's
-    // decision of 10 Nov 2026), not answering a question. But the Calendar
-    // will still show 🏖️ AL on that day, so reporting it in the same words as an empty day told the
-    // manager the opposite of what they were about to see. The line names what remains and how to
-    // clear it, because the receipt is the last thing read before the grid is trusted.
+    // A DAY DELIBERATELY LEFT ALONE IS PART OF WHAT HAPPENED. Leave on a rest day the range skips is
+    // not written at all — it costs nothing and there is nothing to record — and a save that quietly
+    // dropped a staged row would be a silent decision. It is named, and it is NOT counted as a change.
+    // …AND "NOTHING WAS WRITTEN" IS NOT THE SAME FACT AS "THIS DAY HAS NO LEAVE". A skipped rest day may
+    // already hold a leave document, and skipping never deletes it (an untick never deletes either,
+    // owner, 10 Nov 2026). But the Calendar will still show 🏖️ AL on that day, so reporting it in the
+    // same words as an empty day told the manager the opposite of what they were about to see. The line
+    // names what remains and how to clear it (`leftAloneWords`), because the receipt is the last thing
+    // read before the grid is trusted.
     const kept = new Set(keptLeave);
-    skipped.forEach(date => rows.push({ date, text: `${formatDate(date)} — ${leftAloneWords(date, kept.has(date))}` }));
+    skipped.forEach(date => rows.push({ date, text: `${formatDate(date)} — ${leftAloneWords(date, kept.has(date), fromRange)}` }));
 
     rows.sort((a, b) => a.date.localeCompare(b.date));
 

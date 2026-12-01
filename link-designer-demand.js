@@ -37,7 +37,7 @@
  * 2026 movements fall after the current 23:25 finish, so Sunday's `outside` figure is large and the
  * hours are named. It is stated, not scored, because moving a boundary is a business decision.
  */
-import { DAYS, ROTATING_LINES, dayClass, startMinutes, endMinutesAbs } from './link-designer-design.js';
+import { DAYS, DAY_SHORT, ROTATING_LINES, dayClass, startMinutes, endMinutesAbs } from './link-designer-design.js';
 
 /**
  * Provenance for the demand profile, rendered under the heat map. A demand curve with no version on
@@ -65,7 +65,7 @@ export const DEC_2026_SOURCE = Object.freeze({
 });
 
 /** The three shapes the timetable has. Named once — the profile is keyed by them throughout. */
-export const DAY_CLASS_KEYS = /** @type {const} */ (['weekday', 'sat', 'sun']);
+const DAY_CLASS_KEYS = /** @type {const} */ (['weekday', 'sat', 'sun']);
 
 /**
  * Every passenger movement, as `[minutesSinceMidnight, cars, isArrival]` — sorted, per day class.
@@ -284,19 +284,14 @@ export function peakHours(profile, cls) {
     return { byMv, byCars, differ: byMv !== null && byCars !== null && byMv !== byCars };
 }
 
-/** Short display name for a single day key. */
-export const DAY_LABEL = /** @type {Record<string, string>} */ (Object.freeze({
-    sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat',
-}));
-
 /**
  * The three day classes, each with the day key that stands for it and the label a reader sees.
  * Ordered as the heat map's own rows run.
  */
 export const DAY_CLASSES = Object.freeze([
     Object.freeze({ cls: 'weekday', day: 'mon', label: 'Mon–Fri' }),
-    Object.freeze({ cls: 'sat', day: 'sat', label: 'Sat' }),
-    Object.freeze({ cls: 'sun', day: 'sun', label: 'Sun' }),
+    Object.freeze({ cls: 'sat', day: 'sat', label: DAY_SHORT.sat }),
+    Object.freeze({ cls: 'sun', day: 'sun', label: DAY_SHORT.sun }),
 ]);
 
 /**
@@ -452,7 +447,7 @@ export function summariseDemand({ movements, spans, days, windowFor }) {
  */
 export function describeHours(entries, cap = 4) {
     const shown = entries.slice(0, cap)
-        .map(e => `${e.label ?? DAY_LABEL[e.day] ?? e.day} ${String(e.hour).padStart(2, '0')}:00`);
+        .map(e => `${e.label ?? DAY_SHORT[e.day] ?? e.day} ${String(e.hour).padStart(2, '0')}:00`);
     const more = entries.length - shown.length;
     return more > 0 ? `${shown.join(', ')}, +${more} more` : shown.join(', ');
 }
@@ -469,7 +464,7 @@ export function describeHours(entries, cap = 4) {
  */
 export function describeMovements(entries, cap = 5) {
     const shown = entries.slice(0, cap).map(e =>
-        `${e.label ?? DAY_LABEL[e.day] ?? e.day} `
+        `${e.label ?? DAY_SHORT[e.day] ?? e.day} `
         + `${String(Math.floor(e.t / 60)).padStart(2, '0')}:${String(e.t % 60).padStart(2, '0')} `
         + `${e.isArr ? 'arr' : 'dep'}`);
     const more = entries.length - shown.length;

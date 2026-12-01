@@ -674,23 +674,14 @@ export function viaWords(via) {
 }
 
 /**
- * Where "check the journey planner" goes (v24.94): National Rail's planner takes a December date.
- * Address checked 23 Oct 2026. Here, not in trains-app.js, since v25.13 — the overview's `?` panel
- * links it too, and the panels read their values from the page's modules rather than retyping them.
+ * Where "check the journey planner" goes: National Rail's planner takes a December date. Here, not in trains-app.js —
+ * the overview's `?` panel links it too, and the panels read their values from the page's modules rather than retyping them.
  *
- * ── THE CAVEAT LINE IT USED TO SIT IN IS GONE (v25.13) ──────────────────────────────────────────
- *
- * A line beneath the tabs, on every view, worded by phase (`caveatWords`, v24.94): "December times
- * can still change" before the change, Christmas through the festive changes, "not live running"
- * after, "have ended" at the end. Owner, 2 Nov 2026, of the first: "Can we lose the December times
- * can still change card. This is the confirmed final timetable." It went in EVERY phase, not just
- * that one, because each later warning is already said on the page: "not live running" is the
- * overview's own first line in both tenses (`#trLead`), the Christmas changes have `#trFestive` (outside
- * the overview's fold since v25.20 — inside it, a second visit never saw it),
- * the end has `#trEnded` (with this link), and the `?` panel keeps the planner. A line that came
- * back on 13 December would have been a card the owner had just asked to lose. From the end of the
- * books, the lookup's answer and the station card also open with a line of their own, inside the
- * answer rather than beneath the tabs: both went on answering from the ended timetables in the
- * present tense (trains-render.js → `ENDED_NOTE`, whole-app check, Nov 2026).
+ * NO CAVEAT LINE BENEATH THE TABS, IN ANY PHASE (owner, 2 Nov 2026: "Can we lose the December times can still change
+ * card. This is the confirmed final timetable."). Each later warning is already said on the page: "not live running" is
+ * the overview's own first line (`#trLead`), the Christmas changes have `#trFestive` (outside the overview's fold — inside
+ * it, a second visit never saw it), the end has `#trEnded` (with this link), and the `?` panel keeps the planner. From the
+ * end of the books, the lookup's answer and the station card open with a line of their own (trains-render.js →
+ * `ENDED_NOTE`), as both would otherwise answer from the ended timetables in the present tense.
  */
 export const JOURNEY_PLANNER_URL = 'https://www.nationalrail.co.uk/journey-planner/';

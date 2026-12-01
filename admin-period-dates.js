@@ -7,12 +7,12 @@
  *   (`fmtPeriodDate`) or a range (`fmtPeriodRange`) into the words a manager reads — and, since
  *   v25.90, name the days a refused save found changed (`namedDays`), in the same words — and keep a
  *   date, a pair of times or a name on one line where the page writes them (`keepWholeParts`,
- *   `keepWholeHtml`, 29 Nov 2026).
+ *   `keepWholeHtml`, `receiptListNode`), and a failed read's ↻ Try again (`retryButtonHtml`).
  * Does NOT own: the list, its year selector, the merge, or any DOM. Those are
  *   `admin-booked-periods.js`, which already takes all four as injected handles.
  * Edit here for: what counts as a gap, or how a period is worded.
  *
- * ── WHY IT IS ITS OWN MODULE (v23.54) ──────────────────────────────────────────────────────────
+ * ── WHY IT IS ITS OWN MODULE ──────────────────────────────────────────────────────────
  *
  * They were nested inside `admin-app.js`'s `init()` — a 1,600-line function on a coordinator with
  * nine lines of ratchet headroom — and were already being passed OUT of it as `isRestGap`,
@@ -101,7 +101,7 @@ export function formatDisplay(str) {
 }
 
 /**
- * The days a refused save names (v25.90): "Tue 3 Nov", "Tue 3 Nov and Wed 4 Nov", "Tue 3 Nov, Wed 4 Nov
+ * The days a refused save names: "Tue 3 Nov", "Tue 3 Nov and Wed 4 Nov", "Tue 3 Nov, Wed 4 Nov
  * and Thu 5 Nov" — past three, the first two and a count, so a long range cannot fill the line. "a day
  * in this save" when there is none to name.
  * @param {string[]} dates YYYY-MM-DD, in the order to name them
@@ -147,4 +147,38 @@ export function keepWholeParts(text, names = []) {
 export function keepWholeHtml(text, names = []) {
     return keepWholeParts(text, names)
         .map(([s, whole]) => whole ? `<span class="keep-whole">${escapeHtml(s)}</span>` : escapeHtml(s)).join('');
+}
+
+/**
+ * A failed read's way back on this page: the same button as the Operations reporting cards' (`card-retry-btn`,
+ * operations-reports.js) — a real `<button>`, a thumb's size, the words "↻ Try again". It is drawn by Saved Changes,
+ * by the week grid and asked for by the leave cards (`RETRY_LINE`, admin-range-booking.js).
+ * @param {string} attrs the id or data attribute its handler finds it by
+ * @returns {string}
+ */
+export function retryButtonHtml(attrs) {
+    return `<button type="button" class="btn-action btn-secondary card-retry-btn" ${attrs}>↻ Try again</button>`;
+}
+
+/**
+ * A receipt's day lines as a `<ul>`, each date and pair of times kept on one line (`keepWholeParts`) — built as
+ * nodes, because the lines carry names and values that are data. The week grid's receipt and the range cards' use
+ * it, so the two cannot wrap a line differently.
+ * @param {Document} doc @param {string[]} lines
+ * @returns {HTMLUListElement}
+ */
+export function receiptListNode(doc, lines) {
+    const ul = doc.createElement('ul');
+    for (const l of lines) {
+        const li = doc.createElement('li');
+        for (const [s, whole] of keepWholeParts(l)) {
+            if (!whole) { li.appendChild(doc.createTextNode(s)); continue; }
+            const span = doc.createElement('span');
+            span.className = 'keep-whole';
+            span.textContent = s;
+            li.appendChild(span);
+        }
+        ul.appendChild(li);
+    }
+    return ul;
 }

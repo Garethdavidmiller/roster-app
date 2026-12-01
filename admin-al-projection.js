@@ -3,18 +3,11 @@
 //
 // ── THE PROBLEM THIS EXISTS FOR ────────────────────────────────────────────────────────────────
 //
-// v23.75 gave the admin a question — "was a working day SWAPPED onto this rest day?" — and wired the
-// answer straight to the WRITE. Everything else carried on reading the stored override map, which at
-// that moment still says REST. So three layers could describe the same save three different ways:
-//
-//   the PREVIEW      said "1 rest day skipped" about a day Save was about to count;
-//   the WARNING      projected the year's entitlement without the day, so a member with one day left
-//                    could be booked two and never see the over-entitlement bar;
-//   the WRITE        recorded both days, correctly, and left the balance negative afterwards.
-//
-// The entitlement maths was right at every step. The disagreement was that each layer asked a
-// DIFFERENT QUESTION — "what does the roster say", "what is on record", "what did the admin answer" —
-// and only the last one knew about the swap. (External review of v23.78, 14 Sep 2026.)
+// A booking's preview, its over-allowance warning and its write each read a day differently unless they
+// share one answer: the PREVIEW said "1 rest day skipped" about a day Save was about to count, the
+// WARNING projected the year without the day, and the WRITE recorded it and left the balance negative.
+// The maths was right at every step; each layer asked a DIFFERENT QUESTION — what the roster says,
+// what is on record, what the admin answered — and only the last knew about the rest-day answer.
 //
 // ── WHAT THIS MODULE IS ────────────────────────────────────────────────────────────────────────
 //
@@ -74,7 +67,7 @@ import { carriedFrom, leaveYearOf } from './leave-year.js';
  *
  *   `answeredFree` — asked, and answered "rest day — free". Nothing is written on either surface:
  *                    the day is a rest day, the leave costs nothing, and there is nothing to record.
- *                    CHRISTMAS DAY AND BOXING DAY with no work recorded join it unasked (v25.37):
+ *                    CHRISTMAS DAY AND BOXING DAY with no work recorded join it unasked:
  *                    their answer is fixed, because leave there never costs a day, so both surfaces
  *                    drop them as they drop a day answered "free", and every receipt names them.
  *   `christmas`    — that subset, so the preview can call them Christmas days, not rest days.
@@ -292,6 +285,34 @@ export function yearShiftWords(byYear) {
 }
 
 /**
+ * WHAT A LEAVE BOOKING RECORDS, COUNTED ONCE — the one tally the range preview beside Save and the receipt after it
+ * both say, so they cannot give two counts for one booking. A worked Boxing Day in a range is the case that split
+ * them: its leave is charged nothing, and the preview said "1 day" while the receipt added the Boxing Day back in
+ * and said "Recorded 2 days".
+ *
+ *   `held`        the days that already hold leave: written again at the cost they had, so never new days
+ *   `charged`     what the save takes, by the years that rise (`spent`); null for a projection with no leave
+ *                 lists (the Absence card's), whose caller counts the days written instead
+ *   `free`        new days written at no cost — RDW days, a Spare day past its week's four, and a new day charged
+ *                 that only moves the week's four (`capFreed`) — never a day that takes a day in lieu back
+ *   `lieuWritten` the new days that take a day in lieu back (`lieuLost`): NAMED beside the count, never added to it
+ *                 (a lieu day the booking also charges is in `charged` already)
+ *   `recorded`    the headline's count: `charged` + `held.length`
+ * @param {any} projection `projectAlBooking`'s answer
+ * @returns {{ held: string[], charged: number|null, free: number, capFreed: number, lieuWritten: string[], recorded: number|null }}
+ */
+export function bookingTally(projection) {
+    const held = new Set(/** @type {string[]} */ (projection?.alreadyBooked ?? []));
+    const lieu = /** @type {string[]} */ (projection?.lieuLost ?? []);
+    const capFreed = typeof projection?.capFreed === 'number' ? projection.capFreed : 0;
+    const charged = typeof projection?.spent === 'number' ? projection.spent : null;
+    const free = (Array.isArray(projection?.freeWritten)
+        ? projection.freeWritten.filter((/** @type {string} */ d) => !lieu.includes(d) && !held.has(d)).length : 0) + capFreed;
+    return { held: [...held], charged, free, capFreed, lieuWritten: lieu.filter(d => !held.has(d)),
+        recorded: charged === null ? null : charged + held.size };
+}
+
+/**
  * THE DAYS A LEAVE RANGE LEAVES ALONE, BY KIND — the one list the preview and the receipt both name
  * (review, 30 Nov 2026). The preview named every day the projection skipped and the receipt only the days it
  * had ASKED about (`answeredFree`), so a working day holding a rest day recorded on it (a `correction`) and a
@@ -389,7 +410,7 @@ export function projectAbsenceRange({ member, memberName, overrides, ovByDate = 
 }
 
 /**
- * How the range cards' previews name the days in lieu a booking takes back (7 Nov 2026): Christmas
+ * How the range cards' previews name the days in lieu a booking takes back: Christmas
  * Day and Boxing Day by name, any other day by its date. Since 29 Nov 2026 only a worked Boxing Day
  * earns one (a Dispatcher's bank holidays no longer do: al-contract.js), so the date is a fallback.
  * `as` is what the day is recorded as: leave on the leave card, absent on the Absence card.
@@ -476,7 +497,7 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
  * therefore warn about exactly what they are going to write.
  *
  * A null entitlement means no figure is on record, and a bar raised against a number the app does not
- * have is worse than no bar (v22.45) — the year is skipped and the write still goes ahead. Refusing
+ * have is worse than no bar — the year is skipped and the write still goes ahead. Refusing
  * to judge is not refusing to record.
  *
  * @param {object} args
@@ -503,7 +524,7 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
  */
 export function projectAlOverage({ member, memberName, overrides, consuming, exclude = null, after = null, figuresUnchecked = false, figuresLastChecked = false }) {
     if (!member || !Array.isArray(consuming)) return null;
-    // WHICH YEAR EACH DAY WILL SPEND (v25.18). Its own — unless it is a January day already moved to
+    // WHICH YEAR EACH DAY WILL SPEND. Its own — unless it is a January day already moved to
     // the year before, which a re-save carries forward (`nextLeaveYear`), so it is charged there.
     const winners = new Map(winningEntriesOfType(overrides, member.name, 'annual_leave').map(o => [o.date, o]));
     const yearFor = (/** @type {string} */ d) => String(carriedFrom(winners.get(d), d) ?? d.substring(0, 4));

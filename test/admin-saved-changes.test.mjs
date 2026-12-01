@@ -885,7 +885,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         assert.equal(el('overridesCountChip').textContent, '');
     });
 
-    test('a failed read says so, and its Retry asks for THAT member — by click or by key', async () => {
+    test('a failed read says so, and its Try again asks for THAT member', async () => {
         setup({ isAdmin: true });
         selectMember('S. Silva');
         _authority = false; _loadFailed = true;
@@ -893,9 +893,10 @@ describe('9. an empty list for a member whose records were never read says so', 
         assert.match(el('overrideTableBody').innerHTML, /Couldn't load saved changes\./);
         assert.equal(el('listCount').textContent, 'Error');
         const target = { closest: (/** @type {string} */ sel) => sel === '[data-retry-member]' ? {} : null };
+        assert.match(el('overrideTableBody').innerHTML, /<button type="button" class="btn-action btn-secondary card-retry-btn" data-retry-member>↻ Try again<\/button>/,
+            'a real button, as the Operations cards draw it: Enter and Space click it');
         for (const fn of el('overrideTableBody')._on.click ?? []) await fn({ target });
-        for (const fn of el('overrideTableBody')._on.keydown ?? []) await fn({ target, key: 'Enter', preventDefault() {} });
-        assert.deepEqual(_loads, [{ everyone: false, member: 'S. Silva' }, { everyone: false, member: 'S. Silva' }]);
+        assert.deepEqual(_loads, [{ everyone: false, member: 'S. Silva' }]);
     });
 
     test('the lasting case: All staff turned back off after both reads failed keeps the failure and its Retry', async () => {
@@ -905,7 +906,7 @@ describe('9. an empty list for a member whose records were never read says so', 
         await fire('showAllOverridesBtn', 'click');    // on: starts a collection read (which fails)
         await fire('showAllOverridesBtn', 'click');    // off again: the member's list is drawn
         assert.doesNotMatch(el('overrideTableBody').innerHTML, /No recorded changes/);
-        assert.match(el('overrideTableBody').innerHTML, /↻ Retry/);
+        assert.match(el('overrideTableBody').innerHTML, /↻ Try again/);
     });
 
     test('a member who HAS been read and has nothing still gets the empty sentence', () => {

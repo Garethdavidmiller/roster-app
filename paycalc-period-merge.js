@@ -39,7 +39,7 @@
  * happened while this one was loading).
  */
 
-import { HM_PAIRS } from './paycalc-format.js';
+import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 import { emptyPeriodData } from './paycalc-form-data.js';
 import { isSavedPeriodShape } from './paycalc-inventory.js';
 
@@ -48,12 +48,6 @@ import { isSavedPeriodShape } from './paycalc-inventory.js';
  * page), and how its value is said aloud.
  * @typedef {{ id: string, fields: string[], label: string, kind: 'hours'|'money'|'pension'|'tick'|'days' }} PeriodUnit
  */
-
-/** The row titles of the hours rows on paycalc.html, keyed by HM_PAIRS's `cat`. */
-const HOURS_LABELS = /** @type {Record<string, string>} */ ({
-    sat: 'Rostered Saturday', sun: 'Sunday Working', bh: 'Bank Holiday Rostered',
-    bhOt: 'Bank Holiday Overtime', ot: 'Overtime', rdw: 'Rest Day Working', box: 'Boxing Day Working',
-});
 
 /**
  * Every saved field of a payslip, grouped into the units a merge decides. Each `readFormData` key

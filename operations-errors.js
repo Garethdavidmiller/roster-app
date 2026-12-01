@@ -52,7 +52,7 @@ function _rereadOnNotificationTap(opts) {
 
 /**
  * @param {{onAttention?: (count: number, extra: {truncated: boolean}) => void, onWithdraw?: () => void}} [opts]
- *   `onWithdraw` (v25.06) — the count has become UNKNOWN (a refresh failed): the strip withdraws its
+ *   `onWithdraw` — the count has become UNKNOWN (a refresh failed): the strip withdraws its
  *   item, exactly as the header chip clears. It kept "3 unresolved errors" above a failed panel.
  *   `onAttention` feeds the Needs-attention strip — called at the SAME moments the header count
  *   chip is set, with the same pair the chip is spelled from (`attentionBadge`), so the strip and the
@@ -60,7 +60,7 @@ function _rereadOnNotificationTap(opts) {
  *   load fails: the strip only claims what is known, and a reassuring zero from a failed read
  *   would be a lie (operations-attention.js header).
  *
- *   ── `opts` IS FORWARDED THROUGH EVERY RE-ENTRY, AND THAT IS THE WHOLE POINT (v23.36) ──────────
+ *   ── `opts` IS FORWARDED THROUGH EVERY RE-ENTRY, AND THAT IS THE WHOLE POINT ──────────
  *   This card re-invokes ITSELF twice — the in-place refresh after "Resolve all shown", and the
  *   retry button on a failed load — and both used to call `initErrorLog()` bare. The refreshed
  *   render then re-looked-up the header chip by id and set it correctly while `onAttention` was
@@ -69,7 +69,7 @@ function _rereadOnNotificationTap(opts) {
  *   followed by a successful retry the strip was ABSENT ENTIRELY over a card showing four errors
  *   — a false all-clear on the page's own index of what needs attention.
  *
- *   `admin-auth.js` never had this because its `loadGaps` is a CLOSURE over `onAttention`; this is
+ *   `operations-account-setup.js` never had this because its `loadGaps` is a CLOSURE over `onAttention`; this is
  *   a module-level function re-invoked by name, so the options have to travel by hand. If you add
  *   another re-entry point, pass `opts`.
  */
@@ -116,13 +116,13 @@ async function initErrorLog(opts = {}) {
         // tap per row (with no refresh) is a grind. This resolves every unresolved error currently
         // shown, then refreshes the card in place to pull the next batch (B3).
         let unresolvedShown = errors.filter(e => !e.resolved);
-        // Header count chip (v18.17): the unresolved backlog at a glance while the card is collapsed.
+        // Header count chip: the unresolved backlog at a glance while the card is collapsed.
         // A floor ("2+") when the query cap hid entries; empty (→ :empty hides it) at a known zero.
         // Re-set on every render (resolve-all does a full refresh) and on each per-row resolve (via
         // _syncResolveAllBtn below), so it never goes stale.
         const _countChip = document.getElementById('errorLogCountChip');
         const _setCountChip = () => {
-            // Diagnostics are listed and resolvable, but never COUNTED as errors (v24.57).
+            // Diagnostics are listed and resolvable, but never COUNTED as errors.
             const n = unresolvedShown.filter(e => !isDiagnosticEntry(e)).length;
             if (_countChip) _countChip.textContent = attentionBadge(n, truncated);
             onAttention?.(n, { truncated });
@@ -315,7 +315,7 @@ async function initErrorLog(opts = {}) {
         // review fix; re-looked-up because _countChip is scoped inside the try).
         const _chip = document.getElementById('errorLogCountChip');
         if (_chip) _chip.textContent = '';
-        opts.onWithdraw?.();   // …and the strip with it — one fact, two voices (v25.06)
+        opts.onWithdraw?.();   // …and the strip with it — one fact, two voices
         _cardLoadError(content, 'Couldn’t load error log — check your connection.', () => initErrorLog(opts));
     } finally {
         if (!superseded()) content.removeAttribute('aria-busy');

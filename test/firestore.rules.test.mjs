@@ -267,7 +267,7 @@ describe('overrides', () => {
     test('auth can create with all valid type+value combinations', async () => {
         // These mirror the real client write contract — TYPES[*].fixedValue in
         // admin-overrides.js (spare_shift→SPARE, annual_leave→AL, correction→RD,
-        // sick→SICK) and the plain HH:MM-HH:MM range that admin-roster-upload.js
+        // sick→SICK) and the plain HH:MM-HH:MM range that operations-roster-upload.js
         // writes for the timed types. Do NOT model spare_shift as a time range:
         // the app never writes that, and doing so masked a rule/app mismatch.
         const TYPE_VALUE_MAP = {

@@ -104,11 +104,9 @@ function readWiredCards(file) {
     return [...html.matchAll(/class="[^"]*btn-card-tips[^"]*"[^>]*data-card="([^"]+)"/g)].map(m => m[1]);
 }
 
-// paycalc has the SAME contract under a different name, and it was unguarded until this review.
-// `HELP_CONTENT` (paycalc-help.js) is keyed by `data-help`, lives in a different file from its
-// renderer, and a missing key gives the same silently-inert button. Since Nov 2026 it is rendered by
-// the shared `initTipsLightbox` (paycalc-lightboxes.js passes `.help-btn[data-help]` as its trigger:
-// the Pay "?" panels were a see-through glass sheet of bullet lists of their own until then), so it is
+// paycalc has the SAME contract under a different name. `HELP_CONTENT` (paycalc-help.js) is keyed by
+// each `.btn-card-tips`'s `data-card`, lives in a different file from its renderer, and a missing key
+// gives the same silently-inert button. It is rendered by the shared `initTipsLightbox`, so it is
 // held to the SAME shape as every CARD_TIPS block — `{ title, sections: [{ heading, items: [{ icon,
 // html }] }] }`. (The nav-panel arrays are deliberately NOT covered: they are module-internal constants
 // sitting directly above their own renderer, so an editor sees both at once — the cross-FILE
@@ -119,7 +117,7 @@ const helpItems = entry => entry.sections.flatMap((/** @type {any} */ s) => s.it
 
 describe('paycalc-help.js — HELP_CONTENT', () => {
     const html = readFileSync('paycalc.html', 'utf8');
-    const wired = [...html.matchAll(/data-help="([^"]+)"/g)].map(m => m[1]);
+    const wired = [...html.matchAll(/data-card="([^"]+)"/g)].map(m => m[1]);
 
     test('every entry is in the shape the shared Tips panel renders', () => {
         // The renderer does `for (const section of tips.sections)` and `for (const item of section.items)`.
@@ -151,13 +149,13 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
 
     test('the page opens its ? buttons through the shared panel, and carries that panel\'s markup', () => {
         assert.match(readFileSync('paycalc-lightboxes.js', 'utf8'),
-            /initTipsLightbox\(HELP_CONTENT, \{ trigger: \{ selector: '\.help-btn\[data-help\]', key: 'help' \} \}\)/);
+            /initTipsLightbox\(HELP_CONTENT\)/);
         for (const id of ['tipsLightbox', 'tipsLightboxContent', 'tipsLightboxClose', 'tipsLbTitle', 'tipsLbBody']) {
             assert.match(html, new RegExp(`id="${id}"`), `paycalc.html: #${id} is missing — initTipsLightbox returns early without it`);
         }
     });
 
-    test('every data-help button in paycalc.html has an entry', () => {
+    test('every ? button in paycalc.html has an entry', () => {
         const missing = wired.filter(k => !(k in HELP_CONTENT));
         assert.deepEqual(missing, [],
             `paycalc.html: help button(s) with no HELP_CONTENT entry: ${missing.join(', ')} — the ` +

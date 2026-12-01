@@ -5,20 +5,19 @@
  * (`resetRequestFailureLine`), the forced set-password step's marker held across a typed attempt
  * (`holdPasswordMarker` / `releasePasswordMarker`) and a page's own sign-in explanation (`signInAboutFor`).
  *
- * Moved out of login-overlay.js (Nov 2026), which stood three lines under the size at which a module
+ * Moved out of login-overlay.js, which stood three lines under the size at which a module
  * must be capped (coordinator-ratchet.test.mjs): the card's markup and wiring stayed, and the three
  * things a Node test can hold without a DOM came here. Nothing about them changed in the move.
  * login-overlay.js imports them and re-exports them, so every caller and login-overlay.test.mjs still
  * reach them there. Imports no session state: `runNamedSignIn` is handed everything it touches. The forced
- * set-password step's marker, which the card holds for each typed attempt, is kept here too (Nov 2026):
+ * set-password step's marker, which the card holds for each typed attempt, is kept here too:
  * localStorage only, through ls.js.
  */
 
 import { isCredentialRejection } from './auth-identity.js';
-// The one deadline helper (sessions-6 — the card kept a copy that differed only in the error's code).
-// Every page that loads the card statically already loads password-force.js statically, and the
-// Calendar loads the card on demand, so the import adds nothing to any page's start-up.
-import { withTimeout } from './password-force.js';
+// The one deadline helper, from its home with the save sequence: own-password.js imports nothing but
+// auth-identity.js, so the card's rules load without Firebase (and in a Node test).
+import { withTimeout } from './own-password.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { PW_FORCE_PENDING_PREFIX } from './storage-keys.js';
 
@@ -72,7 +71,7 @@ export async function runNamedSignIn({ ensureNamedSession, saveSession, clearSes
     if (threw) authResolved = false;
     if (!authResolved || !named) {
         // Never leave a stale/legacy session behind a failed sign-in — UNLESS it is this member's
-        // own (v24.56, auth review). A returning member on the Calendar's come-back card holds a
+        // own. A returning member on the Calendar's come-back card holds a
         // live 60-day session whose Firebase identity has gone; one mistyped password or a
         // timeout on weak signal wiped it, and with it the silent re-sign-in that would have
         // worked once back online. A failure tells us nothing about whether THEIR session is
@@ -141,7 +140,7 @@ export function resetRequestFailureLine(err, timedOut) {
     return 'Couldn’t send the request — check your connection, or contact the admin directly.';
 }
 
-// ── THE SET-PASSWORD STEP'S MARKER IS WRITTEN WHEN A TYPED ATTEMPT STARTS (review, 24 Nov 2026) ──────
+// ── THE SET-PASSWORD STEP'S MARKER IS WRITTEN WHEN A TYPED ATTEMPT STARTS ──────
 //
 // The forced set-password step (password-force.js) runs only where a one-shot marker says a real sign-in
 // has just happened. It was written in the card's `opened` (login-overlay.js), once the attempt had answered — and an attempt's answer

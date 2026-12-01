@@ -7,7 +7,7 @@
  * Does NOT own: the rows' look in each state (`_activateRow` / `_deactivateRow`, admin-week-row-state.js), the
  *   grid, the Save button's read of what is staged, or any save (admin-week-editor.js).
  *
- * WHY IT LEFT admin-week-editor.js (28 Nov 2026): the editor stood at 800 of its 800-line cap. In v23.98 this bar
+ * WHY IT LEFT admin-week-editor.js: the editor stood at 800 of its 800-line cap. In v23.98 this bar
  * lost to the row-state cluster as a seam because it needed seven injected dependencies; the row functions have
  * since become importable and the bar's refusals say themselves beside it, so it is told four things — the
  * member's records, the dirty marker, the success line and the editor's recount (`updateSaveBtn`). The recount

@@ -23,8 +23,8 @@
  * it writes in the same transaction (`commitChecked`, admin-override-store.js) — KNOWN_LIMITATIONS.md
  * → "Two editors on one day" for what it still leaves offline.
  *
- * Its own module, and not override-utils.js, because that file sits at the 900-line line past which
- * a module must be argued into the size ratchet; one pure function is not that argument.
+ * Its own module, and not override-utils.js: that file is the rules a day is judged by, and an id is
+ * how a record is NAMED — one pure function with no rule in it.
  */
 
 /**

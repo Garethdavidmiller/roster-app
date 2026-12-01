@@ -20,7 +20,7 @@ import { lsGet, lsSet, lsDel } from './ls.js';
 
 // The month on screen, kept for a moment (below). Only this module reads or writes them, so they are
 // not in storage-keys.js: Admin's Calendar pill used to write the first two as well, and now names
-// its date in the link instead (v26.19). 0-indexed month, full year, and when they were stored (ms).
+// its date in the link instead. 0-indexed month, full year, and when they were stored (ms).
 const VIEWED_MONTH = 'myb_roster_month';
 const VIEWED_YEAR  = 'myb_roster_year';
 const VIEWED_AT    = 'myb_roster_month_at';
@@ -60,7 +60,7 @@ let _year  = new Date().getFullYear();
 // fresh load) and the Calendar opened on November, while the same trip with the app kept in memory
 // stayed on December.
 (function restoreViewedMonth() {
-    // A LINK THAT NAMES A DATE WINS, a future month included (whole-app review, Oct 2026): the Pay
+    // A LINK THAT NAMES A DATE WINS, a future month included: the Pay
     // Calculator's "View these dates in your roster calendar" and Admin's Calendar pill both say which
     // month they mean, and nothing read it — Admin's hand-off went through the stored month, which the
     // future-month rule of the time then dropped. Honoured ONCE: the parameter is taken off the
@@ -139,7 +139,7 @@ export function addMonths(month, year, delta) {
  * close it. Back after longer than that, the display returns to today's month and repaints, whether
  * or not the date has turned.
  *
- * The same rule holds for TEAM VIEW's week, which this module does not own (16 Nov 2026): Team View
+ * The same rule holds for TEAM VIEW's week, which this module does not own: Team View
  * answers it itself from what `onChange` is handed (`weekAfterDateChange`, calendar-team-week.js),
  * and `offToday` tells this watcher when that week is not this week, so a long absence repaints a
  * Team View on a browsed week although the month behind it is today's.
@@ -204,7 +204,7 @@ export function watchLocalDate(onChange, env = {}) {
  * member reading "this month" meant.
  *
  * A browsed month is stored WITH THE TIME, which the restore holds to BROWSED_MONTH_KEPT_MS. And only
- * a page somebody can see stores anything (v26.19): a copy in the background — a second tab, or the
+ * a page somebody can see stores anything: a copy in the background — a second tab, or the
  * app behind another one — still redraws when the date turns or a read lands, and would otherwise
  * keep its month, and its time, fresh for the next launch to open on.
  */

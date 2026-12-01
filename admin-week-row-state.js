@@ -16,7 +16,7 @@
  *   per-row control that a save reads must be read and put back here too, or a restored draft
  *   silently drops it.
  *
- * ── WHY IT IS ITS OWN MODULE (v23.98) ──────────────────────────────────────────────────────────
+ * ── WHY IT IS ITS OWN MODULE ──────────────────────────────────────────────────────────
  *
  * `admin-week-editor.js` had reached its ratchet cap of 950 lines with ZERO headroom, so the next
  * change to the Admin week grid — any change — would have had to pay for an extraction first. That
@@ -69,7 +69,7 @@ export function drawnRecords(grid) {
 
 /**
  * date → the saved record each row of `grid` was drawn from, or null for a row drawn from nothing
- * (v25.90): what a day a save WRITES is compared with (`commitChecked`, admin-override-store.js). A
+ *: what a day a save WRITES is compared with (`commitChecked`, admin-override-store.js). A
  * date with no row is absent, so "this row showed nothing" and "not on screen" stay different answers.
  * @param {HTMLElement|null} grid
  * @returns {Map<string, any>}
@@ -220,7 +220,7 @@ export function _syncAlSwap(row) {
 export function _syncOverwriteBadge(row) {
     const badge = row.querySelector('.overwrite-badge');
     if (!badge) return;
-    // setStatus, not a bare assignment (v21.94): the badge's initial markup already wraps its
+    // setStatus, not a bare assignment: the badge's initial markup already wraps its
     // glyph in an `aria-hidden` span, and repainting it here used to replace that with a bare
     // '⚠ Updating' — so the row announced "warning sign Updating" from the second paint onwards.
     setStatus(badge, row.classList.contains('prefilled-existing') ? '✓ Saved'
@@ -454,7 +454,7 @@ export function applyRowDraft(row, d) {
  * the row was edited over, whole (`keptRecord`, override-compare.js), so a restore can tell when that
  * has changed since. The record the row was DRAWN from, never the cache's: a load that lands while
  * edits are staged leaves the rows alone (`_drawnFrom`), so the cache can already hold a colleague's
- * newer record, and keeping THAT as the baseline put the old edit back over it (14 Nov 2026).
+ * newer record, and keeping THAT as the baseline put the old edit back over it.
  * @param {ParentNode} grid
  * @returns {RowDraft[]}
  */
@@ -473,7 +473,7 @@ export function readWeekDraft(grid) {
  */
 
 /**
- * What a save sends, one entry a day, as it composed them (v25.97). The week editor holds them while
+ * What a save sends, one entry a day, as it composed them. The week editor holds them while
  * the save is in flight (`setSaveInFlight` → `sendingDays`), so a draft kept mid-save can carry them.
  * A deleted id whose row is not known names no day, and rule 6 can only ask a day, so it is left out.
  * @param {Array<{ memberName: string, date: string, type: string, value: string }>} toSave

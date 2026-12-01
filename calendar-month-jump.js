@@ -92,7 +92,7 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         }
     });
 
-    // A LOST GRANT TAKES THE PICKER WITH IT (17 Nov 2026), as it takes the leave and day panels:
+    // A LOST GRANT TAKES THE PICKER WITH IT, as it takes the leave and day panels:
     // left open over the lock card, "Go to month" moved and PERSISTED the month behind it, so the
     // member signed back in to a month they had not chosen — the keyboard already refuses
     // (calendar-keyboard.js → `initCalendarShortcuts`), and Go to month refuses below as well.

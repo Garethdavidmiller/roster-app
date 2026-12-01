@@ -7,7 +7,7 @@
  * their count pill, so they are one renderer with an injected config — as they were when this lived
  * inside admin-app.js.
  *
- * ── WHY IT LEFT THE COORDINATOR (v23.09) ────────────────────────────────────────────────────────
+ * ── WHY IT LEFT THE COORDINATOR ────────────────────────────────────────────────────────
  *
  * Because it grew a RULE. A list of every date a member has ever booked is fine at four rows and
  * unusable at fifteen: the owner's own card ran January 2026 to June 2027 in one scroll, and every
@@ -28,7 +28,7 @@
  *
  * The consequence worth stating: each year's list holds the dates of that year the AL banner counts.
  * There is still no total printed here — the banner directly above owns the figures and this owns
- * the dates, one fact one home. ONE KIND OF DAY IS FILED APART FROM ITS ALLOWANCE (v25.18): a
+ * the dates, one fact one home. ONE KIND OF DAY IS FILED APART FROM ITS ALLOWANCE: a
  * January day moved to the previous year's allowance (leave-year.js) stays under its own date's
  * year, as the Calendar shows it, while the banner counts it the year before. So the two can differ
  * by exactly the moved days, and each says so — the row holding one names the year it comes out
@@ -42,7 +42,7 @@
  * direction. `pickBookedYear` may therefore only ever return a year that is IN the list it was
  * handed, or null when the list is empty.
  *
- * ── THE TWO CONTROLS A DELETING LIST NEEDS live in two-tap.js and feedback-line.js (25 Nov 2026) ──
+ * ── THE TWO CONTROLS A DELETING LIST NEEDS live in two-tap.js and feedback-line.js ──
  *
  * The two-tap ✕ (`twoTap` / `disarmConfirm`) and the feedback line's fade (`fadeFeedback` /
  * `holdFeedback`) are shared with Saved Changes, the range cards and Operations, so they are modules
@@ -244,7 +244,7 @@ export function createBookedPeriods(deps) {
         const hide = () => { /** @type {any} */ (box).hidden = true; };
 
         if (!memberName) return hide();
-        // NOT READ IS NOT NOTHING BOOKED (v23.08). An unread member also falls through the empty
+        // NOT READ IS NOT NOTHING BOOKED. An unread member also falls through the empty
         // exits below, so on that path this changes no pixel — but a CAPPED all-staff read leaves
         // some of their rows in the cache and would present a partial history as the whole of it.
         if (!deps.hasAuthority(memberName)) return hide();
@@ -272,7 +272,7 @@ export function createBookedPeriods(deps) {
         if (!entries.length && !hasXmas) return hide();
 
         const memberObj = deps.memberFor(memberName);
-        // WHAT THE LIST COUNTS MUST BE WHAT THE ENTITLEMENT COUNTS (v23.72). This filtered Sundays
+        // WHAT THE LIST COUNTS MUST BE WHAT THE ENTITLEMENT COUNTS. This filtered Sundays
         // and nothing else, so a day the member was not contracted to work — a REST DAY carrying an
         // AL override — was listed and counted, while `consumesEntitlement` (which the AL banner
         // above it uses) correctly ignored it. One card, two disagreeing counts of the same thing:
@@ -322,7 +322,7 @@ export function createBookedPeriods(deps) {
             }
             return out;
         });
-        /** Which counted dates come out of ANOTHER year's allowance — a January day moved back (v25.18). */
+        /** Which counted dates come out of ANOTHER year's allowance — a January day moved back. */
         const winnerOn = new Map(entries.map(e => [e.date, e]));
         const movedTo  = (/** @type {string} */ d) => carriedFrom(winnerOn.get(d), d);
         /** Does a listed day cost a day? Every listed day does, unless the list shows days it does not count. */
@@ -584,7 +584,7 @@ export function createBookedPeriods(deps) {
     }
 
     /** Choose a box's year as if its chip had been tapped — the Calendar's "View recorded leave"
-     *  link names one (v24.46). Safe with any value: `pickBookedYear` ignores a pinned year the
+     *  link names one. Safe with any value: `pickBookedYear` ignores a pinned year the
      *  member has no bookings in, so a link can never open an empty list.
      *  @param {string} boxId @param {string} year */
     function pin(boxId, year) { pinned[boxId] = year; }

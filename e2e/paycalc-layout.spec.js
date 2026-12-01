@@ -40,7 +40,7 @@ test('paycalc: a Tab stop wears the ring drawn for the surface it is on', async 
     await link.focus();
     expect(await ring(link), 'the guide link on the navy canvas').toEqual({ focus: true, style: 'solid', colour: gold });
 
-    await page.locator('.help-btn[data-help="hours"]').click();
+    await page.locator('.btn-card-tips[data-card="hours"]').click();
     await expect(page.locator('#tipsLightbox.visible')).toBeVisible();
     const close = page.locator('#tipsLightboxClose');
     for (let i = 0; i < 6 && !(await close.evaluate(e => e === document.activeElement)); i++) await page.keyboard.press('Tab');
@@ -86,7 +86,7 @@ test('paycalc: a disclosure arrow points down when shut and up when open', async
         return (el.textContent?.trim() === '▲') !== turned ? 'up' : 'down';
     }));
     if (!await page.locator('#hppCardBody').evaluate(el => el.classList.contains('open'))) {
-        await page.locator('#hppCardToggle .card-toggle-arrow').click();
+        await page.locator('#hppCardToggle .collapse-chevron').click();
     }
     for (const [button, arrow] of [['#hoursShowMore', '.show-more-arrow'], ['#hppToggleBtn', '.hpp-toggle-arrow']]) {
         const btn = page.locator(button);
@@ -113,7 +113,7 @@ test('paycalc: a back-pay rate locked from the record reads as a fixed value, an
     await page.goto('/paycalc.html?payday=2025-11-21');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     if (!await page.locator('#backPayBody').evaluate(el => el.classList.contains('open'))) {
-        await page.locator('#backPayCardToggle .card-toggle-arrow').click();
+        await page.locator('#backPayCardToggle .collapse-chevron').click();
     }
     await expect(page.locator('#backPayBody')).toHaveCSS('visibility', 'visible');
     if (await page.locator('#bpModeCompute').isVisible()) await page.locator('#bpModeCompute').check();
@@ -198,7 +198,7 @@ test('paycalc: at large text an open card is never cut short — Save settings s
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     if (!await page.locator('#settingsBody').evaluate(el => el.classList.contains('open'))) {
-        await page.locator('#settingsToggle .card-toggle-arrow').click();
+        await page.locator('#settingsToggle .collapse-chevron').click();
     }
     await expect(page.locator('#settingsBody')).toHaveCSS('visibility', 'visible');
     await page.evaluate(() => {   // the tallest ordinary Settings: a loan plan and the opt-out's dated question
@@ -209,7 +209,7 @@ test('paycalc: at large text an open card is never cut short — Save settings s
     });
     await expect(page.locator('#pensionOptOutField')).toBeVisible();
     if (!await page.locator('#hppCardBody').evaluate(el => el.classList.contains('open'))) {
-        await page.locator('#hppCardToggle .card-toggle-arrow').click();
+        await page.locator('#hppCardToggle .collapse-chevron').click();
     }
     await page.locator('#hppToggleBtn').click();
     // Android's text scaling: every element's OWN size × 1.6, read first and written after, so an
@@ -263,7 +263,7 @@ test('paycalc: a notice sheet\'s two answers are one width, from tablet up', asy
         await page.locator('#dataOwnerClose').click();   // decide later
         await expect(page.locator('#dataOwnerLightbox')).not.toHaveClass(/visible/);
         if (!await page.locator('#settingsBody').evaluate(el => el.classList.contains('open'))) {
-            await page.locator('#settingsToggle .card-toggle-arrow').click();
+            await page.locator('#settingsToggle .collapse-chevron').click();
         }
         await page.locator('#actualsImportBtn').click();
         await expect(page.locator('#actualsLightbox.visible')).toBeVisible();
@@ -297,14 +297,14 @@ test('paycalc: a primary button and the secondary under it are drawn by one reci
     await page.locator('#dataOwnerClose').click();
     await expect(page.locator('#dataOwnerLightbox')).not.toHaveClass(/visible/);
     if (!await page.locator('#payTransferBody').evaluate(el => el.classList.contains('open'))) {
-        await page.locator('#payTransferToggle .card-toggle-arrow').click();
+        await page.locator('#payTransferToggle .collapse-chevron').click();
     }
     await expect(page.locator('#ptDownload')).toBeVisible();
     const [download, copy] = await shape(['ptDownload', 'ptCopy']);
     expect(download, '"Download backup" against "Copy as text"').toBe(copy);
     // …and Save settings is one more primary drawn by it, not by a recipe of its own.
     if (!await page.locator('#settingsBody').evaluate(el => el.classList.contains('open'))) {
-        await page.locator('#settingsToggle .card-toggle-arrow').click();
+        await page.locator('#settingsToggle .collapse-chevron').click();
     }
     await expect(page.locator('#saveSettingsBtn')).toBeVisible();
     const [save] = await shape(['saveSettingsBtn']);
@@ -321,7 +321,7 @@ test('paycalc: Save settings sits one field gap under the field above it', async
         await page.setViewportSize({ width, height: 900 });
         await page.goto('/paycalc.html');
         if (!await page.locator('#settingsBody').evaluate(el => el.classList.contains('open'))) {
-            await page.locator('#settingsToggle .card-toggle-arrow').click();
+            await page.locator('#settingsToggle .collapse-chevron').click();
         }
         await expect(page.locator('#saveSettingsBtn')).toBeVisible();
         const m = await page.locator('#saveSettingsBtn').evaluate(btn => {
@@ -366,7 +366,7 @@ test('paycalc: with reduced motion "How is this calculated?" opens without slidi
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         if (!await page.locator('#hppCardBody').evaluate(el => el.classList.contains('open'))) {
-            await page.locator('#hppCardToggle .card-toggle-arrow').click();
+            await page.locator('#hppCardToggle .collapse-chevron').click();
         }
         await expect(page.locator('#hppCardBody')).toHaveCSS('visibility', 'visible');
         await page.locator('#hppToggleBtn').click();
@@ -584,7 +584,7 @@ test('paycalc: a shut card keeps its controls out of the Tab order and the acces
     expect(stops.filter(s => s.shut).map(s => s.id), 'no Tab stop inside a shut card').toEqual([]);
 
     // Opening the card gives its fields back: from its arrow, the next Tab lands inside it.
-    await page.locator('#settingsToggle .card-toggle-arrow').focus();
+    await page.locator('#settingsToggle .collapse-chevron').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#settingsBody')).toHaveClass(/open/);
     await page.keyboard.press('Tab');
@@ -606,7 +606,7 @@ test('paycalc: Settings saved from the keyboard hands focus to its arrow as it c
     await page.locator('#saveSettingsBtn').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#settingsBody')).not.toHaveClass(/open/, { timeout: 5000 });
-    await expect(page.locator('#settingsToggle .card-toggle-arrow')).toBeFocused();
+    await expect(page.locator('#settingsToggle .collapse-chevron')).toBeFocused();
 });
 
 // PAY2 — on a desktop CSS `order` drew Settings last and left it FIRST in the DOM, so Tab went from the
@@ -673,7 +673,7 @@ test('paycalc: the setup banner\'s "Your Settings" opens the card and brings it 
     const link = page.locator('#setupBanner a[href="#settingsCard"]');
     await expect(link).toBeVisible();
     await expect(page.locator('#setupBannerBody')).not.toContainText(/\btap\b/i);
-    await page.locator('#settingsToggle .card-toggle-arrow').click();
+    await page.locator('#settingsToggle .collapse-chevron').click();
     await expect(page.locator('#settingsBody')).not.toHaveClass(/open/);
     await page.evaluate(() => window.scrollTo(0, 0));
 
@@ -690,7 +690,7 @@ test('paycalc: the ? help sheet is the Tips\' width at every size', async ({ pag
     await openReturning(page);
     for (const width of [1366, 820, 390]) {
         await page.setViewportSize({ width, height: 800 });
-        await page.locator('#hoursCard .help-btn').click();
+        await page.locator('#hoursCard .btn-card-tips').click();
         await expect(page.locator('#tipsLightbox')).toHaveClass(/open/);
         const w = await page.evaluate(() => {
             const probe = document.createElement('div');
@@ -716,7 +716,7 @@ test('paycalc: each ? opens the white Tips sheet, headed and at its top', async 
     await openReturning(page, { width: 375, height: 667 });
     const sheet = page.locator('#tipsLightboxContent');
     for (const key of ['settings', 'hours', 'accuracy', 'hpp', 'backpay']) {
-        await page.locator(`.help-btn[data-help="${key}"]`).click();
+        await page.locator(`.btn-card-tips[data-card="${key}"]`).click();
         await expect(page.locator('#tipsLightbox'), key).toHaveClass(/open/);
         await expect(page.locator('#tipsLbTitle'), key).not.toBeEmpty();
         // Opaque: nothing of the page can show through it.
@@ -789,7 +789,7 @@ test('paycalc: nothing a mouse or a keyboard reads says "tap"', async ({ page },
     await page.goto('/paycalc.html');
     await payPageReady(page);
     await page.locator('#hoursShowMore').click();
-    await page.locator('#hoursCard .help-btn').click();
+    await page.locator('#hoursCard .btn-card-tips').click();
     await expect(page.locator('#tipsLightbox')).toHaveClass(/open/);
     const words = await page.evaluate(() => [document.body.innerText,
         ...[...document.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label'))].join('\n'));

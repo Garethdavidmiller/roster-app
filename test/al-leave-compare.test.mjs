@@ -31,7 +31,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS, leaveRecordability, winnersByDate, comparePerson, compareLeaveFile,
+import { winnersByDate } from '../override-utils.js';
+import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS, leaveRecordability, comparePerson, compareLeaveFile,
     removalVerdict, TIMED_SHIFT } from '../al-leave-compare.js';
 import { projectAlBooking } from '../admin-al-projection.js';
 import { alPosition, entitlementFor, entitlementNote } from '../al-entitlement.js';

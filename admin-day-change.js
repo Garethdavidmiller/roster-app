@@ -23,7 +23,7 @@ import { isSunday, teamMembers, escapeHtml } from './roster-data.js';
 import { isChristmasOrBoxingDay, parseOtherValue } from './override-utils.js';
 import { resolveDayShift } from './christmas-leave.js';
 import { replacedTypeOnWrite } from './al-swapped-days.js';
-import { collectWeekRows, REST_DAY_WAITING } from './admin-week-collect.js';
+import { collectWeekRows, REST_DAY_WAITING, USE_A_LEAVE_DAY } from './admin-week-collect.js';
 import { changeWords, hiddenAbsenceWords, leftAloneWords } from './admin-save-receipt.js';
 import { planAlWeekSave } from './admin-al-week-save.js';
 import { formatDisplay, keepWholeHtml } from './admin-period-dates.js';
@@ -93,10 +93,12 @@ export function stagedDayChanges(grid, toSave, drawn) {
  * The staged days' changes for the PREVIEW: the collector run on read-only stand-ins for the rows, so a row still
  * being typed into is never marked as an error before Save is pressed — and then the save's own leave plan
  * (`planAlWeekSave`, as the Save handler calls it), so a day it leaves alone is said as the receipt will say it.
- * `leftAlone` are those days — staged, and not written — which the preview's count leaves out (`gridPreviewHtml`).
+ * `leftAlone` are those days — staged, and not written — which the preview's count leaves out (`gridPreviewHtml`);
+ * `waiting` the days of leave on a rest day whose warning is not accepted yet, which Save refuses, so the count leaves
+ * them out too and says what they wait for.
  * @param {HTMLElement[]} rows @param {string} memberName @param {Element|null} grid
  * @param {Map<string, any>|null} [ovByDate] the member's records in play (`buildMemberDateMap`), which the plan reads
- * @returns {{ changes: Map<string, string>, leftAlone: string[] }}
+ * @returns {{ changes: Map<string, string>, leftAlone: string[], waiting: string[] }}
  */
 export function previewChanges(rows, memberName, grid, ovByDate = null) {
     const quiet = rows.map(r => ({ dataset: r.dataset, querySelector: (/** @type {string} */ q) => r.querySelector(q),
@@ -113,15 +115,17 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
         for (const d of free) out.set(d, leftAloneWords(d, kept.has(d)));   // the save writes no leave there
         // …and a rest day whose warning is not accepted yet (owner, 30 Nov 2026), which Save refuses: said now, in
         // the refusal's words, rather than listed as nothing — the collector leaves it out of `toSave`.
+        const waiting = [];
         for (const r of rows) {
             if (r.dataset.type === 'annual_leave' && r.dataset.alSwapAsk === '1' && r.dataset.alSwap !== 'yes' && r.dataset.date) {
                 out.set(r.dataset.date, REST_DAY_WAITING.charAt(0).toUpperCase() + REST_DAY_WAITING.slice(1));
+                waiting.push(r.dataset.date);
             }
         }
-        return { changes: out, leftAlone: [...free] };
+        return { changes: out, leftAlone: [...free], waiting };
     } catch (err) {
         console.error('[Admin] The change preview could not read the week grid:', err);
-        return { changes: new Map(), leftAlone: [] };
+        return { changes: new Map(), leftAlone: [], waiting: [] };
     }
 }
 
@@ -129,18 +133,20 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
  * The Unsaved bar's count: "3 days", "2 days, 1 to remove". It counts every STAGED day, because an answer the save
  * leaves alone (Christmas Day or Boxing Day) is still an unsaved choice that Save or Discard settles — but it
  * may not contradict the preview above Save, which counts only what the save WRITES (`gridPreviewHtml`): "Unsaved:
- * 3 days" sat under "You're about to change 2 days" (28 Nov 2026). So where the two differ it says how many of the
- * staged days are recorded: "3 days (2 to record)", "1 day (nothing to record)".
- * @param {{ saveCount: number, delCount: number, leftAlone?: number }} args the staged rows, the removals, and how
- *   many of the staged rows the save's plan leaves alone
+ * 3 days" sat under "You're about to change 2 days". So where the two differ it says how many of the
+ * staged days are recorded: "3 days (2 to record)", "1 day (nothing to record)" — and how many wait for the rest
+ * day warning's answer, which Save refuses until it is given: "2 days (1 to record, 1 waiting for “Use a leave day”)".
+ * @param {{ saveCount: number, delCount: number, leftAlone?: number, waiting?: number }} args the staged rows, the
+ *   removals, how many of the staged rows the save's plan leaves alone, and how many wait for “Use a leave day”
  * @returns {string}
  */
-export function stagedCountWords({ saveCount, delCount, leftAlone = 0 }) {
+export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting = 0 }) {
     const parts = [];
     if (saveCount) {
-        const writes = Math.max(0, saveCount - leftAlone);
-        const recorded = writes === saveCount ? '' : writes ? ` (${writes} to record)` : ' (nothing to record)';
-        parts.push(`${saveCount} day${saveCount > 1 ? 's' : ''}${recorded}`);
+        const writes = Math.max(0, saveCount - leftAlone - waiting);
+        const recorded = writes === saveCount ? '' : writes ? `${writes} to record` : 'nothing to record';
+        const held = waiting ? `, ${waiting} waiting for “${USE_A_LEAVE_DAY}”` : '';
+        parts.push(`${saveCount} day${saveCount > 1 ? 's' : ''}${recorded ? ` (${recorded}${held})` : ''}`);
     }
     if (delCount) parts.push(`${delCount} to remove`);
     return parts.join(', ');
@@ -152,24 +158,28 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0 }) {
  * THE VERB BELONGS TO EACH CLAUSE, so every combination is a sentence. The preview is a live region that is asked on
  * every keystroke, so the caller rewrites it (and it is re-announced) only when `sig` changes.
  *
- * THE COUNT IS WHAT THE SAVE WRITES, not what is staged: a day the plan leaves alone (`leftAlone`, leave on a rest day
- * on Christmas Day or Boxing Day) is staged and never written, so one such day said "You're about to
+ * THE COUNT IS WHAT THE SAVE WRITES, not what is staged: a day the plan leaves alone (`leftAlone`, leave on
+ * Christmas Day or Boxing Day) is staged and never written, so one such day said "You're about to
  * change 1 day" over a receipt saying "Nothing to record". With nothing written and nothing removed, it says so.
- * @param {{ saveCount: number, delCount: number, memberName: string, changes: Map<string, string>, leftAlone?: number }} args
- *   `saveCount` the staged rows; `leftAlone` how many of them the save's plan leaves alone
+ * Nor is a day WAITING for “Use a leave day” counted (`waiting`): Save refuses it until the warning is accepted, so
+ * the count says how many wait instead.
+ * @param {{ saveCount: number, delCount: number, memberName: string, changes: Map<string, string>, leftAlone?: number, waiting?: number }} args
+ *   `saveCount` the staged rows; `leftAlone` how many of them the save's plan leaves alone; `waiting` how many wait
  * @returns {{ html: string, sig: string }}
  */
-export function gridPreviewHtml({ saveCount, delCount, memberName, changes, leftAlone = 0 }) {
-    const writes = Math.max(0, saveCount - leftAlone);
+export function gridPreviewHtml({ saveCount, delCount, memberName, changes, leftAlone = 0, waiting = 0 }) {
+    const writes = Math.max(0, saveCount - leftAlone - waiting);
     const bits = [];
     if (writes)   bits.push(`change <strong>${writes} day${writes > 1 ? 's' : ''}</strong>`);
     if (delCount) bits.push(`remove <strong>${delCount} change${delCount > 1 ? 's' : ''}</strong>`);
     const dayLines = [...changes].sort(([a], [b]) => a.localeCompare(b))
         .map(([d, words]) => `<li>${keepWholeHtml(`${formatDisplay(d)}: ${words}`)}</li>`).join('');
     const who = `<strong>${escapeHtml(memberName)}</strong>`;
-    const lead = bits.length ? `You're about to ${bits.join(' and ')} for ${who}.` : `Nothing will be recorded for ${who}${dayLines ? ':' : '.'}`;
+    const held = waiting ? ` (${waiting} waiting for “${USE_A_LEAVE_DAY}”)` : '';
+    const lead = bits.length ? `You're about to ${bits.join(' and ')} for ${who}${held}.`
+        : `Nothing will be recorded for ${who}${held}${dayLines ? ':' : '.'}`;
     // A list inside a <span> is invalid HTML (phrasing content may not hold one): the sentence's wrapper is a <div>.
-    return { sig: `${writes}|${delCount}|${memberName}|${dayLines}`,
+    return { sig: `${writes}|${delCount}|${waiting}|${memberName}|${dayLines}`,
         html: `<span aria-hidden="true">🗓️</span> <div>${lead}`
             + (dayLines ? `<ul class="grid-preview-days">${dayLines}</ul>` : '') + '</div>' };
 }

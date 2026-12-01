@@ -56,7 +56,7 @@
  * A saved design may take neither form (`PROPOSAL_NAMES`), or two of one name would sit in one list.
  */
 
-import { nameConflict } from './link-designer-design-naming.js';
+import { proposeCopyName } from './link-designer-design-naming.js';
 import { DAYS } from './link-designer-design.js';
 
 /** @typedef {{ id: string, code: string, name: string, ref: string, patterns: Record<string, Record<string, string>> }} Proposal */
@@ -176,6 +176,13 @@ export function proposalDisplayName(p) {
     return p.name.replace(/ — Dec 2026$/, '');
 }
 
+/**
+ * Proposals A TO Z by the name shown, whatever order they arrive in: the one order New CEA Link and the Links Selector list
+ * them in, so neither page's order decides the other's — and neither takes the built-in list's order on trust.
+ * @template {{ name: string }} P @param {ReadonlyArray<P>} proposals @returns {P[]}
+ */
+export const proposalsAtoZ = (proposals) => [...proposals].sort((a, b) => proposalDisplayName(a).localeCompare(proposalDisplayName(b), 'en-GB'));
+
 /** The names a saved design may not take, for `checkName`'s `existing`: each proposal's shown name, then its printed
  *  one — shown first, so a refusal quotes what the picker lists. */
 export const PROPOSAL_NAMES = Object.freeze([
@@ -199,15 +206,12 @@ export function proposalById(id) {
  * carrying the fingerprint over would label an edited grid with the fingerprint of one it no longer
  * matches.
  *
- * "Taken" is `nameConflict`'s answer — the rule the save then applies — so the suggestion can never
+ * "Taken" is `nameConflict`'s answer, through `proposeCopyName` — the rule the save then applies — so it can never
  * be one the page refuses. A rule of its own (trim and lower-case) missed a saved name with a double
  * or no-break space in it, and the dialog pre-filled a name it then called a duplicate.
  * @param {Readonly<Proposal>} proposal
  * @param {Array<{ name?: string }>} existing
  */
 export function proposalCopyName(proposal, existing = []) {
-    const base = proposal.name.split(' — ')[0].trim() + ' — copy';
-    if (!nameConflict(base, existing)) return base;
-    for (let n = 2; n < 1000; n++) if (!nameConflict(`${base} ${n}`, existing)) return `${base} ${n}`;
-    return base;
+    return proposeCopyName(proposalDisplayName(proposal), existing);
 }

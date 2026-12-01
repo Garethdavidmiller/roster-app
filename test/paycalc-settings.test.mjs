@@ -86,8 +86,9 @@ mock.module('../paycalc-roster-suggestions.js', {
 const { SK, periodKey } = await import('../paycalc-migrations.js');
 const {
     settledRate, settledRateFor, getPensionDefault, isPensionOptedOut, gradeForRole,
-    periodDefaultPension, joinerDefaultPension, getProRateFactor, getEffectiveContr, periodRate, gradeToOffer,
+    periodDefaultPension, joinerDefaultPension, getProRateFactor, getEffectiveContr, periodRate,
 } = await import('../paycalc-settings.js');
+const { gradeToOffer } = await import('../paycalc-grade-setting.js');
 const { awardRatesFor, getPensionForPeriod, GRADES, computeGross, getRateForPeriod, getLondonAllowanceForPeriod } = await import('../paycalc-calc.js');
 // The REAL period grid and the REAL year engine, both running against the REAL settings module
 // above. Nothing about the pro-rate is mocked in the joining-period blocks at the foot of this file

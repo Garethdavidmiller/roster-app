@@ -61,7 +61,7 @@
  * A session that could not be DECIDED — the policy says `pending` because the sign-in reached no
  * answer: Firebase's start-up stalled, or the attempt failed transiently (the network, the reset check
  * unavailable, a rate limit, Firebase's internal error, an account or viewer the browser could not
- * shed) — is the one case that clears nothing (v24.61): the sign-in is shown over a kept session, and
+ * shed) — is the one case that clears nothing: the sign-in is shown over a kept session, and
  * a late-landing identity reloads the page into itself.
  *
  * ── WHAT IT DELIBERATELY DOES NOT OWN ──────────────────────────────────────────────────────────
@@ -90,7 +90,7 @@ import { writesInFlight } from './slow-save.js';
 let _leaving = false;
 /** Set when the page reloads because the IDENTITY changed under it (`reloadIfRestoredForSomeoneElse`).
  *  That reload must not be stoppable — "Stay" kept a page up for somebody who had signed out in another
- *  tab (review, 15 Nov 2026) — but nobody answered a leave, so a draft is still kept (`_leaving` is not). */
+ *  tab — but nobody answered a leave, so a draft is still kept (`_leaving` is not). */
 let _identityReload = false;
 
 /**
@@ -114,7 +114,7 @@ export const LEAVE_QUESTION = Object.freeze({
  * What a move WITHIN a page asks when it would throw unsaved work away — Admin's unsaved banner (another week,
  * This week, another member, the date field, a jump to a booking) and Overtime's other week or Back to the list.
  *
- * NOT THE LEAVE QUESTION (review, 22 Nov 2026). Those moves were asked "Leave without saving?", and the member
+ * NOT THE LEAVE QUESTION. Those moves were asked "Leave without saving?", and the member
  * leaves nothing: they stay on the page, and only the changes go. So the question names what is lost, the
  * button says what it does, and the safe answer keeps the leave question's word, "Keep editing", and its place.
  */
@@ -139,7 +139,7 @@ export function warnOnUnload(isDirty) {
 
 /** Where the app draws links that leave the page: the drawer, and every page's About panel
  *  (`#iconLightbox`, about-lightbox.js) — Admin's "Calendar" (once "View staff roster") and "Staff & Admin Guide" went
- *  straight past the question for as long as it asked about the drawer alone (iPhone audit, Nov 2026). */
+ *  straight past the question for as long as it asked about the drawer alone. */
 const LEAVING_ZONES = ['.nav-panel', '#iconLightbox'];
 
 /**
@@ -197,7 +197,7 @@ export function askBeforeLeavingByDrawer(isDirty) {
 
 /**
  * Ask before ONE control leaves the page with unsaved work, as a drawer link does — the header logo
- * on Operations, the one way off that page that did not ask (review, 15 Nov 2026): a phone never shows
+ * on Operations, the one way off that page that did not ask: a phone never shows
  * the browser's own question. On "Leave" the unload warning stands aside, as it does for the drawer.
  * Admin's and Overtime's logos ask it too (confirm review, Nov 2026), so leaving a page is one
  * question wherever it starts.
@@ -237,7 +237,7 @@ function hearAnsweredLeave() {
 
 /**
  * Keep a copy of unsaved work whenever the page is HIDDEN, for the exits nothing can ask about
- * (iPhone audit, Nov 2026): iOS discards a page it has put in the background, and a swipe back or
+ * iOS discards a page it has put in the background, and a swipe back or
  * away asks nothing. `visibilitychange` is the event iOS sends before it can discard the page;
  * `pagehide` is the one a navigation sends. Hidden while dirty keeps the work; hidden while clean
  * forgets it — and so does a leave or sign-out the member has ANSWERED, because "Leave" and "Sign out
@@ -283,7 +283,7 @@ export function onReturnToPage(afterMs, fn) {
  * The drawer's `beforeSignOut`: with unsaved work, or a save still on its way, ask first; without
  * either, carry on. Resolves `false` to cancel, in which case nothing has been released.
  *
- * A SAVE STILL SENDING is asked about too (v24.56, auth review). The service-worker reload already
+ * A SAVE STILL SENDING is asked about too. The service-worker reload already
  * waits for one (review A13 — a range booking commits in chunks, and leaving between two of them
  * strands the rest); a sign-out did not, and is worse than a reload, because the queued remainder
  * then reaches the server with no account behind it and is refused, with nothing on screen to say so.
@@ -295,7 +295,7 @@ export function askBeforeSignOut(isDirty) {
         // A TITLE ON EACH, AND THE CONSEQUENCE STATED (confirm review, Nov 2026): untitled, the dialog's
         // accessible name was its whole message, and "Sign out anyway?" did not say the work is lost.
         if (writesInFlight() > 0) {
-            // Both facts when both are true (v24.57, review) — one question must not hide the other.
+            // Both facts when both are true — one question must not hide the other.
             const dirty = isDirty();
             const alsoDirty = dirty ? ' Your unsaved changes on this page will be lost too.' : '';
             return confirmDialog({
@@ -357,7 +357,7 @@ export function reloadIfRestoredForSomeoneElse() {
         const now = getSession()?.name ?? null;
         if (e.persisted && (now !== _builtFor || now !== _leftAs)) { _identityReload = true; window.location.reload(); }
     });
-    // ANOTHER TAB, WHILE THIS ONE IS OPEN (v24.56, auth review). The restore above covers Back; a
+    // ANOTHER TAB, WHILE THIS ONE IS OPEN. The restore above covers Back; a
     // tab left open did nothing at all — sign out in one tab of a shared PC and Operations stayed
     // fully rendered in the next, and a colleague signing in elsewhere left this tab showing the
     // first member while every save went out on the colleague's token. `watchIdentityLoss` cannot
@@ -448,12 +448,12 @@ export function guardNamedSession({ page, pageLabel, member, established, before
     const showSignIn = (signedOut, back = false) => { import('./login-overlay.js')
         .then(({ initLoginOverlay, dismissLoginOverlay }) => {
             // BACK, ON A TAB THAT CANNOT RELOAD BY ITSELF (`lateReloadAllowed` → 'no-memory'): the card is
-            // drawn again saying so, with Try again in place of "Back to roster" — a reload the colleague
+            // drawn again saying so, with Try again in place of "Back to calendar" — a reload the colleague
             // asks for. Never under a sign-in in flight, which reloads into the page itself when it lands.
             // "In flight" is the card's busy Back link, which it marks for exactly the round trip
             // (login-overlay.js; the Calendar asks the same, `signInInFlight`) — NOT a disabled button:
             // the 30-second wrong-password lock disables it too, and this notice and its Try again were
-            // dropped on a member who had merely mistyped three times (review, 24 Nov 2026).
+            // dropped on a member who had merely mistyped three times.
             if (back) { if (document.querySelector('#loginOverlay .login-back--busy')) return; dismissLoginOverlay(); }
             beforeSignIn();
             initLoginOverlay({ pageLabel, about, presetName: member,
@@ -461,13 +461,13 @@ export function guardNamedSession({ page, pageLabel, member, established, before
                 alternative: back ? { label: 'Try again', hint: 'Opens the page again, now your sign-in is back.', onSelect: () => window.location.reload() } : null });
         })
         .catch((err) => { console.error('[page-session] sign-in could not load:', err); window.location.reload(); }); };
-    // The sign-in waits for the reset's history step to land (v25.06): it pushes an entry of its own.
+    // The sign-in waits for the reset's history step to land: it pushes an entry of its own.
     // This device's push record goes FIRST, as at every other end of a member's hold (audit A1) — never
     // awaited, so the sign-in does not wait on it. The identity has usually gone already (that is why
     // the sign-in is back), so the release drops the browser subscription and the next send's 410
     // deletes the record — as on the Calendar after a reset refusal.
     const relogin = () => { releasePushForEndingHold(); clearSession(); resetNavPanel(); whenHistorySettled(() => showSignIn(true)); };
-    // NOTHING IS KNOWN YET, SO NOTHING IS TAKEN AWAY (v24.61, iOS audit B1). `pending` here means the
+    // NOTHING IS KNOWN YET, SO NOTHING IS TAKEN AWAY. `pending` here means the
     // sign-in reached no answer — Firebase's start-up stalled past its bound, or the attempt failed
     // transiently: a network error, the reset check unavailable, a rate limit, Firebase's internal
     // error, a shed that failed (`terminalAuthEvent`, session.js). The member has not been refused, so
@@ -481,7 +481,7 @@ export function guardNamedSession({ page, pageLabel, member, established, before
     // The reload can land in the middle of a sign-in typed on that card — Firebase announces the user
     // before the attempt answers. The forced set-password step's marker is already written by then: the
     // card writes it as the attempt starts (login-core.js `holdPasswordMarker`), so the reloaded page
-    // still asks a member on the surname default to choose their own (review, 24 Nov 2026).
+    // still asks a member on the surname default to choose their own.
     const holdForLateIdentity = () => {
         showSignIn(false);
         const email = nameToEmail(member);

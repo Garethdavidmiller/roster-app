@@ -240,7 +240,7 @@ test('paycalc: Year to Date figures sharpen ONLY the payslip after their source'
     await expect(page.locator('#pensionAmt')).toBeVisible();
     // The two boxes are in the Year to Date card, which starts closed — and a closed card's fields
     // are out of reach, for this test as for a member (paycalc.css → `.collapsible-body`).
-    await page.locator('#payslipCardToggle .card-toggle-arrow').click();
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
 
     /** Take-home with the two boxes filled, then emptied, then refilled — on the payslip on screen. */
     const netWithAndWithoutFigures = async () => {
@@ -306,7 +306,7 @@ test('paycalc: Year to Date figures typed before the year\'s first payslip is in
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#periodSelect').selectOption('50');
-    await page.locator('#payslipCardToggle .card-toggle-arrow').click();
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
     await page.fill('#ytdPay', '42000');
     await page.dispatchEvent('#ytdPay', 'input');
     await page.fill('#ytdTax', '7400');
@@ -338,7 +338,7 @@ test('paycalc: Year to Date figures typed before the year\'s first payslip is in
 
     // Figures typed in NOW, with the 10 Apr payslip in hand, are a first entry again and are filed
     // against it — the marker holds back only the load, never the member.
-    await page.locator('#payslipCardToggle .card-toggle-arrow').click();
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
     await page.fill('#ytdPay', '3000');
     await page.dispatchEvent('#ytdPay', 'input');
     await expect.poll(() => page.evaluate(k => localStorage.getItem(k), `${LONG_SERVING_PC}ytd_src_2026_27`),
@@ -414,7 +414,7 @@ test('paycalc: Year to Date figures that cannot come from the tax code are not u
     // then asks for figures: it was quiet above because of the misfit, not because it could not speak.
     const withFigures = poundsOf(await page.locator('#netDisplay').textContent());
     expect(withFigures, 'a payslip\'s tax was taken: the take-home is not the whole pay after NI').toBeGreaterThan(0);
-    await page.locator('#payslipCardToggle .card-toggle-arrow').click();
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
     for (const id of ['#ytdPay', '#ytdTax']) {
         await page.fill(id, '');
         await page.dispatchEvent(id, 'input');
@@ -563,7 +563,7 @@ test('paycalc: Year to Date figures typed against a payslip the member chose kee
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
     await page.locator('#periodSelect').selectOption('58');
-    await page.locator('#payslipCardToggle .card-toggle-arrow').click();
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
 
     // Into the empty boxes — both, which are one edit: the payslip already recorded stands.
     await page.fill('#ytdPay', '11000');
@@ -629,7 +629,7 @@ test('paycalc: between cut-off and payday the new payslip can be picked as the Y
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
     // Opened first: a closed card's fields are out of reach (paycalc.css → `.collapsible-body`).
-    await page.locator('#payslipCardToggle .card-toggle-arrow').click();
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
     await page.fill('#ytdPay', '23100');
     await page.dispatchEvent('#ytdPay', 'input');
     await page.fill('#ytdTax', '3266.20');

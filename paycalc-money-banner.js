@@ -30,7 +30,8 @@
  * goes wrong. Tested by paycalc-money-banner.test.mjs.
  */
 
-import { fmt } from './paycalc-format.js';
+import { fmt, estimated } from './paycalc-format.js';
+import { openCard } from './card-collapse.js';
 import { TAX_YEARS } from './paycalc-calc.js';
 import { hppIncKey } from './paycalc-migrations.js';
 import { paySet, payDel } from './paycalc-store.js';
@@ -60,7 +61,7 @@ import { paySet, payDel } from './paycalc-store.js';
 export function backPayBannerCopy({ thisPeriod, amount, isEstimate, aprilYear, fromPayslip = false, inHand = false }) {
     return {
         text: thisPeriod > 0
-            ? `✓ Includes ${isEstimate ? 'estimated ' : ''}back pay lump sum of ${fmt(thisPeriod)}`
+            ? `✓ Includes ${estimated('back pay lump sum', isEstimate)} of ${fmt(thisPeriod)}`
             // A CONFIRMED award definitely lands ("will", and "is on" once its payslip arrives); an
             // unconfirmed one stays hedged ("could"). Either way it is opt-in, so every sentence ends
             // by saying it is not added.
@@ -135,18 +136,9 @@ export function paintBanner({ rootId, textId, tickId, noteId, available, include
     root.style.display = '';
 }
 
-/**
- * Open a collapsed card and bring it into view — through its header's own click, so initCardCollapse
- * keeps aria-expanded in step and runs whatever the card does on opening (the back-pay card's
- * pre-fill). An open card is only scrolled to.
- * @param {string} cardId @param {string} bodyId @param {string} toggleId
- */
-function viewCard(cardId, bodyId, toggleId) {
-    if (!document.getElementById(bodyId)?.classList.contains('open')) {
-        /** @type {HTMLElement|null} */ (document.getElementById(toggleId))?.click();
-    }
-    document.getElementById(cardId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
+/** Open a card from a banner's link (card-collapse.js → openCard), with a smooth scroll.
+ *  @param {string} cardId @param {string} bodyId @param {string} toggleId */
+const viewCard = (cardId, bodyId, toggleId) => { openCard(cardId, bodyId, toggleId, { smooth: true }); };
 
 /**
  * Wire the two banners' controls, once, at init: each opt-in tick, each "view … card" link, and the

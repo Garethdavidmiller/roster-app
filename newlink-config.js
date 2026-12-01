@@ -19,11 +19,10 @@
  *
  * ── THE LIFECYCLE ──────────────────────────────────────────────────────────────────────────────
  *
- * `PHASE` is the one switch. 'preview' (v25.06 to v25.59): the page was the admin's and the named previewers'
- * (CONFIG.NEWLINK_PREVIEW — S. Silva, who leads the change, since v25.33), and they saw exactly what colleagues would, with no
- * banner of its own (owner, 8 Nov 2026: "Remove the preview banner as it will be going live soon"). 'open' since v25.60
- * (owner, 9 Nov 2026: "send the new links section live for everyone with a cea contract and the managers"): the gate it
- * needed is auth-policy.js's `newlinkAudience` role — every colleague on a normal CEA contract, and the managers — read by
+ * `PHASE` is the one switch. 'preview': the page is the admin's and the named previewers' (CONFIG.NEWLINK_PREVIEW), who see
+ * exactly what colleagues would, with no banner of its own (owner, 8 Nov 2026). 'open' (owner, 9 Nov 2026: "send the new
+ * links section live for everyone with a cea contract and the managers"): the gate it needs is auth-policy.js's
+ * `newlinkAudience` role — every colleague on a normal CEA contract, and the managers — read by
  * the `newlink` policy and, through `canOpenNewlink`, by the nav pill's `newlinkAudienceOnly`. The role is written there
  * rather than imported from here, because newlink-boundary.test.mjs keeps this file out of the roster pages' reach.
  * newlink-config.test.mjs holds the switch, the role and the pill to one story: past 'preview' exactly while the policy admits

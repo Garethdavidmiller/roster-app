@@ -39,12 +39,7 @@ import { db, COLLECTIONS, collection, query, where, getDocs } from './firebase-c
 import { teamMembers, getBaseShift, isSunday, parseISODate } from './roster-data.js';
 import { isRestShift, collectOverrideRecords, shouldReplaceOverride, isBeforeMemberStart, isChristmasOrBoxingDay } from './override-utils.js';
 import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
-import { shiftSpanMinutes, rosterBadge } from './overtime-format.js';
-
-// `rosterBadge` moved to overtime-format.js at v20.87 so the REVIEWER's rows could draw the
-// same chip — this module imports the Firebase SDK, so overtime-manager.js cannot import it
-// and stay Node-loadable. Re-exported because the form has always reached it through here.
-export { rosterBadge };
+import { shiftSpanMinutes } from './overtime-format.js';
 
 /** @typedef {'authoritative'|'error'} RosterKnowledge */
 /** @typedef {{ shift: string, isRest: boolean, hasTime: boolean, overnight: boolean, start: string, end: string, rosteredMinutes: number|null, permanentShift?: string }} DayContext */

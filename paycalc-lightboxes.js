@@ -92,10 +92,9 @@ export function initPaycalcLightboxes() {
   const openAboutLightbox = initPaycalcAbout();
 
   // ── THE ? PANELS ─────────────────────────────────────────────────────────────
-  // The shared Tips panel (tips-lightbox.js), opened by each card's `.help-btn[data-help]`, with the
-  // content in paycalc-help.js. This page drew its own see-through glass sheet of bullet lists until
-  // Nov 2026, the one `?` in the app the page showed through behind (owner-approved).
-  initTipsLightbox(HELP_CONTENT, { trigger: { selector: '.help-btn[data-help]', key: 'help' } });
+  // The shared Tips panel (tips-lightbox.js), opened by each card's `.btn-card-tips[data-card]` as on
+  // every other card page, with the content in paycalc-help.js.
+  initTipsLightbox(HELP_CONTENT);
 
   // ── YTD NOTICE ──────────────────────────────────────────────────────────────
   // Shown once per device. It used to wait for the welcome lightbox; that was retired at v19.36.
@@ -247,7 +246,7 @@ export function initPaycalcLightboxes() {
     if (!toggle || !body || !input || !result) return;
 
     initCardCollapse('decimalConverterToggle', 'decimalConverterBody',
-      'decimalConverterToggle', (/** @type {any} */ open) => { if (open) input.focus(); });
+      'decimalConverterChevron', (/** @type {any} */ open) => { if (open) input.focus(); });
 
     // The reading and the words are `decimalHoursText` (paycalc-inputs.js), pure and unit-tested —
     // it reads "7,5" from a decimal-comma keypad as 7.5, which a bare parseFloat read as 7.

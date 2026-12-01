@@ -28,23 +28,24 @@ roster-app/
 ├── calendar-app.js         ← coordinator for index.html: event wiring, the Prev/Next/Today buttons, the access hooks, notification wiring. See also calendar-loading.spec.js, calendar-redraw.test.mjs.
 ├── calendar-state.js       ← display month/year state for index.html (getters/setters + persistViewedMonth). See also calendar-state.test.mjs.
 ├── calendar-swipe.js       ← Pointer Events swipe carousel for index.html: initSwipeHandler, isSwipeCooldown. See also calendar-swipe-redraw.spec.js.
-├── calendar-al-lightbox.js ← the Calendar's annual-leave panel and day-detail panel (`initCalendarLightboxes`); every badge on the day panel comes from the grid's own authorities. Reasoning: its header. Tested by calendar-al-lightbox.test.mjs. See also lightbox-transform-parity.test.mjs, day-detail-explains.test.mjs.
+├── calendar-al-lightbox.js ← the Calendar's annual-leave panel and day-detail panel (`initCalendarLightboxes`), every badge from the grid's own authorities. Tested by calendar-al-lightbox.test.mjs. See also lightbox-transform-parity.test.mjs, day-detail-explains.test.mjs.
 ├── calendar-day-sheet.js ← the tapped day kept above the phone day sheet (`liftDayAboveSheet`). Tested by calendar-day-sheet.test.mjs.
 ├── calendar-initial-fetch.js ← the Calendar's initial three-month override read and the sync chip: two-phase, cache first then the server (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). See also calendar-initial-fetch.test.mjs.
 ├── calendar-keyboard.js    ← keyboard navigation, the page shortcuts (`initCalendarShortcuts`: they press the page's own buttons) and the hover tooltip for index.html. See also calendar-keyboard.test.mjs, calendar-swipe-redraw.spec.js, calendar-day-detail.spec.js.
 ├── calendar-month-jump.js  ← the month/year jump picker opened from the month heading (`initMonthJump`). Tested by calendar-month-jump.test.mjs. See also calendar-access.spec.js.
-├── calendar-access.js ← the Calendar's ACCESS GATE: the sign-in front door or the member's come-back card, `calendarAccessReady`; only a named member is granted, and its teardown signs an expired identity out. **Read its header first.** Tested by calendar-access.test.mjs. See also AUTH_AND_SESSIONS.md, calendar-access.spec.js.
+├── calendar-access.js ← the Calendar's ACCESS GATE: the front door or come-back card, `calendarAccessReady`; only a named member is granted. **Read its header first.** Tested by calendar-access.test.mjs. See also AUTH_AND_SESSIONS.md, calendar-access.spec.js.
 ├── calendar-lock-slot.js ← the ONE place a card can stand in for the Calendar grid, and the workspace it hides; at most one card, no decisions. Exercised through calendar-access.test.mjs and e2e/calendar-access.spec.js
 ├── calendar-lock-cards.js ← the cards that can stand where the Calendar goes (sign-in, its can't-load fallback, come-back): it DRAWS, `calendar-access.js` DECIDES. Its header
 ├── calendar-access-core.js ← the PURE rules behind the gate: the viewer identity (for the teardown), `decideAccess`, notice audiences (members only). **No client file shapes, sends or compares a PIN.** Tested by calendar-access-core.test.mjs. See also CALENDAR_DATA.md.
 ├── calendar-snapshot.js ← the member's OWN roster kept on this device so the Calendar opens instantly while sign-in is checked; bounded, deleted on any refusal. Tested by calendar-snapshot.test.mjs and e2e/calendar-access.spec.js
-├── calendar-own-copy.js ← WHEN the Calendar shows and keeps that copy: the renderer's source, the paint before the grant, the save after a render, and which records are kept (`ownMonthsToStore`). Tested by calendar-own-copy.test.mjs and e2e/calendar-access.spec.js
+├── calendar-own-copy.js ← WHEN the Calendar shows and keeps that copy: the paint before the grant, the save after a render, what is kept (`ownMonthsToStore`). Tested by calendar-own-copy.test.mjs and e2e/calendar-access.spec.js
 ├── calendar-data-state.js  ← what the Calendar KNOWS about a month's overrides, and so what it may SHOW. Pure; the four states: its header. Tested by calendar-data-state.test.mjs. See also CALENDAR_DATA.md.
 ├── calendar-legend.js ← the month legend: which keys apply and whether a legend applies at all. Reasoning: its header. Tested by calendar-legend.test.mjs
 ├── calendar-overrides.js   ← the Calendar's Firestore override cache: range fetches, the phase-1 cache read, the access gate, the read ticket and the write ordering — each rule argued beside its code. See also calendar-overrides.test.mjs.
 ├── calendar-notices.js     ← the Calendar page's one-time notices (`initCalendarNotices`); new index.html notices land here. Live ones: the new-notice skill
 ├── calendar-member.js      ← team member selection for index.html (dropdown, current member, stale-name handling). See also calendar-member.test.mjs.
-├── calendar-renderer.js    ← calendar cell/grid building for index.html, what a month shows (`monthOnScreen`, which the legend asks too), plus the pure helpers the day panel reads back. See also calendar-renderer.test.mjs, calendar-day-detail.spec.js, calendar-loading.spec.js.
+├── calendar-renderer.js    ← the Calendar's cells and grid, and what a month shows (`monthOnScreen`, which the legend asks too). See also calendar-renderer.test.mjs, calendar-day-detail.spec.js.
+├── shift-words.js          ← the words for a day, one ladder for every surface. Pure. Tested by day-detail-explains.test.mjs
 ├── calendar-huddle-viewer.js    ← the Huddle viewer overlay (`#huddle`), including the per-table scroll boxes. See also calendar-huddle-viewer.test.mjs.
 ├── huddle-table-grid.js ← which Huddle cells are really in COLUMN 1, walking the grid as the browser does. Pure. Tested by huddle-table-grid.test.mjs. See also pages.spec.js.
 ├── calendar-doc-viewer.js  ← the Circular/Newsletter in-app viewer (`#circular` / `#newsletter`), separate from the Huddle viewer. See also calendar-doc-viewer.test.mjs.
@@ -63,7 +64,7 @@ roster-app/
 ├── guide-index.js          ← GENERATED cross-guide search index — do NOT hand-edit; `npm run generate:guide-index` with any guide-content change. Pinned by guide-index-parity.test.mjs
 ├── nav-guide-search.js     ← the drawer's guide search box, lazy-loaded with the index on first focus
 ├── install-prompt.js ← the one-off "add to home screen" strip on the Calendar, plus `installRoute`; never shown with the notification prompt. Its header. See also install-route.test.mjs.
-├── mirror-move.js ← on a DESKTOP at the Pages mirror, the line saying the address is closing: a strip under every page's header, and a line on the sign-in card. Its header. See also mirror-move.spec.js
+├── mirror-move.js ← on a DESKTOP at the Pages mirror, the line saying the address is closing, under each header and on the sign-in card. See also mirror-move.spec.js
 ├── mirror-move-words.js ← that line's words, who gets it, and its link to the same page at the main address. Pure; tested by mirror-move.test.mjs
 ├── calendar-notif-prompt.js ← the Calendar's one-off notification prompt and the silent subscription renewal; never for a leftover staff-PIN viewer. Its header. Tested by calendar-notif-prompt.test.mjs
 ├── calendar-doc-access.js ← whether this Calendar may read the DOCUMENTS (Huddle, Circular, Newsletter): the gate their viewers and drawer links consult, read from `calendar-access-state.js`. Its header. Tested by calendar-doc-access.test.mjs
@@ -71,7 +72,8 @@ roster-app/
 ├── calendar-redraw.js ← WHEN the Calendar page may draw and what its next draw owes (start-up stages, the swipe wait, owed focus); draws nothing. Its header. Tested by calendar-redraw.test.mjs. See also calendar-swipe-redraw.spec.js.
 ├── calendar-drawer.js ← the Calendar's menu for the saved session, and its rebuild after an in-place sign-in. Its header. Tested by calendar-drawer.test.mjs and e2e/calendar-access.spec.js
 ├── text-scale.js ← how much larger the phone draws text than the stylesheet asks, and the tier the Calendar's rows key on (`data-text-scale`). Its header. Tested by text-scale.test.mjs. See also calendar-phone-layout.spec.js.
-├── notif.js                ← shared Web Push: support and state, enable/disable, sign-out release, and the platform reads (iOS, standalone, Pages mirror). See also notif.test.mjs.
+├── notif.js                ← shared Web Push: support and state, enable/disable, sign-out release, the Pages mirror read. See also notif.test.mjs.
+├── display-mode.js         ← the platform reads: an installed app (`isStandalone`) and iOS (`isIOS`). Tested by display-mode.test.mjs
 ├── select-sheet.js ← the app's OWN dropdown; the native `<select>` stays as the value holder. What an edit can break: its header, select-sheet-parity.test.mjs. Tested by select-sheet.test.mjs, select-sheet-pick.test.mjs. See also calendar-member-picker.spec.js.
 ├── overlay.js              ← the overlay layer's front door: `createLightbox`, the scroll lock, `openNoticeIfClear` and the in-app confirm/prompt dialogs; re-exports the four below, so every import comes from here. See also overlay.test.mjs, overlay-history.test.mjs.
 ├── overlay-history.js      ← the Android Back stack, `whenHistorySettled` and `followLinkOutOf`; re-exported by overlay.js. Tested by overlay-history.test.mjs
@@ -82,6 +84,7 @@ roster-app/
 ├── date-picker.js          ← the brand-styled single-date picker over a hidden native `<input type="date">`. **Its CSS is in `shared.css`**
 ├── date-format.js          ← the app's OWN date vocabulary and month/day tables (roster-data.js re-exports `DAY_NAMES`, `MONTH_ABB` and `MONTH_NAMES`). Pure. Tested by date-format.test.mjs and month-vocabulary-parity.test.mjs
 ├── about-lightbox.js       ← the shared About panel, plus `wireHeaderLogo` — the only wiring of a sub-page's header logo. Used by every app page
+├── role-card.js            ← the `.role-card` refusal a page draws at run time (New CEA Link, Links Selector)
 ├── tips-lightbox.js        ← the shared per-card Tips panel. See also tips-content.test.mjs.
 ├── glossary.js            ← "Glossary": the roster words, one line each, and which `?` panels link to them; shown in the page's Tips panel. See also glossary.test.mjs, e2e/glossary.spec.js.
 ├── login-overlay.js        ← the shared in-place sign-in overlay for every page that signs in, as a modal or inline (the Calendar's front door). Its header. See also auth.spec.js, calendar-access.spec.js.
@@ -135,9 +138,9 @@ roster-app/
 ├── admin-week-save-flow.js ← one press of the week grid's Save: collect, refuse, wait, plan, commit. See also admin-saves.spec.js
 ├── admin-al-week-save.js ← what one week-grid save does about its annual leave, and the same for a Saved Changes delete. Its header. Pure; tested by admin-al-week-save.test.mjs
 ├── overtime-sunday-release.js ← asking to be taken off a rostered Sunday: a request that grants nothing. Pure; tested by overtime-sunday-release.test.mjs
-├── overtime-phase.js ← where the Overtime week stands, in the member's terms (words for TIME); re-exported from overtime-format.js. Pinned by overtime-format.test.mjs. See also OVERTIME_AVAILABILITY.md.
+├── overtime-phase.js ← where the Overtime week stands, in the member's terms (words for TIME), imported from here alone. Pinned by overtime-format.test.mjs. See also OVERTIME_AVAILABILITY.md.
 ├── overtime-answer.js ← the one place a day's answer is edited on the Overtime form. Its header. Pure; tested by overtime-answer.test.mjs. See also overtime.spec.js.
-├── al-swapped-days.js ← which days in an AL booking need the swapped-day question, and the rest days an absence range leaves alone. Its header. Pure; tested by al-swapped-days.test.mjs and e2e/admin-rest-day-swap.spec.js
+├── al-swapped-days.js ← which rest days a leave booking must settle, and which an absence range leaves alone. Pure; tested by al-swapped-days.test.mjs
 ├── admin-al-spare-note.js ← the one sentence the AL booking preview says about Spare days. Pure; tested by admin-al-spare-note.test.mjs and e2e/admin-leave-spare.spec.js
 ├── admin-period-dates.js ← what a run of booked dates is and how it reads. **A gap is not a day off.** Pure; tested by admin-period-dates.test.mjs
 ├── admin-booked-periods.js ← the recorded-dates list on admin.html and which year of it is shown. Its header. Tested by admin-booked-periods.test.mjs
@@ -152,12 +155,13 @@ roster-app/
 ├── admin-app.js            ← coordinator for admin.html; its body is an exported `init()` run by admin-boot.js. See also coordinator-ratchet.test.mjs.
 ├── admin-tips.js           ← CARD_TIPS for admin.html's `?` panels. Pure data
 ├── admin-boot.js           ← two-line bootstrap for admin.html (CSP blocks inline module scripts)
-├── operations-app.js       ← coordinator for operations.html: session guard, upload and account cards; body is `init()`, run by operations-boot.js. See also coordinator-ratchet.test.mjs.
+├── operations-app.js       ← coordinator for operations.html: session guard and card wiring; body is `init()`, run by operations-boot.js. See also coordinator-ratchet.test.mjs.
+├── operations-accounts.js  ← Account status (work emails, Reset) and the reset-request queue. See also operations.spec.js.
 ├── operations-reports.js   ← what the Operations reporting cards SHARE; owns no card, and is not a re-export barrel (its header says why)
 ├── operations-errors.js    ← the Error Log card, with a no-silent-caps banner and a bug-report copy
 ├── operations-usage.js     ← the Usage card: page and document opens, active accounts, the exact sign-in figures
 ├── operations-speed.js     ← the App Speed card; the rules every figure keeps: its header
-├── operations-attention.js ← the "Needs attention" strip on operations.html: an index of exceptional card states that runs no reads and owns no navigation. Tested by operations-attention.test.mjs and e2e/operations.spec.js
+├── operations-attention.js ← the "Needs attention" strip: an index of exceptional card states; no reads, no navigation. Tested by operations-attention.test.mjs
 ├── operations-reset.js     ← what Account status's Reset asks (incl. the lost-phone box) and every sentence about its answer. Pure; tested by operations-reset.test.mjs and e2e/operations.spec.js
 ├── operations-doc-links.js ← the Document links card (Check, then Replace) and the words of every outcome; the work is functions/doc-link-rotation.js. Tested by operations-doc-links.test.mjs and e2e/operations.spec.js
 ├── operations-al-sheet.js ← the Annual Leave sheet card: a leave file in, each member's records read whole, every difference drawn as text; nothing kept. Driven by e2e/operations.spec.js
@@ -175,7 +179,7 @@ roster-app/
 ├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.
 ├── notif-card-core.js      ← what that card SAYS for each device and state. Pure; tested by notif-card-core.test.mjs
 ├── doc-upload.js           ← the shared Operations upload-card skeleton (Huddle, Circular, Newsletter): pick, validate, optional transform, upload, feedback. See also doc-upload.test.mjs.
-├── admin-auth.js ← Staff Login Accounts: the provisioning button and the read-only audit above it. Its header. Tested by admin-auth.test.mjs
+├── operations-account-setup.js ← Staff Login Accounts: the provisioning button and the read-only audit above it. Its header. Tested by operations-account-setup.test.mjs
 ├── admin-al.js             ← the Annual Leave Booking card: a config wrapper over admin-range-booking.js. See also admin-range-booking.test.mjs, admin-al-projection.test.mjs.
 ├── admin-sick.js           ← the Record Absence card: a config wrapper over admin-range-booking.js. See also admin-leave-booking.spec.js.
 ├── admin-range-booking.js  ← the shared skeleton of the two date-range booking cards. See also admin-range-booking.test.mjs.
@@ -186,19 +190,19 @@ roster-app/
 ├── admin-saved-changes.js ← the Saved Changes list and both delete paths; it may not claim completeness it does not have. Its header. See also admin-saved-changes.test.mjs, admin-leave-records.spec.js, admin-saves.spec.js.
 ├── admin-override-store.js ← the Admin override cache, its staged reads and their on-screen states, and whether the allowances are known. Its header
 ├── override-id.js ← the ONE document id a manual override for a member and date is written to. Pure; its header. See also override-utils.test.mjs, admin-overrides.test.mjs.
-├── override-compare.js ← whether the server's copy of a day is still the record the page showed. Pure; its header. See also admin-override-store.test.mjs, admin-roster-upload.test.mjs, admin-overrides.test.mjs, signed-in.spec.js.
+├── override-compare.js ← whether the server's copy of a day is still the record the page showed. Pure; its header. See also admin-override-store.test.mjs, operations-roster-upload.test.mjs, admin-overrides.test.mjs, signed-in.spec.js.
 ├── admin-override-coverage.js ← what the Admin override cache KNOWS: authority comes from what was REQUESTED, never from the data. Pure; tested by admin-override-coverage.test.mjs
 ├── admin-shift-rules.js    ← shift-length, rest and day rules for Change a Shift; it decides, the caller paints. Its header. Tested by admin-shift-rules.test.mjs
 ├── admin-overrides.js      ← Change a Shift COORDINATION: the write paths, rule validation and the section wiring. See also admin-overrides.test.mjs.
 ├── admin-week-swipe.js ← the week-grid SWIPE on admin.html (Pointer Events; not shared with calendar-swipe.js). Covered by e2e/admin-week-grid.spec.js
 ├── admin-rangepicker.js    ← the inline date-range calendar. See also admin-rangepicker.test.mjs.
 ├── admin-deep-link.js ← where a hash on admin.html LANDS, including nested targets. Tested by admin-deep-link.test.mjs. See also admin-leave-booking.spec.js.
-├── roster-alignment.js ← whether a roster read is trustworthy or a day out, judged against the member's own base pattern; and which week the form offers first. Its header. Tested by admin-roster-upload.test.mjs. See also operations.spec.js.
+├── roster-alignment.js ← whether a roster read is trustworthy or a day out, judged against the member's own base pattern; and which week the form offers first. Its header. Tested by operations-roster-upload.test.mjs. See also operations.spec.js.
 ├── roster-cell-rules.js ← what a parsed roster cell MEANS as an override; every path producing a review value goes through it. Its header. Tested by roster-cell-rules.test.mjs
-├── roster-entry-control.js ← answering an unreadable roster cell in place. Its header. See also admin-roster-upload.test.mjs, operations.spec.js.
-├── roster-review-states.js ← the state of each roster-review cell, whether it is ticked, and what a Save writes. **Never "write it" where anything is in doubt.** Its header. See also admin-roster-upload.test.mjs.
-├── roster-review-rows.js ← one roster review row's markup per cell state; draws `chosen`, never decides it. Pure; its header. Tested by admin-roster-upload.test.mjs
-├── admin-roster-upload.js  ← Weekly Roster Upload COORDINATION: the review table, the file pick, the parse call and a refused Save. See also coordinator-ratchet.test.mjs.
+├── roster-entry-control.js ← answering an unreadable roster cell in place. Its header. See also operations-roster-upload.test.mjs, operations.spec.js.
+├── roster-review-states.js ← the state of each roster-review cell, whether it is ticked, and what a Save writes. **Never "write it" where anything is in doubt.** Its header. See also operations-roster-upload.test.mjs.
+├── roster-review-rows.js ← one roster review row's markup per cell state; draws `chosen`, never decides it. Pure; its header. Tested by operations-roster-upload.test.mjs
+├── operations-roster-upload.js  ← Weekly Roster Upload COORDINATION: the review table, the file pick, the parse call and a refused Save. See also coordinator-ratchet.test.mjs.
 ├── roster-import-save.js   ← what one Save of the roster review writes, and its refusal line
 ├── paycalc-app.js          ← coordinator for paycalc.html (wiring, autosave, the result card); body is `init()`, run by paycalc-boot.js. See also the paycalc-*.spec.js files.
 ├── paycalc-boot.js         ← two-line bootstrap for paycalc.html (CSP blocks inline module scripts)
@@ -253,7 +257,9 @@ roster-app/
 ├── document-url.js         ← asks `getDocumentUrl` for a SHORT-LIVED document URL; null means "use the stored URL". Never throws. See also document-url.test.mjs.
 ├── function-url.js         ← the ONE address of the Cloud Functions, `functionUrl(name)`; every name passed is checked against the deployed list (functions-surface.test.mjs). Pure
 ├── client-errors.js        ← the pure RULES of the client error log. **A filter too broad silently swallows real errors.**. See also error-reporter.test.mjs.
-├── claim-retry.js          ← what a `permission-denied` means: retry once after a token refresh, or a refusal rather than a network fault (the one home). Tested by claim-retry.test.mjs. See also AUTH_AND_SESSIONS.md.
+├── claim-retry.js          ← what a `permission-denied` means: one retry after a token refresh, or a refusal; re-exports the next two. Tested by claim-retry.test.mjs
+├── write-gate.js           ← a write of unknown outcome stops the next; background writes
+├── own-writes.js           ← the wait for this device's own queued writes
 ├── page-session.js         ← how a signed-in page LEAVES a session and what it does when the session leaves it, including the late-identity reload guard (`lateReloadAllowed`). Its header. Tested by page-session.test.mjs and page-contract-parity.test.mjs
 ├── page-start.js           ← the ONE start-up every card-opening page goes through (`startPage`, the Template Method): the Back guard, the decision at load AND after an in-place sign-in, the refusal, the session step. Its header. Tested by page-start.test.mjs and page-contract-parity.test.mjs
 ├── unsaved-draft.js        ← unsaved work kept for a page that goes without asking; offered on the next load, never applied silently. Its header. Tested in page-session.test.mjs
@@ -503,9 +509,9 @@ roster-app/
 │   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait. Part of test:hygiene
 │   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one. Part of test:hygiene
 │   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries. Part of test:hygiene
-│   ├── admin-auth.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
+│   ├── operations-account-setup.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
 │   ├── admin-overrides.test.mjs ← Change a Shift's helpers and the two Sunday rules in `recordRangeOverrides` (--experimental-test-module-mocks)
-│   ├── admin-roster-upload.test.mjs ← the parsed-value → override type mapping and the stale-claim batch retry (--experimental-test-module-mocks)
+│   ├── operations-roster-upload.test.mjs ← the parsed-value → override type mapping and the stale-claim batch retry (--experimental-test-module-mocks)
 │   ├── doc-dates.test.mjs ← the ☰ menu's document dates: the Huddle's "for", another year's date, a date never heard, the Circular check
 │   ├── newsletter-recency.test.mjs ← the Newsletter's six-week rule, the device's answer and the Calendar's check
 │   ├── nav-panel.test.mjs      ← the drawer: guards, sign-out order, its lightboxes, Back, the document open (--experimental-test-module-mocks)
@@ -660,10 +666,10 @@ roster-app/
 │   ├── overtime-manager.test.mjs ← the reviewer's by-day view: **no response and not available never merge**. Part of test:hygiene
 │   ├── overtime-parity.test.mjs ← the two copies of `deriveHistory` agree by behaviour. Part of test:hygiene
 │   ├── overtime-format.test.mjs ← the Overtime client's words and its deadline clock. Part of test:hygiene
-│   ├── overtime-clock.test.mjs ← overtime-clock.js's extraction: the same objects re-exported, no imports. Part of test:hygiene
+│   ├── overtime-clock.test.mjs ← overtime-clock.js: one door to the clock, no imports. Part of test:hygiene
 │   ├── trains-assemble.test.mjs ← the timetable builder (`assemble.py`) joins a continued train only to its ONE continuation, run on synthetic books. Part of test:hygiene; skipped without python3
 │   ├── trains-change.test.mjs ← what the Trains page says changes, against hand-checked facts from the printed books. Part of test:hygiene
-│   ├── trains-journey.test.mjs ← the Trains lookup box: "Aylesbury, after 17:15", "by" and "from" read, and the first and next trains, the last train, the 13 December switch and the books' end, on the real timetables. Part of test:hygiene
+│   ├── trains-journey.test.mjs ← the Trains lookup box: the reader, the station found, the trains that answer, on the real timetables. Part of test:hygiene
 │   ├── trains-questions.test.mjs ← every question in `trains-questions.mjs` (data: one line a typed question and its reading; its header says how to add one) through `parseQuestion`, and each reading answered. Part of test:hygiene
 │   ├── trains-stations.test.mjs ← the Trains page from a station, and its words. Part of test:hygiene
 │   ├── newlink-data.test.mjs ← the new link page says what the pack says (the generator in `--check` mode)

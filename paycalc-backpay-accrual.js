@@ -177,8 +177,8 @@ export function _accrueBackPayPeriod(i) {
   return {
     // backPay = the whole lump (basic + premium + peer + London arrears are all owed).
     // varPay = the HPP-ACCRUING portion only — premiums, NOT London (London doesn't accrue HPP;
-    // see paycalc-hpp.js _varPayForPeriod). Currently unused (v16.89 stopped feeding it into HPP),
-    // but kept correct so a future re-wire can't reintroduce the London-in-HPP bug.
+    // see paycalc-hpp-reads.js _varPayForPeriod). Back pay is not fed into HPP (invariant 5); it is
+    // kept correct so a future re-wire can't reintroduce the London-in-HPP bug.
     backPay: (i.effContr * i.rateDiff + premium + (i.peer || 0) * 2 * i.rateDiff + londonPart) * w,
     varPay:  premium * w,
   };

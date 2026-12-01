@@ -14,7 +14,7 @@
  * you point at, and pointing is done by reading. The failure is quiet and it is somebody else's
  * work: you compare against, or delete, the wrong "Option A".
  *
- * IT REFUSES RATHER THAN DISAMBIGUATING SILENTLY. Auto-renaming the second one to "Option A copy"
+ * IT REFUSES RATHER THAN DISAMBIGUATING SILENTLY. Auto-renaming the second one to "Option A — copy"
  * without saying so would leave a designer certain they had saved "Option A" and unable to find it.
  * `proposeCopyName` exists for the ONE flow where a new name is the point rather than a surprise —
  * Duplicate, which already pre-fills a suggestion the designer sees and can edit.
@@ -122,8 +122,9 @@ export function checkDesignName(name, { designs = [], proposalNames = [], except
  *     under a name mangled mid-word, silently, which is the worse of the two.
  *
  * The stem is therefore cut to fit the suffix that is about to be added, per candidate, since
- * " copy" and " copy 99" do not reserve the same room. `trimEnd` because a cut landing on a space
- * would otherwise put two of them in front of "copy".
+ * " — copy" and " — copy 99" do not reserve the same room. `trimEnd` because a cut landing on a space
+ * would otherwise put two of them in front of the dash. One suffix for every copy the page names, a proposal's too
+ * (link-designer-proposals.js → `proposalCopyName`).
  *
  * @param {string} base @param {Array<{id?: string, name?: string}>} existing
  */
@@ -131,7 +132,7 @@ export function proposeCopyName(base, existing = []) {
     const stem = String(base ?? '').trim() || 'Design';
     const fit = (/** @type {string} */ suffix) =>
         `${stem.slice(0, Math.max(1, MAX_DESIGN_NAME - suffix.length)).trimEnd()}${suffix}`;
-    let candidate = fit(' copy');
-    for (let n = 2; n <= 99 && nameConflict(candidate, existing); n++) candidate = fit(` copy ${n}`);
+    let candidate = fit(' — copy');
+    for (let n = 2; n <= 99 && nameConflict(candidate, existing); n++) candidate = fit(` — copy ${n}`);
     return candidate;
 }

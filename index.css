@@ -765,7 +765,7 @@
             font-weight: 700;
             line-height: 1.6;
             letter-spacing: 0.3px;
-            font-variant-numeric: tabular-nums; /* align HH:MM digits across cells (v14.54) */
+            font-variant-numeric: tabular-nums; /* align HH:MM digits across cells */
             text-align: center;
             width: 100%;
         }
@@ -782,9 +782,9 @@
             align-items: center;
         }
 
-        /* Each row's wrapper is removed from layout — items flow directly into
-           the .legend flex container. This means all visible items always wrap
-           together as one pool, so no single item can be orphaned on its own line. */
+        /* Each row's wrapper is removed from layout — items flow directly into the .legend container, so
+           all visible items wrap together as one pool. Pooling alone does not stop the LAST key wrapping
+           alone (flex wraps greedily): the desktop and print rules balance the lines (text-wrap: balance). */
         .legend-row {
             display: contents;
         }
@@ -1152,8 +1152,8 @@
             .day-number {
                 font-size: var(--type-small);
             }
-            /* A corner marker and the date share the top row of a cell about 50px wide, and "25" reached the ✂️
-               (polish review, 26 Nov 2026). The date moves off the marker's side by the marker's width; a cell
+            /* A corner marker and the date share the top row of a cell about 50px wide, and "25" reached the ✂️.
+               The date moves off the marker's side by the marker's width; a cell
                holds one corner each side at most (the marker rules above say which never meet). */
             /* The pad gives way before the date does: on a 320px phone with larger text the cell is narrower than date
                and pad together, and the cell clips — so it is never more than leaves the date (about 1.4em) room. */
@@ -1179,7 +1179,7 @@
             /* Reduce the gap between the month heading and the day-name row. */
             .calendar-header { margin-bottom: 6px; padding-bottom: 6px; }
         }
-        /* EVERY SHIFT TIME FITS ITS DAY (28 Nov 2026): "06:20-" is 38.5px at 11px, and at 320–359px it overran every cell.
+        /* EVERY SHIFT TIME FITS ITS DAY: "06:20-" is 38.5px at 11px, and at 320–359px it overran every cell.
            Today's 3px border takes 2px a side more than a day's, so Today's padding gives them back (Today's "22:30" read
            "22:3"); below 375 the padding, then the size, give way. calendar-phone-layout.spec.js measures 320–414px. */
         @media (max-width: 480px) { .calendar-day.today { padding-inline: 1px; } }
@@ -1270,7 +1270,7 @@
             display: grid;
             grid-template-columns: 1fr auto 1fr;
             align-items: center;
-            /* 4px sides, the same as `.team-week-row` beneath (v22.86): the ↩ and the ? sit in this
+            /* 4px sides, the same as `.team-week-row` beneath: the ↩ and the ? sit in this
                row's outer columns and the arrows in that one's, and a 10px/4px mismatch put each
                6px off the control under it — found by the cluster guard, not by eye. */
             padding: 6px 4px 5px;
@@ -1534,7 +1534,7 @@
         }
         .team-week-center {
             display: flex;
-            flex-direction: column;         /* the date, then the status line — always two lines (v22.88) */
+            flex-direction: column;         /* the date, then the status line — always two lines */
             align-items: center;
             gap: 1px;
             flex: 1;
@@ -1659,7 +1659,7 @@
             width: 100%;
             min-width: 500px;
         }
-        .team-table:has(.tv-pending) { min-width: 0; }   /* a withheld week's message, centred on 500px, ran off a phone (29 Nov 2026) */
+        .team-table:has(.tv-pending) { min-width: 0; }   /* a withheld week's message, centred on 500px, ran off a phone */
         .team-table thead th {
             background: var(--primary-blue);
             color: white;
@@ -2070,8 +2070,19 @@
                 margin: 8px 0 0 0 !important; /* ONLY top margin - NO bottom margin */
             }
 
+            /* A BALANCED wrap on paper, as on desktop (that rule says how): at A4 portrait the flex wrap left the
+               last key alone on line 2. Not `!important` on `display`: a hidden key or legend is an inline
+               `display: none` (calendar-legend.js), which must still win. */
+            .legend {
+                display: block;
+                text-align: center;
+                text-wrap: balance;
+                font-size: 0;
+            }
             .legend-item {
-                margin: 0 !important;
+                display: inline-flex;
+                vertical-align: middle;
+                margin: 2px 7px !important;
             }
 
             .legend-color {
@@ -2250,7 +2261,7 @@
         .lightbox-tip.keyboard-only { display: none; }
         @media (hover: hover) and (pointer: fine) {
             /* Where the keyboard rows show, the other tips and the heading align with their labels rather than
-               centring over them (desktop audit, Nov 2026) — the same query as the rows, on purpose. */
+               centring over them — the same query as the rows, on purpose. */
             .lightbox-tips-title { text-align: left; }
             .lightbox-tip { justify-content: flex-start; text-align: left; }
             .lightbox-tip.keyboard-only { display: flex; justify-content: space-between; }
@@ -2324,13 +2335,13 @@
         .day-detail-week {
             width: 100%;
             text-align: center;
-            color: rgba(255,255,255,0.65);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 (Oct 2026 review) */
+            color: rgba(255,255,255,0.65);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 */
             font-size: var(--type-badge);
             font-weight: 600;
             letter-spacing: 0.5px;
         }
         .day-detail-week[hidden] { display: none !important; }
-        /* WHOSE DAY (18 Nov 2026) — the leave panel's name pill on this panel: a colleague's days show as readily
+        /* WHOSE DAY — the leave panel's name pill on this panel: a colleague's days show as readily
            as the reader's own. A label, not a control; narrower than the panel by the ✕'s reach on both sides. */
         .day-detail-who {
             max-width: calc(100% - 80px);
@@ -2367,7 +2378,7 @@
            inline span's contents can still be broken at the hyphen. */
         .dds-time { display: inline-block; white-space: nowrap; }
         .dds-time[hidden] { display: none !important; }
-        /* "From the 2026 allowance" (v25.18) — a qualifier of the shift line above, so it sits in
+        /* "From the 2026 allowance" — a qualifier of the shift line above, so it sits in
            the shift's group, above the hairline, at the week caption's quiet weight and contrast. */
         .day-detail-leaveyear {
             width: 100%;
@@ -2417,7 +2428,7 @@
             align-items: center;
             justify-content: center;
             gap: 5px;
-            color: rgba(255,255,255,0.65);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 (Oct 2026 review) */
+            color: rgba(255,255,255,0.65);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 */
             font-size: var(--type-small);
             font-weight: 600;
         }
@@ -2426,7 +2437,7 @@
         .ddc-eyebrow {
             font-size: var(--type-small);
             font-weight: 600;
-            color: rgba(255, 255, 255, 0.65);   /* as .day-detail-week: 0.55 measured 4.3–4.4:1 over a light page (Nov 2026) */
+            color: rgba(255, 255, 255, 0.65);   /* as .day-detail-week: 0.55 measured 4.3–4.4:1 over a light page */
         }
         .ddc-pair {
             display: flex;
@@ -2639,7 +2650,7 @@
 
         .al-lb-icon   { font-size: 44px; margin-bottom: 4px; }
         .al-lb-title  { color: white; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
-        /* WHOSE LEAVE (v25.50): the member's name, between the title and the year. A label, not a
+        /* WHOSE LEAVE: the member's name, between the title and the year. A label, not a
            control — the raised on-navy rung with no border, so it cannot be mistaken for the outlined
            links at the foot of the panel — and it wraps rather than clips a long name at 320px. */
         .al-lb-who {
@@ -2654,19 +2665,20 @@
             overflow-wrap: anywhere;
         }
         .al-lb-year   { color: rgba(255,255,255,0.6); font-size: var(--type-label); font-weight: 600; min-width: 4.5ch; }
-        /* The year flips with ‹ › (v24.46). 44px targets, the same quiet white-on-navy as the close
-           button, and a disabled end reads as absent rather than as a button that does nothing. */
+        /* The year flips with ‹ ›. 44px targets, the same quiet white-on-navy as the close button. An
+           end is `aria-disabled` (calendar-al-lightbox.js), so a focused arrow keeps its focus: faint,
+           as #prevMonth is at its boundary, never `visibility: hidden`, which drops focus to <body>. */
         .al-lb-yearnav { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 2px; }
         .al-lb-yearbtn {
             width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%;
             background: none; color: rgba(255,255,255,0.7); font: inherit; font-size: var(--type-large);
             line-height: 1; cursor: pointer; transition: color var(--dur-med), background var(--dur-med);
         }
-        .al-lb-yearbtn:disabled { visibility: hidden; }
+        .al-lb-yearbtn[aria-disabled="true"] { opacity: 0.25; cursor: default; }
         /* Gold, not `--focus-outline`: that is navy, and these sit on the navy glass (as the ✕). */
         .al-lb-yearbtn:focus-visible { outline: var(--focus-outline-gold); outline-offset: -2px; }
         @media (hover: hover) and (pointer: fine) {
-            .al-lb-yearbtn:hover:not(:disabled) { color: white; background: rgba(255,255,255,0.1); }
+            .al-lb-yearbtn:hover:not([aria-disabled="true"]) { color: white; background: rgba(255,255,255,0.1); }
         }
         /* Two routes into Admin, one row of equal halves. Alone (on a colleague's calendar the second
            is hidden) the first keeps half the width rather than stretching across the card. */
@@ -2713,7 +2725,7 @@
         /* '…' while loading and '—' when there is nothing: muted, so they cannot pass for figures. */
         .al-lb-stats.is-pending .al-lb-val,
         .al-lb-stats.is-pending #alLbRemaining { color: rgba(255,255,255,0.35); }   /* the id rule above outranks a class */
-        /* The on-navy muted token, not a local 0.6 (whole-app check, 10 Nov 2026): over the glass a
+        /* The on-navy muted token, not a local 0.6: over the glass a
            phone paints, "Remaining" measured 4.14:1 at 0.6, under AA for 10px text. */
         .al-lb-lbl {
             font-size: var(--type-small);
@@ -2762,7 +2774,7 @@
             font-size: var(--type-small);
             color: rgba(255,255,255,0.6);
         }
-        /* The across-New-Year line (v25.18): a footnote to the four figures, so footnote-sized. */
+        /* The across-New-Year line: a footnote to the four figures, so footnote-sized. */
         .al-lb-carry {
             margin-top: 8px;
             font-size: var(--type-small);
@@ -2835,7 +2847,7 @@
                than dragging the plan sideways. The table cells below keep `break-word` (their comment says why). */
             overflow-wrap: anywhere;
         }
-        /* On a laptop the Huddle sits in every page's band, not 1504px across (laptop polish, 13 Nov 2026);
+        /* On a laptop the Huddle sits in every page's band, not 1504px across;
            the padded box still scrolls, so the scrollbar keeps the edge. The centred loading line is left out. */
         @media screen and (min-width: 1024px) {
             #huddleViewerBody { padding-inline: max(24px, calc((100% - var(--content-max-width)) / 2)); }
@@ -3050,13 +3062,13 @@
 
         .month-jump-selects select {
             padding: 8px 10px;
-            border: 2px solid var(--border-light);
+            border: var(--field-border);
             border-radius: var(--radius-field);
             font-size: var(--type-medium);
             font-weight: 600;
             font-family: inherit;
             color: var(--primary-blue);
-            background-color: var(--bg-faint);
+            background-color: var(--field-bg);
             cursor: pointer;
             -webkit-appearance: none;
             appearance: none;
@@ -3257,7 +3269,7 @@
             outline-offset: 2px;
         }
         /* 24px is a fine pointer's target; a thumb gets 44px from an invisible expander, so the chip's
-           own line does not grow (whole-app review, 24 Nov 2026). */
+           own line does not grow. */
         @media (pointer: coarse) {
             .calendar-stale-retry { position: relative; }
             .calendar-stale-retry::before {
@@ -3351,7 +3363,7 @@
             text-wrap: balance;
         }
         .calendar-pending--failed h2 { color: var(--error-banner); }
-        /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again" (29 Nov 2026). */
+        /* Navy, an action (css-tokens.md), 44px, as the document viewer's `.doc-open-btn` "Try again". */
         .calendar-pending-retry,
         .tv-retry {
             display: inline-block;

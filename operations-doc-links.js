@@ -42,7 +42,7 @@
  * it is not added to the offer separately, which would offer Replace with no file to confirm. A run
  * then says how many such documents it gave a working link (`recordsMended`): the check promised it.
  *
- * ── AN UPDATE WAITS FOR THE ANSWER (v25.92) ──────────────────────────────────
+ * ── AN UPDATE WAITS FOR THE ANSWER ──────────────────────────────────
  * A run can take minutes, and its report is the only record of what it did: a check made after a
  * run reads exactly like one made before it, because a file with a new link is still a file in use.
  * So while a check or a run waits for its answer, `docLinksRequestInFlight()` is true and Operations

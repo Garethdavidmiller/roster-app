@@ -18,7 +18,7 @@
  * never merged into a "worst" and never dropped — a member deciding at a gateline must meet the
  * page's own doubt IN the result, not after the tap (guide-search.js header, rule 1).
  *
- * SEARCH MODE (iPhone audit, 7 Nov 2026): while a query is active the drawer's page pills and its
+ * SEARCH MODE: while a query is active the drawer's page pills and its
  * Latest section step aside, so the results sit just under the box rather than ~500px down the
  * drawer — under the iPhone keyboard, which does not resize the page. The rules (which state
  * drives it, when it comes back, why the box is held still on the way out) are beside
@@ -42,7 +42,7 @@ const EVIDENCE_LABELS = {
  * And a guide whose draft means something else. The Railcard guide's one draft (how long a
  * Jobcentre Plus card lasts) WAS read at its source, which simply does not say — its page says
  * "not established" — so "source not yet verified", the Rangers guide's meaning of a draft, told a
- * member nobody had looked (whole-app check, Nov 2026). Its only draft marker is `rc-unsourced`.
+ * member nobody had looked. Its only draft marker is `rc-unsourced`.
  * @type {Record<string, Partial<Record<keyof typeof EVIDENCE_LABELS, string>>>}
  */
 const PAGE_EVIDENCE_LABELS = {
@@ -142,7 +142,7 @@ export function initGuideSearch({ guides }) {
     function render() {
         const q = input?.value ?? '';
         const active = tokeniseText(q).length > 0;
-        // PUBLISHED for the drawer's Reference toggle (v23.41). Collapsing and re-expanding the
+        // PUBLISHED for the drawer's Reference toggle. Collapsing and re-expanding the
         // section used to un-hide the full static list while these results were still on screen,
         // because the toggle set `hidden = false` unconditionally. It now asks this attribute
         // instead of re-deriving "is a query active" — that test is `tokeniseText`, one line above,
@@ -155,7 +155,7 @@ export function initGuideSearch({ guides }) {
         if (!active) {
             results.hidden = true;
             results.textContent = '';
-            // The static list FOLLOWS THE FOLD (review, 21 Nov 2026): clearing a query under a folded
+            // The static list FOLLOWS THE FOLD: clearing a query under a folded
             // Reference — the drawer reopening clears it — showed every guide beneath a heading that
             // still said folded. The fold hides the search zone, so its state is read from there.
             list.hidden = !!zone?.hidden;
@@ -189,7 +189,7 @@ export function initGuideSearch({ guides }) {
             input.value = '';
             render();
         }
-        // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY (iPhone audit, 7 Nov 2026). Results arrive
+        // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY. Results arrive
         // as you type, so there is nothing to submit; "done typing" is the key's only useful meaning,
         // and on an iPhone the keyboard is what covers the results. Not mid-IME composition, where
         // Enter commits the characters instead.

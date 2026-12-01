@@ -960,12 +960,12 @@ export function init() {
     // 'ytd' mode reads the Year to Date card, whose edits already re-run calculate(). Only 'exact' has an input.
     document.getElementById('hppExactAmt')?.addEventListener('input', () => { _saveHppForViewedYear(); calculate(); });
 
-    // Card collapse toggles (overlay.js): the header id as the chevron id drives the arrow's rotation.
-    initCardCollapse('settingsToggle',    'settingsBody',    'settingsToggle');
-    initCardCollapse('payslipCardToggle', 'payslipCardBody', 'payslipCardToggle');
-    initCardCollapse('hppCardToggle',     'hppCardBody',     'hppCardToggle');
-    initCardCollapse('payTransferToggle', 'payTransferBody', 'payTransferToggle');
-    initCardCollapse('backPayCardToggle', 'backPayBody',     'backPayCardToggle',
+    // Card collapse toggles (overlay.js): the shared chevron is each card's focusable control.
+    initCardCollapse('settingsToggle',    'settingsBody',    'settingsChevron');
+    initCardCollapse('payslipCardToggle', 'payslipCardBody', 'payslipCardChevron');
+    initCardCollapse('hppCardToggle',     'hppCardBody',     'hppCardChevron');
+    initCardCollapse('payTransferToggle', 'payTransferBody', 'payTransferChevron');
+    initCardCollapse('backPayCardToggle', 'backPayBody',     'backPayCardChevron',
       /** @param {any} open */ open => {
         if (!open) return;
         // Prefill the rate boxes for the selected award year, then derive New from any defaulted "Pay rise %".
@@ -1047,7 +1047,7 @@ export function init() {
       persistSetting(['slSkip'])();
     });
     // pensionAmt belongs to THIS payslip (one equal to the default stores null, following PENSION_STEPS).
-    /** @type {HTMLElement} */ (document.getElementById('pensionAmt')).addEventListener('input',  () => { saveSettings(); autosave(); });
+    /** @type {HTMLElement} */ (document.getElementById('pensionAmt')).addEventListener('input',  autosave);
     // The pension card's controls are wired beside its rules (paycalc-settings.js); this supplies persistence.
     wirePensionControls({ autosave: persistSetting(['pension']), unread: () => _becomeUnread('entries') });
 

@@ -15,10 +15,10 @@
  */
 
 /** Origins the app's OWN dependencies load from — a crash inside those is a real failure. */
-export const APP_SCRIPT_ORIGINS = ['www.gstatic.com', 'cdn.jsdelivr.net'];
+const APP_SCRIPT_ORIGINS = ['www.gstatic.com', 'cdn.jsdelivr.net'];
 
 /**
- * PURE: should this error reach the Error Log? Extracted from `_report` (v19.20) so the noise
+ * PURE: should this error reach the Error Log? Extracted from `_report` so the noise
  * filters are unit-testable.
  *
  * They were not, and that is the wrong way round for this particular code: a filter that is too
@@ -86,7 +86,7 @@ export function shouldReport(message, src, hostname, stack = '') {
     // spent the rejection escapes to us. The identity is already restored by then and the connection
     // reopens on the next foreground, so it is environmental noise — but it recurs on every iPhone.
     //
-    // SCOPED TO THE AUTH SCRIPT BY NAME, NOT TO THE SDK'S ORIGIN (review, 18 Nov 2026). It used to
+    // SCOPED TO THE AUTH SCRIPT BY NAME, NOT TO THE SDK'S ORIGIN. It used to
     // drop these phrases from anything on www.gstatic.com, on the reasoning that the same words from
     // our own origin would mean Firestore's persistent cache was failing, and those would still log.
     // They never could: the app's own code does not touch IndexedDB. Firestore's cache does, from
@@ -182,7 +182,7 @@ export function orderClientErrors(unresolved, resolved, now, { retentionMs = CLI
 export const DIAGNOSTIC_PREFIX = 'Slow save (diagnostic)';
 
 /**
- * Whether an Error Log entry is a DIAGNOSTIC rather than an error (v24.57, review). They share the
+ * Whether an Error Log entry is a DIAGNOSTIC rather than an error. They share the
  * collection because the rules allow a client one write-only log, but they are not problems: an
  * iPhone saving all shift left three per page load, and counted as "unresolved errors" they buried
  * real ones under the count chip, the Needs-attention strip and the 100-row cap. They stay listed

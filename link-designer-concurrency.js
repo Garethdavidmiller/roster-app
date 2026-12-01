@@ -16,8 +16,8 @@
  *   · v17.18 — a failed post-save read-back left `loadedUpdatedAt = null` AND `baselineUnknown =
  *     false`, i.e. neither a known baseline nor a flag saying it was unknown, which disabled the
  *     guard completely.
- * Each was found by reasoning, fixed in prose, and pinned by nothing — because the rules were inline
- * in a 1,500-line coordinator with no seam. The failure mode is silent by nature: the loser of the
+ * Each was found by reasoning and pinned by nothing while the rules were inline in the coordinator, with
+ * no seam to test through. The failure mode is silent by nature: the loser of the
  * race sees a successful save and only discovers the loss when they reopen the design. That is
  * exactly the shape that needs tests rather than care.
  */

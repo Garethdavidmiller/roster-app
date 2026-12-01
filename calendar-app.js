@@ -189,7 +189,7 @@ const redraw = createRedrawScheduler({
     teamViewOn: () => teamView.isTeamViewMode(),
     drawCalendar: renderCalendar,
     drawTeam: () => teamView.refreshFromCache(),
-    // Read live, so a second pick made during the wait is the one saved (v16.19).
+    // Read live, so a second pick made during the wait is the one saved.
     saveName: () => saveSelectedMember(parseInt(_teamMemberSelect.value, 10)),
     nameApplied: () => closeALLightbox?.(),   // its figures would be the previous name's
 });
@@ -306,7 +306,8 @@ const updateLegend = () => legend.update();
  * Called from the pre-branch init block (team-view path) and from renderCalendar()
  * (calendar-view path). takeStaleMemberName() is one-shot so only one path fires.
  * @param {string} staleName  The name that was no longer found in the roster.
- * @param {string} fallbackName  The member now being shown.
+ * @param {string|null} fallbackName  The member now being shown — null on a first run, which shows
+ *   nobody (the "choose your name" prompt), so the line names no one.
  * @param {boolean} [inTeamView]  The page opens in Team View, where the name picker is hidden.
  */
 function _showStaleMemberBanner(staleName, fallbackName, inTeamView = false) {
@@ -320,7 +321,10 @@ function _showStaleMemberBanner(staleName, fallbackName, inTeamView = false) {
     // them, not about them in quotes.
     // Team View hides the picker (index.css), so there the line says how to reach it.
     const where = inTeamView ? 'Select 📅 Month, then choose a name from the list.' : 'Choose a name from the list below.';
-    line.textContent = `${staleName === getSession()?.name ? 'Your name' : `"${staleName}"`} is no longer in the roster — showing ${fallbackName}'s calendar. ${where}`;
+    const who = staleName === getSession()?.name ? 'Your name' : `"${staleName}"`;
+    line.textContent = fallbackName
+        ? `${who} is no longer in the roster — showing ${fallbackName}’s calendar. ${where}`
+        : `${who} is no longer in the roster. ${where}`;
     banner.appendChild(line);
     banner.classList.add('visible');
     setTimeout(() => {
@@ -459,7 +463,7 @@ function renderCalendar() {
             const errDiv = document.createElement('div');
             errDiv.className = 'calendar-error';
             errDiv.setAttribute('role', 'alert');
-            errDiv.innerHTML = '<h2><span aria-hidden="true">⚠️</span> Couldn\'t display this roster</h2><p>Close the app and open it again. If it keeps happening, check your connection or contact the admin.</p>';
+            errDiv.innerHTML = '<h2><span aria-hidden="true">⚠️</span> Couldn’t display this roster</h2><p>Close the app and open it again. If it keeps happening, check your connection or contact the admin.</p>';
             calendarDisplay.innerHTML = '';
             calendarDisplay.appendChild(errDiv);
         }
@@ -646,7 +650,7 @@ try {
             allErrors.forEach(error => console.error('  - ' + error));
             const banner = document.getElementById('errorBanner');
             if (banner) {
-                setStatus(banner, '⚠️ Some roster details couldn\'t load — please tell the admin.');
+                setStatus(banner, '⚠️ Some roster details couldn’t load — please tell the admin.');
                 banner.classList.add('visible');
             }
         }
@@ -658,7 +662,8 @@ try {
         // takeStaleMemberName() is one-shot; renderCalendar() calls it again safely (returns null).
         const staleAtLoad = takeStaleMemberName();
         // Team View is restored below from the same flag, so it is read here: the picker will be hidden.
-        if (staleAtLoad) _showStaleMemberBanner(staleAtLoad, (/** @type {any} */ (getCurrentMember())).name, lsGet(TEAM_VIEW) === '1');
+        // A first run shows nobody — the prompt asks for a name instead (calendar-member.js) — so the line names nobody.
+        if (staleAtLoad) _showStaleMemberBanner(staleAtLoad, isFirstRun() ? null : (/** @type {any} */ (getCurrentMember())).name, lsGet(TEAM_VIEW) === '1');
 
         // Start the initial 3-month override fetch BEFORE the first render. It sets
         // _initialFetchInProgress + pre-claims the window's months, so the first renderCalendar's
@@ -819,7 +824,7 @@ try {
     if (splashEl) splashEl.remove();
     const banner = document.getElementById('errorBanner');
     if (banner) {
-        setStatus(banner, '⚠️ Couldn\'t start the calendar — please refresh the page.');
+        setStatus(banner, '⚠️ Couldn’t start the calendar — please refresh the page.');
         banner.classList.add('visible');
     }
 }
@@ -1043,7 +1048,7 @@ initCalendarAccess({
             console.error('[Calendar] the workspace failed to start', err);
             const banner = document.getElementById('errorBanner');
             if (banner) {
-                setStatus(banner, '⚠️ Couldn\'t start the calendar — please refresh the page.');
+                setStatus(banner, '⚠️ Couldn’t start the calendar — please refresh the page.');
                 banner.classList.add('visible');
             }
             setTimeout(() => { throw err; }, 0);

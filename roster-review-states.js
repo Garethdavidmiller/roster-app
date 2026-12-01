@@ -16,7 +16,7 @@
  * ── WHY IT IS ITS OWN MODULE ───────────────────────────────────────────────────────────────────
  *
  * It is the RULE part of the roster review: no DOM, no state, Firebase-free, so it loads in Node with
- * no mocks. The existing suite still reaches it through `admin-roster-upload.js`'s re-export.
+ * no mocks. The existing suite still reaches it through `operations-roster-upload.js`'s re-export.
  *
  * ── THE FIVE THINGS AN EDIT CAN SILENTLY BREAK ─────────────────────────────────────────────────
  *
@@ -312,7 +312,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
                     // rewrite: a hand-made record outranks an import, the review never replaces one by default.
                     // The cost question has two homes that ASK it in words: the leave sheet's comparison
                     // (`swapDecisionDates`, al-swapped-days.js) and the week grid, where picking AL on the day again
-                    // warns, and "Use a leave day" makes it count. Pinned by admin-roster-upload.test.mjs (D2 block).
+                    // warns, and "Use a leave day" makes it count. Pinned by operations-roster-upload.test.mjs (D2 block).
                     state = 'COVERED';   // manual is already correct — nothing to do
                 } else if (!swappedIn && (existing.value === 'SICK' || existing.value === 'AL') && normBase === 'RD' && normParsed === 'RD') {
                     // Absence OR annual leave on a base rest day AND the PDF also shows rest — not a

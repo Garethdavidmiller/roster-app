@@ -28,12 +28,12 @@
  * with its reason, and the row is marked `spareOnly`, so picking Other there presses Spare at once
  * (`_activateRow`, admin-week-row-state.js) — one choice is not a decision to ask for. Training,
  * Induction, Assessment, Team Day, Union and Meeting stay refused (confirmed by the owner). Boxing Day
- * was the rule's other day until it lost Spare too (19 Nov 2026), and Christmas Day its Other days
- * (21 Nov 2026).
+ * was the rule's other day until it lost Spare too, and Christmas Day its Other days
+ *.
  *
  * ── 25 AND 26 DECEMBER, ANY WEEKDAY: NO OTHER PILL (owner, 19 and 21 Nov 2026) ─────────────────────
  *
- * Neither day can be a Spare day (19 Nov 2026) or an Other day (21 Nov 2026: "There cannot be training
+ * Neither day can be a Spare day or an Other day (21 Nov 2026: "There cannot be training
  * or meeting on December 25th or 26th"), so nothing is left under Other on either, weekday or Sunday,
  * and the pill itself is turned off with the reason. (Until 21 Nov 2026 a weekday Christmas Day kept
  * its Other days and lost the Spare chip alone.) The day is named by `christmas`, which the caller

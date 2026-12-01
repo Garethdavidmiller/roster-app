@@ -113,7 +113,7 @@ test('paycalc: the payslip actuals sheet reports a save or a clear the browser r
     await page.goto('/paycalc.html?payday=2026-10-23');
     await payPageReady(page);
     if (!await page.locator('#settingsBody').evaluate(el => el.classList.contains('open'))) {
-        await page.locator('#settingsToggle .card-toggle-arrow').click();
+        await page.locator('#settingsToggle .collapse-chevron').click();
     }
     await page.locator('#actualsImportBtn').click();
     await expect(page.locator('#actualsLightbox.visible')).toBeVisible();
@@ -144,7 +144,7 @@ test('paycalc: the loan\'s every-payslip line shows only once a loan is chosen',
     await page.goto('/paycalc.html');
     await payPageReady(page);
     if (!await page.locator('#settingsBody').evaluate(el => el.classList.contains('open'))) {
-        await page.locator('#settingsToggle .card-toggle-arrow').click();
+        await page.locator('#settingsToggle .collapse-chevron').click();
     }
     await expect(page.locator('#settingsBody')).toHaveCSS('visibility', 'visible');
     const line = page.locator('#slEveryPayslip');

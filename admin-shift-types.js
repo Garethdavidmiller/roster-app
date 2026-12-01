@@ -2,7 +2,7 @@
 /**
  * admin-shift-types.js — the shift-type table the Change-a-Shift surface is built from.
  *
- * ── WHY IT IS ITS OWN MODULE (v21.38) ───────────────────────────────────────────────────────────
+ * ── WHY IT IS ITS OWN MODULE ───────────────────────────────────────────────────────────
  *
  * `TYPES` and `PILL_TYPES` are read by the week editor (which draws a pill per entry), the Saved
  * Changes list (which labels a row from it), the save receipt, and `admin-app.js` (which builds the
@@ -16,7 +16,7 @@
  *
  * **`PILL_TYPES` remains the ONE declaration of which pills exist and in what order.** Both pill
  * rows are generated from it — the per-row grid in the week editor and the bulk bar in
- * `admin-app.js` — and neither may restate the list. That rule predates this move (v13.48) and is
+ * `admin-app.js` — and neither may restate the list. That rule predates this move and is
  * the reason the arrays live together rather than beside their renderers.
  */
 
@@ -44,7 +44,7 @@ export const TYPES = {
 
 /** Ordered list of type keys for the per-row and bulk-bar pill buttons (single source of truth).
  *  Order: AL · Shift · RDW · Absent · Rest Day · Other — do not reorder; matches admin.html label order.
- *  Spare moved OUT of the top pill row into the Other submenu (v15.57): it's a rarely-used
+ *  Spare moved OUT of the top pill row into the Other submenu: it's a rarely-used
  *  standby placeholder (only reached to correct an error), so it doesn't earn a top-level pill.
  *  It stays its OWN override type (`spare_shift`/'SPARE', 📋 purple badge) — only the entry
  *  point moved: picking "Spare" in the Other submenu writes a spare_shift, not an 'other' day.
@@ -79,7 +79,7 @@ export function typePillHtml(type) {
 }
 
 // Override types that represent genuinely WORKED days — a Sunday RD-correction during an AL/absence
-// booking must never overwrite one of these (real overtime). (v16.19)
+// booking must never overwrite one of these (real overtime).
 // The three retired types are not in it: no record is of them (owner, 7 Nov 2026 — Operations' count
 // after the 4 Nov conversion read none left). A 6 Nov review put them back as a defence against a
 // survivor nobody had ruled out; that question is answered, so the v25.32 set stands.

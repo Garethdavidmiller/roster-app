@@ -198,7 +198,7 @@ const { _accrueBackPayPeriod, awardWindowFactor, _awardBackdateDate, paidInPerio
     await import('../paycalc-backpay-accrual.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
 const { _decodeHours } = await import('../paycalc-hpp-reads.js');
-const { fd } = await import('../paycalc-format.js');
+const { fdShort: fd } = await import('../paycalc-format.js');
 
 // ── the 2026/27 award ───────────────────────────────────────────────────────────────────────────
 const TY = PERIOD_CONFIG.TAX_YEARS.find(/** @param {any} t */ t => t.label === '2026/27');
@@ -330,7 +330,7 @@ describe('the lump a member is actually shown', () => {
         assert.ok(Math.abs(raw - summed) > 1e-9,
             'every accrual in the fixture is already an exact penny — the rounding is not being exercised');
 
-        assert.match(els.backPayTotalBasis.textContent, new RegExp(`^${WINDOW.length} periods? backdated`),
+        assert.match(els.backPayTotalBasis.textContent, new RegExp(`^${WINDOW.length} payslips? backdated`),
             `the basis line read "${els.backPayTotalBasis.textContent}"`);
     });
 });
@@ -812,6 +812,28 @@ describe('an award whose months were all under a role with no rates is refused, 
         assert.deepEqual(out, { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false });
         assert.equal(els.backPayTotal.style.display, 'none', 'no total shown');
         assert.match(els.backPayNotice.textContent, /No back pay estimate: in the months the 2026\/27 award covers, the roster lists you in a grade this calculator has no rates for\./);
+    });
+    test('a card last drawn for a priced year keeps no rate and no £ once it shows the unpriced one', () => {
+        // The route the member takes: the card was drawn for a CEA year (story £, rates on record,
+        // the estimate note), then the payslip on screen moves to a year whose award months were
+        // under a role with no rates. Every surface that states a rate or a £ must be rewritten or
+        // hidden — the total alone was, and CEA's rate and "Yours is roughly £…" stayed (invariant 13).
+        openCard();
+        _members.push({ name: 'Z. Member', role: 'CEA' });
+        assert.ok(calcBackPay().bpAmount > 100, 'precondition: the CEA year is priced');
+        assert.match(els.bpAwardScope.innerHTML, /Yours is roughly/);
+        assert.notEqual(els.bpRatesLine.style.display, 'none', 'precondition: the rates on record were shown');
+        els.bpEstimateNote.style.display = 'block';
+        for (const id of ['bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) els[id].style.display = '';
+
+        _members[0].role = 'Management';
+        const out = calcBackPay();
+        assert.equal(out.bpAmount, 0);
+        assert.doesNotMatch(els.bpAwardScope.innerHTML, /Yours is roughly|£/, 'the story still carried the CEA £');
+        assert.match(els.bpAwardScope.innerHTML, /2026\/27 pay award/, 'the award facts alone remain');
+        for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) {
+            assert.equal(els[id].style.display, 'none', `#${id} still showed another grade's rate or estimate`);
+        }
     });
     test('the control: the same card for a CEA prices the lump', () => {
         openCard();

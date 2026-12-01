@@ -4,7 +4,7 @@
  * what may not be written and say why, wait for the reads the checks need, plan the leave (the over-allowance
  * question, the rest-day refusal, a day changed under the page) and then commit.
  *
- * Moved out of admin-app.js verbatim (30 Nov 2026), where it was the Save button's click handler inside
+ * Moved out of admin-app.js verbatim, where it was the Save button's click handler inside
  * `init()`, so the coordinator keeps its room for wiring. It still decides none of it: what the rows ask is
  * admin-week-collect.js's, the days that take no change admin-shift-rules.js's, the leave
  * admin-al-week-save.js's, and the write admin-overrides.js's. What stays here is the order they run in and

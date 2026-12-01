@@ -53,11 +53,11 @@ describe('Prev / Next and the ● button', () => {
         const all = visiblePeriods(), first = all[0], last = all[all.length - 1];
         paint(first);
         assert.equal(els.prevBtn.disabled, true);
-        assert.equal(els.prevBtn.attrs['aria-label'], 'No earlier period available — this is the first one');
+        assert.equal(els.prevBtn.attrs['aria-label'], 'No earlier payslip available — this is the first one');
         assert.equal(els.nextBtn.disabled, false);
         paint(last);
         assert.equal(els.nextBtn.disabled, true);
-        assert.equal(els.nextBtn.attrs['aria-label'], 'No later period available — this is the last one');
+        assert.equal(els.nextBtn.attrs['aria-label'], 'No later payslip available — this is the last one');
         assert.equal(els.prevBtn.disabled, false);
     });
     test('● shows only away from the payslip the page opened on', () => {

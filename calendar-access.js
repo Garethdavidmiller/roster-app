@@ -34,7 +34,7 @@
  * did not restore is shown that member's own way back (`showMemberPanel`). There is no second door.
  *
  * The shared staff-PIN viewer's account is deleted, and the code that signed a leftover viewer
- * session out went with it in the cleanup release (27 Nov 2026). A `#staff-pin` left in an address or
+ * session out went with it in the cleanup release. A `#staff-pin` left in an address or
  * a bookmark means nothing: nothing reads it, and the page opens on the sign-in card as it would anyway.
  *
  * The cards share ONE slot (`calendar-lock-slot.js`) so at most one of them can exist at a time.
@@ -57,7 +57,7 @@ import { hasCalendarAccess, setCalendarAccess } from './calendar-access-state.js
 
 /**
  * WHICH access the grant in force is: the kind, and only the kind — `named`, the only one since the
- * staff PIN was retired (23 Nov 2026), kept as a kind so the page's `=== 'named'` questions read as
+ * staff PIN was retired, kept as a kind so the page's `=== 'named'` questions read as
  * before.
  *
  * Whether access is HELD is not kept here. That is `hasCalendarAccess()`, the one copy the roster
@@ -89,7 +89,7 @@ let _onSignedInInPlace = null;
 let _everGranted = false;
 /** Moves on every grant. A grant that WAITED (`grantNamedOnceFree`, a late silent sign-in) lands under
  *  the lock it waited under only: "none" alone cannot tell still-locked from granted-lost-and-locked,
- *  and the wait re-granted, in place, the access the rules had just refused (F1, 21 Nov 2026). */
+ *  and the wait re-granted, in place, the access the rules had just refused. */
 let _accessEpoch = 0;
 /** @type {(() => void)|null} */
 let _resolveAuth = null;
@@ -274,7 +274,7 @@ const SILENT_BEFORE_CARD_MS = 4000;
 /** Grant `named` now — or, while a card's own sign-in is in flight, once it has settled, and only if
  *  nothing granted meanwhile: its success grants for itself (`finishSignIn`), after the forced
  *  set-password step's marker is written, and a grant a moment earlier ran the first grant without
- *  it (review, 20 Nov 2026). Called by the late-identity watcher and the late silent sign-in. */
+ *  it. Called by the late-identity watcher and the late silent sign-in. */
 function grantNamedOnceFree() {
     if (!signInInFlight()) { grant(); return; }
     const epoch = _accessEpoch;   // the lock this stood down under: the only one it may grant

@@ -171,6 +171,6 @@ export function deleteOutcomeLine(found, name, deletedData) {
  */
 export function renameRefusedLine(name, deletedData) {
     return deletedData
-        ? `“${name}” was not renamed — ${String(deletedData.deletedBy ?? '').trim() || 'Someone'} deleted it while it was open here. It is in Recently deleted.`
+        ? `“${name}” was not renamed — ${String(deletedData.deletedBy ?? '').trim() || 'someone'} deleted it while it was open here. It is in Recently deleted.`
         : `“${name}” was not renamed — it was removed for good while it was open here.`;
 }

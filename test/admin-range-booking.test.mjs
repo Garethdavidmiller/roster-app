@@ -507,10 +507,10 @@ describe('what the admin is told', () => {
 
     test('a cache that never loaded says to retry the READ, not the save', async () => {
         // recordRangeOverrides refused to write against an empty cache — pressing Save again would
-        // meet the same empty cache. Saved Changes' ↻ Retry reads the records again (loadOverrides),
+        // meet the same empty cache. Saved Changes' ↻ Try again reads the records again (loadOverrides),
         // which is what changes the answer, and keeps what is staged where a reload would discard it.
         const fb = await failWith(Object.assign(new Error('cache/load-failed'), {}));
-        assert.equal(fb.textContent, "⚠ Couldn't load this member's saved changes — open Saved Changes and select ↻ Retry.");
+        assert.equal(fb.textContent, "⚠ Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.");
     });
 
     test('an expired session says so, rather than blaming the connection', async () => {
@@ -688,6 +688,9 @@ describe('the receipt names the rest days it left alone', () => {
         const text = el('alFeedback').textContent;
         assert.match(text, new RegExp(`${rest} — rest day — the leave already recorded here stays`));
         assert.doesNotMatch(text, /no leave needed/);
+        // The range has no control for one day, so the receipt points to where the day CAN be changed.
+        assert.match(text, /to remove it, select AL on that day in Change a Shift/);
+        assert.doesNotMatch(text, /select AL on this day again/, 'the leave card has no AL control for one day');
     });
 
     test('the allowance check is handed the booking alone — no answers to project', async () => {
@@ -759,7 +762,7 @@ describe('F. a save on a member whose records have not been read is refused, not
         _authority = false; _loadFailed = true;
         await save();
         assert.equal(_writes.length, 0);
-        assert.match(el('alFeedback').textContent, /Couldn't load this member's saved changes — open Saved Changes and select ↻ Retry\./);
+        assert.match(el('alFeedback').textContent, /Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again\./);
     });
 
     test('once the read has landed, the same press books', async () => {
@@ -785,7 +788,7 @@ describe('F. a save on a member whose records have not been read is refused, not
         assert.equal(el('alSaveBtn').disabled, true);
         _loadFailed = true;
         section.updatePreview();
-        assert.match(el('alPreview').textContent, /Couldn't load this member's saved changes — open Saved Changes and select ↻ Retry\./);
+        assert.match(el('alPreview').textContent, /Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again\./);
         _authority = true; _loadFailed = false;
         section.updatePreview();
         assert.equal(drawn.length, 1);
@@ -1080,7 +1083,7 @@ const inventedCea = (fits = () => true) => {
     }
     throw new Error('no week of the main line fits the case');
 };
-/** `m` on the REAL roster for each test of the block and off it after (as admin-roster-upload.test.mjs puts its
+/** `m` on the REAL roster for each test of the block and off it after (as operations-roster-upload.test.mjs puts its
  *  starter on), so the cards' own lookup by name runs for real — the harness's point above. @param {any} m */
 const onRosterForEachTest = (m) => {
     beforeEach(() => { teamMembers.push(m); });
@@ -1400,30 +1403,46 @@ describe('Q. the Spare line follows the grade held on the booked days', () => {
     });
 });
 
-// Q. A DAY IN LIEU TAKEN BACK IS A DAY RECORDED (whole-app review, 24 Nov 2026). The REAL AL card, an INVENTED member
-// due at work on Boxing Day 2026 with Rest Day Working saved there: leave over it costs 2026 nothing and 2027 its day in
-// lieu, and the preview says so — but the receipt said "Recorded 0 days of Annual Leave", as if nothing were written.
-describe('Q. leave over a worked Boxing Day: the receipt counts the day and says the day in lieu goes', () => {
+// Q. A DAY IN LIEU TAKEN BACK IS NAMED BESIDE THE COUNT, FROM THE PREVIEW'S OWN TALLY (`bookingTally`). The REAL AL
+// card, an INVENTED member due at work on Boxing Day and the Monday after it, 2026, with Rest Day Working saved on
+// Boxing Day: leave over it costs 2026 nothing and 2027 its day in lieu. The receipt once said "Recorded 0 days" for
+// it alone, as if nothing were written; then, for a range with the Monday, "Recorded 2 days" under a preview of "1 day".
+describe('Q. leave over a worked Boxing Day: the receipt gives the preview’s count and names the day in lieu', () => {
     beforeEach(() => { _realWorkingDate = true; });
-    const BOX = '2026-12-26';
-    const QB = inventedCea(m => !isRestShift(getPatternShift(m, new Date(2026, 11, 26))) && getPatternShift(m, new Date(2026, 11, 26)) !== 'SPARE');
+    const BOX = '2026-12-26', MON = '2026-12-28';
+    const works = (/** @type {any} */ m, /** @type {number} */ day) => { const s = getPatternShift(m, new Date(2026, 11, day)); return !isRestShift(s) && s !== 'SPARE'; };
+    const QB = inventedCea(m => works(m, 26) && works(m, 28));
     onRosterForEachTest(QB);
 
-    test('the receipt is "Recorded 1 day", naming Boxing Day and its day in lieu — never "Recorded 0 days"', async () => {
+    /** Book `from`–`to` on the real card over the Boxing Day RDW; the preview's HTML and the receipt's text. */
+    async function book(/** @type {string} */ from, /** @type {string} */ to, /** @type {number} */ written) {
         const rdw = { id: 'q-box', memberName: QB.name, date: BOX, type: 'rdw', value: '06:00-14:00', source: 'manual', createdAt: { seconds: 1_790_000_000 } };
         _allOv = [rdw]; _ovMap = new Map([[BOX, rdw]]);
         for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
         initALSection(/** @type {any} */ ({ alMember: memberSelect(QB.name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
             updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
             showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
-        el('alFrom').value = BOX; el('alTo').value = BOX;
+        el('alFrom').value = from; el('alTo').value = to;
         for (const fn of el('alTo')._on.change ?? []) fn();
-        assert.match(el('alPreview').innerHTML, /extra day of leave earned by working it is taken back/, 'premise: the preview says the day in lieu goes');
-        _record = async () => ({ workingCount: 1, sundayCount: 0 });
+        const preview = el('alPreview').innerHTML;
+        _record = async () => ({ workingCount: written, sundayCount: 0 });
         await save();
         assert.equal(_writes.length, 1, 'premise: the booking was saved');
-        const said = el('alFeedback').textContent;
+        return { preview, said: el('alFeedback').textContent };
+    }
+
+    test('Boxing Day alone: "No days", as the preview says, naming Boxing Day and its day in lieu — never "Recorded 0 days"', async () => {
+        const { preview, said } = await book(BOX, BOX, 1);
+        assert.match(preview, /<strong>No days<\/strong>/, `premise: the preview charges nothing — ${preview}`);
+        assert.match(preview, /extra day of leave earned by working it is taken back/, 'premise: the preview says the day in lieu goes');
         assert.doesNotMatch(said, /Recorded 0 days/, said);
+        assert.ok(said.includes(`No days of Annual Leave charged for ${QB.name} — Boxing Day recorded as leave, so the extra day of leave earned by working it is taken back`), said);
+    });
+
+    test('Boxing Day and the Monday: "Recorded 1 day", as the preview says, the Boxing Day named apart — never "Recorded 2 days"', async () => {
+        const { preview, said } = await book(BOX, MON, 2);
+        assert.match(preview, /<strong>1 day<\/strong>/, `premise: the preview charges the Monday — ${preview}`);
+        assert.doesNotMatch(said, /Recorded 2 days/, said);
         assert.ok(said.includes(`Recorded 1 day of Annual Leave for ${QB.name} — Boxing Day recorded as leave, so the extra day of leave earned by working it is taken back`), said);
     });
 });

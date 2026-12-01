@@ -384,8 +384,6 @@ body:not(.auth-ready) .app-header { display: none; }
 .dem-head-row th {
     font-size: var(--type-badge);
     font-weight: 700;
-    text-transform: none;
-    letter-spacing: 0;
     text-align: left;
     color: var(--text-mid);
     background: var(--surface-sunken);
@@ -476,8 +474,6 @@ body:not(.auth-ready) .app-header { display: none; }
     font-size: var(--type-badge);
     font-weight: 600;
     color: var(--text-mid);
-    text-transform: none;
-    letter-spacing: 0;
 }
 .compare-window--differs { color: var(--warning-amber); }
 .cov-heat-spare, .cov-heat-spare-h {
@@ -675,8 +671,6 @@ body:not(.auth-ready) .app-header { display: none; }
     font-weight: 400;
     font-size: var(--type-micro);
     color: var(--text-light);
-    text-transform: none;
-    letter-spacing: 0;
 }
 .link-designer-grid td.tot-cell {
     background: var(--surface-sunken);
@@ -686,7 +680,7 @@ body:not(.auth-ready) .app-header { display: none; }
     color: var(--text-dark);
     white-space: nowrap;
 }
-/* A cover week's figure is a CONVENTION (`_totalCells`): muted and italic. */
+/* A cover week's figure is a CONVENTION (link-designer-grid.js → `totalCellsHtml`): muted and italic. */
 .link-designer-grid td.tot-assumed { color: var(--text-light); font-style: italic; }
 /* A duty could not be read, so the figure is a floor: a "+" as well as the orange, whose ink is only
    1.56:1 from the ordinary figure's (WCAG 1.4.1). Silent where the aria-label already says it. */
@@ -760,7 +754,7 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 .brush-chip {
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     padding: 3px 7px;
     font-size: var(--type-micro);
     font-weight: 700;
@@ -831,10 +825,12 @@ body:not(.auth-ready) .app-header { display: none; }
     padding-top: 14px;
     border-top: 1px solid var(--border-light);
 }
-.check-section-head .check-note { text-transform: none; letter-spacing: 0; font-weight: 600; }
+/* The note beside a heading is a different voice — the source of its claim — so it is lighter and quieter than the
+   heading: in the heading's own weight and colour, "This design shape of the week …" read as one phrase. */
+.check-section-head .check-note { font-weight: 400; color: var(--text-light); }
 /* The section's counts, before its rows. `margin-left: auto`: a lone flex item on a wrapped line
    ignores `space-between`, and the counts read as the title's next clause. */
-.check-section-meta { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text-light); margin-left: auto; }
+.check-section-meta { font-weight: 600; color: var(--text-light); margin-left: auto; }
 /* A breached hard limit: the only place the counts may shout. The heading rank matches the ORR
    section's; what separates them is that only a hard-limit row can go red. */
 .check-section-meta-breach { color: var(--error-red); font-weight: 700; }
@@ -1222,7 +1218,7 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 .dm-title { padding: 4px 10px 3px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
 .dm-eyebrow { display: none; font-size: var(--type-micro); font-weight: 700; color: var(--text-light); margin-bottom: 3px; align-items: center; gap: 8px; }
-.dm-count { font-weight: 600; letter-spacing: 0.2px; text-transform: none; }
+.dm-count { font-weight: 600; letter-spacing: 0.2px; }
 .dm-count::before { content: '·'; margin-right: 8px; }
 /* The face IS the control. 40px: the title row's padding gives back most of the difference to a
    22px heading, which the tap-target guard refuses. */
@@ -1238,6 +1234,8 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 .design-masthead.is-unnamed .dm-face-name { color: var(--text-mid); font-weight: 700; font-style: italic; }
 .design-masthead.is-empty .dm-face-name { color: var(--text-light); font-weight: 700; }
+/* No design open: nobody has saved it and nobody will, so the badge naming who would is not drawn. */
+.design-masthead.is-empty .dm-who { display: none; }
 .dm-icon-btn {
     width: 34px; height: 34px; border-radius: 50%;
     border: 1px solid var(--border-light); background: white; color: var(--text-mid);
@@ -1693,8 +1691,6 @@ body:not(.auth-ready) .app-header { display: none; }
     font-size: var(--type-micro);
     font-weight: 600;
     color: var(--text-light);
-    text-transform: none;
-    letter-spacing: 0;
 }
 .gen-td-spare { text-align: left; }
 .gen-td-spare .gen-input { margin-right: 8px; }
@@ -2022,9 +2018,9 @@ body:not(.auth-ready) .app-header { display: none; }
     font-weight: 600;
     color: var(--text-mid);
 }
-/* The claim beside "Company limits" is a sentence about the source, in sentence case as on the Design
-   checks card; in the heading's uppercase it ran on as one long title. */
-.compare-an-claim { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text-light); }
+/* The claim beside "Company limits" is a sentence about the source: quieter than the heading, as on the Design
+   checks card. */
+.compare-an-claim { font-weight: 600; color: var(--text-light); }
 .compare-an-list {
     margin: 0; padding: 0; list-style: none;
     display: grid; gap: 3px;

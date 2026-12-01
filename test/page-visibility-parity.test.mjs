@@ -325,3 +325,16 @@ test('the placeholder is removed by CSS, not by a coordinator', () => {
             `coordinator that never finishes strands it`);
     }
 });
+
+// THE CALENDAR'S WORKSPACE GATE (calendar-lock-slot.js → `setWorkspaceHidden`) hides each of `WORKSPACE_IDS` behind a
+// sign-in card, and index.css's `[hidden]` list is the only layer that makes it stick (three carry an inline `display`).
+// The two lists are written separately, so an id added to one and not the other leaves a workspace part on screen behind
+// the card — over a re-lock, still holding what the grant drew. Each id has its `!important` rule, and nothing more.
+test('every id the Calendar\'s workspace gate hides has its [hidden] rule in index.css, and the list has no stragglers', () => {
+    const ids = JSON.parse((/const WORKSPACE_IDS = (\[[^\]]*\]);/.exec(read('calendar-lock-slot.js'))?.[1] ?? '[]').replace(/'/g, '"'));
+    assert.ok(ids.length >= 6, 'premise: WORKSPACE_IDS was found in calendar-lock-slot.js');
+    const block = /((?:#[A-Za-z]+\[hidden\],?\s*)+)\{ display: none !important; \}/.exec(
+        read('index.css').slice(read('index.css').indexOf('The workspace gate has to BEAT')))?.[1] ?? '';
+    const css = [...block.matchAll(/#([A-Za-z]+)\[hidden\]/g)].map(m => m[1]);
+    assert.deepEqual([...css].sort(), [...ids].sort(), 'WORKSPACE_IDS and index.css\'s workspace [hidden] list disagree');
+});

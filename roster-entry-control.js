@@ -65,12 +65,12 @@ const HINT_FLAVOUR = 'Choose the kind of Other day above.';
  *  first rather than a competing row of equals. */
 const Q_TYPE = 'What kind of day was it?';
 const Q_OTHER = 'Which kind of Other day?';
-/** LEAVE OR AN ABSENCE ENTERED ON A BASE REST DAY IS ASKED ABOUT, never rewritten (whole-app review,
- *  Oct 2026). The rest-day guard turns it into RD — right for a real rest day, wrong for a swapped
- *  week — and this control used to let that happen in silence: the AL pill stayed lit, the hint said
- *  "this day will be saved", and Save wrote a Rest Day, replacing any record already on the day. A
- *  GUARDED row asks the roster's own leave the same question with the same two answers, and so does
- *  this: only "Swapped" writes, and it writes the value as covering a swapped-in working day. */
+/** AN ABSENCE ENTERED ON A BASE REST DAY IS ASKED ABOUT, never rewritten. The rest-day guard turns it into
+ *  RD — right for a real rest day, wrong for a swapped week — so, unasked, Save would write a Rest Day over any
+ *  record already on the day. A GUARDED row asks the roster's own absence the same question with the same two
+ *  answers, and so does this: only "Swapped" writes, and it writes the value as covering a swapped-in working
+ *  day. LEAVE there is not guarded (owner, 30 Nov 2026: it is leave, and counts), so it asks nothing —
+ *  .claude/rules/roster-import.md → the `GUARDED` row. */
 const Q_SWAP = 'A rest day on the base roster. Was it a swapped working day?';
 const HINT_SWAP_ASK = 'Answer the question above \u2014 nothing is saved for this day until you do.';
 const HINT_SWAP_YES = '\u2713 this day will be saved, as a swapped working day';
@@ -130,8 +130,8 @@ export function entryControlHtml(key, s, date) {
                 ${(d.rdw || baseIsRd) ? 'checked' : ''}${baseIsRd ? ' disabled' : ''}> Rest Day Working${
                 baseIsRd ? '<span class="roster-entry-lock">(automatic on a rest day)</span>' : ''}</label>
         </div>`;
-    // The swap question, under the pills, only while the draft is leave or an absence on a base rest
-    // day — the one value the guard would otherwise rewrite to RD behind the admin's back.
+    // The swap question, under the pills, only while the draft is an absence on a base rest day — the
+    // one value the guard would otherwise rewrite to RD behind the admin's back.
     const asksSwap = !!d.type && draftAsksSwap(d, s);
     const swapBtn = (/** @type {string} */ v, /** @type {string} */ label) =>
         `<button type="button" class="roster-entry-swap-btn${d.swap === v ? ' is-on' : ''}"
@@ -381,7 +381,7 @@ export function commitEntry(s) {
     const raw = draftValue(d, s).value;
     if (!raw) { s.entered = null; if (s.chosen === 'entered') s.chosen = null; return; }
     const n = normaliseCellValue(raw, s.baseShift, s.date);
-    // Leave or an absence on a base rest day: written only when answered "swapped", and then as what
+    // An absence on a base rest day: written only when answered "swapped", and then as what
     // the admin entered, marked as covering a swapped-in working day (`swapped` → replacedType at the
     // save, exactly as a GUARDED row's answer is). Unanswered or "rest day" writes nothing at all —
     // and neither does Christmas Day or Boxing Day, where nothing is asked (owner, 10 Nov 2026).
@@ -394,7 +394,7 @@ export function commitEntry(s) {
     s.chosen  = 'entered';
 }
 
-/** Would the rest-day guard rewrite this draft's value — leave or an absence on a base rest day?
+/** Would the rest-day guard rewrite this draft's value — an absence on a base rest day?
  *  @param {any} d the draft @param {any} st the cell state @returns {boolean} */
 function draftRestGuarded(d, st) {
     const { value } = draftValue(d, st);

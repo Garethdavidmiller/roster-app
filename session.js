@@ -18,6 +18,7 @@ import { lsGet, lsSet, lsDel } from './ls.js';
 import { CALENDAR_SNAPSHOT } from './storage-keys.js';
 import { CONFIG } from './roster-data.js';
 import { dispatchAuth } from './auth-state.js';
+import { isStandalone } from './display-mode.js';
 
 // A DEFINITIVE credential rejection — a wrong password, or no such account — as opposed to a
 // transient/config failure (network, provider-disabled), is `isCredentialRejection` (auth-identity.js),
@@ -179,7 +180,7 @@ export { AUTH_RESTORE_TIMEOUT_MS };
 /**
  * Resolve the first onAuthStateChanged emission (the IndexedDB session restore) once.
  * Exported so pages that must read `auth.currentUser` after the async restore (e.g.
- * admin-auth.js before calling setupRosterAuth) share ONE implementation instead of
+ * operations-account-setup.js before calling setupRosterAuth) share ONE implementation instead of
  * hand-rolling their own. Callers wanting the fast path use
  * `auth.currentUser || await restoreFirstAuthUser()`.
  *
@@ -275,7 +276,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
     /** Record auth-error diagnostics for the CURRENT attempt only. @param {string|undefined} code */
     const recordError = (code) => {
         if (!fresh()) return;
-        _fbAuthError = code;   // read via getFirebaseAuthError() (admin-auth.js, login-overlay.js, operations-app.js)
+        _fbAuthError = code;   // read via getFirebaseAuthError() (operations-account-setup.js, login-overlay.js, operations-app.js)
     };
 
     // Reset for this attempt — but ONLY while it is still current. A SUPERSEDED retry must NOT run
@@ -702,13 +703,11 @@ export async function reconcileExpiredIdentity() {
 
 /** Running from the home screen of a phone or tablet: the personal device (silent-sign-in.js says why).
  *  An app installed on a computer keeps the fixed lifetime, as a tab does — Chrome on a desktop offers its
- *  own install, and that renewed for ever (24-hour check, 27 Nov 2026). Touch is `(pointer: coarse)`, the
+ *  own install, and that renewed for ever. Touch is `(pointer: coarse)`, the
  *  test install-prompt.js already uses. */
 function installedApp() {
     try {
-        const home = globalThis.matchMedia?.('(display-mode: standalone)')?.matches === true
-            || /** @type {any} */ (globalThis.navigator)?.standalone === true;
-        return home && globalThis.matchMedia?.('(pointer: coarse)')?.matches === true;
+        return isStandalone() && globalThis.matchMedia?.('(pointer: coarse)')?.matches === true;
     } catch { return false; }
 }
 

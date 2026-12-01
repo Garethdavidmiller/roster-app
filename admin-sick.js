@@ -50,7 +50,7 @@ const heldOn = (ov) => (ov?.type === 'annual_leave' ? { what: 'leave', pill: TYP
  * never show on the Calendar (`absenceHiddenDates`) — one phrase per kind of record, the days named.
  * @param {string[]} dates @param {Map<string, any>|null|undefined} ovByDate @returns {string[]}
  */
-function leftAloneWords(dates, ovByDate) {
+function restDayHeldWords(dates, ovByDate) {
     /** @type {Map<string, string[]>} */ const byWhat = new Map();
     for (const d of dates) { const { what } = heldOn(ovByDate?.get(d)); byWhat.set(what, [...(byWhat.get(what) ?? []), d]); }
     return [...byWhat].map(([what, ds]) => ds.length === 1
@@ -141,7 +141,7 @@ export function initSickSection({
             // due at work the Calendar shows them as leave, so "rest day" was the wrong word; and a day
             // before the start date is not a rest day, it is before they started. A rest day holding Rest
             // Day Working or leave, where an absence would never show, is left as it is and named by date
-            // (`leftAloneWords`), so it can be dealt with in Change a Shift. The rest are rest days.
+            // (`restDayHeldWords`), so it can be dealt with in Change a Shift. The rest are rest days.
             const kept     = /** @type {string[]} */ (absence?.leftAlone ?? []);
             const left     = absence ? dates.filter(d => !absence.writing.includes(d) && !sundays.includes(d) && !kept.includes(d)) : [];
             const xmas     = left.filter(d => isChristmasClosureDate(d));
@@ -151,7 +151,7 @@ export function initSickSection({
             const parts    = [...(rest > 0 ? [`${rest} rest day${rest > 1 ? 's' : ''} skipped`] : []),
                 ...(early > 0 ? [`${early} day${early > 1 ? 's' : ''} skipped before the start date`] : []),
                 ...(sundayNote ? [sundayNote] : []), ...(days.length ? [`${days.join(' and ')} skipped`] : []),
-                ...leftAloneWords(kept, memberOvByDate),
+                ...restDayHeldWords(kept, memberOvByDate),
                 ...(absence?.lieuLost.length ? [lieuGoesWords(absence.lieuLost, 'absent')] : [])];
             const restNote = alsoNote(parts);
             return `🪑 <strong>${label}</strong> for <span class="keep-whole">${esc(member)}</span>: ${rangeStr}${restNote}`;

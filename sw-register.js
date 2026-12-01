@@ -24,7 +24,7 @@ import { backgroundWritesInFlight } from './claim-retry.js';
 // Christmas 2026's background pattern, until 31 December (festive.js): every app page loads this module at start-up.
 import './festive.js';
 
-// ── A WRITE NO PAGE STARTED HOLDS EVERY UPDATE RELOAD (13 Nov 2026) ─────────────────────────────
+// ── A WRITE NO PAGE STARTED HOLDS EVERY UPDATE RELOAD ─────────────────────────────
 //
 // The forced password change (password-force.js) can open on any page after a sign-in, and its
 // password write and the record that follows it (`changeOwnPassword`) are counted while they are on
@@ -61,7 +61,7 @@ const leaving = () => Date.now() < _leavingUntil;
 /** Every update reload asks this: a write no page started still on its way, or this page leaving. */
 const holdUpdateReload = () => backgroundWriteOnItsWay() || leaving();
 
-// Once-per-page-life guard (v16.23): coordinators whose init() can be RE-INVOKED (the in-place
+// Once-per-page-life guard: coordinators whose init() can be RE-INVOKED (the in-place
 // sign-in re-entry on operations/links/paycalc) must not stack a second controllerchange handler
 // + a second hourly update interval — each registration call wired its own set.
 let _registered = false;
@@ -88,7 +88,7 @@ let _updateClaimed = false;
 
 /**
  * Has a newer release taken control of this page and not yet reloaded it? The About panel's "Update
- * ready" reads this (whole-app review, Oct 2026): it checked `registration.waiting` alone, which this
+ * ready" reads this: it checked `registration.waiting` alone, which this
  * worker never leaves set — it `skipWaiting()`s at install — so while the Calendar held a release's
  * reload, or a busy page waited for a quiet moment, the panel showed the OLD version as "Up to date".
  * @returns {boolean}
@@ -140,7 +140,7 @@ export async function lazyImport(load) {
 // is a statement of its own and not folded into the reload expression.
 // The spelling lives in `storage-keys.js`, with every other key two modules have to agree on.
 
-// ── THE RELOAD ITSELF MUST CHECK AGAIN (v24.28) ──────────────────────────────────────────────────
+// ── THE RELOAD ITSELF MUST CHECK AGAIN ──────────────────────────────────────────────────
 //
 // `deferWhileVisible` decides at controllerchange time. The Calendar's `beforeReload` then waits
 // 500ms before reloading, and nothing looked again when that timer fired. On Android a backgrounded
@@ -179,7 +179,7 @@ export function reloadWhileHidden(reload = () => window.location.reload()) {
 
 /**
  * Reload once nothing is in flight — now if the page is idle, otherwise the next time it is hidden
- * AND idle (v24.61, iOS audit B2). The shape Admin had hand-rolled and Operations had got slightly
+ * AND idle. The shape Admin had hand-rolled and Operations had got slightly
  * wrong (`{ once: true }`: hidden-while-busy spent the one listener, and the page never reloaded);
  * Settings and Overtime had no guard at all, so a release landing while a password change's two
  * writes were half done reloaded between them. `isBusy` is asked again at the moment of reloading,
@@ -234,7 +234,7 @@ function sameDocument(url) {
 }
 
 /**
- * A NOTIFICATION TAP MUST NOT THROW AWAY WORK (Oct 2026 review). The worker's `notificationclick`
+ * A NOTIFICATION TAP MUST NOT THROW AWAY WORK. The worker's `notificationclick`
  * used to navigate the first app window it found, so tapping a Huddle notice while Admin held staged
  * edits — or while a range booking was still committing in chunks — took the page away under them.
  * The worker now ASKS first (`myb-busy?` over a MessageChannel) and, when told busy, leaves the page
@@ -257,7 +257,7 @@ function answerNotificationTaps(isBusy) {
             try { busy = backgroundWriteOnItsWay() || !!isBusy?.(); } catch { busy = true; }   // a predicate that throws must not cost work
             // The worker navigates this page next, so no update reload may cancel it — unless it is going to
             // THIS document (a #huddle tap on the Calendar): nothing unloads then, and holding the reload only
-            // cost a failed import its recovery (24-hour check, 27 Nov 2026). An older worker sends no url.
+            // cost a failed import its recovery. An older worker sends no url.
             if (!busy && !sameDocument(data.url)) markLeaving();
             e.ports[0].postMessage({ busy });
         } else if (data.type === 'myb-open-later' && typeof data.url === 'string') {
@@ -311,7 +311,7 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
     // whether the one-shot listener that will run it has been attached.
     let pendingReload = /** @type {null | (() => void)} */ (null);
     let hiddenHookAttached = false;
-    // TRUE first install = no registration existed when the page started (v16.23). The
+    // TRUE first install = no registration existed when the page started. The
     // first-install reload suppression used to key on `navigator.serviceWorker.controller`
     // alone — but a HARD RELOAD (or any SW-bypassed load) also leaves controller null while
     // the registration and its active SW still exist. Keying on the controller alone
@@ -431,7 +431,7 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
                 }
             });
         })
-        // Release the once-guard on failure (v16.23): _registered latches synchronously, so a
+        // Release the once-guard on failure: _registered latches synchronously, so a
         // transient register() rejection would otherwise leave the page PERMANENTLY without a
         // SW registration — the in-place sign-in re-invocation (the very flow the guard exists
         // for) used to retry it, and still can this way.

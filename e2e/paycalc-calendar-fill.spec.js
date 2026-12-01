@@ -216,7 +216,7 @@ test('paycalc: the calendar fill names what it filled', async ({ page }) => {
     await page.locator('#fillFromRosterBtn').click();
     // The toast must name the categories it wrote — an unnamed "✓ Filled" is how a member
     // expecting weekday hours reads a working button as broken.
-    await expect(page.locator('#rosterHintText')).toContainText(/✓ Filled .*(Saturday|Sunday|Rest Day Working|Overtime|Bank holiday)/);
+    await expect(page.locator('#rosterHintText')).toContainText(/✓ Filled .*(Saturday|Sunday|Rest Day Working|Overtime|Bank Holiday)/);
     expect(errors, 'Uncaught JS exceptions on calendar fill').toHaveLength(0);
 });
 
@@ -294,7 +294,7 @@ test('paycalc: Replace clears stale hours the calendar no longer shows', async (
     await expect(page.locator('#bhH')).toBeVisible();
     await page.locator('#bhH').fill('7');
     await page.locator('#fillFromRosterBtn').click();
-    await expect(page.locator('#rosterHintText')).toContainText(/cleared Bank holiday/);
+    await expect(page.locator('#rosterHintText')).toContainText(/cleared Bank Holiday Rostered/);
     await expect(page.locator('#bhH')).toHaveValue('');
     expect(errors, 'Uncaught JS exceptions clearing stale hours').toHaveLength(0);
 });
@@ -322,7 +322,7 @@ test('paycalc: Replace clears stale hours even when the calendar has nothing els
     await expect(page.locator('#rosterRows')).toContainText('no Saturday, Sunday or bank holiday shifts');
     await expect(page.locator('#fillFromRosterBtn')).toHaveText('Replace with calendar values');
     await page.locator('#fillFromRosterBtn').click();
-    await expect(page.locator('#rosterHintText')).toContainText(/Cleared Bank holiday/);
+    await expect(page.locator('#rosterHintText')).toContainText(/Cleared Bank Holiday Rostered/);
     await expect(page.locator('#bhH')).toHaveValue('');
     expect(errors, 'Uncaught JS exceptions clearing stale hours').toHaveLength(0);
 });

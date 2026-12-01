@@ -3,7 +3,7 @@
  * paycalc-help.js — the Pay Calculator's `?` panels: what each card's help says.
  *
  * Pure data — no DOM, no Firebase, no localStorage.
- * Keys match the data-help attribute on each .help-btn in paycalc.html.
+ * Keys match the data-card attribute on each .btn-card-tips in paycalc.html.
  *
  * THE SHAPE IS THE SHARED TIPS PANEL'S (owner-approved, Nov 2026): `{ title, sections: [{ heading?,
  * items: [{ icon, html }] }] }`, rendered by `initTipsLightbox` (tips-lightbox.js) into the same white
@@ -119,7 +119,7 @@ export const HELP_CONTENT = {
       { heading: 'What it is', items: [
         { icon: '🏖️', html: 'When you take annual leave, Chiltern only pays your <strong>basic contracted rate</strong> — you miss out on overtime, Rest Day Working and Sunday pay for those days.' },
         // R3-11: ALL overtime, RDW, Sunday, Bank Holiday Overtime and Boxing Day pay counts; only the
-        // extra quarter on rostered Saturdays and bank holidays (`_varPayForPeriod`, paycalc-hpp.js).
+        // extra quarter on rostered Saturdays and bank holidays (`_varPayForPeriod`, paycalc-hpp-reads.js).
         { icon: '➗', html: 'To compensate, Chiltern calculate a <strong>Holiday Pay Premium of 7.69%</strong> (4 weeks’ leave out of 52) of your pay above basic across the whole tax year: all of your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays. London Allowance is not included — it’s paid every payslip anyway, including while you’re on leave, so it needs no premium.' },
         { icon: '📅', html: HPP_WHEN_TIP },
       ]},

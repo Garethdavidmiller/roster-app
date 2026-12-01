@@ -121,7 +121,7 @@ export function createOwnCopy(deps) {
             if (!days) return false;
             const card = mountLockCard({ id: 'calendarSnapshot', className: 'cal-snapshot' });
             card?.appendChild(deps.buildCalendarContainer(getDisplayMonth(), getDisplayYear(), { member, snapshot: days }));
-            // The moment the member first sees their shifts, timed for the App Speed card (v24.85) —
+            // The moment the member first sees their shifts, timed for the App Speed card —
             // only here, where the copy is actually on screen before the check, never for a fall-through.
             if (card) deps.markMilestone('rosterSnapshot');
             return !!card;

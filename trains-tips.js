@@ -6,11 +6,9 @@
  *
  * ── THE CAVEATS LIVE HERE ───────────────────────────────────────────────────────────────────────
  *
- * The page's limits were a fifth card until v24.72. Every other page keeps that kind of depth behind
- * its cards' `?`, so they moved here. One also stood on the page itself from v24.92 to v25.13 — a line
- * beneath the tabs, "December times can still change" — until the owner confirmed the December
- * timetable as final and asked for it to go (2 Nov 2026; trains-change.js → JOURNEY_PLANNER_URL). Its
- * journey-planner link is the overview panel's now, so the planner is still one tap from the page.
+ * Every other page keeps the depth of its limits behind its cards' `?`, so the page's do too. None stands beneath the
+ * tabs (owner, 2 Nov 2026; trains-change.js → JOURNEY_PLANNER_URL): the journey planner's link is the overview panel's,
+ * so the planner is still one tap from the page.
  *
  * ── EVERY LINE HOLDS ON BOTH SIDES OF THE CHANGE ────────────────────────────────────────────────
  *

@@ -180,7 +180,7 @@ test('a collapsed Settings card still prints its values @print', async ({ page }
     // passed with the fix reverted, because `.collapsible-body` transitions `max-height` over
     // --dur-slower, so it was reading a frame at 1485px on the way down from 1800 rather than a
     // collapsed card. A test that measures an animation frame cannot see the state it guards.
-    await page.locator('#settingsToggle .card-toggle-arrow').click();
+    await page.locator('#settingsToggle .collapse-chevron').click();
     await expect.poll(() => page.evaluate(
         () => Math.round(document.getElementById('settingsBody').getBoundingClientRect().height)),
         { message: 'the card is actually collapsed on screen before print is asked about it' })
@@ -550,7 +550,7 @@ test('printing with a lightbox open prints the whole page, and not the lightbox 
     await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
     await seedSession(page, 'G. Miller');
     for (const [url, ready, open, panel] of /** @type {Array<[string, string, string, string]>} */ ([
-        ['/paycalc.html', '.ty-tab.active', '.help-btn', '#tipsLightbox'],
+        ['/paycalc.html', '.ty-tab.active', '.btn-card-tips[data-card]', '#tipsLightbox'],
         ['/trains.html', '.btn-card-tips', '.btn-card-tips', '#tipsLightbox'],
     ])) {
         await page.goto(url);

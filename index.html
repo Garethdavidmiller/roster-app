@@ -109,6 +109,7 @@
     <link rel="modulepreload" href="./client-errors.js">
     <link rel="modulepreload" href="./clock-input.js">
     <link rel="modulepreload" href="./date-format.js">
+    <link rel="modulepreload" href="./display-mode.js">
     <link rel="modulepreload" href="./doc-dates.js">
     <link rel="modulepreload" href="./doc-retention.js">
     <link rel="modulepreload" href="./document-url.js">
@@ -134,7 +135,6 @@
     <link rel="modulepreload" href="./nav-panel.js">
     <link rel="modulepreload" href="./newsletter-recency.js">
     <link rel="modulepreload" href="./notice-archive.js">
-    <link rel="modulepreload" href="./notif-card-core.js">
     <link rel="modulepreload" href="./notif.js">
     <link rel="modulepreload" href="./other-day.js">
     <link rel="modulepreload" href="./overflow-hint.js">
@@ -144,6 +144,7 @@
     <link rel="modulepreload" href="./overlay.js">
     <link rel="modulepreload" href="./override-utils.js">
     <link rel="modulepreload" href="./own-password.js">
+    <link rel="modulepreload" href="./own-writes.js">
     <link rel="modulepreload" href="./page-session.js">
     <link rel="modulepreload" href="./password-force.js">
     <link rel="modulepreload" href="./pay-audience.js">
@@ -156,8 +157,8 @@
     <link rel="modulepreload" href="./roster-roles.js">
     <link rel="modulepreload" href="./select-sheet.js">
     <link rel="modulepreload" href="./session.js">
-    <link rel="modulepreload" href="./settings-status.js">
     <link rel="modulepreload" href="./sheet-drag.js">
+    <link rel="modulepreload" href="./shift-words.js">
     <link rel="modulepreload" href="./silent-sign-in.js">
     <link rel="modulepreload" href="./slow-save.js">
     <link rel="modulepreload" href="./status-text.js">
@@ -170,6 +171,7 @@
     <link rel="modulepreload" href="./upload-commit.js">
     <link rel="modulepreload" href="./usage-reporter.js">
     <link rel="modulepreload" href="./usage-stats.js">
+    <link rel="modulepreload" href="./write-gate.js">
     <!-- END GENERATED module preloads -->
 
     <!-- Splash watchdog: a CLASSIC (non-module) script, independent of the ES-module graph, so it
@@ -224,7 +226,7 @@
             </div>
             <div class="lightbox-tips" id="teamViewTips" hidden>
                 <div class="lightbox-tips-title">Tips</div>
-                <!-- ONE COPY OF THE TEAM VIEW TIPS (lightbox review, 22 Nov 2026): they are the ? panel's
+                <!-- ONE COPY OF THE TEAM VIEW TIPS: they are the ? panel's
                      (calendar-tips.js, in the shared Tips panel). Kept here as well, the two copies drifted apart. -->
                 <div class="lightbox-tip"><span>Select <strong>?</strong> beside the grade tabs for Team Week View’s tips and colour key</span></div>
             </div>
@@ -274,7 +276,7 @@
     </div>
 
     <!-- One-time notice: the new timetable starts on Sunday 13 December (v24.94; calendar-notices.js).
-         Offered 16 November to 12 December to members (v26.21), after the install and New link notices
+         Offered 16 November to 12 December to members, after the install and New link notices
          until the final week, then first. Every line names the date: on a Sunday in its run, "on Sunday"
          and "this weekend" both meant the wrong day. -->
     <div id="timetableSoonNoticeLb" class="lb-overlay" role="dialog" aria-label="The new timetable starts on Sunday 13 December" aria-modal="true">
@@ -319,7 +321,7 @@
     </div>
 
     <!-- One-time notice: the vote on the new link is coming, so see the three proposals now (v26.90; calendar-notices.js).
-         It REPLACES the first New link notice (9 Nov, v25.61), on a new key. Offered 26 November to 5 December 2026, only
+         It REPLACES the first New link notice, on a new key. Offered 26 November to 5 December 2026, only
          to the members who can open that page. Its words say what the page says and no more, and nothing about how the
          vote is run, which is not settled (owner, 26 Nov 2026) — calendar-notices.test.mjs holds the two together. -->
     <div id="newlinkNoticeLb" class="lb-overlay" role="dialog" aria-label="Voting on the new link starts soon" aria-modal="true">
@@ -418,17 +420,17 @@
                     <span class="al-lb-lbl" id="alLbLblEntitlement">Allowance</span>
                 </div>
             </div>
-            <!-- WHAT MAKES UP THE ENTITLEMENT, on a line of its own (lightbox review, 22 Nov 2026). It sat
+            <!-- WHAT MAKES UP THE ENTITLEMENT, on a line of its own. It sat
                  inside the quarter-width Allowance cell at 10px, where a pro-rated year with a Boxing Day
                  lieu day ran to seven lines and stretched all four figures to match. A footnote here, it
                  names the figure it explains (calendar-al-lightbox.js). -->
             <p id="alLbBreakdown" class="al-lb-carry" hidden></p>
-            <!-- WHERE A YEAR'S FIGURES REACH ACROSS NEW YEAR (v25.18). A January leave day may come out
+            <!-- WHERE A YEAR'S FIGURES REACH ACROSS NEW YEAR. A January leave day may come out
                  of the previous year's allowance (leave-year.js), so this year's Booked can include a
                  day dated next year, and next year's figures leave out a day that is plainly on its
                  calendar. Each says so in one line here, or the numbers look wrong. Absent otherwise. -->
             <p id="alLbCarry" class="al-lb-carry" hidden></p>
-            <!-- CHRISTMAS LEAVE (v25.37): the Christmas days this year shows as leave, listed so they are
+            <!-- CHRISTMAS LEAVE: the Christmas days this year shows as leave, listed so they are
                  RECORDED and said to be not counted, because the figures above leave them out. -->
             <p id="alLbChristmas" class="al-lb-carry" hidden></p>
             <p id="alLbError" class="al-lb-error" hidden>Couldn’t load — check your connection</p>
@@ -452,7 +454,7 @@
             <!-- The sheet's grab handle, drawn only on the sheet: a POINTER control (a tap or a drag down closes
                  it), hidden from the keyboard and screen readers, for whom the ✕ is THE close (sheet-drag.js). -->
             <button id="dayDetailGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
-            <!-- ONE HEADING BLOCK, not two lines that happen to be adjacent (v22.91). The panel's
+            <!-- ONE HEADING BLOCK, not two lines that happen to be adjacent. The panel's
                  outer flex gap is the rhythm BETWEEN zones, so while the week was a sibling of the
                  date it sat 9px from the date it belongs to and 8px from the shift it does not —
                  equidistant, and it read as a floating third line rather than a caption. Wrapping
@@ -466,7 +468,7 @@
                      no rotating week to state — `weekContext` in calendar-renderer.js makes that
                      call, from the same `weekPrefix` the header tests, so the two cannot disagree. -->
                 <div class="day-detail-week" id="dayDetailWeek" hidden></div>
-                <!-- WHOSE DAY (18 Nov 2026), as the leave panel names whose leave (v25.50): the Calendar
+                <!-- WHOSE DAY, as the leave panel names whose leave: the Calendar
                      shows a colleague's days as readily as the reader's own, and on a phone the glass
                      blurs the picker that says whose they are. Under the date and its week, so the
                      week stays bound to the date; the dialog's name carries it too. Filled on every
@@ -484,15 +486,15 @@
                      and a browser will break at the hyphen inside 07:00-16:00 given the chance. -->
                 <span class="dds-time" id="dayDetailShiftTime" hidden></span>
             </div>
-            <!-- WHAT THE DAY'S KIND MEANS (28 Nov 2026) — one sentence for a Spare day, Rest Day
+            <!-- WHAT THE DAY'S KIND MEANS — one sentence for a Spare day, Rest Day
                  Working or an Other day, whose name alone does not say it (`shiftExplanation`,
                  calendar-renderer.js). The same quiet line as the ones below; absent on every other day. -->
             <div class="day-detail-leaveyear" id="dayDetailKindNote" hidden></div>
-            <!-- WHICH YEAR'S ALLOWANCE (v25.18) — only on a January leave day moved back to the
+            <!-- WHICH YEAR'S ALLOWANCE — only on a January leave day moved back to the
                  previous year's (leave-year.js). Directly under the shift because it qualifies it.
                  Absent on every other day: its own year is the default, and needs no saying. -->
             <div class="day-detail-leaveyear" id="dayDetailLeaveYear" hidden></div>
-            <!-- CHRISTMAS LEAVE (v25.37) — why a Christmas day reads as leave that costs nothing, or
+            <!-- CHRISTMAS LEAVE — why a Christmas day reads as leave that costs nothing, or
                  why a worked Boxing Day adds a day in lieu. The same quiet line as the one above,
                  because it qualifies the shift in the same way. Absent on every other day. -->
             <div class="day-detail-leaveyear" id="dayDetailChristmas" hidden></div>
@@ -507,13 +509,13 @@
                  change (rest day → a shift somebody allocated → annual leave) that made the panel
                  state a change which never happened, quietly and plausibly. Naming the roster is
                  also the more useful fact. "The base roster" (owner, 30 Nov 2026): the words Admin's column uses for
-                 the same thing; "the usual roster" (28 Nov 2026) was reverted.
-                 ONE EXCEPTION, 25 AND 26 DECEMBER (18 Nov 2026). There the left badge is the pattern
+                 the same thing; "the usual roster" was reverted.
+                 ONE EXCEPTION, 25 AND 26 DECEMBER. There the left badge is the pattern
                  itself, not the rest day `getBaseShift` makes both days — or, where a record that is
                  not leave changed a day the member was due to work, the Christmas leave that record
                  changed. calendar-al-lightbox.js then writes "Changed from Christmas leave" here,
                  and in the spoken sentence; the renderer decides (`detailFromChristmas`). -->
-            <!-- ONE SENTENCE FOR A SCREEN READER, in visually hidden TEXT (17 Nov 2026). Read part by
+            <!-- ONE SENTENCE FOR A SCREEN READER, in visually hidden TEXT. Read part by
                  part the block is "Changed from the base roster, Spare, Early, changed by…" — fragments of
                  one fact, the arrow not a word — so the parts are aria-hidden and the sentence says
                  it whole. It used to be an aria-label on this div, which a screen reader may ignore:
@@ -541,7 +543,7 @@
                  used to answer without the ⭐. Built in JS from `dayMarkers`, the one authority
                  the hover tooltip's sentence also comes from. -->
             <div class="day-detail-markers" id="dayDetailExtras" hidden></div>
-            <!-- WHAT A PAY CUT-OFF IS (17 Nov 2026), on the day that carries the ✂️. The key and the
+            <!-- WHAT A PAY CUT-OFF IS, on the day that carries the ✂️. The key and the
                  chip above both call it "Pay cut-off", and nothing on the Calendar said what one is:
                  the last day of shifts paid on the coming payday. The same quiet line as the
                  leave-year and Christmas lines further up; absent on every other day. -->
@@ -555,7 +557,7 @@
                  "what else have I booked?", and that is a different surface: the Recorded Annual
                  Leave dates list on Admin. The link names its destination rather than describing a
                  journey, and `admin-app.js` resolves the nested target so it lands OPEN. -->
-            <!-- ONE ROW, AND THE WRAPPER IS NOT DECORATION (v22.98). Stacked, the two actions were
+            <!-- ONE ROW, AND THE WRAPPER IS NOT DECORATION. Stacked, the two actions were
                  a 76px block — the tallest thing on a panel whose subject is the change row above
                  them, so the routes outweighed the answer. Side by side halves it to 34px. The row
                  is what makes that possible: they are direct flex children of a COLUMN, so nothing
@@ -671,7 +673,7 @@
                     <button type="button" id="todayBtn"   class="today-btn"  aria-label="Go to today"><span aria-hidden="true">📍</span><span class="today-word">Today</span></button>
                     <button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button>
                     <button type="button" id="alBtn"       class="al-btn"    aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button>
-                    <!-- THE ICON IS A SPAN (v22.87) so the compact form can drop it: under large text the
+                    <!-- THE ICON IS A SPAN so the compact form can drop it: under large text the
                          word is the content and the emoji is 20–25px of decoration per button, which is the
                          difference between one row and two. `aria-hidden`, and every button already carries
                          its own aria-label, so nothing spoken changes. -->
@@ -699,18 +701,18 @@
             <span class="top-prompt-text"><span aria-hidden="true">📲</span> Add the roster to your home screen<span
                 id="installPromptSteps" class="top-prompt-steps" hidden>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> (iOS 26 or later: Share is under <strong>•••</strong>) — on an iPhone it’s also what lets notifications work.</span></span>
             <button type="button" class="top-prompt-action" id="installPromptAction" hidden>Install</button>
-            <button type="button" class="top-prompt-dismiss" id="installPromptDismiss" aria-label="Dismiss">×</button>
+            <button type="button" class="top-prompt-dismiss" id="installPromptDismiss" aria-label="Dismiss">✕</button>
         </div>
 
         <!-- One-off notification enable prompt — hidden by JS once dismissed or enabled. Both of its
              lines live here, as the install strip's do: the offer, and what it says when the system
              said yes but notifications still could not be switched on (calendar-notif-prompt.js). The
-             offer names the pay reminder only to a member it is sent to, CEA and CES (17 Nov 2026) — the
+             offer names the pay reminder only to a member it is sent to, CEA and CES — the
              module shows its ending as it shows the strip. It names the documents in the one wording
              every surface uses, and says where to find it later, because "Not now" retires it for good
              (owner, 26 Nov 2026). -->
         <div id="notifPrompt" class="top-prompt" role="region" aria-label="Notifications" style="display:none">
-            <span class="top-prompt-text" id="notifPromptOffer"><span aria-hidden="true">🔔</span> Get a notification for each new Daily Huddle, Circular and Newsletter<span id="notifPromptOfferPay" hidden>, and the pay reminder</span><span class="top-prompt-steps">Or later in <span class="nav-path">☰ then ⚙️ Settings</span></span></span>
+            <span class="top-prompt-text" id="notifPromptOffer"><span aria-hidden="true">🔔</span> Get a notification for each new Daily Huddle, Weekly Retail Circular and Marylebone Newsletter<span id="notifPromptOfferPay" hidden>, and the pay reminder</span><span class="top-prompt-steps">Or later in <span class="nav-path">☰ then ⚙️ Settings</span></span></span>
             <span class="top-prompt-text" id="notifPromptFailed" hidden><span aria-hidden="true">🔔</span> <span id="notifPromptFailedLine">Couldn’t turn notifications on. Check your connection and tap Turn on to try again, or later in <span class="nav-path">☰ then ⚙️ Settings</span>.</span></span>
             <button type="button" class="top-prompt-action" id="notifPromptEnable">Turn on</button>
             <button type="button" class="top-prompt-later" id="notifPromptDismiss">Not now</button>

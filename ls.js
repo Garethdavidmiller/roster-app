@@ -1,6 +1,7 @@
 // @ts-check
 // Safe localStorage wrappers — iOS Safari private mode throws SecurityError on any access.
 // Imported by most page modules (grep `from './ls.js'`): nothing calls localStorage directly.
+import { isStandalone } from './display-mode.js';
 let _lsWarnFired = false;
 /** @param {any} err */
 function _warnOnce(err) {
@@ -23,7 +24,7 @@ export function lsDel(k)    { try { localStorage.removeItem(k); }        catch(e
  * over. But a migration reads that silence as success and then deletes the source, so a single
  * failed write destroys the only copy — permanently, and with a completion marker written on top so
  * it is never retried. Reproduced by an external audit against the CEA-code and namespace
- * migrations (Aug 2026): both left the old key gone, the new key absent, and migration recorded as
+ * migrations: both left the old key gone, the new key absent, and migration recorded as
  * done.
  *
  * So this one reads the value BACK. Not because `setItem` lies, but because the layer above it is
@@ -215,8 +216,7 @@ const PERSIST_GRANTED = 'granted';
 function _persistLevers() {
     const levers = [];
     try {
-        const standalone = globalThis.matchMedia?.('(display-mode: standalone)')?.matches;
-        if (standalone || /** @type {any} */ (navigator).standalone === true) levers.push('installed');
+        if (isStandalone()) levers.push('installed');
     } catch { /* no media queries here — not installed, as far as this can tell */ }
     try {
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') levers.push('notifications');
@@ -252,7 +252,7 @@ function _persistLevers() {
  * means the request happens on the first open AFTER the member has saved something, which is both
  * the earliest useful moment and the first moment it can be explained by what they just did.
  *
- * A REFUSAL IS NOT FOR EVER (Nov 2026). This asked once per device whatever the answer, and the
+ * A REFUSAL IS NOT FOR EVER. This asked once per device whatever the answer, and the
  * likely first answer — Chrome, in a tab, before the app is installed — is a silent no: Chrome shows
  * no prompt, it decides by its own rule. So after the member installed the app or allowed
  * notifications, when Chrome would have said yes, nothing asked again, and the figures stayed

@@ -21,12 +21,12 @@
  * its long form says it to a screen reader in a visually hidden span instead.
  */
 import { escapeHtml as esc } from './roster-data.js';
-import { proposalDisplayName } from './link-designer-proposals.js';
+import { proposalDisplayName, proposalsAtoZ } from './link-designer-proposals.js';
 // The shift rules are the Link Designer's, read rather than restated (25 Nov 2026): this page counted a cover week only when
 // all SEVEN days were SPARE while `isCoverWeek` deliberately ignores Sunday, so a cover week written with a rest-day Sunday
 // was drawn as a week of loose cells and left out of the count. link-designer-design.js already loads here, via link-designer-proposals.js.
 import { DAYS, isCoverWeek, startMinutes, classifyShift } from './link-designer-design.js';
-import { formatDayMonthYear } from './date-format.js';
+import { formatDayMonthYear, DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';
 
 /**
  * THE WAY TO THE LINKS SELECTOR (owner, 28 Nov 2026: "There needs to be a link from New CEA Link to Links Selector and vice
@@ -53,10 +53,10 @@ function selectorRow(words, href, hidden = '') {
 /** @typedef {import('./newlink-data.js').PackFile} PackFile */
 /** @typedef {import('./link-designer-proposals.js').Proposal} Proposal */
 
-/** @type {Record<string, string>} */
-const DAY_SHORT = { sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' };
-/** @type {Record<string, string>} */
-const DAY_LONG = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
+/** A day key ('sun', 'mon' …) as date-format.js names it, short ('Sun') or whole ('Sunday'). @param {string} d */
+const dayAt = (d) => DAY_NAMES.findIndex(n => n.toLowerCase() === d);
+const DAY_SHORT = (/** @type {string} */ d) => DAY_NAMES[dayAt(d)];
+const DAY_LONG = (/** @type {string} */ d) => DAY_NAMES_FULL[dayAt(d)];
 
 /** Short on screen, whole to a screen reader. @param {string} shown @param {string} said */
 const short = (shown, said) => `<span aria-hidden="true">${esc(shown)}</span><span class="visually-hidden">${esc(said)}</span>`;
@@ -64,13 +64,9 @@ const short = (shown, said) => `<span aria-hidden="true">${esc(shown)}</span><sp
 /** A proposal's name as every page shows it — without the built-in list's " — Dec 2026" (link-designer-proposals.js). */
 export const designName = proposalDisplayName;
 
-/**
- * The proposals in the order this page shows them — A TO Z by name, whatever order they arrive in (rule 1). The built-in
- * list is A to Z as well since 5 Nov 2026 (link-designer-proposals.js), and for two days before that it put the recommendation
- * first: the page has never taken its order on trust, and still does not — every list of the three here passes through this.
- * @template {{ name: string }} P @param {ReadonlyArray<P>} proposals @returns {P[]}
- */
-export const aToZ = (proposals) => [...proposals].sort((a, b) => designName(a).localeCompare(designName(b), 'en-GB'));
+/** The proposals in the order this page shows them — A TO Z by name, whatever order they arrive in (rule 1): every list of
+ *  the three here passes through this (link-designer-proposals.js → `proposalsAtoZ`). */
+export const aToZ = proposalsAtoZ;
 
 /**
  * A 'YYYY-MM-DD' day as a local-noon Date, or null. A malformed date is null, never "Invalid Date" — nor the day it rolls
@@ -422,7 +418,7 @@ function dayCell(s) {
  */
 export function renderWeeks(p, { calendar = false } = {}) {
     const weeks = Object.keys(p.patterns).sort((a, b) => +a - +b);
-    const head = `<thead><tr><th scope="col">${short('Wk', 'Week')}</th>${DAYS.map(d => `<th scope="col">${short(DAY_SHORT[d], DAY_LONG[d])}</th>`).join('')}</tr></thead>`;
+    const head = `<thead><tr><th scope="col">${short('Wk', 'Week')}</th>${DAYS.map(d => `<th scope="col">${short(DAY_SHORT(d), DAY_LONG(d))}</th>`).join('')}</tr></thead>`;
     const rows = weeks.map(w => {
         const row = p.patterns[w];
         const lead = `<th scope="row">${esc(w)}</th>`;
@@ -484,7 +480,7 @@ export function renderWeeksKey(proposals = []) {
  */
 export function renderWeeksTabs(proposals, chosen) {
     return aToZ(proposals).map(p => `<button type="button" class="nl-tab" data-design="${esc(p.id)}" aria-pressed="${p.id === chosen}">${esc(designName(p))}</button>`).join('')
-        + `<div class="nl-tabs-days" aria-hidden="true">${DAYS.map(d => `<span data-day="${d}">${DAY_SHORT[d]}</span>`).join('')}</div>`;
+        + `<div class="nl-tabs-days" aria-hidden="true">${DAYS.map(d => `<span data-day="${d}">${DAY_SHORT(d)}</span>`).join('')}</div>`;
 }
 
 /**

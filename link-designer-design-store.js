@@ -519,7 +519,7 @@ export function createDesignStore(deps) {
                 // the server, so the baseline may not move (RULE 3). It moves the REVISION, though:
                 // left alone, a colleague holding the current one saved over the new name unasked.
                 // And like any unverified rename it does not sign the content as ours (above).
-                baselineFresh = canAdvanceBaseline(null, preBaseline, false);
+                baselineFresh = false;
                 /** @type {any} */ let snap = null;
                 try { snap = await cacheRead(ref); }
                 catch { /* nothing cached — the next offline save consults nothing either */ }
@@ -645,7 +645,7 @@ export function createDesignStore(deps) {
                     // AN ALREADY-LIVE DESIGN IS A TRUE NO-OP — no write at all. Refusing invents a
                     // failure out of a benign state; writing BUMPS THE REVISION, so an editor holding
                     // the preceding one meets a false conflict about unchanged content.
-                    if (!snap.data()?.deletedAt) { committed = -1; return; }
+                    if (!isDeleted(snap.data())) { committed = -1; return; }
                     committed = nextRevision(snap.data());
                     // THE CONTENT COMES BACK WITH THE REVISION: rebuilt from its stale BIN ROW at the
                     // server's revision, the restorer's next save wrote over a colleague's work with no

@@ -27,7 +27,7 @@ export function initCalendarTooltip() {
   tip.setAttribute('aria-hidden', 'true');
   document.body.appendChild(tip);
 
-  // A MOUSE'S PREVIEW, NEVER A FINGER'S (17 Nov 2026). The query above describes the device's PRIMARY
+  // A MOUSE'S PREVIEW, NEVER A FINGER'S. The query above describes the device's PRIMARY
   // pointer, and a touchscreen laptop or a tablet with a trackpad reports the trackpad — so a finger on
   // the screen fires the compatibility mouseover that follows every tap, and the tip stuck where the
   // finger had been, back over the grid once the day panel closed. Pointer events name the input that
@@ -55,7 +55,7 @@ export function initCalendarTooltip() {
     // Re-resolve the cell under the pointer on every move (not only on mouseover). A month change
     // (keyboard PageUp/Down, Enter, a swipe) re-renders the grid under a stationary cursor, swapping
     // the cell's DOM node without firing mouseover — so without re-reading here the tip kept showing
-    // the PREVIOUS month's text until the cursor next crossed a cell boundary (v16.22).
+    // the PREVIOUS month's text until the cursor next crossed a cell boundary.
     if (!_byMouse) { tip.hidden = true; return; }
     const cell = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.calendar-day[data-tooltip]'));
     if (!cell) { tip.hidden = true; return; }
@@ -87,7 +87,7 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
     const cells = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.calendar-day:not(.other-month)')]);
     const idx   = cells.indexOf(focused);
     if (idx === -1) return;
-    // THE STORED COPY IS READ, NOT USED (whole-app review, Oct 2026). Since v24.59 the member's own
+    // THE STORED COPY IS READ, NOT USED. Since v24.59 the member's own
     // stored roster can be painted in the lock slot before access is decided, with real day cells — so
     // PageUp/Down clicked the hidden month buttons and rendered a month behind the lock card, and Enter
     // opened a day panel, all before the grant. Arrows still move between its cells, so a screen-reader
@@ -117,7 +117,7 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
       case ' ':
         if (!live) return;
         e.preventDefault();
-        // A REFUSED jump falls through to the day panel rather than swallowing the key (v23.07).
+        // A REFUSED jump falls through to the day panel rather than swallowing the key.
         // `navigateToPaycalc` now answers whether it went, because the calculator is personal and
         // it declines on a colleague's calendar. Returning here on a
         // refusal would make Enter a dead key on exactly those days — worse than the jump it
@@ -169,7 +169,7 @@ export function initCalendarShortcuts({ getAccessType, isTeamViewMode, isFirstRu
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;   // taken already (a grade tab's arrows), or a browser chord (Ctrl+P, Alt+←)
     // Re-locked (access lost mid-session): the grid is behind the card, and an arrow here moved
-    // and PERSISTED the month there, so the member signed back in to a different one (Oct 2026).
+    // and PERSISTED the month there, so the member signed back in to a different one.
     if (getAccessType() === 'none') return;
     // Don't fire if user is typing in an input
     if (/** @type {Element} */ (e.target).tagName === 'SELECT' || /** @type {Element} */ (e.target).tagName === 'INPUT') return;

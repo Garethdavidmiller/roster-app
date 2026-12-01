@@ -18,15 +18,14 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    clockOffset, submitDisposition, shouldResyncClock, SUBMIT_GRACE_MS, DEADLINE_SYNC_WINDOW_MS,
-    shortDate, longDate, weekLabel, weekSpan, weekDates, printedLabel, rowStateCopy, rosterBadge,
-    countsCopy, answerCopy, answerTone, answerAnchorStale, isUnavailable, isAvailableAnswer,
-    asAtLine,
-    modesFor, offersFullTwelve, submitFailureCopy, shiftSpanMinutes, sameAnswer, receiptLine,
-    declaredAgo, deriveHistory,
-    dayUnfinished, unfinishedDates, reconcileVerdict, conflictIsOurs,
-    weekAvailabilitySummary, reminderLine, putBackWindow, canRestoreNow, writeOutcomeUnknown,
+    shortDate, longDate, weekLabel, weekSpan, weekDates, printedLabel,
+    rowStateCopy, rosterBadge, countsCopy, answerCopy, answerTone, answerAnchorStale,
+    isUnavailable, isAvailableAnswer, asAtLine, modesFor, offersFullTwelve, submitFailureCopy,
+    shiftSpanMinutes, sameAnswer, receiptLine, declaredAgo, deriveHistory, dayUnfinished,
+    unfinishedDates, reconcileVerdict, conflictIsOurs, weekAvailabilitySummary, reminderLine, putBackWindow,
+    writeOutcomeUnknown,
 } from '../overtime-format.js';
+import { clockOffset, submitDisposition, shouldResyncClock, SUBMIT_GRACE_MS, DEADLINE_SYNC_WINDOW_MS, canRestoreNow } from '../overtime-clock.js';
 // WHERE THE WEEK STANDS lives in overtime-phase.js since v23.84 (extracted at the ratchet). Imported
 // from where it is defined, not through overtime-format.js's re-export, so the module is named by
 // the test estate and a rename or a dropped re-export fails here rather than in a browser.
@@ -1389,7 +1388,7 @@ describe('reminderLine', () => {
     test('not yet sent while INITIAL_OPEN → expectation, not alarm', () => {
         const r = reminderLine('INITIAL_OPEN', DL, null);
         assert.equal(r?.tone, 'note');
-        assert.match(r?.text || '', /morning of the initial deadline/);
+        assert.match(r?.text || '', /morning of the first deadline/);
     });
     test('unsent past the deadline while the week is LIVE → a warning someone can act on', () => {
         const r = reminderLine('FINAL_OPEN', DL, null);

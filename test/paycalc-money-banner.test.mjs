@@ -188,6 +188,8 @@ describe('the ticks set what the take-home reads, and the links open the card th
         for (const id of ['hppBannerTick', 'bpBannerTick', 'bpIncludeTick', 'bpBannerViewLink', 'hppBannerViewLink', 'hppBackPayLink',
             'backPayCard', 'backPayBody', 'backPayCardToggle', 'hppCard', 'hppCardBody', 'hppCardToggle']) mk(id);
         globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
+        // The header click a tap makes, as card-collapse.js → openCard dispatches it.
+        /** @type {any} */ (globalThis).MouseEvent ??= class { constructor(/** @type {string} */ type, /** @type {any} */ init) { this.type = type; this.bubbles = !!init?.bubbles; } };
         let priced = 0;
         wireBannerTicks({ calculate: () => { priced++; } });
         return { els, store, priced: () => priced };
@@ -223,14 +225,15 @@ describe('the ticks set what the take-home reads, and the links open the card th
     test('each link opens a shut card through its header, and only scrolls to an open one', () => {
         const { els } = wiredPage();
         els.bpBannerViewLink.fire('click');
-        assert.equal(els.backPayCardToggle.clicks, 1, 'the shut back-pay card is opened by its header');
+        const clicks = (/** @type {any} */ el) => el.fired.filter((/** @type {string} */ t) => t === 'click').length;
+        assert.equal(clicks(els.backPayCardToggle), 1, 'the shut back-pay card is opened by its header');
         assert.equal(els.backPayCard.scrolled, 1);
         els.backPayBody.classList.add('open');
         els.hppBackPayLink.fire('click');
-        assert.equal(els.backPayCardToggle.clicks, 1, 'an open card is not toggled shut');
+        assert.equal(clicks(els.backPayCardToggle), 1, 'an open card is not toggled shut');
         assert.equal(els.backPayCard.scrolled, 2, 'the HPP card\'s link goes to the back-pay card too');
         els.hppBannerViewLink.fire('click');
-        assert.equal(els.hppCardToggle.clicks, 1);
+        assert.equal(clicks(els.hppCardToggle), 1);
         assert.equal(els.hppCard.scrolled, 1);
     });
 });

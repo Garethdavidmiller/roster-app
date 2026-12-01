@@ -158,7 +158,7 @@ export function seedSessionOnce(page, name = 'G. Miller') {
 }
 
 // Seed a chosen calendar member so index.html renders the grid instead of the first-run
-// "choose your name" prompt (shown only when NO member is saved AND not signed in).
+// "choose your name" prompt (shown when no visible member is saved and the session, if any, has no visible row).
 //
 // ALSO SUPPRESSES THE CALENDAR'S ONE-TIME NOTICES, because a seeded member is exactly the audience
 // for one: it opens 1,500ms after load on a fade and its dialog intercepts pointer events, so any

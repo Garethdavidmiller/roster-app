@@ -4,7 +4,7 @@
  * Pure: no DOM, no Firebase, no side effects; its only import is date-format.js, so it loads in Node.
  */
 
-import { formatDayMonth, formatDayMonthYear, formatDayMonthYear2 } from './date-format.js';
+import { formatDayMonth, formatDayMonthYear, MONTH_NAMES } from './date-format.js';
 
 // THE DEVICE'S OWN CALENDAR, and the APP'S OWN WORDS — two separate rules, both load-bearing.
 //
@@ -18,9 +18,6 @@ import { formatDayMonth, formatDayMonthYear, formatDayMonthYear2 } from './date-
 // September "Sept" on every engine the app runs on — so the Pay Calculator said "18 Sept 26" on a
 // screen the member reaches from a calendar saying "18 Sep". `date-format.js` → THE RULE has the
 // measurement and why it is the app's table rather than ICU's.
-/** "18 Sep 26" @param {Date} d */
-export const fd = formatDayMonthYear2;
-
 /** "18 Sep" @param {Date} d */
 export const fdShort = formatDayMonth;
 
@@ -31,6 +28,28 @@ export const fdShort = formatDayMonth;
 // here (review item 21).
 /** "18 September 2026" @param {Date} d */
 export const fdLong = formatDayMonthYear;
+
+/**
+ * A span of days with its year, written as the rule above writes a date with its year — the month in
+ * full at BOTH ends, so the two dates are never spelled two ways on one line: "15 November –
+ * 12 December 2026". The start carries its own year only when it differs ("14 December 2025 –
+ * 10 January 2026").
+ * @param {Date} a @param {Date} b @returns {string}
+ */
+export function fdRange(a, b) {
+    const start = a.getFullYear() === b.getFullYear() ? `${a.getDate()} ${MONTH_NAMES[a.getMonth()]}` : fdLong(a);
+    return `${start} – ${fdLong(b)}`;
+}
+
+/**
+ * The ONE way a figure that is only an estimate is said: the word "estimated" before it ("estimated
+ * back pay", "estimated HPP"). Three spellings ("est.", "HPP estimate", "— estimate") made one
+ * qualifier read as three different things. Row labels say it as "(estimated)".
+ * @param {string} noun @param {boolean} isEstimate @returns {string}
+ */
+export function estimated(noun, isEstimate) {
+    return isEstimate ? `estimated ${noun}` : noun;
+}
 
 /**
  * Money: "£1,234.56". A negative is "−£1,234.56" — the minus (U+2212) BEFORE the pound sign, as the
@@ -118,9 +137,8 @@ export function decimalToHM(val) {
 
 /**
  * The seven premium hour/minute field pairs — the ONE table tying a fill category to its two DOM
- * ids, which double as the saved-period data keys. Lived in paycalc-roster-hint.js until v22.06;
- * moved here (the pure shared home) so paycalc-fill-year.js can load in Node — the hint module's
- * import chain reaches the gstatic SDK.
+ * ids, which double as the saved-period data keys. It lives here, the pure shared home, so
+ * paycalc-fill-year.js can load in Node — the hint module's import chain reaches the gstatic SDK.
  */
 export const HM_PAIRS = [
     { cat: 'sat',  hId: 'satH',  mId: 'satM'  },
@@ -131,6 +149,18 @@ export const HM_PAIRS = [
     { cat: 'rdw',  hId: 'rdwH',  mId: 'rdwM'  },
     { cat: 'box',  hId: 'boxH',  mId: 'boxM'  },
 ];
+
+/**
+ * The hours rows' own titles (paycalc.html's `.h-title`), keyed by HM_PAIRS's `cat` — the ONE name a
+ * category goes by wherever the page names it: the merge question, the roster-assist's rows, its day
+ * chips and its "✓ Filled …" line. A second spelling ("Rostered Sat", "RDW") sent a member looking
+ * for a row the Hours card does not have. `paycalc-copy-parity.test.mjs` holds it to the page.
+ * @type {Readonly<Record<string, string>>}
+ */
+export const HOURS_LABELS = Object.freeze({
+    sat: 'Rostered Saturday', sun: 'Sunday Working', bh: 'Bank Holiday Rostered',
+    bhOt: 'Bank Holiday Overtime', ot: 'Overtime', rdw: 'Rest Day Working', box: 'Boxing Day Working',
+});
 
 /**
  * Does a saved payslip hold a figure typed from the real payslip, for "Check against your payslip"?
@@ -145,9 +175,9 @@ export function hasSavedComparison(d) {
 
 /**
  * Is a saved period the empty shape — nothing the member (or a fill) has put there? The gate the
- * "Not entered yet" list and the fill-year eligibility share. Lived in paycalc-hpp.js until
- * v22.06; it sits here beside HM_PAIRS because the two together are the schema's field surface,
- * and this is the paycalc cluster's zero-import home (Node-loadable from anywhere).
+ * "Not entered yet" list and the fill-year eligibility share. It sits beside HM_PAIRS because the two
+ * together are the schema's field surface, and reads the hours from it, so a new hours pair cannot
+ * be left out of "empty".
  *
  * `noSpecialHours` IS AN ENTRY (18 Nov 2026). Every hours box is a special rate and basic pay needs
  * nothing typed, so a payslip with no special-rate hours held only zeros, which read as empty: on a
@@ -158,12 +188,6 @@ export function hasSavedComparison(d) {
  * @param {any} d @returns {boolean}
  */
 export function isDataEmpty(d) {
-    return !d.satH && !d.satM &&
-        !d.bhH && !d.bhM &&
-        !d.bhOtH && !d.bhOtM &&
-        !d.otH && !d.otM &&
-        !d.rdwH && !d.rdwM &&
-        !d.sunH && !d.sunM &&
-        !d.boxH && !d.boxM && !d.peer &&
-        !d.slSkip && !d.otherAdj && !d.noSpecialHours;
+    return HM_PAIRS.every(({ hId, mId }) => !d[hId] && !d[mId]) &&
+        !d.peer && !d.slSkip && !d.otherAdj && !d.noSpecialHours;
 }

@@ -60,7 +60,7 @@
  */
 
 import { getPatternShift, isChristmasRD, isWorkedShift, formatISO, parseISODate } from './roster-data.js';
-import { shouldReplaceOverride, resolveEffectiveShift, isOverrideDisplaySuppressed } from './override-utils.js';
+import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate } from './override-utils.js';
 
 /** The first Christmas these rules apply to. Earlier years keep showing Rest, as they always did. */
 export const CHRISTMAS_LEAVE_FROM_YEAR = 2026;
@@ -200,11 +200,7 @@ export function boxingDayLieuDays(member, year, overrides = []) {
     const boxingDay = new Date(from, 11, 26);
     if (!isChristmasLeaveDay(member, boxingDay)) return 0;   // also every Boxing Day before 2026
     const dateStr = formatISO(boxingDay);
-    /** @type {any} */
-    let winner = null;
-    for (const o of overrides || []) {
-        if (o && o.memberName === member.name && o.date === dateStr && shouldReplaceOverride(winner, o)) winner = o;
-    }
+    const winner = winnersByDate(overrides, member.name).get(dateStr) ?? null;
     // A record the Calendar does not DRAW earns nothing (owner, 25 Nov 2026): an Other day saved there before Save
     // refused one (`isOverrideDisplaySuppressed`) shows as Christmas leave, so it cannot also be work that earns a day.
     if (!winner || isOverrideDisplaySuppressed(winner, getPatternShift(member, boxingDay), boxingDay.getDay() === 0, true)) return 0;
@@ -252,10 +248,7 @@ export function resolveDayShift(override, baseShift, sunday, christmasLeave, chr
 export function christmasLeaveDates({ member, year, overrides }) {
     const y = parseInt(String(year), 10);
     if (!member || !Number.isFinite(y)) return [];
-    const winners = /** @type {Map<string, any>} */ (new Map());
-    for (const o of overrides || []) {
-        if (o && o.memberName === member.name && o.date && shouldReplaceOverride(winners.get(o.date), o)) winners.set(o.date, o);
-    }
+    const winners = winnersByDate(overrides, member.name);
     return [25, 26]
         .map(day => new Date(y, 11, day))
         .filter(d => {

@@ -219,7 +219,7 @@ body {
     opacity: 1;
 }
 
-/* ── The two things this form is NOT, at the foot (v23.84) ─────────────────── */
+/* ── The two things this form is NOT, at the foot ─────────────────── */
 .ot-explainer {
     margin: var(--space-4) 0 0;
     padding-top: var(--space-3);
@@ -317,7 +317,7 @@ body {
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
-    /* The colour moves WITH the fill (v25.20): "View" is pressed in place, and white text arriving
+    /* The colour moves WITH the fill: "View" is pressed in place, and white text arriving
        before its dark ground left a moment of white on white (css-tokens.md → "turns DARK when chosen"). */
     transition: background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard),
                 border-color var(--dur-fast) var(--ease-standard);
@@ -350,7 +350,7 @@ body {
     color: var(--text-mid);
 }
 
-/* The week currently being shown wears the PAGE's colour (v25.16; shared.css → "CHOSEN = THE PAGE'S
+/* The week currently being shown wears the PAGE's colour (shared.css → "CHOSEN = THE PAGE'S
    COLOUR"). Its history is two lessons. It was GOLD first, and became the loudest element on the card
    the moment a week auto-opened: gold is the Calendar's colour, and a slab of it shouts. It was then
    NAVY — but navy is also `.ot-row-btn--primary`, the button that DOES something, so the chosen week
@@ -398,7 +398,7 @@ body {
 
 .ot-state-actions { margin-top: var(--space-3); }
 
-/* NO FORM ON THE CARD — paused (v25.05), or not open to this member. renderUnavailable hides the hint,
+/* NO FORM ON THE CARD — paused, or not open to this member. renderUnavailable hides the hint,
    both caveats, the ? and the chevron on either path (overtime-ui-14), so the header opens nothing too:
    no hand and no hover fill for a mouse. Keyed on what both paths leave, the hidden actions cluster —
    the paused attribute on <body> is set by one of them only (whole-app fix, 10 Nov 2026). */
@@ -421,7 +421,7 @@ body {
     flex-wrap: wrap;
     padding: var(--space-3) var(--space-4);
     padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
-    padding-left: max(var(--space-4), env(safe-area-inset-left));    /* landscape: the Dynamic Island takes one edge (v24.61) */
+    padding-left: max(var(--space-4), env(safe-area-inset-left));    /* landscape: the Dynamic Island takes one edge */
     padding-right: max(var(--space-4), env(safe-area-inset-right));
     background: var(--al-confirm-bg);
     border-top: 3px solid var(--al-confirm-accent);
@@ -569,12 +569,12 @@ body {
     text-wrap: balance;
 }
 
-/* ── THE WEEK BAND — one week, one shape (v23.84) ─────────────────────────────────────────────
+/* ── THE WEEK BAND — one week, one shape ─────────────────────────────────────────────
    Owner, from a phone: "it looks wordy because of the design of the top … perhaps it lacks the use
    of colour to break it up like admin." Set beside admin at 390 the difference is not colour so
    much as SURFACES: admin gives every group its own — a navy identity strip, a tinted week nav, a
    sunken bulk panel — and this card gave none, so eleven lines of the same grey ran into each
-   other. Named dates (v23.83) helped; they were still floating in prose.
+   other. Named dates helped; they were still floating in prose.
 
    The reviewer's planning horizon already draws a week as an object: the row-card recipe, with the
    4px LEFT EDGE carrying state (`.ot-week-row`). The member's week is the same thing seen from the
@@ -622,7 +622,7 @@ body {
 .ot-phase-chip--warn { background: var(--al-warning-bg);    color: var(--al-low); }
 .ot-phase-chip--done { background: var(--bg-faint);         color: var(--text-light); }
 
-/* ── THE TWO DEADLINES, AS NAMED VALUES (v23.83) ──────────────────────────────────────────────
+/* ── THE TWO DEADLINES, AS NAMED VALUES ──────────────────────────────────────────────
    Reported from a phone: "this section is not good at all. Where is the clarity." The head was
    eight lines of near-identical 12–14px grey — title, span, a phase sentence, two deadlines, a
    standing 12-hour rule, a question, a button — before the first day row. The one fact the member
@@ -663,7 +663,7 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
-/* THE ONE STILL TO COME. It was distinguished by weight alone (v20.86) inside a stack of similar
+/* THE ONE STILL TO COME. It was distinguished by weight alone inside a stack of similar
    lines, which is what failed. Now it is the larger, darker value of a labelled pair — so the
    difference survives being read at a glance rather than needing the two to be compared. */
 .ot-form-when--lead .ot-form-when-value {
@@ -704,7 +704,7 @@ body {
     color: var(--text-mid);
 }
 
-/* The standing 12-hour cap note (v21.22). Deliberately QUIET — it states a rule that is always
+/* The standing 12-hour cap note. Deliberately QUIET — it states a rule that is always
    true, not a warning about this week — so it wears the muted meta colour, no tint and no border.
    Rendered once above the day list, open forms only. */
 .ot-cap-note {
@@ -733,7 +733,7 @@ body {
     gap: var(--space-3);
 }
 
-/* ── The day row wears ADMIN'S state grammar (v20.83) ────────────────────────
+/* ── The day row wears ADMIN'S state grammar ────────────────────────
    Change-a-Shift already taught staff what these colours mean on a week of day
    rows, and this is the same content — a day, a roster badge, a run of pills —
    so it borrows the vocabulary rather than inventing a second one. The page had
@@ -809,7 +809,7 @@ body {
     flex-shrink: 0;
 }
 
-/* THE BADGE IS ADMIN'S: the time INSIDE the pill, one object, on one width (v23.85). `.ot-day-time`
+/* THE BADGE IS ADMIN'S: the time INSIDE the pill, one object, on one width. `.ot-day-time`
    — the separate plain-text time that used to float beside a "☀️ EARLY" badge — is gone with the
    grammar that needed it. The fixed width is admin's rule for the same column (css-tokens.md, "give
    every chip in it one width"): badges are what the eye runs down a week by, and content-sized
@@ -860,7 +860,7 @@ body {
    rows of half-width boxes. */
 .ot-mode {
     padding: 5px 10px;   /* admin's .type-pill-btn, exactly — one pill recipe across both pages */
-    /* 44px, the app's touch target — NOT the 36px this shipped with (v20.77).
+    /* 44px, the app's touch target — NOT the 36px this shipped with.
        These are the most-tapped controls in the app: seven days, up to six options each, and
        answering a week means hitting them six or seven times on a phone. They are a deliberate
        copy of admin's `.type-pill-btn` idiom — same border, same radius, same weight, same
@@ -877,12 +877,14 @@ body {
     cursor: pointer;
     white-space: nowrap;
     transition: background var(--dur-fast) var(--ease-standard),
-                color var(--dur-fast) var(--ease-standard);
+                color var(--dur-fast) var(--ease-standard),
+                border-color var(--dur-fast) var(--ease-standard),
+                transform var(--dur-fast) var(--ease-standard);
 }
 
 .ot-mode:active { transform: scale(var(--press-scale)); }
 .ot-mode:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-/* A tint of the pill's own colour, never on the chosen one — admin's `.type-pill-btn` hover (v25.51),
+/* A tint of the pill's own colour, never on the chosen one — admin's `.type-pill-btn` hover,
    for the reason it records: `opacity: 0.75` took a chosen pill's white-on-green from 6.0:1 to 3.6:1. */
 @media (hover: hover) and (pointer: fine) {
     .ot-mode:not([aria-checked="true"]):hover { background: color-mix(in srgb, currentColor 8%, transparent); }
@@ -902,7 +904,7 @@ body {
    the identical cascade trap css-tokens.md records against link-designer.css, where a correct
    `pointer: coarse` guard did nothing for releases because its base rule happened to come after
    it. Caught here only by measuring the COMPUTED padding rather than reading the file. */
-/* ── Desktop density on the mode pills (v21.15) ──────────────────────────────
+/* ── Desktop density on the mode pills ──────────────────────────────
    The app's rule is that density is a POINTER decision, not a width one
    (css-tokens.md), and admin follows it: its row pills are 34–36px with tighter
    padding on a fine pointer and grow on a coarse one. `.ot-mode` was the only
@@ -930,7 +932,7 @@ body {
 /* A recorded answer, as a chip — the reviewer's list and a member's closed form share it.
    THREE tones, matching the three sections of a day panel: said yes, said no, said nothing. The
    third is deliberately unfilled — an absent answer is not a quieter answer. */
-/* THIS CHIP CARRIES A SENTENCE, NOT A BADGE — so it must wrap (v23.27).
+/* THIS CHIP CARRIES A SENTENCE, NOT A BADGE — so it must wrap.
    It holds `answerCopy(day)`, which ranges from "Available all day" to
    "Available before 14:00 and after 22:30 · would work up to 12 hours". With `white-space: nowrap`
    the long form could not wrap or shrink, so on a 390px phone it ran off the right edge of the
@@ -940,7 +942,7 @@ body {
    The nowrap was inherited from the short status badges it sits beside (EARLY, REST, RDW), which
    genuinely must not break mid-label. Those are a different thing: a fixed vocabulary of one or two
    words. This one is prose about a person's availability, and losing its tail loses the answer. */
-/* A CAPSULE WHEN IT IS A TOKEN, A ROUNDED BLOCK WHEN IT IS A SENTENCE (v23.82).
+/* A CAPSULE WHEN IT IS A TOKEN, A ROUNDED BLOCK WHEN IT IS A SENTENCE.
    `--radius-pill` is 999px, which a browser resolves to half the box's height — so the shape is
    whatever the content makes it. "Not available" is 20px tall and comes out a capsule, correctly.
    "Available before 09:00 and after 17:00 · would work up to 12 hours" wraps on a phone, and at
@@ -975,7 +977,7 @@ body {
     margin-top: var(--space-2);
 }
 
-/* The willingness tick (v21.24) — the SECOND question on a day, and it must read as subordinate to
+/* The willingness tick — the SECOND question on a day, and it must read as subordinate to
    the pills above it rather than as an eighth option. So: a plain checkbox in the muted meta colour,
    no pill shape, no fill, no colour of its own. The whole label is the hit area (a 12px-wide box is
    not a touch target on a phone), and the row keeps 44px of height for the same reason. */
@@ -990,7 +992,7 @@ body {
     cursor: pointer;
 }
 
-/* ASK TO BE TAKEN OFF A ROSTERED SUNDAY (v23.81) — a REQUEST about contracted work, sitting under an
+/* ASK TO BE TAKEN OFF A ROSTERED SUNDAY — a REQUEST about contracted work, sitting under an
    answer about overtime. It borrows the willingness tick's restraint for the same reason (it is not
    an eighth pill) and then departs from it in one way: once asked, the row gains a quiet AL-teal
    left edge, because the member needs to see that they have asked something of somebody. The tint
@@ -1082,7 +1084,7 @@ body {
     color: var(--text-light);
 }
 
-/* ── The sticky submit bar (v21.47) ──────────────────────────────────────────
+/* ── The sticky submit bar ──────────────────────────────────────────
    The seven-day form is ~12 phone screens tall, and the submit button carries the
    one line that answers "how much is left?" ("4 days still to answer"). Inline at
    the bottom, both were invisible for the whole time a member was answering.
@@ -1098,7 +1100,7 @@ body {
    translucent bar would show pill fragments through the button's rounded
    corners. The negative SIDE margins let it span the card's width, so rows vanish
    at the bar, not at an island inside it. It stops short of the card's foot and
-   its corner: the form's two closing notes follow it there (v23.84). */
+   its corner: the form's two closing notes follow it there. */
 .ot-submit-bar {
     position: sticky;
     bottom: 0;
@@ -1160,7 +1162,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 
 .ot-history-title {
     margin-bottom: var(--space-2);
-    /* THE APP'S EYEBROW, not a third version of it (v20.77). `.field-eyebrow` in shared.css and
+    /* THE APP'S EYEBROW, not a third version of it. `.field-eyebrow` in shared.css and
        `.ops-group-label` in operations.css independently agree on --type-micro / 700 (in capitals, tracked, until
        29 Nov 2026) — that IS the recipe for a small heading over a group. This was
        --type-small / 0.06em: two pixels larger, a different unit, the same idea. */
@@ -1217,7 +1219,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 .ot-grade:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .ot-grade:hover { background: var(--bg-light); } }
 
-.ot-grade[aria-pressed="true"] {   /* chosen: the page's colour (v25.16 — was navy) */
+.ot-grade[aria-pressed="true"] {   /* chosen: the page's colour (was navy) */
     background: var(--page-accent);
     border-color: var(--page-accent);
     color: var(--page-accent-ink);
@@ -1347,7 +1349,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 }
 
 /* One row per person, read in the order a reviewer needs: who, what they are rostered to work, what
-   they offered. The answer chip FOLLOWS the roster badge (v23.27) — pushed to a right-edge column, a
+   they offered. The answer chip FOLLOWS the roster badge — pushed to a right-edge column, a
    wrapped answer was right-aligned against nothing — and its age and any flags sit beneath. */
 .ot-person {
     display: flex;
@@ -1362,7 +1364,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 .ot-person-name  { font-weight: 700; color: var(--text-dark); }
 .ot-person-grade { color: var(--text-light); font-size: var(--type-badge); }
 
-/* The member's ROSTER for this date (v20.87). Sits between the name and the answer, which is the
+/* The member's ROSTER for this date. Sits between the name and the answer, which is the
    order a reviewer reads the row in: who, what they are working, what they offered. It is the same
    `getShiftBadge` chip the calendar draws, so no new vocabulary — and it is deliberately NOT pushed
    to the right edge, because that column belongs to the answer and a second thing in it would break
@@ -1372,7 +1374,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
     align-items: center;
     gap: 4px;
 }
-/* HOW OLD the declaration is (v20.93). Quiet, and deliberately AFTER the answer rather than in the
+/* HOW OLD the declaration is. Quiet, and deliberately AFTER the answer rather than in the
    name column: it qualifies what was said, so it should be read second. `--type-badge`/600 is the
    quiet-status tier (css-tokens.md) — a receipt about an answer, not a label to scan.
 
@@ -1413,7 +1415,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
     font-weight: 600;
 }
 
-/* "Not being asked" — the people this week has stopped expecting an answer from (v20.95). Muted on
+/* "Not being asked" — the people this week has stopped expecting an answer from. Muted on
    purpose: it is a footnote to the counts above, not a fourth thing to read. It is also the only
    panel that renders CONDITIONALLY, so its presence is itself the signal.
    NO WHOLE-PANEL `opacity` (polish round 2, owner-approved). It was 0.9, which multiplied every
@@ -1421,7 +1423,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
    the header 7.4:1. The header recolour below already says "muted"; the rows are a list a reviewer
    still has to READ, which is css-tokens.md's rule for when not to fade (`opacity` on a group).
    Measured after, same fixture: grey text 5.68:1, header 9.15:1. */
-/* MUTED MEANS DIMMER WHITE, NOT A LIGHT-SURFACE GREY (v21.51). This carried `--text-light` — a
+/* MUTED MEANS DIMMER WHITE, NOT A LIGHT-SURFACE GREY. This carried `--text-light` — a
    token for muted text ON A CARD — over the navy header bar, which measured 3.75:1 against the
    4.5:1 AA floor. The fix is the drawer's idiom: muting on a dark surface is done with ALPHA, the
    AA-calibrated `--on-navy-muted` (0.70 ≈ 7:1, css-tokens.md). */
@@ -1512,7 +1514,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 
 /* A day with NOBODY says so in its own right, rather than by being an empty
    section several screens further down. */
-/* TWO tones, not three (v20.87). The amber "1–2 is low" band was the app expressing an opinion on
+/* TWO tones, not three. The amber "1–2 is low" band was the app expressing an opinion on
    a number it cannot judge: four people available only before 07:00 do not fill a 15:00–23:00
    vacancy, and two available all day might fill two. Only the reviewer knows which shift is short.
    Zero keeps its red because zero means the same thing whatever the vacancy. */
@@ -1522,12 +1524,12 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 /* Says what the counts are, so a row of bare numbers cannot be read as a row of verdicts. */
 .ot-glance-note {
     margin: 6px 0 0;
-    font-size: var(--type-micro);
+    font-size: var(--type-small);
     color: var(--text-light);
     line-height: 1.4;
 }
 
-/* The chosen day: the page's colour (v25.16 — was navy). Its name line is the ink at 90%, not the
+/* The chosen day: the page's colour (was navy). Its name line is the ink at 90%, not the
    75% it was on navy: MEASURED on Overtime's blue-violet, 75% white is 4.07:1, under AA for text this
    small, and 90% is 5.07:1. */
 .ot-glance-day[aria-pressed="true"] {
@@ -1548,7 +1550,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 /* A week that has already run: quieter than a live one, still openable — and still READ, so it is
    recessed rather than faded (css-tokens.md → "`opacity` on a group"): the sunken surface and a
    lighter title. At `opacity: 0.86` a chosen past week's View measured 4.32:1, under AA, once the
-   chosen fill took the page's colour (v25.16). */
+   chosen fill took the page's colour. */
 .ot-week-row--past { background: var(--surface-sunken); }
 .ot-week-row--past .ot-week-title { color: var(--text-mid); }
 
@@ -1561,7 +1563,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
    capsules: nothing to read, nothing to write in that anyone will see, and a
    real risk somebody fills it in with a pen believing it counts. So it prints
    the app's standard "interactive page" notice instead — the same treatment
-   admin, operations and settings use for the same reason (v18.71).
+   admin, operations and settings use for the same reason.
 
    The reviewer's "Who is available" IS a document. It is the sheet a clerk
    takes away to ring round from, so it is the one thing here worth paper, and
@@ -1595,7 +1597,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @media print {
-    /* A4 PORTRAIT, stated (v23.20). Without an `@page size` the browser uses its own default,
+    /* A4 PORTRAIT, stated. Without an `@page size` the browser uses its own default,
        which on a Chromium build configured for US locales is LETTER (216×279mm) — measured, by
        rendering this page and reading the MediaBox back. Letter is 6mm wider and 18mm shorter
        than A4, so on the A4 stock every printer at this station holds, the layout is composed for
@@ -1745,9 +1747,9 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
     .ot-person-btn { display: none !important; }
 }
 
-/* ── The all-week shortcut (v22.05) — a quiet text control, deliberately NOT a pill: it must not
+/* ── The all-week shortcut — a quiet text control, deliberately NOT a pill: it must not
    compete with the seven day rows it fills. ─────────────────────────────────────────────────── */
-/* The all-week shortcut (v22.05; re-shaped v23.27). It was ONE underlined muted string carrying a
+/* The all-week shortcut (re-shaped v23.27). It was ONE underlined muted string carrying a
    question and an action together, at --type-small with 4px of padding — so it overflowed the row
    on a phone, read as a link to somewhere else, and was a ~26px target on the page whose every
    other control is 44px. Now the question is text and the action is a button, which is what each
@@ -1779,10 +1781,18 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
     white-space: normal;
     text-align: left;
     cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-standard),
+                border-color var(--dur-fast) var(--ease-standard),
+                transform var(--dur-fast) var(--ease-standard);
 }
-.ot-bulk-unavailable:hover { background: white; border-color: var(--primary-blue); }
+.ot-bulk-unavailable:active { transform: scale(var(--press-scale)); }
+.ot-bulk-unavailable:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+/* Hover waits for a mouse: on a phone a tap leaves it stuck white. */
+@media (hover: hover) and (pointer: fine) {
+    .ot-bulk-unavailable:hover { background: white; border-color: var(--primary-blue); }
+}
 
-/* ── Copy summary + reminder audit (v22.05) — the button wears `.ot-refresh-btn`'s recipe ─────── */
+/* ── Copy summary + reminder audit — the button wears `.ot-refresh-btn`'s recipe ─────── */
 .ot-copy-status { margin-left: 6px; font-size: var(--type-small); color: var(--text-light); }
 .ot-reminder-line { font-size: var(--type-small); color: var(--text-light); margin-top: 2px; }
 .ot-reminder-line--warn { color: var(--al-warning); font-weight: 600; }

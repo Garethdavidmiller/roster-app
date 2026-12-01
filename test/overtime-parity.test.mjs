@@ -23,8 +23,8 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
-import { deriveHistory as clientDerive, isWithdrawn as clientWithdrawn,
-    canRestoreNow as clientCanRestore } from '../overtime-format.js';
+import { deriveHistory as clientDerive, isWithdrawn as clientWithdrawn } from '../overtime-format.js';
+import { canRestoreNow as clientCanRestore } from '../overtime-clock.js';
 import { phaseAt as clientPhase } from '../overtime-phase.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).

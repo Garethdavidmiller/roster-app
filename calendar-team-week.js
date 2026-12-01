@@ -3,7 +3,7 @@
  * calendar-team-week.js — Team Week View's WEEK: which Sunday it opens on, which it moves to when the date
  * turns, its seven dates, and the label between its two arrows.
  *
- * Pure date arithmetic, with no DOM and no state: it left calendar-team-view.js (Nov 2026), which keeps the
+ * Pure date arithmetic, with no DOM and no state: it left calendar-team-view.js, which keeps the
  * state (the shown week, the grade, the mode) and asks this module about it. Every function here is handed
  * the dates it reasons about — none reads the clock — so the boundaries are testable in Node
  * (team-week-start.test.mjs).
@@ -22,7 +22,7 @@ export function getSunday(date) {
 }
 
 /**
- * WHICH WEEK the team grid opens on when the reader switches into it (v23.65).
+ * WHICH WEEK the team grid opens on when the reader switches into it.
  *
  * It was always today's, whatever month the calendar was showing — so somebody looking at December
  * tapped Team View and was returned to this week, with no indication that the surface had moved
@@ -58,7 +58,7 @@ export function weekStartForMonth(displayed, today) {
 
 /**
  * WHICH WEEK the team grid shows once the date has turned, or the page is back after a long absence
- * (16 Nov 2026) — the month grid's rule (`watchLocalDate`, calendar-state.js) applied to a week.
+ * — the month grid's rule (`watchLocalDate`, calendar-state.js) applied to a week.
  *
  * A grid on the week that held the old today was showing "now", so it moves to the week holding the
  * new one: a phone resumed on Sunday morning showed last week, with no today in it, until somebody
@@ -88,7 +88,7 @@ export function getTeamWeekDates(/** @type {any} */ sunday) {
  * The week this grid is showing — "12–18 Jul 2026", or "28 Jun–4 Jul 2026" across a month
  * boundary — short enough to stay on ONE line beside the two arrows.
  *
- * SHORT MONTHS, matching the Admin week grid (v22.84). The full-month form measured 245px
+ * SHORT MONTHS, matching the Admin week grid. The full-month form measured 245px
  * against a centre column of 167–237px, so it wrapped to two lines at 320, 360 and 390 at the
  * default size and at 412 under any text scaling — stranding "2026" alone on the second line,
  * flush against "← Prev". Reported from a 412px phone. `MONTH_ABB` is the same table
@@ -96,7 +96,7 @@ export function getTeamWeekDates(/** @type {any} */ sunday) {
  * defect arriving there first; this is that fix applied to the surface that still had it, not
  * a new abbreviation invented here.
  *
- * NO SPACES ROUND THE DASH in the cross-month form (v22.85) — "30 Aug–5 Sep 2026", exactly as
+ * NO SPACES ROUND THE DASH in the cross-month form — "30 Aug–5 Sep 2026", exactly as
  * `admin-week-editor.js` writes the same week and as the same-month form here has always done.
  * The two spaces were 11px at 20px text, and 11px was the difference between one line and two
  * at 412px under Android's "Large" setting for the longest label the year produces. Measured.
@@ -114,7 +114,7 @@ export function getTeamWeekDates(/** @type {any} */ sunday) {
  * both arrows. The short form never needs a third line at the default size. This is the WEEK
  * between two arrows; the day panel and the print sheet are where a date is read to keep.
  *
- * ACROSS NEW YEAR, BOTH YEARS (18 Nov 2026). The one week a year that starts in December and ends in
+ * ACROSS NEW YEAR, BOTH YEARS. The one week a year that starts in December and ends in
  * January read "27 Dec–2 Jan 2027", which puts 27 December in 2027. It is the longest label, and
  * may take two lines on a narrow phone at a large text size — once a year, and a wrapped label
  * grows downward (index.css, `.team-week-text`).

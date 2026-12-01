@@ -524,7 +524,7 @@ describe('4 · the screen says something untrue', () => {
         el('fieldMember').value = 'A. One';
         await store.loadOverrides({ everyone: false, member: 'A. One' });
         assert.equal(calls.grid, 1, 'a stopped load must not keep saying "Loading…"');
-        assert.match(_els.overrideTableBody.innerHTML, /Retry/);
+        assert.match(_els.overrideTableBody.innerHTML, /↻ Try again/);
         assert.equal(_els.listCount.textContent, 'Error');
 
         // RETRY, NOT RELOAD — it must re-run the query, and re-resolve the member FROM THE PAGE, or

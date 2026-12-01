@@ -17,7 +17,8 @@
  */
 
 import { CONFIG, teamMembers, DAY_NAMES, MONTH_NAMES, TEAM_GRADES, getBaseShift, escapeHtml, formatISO,
-         SHIFT_TIME_REGEX, getShiftKind, SHIFT_KIND_LABELS, isSunday, parseISODate } from './roster-data.js';
+         SHIFT_TIME_REGEX, getShiftKind, shiftBadgeParts, isSunday, parseISODate } from './roster-data.js';
+import { shiftWords, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { buildOnWithCard, dayOf, onWithOffered } from './calendar-team-onwith.js';
 import { getSunday, weekStartForMonth, weekAfterDateChange, getTeamWeekDates, formatTeamWeekLabel } from './calendar-team-week.js';
 import { applyTeamViewChrome } from './calendar-team-chrome.js';
@@ -62,7 +63,7 @@ const _unknownShiftWarned = new Set();
  * @param {Function} [deps.onMonthRead]  the repaint for a month read that lands later: the
  *   coordinator's SHARED one, which repaints whichever surface is live by then. Team View may have
  *   been left, and `refreshFromCache` then does nothing — a swipe onto that month sat on "Checking
- *   this month" although it had been read (10 Nov 2026). Omitted, `refreshFromCache`.
+ *   this month" although it had been read. Omitted, `refreshFromCache`.
  * @param {Function} deps._pushOverlayState      Registers Back-button close handler
  * @param {Function} deps._clearOverlayHistory   Removes Back-button handler when closing via button
  * @returns {{ toggleTeamView: any, isTeamViewMode: any, restoreTeamView: any, jumpToCurrentWeek: any, refreshFromCache: any, refetchShownWeek: () => void,
@@ -105,7 +106,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
 
     /** Grade tab shown in team view: the grade of the member the Calendar is showing, decided each
      *  time the view OPENS until the reader picks a tab — that choice then stays. It was decided once,
-     *  at load, so a first run fixed it on the default member nobody picked (10 Nov 2026). */
+     *  at load, so a first run fixed it on the default member nobody picked. */
     let currentTeamGrade = 'CEA';
     let _gradeChosen = false;
     function openingGrade() {
@@ -160,41 +161,31 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // suppression (sick on rest/Sunday, AL/Other on Sunday; the Sunday-AL case fixed v16.37).
         // `shift` is the canonical value; an rdw override arrives as 'RDW' with its time in rdwTime,
         // and an Other day's derived-RDW-ness comes back as derivedRdw.
-        // Christmas leave (v25.37) shows here as it does on the member's own calendar — christmas-leave.js.
+        // Christmas leave shows here as it does on the member's own calendar — christmas-leave.js.
         const { shift, rdwTime, derivedRdw, christmasLeave } = effectiveDay(member, date);
 
-        // `label` is the accessible name (used as the cell's aria-label) so meaning
-        // never depends on colour alone (the rest cell is just a coloured "–") and
-        // decorative emoji aren't read out as part of the shift.
-        if (shift === 'RD' || shift === 'OFF') return { text: '–', cls: 'tv-rest', label: 'Rest day' };
-        if (shift === 'SPARE')                 return { text: '📋 Spare', cls: 'tv-spare', label: 'Spare' };
-        if (shift === 'AL')                    return { text: '🏖️ AL', cls: 'tv-al',
-                                                        label: isUncountedChristmasLeave(shift, dateStr, christmasLeave) ? 'Annual Leave (Christmas, not counted)' : 'Annual Leave' };
-        if (shift === 'SICK')                  return { text: '🪑 Absent', cls: 'tv-sick', label: 'Absent' };
-        if (shift === 'RDW') {
-            // rdw override → shift 'RDW' + its time in rdwTime (a base 'RDW' never exists, so this
-            // one path covers every RDW cell — it absorbs the old separate 'RDW|time' branch).
-            const t = rdwTime || '';
-            return { text: `💼 ${escapeHtml(t) || 'RDW'}`, cls: 'tv-rdw', label: `Rest Day Working${t ? ' ' + t : ''}` };
-        }
+        // `label` is the accessible name (used as the cell's aria-label) so meaning never depends on
+        // colour alone (the rest cell is just a coloured "–") and decorative emoji aren't read out. It
+        // is the Calendar's own words for the day (shift-words.js) — one ladder, so a colleague's day
+        // reads the same here as on their calendar; a worked shift always states its time.
+        const label = shift === 'AL' && isUncountedChristmasLeave(shift, dateStr, christmasLeave) ? CHRISTMAS_LEAVE_WORDS
+            : shiftWords(shift, member, derivedRdw, true) + (shift === 'RDW' && rdwTime ? ` ${rdwTime}` : '');
+        if (shift === 'RD' || shift === 'OFF') return { text: '–', cls: 'tv-rest', label };
+        if (shift === 'SPARE')                 return { text: '📋 Spare', cls: 'tv-spare', label };
+        if (shift === 'AL')                    return { text: '🏖️ AL', cls: 'tv-al', label };
+        if (shift === 'SICK')                  return { text: '🪑 Absent', cls: 'tv-sick', label };
+        // rdw override → shift 'RDW' + its time in rdwTime (a base 'RDW' never exists, so this one path
+        // covers every RDW cell).
+        if (shift === 'RDW') return { text: `💼 ${escapeHtml(rdwTime || '') || 'RDW'}`, cls: 'tv-rdw', label };
+        // 🏷️ + the short flavour word in the tiny cell; the FULL word in the label, as on the calendar.
         const _trg = parseOtherValue(shift);
-        if (_trg) {
-            // 🏷️ + short flavour word in the tiny cell; FULL word in the accessible label
-            // (+ RDW/time detail), mirroring the calendar's tap behaviour.
-            const f = OTHER_FLAVOURS[_trg.flavour];
-            // Derived RDW-ness comes from the shared resolver (explicit flag OR rest-day base) so it
-            // matches the calendar + pay engine exactly.
-            const label = f.full + (derivedRdw ? ' — Rest Day Working' : '')
-                + (_trg.time ? ` ${_trg.time}` : '');
-            return { text: `🏷️ ${f.badge}`, cls: 'tv-other', label };
-        }
+        if (_trg) return { text: `🏷️ ${OTHER_FLAVOURS[_trg.flavour].badge}`, cls: 'tv-other', label };
         if (SHIFT_TIME_REGEX.test(shift)) {
-            const shiftKind = getShiftKind(shift, member);
-            const EMOJI = { early: '☀️', late: '🌙', night: '🦉' };
-            return { text: `${EMOJI[shiftKind]} ${escapeHtml(shift)}`, cls: `tv-${shiftKind}`, label: `${SHIFT_KIND_LABELS[shiftKind]} ${shift}` };
+            const { emoji } = shiftBadgeParts(shift, member);   // the badge's own glyph for the kind
+            return { text: `${emoji} ${escapeHtml(shift)}`, cls: `tv-${getShiftKind(shift, member)}`, label };
         }
         if (!_unknownShiftWarned.has(shift)) { _unknownShiftWarned.add(shift); console.warn('[Team view] Unrecognised shift type:', shift); }
-        return { text: escapeHtml(shift), cls: '', label: shift };
+        return { text: escapeHtml(shift), cls: '', label };
     }
 
     // ── RENDER ────────────────────────────────────────────────────────────────
@@ -260,7 +251,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // nobody signed in by name there is no "you", so no row is marked.
         const myName = ownName?.() || null;
 
-        // ── May this week's shifts be drawn? (v20.40) ──────────────────────────────────────────
+        // ── May this week's shifts be drawn? ──────────────────────────────────────────
         //
         // A Sun–Sat week can straddle two months, and it is only as trustworthy as its LESS-known
         // one — hence worstKnowledge rather than a per-cell check. Taking the best, or the first
@@ -273,7 +264,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const _weekMonths  = [...new Set(weekDates.map(d => monthKey(d.getFullYear(), d.getMonth())))];
         const _weekDisplay = decideDisplay(worstKnowledge(_weekMonths));
         const _withheld    = _weekDisplay === 'loading' || _weekDisplay === 'unavailable';
-        // Remembered so the page-ready metric can ask THIS surface what is on screen (v21.29). The
+        // Remembered so the page-ready metric can ask THIS surface what is on screen. The
         // Calendar's own answer is per DISPLAY MONTH, and a team week routinely spans two — so
         // reading the month there would time the wrong thing in both directions: marking ready over
         // a withheld week whose other month happens to be known, or withholding the mark from a
@@ -283,9 +274,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const tableBody = _withheld
             ? `<tr><td colspan="8" class="tv-empty tv-pending" role="${_weekDisplay === 'unavailable' ? 'alert' : 'status'}">`
               + (_weekDisplay === 'unavailable'
-                  ? '<span aria-hidden="true">⚠️</span> Couldn’t check this week — annual leave, absences '
+                  ? '<span aria-hidden="true">⚠️</span> Couldn’t check this week — Annual Leave, absences '
                     + 'and shift changes couldn’t be loaded.<button type="button" class="tv-retry" id="tvRetry">Try again</button>'
-                  : '<span aria-hidden="true">⏳</span> Checking this week — loading annual leave, absences and shift changes.')
+                  : '<span aria-hidden="true">⏳</span> Checking this week — loading Annual Leave, absences and shift changes.')
               + '</td></tr>'
             : gradeMembers.length === 0
             ? `<tr><td colspan="8" class="tv-empty">No staff in this grade</td></tr>`
@@ -323,7 +314,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     </div>
                     <button class="tv-week-nav" id="tvNextWeek" aria-label="Next week">Next →</button>
                 </div>
-                <div class="team-table-wrap" id="gradeTabPanel" role="tabpanel" tabindex="0" aria-labelledby="gradeTab-${grade}" aria-label="${grade} grade roster — week of ${weekLabel}">
+                <div class="team-table-wrap" id="gradeTabPanel" role="tabpanel" tabindex="0" aria-labelledby="gradeTab-${grade}">
                     <table class="team-table">
                         <thead><tr>
                             <th scope="col" class="tv-name-col">Name</th>${dayHeaders}
@@ -374,7 +365,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         if (tvPrev) tvPrev.addEventListener('click', () => {
             const d = new Date(currentTeamWeekStart);
             d.setDate(d.getDate() - 7);
-            // Clamp on the week's END (Saturday), not its start (v16.23): the week containing
+            // Clamp on the week's END (Saturday), not its start: the week containing
             // 1 Jan of MIN_YEAR starts the previous December (e.g. Sun 31 Dec 2023 for Mon
             // 1 Jan 2024), so a week-start check made 1–6 Jan of MIN_YEAR unreachable.
             const end = new Date(d);
@@ -394,7 +385,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             announceTeamWeek();
             /** @type {HTMLElement} */ (calendarDisplay.querySelector('#tvNextWeek'))?.focus();
         });
-        // THE WEEK LABEL IS THE JUMP TRIGGER (v23.64). Prev/Next move one week, so reaching a week
+        // THE WEEK LABEL IS THE JUMP TRIGGER. Prev/Next move one week, so reaching a week
         // three months out was ~13 taps and reaching one in another year was not worth attempting.
         // The Calendar's own jump is a MONTH+YEAR picker, which cannot answer this surface's
         // question — a month names four or five weeks and the grid shows one — so this follows
@@ -450,7 +441,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         });
 
         // Scroll hint — show once per device, until the MEMBER first swipes the week sideways
-        // (7 Nov 2026, iPhone audit). Three scrolls are not that swipe, and each used to retire it for
+        // Three scrolls are not that swipe, and each used to retire it for
         // good: the APP's own, which puts the week back or brings today into view just below (it moves
         // the box a pixel or two even on a Sunday, so the hint went on nearly every first open, within a
         // frame, unread); a scroll DOWN the names, which below 1024px happen inside this box under the
@@ -493,7 +484,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     const wrapLeft  = tableWrap.getBoundingClientRect().left;
                     const cellLeft  = todayTh.getBoundingClientRect().left;
                     const nameWidth = nameTh.getBoundingClientRect().width;
-                    // NOTE (v18.90): when today is late in the week this lands mid-column, so a
+                    // NOTE: when today is late in the week this lands mid-column, so a
                     // sliver of the previous day shows beside the sticky name column. Snapping back
                     // to the nearest column start was tried and REVERTED — it pushed today itself
                     // off-screen, and showing today is the whole point of this scroll. At maximum
@@ -549,7 +540,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     function ensureTeamWeekCached(weekDates) {
         const seen = new Set();
         for (const d of weekDates) {
-            // The SHARED key spelling (v20.40) — this was a local `${y}-${m}`, which deduped fine
+            // The SHARED key spelling — this was a local `${y}-${m}`, which deduped fine
             // but disagreed with every other month key in the app. Now that the same string names a
             // month's knowledge state, one format is the only safe number of formats.
             const key = monthKey(d.getFullYear(), d.getMonth());
@@ -560,7 +551,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     }
 
     /**
-     * Re-render the grid from the ALREADY-populated shared cache, no re-fetch (v18.21). Called by the
+     * Re-render the grid from the ALREADY-populated shared cache, no re-fetch. Called by the
      * initial 3-month fetch's success path when team view is active, and by the coordinator's repaint
      * when a month the week needed has just landed. `skipFetch` avoids a redundant query / fetch↔render
      * loop. Focus preservation (v18.22, same v16.69 pattern): this async repaint can land right after
@@ -584,7 +575,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     }
 
     /**
-     * Re-render AND re-read the shown week (whole-app review, Oct 2026). For the page coming back
+     * Re-render AND re-read the shown week. For the page coming back
      * into view after `releaseStaleMonths` (invariant 18): `refreshFromCache` repaints without
      * fetching, so a station PC left on Team View went on showing hours-old leave and changes as
      * current — the months were released and nothing asked for them again. Rendering without
@@ -625,7 +616,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const announcer = document.getElementById('ariaAnnouncer');
         if (!announcer) return;
         announcer.textContent = '';
-        // "this week" is SPOKEN as well as shown (v22.93). It reads as a duplicate of the
+        // "this week" is SPOKEN as well as shown. It reads as a duplicate of the
         // `.tv-week-status--now` line and is not: that line is read when a screen reader reaches it
         // in the grid, and this region is the only thing that fires ON A WEEK CHANGE — announcing
         // the date alone would drop the state at the one moment it changes. (Until v22.88 the state
@@ -643,7 +634,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     function restoreTeamView() {
         teamViewMode = true;
         applyTeamViewChrome(teamViewMode);
-        // Push the same Back-handler the toggle path uses (v16.16). Without it, a user who
+        // Push the same Back-handler the toggle path uses. Without it, a user who
         // relaunches the PWA into team view has no history entry for hardware Back to consume,
         // so Back exits the app instead of returning to the month calendar — inconsistent with
         // entering team view via the toggle.
@@ -653,7 +644,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
 
     /** Jumps to the current week — called from the global Today button and the T key in team view.
      *  T is pressed with focus on Prev, Next, the week label or a tab, all rebuilt here, so focus is
-     *  handed to the new node (10 Nov 2026); "Back to this week" is not drawn on this week, so it goes
+     *  handed to the new node; "Back to this week" is not drawn on this week, so it goes
      *  to Next, as that button's own click does. */
     function jumpToCurrentWeek() {
         const id = focusedControlId();

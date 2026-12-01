@@ -35,7 +35,7 @@
  * comment fails here. That is the moment the section below is for — not a reason to restore the
  * margin by raising the cap in passing.
  *
- * The first cut rounded to the next 50 with no addition, which gave `admin-roster-upload.js` — 1,200
+ * The first cut rounded to the next 50 with no addition, which gave `operations-roster-upload.js` — 1,200
  * lines exactly — a cap of 1,200 and zero headroom. A guard that fails on a one-line fix is a guard
  * that gets waived, and a waived guard is worse than none.
  *
@@ -443,7 +443,7 @@ const CAPS = {
     // handling staying here). The setting rule puts a fresh cap for 1120 at 1200, so it does not move.
     // 1200 → 1040 on 25 Nov 2026, brought DOWN (1,139 measured lines to 1,006): the review rows' markup left for
     // roster-review-rows.js and the person-section rule for `personSummary` (roster-review-states.js). Measured + ~30.
-    'admin-roster-upload.js':  1040,
+    'operations-roster-upload.js':  1040,
     // 1300 → 1150 at v23.52 — a cap coming DOWN, which is the direction this mechanism is for and
     // the one it had not yet demonstrated. `computeCellStates` left for roster-review-states.js:
     // ~206 lines that touch no DOM, hold no state, and decide what a Save writes. It was the second
@@ -502,28 +502,11 @@ const CAPS = {
     // settings-install-card.js; the coordinator wires them. Measured plus about 30, so the next card brings its
     // own module rather than a raise.
     'settings-app.js':          580,
-    // 965 → 1020 at v23.40, and the word is RAISE rather than extract, which the note above says
-    // should be justified. What consumed the headroom was v23.38's select-sheet sweep, filling the
-    // file to EXACTLY 965; what needs the five lines now is not a feature but an accessibility fix
-    // — `focusGradeFilter`, which puts focus on the enhanced select's trigger instead of on the 1px
-    // `aria-hidden` value holder the enhancement left behind. That is the class of change the
-    // ratchet's standard headroom exists for, and refusing it would make the guard argue for
-    // shipping a keyboard trap. **The extraction the note above asks for is now OVERDUE and has a
-    // name:** the Account-status card is ~330 lines of this file, owns its own reads, its own
-    // filter, its own row rendering and the reset break-glass, and is the obvious next seam.
-    // 1020 → 920 in Oct 2026, a LOWER: the App Speed review needed four lines of help text in a file
-    // at its cap to the line, and the answer was EXTRACT — the help panels are content, and moved to
-    // operations-tips.js as Link Designer, Overtime and Trains had done (−152). The ceiling comes down with
-    // them, to the usual headroom over 875, rather than banking the saving. The Account-status seam
-    // above is still the next one.
-    // 920 → 837 on 13 Nov 2026, a LOWER, to the measured size: the sign-in audit's lost-phone Reset (D1)
-    // and its two outcome fixes (E2, the 500's sentence) were RULES — what a reset may claim — so EXTRACT: every word the
-    // Reset asks and says left for operations-reset.js, and the doReset that stayed only asks and wires.
-    // 837 → 805 on 14 Nov 2026, a LOWER, to the measured size: the Annual Leave sheet card was the next
-    // real feature, so it arrived as its own module (operations-al-sheet.js) and the coordinator only
-    // wires it; the Circular and Newsletter cards' configuration left for operations-doc-uploads.js.
-    // 805 → 750 on 16 Nov 2026 (tidy-up), brought DOWN: changelog comments cut to their reasons (802 measured lines to 691).
-    'operations-app.js':        750,
+    // 750 → 320 on 1 Dec 2026, a SPLIT, brought DOWN (about 700 measured lines to 284): the Account status card and the
+    // reset-request queue — the seam this note had named as overdue since v23.40 — left for operations-accounts.js.
+    // The coordinator now only wires the cards, the deep links and the strip's feeds; the next card brings its own
+    // module, as the Annual Leave sheet and the Circular and Newsletter cards did. Measured plus about 30.
+    'operations-app.js':        320,
     // Crossed the 900 uncapped-file threshold at v22.03 (914 measured): the Needs-attention strip
     // added ~14 lines of pure WIRING — the strip module owns every rule, the coordinator only
     // creates it and feeds it from the loads the cards already run. Capped as the ratchet asks
@@ -641,7 +624,7 @@ const CAPS = {
     // `legacy-redirect.js`, the one script the two legacy guide stubs carry (owner, 10 Nov 2026), whose reasoning
     // lives in its own header. Left at 1097 the cap would bank three lines as headroom.
     // 1094 → 1095 at v25.92, a RAISE of exactly one line, as at v25.50: the precache entry for
-    // `roster-import-save.js`, the weekly import's Save, which left admin-roster-upload.js for a module
+    // `roster-import-save.js`, the weekly import's Save, which left operations-roster-upload.js for a module
     // of its own. Every module the app serves must be in CORE_ASSETS, one entry per line, and nothing
     // else in the worker grew.
     // 1095 → 1050 (16 Nov 2026, at 1095 of 1095): comments only — version-by-version history cut to each
@@ -651,7 +634,7 @@ const CAPS = {
     // `newlink-tips.js` (APP_FILES, written by generate:copies). Every module the app serves is one line there.
     // 1052 → 1065 (26 Nov 2026), a RAISE of thirteen lines, all generated: the nine app pages and their
     // stylesheets joined APP_FILES, one per line like every module, and the three hand-written lines that
-    // listed them in each of NETWORK_FIRST_FILES and CORE_ASSETS went. No logic moved and none was added.
+    // listed them in each of MANAGED_FILES and CORE_ASSETS went. No logic moved and none was added.
     // 1065 → 1066 (26 Nov 2026), a RAISE of exactly one generated line: the precache entry for
     // `paycalc-period-merge.js`, the two-tab merge rule that went into a module of its own rather than
     // into paycalc-app.js. Nothing else in the worker grew.

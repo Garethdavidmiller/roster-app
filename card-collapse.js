@@ -28,9 +28,8 @@ export function initCardCollapse(headerId, bodyId, chevronId, onToggle) {
     // not have to guard every call site against a card that was not on the page.
     if (!header || !body) return { setOpen() {} };
 
-    // The element whose `.open` class drives the chevron/arrow rotation — unchanged: a distinct
-    // chevron span for most cards; the header itself for paycalc's cards (which pass
-    // chevronId === headerId and rotate their arrow off the header's open state).
+    // The element whose `.open` class drives the chevron's rotation — the card's chevron span, or the
+    // header itself when a caller passes its id.
     const stateEl = chevronId ? document.getElementById(chevronId) : null;
 
     // The FOCUSABLE toggle control. A card header often contains a Tips/Help <button>; making the
@@ -40,7 +39,7 @@ export function initCardCollapse(headerId, bodyId, chevronId, onToggle) {
     // separate affordance at all (preserves the original behaviour for headers with no chevron).
     let control = (stateEl && stateEl !== header) ? stateEl : null;
     if (!control && typeof header.querySelector === 'function') {
-        control = /** @type {HTMLElement|null} */ (header.querySelector('.collapse-chevron, .card-toggle-arrow'));
+        control = /** @type {HTMLElement|null} */ (header.querySelector('.collapse-chevron'));
     }
     const headerIsControl = !control;
     if (headerIsControl) control = header;
@@ -63,7 +62,7 @@ export function initCardCollapse(headerId, bodyId, chevronId, onToggle) {
         let name = '';
         if (typeof src.cloneNode === 'function') {
             const clone = /** @type {HTMLElement} */ (src.cloneNode(true));
-            clone.querySelectorAll('button, a, .collapse-chevron, .card-toggle-arrow, .hint, [aria-hidden="true"]')
+            clone.querySelectorAll('button, a, .collapse-chevron, .hint, [aria-hidden="true"]')
                 .forEach(n => n.remove());
             name = (clone.textContent || '').replace(/\s+/g, ' ').trim();
         }
@@ -134,6 +133,26 @@ export function initCardCollapse(headerId, bodyId, chevronId, onToggle) {
 const DEEP_LINK_WATCH_MS = 4000;
 
 /**
+ * Open a collapsed card and bring it into view — through its header's own click, so `initCardCollapse`
+ * keeps aria-expanded and the chevron in step and runs whatever the card does on opening (the
+ * Pay Calculator's back-pay pre-fill). An open card is only scrolled to. The ONE way a link or button
+ * elsewhere on a page opens a card; the deep link below starts with it.
+ * @param {string} cardId @param {string} bodyId @param {string} toggleId the card's header
+ * @param {{ smooth?: boolean, focusId?: string }} [o] a smooth scroll, and a field to put the cursor in
+ * @returns {HTMLElement|null} the card, or null when the page has none
+ */
+export function openCard(cardId, bodyId, toggleId, { smooth = false, focusId } = {}) {
+    const card = document.getElementById(cardId);
+    if (!card) return null;
+    if (!document.getElementById(bodyId)?.classList.contains('open')) {
+        document.getElementById(toggleId)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+    card.scrollIntoView(smooth ? { behavior: 'smooth', block: 'start' } : { block: 'start' });
+    if (focusId) /** @type {HTMLElement|null} */ (document.getElementById(focusId))?.focus({ preventScroll: true });
+    return card;
+}
+
+/**
  * Open a collapsed card when the page's URL fragment names it (`#<cardId>`), and keep it at the top
  * of the screen while the page finishes growing. Call it once the card's collapse is wired
  * (`initCardCollapse`): it opens the card through the same header click a tap would make.
@@ -176,13 +195,8 @@ const DEEP_LINK_WATCH_MS = 4000;
  */
 export function openCardNamedByHash(cardId, bodyId, toggleId) {
     if (window.location.hash !== `#${cardId}`) return false;
-    const card = document.getElementById(cardId);
+    const card = openCard(cardId, bodyId, toggleId);
     if (!card) return false;
-    const body = document.getElementById(bodyId);
-    if (body && !body.classList.contains('open')) {
-        document.getElementById(toggleId)?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    }
-    card.scrollIntoView({ block: 'start' });
 
     let userMoved = false;
     /** @type {ResizeObserver | null} */ let observer = null;

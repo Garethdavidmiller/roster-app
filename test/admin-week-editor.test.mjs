@@ -109,9 +109,11 @@ mock.module('../admin-override-store.js', {
 let _previewLines = new Map();
 /** The days the save's plan leaves alone, as `previewChanges` answers them (admin-day-change.js). @type {string[]} */
 let _leftAlone = [];
+/** The days of rest-day leave whose warning is not accepted yet, which Save refuses. @type {string[]} */
+let _waiting = [];
 const _realDayChange = await import('../admin-day-change.js');
 mock.module('../admin-day-change.js', {
-    namedExports: { ..._realDayChange, previewChanges: () => ({ changes: _previewLines, leftAlone: _leftAlone }) },
+    namedExports: { ..._realDayChange, previewChanges: () => ({ changes: _previewLines, leftAlone: _leftAlone, waiting: _waiting }) },
 });
 
 const { _hasStagedEdits, buildWeekGridInto, renderWeekGrid, updateSaveBtn, initWeekEditor }
@@ -286,6 +288,19 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         assert.equal(byId.get('stagedCount').textContent, '1 day (nothing to record)');
     });
 
+    // A DAY SAVE WILL REFUSE IS NOT A CHANGE IT MAKES: leave on a rest day whose warning is not accepted said
+    // "You're about to change 2 days" over a Save that then refused one of them.
+    test('a rest day waiting for “Use a leave day” is not counted as a change, and the count says it waits', () => {
+        _waiting = ['2026-12-05'];
+        try { saveEnabledFor([row({ type: 'annual_leave' }), row({ type: 'rdw' })]); } finally { _waiting = []; }
+        assert.match(byId.get('gridPreview').innerHTML, /You're about to change <strong>1 day<\/strong> for <strong>G\. Miller<\/strong> \(1 waiting for “Use a leave day”\)\./);
+        assert.equal(byId.get('stagedCount').textContent, '2 days (1 to record, 1 waiting for “Use a leave day”)');
+        _waiting = ['2026-12-05'];
+        try { saveEnabledFor([row({ type: 'annual_leave' })]); } finally { _waiting = []; }
+        assert.match(byId.get('gridPreview').innerHTML, /Nothing will be recorded for <strong>G\. Miller<\/strong> \(1 waiting/);
+        assert.equal(byId.get('stagedCount').textContent, '1 day (nothing to record, 1 waiting for “Use a leave day”)');
+    });
+
     test('with nothing staged the bar is hidden and the hint tells the admin what to do', () => {
         saveEnabledFor([row(), row()]);
         assert.equal(byId.get('stagedBar').hidden, true);
@@ -347,7 +362,7 @@ describe('a member whose saved changes have not arrived', () => {
             '"Loading…" over a load that has stopped leaves the admin waiting instead of acting');
         assert.match(g.innerHTML, /Couldn’t load|Couldn't load/);
         assert.match(g.innerHTML, /role="alert"/, 'a stopped load is an alert, not a status');
-        assert.match(g.innerHTML, /Retry/);
+        assert.match(g.innerHTML, /↻ Try again/);
     });
 
     test('its Retry reads THAT member, never "everybody" again (whole-app check, Nov 2026)', () => {

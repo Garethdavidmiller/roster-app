@@ -177,7 +177,7 @@ function codeALEntitlement(member, year) {
     // collapsed every CEA to 32 and took two days from the genuine bilingual contracts, unnoticed,
     // because a wrong balance still renders and still books.
     if (role === 'CEA') return member.bilingualContract === true ? 34 : 32;
-    // NO ENTITLEMENT ON RECORD REFUSES RATHER THAN GUESSING (v22.45). This used to fall through to
+    // NO ENTITLEMENT ON RECORD REFUSES RATHER THAN GUESSING. This used to fall through to
     // `return 32`, so a Management row — or any role added later — would have been handed a CEA's
     // leave: a complete, plausible figure belonging to somebody else. A Management row is on no staff
     // picker (`hidden: true`; calendar-member.test.mjs pins it), and since the role-at-the-time rule a

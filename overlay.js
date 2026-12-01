@@ -69,7 +69,7 @@ export function unlockBodyScroll() {
     // Already fully unlocked → do nothing. Without this, an UNBALANCED second unlock at depth 0
     // (e.g. Android Back closes the nav drawer mid doc-fetch, then the fetch's own close fires a
     // second unlock) fell straight through to scrollTo(0, _lbScrollY) with a now-stale offset,
-    // yanking the reader back to where the overlay opened. Restore only when we truly go 1→0 (v16.19).
+    // yanking the reader back to where the overlay opened. Restore only when we truly go 1→0.
     if (_lbDepth === 0) return;
     if (--_lbDepth > 0) return;    // an outer overlay is still open — keep the lock
     document.body.classList.remove('lb-open');
@@ -375,7 +375,7 @@ function _openDialog(o) {
         overlay.setAttribute('role', o.withInput ? 'dialog' : 'alertdialog');
         overlay.setAttribute('aria-modal', 'true');
         // Named by the title and described by the message; with NO title the message is the name alone.
-        // Naming AND describing by the same sentence read it out twice (lightbox review R1-8, 22 Nov 2026).
+        // Naming AND describing by the same sentence read it out twice.
         if (o.title) {
             overlay.setAttribute('aria-labelledby', titleId);
             overlay.setAttribute('aria-describedby', msgId);

@@ -14,8 +14,6 @@
  * deleted — every write goes through the write gate, which refuses then (paycalc-store.js), so
  * commitPriorHppActual needs no guard of its own — and `hold` disables the confirm box: its read may be
  * the failed one.
- *
- * Moved verbatim from paycalc-hpp.js (Nov 2026), when that file stood at the coordinator ratchet's 900.
  */
 
 import { HPP_FRACTION } from './paycalc-calc.js';
@@ -106,7 +104,8 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
   if (!isTaxYearVisible(priorTy)) { section.classList.add('hidden'); return; }
   const estRaw    = lsGet(hppEstKey(priorTy));
   const actualRaw = lsGet(hppActualKey(priorTy));
-  let   est       = estRaw    ? parseFloat(estRaw)    : 0;
+  // Read as the take-home reads it: text that is not a figure is 0, so the hours are priced below.
+  let   est       = resolveHppForPeriod(null, estRaw).amount;
   let _priorSkipped = 0;   // corrupt prior-year periods — surfaced on the card, never console-only (v16.70)
   let _priorUnread = 0;    // of those, the reads storage refused (skippedAdvice)
   // A confirmed actual is any stored FIGURE, not `> 0` (a genuine £0 is confirmed). One rule with the
@@ -232,10 +231,8 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
     if (document.activeElement !== input) /** @type {HTMLInputElement} */ (input).value = stored;
     /** @type {HTMLInputElement} */ (input).disabled = hold || (!inHand && !_anyStored);
   }
-  // The entry apparatus must not go stale once a figure is confirmed: the "enter when the
-  // payslip arrives" note only shows while EMPTY, and the hint flips to how to undo.
-  const actNote = document.getElementById('priorHppActualNote');
-  if (actNote) actNote.classList.toggle('hidden', hasActual);
+  // The entry apparatus must not go stale once a figure is confirmed: the hint says when the box
+  // opens while it is EMPTY, and flips to how to undo once a figure is in it.
   const actHint = document.getElementById('priorHppActualHint');
   // The premium joins a take-home only through the opt-in tick in that payslip's green note, so the
   // hint says where that is rather than promising the take-home changes on its own.

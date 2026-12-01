@@ -6,7 +6,7 @@
  *
  * v22.13 put an install affordance in Settings and said, in its commit, "not on the calendar,
  * which is meant to stay one thing". That was an implementation judgement, not a recorded product
- * decision, and it has been reversed by the owner (Sep 2026): the people this helps most are the
+ * decision, and it has been reversed by the owner: the people this helps most are the
  * ones who have never been to Settings. The calendar already carries exactly one one-off
  * dismissable strip — the notification prompt — so this is a second instance of an existing idiom
  * rather than a new kind of furniture, and it shares that strip's markup, styling and slot so the
@@ -71,7 +71,7 @@
  * no strip, which is right rather than merely tolerable: we have already let that session's event
  * through to the browser, and re-arming on resize would put up a button with nothing behind it.
  *
- * ── AND THE NOTICE THAT MAKES THE SAME ASK IN FULL (v24.91) ───────────────────────────────────
+ * ── AND THE NOTICE THAT MAKES THE SAME ASK IN FULL ───────────────────────────────────
  *
  * `install-app-2026` (calendar-notices.js) is a one-time notice asking the same thing with the
  * reasons, and this module is where it learns what to say: `installRoute()` is the detection above,
@@ -113,7 +113,7 @@ let _showOnRelease = null;
 
 // The installed app (`isStandalonePWA`) and the GitHub Pages mirror, which must never offer an
 // install (`onPagesMirror` — see the header), are read through notif.js, the app's one copy of each
-// (Nov 2026): this module kept a private pair that had to be kept in step with it.
+// this module kept a private pair that had to be kept in step with it.
 
 /**
  * Can this strip be seen at this width at all? Read from the stylesheet's own `--prompt-available`,
@@ -183,7 +183,7 @@ export function yieldToInstallNotice() {
  * now. Without it the visit had no ask at all: from 6 December the timetable notice is wired first
  * and waits for nobody, so on a phone browser still owed the install notice it took the screen, the
  * install notice was refused, and the strip and the notification ask had already gone for the visit
- * (whole-app check, 17 Nov 2026). A no-op unless the notice yielded.
+ * A no-op unless the notice yielded.
  */
 export function releaseInstallNoticeYield() {
     if (!_yielded) return;
@@ -224,7 +224,7 @@ export function initInstallPrompt({ accessReady, getAccessType }) {
     const stepsEl    = document.getElementById('installPromptSteps');
     if (!actionBtn || !dismissBtn || !stepsEl) return;
 
-    // ANSWERED IS ANSWERED, FOR THE REST OF THE VISIT (whole-app review, 10 Nov 2026). Chromium fires
+    // ANSWERED IS ANSWERED, FOR THE REST OF THE VISIT. Chromium fires
     // `beforeinstallprompt` AGAIN when the member cancels the dialog Install opened — "typically
     // immediately after the userChoice property has resolved" (web.dev, "Customize install") — and
     // the handler below showed the strip whenever the event came, so somebody who had just said no

@@ -31,7 +31,7 @@
  *   getSignInStats        60s server → 65s      getAccountSetupGaps 60s server → 65s
  *   getDocumentUrl        30s server →  8s †
  *
- *   * the roster upload keeps its own timer to this rule (`PARSE_ABORT_MS`, admin-roster-upload.js);
+ *   * the roster upload keeps its own timer to this rule (`PARSE_ABORT_MS`, operations-roster-upload.js);
  *     it does not call this module.
  *   † the deliberate exception: a READ between a tap and a document opening, with the stored url to
  *     fall back on, so waiting long to improve on it is the wrong trade (document-url.js,

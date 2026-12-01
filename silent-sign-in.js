@@ -10,7 +10,7 @@
  * values (session.test.mjs). It was session.js's own until that file reached its size cap
  * (coordinator-ratchet.test.mjs) — the ratchet's EXTRACT: a rule that would be wrong if it were wrong.
  *
- * ── THE MEMORY: A MEMBER'S ACCOUNT DOES NOT ACCEPT THE SURNAME (v21.62) ─────────────────────────
+ * ── THE MEMORY: A MEMBER'S ACCOUNT DOES NOT ACCEPT THE SURNAME ─────────────────────────
  *
  * Every implicit re-establishment — a page load with a live session but no Firebase identity — used
  * to fire the derived surname at Firebase unconditionally. For a MIGRATED member that is a
@@ -38,7 +38,7 @@
  * one typed sign-in, ever. Typed passwords are NEVER gated by it — it suppresses only the implicit,
  * nothing-typed attempt that cannot succeed.
  *
- * ── …AND IT STILL ASKS ABOUT A RESET, EVERY SIX HOURS (sign-in check, 11 Nov 2026) ──────────────
+ * ── …AND IT STILL ASKS ABOUT A RESET, EVERY SIX HOURS ──────────────
  *
  * With no surname to try, the reset check in front of it never ran either, and an admin reset left
  * a flagged device's session standing. So the flag holds WHEN it last asked ('1' from before v25.77
@@ -111,7 +111,7 @@ export function remembersRefusal(code) {
     return isCredentialRejection(code) && code !== 'auth/user-not-found';
 }
 
-// ── WHEN A SESSION BEGAN IS THE SERVER'S ANSWER, WHERE IT CAN BE HAD (sign-in audit A2, Nov 2026) ──
+// ── WHEN A SESSION BEGAN IS THE SERVER'S ANSWER, WHERE IT CAN BE HAD ──
 //
 // Before a silent sign-in, the session's start is compared with the server's `resetAt`
 // (`sessionPredatesReset`, AUTH_AND_SESSIONS 23). It was stamped from the DEVICE clock, so a phone a

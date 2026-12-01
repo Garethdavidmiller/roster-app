@@ -21,7 +21,7 @@
  * · a retriable failure RESOLVES BY READING rather than re-issuing blind (`resolveUploadCommit`),
  *   because a `deadline-exceeded` can be raised after the server committed, and a blind retry can
  *   overwrite a competing upload's file reference with a path that upload has already deleted;
- * · and when that READ itself fails we write NOTHING (v21.96). The upload is reported unconfirmed
+ * · and when that READ itself fails we write NOTHING. The upload is reported unconfirmed
  *   and both systems are left exactly as they are — no second `setDoc`, no rollback — because an
  *   unreadable Firestore tells us neither whether we committed nor whether somebody superseded us.
  *
@@ -30,7 +30,7 @@
  * timestamps, the analytics counters and the error log — five domains that have nothing to do with
  * each other and no reason to be read together.
  *
- * ── THE SDK'S OWN RE-SEND: REFUSED BY THE RULES, AND READ BACK HERE (13 Nov 2026) ───────────────
+ * ── THE SDK'S OWN RE-SEND: REFUSED BY THE RULES, AND READ BACK HERE ───────────────
  *
  * The retry below re-reads first and writes nothing when the record already names our path — the
  * same guard ingestHuddle's re-run has. But the FIRST `setDoc` is sent at least once: when the
@@ -96,7 +96,7 @@ const CACHE_ONLY_EMPTY = 'documents/cache-only-empty';
  * performs (`functions/roster-parse-helpers.js`) — PDF must start with `%PDF-`, DOCX (a ZIP
  * container) with `PK\x03\x04`.
  *
- * **Fails CLOSED** (v14.99): a file that can't be read, or is shorter than the 5-byte signature
+ * **Fails CLOSED**: a file that can't be read, or is shorter than the 5-byte signature
  * window, can't be a genuine PDF/DOCX — a real one is always ≥5 bytes and reads fine — so reject it
  * rather than wave it through. This is an admin-only manual-upload path, so a rejection is
  * retryable (it never affects the server-side daily Huddle ingest, which runs its own check).
@@ -145,7 +145,7 @@ export async function assertFileSignature(file, expectedType) {
  * @param {(c:string,d:string,id:string,t:string)=>string} deps.utils.versionedDocPath
  * @param {(a:any)=>string} deps.resolveUploadCommit  the pure ambiguous-commit verdict
  * @param {(...a:any[])=>Promise<any>} deps.pruneOldDocs  the six-month sweep
- * @param {(p: Promise<any>) => Promise<any>} [deps.guardCommit]  stop waiting on a commit whose account has gone (v24.39)
+ * @param {(p: Promise<any>) => Promise<any>} [deps.guardCommit]  stop waiting on a commit whose account has gone
  * @param {(ms:number)=>Promise<void>} [deps.sleep]   the pause before re-reading after an ambiguous
  *                                             write. Real time in production; a test passes an instant
  *                                             one so each ambiguous-commit case does not cost 2 s.
@@ -164,7 +164,7 @@ export function buildDocumentClient({
     utils, resolveUploadCommit, pruneOldDocs,
     sleep = (/** @type {number} */ ms) => new Promise(r => setTimeout(r, ms)),
     // Stops waiting on a commit whose account has gone (claim-retry.js abandonOnSignOut). Identity
-    // by default so the replay tests need nothing; firebase-client.js passes the real one (v24.39).
+    // by default so the replay tests need nothing; firebase-client.js passes the real one.
     guardCommit = (/** @type {Promise<any>} */ p) => p,
 }) {
     const {
@@ -271,7 +271,7 @@ export function buildDocumentClient({
                     (/** @type {any} */ e) => (e?.code === 'permission-denied' ? settleRefusal(e) : Promise.reject(e))));
             } catch (setErr) {
                 const e = /** @type {any} */ (setErr);
-                // SIGNED OUT MID-COMMIT (v24.39). Firestore keeps the write queued for that account
+                // SIGNED OUT MID-COMMIT. Firestore keeps the write queued for that account
                 // and never settles it, so this used to sit on "Uploading…" for good. It may still
                 // land, so it is UNCONFIRMED — never a failure, and never a rollback of our object,
                 // which the live document may yet point at: the outer catch keeps the file.
@@ -495,7 +495,7 @@ export function buildDocumentClient({
         subscribeToLatestHuddle: (onData, onError) => {
             // Single-field orderBy — Firestore auto-indexes this; no composite index needed.
             const q = query(collection(db, collections.huddles), orderBy('date', 'desc'), limit(1));
-            // WITH METADATA CHANGES (22 Nov 2026), so the server CONFIRMING the cached Huddle is an answer
+            // WITH METADATA CHANGES, so the server CONFIRMING the cached Huddle is an answer
             // too. Without it the SDK raises nothing when the server merely agrees with the cache
             // (QueryListener.shouldRaiseEvent withholds a sync-state change alone), and the viewer — which
             // holds a waiting tap for the server rather than open yesterday's Huddle as the latest — could

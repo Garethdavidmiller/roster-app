@@ -1,5 +1,4 @@
 // @ts-check
-import { costsWithoutSpareCap, spareUnderneath, rosteredSpareDay, spareWeekDays, SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
 // admin-al-spare-note.js — the one sentence the AL booking preview says about Spare days.
 //
 // ── WHY A MODULE FOR ONE SENTENCE ──────────────────────────────────────────────────────────────
@@ -36,7 +35,7 @@ import { costsWithoutSpareCap, spareUnderneath, rosteredSpareDay, spareWeekDays,
 // already uses — and not ⚠, because there is nothing here to be careful about.
 //
 // A Spare turn saved on a base REST day costs nothing at all — leave over rest-day working is free,
-// like leave over RDW (owner, 10 Nov 2026) — so `countSpareDays` leaves it out, and the note never
+// like leave over RDW (owner, 10 Nov 2026) — so `spareDaysOf` leaves it out, and the note never
 // says "still uses 1 day" about it.
 //
 // ── A SPARE DAY IS ONE THAT IS *STILL* SPARE (v24.44, owner-reported) ─────────────────────────
@@ -58,10 +57,12 @@ import { costsWithoutSpareCap, spareUnderneath, rosteredSpareDay, spareWeekDays,
 // It is also written in the THIRD PERSON. A manager books leave on somebody else's behalf from this
 // same card, so "you're on standby" would be addressed to the wrong person half the time.
 
+import { costsWithoutSpareCap, spareUnderneath, rosteredSpareDay, spareWeekDays, SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
+
 /**
  * The Spare-day line for the AL booking preview, or `''` when there is nothing to say.
  *
- * @param {number} spareCount how many of the booked days are Spare and cost a day (`countSpareDays`)
+ * @param {number} spareCount how many of the booked days are Spare and cost a day (`spareDaysOf`)
  * @param {number} totalDays  how many days the booking covers, so a one-day booking can say
  *                            "This is…" rather than "1 of these days is…", which has no "these"
  *                            to be one of
@@ -125,26 +126,14 @@ export function spareShiftNote(spareCount, totalDays, charged = spareCount, week
 }
 
 /**
- * How many of `dates` are STILL Spare and COST a day of leave — the base roster says Spare and no
- * override has since replaced it (a roster upload, a Change a Shift), or a Spare turn was saved over
- * a working day. Whether a day costs is `consumesEntitlement`'s answer, the one the booking itself
- * charges by: never a Sunday or 25/26 December, and never a Spare turn saved on a base rest day
- * (owner, 10 Nov 2026), which the note would otherwise say "still uses 1 day" about.
- *
- * @param {any} memberObj
- * @param {string[]} dates ISO `YYYY-MM-DD`
- * @param {Map<string, any>|null} ovByDate the member's overrides keyed by date
- * @returns {number}
- */
-export function countSpareDays(memberObj, dates, ovByDate) {
-    return spareDaysOf(memberObj, dates, ovByDate).length;
-}
-
-/**
- * The days `countSpareDays` counts, so the preview can ask how many of them the booking CHARGES. A
- * day past its week's four is still a Spare day booked, so "would it cost on its own" is the test
- * here (`costsWithoutSpareCap`), and the cap is the projection's to apply (owner, 21 Nov 2026).
- * @param {any} memberObj @param {string[]} dates @param {Map<string, any>|null} ovByDate
+ * The booked days that are STILL Spare and COST a day of leave — the base roster says Spare and no override has
+ * since replaced it (a roster upload, a Change a Shift), or a Spare turn was saved over a working day. Whether a day
+ * costs is `consumesEntitlement`'s answer, the one the booking itself charges by: never a Sunday or 25/26 December,
+ * and never a Spare turn saved on a base rest day (owner, 10 Nov 2026), which the note would otherwise say "still
+ * uses 1 day" about. The preview asks how many of them the booking CHARGES: a day past its week's four is still a
+ * Spare day booked, so "would it cost on its own" is the test here (`costsWithoutSpareCap`), and the cap is the
+ * projection's to apply (owner, 21 Nov 2026).
+ * @param {any} memberObj @param {string[]} dates ISO `YYYY-MM-DD` @param {Map<string, any>|null} ovByDate the member's overrides keyed by date
  * @returns {string[]}
  */
 export function spareDaysOf(memberObj, dates, ovByDate) {

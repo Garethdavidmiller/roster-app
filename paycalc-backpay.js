@@ -27,7 +27,7 @@ import { lsGet, lsGetChecked } from './ls.js';
 import { paySet, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
-import { fd, fdShort, fdLong, fdList, fmt, isDataEmpty } from './paycalc-format.js';
+import { fdShort, fdLong, fdList, fmt, isDataEmpty } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { numVal } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade } from './paycalc-backpay-state.js';
@@ -460,26 +460,79 @@ export function calcBackPay() {
   const _awardFromDate = awardFromForYear(awardTy?.label);
   const _awardDecided  = !!_awardFromDate;
   const _periodDisplay = _awardDecided ? 'none' : 'block';
-  // Compute-mode rate boxes, applied HERE (after both prefill AND restoreBpState). Each box locks ONLY
-  // when its figure is ON RECORD (AWARD_RATES / TAX_YEARS) — resolveAuthoritativeRates
-  // (paycalc-backpay-state.js) decides — and two properties this loop depends on: the decision never
-  // reads the box's CONTENTS (review F1 — locking on non-empty froze a fragment mid-typing), and a
-  // locked box is WRITTEN with the recorded figure (review F2 — a stale value behind a padlock reads
-  // as confirmed). A box with no recorded figure (CES 2025/26 old rate) stays PERMANENTLY editable.
-  // Runs BEFORE the input reads below, so this pass computes with the enforced figures.
-  const _grade = awardGrade(awardTy);
-  // The award's months worked under a role with no rates (pay-audience.js admits by the role AT THE
-  // TIME): no lump — awardRatesFor would hand back CEA's, a guess (invariant 13).
-  if (!_grade) {
+  const bpSel = /** @type {HTMLSelectElement} */ (document.getElementById('backPayPeriod'));
+  // A DECIDED award's paid-in payslip is deterministic and its selector HIDDEN, so DERIVE it here
+  // rather than trust a persisted value — one saved before an award-date MOVE (31 Jul → 28 Aug) stayed
+  // pinned to the old payslip with no control to fix it. The single choke point; _saveBpState heals
+  // the blob.
+  if (bpSel && _awardDecided) {
+    // Rule 1 of the ladder (resolvePaidInPeriod) — `savedPNum` is deliberately not passed.
+    const _tgt = resolvePaidInPeriod({
+      awardDecided: true,
+      derivedPNum:  paidInPeriodNum(getPeriods(), awardFromForYear(awardTy.label)),
+      savedPNum:    null,
+      fallbackPNum: null,
+    });
+    if (_tgt && +bpSel.value !== _tgt) _setSelectPeriod(bpSel, _tgt);
+  }
+  const bpPNum = bpSel ? +bpSel.value : 0; // "paid in" period — also the cap
+  const bpP    = bpPNum ? periodByNum(bpPNum) : null;
+
+  const labelEl      = document.getElementById('backPayTotalLabel');
+  const periodWrap   = document.getElementById('backPayPeriodWrap');
+  const estimateNote = document.getElementById('bpEstimateNote');
+  const orderWarn    = document.getElementById('bpOrderWarn');
+
+  // The story strip — written on EVERY exit path below so it can never show a stale £.
+  const _storyEl = /** @type {HTMLElement|null} */ (document.getElementById('bpAwardScope'));
+  const _story = /** @param {'computed'|'manual'|'manual-empty'|'no-figures'|'needs-rate'|'empty-window'|'joined-after'} state
+                     @param {number} [amount] */ (state, amount = 0) => {
+    if (_storyEl) _storyEl.innerHTML = bpStoryHtml({
+      label: awardTy?.label || '', fromDate: _awardFromDate, payday: bpP?.payday || null,
+      pNum: bpP ? payslipPeriodNum(bpP) : 0, amount, state,
+    });
+  };
+  /**
+   * Every exit with NO lump draws the card the same way: the story rewritten, no total, no rows, the
+   * paid-in selector hidden, the notice saying why (or nothing), and a corrupt-state reset still told.
+   * One helper, because an exit that forgot a line left an earlier render's £ on screen.
+   * @param {Parameters<typeof _story>[0]} state @param {string} [notice]
+   */
+  const _renderNoLump = (state, notice) => {
+    _story(state);
     rowsEl.innerHTML = '';
     _resetBreakdown(rowsEl, breakdownBtn);
     totalEl.style.display = 'none';
-    const _wrap = document.getElementById('backPayPeriodWrap');
-    if (_wrap) _wrap.style.display = 'none';
-    noticeEl.style.display = 'block';
-    setStatus(noticeEl, `ℹ️ No back pay estimate: in the months the ${awardTy?.label ?? ''} award covers, the roster lists you in a grade this calculator has no rates for.`);
+    if (periodWrap) periodWrap.style.display = 'none';
+    if (notice) {
+      noticeEl.style.display = 'block';
+      setStatus(noticeEl, notice);
+    } else {
+      noticeEl.style.display = 'none';
+      noticeEl.innerHTML     = '';   // or the reset warning below lands after an earlier render's words
+    }
+    _surfaceCorruptReset(noticeEl, awardTy?.label);
+  };
+
+  const _grade = awardGrade(awardTy);
+  // The award's months worked under a role with no rates (pay-audience.js admits by the role AT THE
+  // TIME): no lump, and no rate either — awardRatesFor would hand back CEA's, a guess (invariant 13).
+  // Every surface that states a rate or an estimate is hidden, not only the total.
+  if (!_grade) {
+    for (const _id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) {
+      const _el = document.getElementById(_id);
+      if (_el) _el.style.display = 'none';
+    }
+    _renderNoLump('no-figures', `ℹ️ No back pay estimate: in the months the ${awardTy?.label ?? ''} award covers, the roster lists you in a grade this calculator has no rates for.`);
     return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false };
   }
+  // Compute-mode rate boxes, applied HERE (after both prefill AND restoreBpState). Each box locks ONLY
+  // when its figure is ON RECORD (AWARD_RATES / TAX_YEARS) — resolveAuthoritativeRates
+  // (paycalc-backpay-state.js) decides — and two properties this loop depends on: the decision never
+  // reads the box's CONTENTS (locking on non-empty froze a fragment mid-typing), and a locked box is
+  // WRITTEN with the recorded figure (a stale value behind a padlock reads as confirmed). A box with
+  // no recorded figure (CES 2025/26 old rate) stays PERMANENTLY editable. Runs BEFORE the input reads
+  // below, so this pass computes with the enforced figures.
   const _auth = resolveAuthoritativeRates(awardTy, awardRatesFor(_grade, awardTy?.label ?? ''));
   // The GRADE changed since these boxes were filled: a box the new grade has no record for still
   // holds the old grade's figure (often the record it was locked to a moment ago). Blank it — the
@@ -511,30 +564,13 @@ export function calcBackPay() {
     _ratesLine.style.display = _allLocked ? '' : 'none';
     if (_allLocked) _ratesLine.innerHTML =
       `🔒 On record — hourly rate <strong>${fmt(/** @type {number} */ (_auth.oldRate))} → ${fmt(/** @type {number} */ (_auth.newRateInput))}</strong> · ` +
-      `London Allowance <strong>${fmt(/** @type {number} */ (_auth.oldLondon))} → ${fmt(/** @type {number} */ (_auth.newLondon))}</strong> per period`;
+      `London Allowance <strong>${fmt(/** @type {number} */ (_auth.oldLondon))} → ${fmt(/** @type {number} */ (_auth.newLondon))}</strong> a payslip`;
   }
 
   const oldRate   = parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById('oldRate')).value);
   const newRate   = parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById('newRateInput')).value);
   const oldLondon = parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById('oldLondon')).value);
   const newLondon = parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById('newLondon')).value);
-  const bpSel     = /** @type {HTMLSelectElement} */ (document.getElementById('backPayPeriod'));
-  // A DECIDED award's paid-in payslip is deterministic and its selector HIDDEN, so DERIVE it here
-  // rather than trust a persisted value — one saved before an award-date MOVE (31 Jul → 28 Aug) stayed
-  // pinned to the old payslip with no control to fix it. The single choke point; _saveBpState heals
-  // the blob.
-  if (bpSel && _awardDecided) {
-    // Rule 1 of the ladder (resolvePaidInPeriod) — `savedPNum` is deliberately not passed.
-    const _tgt = resolvePaidInPeriod({
-      awardDecided: true,
-      derivedPNum:  paidInPeriodNum(getPeriods(), awardFromForYear(awardTy.label)),
-      savedPNum:    null,
-      fallbackPNum: null,
-    });
-    if (_tgt && +bpSel.value !== _tgt) _setSelectPeriod(bpSel, _tgt);
-  }
-  const bpPNum    = bpSel ? +bpSel.value : 0; // "paid in" period — also the cap
-  const bpP       = bpPNum ? periodByNum(bpPNum) : null;
   const hasRate   = oldRate   > 0 && newRate   > 0 && newRate   > oldRate;
   const hasLondon = oldLondon > 0 && newLondon > 0 && newLondon > oldLondon;
   // Opt-in tick (OFF by default): the lump is only ADDED to the paid-in payslip's take-home when
@@ -558,30 +594,15 @@ export function calcBackPay() {
     if (!_payslipExists && _bpMode() === 'manual') applyBpMode('compute');
   }
 
-  // The story strip — written on EVERY exit path below so it can never show a stale £.
-  const _storyEl = /** @type {HTMLElement|null} */ (document.getElementById('bpAwardScope'));
-  const _story = /** @param {'computed'|'manual'|'manual-empty'|'no-figures'|'needs-rate'|'empty-window'|'joined-after'} state
-                     @param {number} [amount] */ (state, amount = 0) => {
-    if (_storyEl) _storyEl.innerHTML = bpStoryHtml({
-      label: awardTy?.label || '', fromDate: _awardFromDate, payday: bpP?.payday || null,
-      pNum: bpP ? payslipPeriodNum(bpP) : 0, amount, state,
-    });
-  };
-
   // Persist the raw inputs per member (autosave, like every other paycalc field) so the lump
   // survives a reload — restored by restoreBpState() at init.
   _saveBpState();
 
-  const labelEl    = document.getElementById('backPayTotalLabel');
-  const periodWrap = document.getElementById('backPayPeriodWrap');
-
   // Estimate banner — while the award's rates are unconfirmed; before the early returns, so it shows
   // before any figures are entered.
-  const estimateNote = document.getElementById('bpEstimateNote');
   if (estimateNote) estimateNote.style.display = awardTy?.rateUnconfirmed ? 'block' : 'none';
 
   // Inverted Old/New pair (swapped boxes, or a typo) — otherwise the card shows nothing, with no clue why.
-  const orderWarn = document.getElementById('bpOrderWarn');
   if (orderWarn) {
     const rateSwapped   = oldRate   > 0 && newRate   > 0 && newRate   <= oldRate;
     const londonSwapped = oldLondon > 0 && newLondon > 0 && newLondon <= oldLondon;
@@ -598,12 +619,7 @@ export function calcBackPay() {
     _resetBreakdown(rowsEl, breakdownBtn);
     const manualAmt = parseSmartFloat(/** @type {HTMLInputElement|null} */ (document.getElementById('bpManualAmt'))?.value || '');
     if (!(manualAmt > 0)) {
-      _story('manual-empty');
-      totalEl.style.display  = 'none';
-      if (periodWrap) periodWrap.style.display = 'none';
-      noticeEl.style.display = 'block';
-      setStatus(noticeEl, 'ℹ️ Enter the back-pay lump sum from your payslip above.');
-      _surfaceCorruptReset(noticeEl, awardTy?.label);
+      _renderNoLump('manual-empty', 'ℹ️ Enter the back-pay lump sum from your payslip above.');
       return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
     }
     _story('manual', manualAmt);
@@ -625,14 +641,7 @@ export function calcBackPay() {
   }
 
   if (!hasRate && !hasLondon) {
-    _story('no-figures');
-    rowsEl.innerHTML = '';
-    _resetBreakdown(rowsEl, breakdownBtn);
-    totalEl.style.display      = 'none';
-    noticeEl.style.display     = 'none';
-    noticeEl.innerHTML         = '';   // or the reset warning below lands after an earlier render's words
-    if (periodWrap) periodWrap.style.display = 'none';
-    _surfaceCorruptReset(noticeEl, awardTy?.label);
+    _renderNoLump('no-figures');
     return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
   }
 
@@ -640,14 +649,7 @@ export function calcBackPay() {
   // are a sliver (£56.10 there) and must not pose as "Yours is roughly". No total; the card says what
   // it needs (paycalc-2-5; invariant 1). A swapped pair is #bpOrderWarn's.
   if (!(oldRate > 0) || !(newRate > 0)) {
-    _story('needs-rate');
-    rowsEl.innerHTML = '';
-    _resetBreakdown(rowsEl, breakdownBtn);
-    totalEl.style.display = 'none';
-    if (periodWrap) periodWrap.style.display = 'none';
-    noticeEl.style.display = 'block';
-    setStatus(noticeEl, 'ℹ️ Fill in both hourly rates above to work out your lump sum — the London Allowance part alone would leave out most of it.');
-    _surfaceCorruptReset(noticeEl, awardTy?.label);
+    _renderNoLump('needs-rate', 'ℹ️ Fill in both hourly rates above to work out your lump sum — the London Allowance part alone would leave out most of it.');
     return { bpAmount: 0, bpVarAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded };
   }
 
@@ -720,7 +722,7 @@ export function calcBackPay() {
         grandVarTotal += varPay;
         pCount++;
         rows += `<div class="bp-row">
-          <span class="bp-lbl">${fd(p.payday)} · P${payslipPeriodNum(p)}</span>
+          <span class="bp-lbl">${fdShort(p.payday)} · P${payslipPeriodNum(p)}</span>
           <span class="bp-val">${fmt(bpRow)}</span>
         </div>`;
       }
@@ -742,12 +744,12 @@ export function calcBackPay() {
     }
     // When the "On record" line already states the rates (_allLocked), the basis carries the count only.
     if (_allLocked) {
-      totalBasEl.textContent = `${pCount} period${pCount > 1 ? 's' : ''} backdated at the rates on record`;
+      totalBasEl.textContent = `${pCount} payslip${pCount > 1 ? 's' : ''} backdated at the rates on record`;
     } else {
       const parts = [];
       if (hasRate)   parts.push(`rate ${fmt(oldRate)} → ${fmt(newRate)}`);
       if (hasLondon) parts.push(`London Allowance ${fmt(oldLondon)} → ${fmt(newLondon)}`);
-      totalBasEl.textContent = `${pCount} period${pCount > 1 ? 's' : ''} backdated · ${parts.join(' · ')}`;
+      totalBasEl.textContent = `${pCount} payslip${pCount > 1 ? 's' : ''} backdated · ${parts.join(' · ')}`;
     }
 
     if (periodWrap) periodWrap.style.display = _periodDisplay;
@@ -784,7 +786,7 @@ export function calcBackPay() {
     noticeEl.style.display = 'block';
     setStatus(noticeEl, _joinedAfter
       ? 'ℹ️ You started after the period this award covers, so there is nothing to backdate for you.'
-      : 'ℹ️ Nothing to backdate yet — there are no paid periods between April and the selected payslip.');
+      : 'ℹ️ Nothing to backdate yet — there are no paid payslips between April and the selected payslip.');
     rowsEl.innerHTML = '';
     _resetBreakdown(rowsEl, breakdownBtn);
   }

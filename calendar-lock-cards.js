@@ -9,7 +9,7 @@
  *   `calendar-access.js` and arrive here as injected functions; the third is `login-overlay.js`'s.
  * Edit here for: what a card says, what its controls do, which card follows which.
  *
- * ── WHY IT IS ITS OWN MODULE (v23.54) ──────────────────────────────────────────────────────────
+ * ── WHY IT IS ITS OWN MODULE ──────────────────────────────────────────────────────────
  *
  * `calendar-access.js` said so itself: its header's "Does NOT own" line read *"any rendering"* while
  * near a third of the file was card markup and event wiring. The gate DECIDES and this DRAWS, along
@@ -90,7 +90,7 @@ const SIGN_IN_SETTLE_LIMIT_MS = 60_000;
 /**
  * Run `fn` once, after the form's own sign-in has settled — success or failure. For a grant that
  * stood down for that sign-in (`signInInFlight`): standing down FOR GOOD left a live identity locked
- * out when the sign-in then failed, with no further auth event to look again (review, 20 Nov 2026).
+ * out when the sign-in then failed, with no further auth event to look again.
  * `fn` re-checks for itself; on a success the sign-in has already granted, and it does nothing.
  * @param {() => void} fn
  */
@@ -120,7 +120,7 @@ export function dismissSignInForm({ evenMidSignIn = false } = {}) {
 }
 
 /**
- * The FRONT DOOR (v23.19): the member sign-in card, for a browser that holds nothing.
+ * The FRONT DOOR: the member sign-in card, for a browser that holds nothing.
  *
  * It is the shared `login-overlay.js` card mounted INLINE in the lock slot — the same grade / name /
  * password form, the same sign-in core, the same lockout and reset request as the five sub-pages —
@@ -162,7 +162,7 @@ export async function showSignInPanel(notice = '') {
         pageLabel: 'Calendar',
         onSuccess: () => { _deps.finishSignIn(); },
         host: panel,
-        // The roster IS this page: "← Back to roster" here would only reload the card it sits on.
+        // The roster IS this page: "← Back to calendar" here would only reload the card it sits on.
         // The PIN's button held this slot until the PIN was retired, so nothing showed it before.
         showBackLink: false,
         notice,
@@ -211,7 +211,7 @@ function showSignInUnavailable() {
  * with the front door would ask a member the app already knows to start again from their grade.
  *
  * So the ONE thing this screen does is get their own identity back, through the app's real sign-in
- * overlay. The SILENT attempt no longer lives here (v21.62): the boot path runs `trySilentReauth`
+ * overlay. The SILENT attempt no longer lives here: the boot path runs `trySilentReauth`
  * behind the skeleton BEFORE this card exists, so by the time it is built, silence has already
  * failed (or is hanging past its defer bound) and the card renders immediately actionable — no
  * disabled "Signing you in…" limbo state. A shared PC where somebody left a session behind does not
@@ -260,7 +260,7 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
     // (`speakAfterMount`): written here and now, it was never spoken.
     speakAfterMount(whyEl, () => { if (whyEl) whyEl.textContent = why; });
 
-    // ── THE FORM IS FETCHED NOW, SO THE TAP CAN OPEN IT AT ONCE (iPhone audit, 7 Nov 2026) ─────────
+    // ── THE FORM IS FETCHED NOW, SO THE TAP CAN OPEN IT AT ONCE ─────────
     //
     // The form lands focus on the password box, and iOS raises its keyboard only for a focus made
     // synchronously inside the tap. Behind an `await` of the module it was outside it: the member
@@ -272,12 +272,12 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
         (e) => console.warn('[calendar-lock-cards] The sign-in form did not prefetch; the tap loads it:', e));
 
     submit.addEventListener('click', async () => {
-        // The card's heading already names them; the form should not ask again (v23.58). The
+        // The card's heading already names them; the form should not ask again. The
         // overlay pre-selects grade and name and lands on the password field. `presetName` is a
         // convenience the overlay is free to ignore — it never widens who may sign in.
         //
-        // ── ITS WAY BACK IS THIS CARD, IN PLACE (Nov 2026) ──────────────────────────────────────
-        // The modal form's way back is "← Back to roster", a link to `./`, and its Escape follows the
+        // ── ITS WAY BACK IS THIS CARD, IN PLACE ──────────────────────────────────────
+        // The modal form's way back is "← Back to calendar", a link to `./`, and its Escape follows the
         // link — on the Calendar, the page it is already on: both reloaded into this same card. So the
         // form is given an `alternative` (login-overlay.js replaces the link with a button that runs
         // it, and refuses it mid-sign-in), and Escape is caught on the way DOWN to the form's own

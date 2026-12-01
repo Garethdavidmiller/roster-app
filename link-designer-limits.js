@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * link-designer-limits.js — HARD limits: the ones a design either meets or does not (v19.80, owner).
+ * link-designer-limits.js — HARD limits: the ones a design either meets or does not (owner).
  *
  * ── WHY THIS IS A SEPARATE MODULE FROM link-designer-fatigue.js ────────────────────────────────────────
  *
@@ -14,7 +14,7 @@
  * the same "not pass/fail" framing, would understate it exactly as much as recolouring the ORR rows
  * red would overstate them.
  *
- * ── WHOSE LIMIT IT IS (v19.96 — the fourth and, one hopes, final attribution) ───────────────────
+ * ── WHOSE LIMIT IT IS (the fourth and, one hopes, final attribution) ───────────────────
  *
  * **It is CHILTERN's roster limit** (owner, Aug 2026: at Chiltern these limits are carried in
  * company policy). Its ORIGIN is the working-hours standard the industry adopted after the **Hidden
@@ -68,7 +68,7 @@
  * which is the minimum bar; a row that says "must be met" ought to be able to say *where*. See
  * KNOWN_LIMITATIONS.md → Link Designer.
  *
- * ── AND UNTIL IT IS IN HAND, THE SHEET SAYS SO (v20.08, external review P1) ─────────────────────
+ * ── AND UNTIL IT IS IN HAND, THE SHEET SAYS SO (external review P1) ─────────────────────
  *
  * ROADMAP.md's evidence gate is explicit: *anything rendered to a manager as "must be met" requires
  * class A or B evidence* — an authoritative external source, or a controlled internal document. What
@@ -147,7 +147,7 @@ const UNCONFIRMED_BASIS = 'Chiltern roster policy, citation outstanding — lega
 const BASIS = POLICY_SOURCE_CONFIRMED ? CONFIRMED_BASIS : UNCONFIRMED_BASIS;
 
 /**
- * How strongly a surface may name this limit, derived from the switch above (v20.08). Exported so
+ * How strongly a surface may name this limit, derived from the switch above. Exported so
  * the Design checks card and compare mode read ONE string: compare mode typed "Hard limits" at v24.25,
  * a stronger claim than the evidence carries, which is the exact drift this switch exists to stop.
  */
@@ -156,7 +156,7 @@ export const LIMIT_CLAIM = POLICY_SOURCE_CONFIRMED
     : 'Configured Chiltern limits — policy source outstanding';
 
 /**
- * THE CONTRACTED-DAYS CEILING (v24.47) — the link rules' fourth hard limit (`docs/links-26/
+ * THE CONTRACTED-DAYS CEILING — the link rules' fourth hard limit (`docs/links-26/
  * RULES.md`, set by the owner 1 Oct 2026): a design must give **219 contracted days a year or
  * fewer**, today's roster's own figure. The contract fixes the minutes; this fixes how many duties
  * they are split into, so a design cannot pay the week by adding short turns. Unlike the run limit

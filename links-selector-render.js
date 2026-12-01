@@ -38,7 +38,8 @@
  */
 
 import { MONTH_NAMES, isSameDay, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, isWorkedShift, getShiftClass, shiftBadgeParts, escapeHtml } from './roster-data.js';
-import { createCalendarHeader, createDayCell, dayCellParts, dayCellName, dayMarkers, shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './calendar-renderer.js';
+import { createCalendarHeader, createDayCell, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
+import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS } from './shift-words.js';
 import { ROTATING_LINES } from './link-designer-design.js';
 import { dayOn, monthLines, isCoverLine, compareRows, countedDates, dayTotals, totalsWords, totalsRows } from './links-selector-core.js';
 import { DAY_NAMES, DAY_NAMES_FULL } from './date-format.js';
@@ -295,8 +296,10 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
     // WHAT A CELL CANNOT SAY, said under the table (staff-copy.md: educate at the point of use): a month's grid has the
     // day panel for it, and these cells open nothing. Only for what this month shows — the day panel's own words.
     let sundayWorked = false, cover = false;
-    const body = rows.map(row => {
-        if (row.kind === 'week') return `<tr class="cmp-week"><th scope="colgroup" colspan="${span + 1}">Week ${row.line}</th></tr>`;
+    // Each week is its own row group, headed by its "Week N" row (`scope="rowgroup"`), so a screen reader names the week
+    // with each day in it; a row before the first week heading opens a group of its own.
+    const rowHtml = (/** @type {typeof rows[number]} */ row) => {
+        if (row.kind === 'week') return `<tr class="cmp-week"><th scope="rowgroup" colspan="${span + 1}">Week ${row.line}</th></tr>`;
         if (row.kind === 'before') {
             const dates = row.first.getDate() === row.last.getDate() ? `${row.first.getDate()}` : `${row.first.getDate()}–${row.last.getDate()}`;
             return `<tr class="cmp-before"><th scope="row" class="tv-name-col">${dates}</th>`
@@ -321,13 +324,20 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
             return `<td class="tv-cell ${cell.cls}${colClass(c)}" aria-label="${escapeHtml(`${c.name}: ${cell.label}`)}">${cell.html}</td>`;
         }).join('');
         return `<tr>${dayHead}${cells}</tr>`;
-    }).join('');
+    };
+    /** @type {string[][]} */
+    const groups = [[]];
+    for (const row of rows) {
+        if (row.kind === 'week' && groups[groups.length - 1].length) groups.push([]);
+        groups[groups.length - 1].push(rowHtml(row));
+    }
+    const body = groups.filter(g => g.length).map(g => `<tbody>${g.join('')}</tbody>`).join('');
     // What each column adds up to, over the SAME days in every column — the days from the link's start — so "Your roster
     // today" is never counted over a longer month than the proposal beside it.
     const dates = countedDates(year, month);
     const from = countedFrom(dates, year, month);
     // A row per count and a number per column, headed like a week: the numbers for one count sit side by side, as the days do.
-    const totalsRow = dates.length ? `<tbody class="cmp-totals"><tr class="cmp-week"><th scope="colgroup" colspan="${span + 1}">`
+    const totalsRow = dates.length ? `<tbody class="cmp-totals"><tr class="cmp-week"><th scope="rowgroup" colspan="${span + 1}">`
         + `${escapeHtml(monthName)} in total${from ? `, ${escapeHtml(from)}` : ''}</th></tr>`
         + totalsRows(columns.map(c => dayTotals(c.dayAt, dates))).map(r =>
             `<tr class="cmp-total-row cmp-total--${r.key}"><th scope="row" class="tv-name-col cmp-total-name">`
@@ -345,7 +355,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
     wrap.innerHTML = `<table class="team-table cmp-table cmp-cols-${span}">
         <caption class="visually-hidden">${escapeHtml(opts.caption)}: ${monthName} ${year}</caption>
         <thead><tr><th scope="col" class="tv-name-col">Day</th>${head}</tr></thead>
-        <tbody>${body}</tbody>${totalsRow}</table>${foot ? `<p class="cmp-foot">${foot}</p>` : ''}`;
+        ${body}${totalsRow}</table>${foot ? `<p class="cmp-foot">${foot}</p>` : ''}`;
     container.appendChild(wrap);
     return container;
 }
