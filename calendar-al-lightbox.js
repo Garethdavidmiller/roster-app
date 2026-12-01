@@ -199,8 +199,9 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // Generation token: a slow load for member A resolving after the user switched to member B (and
   // reopened) must not overwrite B's figures with A's. Each call takes the next gen; a stale one bails.
   let _alLoadGen = 0;
-  /** What the open panel drew without a checked allowance: whose, the figure, and which load drew it.
-   *  @type {{ scope: { name: string }, entitlement: number, gen: number }|null} */
+  /** What the open panel drew without a checked allowance: whose, the figure, which load drew it, and whether that
+   *  figure is the saved copy's, the clerks' as last checked (`lastChecked`, below).
+   *  @type {{ scope: { name: string }, entitlement: number, gen: number, lastChecked?: boolean }|null} */
   let _drawnUnchecked = null;
   // ANY read of that member's figures settling says how it ended — this open's, or an earlier open's still out
   // (al-allowance-state.js keeps both): landed, the panel is drawn again as a confirmed balance; failed, its line
@@ -210,7 +211,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     if (!drawn || scopeKey(drawn.scope) !== key || drawn.gen !== _alLoadGen || !lb?.classList.contains('open')) return;
     const known = allowanceState(drawn.scope);
     if (known === 'loaded') { _drawnUnchecked = null; loadALStats({ figuresHeld: true }); return; }
-    noteLine(allowanceSheetLine({ state: known, held: allowanceHeld(drawn.scope), entitlement: drawn.entitlement }));
+    noteLine(allowanceSheetLine({ state: drawn.lastChecked && known !== 'checking' ? 'stale' : known,
+      held: drawn.lastChecked || allowanceHeld(drawn.scope), entitlement: drawn.entitlement }));
   });
   /** @param {{ figuresHeld?: boolean }} [opts] `figuresHeld`: the member's stored allowances have just been read
    *  (a late answer redrawing the panel), so they are not read again */
@@ -366,13 +368,22 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       // the figures above leave it out: it is never counted (al-entitlement.js).
       const christmas = christmasLeaveLine(christmasLeaveDates({ member, year, overrides: memberOverrides }));
       const fresh = { taken, booked, entitlement, breakdown, carry, christmas };
-      renderALStats(fresh);
       // THE CODE'S FIGURE IS NOT A CONFIRMED BALANCE (header above): unchecked, it is said, and not saved.
       if (figuresKnown !== 'loaded') {
-        _drawnUnchecked = { scope, entitlement, gen: myGen };
-        noteLine(allowanceSheetLine({ state: figuresKnown, held: allowanceHeld(scope), entitlement }));
+        // …AND IT IS NOT DRAWN OVER THE CLERKS' FIGURE THE SAVED COPY HOLDS (review, 1 Dec 2026). A fresh visit
+        // whose read failed has nothing held ('stale' is a figure THIS visit landed, already in `entitlement`),
+        // but the saved copy was saved only from a confirmed balance: its allowance is the clerks' as last
+        // checked, and the code's own would replace it with a figure they may have overruled. So the records are
+        // this read's, the allowance the saved copy's, and the line says it is the allowance when last checked.
+        const lastChecked = figuresKnown !== 'stale' && memoShown && memo.entitlement !== entitlement;
+        renderALStats(lastChecked ? { ...fresh, entitlement: memo.entitlement, breakdown: memo.breakdown ?? null } : fresh);
+        const shown = lastChecked ? memo.entitlement : entitlement;
+        _drawnUnchecked = { scope, entitlement: shown, gen: myGen, lastChecked };
+        noteLine(allowanceSheetLine({ state: lastChecked && figuresKnown !== 'checking' ? 'stale' : figuresKnown,
+          held: lastChecked || allowanceHeld(scope), entitlement: shown }));
         return;
       }
+      renderALStats(fresh);
       noteLine(null);   // confirmed: no longer a saved copy
       // Persist the last-known-good memo so the NEXT open paints instantly (best-effort) — ASKED
       // AGAIN NOW, never the answer from when the read began (17 Nov 2026). The read can outlive what

@@ -612,11 +612,23 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
         try {
             openLeavePanel();
             await answer([]);
-            assert.equal(byId('alLbEntitlement').textContent, '32', 'premise: the code’s figure is drawn, offline-first');
+            // Review, 1 Dec 2026: the code's 32 was drawn over the clerks' 30 the saved copy held. The saved copy was saved
+            // only from a confirmed balance, so its allowance is the clerks' as last checked, and is said to be.
+            assert.equal(byId('alLbEntitlement').textContent, '30', 'the code’s figure was drawn over the clerks’ last checked');
+            assert.equal(byId('alLbBreakdown').textContent, 'Allowance 30: from the clerks’ leave sheet');
             const note = byId('alLbError');
-            assert.equal(note.hidden, false, 'the code’s figure was labelled as checked');
-            assert.equal(note.textContent, 'Couldn’t check the allowance on the clerks’ leave sheet');
+            assert.equal(note.hidden, false, 'a figure not checked now was labelled as checked');
+            assert.equal(note.textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days');
             assert.equal(readLeaveBalance(PERSON.name, THIS_YEAR)?.entitlement, 30, 'the code’s figure was saved over the clerks’');
+        } finally { allowanceFails = null; }
+        // With no saved copy, there is no figure of theirs to keep: the code's is drawn, said to be unchecked.
+        clearSnapshot();
+        allowanceFails = Object.assign(new Error('unavailable'), { code: 'unavailable' });
+        try {
+            openLeavePanel();
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '32', 'offline-first: the code’s figure');
+            assert.equal(byId('alLbError').textContent, 'Couldn’t check the allowance on the clerks’ leave sheet');
         } finally { allowanceFails = null; }
         // A later read that lands clears it: confirmed, and saved.
         allowanceRows.push({ memberName: PERSON.name, year: THIS_YEAR, allowance: 30, source: 'leave_sheet', fileDigest: 'sha256:x', setBy: 'C. Admin' });
@@ -706,6 +718,11 @@ describe('the panel reads every day this year\'s allowance holds', async () => {
             assert.equal(note.hidden, false);
             assert.equal(note.textContent, 'Couldn’t check the clerks’ leave sheet again — allowance when last checked: 30 days',
                 'the line names the figure as last checked, as Admin’s banner does (al-allowance-state.js)');
+            // A saved copy OLDER than what this visit read (review, 1 Dec 2026): the visit's figure is the later check.
+            saveLeaveBalance(PERSON.name, THIS_YEAR, { taken: 0, booked: 0, entitlement: 28, breakdown: 'From the clerks’ leave sheet' });
+            openLeavePanel();
+            await answer([]);
+            assert.equal(byId('alLbEntitlement').textContent, '30', 'this visit’s read, never an older saved copy');
         } finally {
             allowanceFails = null;
             allowanceRows.length = 0;
