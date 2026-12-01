@@ -1583,7 +1583,7 @@ body:not(.auth-ready) .app-header { display: none; }
        one-sheet fit. Coverage and Design checks keep theirs. */
     #linksGridCard > .card-header-toggle { display: none !important; }
     /* A card's header never ends a sheet without its body ("Design checks" did, its rows overleaf). */
-    .card > :is(.card-header-toggle, .card-header--row) { break-after: avoid; page-break-after: avoid; }
+    .card > .card-header-toggle { break-after: avoid; page-break-after: avoid; }
     #linksGridCard { border: none; }
     #linksGridCard .card-body { padding: 0 !important; }
 

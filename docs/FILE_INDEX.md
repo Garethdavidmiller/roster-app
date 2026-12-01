@@ -723,6 +723,7 @@ roster-app/
 │   ├── calendar-month-jump.test.mjs ← the month/year jump picker, and a lost grant stopping it
 │   ├── calendar-notif-prompt.test.mjs ← the notification strip's two access rules
 │   ├── page-css-parity.test.mjs ← a page may only use classes its OWN stylesheets define
+│   ├── unused-css.test.mjs ← every class and id a stylesheet styles is one its own pages emit; the kept-unused few are named
 │   ├── css-var-parity.test.mjs ← every `var(--x)` a page can reach is declared on that page
 │   ├── css-hex-parity.test.mjs ← the "never hardcode hex" rule; the exemptions: its header
 │   ├── firestore-contract-parity.test.mjs ← the client's lists match the literals `firestore.rules` restates
