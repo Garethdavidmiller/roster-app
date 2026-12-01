@@ -1,50 +1,34 @@
 // @ts-check
 /**
- * admin-override-store.js — WHAT ADMIN HAS, HOW IT GETS IT, AND WHAT IT SAYS WHILE GETTING IT.
+ * admin-override-store.js — WHAT ADMIN HAS, HOW IT GETS IT, AND WHAT IT SAYS WHILE GETTING IT: the override
+ * cache, what it knows, the Firestore reads that fill it, and the states those reads put on screen.
  *
- * It is the coherent DATA part split out of `admin-overrides.js` at its size cap: the override
- * cache, what the cache knows, the Firestore reads that fill it, and the states those reads put on
- * screen. Everything else in that file draws or edits a week.
+ * ── THE CLERKS' ALLOWANCES ARE KNOWN, BEING READ, OR UNCHECKED — AND A SAVE ASKS WHICH ──
+ * Every load reads the stored allowances beside the records (al-allowance-read.js, at most 1.5 s). Unread
+ * figures once left the code's figure standing silently, so a stored LOWER figure let a booking go over with
+ * no bar. The page keeps `allowanceFiguresState` (al-allowance-state.js, shared with the Calendar's leave
+ * panel) from the LATEST read to settle: 'loaded', 'checking', 'stale' (failed after an earlier one landed),
+ * else 'unchecked'. A save waits for one still out, bounded (`whenAllowanceFigures`), and checks figures it
+ * has not got only by warning (`projectAlOverage`'s `figuresUnchecked`); every settled read is announced
+ * (`onAllowanceFiguresSettled`) so an over-allowance bar is re-checked.
+ * STALE IS NOT LOADED: a figure the clerks have since LOWERED must not be trusted because a refresh failed.
+ * The last known figure is kept and drawn (offline-first) but said to be as last checked
+ * (`allowanceFiguresHeld`), and a save counts it unchecked until a read lands.
  *
- * ── THE CLERKS' ALLOWANCES ARE KNOWN, BEING READ, OR UNCHECKED — AND A SAVE ASKS WHICH ───────────
+ * ── THE RENDERERS ARE INJECTED, AND THAT IS WHAT KEEPS IT ACYCLIC ── A load repaints the table, week grid
+ * and banners, which live in `admin-overrides.js` and `admin-app.js`; importing them would be a cycle
+ * (`import-graph.test.mjs`), so they arrive through `initOverrideStore`.
  *
- * Every load reads the stored allowances beside the records (al-allowance-read.js), waiting at most 1.5 s.
- * A read that failed, or was still out, left the code's figure standing in silence (review, 30 Nov 2026):
- * a member's records could be granted before the figures had arrived, and a range or week save was checked
- * against the code's figure — so a stored LOWER figure let a booking go over with no bar. So the page
- * keeps what it knows of them (`allowanceFiguresState`, kept by al-allowance-state.js — the account the Calendar's
- * leave panel keeps too), from the LATEST read to settle: 'loaded' when it
- * landed, 'checking' while one is out and none has landed since, 'stale' when it failed after an earlier one
- * landed, else 'unchecked'. A save waits for one still out, bounded (`whenAllowanceFigures`), and checks against
- * figures it has not got only by warning (admin-al-projection.js → `projectAlOverage`'s `figuresUnchecked`);
- * every settled read is announced (`onAllowanceFiguresSettled`), so an over-allowance bar already up is re-checked.
+ * ── THREE THINGS HERE ARE EASY TO GET WRONG AND SILENT WHEN THEY ARE ──
+ *   · **The in-flight guard is keyed by the QUERY** — one shared flight left a member selected during
+ *   another's load never fetched ("Loading…" for ever, and "no saved changes").
+ *   · **A CAPPED collection read is not a complete one.** It covers the list (with a banner), never a write.
+ *   See `admin-override-coverage.js`.
+ *   · **Waiting and stuck are different states.** A failed load shown as "Loading…" is a false claim, in the
+ *   patient direction.
  *
- * STALE IS NOT LOADED (external review of v27.70). 'loaded' used to latch on the first read that landed, so a
- * figure the clerks had since LOWERED (30 to 26), with the refresh failing, was shown as the sheet's and trusted by
- * the over-allowance check. A failed read changes no figure (al-allowance-read.js), so the last known one is kept
- * and drawn — offline-first — but said to be as last checked (`allowanceFiguresHeld`), and a save counts it as
- * unchecked until a read lands again.
- *
- * ── THE RENDERERS ARE INJECTED, AND THAT IS WHAT KEEPS IT ACYCLIC ───────────────────────────────
- *
- * A load finishes by repainting the table, the week grid and the AL/absence banners, all of which
- * live in `admin-overrides.js` and `admin-app.js`. Importing them back would be a cycle
- * (`import-graph.test.mjs` refuses one), so they arrive through `initOverrideStore`. The same shape
- * `initOverrides` already uses for its feedback callbacks.
- *
- * ── THREE THINGS HERE ARE EASY TO GET WRONG AND SILENT WHEN THEY ARE ────────────────────────────
- *
- *   · **The in-flight guard is keyed by the QUERY.** Sharing one flight across different queries
- *     means a member selected during another member's load is never fetched at all — no error, a
- *     week grid stuck on "Loading…", and a Saved Changes card stating they have none.
- *   · **A CAPPED collection read is not a complete one.** It covers the list, which carries a
- *     banner; it never covers a write. See `admin-override-coverage.js`.
- *   · **Waiting and stuck are different states.** Reporting a failed load as "Loading…" is the same
- *     class of false claim as showing an empty week — it just fails in the patient direction.
- *
- * Tested by `admin-override-store.test.mjs` (the reads, the cache and the checked commits), through
- * `admin-overrides.test.mjs` (the write gates), and driven in a browser by `e2e/admin-saves.spec.js` (which
- * query actually runs).
+ * Tests: `admin-override-store.test.mjs`, `admin-overrides.test.mjs` (the write gates),
+ * `e2e/admin-saves.spec.js` (which query runs).
  */
 
 import { db, collection, query, where, orderBy, limit, getDocs, getDoc, doc, runTransaction, writeBatch, whenOwnWritesSentFor, COLLECTIONS } from './firebase-client.js';
@@ -105,28 +89,19 @@ export function initOverrideStore({ renderTable, renderWeekGrid, hasStagedEdits,
     _onAfterLoad    = onAfterLoad;
 }
 
-// ── INITIAL-LOAD READINESS ────────────────────────────────────────────────────
-// Resolves once the FIRST loadOverrides() has SETTLED (success OR failure). Consumers await this so
-// they never act on an empty cold cache:
-//   • The two WRITE functions (executeSave, recordRangeOverrides) gate INTERNALLY: built from an empty
-//     `_allOverrides`, an existing roster_import doc isn't deleted (duplicate overrides), a not-yet-loaded
-//     worked Sunday could be erased by an RD correction, and the in-flight initial snapshot resolving
-//     AFTERWARDS could clobber the post-write cache mutation. The Save button is disabled synchronously
-//     before the first await — by executeSave itself, and for a range by its caller (admin-range-booking.js,
-//     `saving` and `setSaveInFlight`), which recordRangeOverrides does not do — so the gate opens no
-//     double-tap window.
-//   • The Change-a-Shift click handler (admin-week-save-flow.js) gates too, for its PRE-write cache reads —
-//     validateShiftRules (the ±1-day rest-gap check) and the AL over-entitlement check. It disables
-//     Save BEFORE the await ("disable before the first await") so no double-tap window opens.
-//   • The RANGE cards (AL and Absence) gate at the click: until `hasOverrideAuthorityFor(member)` they
-//     refuse and say why (admin-range-booking.js; admin-2-1), so their pre-save reads — the
-//     over-entitlement warning, the swap answers, the "left alone" receipt lines — are never built from
-//     a cold cache (every member switch starts a fresh, staged load).
-// Resolving on FAILURE too is deliberate — if the first read errored Firestore is unreachable and the
-// write will fail its own commit anyway, better than hanging the Save button forever. loadOverrides()
-// is called unconditionally in the AUTHORISED admin-init branch (not the not-signed-in/login branch,
-// where sessionReady also never resolves and the login overlay covers the Save button), so a write
-// path can't pend on this indefinitely. Every read waits for `sessionReady` first (`loadOverrides`).
+// ── INITIAL-LOAD READINESS ── Resolves once the FIRST loadOverrides() has SETTLED (success OR failure), so
+// nothing acts on an empty cold cache:
+//   • The WRITE functions (executeSave, recordRangeOverrides) gate INTERNALLY: from an empty cache an import
+//     doc is not deleted (duplicates), an unloaded worked Sunday could be erased, and a late initial snapshot
+//     could clobber the post-write cache. Save is disabled synchronously before the first await (by
+//     executeSave, or for a range by admin-range-booking.js), so no double-tap window.
+//   • The Change-a-Shift handler (admin-week-save-flow.js) gates its PRE-write reads (validateShiftRules, the
+//     AL over-entitlement check), disabling Save BEFORE the await.
+//   • The RANGE cards refuse until `hasOverrideAuthorityFor(member)` (admin-range-booking.js; admin-2-1), so
+//     their pre-save reads never come from a cold cache.
+// Resolving on FAILURE is deliberate: the write fails its own commit anyway, better than a Save hung for
+// ever. loadOverrides() runs unconditionally in the AUTHORISED init branch, after `sessionReady`, so no write
+// path pends indefinitely.
 /** @type {(v?: any) => void} */
 let _resolveOverridesReady = () => {};
 const _overridesReady = new Promise(res => { _resolveOverridesReady = res; });
@@ -134,19 +109,12 @@ const _overridesReady = new Promise(res => { _resolveOverridesReady = res; });
 /** @returns {Promise<void>} Resolves when the initial override load has settled (success or failure). */
 export function whenOverridesReady() { return _overridesReady; }
 
-// SUCCESS state, separate from the settled promise above. `_overridesReady` resolves on FAILURE too,
-// but a failed initial read leaves `_allOverrides` EMPTY, and the cache-reading write decisions would
-// silently build from nothing (the failures listed above). So those paths ALSO check this and REFUSE to
-// write on a never-successfully-loaded cache (with a clear "reload" message). Set by a successful
-// loadOverrides OR an explicit setAllOverrides; a later refresh failure leaves the last-good data intact.
-//
-// ── IT IS A COVERAGE RECORD, NOT A FLAG ─────────────────────────────────────────────────────────
-//
-// The load is STAGED — the selected member on the critical path, everyone else only when the
-// All-staff view asks — so "the load succeeded" and "we know about this member" are different
-// questions; answering the second with the first re-opens every failure above for a member selected
-// before their slice has arrived. The rules live in `admin-override-coverage.js`, pure and tested,
-// because an empty slice and an unfetched member are indistinguishable by looking at the data.
+// SUCCESS state, separate from the settled promise: a failed initial read leaves the cache EMPTY, so the
+// cache-reading write paths ALSO check this and REFUSE (with a "reload" message). Set by a successful load or
+// setAllOverrides; a later failure keeps the last-good data.
+// IT IS A COVERAGE RECORD, NOT A FLAG: the load is STAGED (selected member first, everyone on the All-staff
+// view), so "the load succeeded" and "we know this member" are different questions. The rules are in
+// `admin-override-coverage.js`, pure and tested — an empty slice and an unfetched member look identical.
 /** @type {import('./admin-override-coverage.js').Coverage} */
 let _coverage = emptyCoverage();
 
@@ -169,10 +137,8 @@ let _overridesTruncated = false;
 export function getAllOverrides()    { return _allOverrides; }
 
 /**
- * Replace the cache through a transform, WITHOUT touching what the cache claims to know.
- *
- * The one door for the post-write cache updates. They rearrange rows; they learn nothing — so
- * routing them through `setAllOverrides` (which asserts completeness) would make a save or a delete
+ * Replace the cache through a transform WITHOUT touching what it claims to know — the door for post-write
+ * updates, which learn nothing. Through `setAllOverrides` (an assertion of completeness) a save would
  * silently grant authority over every member.
  * @param {(rows: any[]) => any[]} fn
  * @returns {void}
@@ -191,11 +157,10 @@ export function isTruncated() { return _overridesTruncated; }
 /** @param {any[]} arr */
 export function setAllOverrides(arr) {
     _allOverrides = arr;
-    // A TEST SEAM: nothing in the app calls it — the delete paths drop rows through `removeFromCache`.
-    // Setting the cache to a known state is itself a "ready" signal, so write-path unit tests can seed
-    // it and still pass the whenOverridesReady() gate.
-    // AN ASSERTION OF COMPLETENESS, so it grants FULL coverage. Use it only when the array genuinely
-    // is the whole cache. To DROP rows, use `removeFromCache`: a delete must not widen the claim.
+    // A TEST SEAM (the app drops rows through `removeFromCache`): seeding the cache is itself a "ready"
+    // signal for whenOverridesReady().
+    // AN ASSERTION OF COMPLETENESS — FULL coverage. To DROP rows use `removeFromCache`: a delete must not
+    // widen the claim.
     _coverage = withAll(_coverage);
     _resolveOverridesReady();
 }
@@ -204,9 +169,9 @@ export function setAllOverrides(arr) {
 const _isManualOn = (o, m, d) => o.memberName === m && o.date === d && (o.source || '') !== 'roster_import';
 
 /**
- * The documents a MANUAL write of this member's date replaces: whatever won the day — an import,
- * say — and every manual record of it, an older duplicate included; never the fixed id the write
- * itself lands on (`manualOverrideId`), which it overwrites rather than deletes.
+ * The documents a MANUAL write of this member's date replaces: whatever won the day and every manual record
+ * of it, an older duplicate included — never the fixed id the write lands on (`manualOverrideId`), which it
+ * overwrites.
  * @param {string} memberName @param {string} date @param {string|null|undefined} winnerId @returns {string[]}
  */
 export function idsReplacedBy(memberName, date, winnerId) {
@@ -216,10 +181,9 @@ export function idsReplacedBy(memberName, date, winnerId) {
 }
 
 /**
- * Ids being DELETED, widened by the manual duplicates each one OUTRANKS — the copies that would
- * resurface the moment it went. Only those: taking every manual record of the day would delete the
- * one on screen too. The rule is `withOutrankedManualCopies` (override-utils.js), asked of this
- * cache — one rule, which a booked period's ✕ asks too (`periodDelete`).
+ * Ids being DELETED, widened by the manual duplicates each OUTRANKS (which would resurface the moment it
+ * went) — only those, or the one on screen would go too. The rule is `withOutrankedManualCopies`
+ * (override-utils.js), shared with a booked period's ✕.
  * @param {Iterable<string>} ids @returns {Set<string>}
  */
 export function withManualDuplicates(ids) {
@@ -227,9 +191,8 @@ export function withManualDuplicates(ids) {
 }
 
 /**
- * What a delete of `picked` removes, as chunks of at most `size` ids that NEVER SPLIT A DAY: each
- * picked row travels with the older copies it outranks (`withManualDuplicates`). A delete that stops
- * part way must not take a row and leave its older copy behind to resurface as the day's value.
+ * A delete of `picked` as chunks of at most `size` ids that NEVER SPLIT A DAY: each row travels with the
+ * older copies it outranks, so a delete stopped part way cannot leave a copy to resurface.
  * @param {string[]} picked @param {number} size @returns {string[][]}
  */
 export function deleteChunks(picked, size) {
@@ -247,11 +210,8 @@ export function deleteChunks(picked, size) {
 }
 
 /**
- * Drop deleted rows from the cache WITHOUT widening what the cache claims to know.
- *
- * `setAllOverrides` is an assertion of completeness and grants full coverage. A delete is the
- * opposite: it removes data and learns nothing. Routed through the assertion, the next "All staff"
- * view would render from one member's slice and call it everybody.
+ * Drop deleted rows WITHOUT widening what the cache claims to know: through `setAllOverrides` the next "All
+ * staff" view would render one member's slice as everybody.
  * @param {Set<string>|string[]} ids Firestore document IDs that no longer exist
  * @returns {void}
  */
@@ -261,13 +221,10 @@ export function removeFromCache(ids) {
 }
 
 
-// ── ONE LOAD AT A TIME, BUT NEVER THE WRONG ONE ─────────────────────────────────────────────────
-//
-// The in-flight guard is keyed by the QUERY. Same key → share the flight (a retry of the same query;
-// two snapshots resolving out of order would let the older win). DIFFERENT key → CHAIN behind it:
-// a shared flight meant a second member selected during the first's load was never fetched, and the
-// week grid sat on "Loading…" for ever. Chaining guarantees the query runs and keeps the writes
-// ordered, so a collection read can never land on top of a member read it started before.
+// ── ONE LOAD AT A TIME, BUT NEVER THE WRONG ONE ── Keyed by the QUERY. Same key → share the flight (two
+// snapshots out of order would let the older win). DIFFERENT key → CHAIN behind it: sharing left a second
+// member never fetched. Chaining keeps the writes ordered, so a collection read cannot land on top of a
+// member read it started before.
 /** @type {Promise<void>|null} */
 let _loadInFlight = null;
 /** @type {string|null} */
@@ -282,9 +239,8 @@ let _onlineRetry = null;
 let _onlineRetryEveryone = false;
 
 /**
- * A read that SUCCEEDED answers the retry waiting for the signal, when it read at least what that
- * retry would — so the signal's return does not read the same thing again for nothing. A member read
- * does not answer a whole-collection retry; a whole-collection read answers either.
+ * A SUCCESSFUL read answers the retry waiting for the signal when it read at least what that retry would. A
+ * member read does not answer a whole-collection retry; a whole-collection read answers either.
  * @param {boolean} everyone  what the read that succeeded covered
  */
 function settleOnlineRetry(everyone) {
@@ -298,19 +254,15 @@ function settleOnlineRetry(everyone) {
 export function whenLoadSettled() { return _loadInFlight ?? Promise.resolve(); }
 
 /**
- * Load override documents into `_allOverrides`, then render the table, week grid and banners.
+ * Load overrides into the cache, then render the table, week grid and banners.
  *
- * STAGED: the selected member on the critical path, everyone else only when the All-staff view asks.
- * Why one member is the right scope — and why a date window is not — is argued in
- * `admin-override-coverage.js`, which owns the concept.
+ * STAGED: the selected member on the critical path, everyone else when the All-staff view asks (why a member
+ * and not a date window: `admin-override-coverage.js`). `everyone` defaults to what the cache already claims,
+ * so later resyncs never silently narrow the list.
  *
- * `everyone` defaults to whatever the cache already claims, so once an admin has opened All staff,
- * later resyncs keep the list whole rather than silently narrowing it under them.
- *
- * NO READ BEFORE THE SESSION. On an iPhone the page often boots BEFORE it is signed in: the page
- * signs in silently (`ensureFirebaseSession`), and Firestore holds a read only until Auth has
- * STARTED, not until that sign-in lands — so a read went out with no credential, was refused, and
- * nothing read again. After boot `sessionReady` has long resolved, so this costs a later read nothing.
+ * NO READ BEFORE THE SESSION: on an iPhone the page often boots before its silent sign-in lands, and
+ * Firestore holds a read only until Auth has STARTED — the read went out with no credential, was refused, and
+ * nothing read again. After boot `sessionReady` has resolved, so this costs nothing.
  * @param {{ everyone?: boolean, member?: string }} [opts]
  * @returns {Promise<void>}
  */
@@ -334,31 +286,23 @@ export async function loadOverrides(opts = {}) {
 const CACHED_READ = 'served-from-cache';
 
 /**
- * A read the SERVER did not answer is not a load.
- *
- * With `persistentLocalCache`, `getDocs` on a dead signal does not fail — it resolves from this
- * device's cache, which holds only what this device read before, and can be EMPTY. Granting coverage
- * from that tells Admin "no saved changes" and lets a save go ahead: a booking it cannot see is one it
- * does not delete, and a balance from a partial list is too generous. So it is a FAILED load, through
- * the failure path every surface already handles (the failed state, Retry, the save refusal).
+ * A read the SERVER did not answer is not a load. With `persistentLocalCache`, `getDocs` offline resolves
+ * from this device's cache, which can be EMPTY; coverage from that says "no saved changes" and lets a save
+ * delete nothing it should and price a balance too generously. So it is a FAILED load, through the existing
+ * failure path.
  * @param {{ metadata?: { fromCache?: boolean } }|null|undefined} snap  a Firestore snapshot
  */
 function refuseCachedRead(snap) {
     if (snap?.metadata?.fromCache) throw Object.assign(new Error('Overrides read was served from the offline cache'), { code: CACHED_READ });
 }
 
-// ── A DELETE MAY NOT DESTROY A NEWER EDIT ───────────────────────────────────────────────────────
-// Admin's cache is read once and never refreshes on its own, and a manual record has ONE id per
-// member and day. So a delete of a row seen this morning could silently destroy a colleague's
-// rewrite under that id. Every delete compares what it removes with what this page showed, and
-// refuses on any difference; an ordinary save is checked too whenever the server can be asked
-// (`commitChecked`, below).
-//
-// THE COMPARISON AND THE DELETE ARE ONE TRANSACTION. As a re-read then a separate batch, a colleague's
-// edit landing between the two was deleted anyway — reproduced. Inside a transaction Firestore re-runs
-// the comparison whenever a document it read changes before the commit. The comparison is the whole
-// record (`sameOverrideRecord`). The price: a transaction is never held on the device, so a delete
-// needs a connection.
+// ── A DELETE MAY NOT DESTROY A NEWER EDIT ── Admin's cache never refreshes on its own and a manual record
+// has ONE id per member and day, so a delete of a row seen this morning could destroy a colleague's rewrite.
+// Every delete compares what it removes with what this page showed and refuses on any difference; an ordinary
+// save is checked too when the server can be asked (`commitChecked`).
+// THE COMPARISON AND THE DELETE ARE ONE TRANSACTION (as a re-read then a batch, an edit between the two was
+// deleted — reproduced): Firestore re-runs it whenever a read document changes. The comparison is the whole
+// record (`sameOverrideRecord`). The price: a delete needs a connection.
 
 /** What a delete refused because the day changed underneath it says. TRUE only of one transaction:
  *  a bulk delete that refuses after some of its chunks has its own words (admin-saved-changes.js). */
@@ -367,11 +311,9 @@ export const CHANGED_ELSEWHERE_LINE = 'Someone else has changed this since your 
 export const UNCHECKED_DELETE_LINE = "Couldn't check for newer changes, so nothing was deleted. Reconnect and try again.";
 
 /**
- * The cached rows whose server copy is no longer the record this page showed — or that the server
- * cannot vouch for. A row the server no longer holds is not a difference: it is already gone.
- * A PRE-CHECK, outside any transaction, so what it approves can still change before a delete lands:
- * the bulk delete runs it first so that a list several chunks long is refused whole rather than part
- * deleted, and each chunk is then checked again inside its own transaction (`deleteIfUnchanged`).
+ * The cached rows whose server copy is no longer what this page showed, or that the server cannot vouch for
+ * (gone is not a difference). A PRE-CHECK outside any transaction, so a list several chunks long is refused
+ * whole rather than part deleted; each chunk is checked again in its own transaction (`deleteIfUnchanged`).
  * @param {Array<{id: string}>} rows
  * @returns {Promise<Array<any>>}
  */
@@ -392,9 +334,8 @@ async function findChangedSince(rows) {
 }
 
 /**
- * Null when the rows may be deleted; otherwise the line to show the person who asked. Each item is
- * either the ROW the page showed (best: captured before any reload) or an id, looked up in the
- * cache. An id the cache cannot resolve is skipped — there is nothing shown to compare against.
+ * Null when the rows may be deleted, else the line to show. Each item is the ROW the page showed (best) or an
+ * id looked up in the cache; an unresolvable id is skipped.
  * @param {Iterable<string|{id: string}>} items
  * @returns {Promise<string|null>}
  */
@@ -412,19 +353,14 @@ export async function staleDeleteVerdict(items) {
 export const DELETE_REFUSED = 'overrides/delete-refused';
 
 /**
- * What a FAILED DELETE says, for every Admin surface that deletes (a Saved Changes row, Delete
- * selected, a Recorded-dates row's ✕) — one wording, so none can drift.
- *
- * A DELETE NEVER SAYS "Couldn't save" (a ✕ once fell through to the save path's message). Each cause
- * keeps its own branch, in the order nothing can confuse:
- *   · REFUSED (`DELETE_REFUSED`) — the server held something the page did not show; nothing was
- *     deleted, and the refusal's own line names the days;
+ * What a FAILED DELETE says on every Admin surface that deletes — one wording. A DELETE NEVER SAYS "Couldn't
+ * save". Branches, in order:
+ *   · REFUSED (`DELETE_REFUSED`) — nothing deleted; the refusal's line names the days;
  *   · OFFLINE (`unavailable`) — never blamed on anything else (admin-2-10);
- *   · UNKNOWN OUTCOME (`unconfirmedWriteLine`) — signed out while it waited, or an earlier write on
- *     the page unconfirmed: it may still land, so it is never called a failure;
- *   · anything else — "<what> — " and what to do about it, said for where the fix is: a refusal of
- *     access is a sign-in, not a poor signal (`isAccessFailure`).
- * The ⚠ is part of the line (status-text.js keeps it out of what a screen reader hears).
+ *   · UNKNOWN OUTCOME (`unconfirmedWriteLine`) — it may still land, so never called a failure;
+ *   · anything else — "<what> — " and the fix; a refusal of access is a sign-in, not a poor signal
+ *   (`isAccessFailure`).
+ * The ⚠ is part of the line (status-text.js keeps it from screen readers).
  * @param {any} err
  * @param {string} what the lead of the last branch: 'Could not delete', 'Bulk delete failed'
  * @returns {string}
@@ -439,9 +375,8 @@ export function deleteFailureLine(err, what) {
 }
 
 /**
- * The rows as this page shows them NOW, for `ids` — called at the moment the person acts, before any
- * await a load could land in, so the comparison is with what they SAW rather than with whatever a
- * later read put in the cache. An id the cache does not hold stays an id.
+ * The rows as shown NOW — called when the person acts, before any await, so the comparison is with what they
+ * SAW.
  * @param {Iterable<string>} ids @returns {Array<string|any>}
  */
 export function asShown(ids) {
@@ -450,51 +385,34 @@ export function asShown(ids) {
 }
 
 /**
- * Commit `write`'s writes in ONE transaction that first re-reads every document they delete or
- * overwrite, and REFUSES — writing nothing, `DELETE_REFUSED` with `line` — unless each is still what
- * this page holds for it. `items` are those documents: a ROW as the page showed it (best —
- * `asShown`), or an id, looked up in the cache now. On the server each must be:
- *  - for a row: the same record (`sameOverrideRecord`), or gone — a document already deleted is no
- *    difference — unless its id is in `mustExist`, for a rewrite that depends on it being there;
- *  - for an id the cache does not hold: nothing at all, because a record there is one this page
- *    never showed anybody.
- * Every read comes before any write, as Firestore requires; and when a document read here changes
- * before the commit, Firestore runs the whole function again, so a colleague's edit landing after the
- * read meets the comparison on the re-run instead of slipping under it.
+ * Commit `write` in ONE transaction that first re-reads every document it deletes or overwrites and REFUSES —
+ * writing nothing, `DELETE_REFUSED` with `line` — unless each is still what this page holds. On the server
+ * each must be:
+ *  - for a row (best: `asShown`): the same record (`sameOverrideRecord`), or gone — unless its id is in
+ *    `mustExist`;
+ *  - for an id the cache does not hold: nothing at all (a record there was never shown to anybody).
+ * All reads precede writes; Firestore re-runs the function when a read document changes, so a late
+ * colleague's edit meets the comparison.
  *
- * ITS OWN WRITE IS NOT A COLLEAGUE'S. Firestore also re-runs the function after a
- * commit whose ANSWER was lost (`unavailable`, `deadline-exceeded`), and the commit may have landed:
- * the re-run then reads this call's own write. A delete meets nothing there, which is no difference;
- * a REWRITE meets a record that is no longer the one the page showed, and would say "nothing was
- * saved" about a save that was made. `alreadyDone(latest, attempt)` answers that: when it holds, the
- * server already says what this commit would, so nothing is written and nothing refused — `done` says
- * so. `attempt` counts the runs of this call, from 1: on the FIRST nothing of this call's can have
- * landed yet, which a caller may insist on (`commitChecked` → `lostAnswerOnly`).
+ * ITS OWN WRITE IS NOT A COLLEAGUE'S: Firestore also re-runs after a commit whose ANSWER was lost, which may
+ * have landed. A REWRITE would then meet its own record and say "nothing was saved" about a save that was
+ * made: `alreadyDone(latest, attempt)` recognises it (`done`). `attempt` counts from 1; on the first nothing
+ * of this call can have landed (`commitChecked` → `lostAnswerOnly`).
  *
- * GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE. An id in `mustExistFirst` must still exist when
- * the FIRST attempt reads it: a row gone there was deleted by somebody else after the page read it, and
- * is refused by its date like any change. On a later attempt gone stays "no difference", for the reason
- * above: the re-run can be meeting this call's own delete, whose answer was lost. Default empty, so no
- * other caller changes. The leave sheet's removal passes the rows it deletes (al-leave-save.js), because
- * logging a colleague's cancellation as its own would let its Undo bring that leave back. (A re-run
- * forced by a document changing under the first read is also "later", so a delete landing in that gap is
- * not caught: the side the lost answer makes us take.)
+ * GONE ON THE FIRST ATTEMPT CAN BE A COLLEAGUE'S DELETE: an id in `mustExistFirst` gone at the first read is
+ * refused by its date; later, gone stays "no difference" (it may be our own lost-answer delete). The leave
+ * sheet's removal passes its rows (al-leave-save.js): logging a colleague's cancellation as its own would let
+ * Undo bring that leave back.
  *
- * An id in `mustBeAbsent` must hold NOTHING on the server, whatever the cache holds under it
- * now: the fixed id of a day whose row showed no record there, where a colleague's save of the same
- * day lands — and a read since can have put it in the cache, which would then expect it. A row given
- * for the same id still wins. `line` may be a function of the DATES that changed, to name them.
+ * An id in `mustBeAbsent` must hold NOTHING on the server whatever the cache now holds — the fixed id of a
+ * day shown empty, where a colleague's save lands. A row given for the same id wins. `line` may be a function
+ * of the changed DATES.
  *
- * THIS DEVICE'S OWN UNSENT SAVES GO FIRST. A save made offline waits in the device's queue and shows
- * as saved, but the transaction reads the SERVER: a delete of such a record found nothing, said
- * "Deleted", and the queued save then put the record back. So the transaction starts only once none
- * of the records this commit touches has a write of this account's still on its way
- * (`whenOwnWritesSentFor`, claim-retry.js → `ownWritesSentFor`): online those records are asked first,
- * and only one still queued, or one the cache cannot answer, waits for the queue to drain (the SDK's
- * whole-queue wait can be held up for good by ANOTHER account's leftover write, which no record of
- * ours carries). A record still queued when that wait runs out ends as a transaction that never reached the server does,
- * `unavailable` — `commitChecked` then holds a save that only writes BEHIND the queue, and a removal
- * is refused, writing nothing.
+ * THIS DEVICE'S OWN UNSENT SAVES GO FIRST: an offline save shows as saved but the transaction reads the
+ * SERVER, so a delete "succeeded" and the queued save put the record back. The transaction waits until none
+ * of its records has this account's write on its way (`whenOwnWritesSentFor`, claim-retry.js — per record,
+ * because the SDK's whole-queue wait can be held for good by ANOTHER account's leftover write). Still queued
+ * at the bound → `unavailable`: `commitChecked` holds a save behind the queue, and a removal is refused.
  * @param {Iterable<string|{id: string}>} items
  * @param {(tx: any, latest: Map<string, any>) => void} write  adds the writes to `tx`; `latest` is each
  *        id's server data (or null) as this attempt read it — called again on every re-run
@@ -549,9 +467,8 @@ export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAb
 }
 
 /**
- * Delete `items` only if each is still what this page showed — ONE transaction, so all of them or
- * none. The one delete every Admin surface makes (Saved Changes, a booked period, the bulk delete's
- * chunks); the week-grid save, which deletes and writes in one commit, calls `commitIfUnchanged`.
+ * Delete `items` only if each is still what this page showed — ONE transaction, all or none. The one delete
+ * every Admin surface makes; the week-grid save uses `commitIfUnchanged`.
  * @param {Iterable<string|{id: string}>} items rows as shown (`asShown`), or ids
  * @returns {Promise<void>}
  */
@@ -562,33 +479,22 @@ export async function deleteIfUnchanged(items) {
     });
 }
 
-// ── AN ORDINARY SAVE IS CHECKED TOO, WHENEVER THE SERVER CAN BE ASKED ───────────────────────────
-// Every Admin save of a day — the week grid's and a leave or absence range's — commits through
-// `commitChecked`: ONLINE, in one transaction that refuses, writing nothing, unless each day it writes
-// still holds what this page showed; OFFLINE, as a batch held on the device, unchecked. Offline-first
-// is the older promise, and a device that cannot reach the server cannot ask it anything. What remains
-// is KNOWN_LIMITATIONS.md → "Two editors on one day".
-//
-// What a day must still hold is what its caller SHOWED (`shownFor`): the record the day was drawn
-// from, still there and unchanged — and nothing at the day's fixed id (override-id.js), where a
-// colleague's save of the same day lands, unless that record is the one shown.
-//
-// "Online" is a guess until the server answers: `navigator.onLine` is true on a phone with full bars
-// and no data. So a transaction that ends without reaching the server (Firestore has tried five times
-// over about eight seconds) is taken as offline and the save is held instead — rewriting the same
-// records at the same fixed ids if a last attempt landed with its answer lost. Likewise when this
-// device's earlier saves have not reached the server in time (`commitIfUnchanged`): the held batch
-// joins the queue behind them, so they land in the order they were made.
+// ── AN ORDINARY SAVE IS CHECKED TOO, WHENEVER THE SERVER CAN BE ASKED ── Every Admin save of a day commits
+// through `commitChecked`: ONLINE in one transaction that refuses unless each day still holds what this page
+// showed (`shownFor`: the drawn record unchanged, and nothing else at the day's fixed id); OFFLINE as a batch
+// held on the device, unchecked (offline-first; KNOWN_LIMITATIONS.md → "Two editors on one day").
+// "Online" is a guess (`navigator.onLine` is true with no data), so a transaction that never reaches the
+// server (five tries, ~8 s) is taken as offline and the save held — rewriting the same fixed ids if a last
+// attempt landed. Likewise when this device's earlier saves are still queued: the held batch joins behind
+// them, in order.
 
 /** How a transaction ends when it never reached the server — asked with an error's code, which may be missing. @type {Set<string|undefined>} */
 const NO_SERVER = new Set(['unavailable', 'deadline-exceeded']);
 
 /**
- * Commit an ordinary save of days: checked in ONE transaction when the server can be
- * reached, held on the device as a batch when it cannot. `write` adds the save to either — every
- * `set` a day's record at its fixed id, every `delete` a copy it replaces or a day it removes — and
- * is first run against a recorder, so the check knows each document the save touches from the save
- * itself, and recognises the save's own records after a lost answer (`commitIfUnchanged`).
+ * Commit an ordinary save of days: checked in ONE transaction when the server is reachable, held as a batch
+ * when not. `write` (sets at fixed ids, deletes of replaced copies) runs first against a recorder, so the
+ * check knows each document from the save itself and recognises its own records after a lost answer.
  * @param {(w: any) => void} write
  * @param {{ shownFor: (memberName: string, date: string) => any, removed?: Iterable<string|{id: string}>,
  *           line: string|((dates: string[]) => string), holdOffline?: boolean, lostAnswerOnly?: boolean,
@@ -620,11 +526,10 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
             if (shown?.id) { items.push(shown); mustExist.push(shown.id); }
             if (shown?.id !== id) { items.push(id); mustBeAbsent.push(id); }
         }
-        // The server already holds this save: every record as written (bar its stamp, which only the
-        // server knows), with the same leave-sheet Save's id or none (`uploadId`, al-leave-log.js) —
-        // a record exactly like this save with another writer's mark, or without the mark this save
-        // carries, is somebody else's write — and every deleted copy gone. Never true of an empty
-        // save: an empty `every` would call a refusal done.
+        // The server already holds this save: every record as written (bar the server stamp), with the same
+        // leave-sheet Save id or none (`uploadId`, al-leave-log.js) — another writer's mark makes it somebody
+        // else's — and every deleted copy gone. Never true of an empty save (an empty `every` would call a
+        // refusal done).
         const stamp = new Date();
         const alreadyDone = (/** @type {Map<string, any>} */ latest, /** @type {number} */ attempt) => sets.size > 0
             && (!lostAnswerOnly || attempt > 1)
@@ -638,11 +543,9 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
             if (!holdOffline || !NO_SERVER.has(/** @type {{ code?: string }|null|undefined} */ (err)?.code)) throw err;
         }
     }
-    // HELD OFFLINE, a delete must travel with a set (24-hour check, 27 Nov 2026). A queued delete reads as
-    // no record at all, so the next online save's "records first" check (`recordsClearOfOwnWrites`,
-    // claim-retry.js) cannot see it, and the delete would land after that save. A set queued beside it
-    // reads as queued, so the check waits. Every held save today is a set with the copies it replaces; one
-    // that only deletes is refused here rather than held.
+    // HELD OFFLINE, a delete must travel with a set (27 Nov 2026): a queued delete reads as no record, so the
+    // next online save's check (`recordsClearOfOwnWrites`) cannot see it and it would land after that save. A
+    // delete-only save is refused rather than held.
     const batch = writeBatch(db);
     let sets = 0, deletes = 0;
     write({ set: (/** @type {any} */ ref, /** @type {any} */ data) => { sets++; batch.set(ref, data); },
@@ -654,12 +557,10 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
     return { checked: false, done: false };
 }
 
-// ── MOVING A DAY BETWEEN ALLOWANCES REWRITES IT AS LEAVE, SO IT CHECKS FIRST ───────────────────
-// The choice of which year's allowance a January leave day comes out of (leave-year.js) is saved as
-// a fresh annual-leave record. On a stale page that could RESURRECT leave cancelled elsewhere, or
-// write leave over a shift a manager has just given. So the save goes through `commitIfUnchanged`
-// (admin-leave-year-save.js) in one transaction: the record shown must still be there and unchanged,
-// and the fixed manual id it lands on must hold nothing this page has not loaded.
+// ── MOVING A DAY BETWEEN ALLOWANCES REWRITES IT AS LEAVE, SO IT CHECKS FIRST ── The leave-year choice
+// (leave-year.js) saves a fresh AL record; on a stale page that could RESURRECT cancelled leave or overwrite
+// a manager's new shift. So it goes through `commitIfUnchanged` (admin-leave-year-save.js): the shown record
+// unchanged, and nothing unloaded at the fixed manual id.
 
 /** What a refused choice says when the day has changed since the page loaded. */
 export const LEAVE_YEAR_CHANGED_LINE = 'This day has changed since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.';
@@ -777,11 +678,8 @@ async function _loadOverridesInner(opts) {
 }
 
 /**
- * Ensure the cache holds this member authoritatively, fetching if it does not.
- *
- * The member-change path's entry point. A no-op — and importantly a SYNCHRONOUSLY-resolved one —
- * when the member is already covered, so switching back to somebody already loaded costs nothing
- * and does not flash a loading state.
+ * Ensure the cache holds this member authoritatively, fetching if not — a SYNCHRONOUSLY-resolved no-op when
+ * already covered, so switching back flashes no loading state.
  * @param {string} member
  * @returns {Promise<void>}
  */

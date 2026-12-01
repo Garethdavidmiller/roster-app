@@ -1,56 +1,31 @@
 // @ts-check
 /**
- * al-leave-log.js — the Annual Leave sheet's upload log: what the logs already written say about a new
- * file (`judgeUploads`), what a Save's own log lists (`logLists`, `landedWrites`, `logFields`), and what
- * an Undo of it may take back or put back (`planUndo`). Phase 2b of the annual leave uploader
- * (docs/DECISIONS.md → The annual leave uploader). Pure: no DOM, no Firebase. What one Save writes, person
- * by person, is al-leave-plan.js's, and this module reads its plans; the writer is al-leave-save.js.
+ * al-leave-log.js — the Annual Leave sheet's upload log: what earlier logs say about a new file
+ * (`judgeUploads`), what a Save's own log lists (`logLists`, `landedWrites`, `logFields`), and what an Undo
+ * may take back or put back (`planUndo`). Pure. The plans are al-leave-plan.js's (its header's day table is
+ * "(header)" for a KIND of write); the writer is al-leave-save.js (docs/DECISIONS.md → The annual leave
+ * uploader).
  *
- * Where a comment here says "(header)" of a KIND of write or a question — `fromAbsence`, `fromShift`, `removedReplaced`,
- * an allowance — it is al-leave-plan.js's header, whose day table says what each kind writes; where it
- * says it of the mark, the log or the New Year, it is this one.
+ * ── EVERY RECORD A SAVE WRITES CARRIES THAT SAVE'S ID (15 Nov 2026) ── The log's id is minted before
+ * anything is sent and every write carries it (`uploadId`, buildOverrideWrite's third argument;
+ * firestore.rules accepts it only on the admin's manual AL). Every other writer drops it, so the first
+ * rewrite of the day by anybody removes the mark, and a record still carrying it is that Save's, unchanged —
+ * the test behind `landedWrites`, `logLists` and `planUndo`. A log from before the mark (no `writesMarked`)
+ * cannot tell its days from a later change: ITS UNDO IS NOT OFFERED and `planUndo` takes nothing back for it
+ * (its days are removed by hand in Admin — the side to be wrong on). Such logs go with their year
+ * (`pruneUploadLogs`).
  *
- * ── EVERY RECORD A SAVE WRITES CARRIES THAT SAVE'S ID (external review, 15 Nov 2026) ────────────
+ * ── THE LOG IS WRITTEN FROM WHAT THE SERVER SAYS, NOT FROM WHAT WAS SENT ── After a Save every compared
+ * person is read again: `inLine` is every sheet leave day then held as leave, `added` only the days the read
+ * shows this Save created, still marked. A part with no answer may still have landed, so nothing is assumed.
+ * A DAY THE SAVE WAS REFUSED ON IS NEVER ITS OWN: the refusal's days are `exclude`d from what landed, so a
+ * receipt never counts a refused day. (A record left by an earlier lost-answer attempt there is not claimed,
+ * so Undo keeps it — removable by hand.) A refused part's REMOVALS are claimed only where a record of that
+ * part shows it committed (`landedWrites`).
  *
- * The upload log's id is minted before anything is sent, and every write carries it (`uploadId`,
- * buildOverrideWrite's third argument; firestore.rules takes it only on manual annual leave written by
- * the admin). Every other writer builds its record without it, so the mark goes with the first rewrite
- * of the day by anybody — a colleague, the same admin in Admin or in another tab, a leave-year move —
- * and a record still carrying it is that Save's write, unchanged. That is how a day is known to be the
- * Save's everywhere below: what landed (`landedWrites`), what the log calls added (`logLists`) and what
- * an Undo may take back (`planUndo`).
- *
- * It replaced a judgement by date. The log is written last, after the records and a read of them, and
- * the first rule took any record its author wrote no later than the log for the Save's own — so a change
- * the same admin made in the gap between the Save and its log was undone with it. A log written before
- * the mark (no `writesMarked`: a Save before v26.15, 15 Nov 2026) has no marked records, so nothing can
- * tell its days from a change made since. ITS UNDO IS NOT OFFERED, and `planUndo` takes nothing back for
- * it (review, 18 Nov 2026): judged by date, as it was until then, it took back the very change the mark
- * exists to protect. Its days are removed by hand in Admin instead — the side to be wrong on (below).
- * Such logs go with their year (al-leave-save.js → `pruneUploadLogs`).
- *
- * ── THE LOG IS WRITTEN FROM WHAT THE SERVER SAYS, NOT FROM WHAT WAS SENT ────────────────────────
- *
- * After a Save the app reads every compared person again, and `logLists` builds the upload log from
- * that read: `inLine` is every sheet leave day the app then holds as leave, and `added` only the days
- * the read shows this Save created, still carrying its id. A part that ended with no answer from the
- * server may still have landed, so nothing about it is assumed either way.
- *
- * A DAY THE SAVE WAS REFUSED ON IS NEVER ITS OWN (review, 15 Nov 2026). The admin's own booking of the
- * same day, made by hand after the check, is the Save's record field for field but for the id it lacks.
- * The refusal names the days that had changed, and those are `exclude`d from what landed too, so a
- * receipt never counts a day for a person it says was refused. (A part refused on a re-run, after an
- * attempt whose answer was lost, can leave the Save's own record on such a day. It is not claimed, so an
- * Undo keeps it: the side to be wrong on, since a day kept can be removed by hand and one undone is gone.)
- * A refused part's other REMOVALS are claimed only where a record of that part shows it committed (`landedWrites`).
- *
- * ── PROTECTION REACHES ACROSS THE NEW YEAR ──────────────────────────────────────────────────────
- *
- * Each year's sheet runs into the first days of the next January, so last year's log can call a day
- * of this file in line. `judgeUploads` takes every log it is given for protection, and the card reads
- * last year's with this year's; which copy is newer is still this year's logs' question alone. And a
- * sheet for a year before last is a check only: its logs are deleted by every Save (`pruneUploadLogs`),
- * so its own log would go the moment it was written, and with it the protection.
+ * ── PROTECTION REACHES ACROSS THE NEW YEAR ── A sheet runs into next January, so `judgeUploads` protects
+ * with this year's and last year's logs (which copy is newer is this year's logs' question alone). A sheet
+ * for a year before last is a check only: every Save prunes its logs.
  */
 
 import { manualOverrideId } from './override-id.js';
@@ -95,36 +70,20 @@ const SHIFT = 'shift';
  */
 
 /**
- * What the logs already written say about a new file (header): whether it may be saved at all, and
- * which days earlier Saves brought into line. `logs` are this year's and last year's (header).
- *   · A copy saved BEFORE the newest one logged for its year is refused by name. The same copy again
- *     is allowed: what its last Save wrote shows as already right, so a Save that stopped half way is
- *     finished by uploading it again.
- *   · `protectedKeys`: every day any log calls in line, less what an undo took back AFTER that log was
- *     written — its own, or a later one's — and less what a LATER Save removed (both below).
- *   · `undoable`: the Save whose Undo is offered, or null (below).
- *
- * ── THE UNDO ON OFFER IS THE LATEST SAVE THAT ADDED LEAVE (review of v26.22) ─────────────────────
- *
- * A Save where only rewrites landed (swaps) is logged, for its days in line and its copy of the
- * workbook, with nothing `added` — so it has no Undo of its own, and as the newest log it took the
- * earlier Save's Undo off the screen. A log that added nothing is now passed over; nothing further
- * back is: one Undo, of the latest Save that added leave, and none once that is undone (the rules let
- * a log be undone once). Taking it back past a later Save is safe because an Undo removes only a record
- * still carrying its Save's mark (`planUndo`), and a later swap rewrites the record without it. A Save
- * from before the mark is that Save all the same, but its Undo is withheld (header): it comes back as
- * `unmarked`, so the card can name it and say why there is no Undo, rather than show nothing.
- *
- * And the later log still calls the undone days in line, which protected them as "removed in the app
- * since" — so an undo takes a day out of every log written BEFORE it, as it always took it out of its
- * own: the Undo removed the day, not somebody in the app. A log written after the undo keeps its claim.
- *
- * THE SAME FOR A LATER SAVE'S REMOVAL. A day a log called in line that a later Save then REMOVED (it
- * lists the day in `removed`) was taken out by the uploader, because the sheet had lost it — not by
- * somebody in the app. Protected, a later copy of the sheet that has the day again could never add it
- * back: it would be shown as "removed in the app since" for good. So such a day leaves every log saved
- * before that Save — unless that Save's own Undo put it back (`restored`), which withdrew the removal and
- * leaves the earlier claim standing.
+ * What earlier logs (this year's and last year's) say about a new file:
+ *   · A copy older than the newest one logged for its year is refused by name. The same copy again is
+ *   allowed, so a Save stopped half way is finished by uploading it again.
+ *   · `protectedKeys`: every day any log calls in line, less what an undo took back after that log, and less
+ *   what a LATER Save removed.
+ *   · `undoable`: the Save whose Undo is offered, or null.
+ * THE UNDO ON OFFER IS THE LATEST SAVE THAT ADDED LEAVE: a swaps-only log has nothing `added` and is passed
+ * over (it once hid the earlier Save's Undo); one Undo, none once used (the rules allow one). Safe past a
+ * later Save, because Undo removes only records still carrying the mark. A pre-mark Save comes back as
+ * `unmarked`, so the card can say why there is no Undo.
+ * An undo takes its days out of every log written BEFORE it (the Undo removed the day, not somebody in the
+ * app); a log after the undo keeps its claim.
+ * A LATER SAVE'S REMOVAL likewise leaves every earlier log — else a later sheet that has the day again could
+ * never add it back — unless that Save's own Undo put it back (`restored`).
  * @param {{ logs: UploadLog[], file: import('./al-leave-file.js').LeaveFile }} a
  * @returns {{ newest: UploadLog|null, undoable: UploadLog|null, unmarked: UploadLog|null, older: boolean, sameFile: boolean,
  *             protectedKeys: Set<string> }}
@@ -172,10 +131,9 @@ export const changedDays = (l) => (Array.isArray(l?.added) ? l.added.length : 0)
     + (Array.isArray(l?.allowances) ? l.allowances.length : 0);
 
 /**
- * The two lists of an upload log, built from the comparison of what the app holds AFTER the Save
- * (header): `inLine`, every sheet leave day of every compared person the app now holds as leave; and
- * `added`, the days of `plans` this Save created that the read shows are still its own record — at
- * the fixed id, annual leave, written by `savedBy`, carrying the Save's `uploadId`. Sorted, each once.
+ * The upload log's two lists, from what the app holds AFTER the Save: `inLine`, every sheet leave day held as
+ * leave; `added`, the days this Save created still its own (fixed id, AL, by `savedBy`, carrying `uploadId`).
+ * Sorted, each once.
  * @param {{ after: import('./al-leave-compare.js').PersonComparison[], plans: PersonPlan[],
  *           recordsByName: Map<string, any[]>, savedBy: string, uploadId: string, exclude?: Map<string, string[]>,
  *           attempted?: Map<string, string[]>, unconfirmed?: Map<string, string[]>, allowanceRows?: any[] }} a
@@ -257,31 +215,17 @@ export function landedAllowances({ plans, allowanceRows, savedBy, attempted }) {
 const ADDING = ['add', 'add-swapped', 'add-over-absence', 'add-over-shift'];
 
 /**
- * The writes of `plans` that a read made after the Save shows landed as written, by person: the
- * record at the write's fixed id is annual leave for that person and day, written by `savedBy` as
- * Admin's leave card writes it, with the write's own swap answer, and still carries the Save's
- * `uploadId` (header). It is what the receipt counts once the server has been read, because a Save
- * whose answer was lost on the way back may have landed whole, and "Nothing was saved" would then be
- * untrue. `kinds` narrows it to the writes that create a record (`logLists`); `exclude`
- * takes out the days the Save was refused on, whatever the read finds there (header).
- *
- * A REMOVAL LANDED ONLY IF IT WAS SENT. A removal writes no record to carry the Save's mark,
- * so it is known only by its rows being gone — and a part never sent (after a refusal stopped its person,
- * or a stop ended the Save) has rows that can be gone too: deleted in Admin meanwhile, by a manager who
- * cancelled the leave. Logged as the Save's, its Undo would put the cancelled leave back. So a removal counts
- * only on a day in `attempted`, the days the Save sent or tried (al-leave-save.js → `attempted`); with no
- * `attempted`, none does — the side to be wrong on, since a day left out of the log stays removed, as the sheet says.
- *
- * NOR, IN A REFUSED PART, ONE THE READ CANNOT TELL WAS THE SAVE'S (review, 30 Nov 2026). The part is in `attempted`
- * whole, `exclude` only the days its refusal named, so an unnamed removal whose leave a manager cancelled before
- * the read was logged, and its Undo put the leave back. A part commits whole (one transaction) and a removal
- * leaves nothing to mark, so the evidence is a record of the SAME part (`saveParts`) still carrying this Save's
- * `uploadId`: the part committed on an attempt whose answer was lost. Without one the removal is left out — it
- * stays removed, only the Undo loses it: the header's trade-off for the days a re-run's refusal names.
- *
- * AND THE SAME FOR A PART A STOP CUT OFF (review, 1 Dec 2026) — offline, unconfirmed or failed, its answer never
- * came, so it is in `attempted` and may or may not have committed. `unconfirmed` names its days; its removals
- * need the same evidence. Its adds are not excluded: each proves itself by its own mark (`landedAs`).
+ * The writes that a post-Save read shows landed as written, by person (fixed id, AL, by `savedBy`, its swap
+ * answer, still marked) — what the receipt counts, since a lost-answer Save may have landed whole. `kinds`
+ * narrows to record-creating writes; `exclude` drops the refused days.
+ * A REMOVAL LANDED ONLY IF IT WAS SENT: it leaves no mark, only absent rows — which a manager's cancellation
+ * can also leave, and an Undo would then restore cancelled leave. So a removal counts only on a day in
+ * `attempted` (al-leave-save.js); none without it.
+ * NOR, IN A REFUSED PART, ONE THE READ CANNOT TELL WAS THE SAVE'S (30 Nov 2026): a part commits whole, so the
+ * evidence is a record of the SAME part (`saveParts`) still carrying the mark. Without one the removal is
+ * left out — it stays removed; only the Undo loses it.
+ * AND THE SAME FOR A PART A STOP CUT OFF (1 Dec 2026): `unconfirmed` names its days; its removals need the
+ * same evidence; its adds prove themselves by their own mark (`landedAs`).
  * @param {{ plans: PersonPlan[], recordsByName: Map<string, any[]>, savedBy: string, uploadId: string,
  *           kinds?: string[], exclude?: Map<string, string[]>, attempted?: Map<string, string[]>,
  *           unconfirmed?: Map<string, string[]> }} a  `uploadId`: with none, nothing landed
@@ -344,63 +288,32 @@ export function logFields({ file, inLine, added, removed = [], fromAbsence = [],
 }
 
 /**
- * What an Undo of `log` may take back (header): each day the Save ADDED whose record is still
- * the Save's own — at the fixed id, annual leave, written by the log's author, and still carrying the
- * log's id (header). A day rewritten since, by anybody, has lost the mark and is kept; a day already
- * gone is neither. So a log written before the mark (no `writesMarked`) takes NOTHING back: its
- * records carry no id, so none is still its own, and every day it added that is still there is kept
- * (header: its Undo is not offered either — this is the second lock behind that one). A rewrite of a
- * stored day ('swap') is never undone: the rules stamp every write afresh, so a "restored" record
- * would be a new one claiming to be the old.
- *
- * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner, 29 Nov 2026), each day that nobody has written since
- * (below): a day anybody has written since — leave booked again, a shift — is theirs, and kept.
- * A removed day comes back as leave, as Admin's leave card writes it. The Save only ever removed leave
- * with no `leaveYear` other than the sheet's own year (al-leave-compare.js → "App-only leave"). That one
- * is a next-January day charged to the sheet's year, so it comes back charged there too: restored on its
- * own year, the Undo would move a day of allowance into the next. What is lost is who wrote it and when,
- * and its note.
- *
- * LEAVE RECORDED OVER A SWAPPED OR CHANGED DAY COMES BACK WITH WHAT IT REPLACED (owner, 29 Nov 2026). A
- * day the log lists in `removedReplaced` ("Name|YYYY-MM-DD|<type>") is restored carrying that
- * `replacedType`, so a day put back over a swap still costs a day; every other removed day comes back
- * plain, as before. An entry that does not parse, or names a day not in `removed`, is IGNORED: its day,
- * if it was removed, comes back as plain leave, exactly as from a log written before the list. So the
- * list can only say what a removed day replaced; it can never put back a day the Save did not remove.
- *
- * "WRITTEN SINCE" MEANS SINCE THE SAVE. The Save removed only the day's leave, so an older record under
- * it — a roster-upload shift, say — can surface once the leave goes. That record was there before the
- * Save, and nobody wrote it since: it must not keep the day from coming back. So a record blocks the
- * restore only when it was stamped after the log's `savedAt`, or when its stamp cannot be read (a record
- * still being written): the safe side. The restore itself is checked as before, so one sitting at the
- * fixed id still refuses it.
- *
- * A RESTORE CARRIES THE LOG'S OWN MARK (`uploadId`, al-leave-save.js), so an Undo cut short after it put
- * days back and before it marked the log is finished by pressing it again: a removed day whose record at
- * the fixed id is that plain leave, still carrying the mark, with nothing written beside it since, is
- * ALREADY back (`already`). Nothing is written for it, and it counts as put back. Unmarked, it read as
- * "changed since", the second press kept it, and an Undo of a Save that only removed could never finish.
- *
- * LEAVE WRITTEN OVER AN ABSENCE GOES BACK TO THE ABSENCE (owner, 29 Nov 2026). An added day the log lists
- * in `fromAbsence`, whose record is still the Save's own, is REWRITTEN at its fixed id as an absence, as
- * Admin's absence card writes one (admin-overrides.js → `recordRangeOverrides`): manual, by whoever
- * undoes it, no note, no `leaveYear`, and NO mark — the rules take `uploadId` on annual leave alone. Its
- * `replacedType` is the leave's, which `nextReplacedType` carried through the absence, so a swapped shift
- * underneath survives the round trip; the leave's 'sick' is the absence itself, and goes. Deleted instead,
- * the day would read as the pattern, and the absence would be lost. What is lost is who first recorded the
- * absence, when, and its note. A log with no `fromAbsence` (a Save before them) takes every day back as
- * before. Since the absence carries no mark, a press after one cut short knows its own rewrite by SHAPE
- * (`alreadyAbsent`): a manual absence at the fixed id written since the Save by whoever presses now, with
- * nothing else written on the day since. Somebody else's absence there is kept, as a change since.
- *
- * LEAVE WRITTEN OVER A SHIFT GOES BACK TO THE SHIFT (owner, 29 Nov 2026), the same way. An added day the
- * log lists in `fromShift` ("Name|YYYY-MM-DD|HH:MM-HH:MM"), whose record is still the Save's own, is
- * REWRITTEN at its fixed id as that shift: manual, by whoever undoes it, no note, no `replacedType`, no
- * `leaveYear`, and NO mark. A SHIFT THE ROSTER UPLOAD WROTE COMES BACK AS A MANUAL ONE: the Save deleted the
- * upload's record, and an Undo writes at the fixed id as Admin does, so the day now outranks the next
- * upload of its week. What is lost is who first recorded the shift, when, and its note. An entry that does
- * not parse, or whose value is not a timed shift, is as no entry: that day is deleted, as before. A press
- * after one cut short knows its own rewrite by shape (`alreadyShift`), as for an absence.
+ * What an Undo of `log` may take back: each day the Save ADDED whose record is still its own (fixed id, AL,
+ * by the log's author, carrying the log's id). Rewritten since → kept; gone → neither. A pre-mark log takes
+ * NOTHING back (the second lock behind withholding its Undo). A 'swap' is never undone: the rules stamp every
+ * write afresh, so a "restored" record would be a new one claiming to be the old.
+ * AND IT PUTS BACK WHAT THE SAVE REMOVED (owner, 29 Nov 2026), each day nobody has written since, as Admin's
+ * leave card writes it. A removed next-January day charged to the sheet's year (al-leave-compare.js →
+ * "App-only leave") comes back charged there. Lost: author, time and note.
+ * LEAVE OVER A SWAPPED OR CHANGED DAY COMES BACK WITH WHAT IT REPLACED: a `removedReplaced` entry
+ * ("Name|YYYY-MM-DD|<type>") restores that `replacedType`, so it still costs a day. An unparseable entry, or
+ * one naming a day not in `removed`, is IGNORED — the list can never put back a day the Save did not remove.
+ * "WRITTEN SINCE" MEANS SINCE THE SAVE: an older record surfacing once the leave goes (a roster-upload shift)
+ * does not block the restore; a record blocks only if stamped after `savedAt`, or unreadably stamped (the
+ * safe side). The restore is still checked.
+ * A RESTORE CARRIES THE LOG'S OWN MARK, so an Undo cut short is finished by pressing again: a day already
+ * back as marked plain leave with nothing since is `already` (unmarked, it read as "changed since" and a
+ * removing Save's Undo could never finish).
+ * LEAVE WRITTEN OVER AN ABSENCE GOES BACK TO THE ABSENCE (owner, 29 Nov 2026): a `fromAbsence` day still the
+ * Save's own is REWRITTEN at its fixed id as Admin's absence card writes one (`recordRangeOverrides`) —
+ * manual, by whoever undoes it, no note, no `leaveYear`, NO mark (the rules take `uploadId` on AL alone),
+ * keeping the leave's `replacedType` so a swapped shift underneath survives. A log without `fromAbsence`
+ * takes every day back as before. With no mark, a repeat press knows its own rewrite by SHAPE
+ * (`alreadyAbsent`); somebody else's absence there is kept.
+ * LEAVE WRITTEN OVER A SHIFT GOES BACK TO THE SHIFT (owner, 29 Nov 2026), the same way, from `fromShift`
+ * ("Name|YYYY-MM-DD|HH:MM-HH:MM"), with no `replacedType`. A ROSTER-UPLOAD SHIFT COMES BACK AS A MANUAL ONE,
+ * so it now outranks the next upload of its week. An entry that is not a timed shift is as none (the day is
+ * deleted). Repeat press: `alreadyShift`.
  * @param {{ log: UploadLog, recordsByName: Map<string, any[]>, undoneBy?: string }} a
  * @returns {{ remove: any[], kept: string[], gone: string[], restore: PlannedWrite[], already: string[],
  *             reabsence: PlannedWrite[], alreadyAbsent: string[], reshift: PlannedWrite[], alreadyShift: string[] }}
