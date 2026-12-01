@@ -4,11 +4,8 @@
  * functions/push-notices.js — the push notification DESIGN LANGUAGE: the table of notifying features and
  * the one builder every Web Push payload goes through (`.claude/rules/notifications.md`).
  *
- * roster-parse-helpers.js RE-EXPORTS both names, so a sender importing them from there still works; a
- * new sender imports them from here.
- *
- * Pure: no Firebase, no secrets. Tested in roster-parse-helpers.test.mjs (through the re-export) and by
- * every handler test that sends a push.
+ * Pure: no Firebase, no secrets. Tested in roster-parse-helpers.test.mjs and by every handler test that
+ * sends a push.
  */
 
 // ── Push notification design language ─────────────────────────────────────────

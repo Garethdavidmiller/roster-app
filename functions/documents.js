@@ -91,13 +91,9 @@ function buildDocumentEndpoints({
 // onHuddleCreated — Firestore trigger
 // ============================================================================
 /**
- * Fires whenever a new document is created in the `huddles` collection —
- * i.e. the first upload for a given date, whether from Power Automate or
- * from the manual upload card on operations.html. It announces only a hand
- * upload, and only when that date is now the latest Huddle (isLatestOfKind).
- *
- * Re-uploads for the same date (setDoc overwrite) are UPDATE events, not
- * CREATE events, so a hand correction never re-notifies.
+ * Fires on the first upload for a date, from Power Automate or the Operations card. It announces only
+ * a hand upload, and only when that date is now the latest Huddle (isLatestOfKind). A re-upload for
+ * the same date is an UPDATE, not a CREATE, so a hand correction never re-notifies.
  */
 const onHuddleCreated = onDocumentCreated(
     {
@@ -107,9 +103,8 @@ const onHuddleCreated = onDocumentCreated(
     },
     async event => {
         const date       = event.params.date;
-        // event.data is DocumentSnapshot | undefined in Functions v2 (e.g. the doc was
-        // deleted before the trigger read it) — guard so a missing snapshot cleanly no-ops
-        // instead of throwing a TypeError and forcing a retry with no push sent.
+        // event.data can be undefined (the doc deleted before the trigger read it): no-op cleanly
+        // rather than throw and force a retry.
         const snap = event.data;
         if (!snap) {
             console.warn(`[onHuddleCreated] No snapshot for ${date} — skipping`);
@@ -117,10 +112,9 @@ const onHuddleCreated = onDocumentCreated(
         }
         const uploadedBy = snap.data().uploadedBy || '';
 
-        // Power Automate uploads are handled directly inside ingestHuddle (before the
-        // HTTP response, so the container is guaranteed to be alive). This guard is
-        // essential — without it, both ingestHuddle and this trigger would fan out push
-        // notifications for the same date, double-notifying all staff.
+        // ingestHuddle notifies Power Automate uploads itself (before its HTTP response, while the
+        // container is alive). Without this guard both would fan out for the same date,
+        // double-notifying all staff.
         if (uploadedBy === 'power-automate') {
             console.log(`[onHuddleCreated] Skipping — Power Automate upload already notified via ingestHuddle`);
             return;
@@ -241,9 +235,8 @@ async function sendHuddlePushNotifications(huddleDate, vapidPrivate) {
  * Runs daily at 08:00 London time; on a pay cut-off Saturday it reminds CEA and CES members to enter
  * their hours. This decides WHEN; who it reaches, and why, is ./pay-reminder.js.
  *
- * Cutoff date logic mirrors isCutoffDate() in roster-data.js:
- *   - First payday: 13 Feb 2026 (Friday). Cycle: every 28 days.
- *   - Cutoff = Saturday 6 days before payday.
+ * Cutoff date logic mirrors isCutoffDate() in roster-data.js (the cycle is roster-members.json's
+ * `payCycle`; cutoff = the Saturday 6 days before payday):
  *   - A bank holiday that moves a payday back is NOT replicated here, so the reminder would name the
  *     Friday. No payday the app covers is moved today, and payday-cutoff-parity.test.mjs fails the
  *     day one is (a one-off bank holiday on a payday, a wider year range): replicate it then.

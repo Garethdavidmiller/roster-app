@@ -4,13 +4,10 @@
  * functions/admin-recipients.js — WHO a notice meant for the admin may go to. One rule, every sender.
  *
  * Two notices are addressed to the admin and to nobody else: the reset-request doorbell
- * (./reset-request.js) and the Error Log notice (./error-log-notify.js) — a third, the retired staff
- * PIN's lockout notice, went with the PIN's endpoint in its server release (Nov 2026). Each starts
- * from the admin NAMES in roster-members.json `roles.admin` and has to
- * turn them into accounts. Until Nov 2026 two of them did it two ways: the Error Log asked that the
- * account be enabled and carry the `admin` claim, and the doorbell took whatever account held the
- * admin's derived address. That is the same question answered strictly in one place and loosely in
- * the other, and the loose answer is the one that names a locked-out colleague on a lock screen.
+ * (./reset-request.js) and the Error Log notice (./error-log-notify.js). Each starts from the admin
+ * NAMES in roster-members.json `roles.admin` and has to turn them into accounts — ONE way, strictly:
+ * a loose answer (whatever account holds the admin's derived address) is the one that would name a
+ * locked-out colleague on a stranger's lock screen.
  *
  * ── THE RULE ─────────────────────────────────────────────────────────────────────────────────────
  *
@@ -33,7 +30,7 @@ const { fieldsOf } = require('./caught');
  * Is this the member's OWN account — enabled, and carrying the `member`
  * claim Set up accounts stamps with their roster name? The same strictness as `enabledAdminUids`, for
  * the notices addressed to a member (the pay reminder, both Overtime notices): an account that merely
- * sits at the derived address is not the member (whole-app review, 24 Nov 2026).
+ * sits at the derived address is not the member.
  * @param {import('firebase-admin/auth').UserRecord|null|undefined} user  an Auth user record, or null
  * @param {string} name  the roster name the notice is for
  * @returns {boolean}

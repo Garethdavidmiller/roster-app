@@ -5,10 +5,9 @@
  *
  * ── WHY ONE COPY ────────────────────────────────────────────────────────────────────────────────
  *
- * Written out once per endpoint, the JSON body reader and the admin gate drifted: the same `{ member }`
- * answered 200 as an object or a string and 400 "Missing member" as a Buffer, and one endpoint
- * accepted only a case-exact "Bearer ". The cost was never today's caller (the app's pages send
- * application/json); it was the next handler, copied from whichever copy was nearest.
+ * Written out once per endpoint, the JSON body reader and the admin gate drift — one copy answering a
+ * Buffer body 400 "Missing member", another accepting only a case-exact "Bearer " — and the next
+ * handler is copied from whichever copy is nearest.
  *
  * Requires nothing installed at load time — `firebase-admin/auth` is required inside `requireAdmin`,
  * and `./caught` requires nothing — so the pure readers stay loadable where no install exists
@@ -82,11 +81,11 @@ function bearerToken(req) {
 /**
  * The gate every admin endpoint asks first. No token is refused before anything is verified. A token
  * is verified WITH `checkRevoked` — a disabled or revoked admin's cached token must be refused at
- * once, not honoured for up to an hour (v17.42) — and must carry `admin === true`, strictly, so any
+ * once, not honoured for up to an hour — and must carry `admin === true`, strictly, so any
  * other value fails closed. Answers 401/403 itself and returns null; otherwise the decoded token.
  * @param {import('express').Request & { rawBody?: Buffer }} req
  * @param {import('express').Response} res
- * @param {string} [logTag]  logged on a refused token, as parseRosterPDF always did
+ * @param {string} [logTag]  logged on a refused token
  * @returns {Promise<Record<string, any>|null>}
  */
 async function requireAdmin(req, res, logTag) {
@@ -116,8 +115,7 @@ async function requireAdmin(req, res, logTag) {
  * `maxBytes` so an oversized upload is rejected before it is decoded (decoding the whole thing
  * could OOM the 512 MiB instance). On v2 the body usually arrives pre-buffered as `req.rawBody`,
  * checked by length; the streaming branch covers a runtime that hands over no rawBody, and stops
- * reading at the cap. Shared by ingestHuddle and parseRosterPDF, with the cap handed in, since
- * index.js names the cap beside the others.
+ * reading at the cap. Shared by ingestHuddle and parseRosterPDF; index.js names the cap.
  * On any failure it sends the HTTP error response itself and returns null; otherwise the trimmed
  * text. The caller does its own whitespace-strip / charset-validate / decode.
  * @param {import('express').Request & { rawBody?: Buffer }} req
