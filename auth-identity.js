@@ -234,28 +234,34 @@ export function sessionPredatesReset(sessionCreatedMs, resetAtMs) {
  * firebase-client.js for why — so it reads `passwordStatus/{name}` through the REST API, whose
  * answer is `{ fields: { resetAt: { timestampValue: "…" } } }`.
  * @param {number} status  the HTTP status of the read
- * @param {any} body       its parsed JSON, or null
+ * @param {unknown} body   its parsed JSON, or null
  * @returns {number|null}  ms since epoch; 0 = never reset (no document, or no `resetAt`); null = unknown
  */
 export function resetAtFromRestDoc(status, body) {
     if (status === 404) return 0;
     if (status !== 200 || !body || typeof body !== 'object') return null;
-    const v = body.fields?.resetAt?.timestampValue;
+    const v = /** @type {{ fields?: { resetAt?: { timestampValue?: unknown } } }} */ (body).fields?.resetAt?.timestampValue;
     if (v === undefined) return 0;
     const ms = Date.parse(String(v));
     return Number.isFinite(ms) ? ms : null;
 }
 
 /**
+ * An Identity Toolkit REST answer as the two predicates below read it: parsed JSON, so anything, and
+ * an error answer carries `{ error: { message } }`.
+ * @typedef {{ error?: { message?: unknown } }|null|undefined} RestErrorBody
+ */
+
+/**
  * Did the Identity Toolkit REST sign-in refuse because Google is THROTTLING this account?
  * Different from both a rejection and a failure to answer: retrying would only extend the lock-out it
  * is reporting, so the caller holds the silent sign-in under the throttle's own code.
  * @param {number} status
- * @param {any} body
+ * @param {unknown} body
  * @returns {boolean}
  */
 export function isRestThrottled(status, body) {
-    return status === 400 && /^TOO_MANY_ATTEMPTS/.test(String(body?.error?.message || ''));
+    return status === 400 && /^TOO_MANY_ATTEMPTS/.test(String(/** @type {RestErrorBody} */ (body)?.error?.message || ''));
 }
 
 /**
@@ -267,11 +273,11 @@ export function isRestThrottled(status, body) {
  * stamps a `resetAt` the old session predates (AUTH_AND_SESSIONS 23) — while not setting the flag would send
  * a doomed request every load from the station's one address.
  * @param {number} status
- * @param {any} body
+ * @param {unknown} body
  * @returns {boolean}
  */
 export function isRestCredentialRejection(status, body) {
     if (status !== 400) return false;
-    const m = String(body?.error?.message || '');
+    const m = String(/** @type {RestErrorBody} */ (body)?.error?.message || '');
     return /^(INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|USER_DISABLED)/.test(m);
 }

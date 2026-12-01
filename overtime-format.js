@@ -62,7 +62,7 @@ export function unfinishedDates(answers, dates) {
  * `saved` requires OUR mutation id: every device of a member shares one uid, so another tab's submission is
  * otherwise indistinguishable.
  * @param {boolean} stateOk did the re-read succeed at all?
- * @param {{ lastMutationId?: string }|null|undefined} freshSubmission the re-read submission for this week
+ * @param {{ lastMutationId?: string|null }|null|undefined} freshSubmission the re-read submission for this week
  * @param {string|null} pendingMutationId the id of the submission whose response we never saw
  * @param {boolean} [windowPresent=true] did the re-read still return this week to this member?
  * @returns {'saved'|'not-saved'|'unknown'|'gone'}

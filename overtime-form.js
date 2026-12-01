@@ -87,13 +87,22 @@ const TWELVE_ON_DUTY = 'For a full 12 hours in total';
  */
 const ALL_DAY_ON_DUTY = 'Any time around my shift';
 
+/** A week whose saved answers are known to be there. @typedef {import('./overtime-data.js').MyWindow & { submission: import('./overtime-data.js').MySubmission }} SavedWindow */
+
+/**
+ * The handle the coordinator holds on a form it rendered (below, where it is returned).
+ * @typedef {{ isDirty: () => boolean, setPhase: (phase: import('./overtime-data.js').OvertimePhase) => boolean,
+ *             isSubmitting: () => boolean }} WeekForm
+ */
+
 /**
  * Build one week's form into `host`.
  *
  * @param {HTMLElement} host
- * @param {any} win the window as `getMyOvertimeState` returned it
+ * @param {import('./overtime-data.js').MyWindow} win the window as `getMyOvertimeState` returned it
  * @param {string} memberName
  * @param {{ onSaved: () => void }} deps
+ * @returns {Promise<WeekForm>}
  */
 export async function renderWeekForm(host, win, memberName, { onSaved }) {
     const dates = weekDates(win.weekStart);
@@ -195,7 +204,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
      * so the hierarchy comes from STRUCTURE; the live one (`lead`) is the larger, darker value. The
      * phase sentence sits BELOW the dates, as a caption to them.
      *
-     * @param {any} win the window being rendered
+     * @param {import('./overtime-data.js').MyWindow} win the window being rendered
      * @returns {string}
      */
     function deadlineBlock(win) {
@@ -235,7 +244,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     /**
      * Take a new phase without touching the answers. Returns false when the phase would CLOSE the
      * form — that genuinely needs a rebuild (the controls have to go), so the caller reloads.
-     * @param {string} phase
+     * @param {import('./overtime-data.js').OvertimePhase} phase
      */
     function setPhase(phase) {
         if (phase === 'CLOSED' || closed) return false;
@@ -735,7 +744,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
         say('Checking whether your form was saved…', 'busy');
         const state = await OTD.getMyOvertimeState({ keepReadAt: true });   // adopts the submission, not the phases
         const fresh = state.ok
-            ? (state.data.windows || []).find((/** @type {any} */ w) => w.weekEnding === win.weekEnding)
+            ? (state.data.windows || []).find((/** @type {import('./overtime-data.js').MyWindow} */ w) => w.weekEnding === win.weekEnding)
             : null;
         const verdict = reconcileVerdict(state.ok, fresh?.submission, pendingMutationId, !!fresh);
         if (verdict === 'gone') {
@@ -752,9 +761,10 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
             return;
         }
         if (verdict === 'saved') {
-            baseRevision = fresh.submission.currentRevision;
+            // `saved` needs the week present with our submission in it (reconcileVerdict).
+            baseRevision = /** @type {SavedWindow} */ (fresh).submission.currentRevision;
             pendingMutationId = null;
-            win.submission = fresh.submission;   // the list rows read this — keep them truthful
+            win.submission = /** @type {SavedWindow} */ (fresh).submission;   // the list rows read this — keep them truthful
             say('✓ Your earlier submission did save.', 'ok');
             // Repaint, as the success path does — or the cream tint would contradict "did save".
             // `win.submission` was just replaced, so `dayState` resolves every row to `saved`.

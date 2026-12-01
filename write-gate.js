@@ -93,13 +93,13 @@ export async function runGatedWrite(run) {
 /**
  * The line for a write whose outcome is unknown — signed out mid-write, or refused because an
  * earlier one was — or null for any other error, which keeps the caller's own wording.
- * @param {any} err
+ * @param {unknown} err
  * @param {string} what          the thing written, e.g. 'this delete'
  * @param {string} whereToCheck  where the reader can see whether it landed
  * @returns {string|null}
  */
 export function unconfirmedWriteLine(err, what, whereToCheck) {
-    if (err?.code === SIGNED_OUT_CODE) return signedOutLine(what, whereToCheck);
-    if (err?.code === UNCONFIRMED_CODE) return UNCONFIRMED_LINE;
+    if (/** @type {import('./claim-retry.js').Caught|null|undefined} */ (err)?.code === SIGNED_OUT_CODE) return signedOutLine(what, whereToCheck);
+    if (/** @type {import('./claim-retry.js').Caught|null|undefined} */ (err)?.code === UNCONFIRMED_CODE) return UNCONFIRMED_LINE;
     return null;
 }

@@ -37,6 +37,10 @@ const DETAIL_REFRESH_DEBOUNCE_MS = 60_000;
 
 /** The start-up's answer while Overtime is switched off for everyone (`CONFIG.OVERTIME_ENABLED`): a refusal, signed in or
  *  not, told apart from the beta's by identity. @type {import('./auth-policy.js').AuthDecision} */
+/** @typedef {import('./overtime-data.js').MyWindow} MyWindow */
+/** @typedef {import('./overtime-data.js').OvertimePhase} OvertimePhase */
+/** @typedef {import('./overtime-form.js').WeekForm} WeekForm */
+
 const PAUSED = Object.freeze({ decision: 'forbidden', reason: 'Overtime is paused for everyone' });
 
 /** Coordinator body, invoked by overtime-boot.js. Exported so a test can import without running. */
@@ -48,7 +52,7 @@ export function init() {
     let currentSession = getSession();
     let currentUser    = currentSession?.name ?? null;
 
-    /** @type {any} */
+    /** @type {(() => void)|null} */
     let openAboutLightbox = null;
 
     /** Which surfaces this identity has. Both true only for a rostered Master Admin. */
@@ -58,11 +62,11 @@ export function init() {
     let mineFailed = false;
 
     /** The member's windows as last fetched — what the deadline resync compares against. */
-    /** @type {any[]} */
+    /** @type {MyWindow[]} */
     let myWindows = [];
     /** One resync in flight at a time; a second visibilitychange mid-read must not stack. */
     let resyncing = false;
-    /** The form currently on screen — the `{ isDirty, setPhase }` handle it returned. @type {any} */
+    /** The form currently on screen — the `{ isDirty, setPhase }` handle it returned. @type {WeekForm|null} */
     let currentForm = null;
     /** Which week that form is for, so a resync knows whether a moved window is the visible one. */
     /** @type {string|null} */
@@ -74,7 +78,7 @@ export function init() {
     function releaseForm() { currentForm = null; currentFormWeek = null; repaintLists = null; }
     /** …and the new one is adopted only if nothing replaced it while its roster was read: an older
      *  read landing last must not make a detached form the one every guard asks. @returns {boolean} */
-    function adopt(/** @type {HTMLElement} */ holder, /** @type {HTMLElement} */ host, /** @type {any} */ form,
+    function adopt(/** @type {HTMLElement} */ holder, /** @type {HTMLElement} */ host, /** @type {WeekForm} */ form,
         /** @type {string} */ week, /** @type {(() => void)|null} */ lists = null) {
         if (holder.parentNode !== host) return false;
         currentForm = form; currentFormWeek = week; repaintLists = lists;
@@ -274,29 +278,29 @@ export function init() {
         document.addEventListener('visibilitychange', async () => {
             if (document.hidden || resyncing || !myWindows.length) return;
             const deadlines = myWindows.flatMap(
-                (/** @type {any} */ w) => [w.initialDeadlineAt, w.finalDeadlineAt]).filter(Boolean);
+                (/** @type {MyWindow} */ w) => [w.initialDeadlineAt, w.finalDeadlineAt]).filter(Boolean);
             if (!shouldResyncClock(OTD.correctedNow(), deadlines, OTD.myStateReadAt())) return;
             resyncing = true;
             try {
                 const r = await OTD.getMyOvertimeState();
                 if (!r.ok) return;
                 const phases = new Map((r.data.windows || []).map(
-                    (/** @type {any} */ w) => [w.weekEnding, w.phase]));
+                    (/** @type {MyWindow} */ w) => [w.weekEnding, w.phase]));
                 const moved = myWindows.filter(
-                    (/** @type {any} */ w) => phases.get(w.weekEnding)
+                    (/** @type {MyWindow} */ w) => phases.get(w.weekEnding)
                         && phases.get(w.weekEnding) !== w.phase);
                 if (!moved.length) return;
                 // Record every move on the window objects — the week LIST rows read `phase` too, and
                 // leaving them stale would be the same lie in a quieter place.
-                for (const w of moved) w.phase = phases.get(w.weekEnding);
+                for (const w of moved) w.phase = /** @type {OvertimePhase} */ (phases.get(w.weekEnding));   // `moved` holds only weeks `phases` names
                 // The form on screen is the only one that can absorb a change in place; if it refused
                 // (it is closing), rebuild. When only ANOTHER week moved (they share Tuesday 12:00s), a
                 // rebuild would wipe this form, so it is skipped only when there are answers to lose.
                 // A form KEPT either way has the rows beneath it repainted, or a week that has just
                 // closed goes on saying "you can still change it" (overtime-ui-9).
                 const onScreen = currentForm && currentFormWeek
-                    && moved.some((/** @type {any} */ w) => w.weekEnding === currentFormWeek);
-                const kept = onScreen ? currentForm.setPhase(phases.get(currentFormWeek))
+                    && moved.some((/** @type {MyWindow} */ w) => w.weekEnding === currentFormWeek);
+                const kept = onScreen ? /** @type {WeekForm} */ (currentForm).setPhase(/** @type {OvertimePhase} */ (phases.get(/** @type {string} */ (currentFormWeek))))
                     : !!currentForm && currentForm.isDirty();
                 if (kept) { repaintLists?.(); return; }
                 await loadMine();
@@ -378,13 +382,13 @@ export function init() {
      * SOONEST-CLOSING, BUT ONLY AMONG THE ONES STILL TO DO ("what do I need to do?" — not an
      * already-submitted form). Fallbacks: all submitted → the soonest-closing form (still amendable); nothing
      * open → the newest closed week, read-only. Neither is a dead end.
-     * @param {HTMLElement} host @param {any[]} windows
+     * @param {HTMLElement} host @param {MyWindow[]} windows
      */
     async function renderMine(host, windows) {
         releaseForm();
         const { open, closed } = byPhase(windows);
         // With nothing open, the newest CLOSED week is still what they came to look at (read-only).
-        const lead = open.find((/** @type {any} */ w) => !w.submission)
+        const lead = open.find((/** @type {MyWindow} */ w) => !w.submission)
             || open[0] || closed[closed.length - 1];
         if (!lead) return;
 
@@ -404,17 +408,17 @@ export function init() {
             if (holder.parentNode !== host) return;
             while (holder.nextSibling) host.removeChild(holder.nextSibling);
             const now = byPhase(windows);
-            appendWeekList(host, now.open.filter((/** @type {any} */ w) => w !== lead), 'Other open weeks', windows);
-            appendWeekList(host, now.closed.filter((/** @type {any} */ w) => w !== lead), 'Previous forms', windows);
+            appendWeekList(host, now.open.filter((/** @type {MyWindow} */ w) => w !== lead), 'Other open weeks', windows);
+            appendWeekList(host, now.closed.filter((/** @type {MyWindow} */ w) => w !== lead), 'Previous forms', windows);
             appendOutstandingNudge(host, now.open, lead);
         }
     }
 
-    /** The member's weeks by phase, the open ones soonest-closing first. @param {any[]} windows */
+    /** The member's weeks by phase, the open ones soonest-closing first. @param {MyWindow[]} windows */
     function byPhase(windows) {
-        const open = windows.filter((/** @type {any} */ w) => w.phase !== 'CLOSED')
-            .sort((/** @type {any} */ a, /** @type {any} */ b) => a.finalDeadlineAt - b.finalDeadlineAt);
-        return { open, closed: windows.filter((/** @type {any} */ w) => w.phase === 'CLOSED') };
+        const open = windows.filter((/** @type {MyWindow} */ w) => w.phase !== 'CLOSED')
+            .sort((/** @type {MyWindow} */ a, /** @type {MyWindow} */ b) => a.finalDeadlineAt - b.finalDeadlineAt);
+        return { open, closed: windows.filter((/** @type {MyWindow} */ w) => w.phase === 'CLOSED') };
     }
 
     /**
@@ -424,10 +428,10 @@ export function init() {
      * OTHER weeks and it has to survive the member reading their confirmation. It states a count and
      * stops: no exclamation, no countdown, and nothing at all when every open form is answered,
      * which is the state most members are in most weeks and does not need congratulating.
-     * @param {HTMLElement} host @param {any[]} open @param {any} lead
+     * @param {HTMLElement} host @param {MyWindow[]} open @param {MyWindow} lead
      */
     function appendOutstandingNudge(host, open, lead) {
-        const waiting = open.filter((/** @type {any} */ w) => w !== lead && !w.submission);
+        const waiting = open.filter((/** @type {MyWindow} */ w) => w !== lead && !w.submission);
         if (!waiting.length || !lead.submission) return;
         const note = document.createElement('div');
         note.className = 'ot-outstanding';
@@ -441,7 +445,7 @@ export function init() {
     /**
      * A labelled list of OTHER weeks, under the form. Empty lists render nothing — a heading over
      * no rows is a section that looks like it failed to load.
-     * @param {HTMLElement} host @param {any[]} rows @param {string} title @param {any[]} all
+     * @param {HTMLElement} host @param {MyWindow[]} rows @param {string} title @param {MyWindow[]} all
      */
     function appendWeekList(host, rows, title, all) {
         if (!rows.length) return;
@@ -468,13 +472,13 @@ export function init() {
      * rendered from two call sites and a button wired in only one of them is a dead control.
      * @param {HTMLElement} scope the container just rendered — never an ancestor holding earlier rows
      * @param {HTMLElement} cardHost the card body the opened form replaces (`scope` is inside it)
-     * @param {any[]} windows
+     * @param {MyWindow[]} windows
      */
     function wireWeekButtons(scope, cardHost, windows) {
         scope.querySelectorAll('[data-openweek]').forEach(btn =>
             btn.addEventListener('click', async () => {
                 const week = String(btn.getAttribute('data-openweek'));
-                const w = windows.find((/** @type {any} */ x) => x.weekEnding === week);
+                const w = windows.find((/** @type {MyWindow} */ x) => x.weekEnding === week);
                 if (!w) return;
                 // Opening another week DESTROYS the form on screen. Ask first if it holds work.
                 if (!await confirmDiscard()) return;
@@ -490,7 +494,7 @@ export function init() {
             }));
     }
 
-    /** @param {HTMLElement} host @param {any[]} windows */
+    /** @param {HTMLElement} host @param {MyWindow[]} windows */
     function appendBackToList(host, windows) {
         const back = document.createElement('button');
         back.type = 'button';
@@ -506,7 +510,7 @@ export function init() {
     }
 
     /** One of the member's own weeks, as a row in a list. */
-    /** @param {any} w */
+    /** @param {MyWindow} w */
     function renderMyWeekRow(w) {
         const submitted = !!w.submission;
         const tone = submitted ? 'ok' : (w.phase === 'CLOSED' ? 'bad' : 'warn');
@@ -543,7 +547,7 @@ export function init() {
         // Left/right arrows move between tabs, which is what a tablist is expected to do; without
         // it the roving tabindex below strands a keyboard user on whichever tab loaded selected.
         for (const id of ['otTabMine', 'otTabAll']) {
-            el(id)?.addEventListener('keydown', (/** @type {any} */ e) => {
+            el(id)?.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
                 if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                 e.preventDefault();
                 showPanel(id === 'otTabMine' ? 'all' : 'mine', true);
@@ -596,13 +600,13 @@ export function init() {
 
     // ── Shared render helpers ───────────────────────────────────────────────────────────────────
 
-    /** @param {any} host @param {string} message */
+    /** @param {HTMLElement|null} host @param {string} message */
     function renderLoading(host, message) {
         if (host) host.innerHTML = `<div class="ot-state">${esc(message)}</div>`;
     }
 
     /**
-     * @param {any} host
+     * @param {HTMLElement|null} host
      * @param {() => any} [retry] what "Try again" should do. Defaults to a full reload, which is
      *   right for the two top-level cards and WRONG for the week detail — reloading everything
      *   there leaves the failed week exactly as it was, so the button appears to do nothing.

@@ -53,6 +53,9 @@ import { manualCellValue, isForbiddenOnSunday, composeOtherValue, isRestShift, O
 import { normaliseCellValue, isZeroLengthRange } from './roster-cell-rules.js';
 import { unreadableTagClass, restOverRest } from './roster-review-states.js';
 
+/** @typedef {import('./roster-review-states.js').CellState} CellState */
+/** @typedef {import('./roster-review-states.js').EntryDraft} EntryDraft */
+
 /** What the hint under the time boxes says, in both of its states. */
 const HINT_DONE = '\u2713 this day will be saved';
 const HINT_TODO = 'Enter both times in 24-hour form, e.g. 06:20';
@@ -90,7 +93,7 @@ const HINT_REST_AS_BASE = '\u2713 A rest day on the base roster too \u2014 nothi
  * control is locked — a Sunday, a rest day — lived in `title` attributes, which a phone never shows.
  * The note naming what a Sunday DOES allow is derived from `isForbiddenOnSunday` (rule 2).
  *
- * @param {string} key @param {any} s @param {string} date
+ * @param {string} key @param {CellState} s @param {string} date
  */
 export function entryControlHtml(key, s, date) {
     const d = s.draft || { type: null, from: '', to: '' };
@@ -184,7 +187,7 @@ function isoFromKey(key) {
  * Picking a type genuinely changes the control (which pill is lit, whether the time boxes are
  * needed), so it must be re-drawn — but only IT.
  *
- * @param {any} rowEl the `.roster-change-row` @param {string} key @param {any} st its cell state
+ * @param {Element} rowEl the `.roster-change-row` @param {string} key @param {CellState} st its cell state
  */
 export function redrawEntry(rowEl, key, st) {
     const el = rowEl?.querySelector('.roster-entry');
@@ -209,8 +212,8 @@ export function redrawEntry(rowEl, key, st) {
  * on an UNREADABLE row that offers readings, and after the button itself on one that
  * does not — matching where the review's own render puts it.
  *
- * @param {any} rowEl the `.roster-change-row` @param {any} btn the pressed button
- * @param {string} key @param {any} st its cell state @param {boolean} open
+ * @param {Element} rowEl the `.roster-change-row` @param {Element} btn the pressed button
+ * @param {string} key @param {CellState} st its cell state @param {boolean} open
  */
 export function toggleEntry(rowEl, btn, key, st, open) {
     const already = rowEl?.querySelector('.roster-entry');
@@ -231,7 +234,7 @@ export function toggleEntry(rowEl, btn, key, st, open) {
  * roster" while the summary above had already counted the entry. The screen contradicted itself.
  *
  * @param {Element|null|undefined} rowEl @param {boolean} done
- * @param {any} [st] the cell state — pass it and the hint speaks for ANY draft, not just a timed one
+ * @param {CellState} [st] the cell state — pass it and the hint speaks for ANY draft, not just a timed one
  */
 export function patchEntryRow(rowEl, done, st) {
     if (!rowEl) return;
@@ -287,7 +290,7 @@ export function patchEntryRow(rowEl, done, st) {
  *
  * The rules: a reading is lit when it is the answer; Skip when nothing is; the enter button when the
  * entry is, and marked open while its editor is. A closed editor leaves the row.
- * @param {Element|null|undefined} rowEl the `.roster-change-row` @param {any} st its cell state
+ * @param {Element|null|undefined} rowEl the `.roster-change-row` @param {CellState|undefined} st its cell state
  */
 export function paintUnreadableRow(rowEl, st) {
     if (!rowEl || !st) return;
@@ -310,7 +313,7 @@ export function paintUnreadableRow(rowEl, st) {
  *
  * Both kinds route through code that already exists: an ordinary type through `manualCellValue`,
  * an Other day through `composeOtherValue`. Nothing about either grammar is written here.
- * @param {any} d the draft @param {any} st the cell state @returns {{ value: string|null, error: string }}
+ * @param {EntryDraft} d the draft @param {CellState} st the cell state @returns {{ value: string|null, error: string }}
  */
 function draftValue(d, st) {
     if (d.type !== 'other') {
@@ -328,7 +331,7 @@ function draftValue(d, st) {
 
 /** The line under the boxes. It must never say "will be saved" over a draft that would not be.
  *  PLAIN text: the markup site escapes it, and `patchEntryRow` writes it as text (whole-app review, 24 Nov 2026).
- *  @param {any} d @param {any} st @returns {string} */
+ *  @param {EntryDraft} d @param {CellState} st @returns {string} */
 function entryHint(d, st) {
     const { value, error } = draftValue(d, st);
     if (value && st?.christmas && draftRestGuarded(d, st)) return HINT_CHRISTMAS;
@@ -348,7 +351,7 @@ function entryHint(d, st) {
  *
  * Lives here rather than in the review's delegated handler because the coordinator sits AT its
  * ratchet cap and, more to the point, because which sub-controls exist is this module's business.
- * @param {any} el the clicked element @param {any} st the cell state @returns {boolean} handled
+ * @param {HTMLElement} el the clicked element @param {CellState} st the cell state @returns {boolean} handled
  */
 export function entryClick(el, st) {
     const d = { ...(st.draft || {}), open: true };
@@ -359,7 +362,7 @@ export function entryClick(el, st) {
     if (type !== undefined)      { d.type = d.type === type ? null : type; delete d.swap; }
     else if (flav !== undefined) { d.flavour = d.flavour === flav ? null : flav; delete d.swap; }
     else if (swap !== undefined) d.swap = swap === 'yes' ? 'yes' : 'no';
-    else if (el.classList?.contains('roster-entry-rdw-cb')) d.rdw = !!el.checked;
+    else if (el.classList?.contains('roster-entry-rdw-cb')) d.rdw = !!/** @type {HTMLInputElement} */ (el).checked;
     else return false;
     st.draft = d;
     commitEntry(st);
@@ -374,13 +377,14 @@ export function entryClick(el, st) {
  * value must never be a route to write something the parsed path would have refused; the pick
  * control already works this way and this joins it.
  *
- * @param {any} s a cell state
+ * @param {CellState} s a cell state
  */
 export function commitEntry(s) {
     const d = s.draft || {};
     const raw = draftValue(d, s).value;
     if (!raw) { s.entered = null; if (s.chosen === 'entered') s.chosen = null; return; }
-    const n = normaliseCellValue(raw, s.baseShift, s.date);
+    // The control is drawn only on an UNREADABLE row, which carries its date (computeCellStates).
+    const n = normaliseCellValue(raw, s.baseShift, /** @type {string} */ (s.date));
     // An absence on a base rest day: written only when answered "swapped", and then as what
     // the admin entered, marked as covering a swapped-in working day (`swapped` → replacedType at the
     // save, exactly as a GUARDED row's answer is). Unanswered or "rest day" writes nothing at all —
@@ -395,14 +399,14 @@ export function commitEntry(s) {
 }
 
 /** Would the rest-day guard rewrite this draft's value — an absence on a base rest day?
- *  @param {any} d the draft @param {any} st the cell state @returns {boolean} */
+ *  @param {EntryDraft} d the draft @param {CellState} st the cell state @returns {boolean} */
 function draftRestGuarded(d, st) {
     const { value } = draftValue(d, st);
-    return !!value && normaliseCellValue(value, st.baseShift, st.date).guarded === 'rest-day';
+    return !!value && normaliseCellValue(value, st.baseShift, /** @type {string} */ (st.date)).guarded === 'rest-day';   // an UNREADABLE row's
 }
 
 /** …and is the swapped-day question asked about it? Never on Christmas Day or Boxing Day.
- *  @param {any} d the draft @param {any} st the cell state @returns {boolean} */
+ *  @param {EntryDraft} d the draft @param {CellState} st the cell state @returns {boolean} */
 function draftAsksSwap(d, st) {
     return draftRestGuarded(d, st) && !st.christmas;
 }
@@ -411,7 +415,7 @@ function draftAsksSwap(d, st) {
  * Has the admin answered "Rest day — leave it" for this cell's entry — or entered leave or an
  * absence on Christmas Day or Boxing Day, which records nothing either? The row then says "Not
  * recorded" — an answer, not a cell nobody could read — and the summary stops counting it as one.
- * @param {any} st an UNREADABLE cell state @returns {boolean}
+ * @param {CellState|undefined} st an UNREADABLE cell state @returns {boolean}
  */
 export function entryLeftAsRest(st) {
     return !!st?.draft && draftRestGuarded(st.draft, st) && (!!st.christmas || st.draft.swap === 'no');

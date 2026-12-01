@@ -202,13 +202,13 @@ function timeoutError(timeoutMs) {
 }
 
 /** True when `err` is the bound firing rather than a network or HTTP failure. */
-export function isFetchTimeout(/** @type {any} */ err) {
-    return !!err && err.code === FETCH_TIMEOUT_CODE;
+export function isFetchTimeout(/** @type {unknown} */ err) {
+    return !!err && /** @type {import('./claim-retry.js').Caught} */ (err).code === FETCH_TIMEOUT_CODE;
 }
 
 /** True when `err` is the CALLER's own cancellation — never our bound. */
-export function isFetchAborted(/** @type {any} */ err) {
-    return !!err && err.code === FETCH_ABORTED_CODE;
+export function isFetchAborted(/** @type {unknown} */ err) {
+    return !!err && /** @type {import('./claim-retry.js').Caught} */ (err).code === FETCH_ABORTED_CODE;
 }
 
 /**
