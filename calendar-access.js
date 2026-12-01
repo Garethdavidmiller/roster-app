@@ -75,17 +75,14 @@ export const calendarAccessReady = /** @type {Promise<void>} */ (new Promise(res
 
 /**
  * Resolves when this browser holds a Firebase identity the app's best-effort WRITES can use.
- *
- * **Two promises.** `calendarAccessReady` answers "may this browser SEE the roster"; the error
- * reporter, the usage counters, the latency sampler, the document-open counters and the
- * push-subscription renewal WRITE to Firestore, which needs an identity. Today the two are the same
- * instant (a grant always holds a real user), and the split is kept because the contract is still the
- * right one: anything that writes awaits THIS, and anything that renders awaits the other. Getting it
- * backwards is silent in both directions: a render that waits costs latency nobody attributes, and a
- * write that does not is simply rejected.
- *
- * Like its sibling it never rejects, and while the Calendar is locked it never resolves — a browser
- * that was never shown the roster has nothing worth recording.
+ * **Two promises.** `calendarAccessReady` answers "may this browser SEE the roster"; the error reporter, the
+ * usage counters, the latency sampler, the document-open counters and the push-subscription renewal WRITE to
+ * Firestore, which needs an identity. Today they are the same instant (a grant always holds a real user), but
+ * the contract is the right one: anything that writes awaits THIS, anything that renders the other. Backwards
+ * is silent both ways: a render that waits costs latency nobody attributes, and a write that does not is
+ * simply rejected.
+ * Like its sibling it never rejects, and while the Calendar is locked it never resolves — a browser never
+ * shown the roster has nothing worth recording.
  */
 export const calendarAuthReady = /** @type {Promise<void>} */ (new Promise(resolve => { _resolveAuth = () => resolve(); }));
 
@@ -267,17 +264,12 @@ async function trySilentReauth(name) {
 }
 
 /**
- * Re-lock a Calendar whose access has gone while it was open, and say why.
- *
- * Called by the sync chip when a read fails with `permission-denied` — which means the session
- * expired or was revoked, NOT that the network is poor. Those two need different words: an endless
- * "couldn't update, try again" against an expired session is a loop the member cannot win, and
- * they would reasonably conclude the app is broken.
- *
- * THE ONE CALL FOR EVERY ROUTE THAT LOSES ACCESS. The first load reaches it directly (its read, or
- * its chip's retry); a refused month read reaches it through calendar-overrides.js, which has
- * already shut the state by then. Either way the order is the same: the state shuts, and only then
- * does a card go up.
+ * Re-lock a Calendar whose access has gone while it was open, and say why. A read failing with
+ * `permission-denied` means the session expired or was revoked, NOT a poor network, and needs different
+ * words: an endless "couldn't update, try again" against an expired session is a loop the member cannot win.
+ * THE ONE CALL FOR EVERY ROUTE THAT LOSES ACCESS. The first load reaches it directly (its read, or its chip's
+ * retry); a refused month read reaches it through calendar-overrides.js, which has already shut the state.
+ * Either way the state shuts, and only then does a card go up.
  */
 export function handleAccessLost() {
     // SHUT FIRST, and before anything below can run: from this line neither the roster reads nor the

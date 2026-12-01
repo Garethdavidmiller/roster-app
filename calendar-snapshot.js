@@ -1,25 +1,22 @@
 // @ts-check
 /**
- * calendar-snapshot.js — the member's OWN roster, kept on this device so the Calendar can show it
- * the moment it opens, while the sign-in check is still running (v24.59, owner decision Oct 2026).
+ * calendar-snapshot.js — the member's OWN roster, kept on this device so the Calendar can show it the moment
+ * it opens, while the sign-in check is still running (owner decision, Oct 2026).
  *
- * Owns: the stored copy (one member, a few months of their own leave, absences and shift changes),
- *   every rule about when it may be READ, and its deletion.
- * Does NOT own: when to paint it or how (calendar-own-copy.js), the access decision (calendar-access.js),
- *   or the live override cache (calendar-overrides.js) — which this module never writes to.
+ * Owns: the stored copy (one member, a few months of their own leave, absences and shift changes), every rule
+ * about when it may be READ, and its deletion.
+ * Does NOT own: when to paint it or how (calendar-own-copy.js), the access decision (calendar-access.js), or
+ * the live override cache (calendar-overrides.js) — which this module never writes to.
  *
  * ── WHY IT EXISTS ───────────────────────────────────────────────────────────────────────────────
- *
  * Every Calendar open waits on the network round trip Firebase makes to confirm a stored sign-in
- * (`accounts:lookup`), and the roster is withheld until it answers (CALENDAR_DATA.md 3, 10). The
- * Firestore cache cannot help: its reads queue behind that same round trip, which is why the
- * provisional paint retired on 26 Sep 2026 fired on about one open in eight hundred. DECISIONS.md
- * named the only shape that can beat it — an APP-OWNED copy, read from plain storage, not through
- * Firestore — and the owner approved it: "The roster is not private information. It is available
- * to the whole business."
+ * (`accounts:lookup`), and the roster is withheld until it answers (CALENDAR_DATA.md 3, 10). The Firestore
+ * cache cannot help: its reads queue behind that same round trip (the retired provisional paint fired on
+ * about one open in eight hundred). DECISIONS.md named the only shape that can beat it — an APP-OWNED copy,
+ * read from plain storage, not through Firestore — and the owner approved it: "The roster is not private
+ * information. It is available to the whole business."
  *
  * ── THE RULES IT KEEPS (each one is a reason to refuse a read) ──────────────────────────────────
- *
  *   ONE MEMBER, AND ONLY THEIR OWN ROWS. Written only from a confirmed named grant, for the member
  *     signed in, from records naming that member. A read for anybody else returns nothing and
  *     deletes the copy — a different member signing in on a shared device ends it.
@@ -27,28 +24,24 @@
  *     moment the live read settles. It is never written into `rosterOverridesCache` and never marks
  *     a month known (`noteKnowledge`), so nothing that decides access or counts leave can see it.
  *   IT DIES WITH THE SESSION. `clearSession()` deletes it (every sign-out goes through there), and
- *     so does a failed or refused grant, a lost grant, and a member mismatch. (A staff PIN unlock did
- *     too, until the PIN was retired on 23 Nov 2026: a grant that is not `named` still clears it.)
+ *     so does a failed, refused, lost or not-`named` grant, and a member mismatch.
  *   IT AGES OUT. A month older than MAX_AGE_MS is dropped on read; an empty copy is deleted.
  *   IT IS BOUNDED. Only months near today are kept (MONTHS_BEFORE / MONTHS_AFTER), so it cannot grow
  *     into a history of somebody's leave.
  *
  * ── THE LEAVE BALANCE RIDES IN THE SAME COPY ──────────────────────────────────────
- *
  * The Annual Leave panel paints the last balance it confirmed while it checks again
- * (calendar-al-lightbox.js). That memo used to be a key of its own per member and year,
- * `myb_al_stats_<name>|<year>`, and nothing ever deleted one: a shared phone kept every balance
- * anybody had opened on it, a colleague's included, past every sign-out. It is now the copy's
- * `leave` field, so it keeps every rule above BY CONSTRUCTION rather than by a second set of hooks:
- * written only for the member signed in, on their own calendar; one member, so a different member's
- * write replaces it; deleted wherever the copy is — `clearSession()`, a grant that is not `named`, a
- * lost grant; aged by MAX_AGE_MS; and bounded to LEAVE_YEARS_AROUND years either side of today's. A copy
- * holding only a balance (no month in its window) is still a copy, and is kept. The old keys are
- * swept on every Calendar load (`sweepRetiredLeaveKeys`) — keep that sweep until every device has
- * opened the Calendar once since.
+ * (calendar-al-lightbox.js). It is the copy's `leave` field, not a key of its own per member and year
+ * (`myb_al_stats_<name>|<year>`, which nothing deleted: a shared phone kept every balance anybody had opened,
+ * past every sign-out), so it keeps every rule above BY CONSTRUCTION: written only for the member signed in,
+ * on their own calendar; one member, so a different member's write replaces it; deleted wherever the copy is
+ * — `clearSession()`, a grant that is not `named`, a lost grant; aged by MAX_AGE_MS; and bounded to
+ * LEAVE_YEARS_AROUND years either side of today's. A copy holding only a balance (no month in its window) is
+ * still a copy, and is kept. The old keys are swept on every Calendar load (`sweepRetiredLeaveKeys`) — keep
+ * that sweep until every device has opened the Calendar once since.
  *
- * Everything here is synchronous and storage-only on purpose: the paint it feeds has to happen
- * before the first await of the access decision, or it is not instant.
+ * Everything here is synchronous and storage-only on purpose: the paint it feeds has to happen before the
+ * first await of the access decision, or it is not instant.
  */
 
 import { lsGet, lsSet, lsDel, lsKeys } from './ls.js';
@@ -94,9 +87,9 @@ export function inWindow(/** @type {string} */ key, /** @type {number} */ now) {
 }
 
 /**
- * The fields of a cache record a paint needs, and no more. `replacedType` IS one (whole-app review,
- * Oct 2026): an absence on a day swapped in from a rest day is shown only because it carries it
- * (`isOverrideDisplaySuppressed`), so without it the stored copy painted Rest over a real absence.
+ * The fields of a cache record a paint needs, and no more. `replacedType` IS one: an absence on a day swapped
+ * in from a rest day is shown only because it carries it (`isOverrideDisplaySuppressed`), so without it the
+ * stored copy painted Rest over a real absence.
  * @param {any} r @returns {SnapshotRecord}
  */
 function trim(r) {

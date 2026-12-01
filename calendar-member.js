@@ -20,17 +20,15 @@ import { allowanceRole } from './al-contract.js';
 /** @type {string|null} */
 let _staleMemberName = null;
 
-// THIS PAGE'S OWN SELECTION, held in memory once it is known (cal-data-2, 10 Nov 2026). It is read
-// from the shared key — or the signed-in member — the first time it is asked for, and after that only
-// a pick on this page changes it. The picker is filled ONCE, at start-up, while the grid asked the key
-// on every render, so a key rewritten under a live page drew one person under a picker naming another:
-// Admin rewrites it to whoever it is editing, in another tab or before a Back that restores this page
-// from the back/forward cache. The key still hands the selection to the NEXT load of the Calendar.
-//
-// It is also the backstop for iOS Safari private mode, where lsSet() silently no-ops: a picked name
-// would never persist and isFirstRun() would stay true for ever, re-showing the first-run prompt on
-// every render. (Onboarding H1, private-mode fix.) The default member is never held on a first run —
-// nobody has chosen it, and holding it would end the prompt.
+// THIS PAGE'S OWN SELECTION, held in memory once it is known (cal-data-2, 10 Nov 2026): read from the shared
+// key — or the signed-in member — the first time it is asked for, and after that changed only by a pick on
+// this page. The picker is filled ONCE, at start-up, so a grid asking the key on every render drew one person
+// under a picker naming another whenever Admin rewrote the key (to whoever it is editing, in another tab or
+// before a Back restoring this page from the back/forward cache). The key still hands the selection to the
+// NEXT load of the Calendar.
+// It is also the backstop for iOS Safari private mode, where lsSet() silently no-ops: a picked name would
+// never persist and isFirstRun() would re-show the first-run prompt on every render (H1). The default member
+// is never held on a first run — nobody has chosen it, and holding it would end the prompt.
 /** @type {number|null} */
 let _selectedIndexFallback = null;
 
@@ -51,10 +49,9 @@ export function getDefaultMemberIndex() {
     return idx !== -1 ? idx : 0;
 }
 
-// Captured at MODULE LOAD — before ANY code can call getSelectedMemberIndex() (which clears a
-// stale removed-member key). ES modules evaluate once, before the importer's body runs, so this
-// snapshot reliably reflects "did a saved member exist when the page loaded". It is what keeps a
-// cleared-stale fallback DISTINCT from a true first run. (H1)
+// Captured at MODULE LOAD — before ANY code can call getSelectedMemberIndex() (which clears a stale
+// removed-member key); ES modules evaluate once, before the importer's body runs. It keeps a cleared-stale
+// fallback DISTINCT from a true first run. (H1)
 const _hadSavedMemberAtStart = !!lsGet(SELECTED_MEMBER);
 
 /**
@@ -100,11 +97,10 @@ export function getSelectedMemberIndex() {
     if (savedName) {
         const idx = teamMembers.findIndex(m => m.name === savedName && !m.hidden);
         if (idx !== -1) return (_selectedIndexFallback = idx);
-        // savedName stored but not found — stale entry from a removed member. Prefer the
-        // signed-in member (their OWN calendar) over the default before falling back — otherwise
-        // this call returns the default (marking the dropdown option) while the next call, now that
-        // SELECTED_MEMBER is deleted, resolves to the session member for the grid + banner: the
-        // dropdown and the rendered calendar then showed two different people.
+        // savedName stored but not found — a stale entry from a removed member. Prefer the signed-in member
+        // (their OWN calendar) over the default before falling back, or this call marks the default in the
+        // dropdown while the next call, with SELECTED_MEMBER deleted, resolves to the session member for the
+        // grid + banner: two different people.
         _staleMemberName = savedName;
         lsDel(SELECTED_MEMBER);
         const staleSessIdx = _sessionMemberIndex();
@@ -130,9 +126,8 @@ function _defaultSelection() {
 }
 
 /**
- * Test-only: forget this page's held selection so each unit test starts from a clean module
- * state (mirrors how takeStaleMemberName() resets _staleMemberName in beforeEach). Not used in
- * production — the selection is meant to persist for the life of the page.
+ * Test-only: forget this page's held selection so each unit test starts clean (as takeStaleMemberName()
+ * resets _staleMemberName in beforeEach). Not used in production.
  */
 export function _resetSelectionFallbackForTest() {
     _selectedIndexFallback = null;
@@ -169,9 +164,8 @@ export function populateTeamMemberDropdown() {
         .map((member, index) => ({ member, index }))
         .filter(({ member }) => !member.hidden);
 
-    // Grades in CONFIG.GRADE_ORDER — the order Admin's picker and the sign-in already use — never the
-    // order a grade first appears in teamMembers, which put Dispatcher before CES here and nowhere
-    // else (owner, 18 Nov 2026). A grade the list does not name goes last.
+    // Grades in CONFIG.GRADE_ORDER — the order Admin's picker and the sign-in use — never the order a grade
+    // first appears in teamMembers (owner, 18 Nov 2026). A grade the list does not name goes last.
     const gradeRank = (/** @type {string} */ role) => {
         const i = CONFIG.GRADE_ORDER.indexOf(role);
         return i === -1 ? Infinity : i;
@@ -223,10 +217,10 @@ const isMidnightDate = (d) => d instanceof Date && !isNaN(+d) && d.getHours() ==
     && d.getSeconds() === 0 && d.getMilliseconds() === 0;
 
 /**
- * Shape checks on the roster table, logged on the Calendar's start-up (calendar-app.js). Cheap and
- * structural — the field reference is .claude/rules/roster-data.md — and since Nov 2026 they read the
- * optional fields too: a `rosterChanges` entry, a `roleHistory` entry or a `proRatedAL` or `lieuDays` figure in the
- * wrong shape was accepted in silence, and answered for the wrong days or the wrong allowance.
+ * Shape checks on the roster table, logged on the Calendar's start-up (calendar-app.js). Cheap and structural
+ * (the field reference is .claude/rules/roster-data.md), and they read the optional fields too: a
+ * `rosterChanges` entry, a `roleHistory` entry or a `proRatedAL` or `lieuDays` figure in the wrong shape
+ * would otherwise be accepted in silence and answer for the wrong days or allowance.
  * @returns {string[]}
  */
 export function validateTeamMembers() {
@@ -268,10 +262,10 @@ export function validateTeamMembers() {
                 errors.push(`${who}: proRatedAL must map a year to a whole number of days`);
             }
         }
-        // `lieuDays` is a Dispatcher's days in lieu as the clerks credit them (al-contract.js); only a year whose
-        // allowance is a Dispatcher's reads it (`allowanceRole`), so a year of anybody else's would be a figure
-        // nothing shows — refused rather than ignored. Asked per YEAR: "ever a Dispatcher"
-        // let a former Dispatcher's later year through, where it was silently dropped.
+        // `lieuDays` is a Dispatcher's days in lieu as the clerks credit them (al-contract.js); only a year
+        // whose allowance is a Dispatcher's reads it (`allowanceRole`), so a year of anybody else's would be
+        // a figure nothing shows — refused rather than ignored. Asked per YEAR: "ever a Dispatcher" would let
+        // a former Dispatcher's later year through, silently dropped.
         if (member.lieuDays !== undefined) {
             const entries = member.lieuDays && !Array.isArray(member.lieuDays) && typeof member.lieuDays === 'object' ? Object.entries(member.lieuDays) : null;
             if (!entries || entries.some(([y, n]) => !/^\d{4}$/.test(y) || !Number.isInteger(n) || n < 0)) {
