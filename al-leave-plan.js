@@ -109,11 +109,11 @@ export function writableDate(date) {
 }
 
 /**
- * May a Save ever REMOVE app-only leave on this date? Where it may write, and never on 25 or 26 December
- * of any year (header). `writableDate` stays as it is for the days a Save ADDS: before 2026 leave on 25 or 26
- * December is real leave that costs a day, so nothing about adding it changed, and the leave file refuses
- * leave on either day in every year, so no sheet ever asks a Save to add one there. The two guards differ
- * only where it matters — what a sheet that could never hold a day may take away.
+ * May a Save ever REMOVE app-only leave on this date? Where it may write, and never on 25 or 26 December of
+ * any year (header). `writableDate` stays as it is for the days a Save ADDS: before 2026 leave on 25 or 26
+ * December is real leave that costs a day, and the leave file refuses leave on either day in every year, so
+ * no sheet asks a Save to add one there. The two guards differ only where it matters — what a sheet that
+ * could never hold a day may take away.
  * @param {string} date @returns {boolean}
  */
 export const removableDate = date => writableDate(date) && !isChristmasOrBoxingDay(date);
@@ -373,11 +373,11 @@ export function saveTotals(plans) {
 }
 
 /**
- * A member's records as they would be after this person's part of the Save — for the "after"
- * figures. Every field the write carries is kept, `replacedType` and `leaveYear`
- * included — as `overridesAfterSave` (admin-al-projection.js) now keeps them too (`writtenRecord`,
- * 21 Nov 2026), so the two agree: dropped, a swapped rest day would read as free. The new records are stamped with the device's clock, as the page's own copies are,
- * which `shouldReplaceOverride` ranks newest.
+ * A member's records as they would be after this person's part of the Save — for the "after" figures. Every
+ * field the write carries is kept, `replacedType` and `leaveYear` included — as `overridesAfterSave`
+ * (admin-al-projection.js) keeps them (`writtenRecord`), so the two agree: dropped, a swapped rest day would
+ * read as free. The new records are stamped with the device's clock, as the page's own copies are, which
+ * `shouldReplaceOverride` ranks newest.
  * @param {any[]} records @param {PersonPlan} plan @param {Date} [now]
  * @returns {any[]}
  */

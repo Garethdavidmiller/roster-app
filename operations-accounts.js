@@ -268,11 +268,11 @@ export async function initAccountStatus() {
     const resetBtnOf = (name) => /** @type {HTMLElement|null|undefined} */ (
         [...listEl.querySelectorAll('.acct-row')].find(r => /** @type {HTMLElement} */ (r).dataset.member === name)?.querySelector('.btn-acct-reset'));
     /**
-     * Tell the admin what became of a reset, AFTER it: a report with one button, "OK". It had the
-     * question's "Cancel" beside it, which reads as a way to undo a reset that has already happened
-     * (whole-app check, 17 Nov 2026). Once it is read, focus goes back to the member's Reset: the
-     * dialog hands it to the button that opened it, which the list's re-draw has usually replaced by
-     * then, so it fell to the page — or, as the report closes, still sits on its hidden OK button.
+     * Tell the admin what became of a reset, AFTER it: a report with one button, "OK" — a "Cancel" beside it
+     * would read as a way to undo a reset that has already happened. Once it is read, focus goes back to the
+     * member's Reset: the dialog hands it to the button that opened it, which the list's re-draw has usually
+     * replaced by then, so it would fall to the page — or, as the report closes, still sit on its hidden OK
+     * button.
      * @param {string} name @param {{ title?: string, message: string }} note
      */
     const report = (name, note) => confirmDialog({ ...note, confirmLabel: 'OK', cancelLabel: null })

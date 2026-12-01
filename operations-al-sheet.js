@@ -1,26 +1,26 @@
 // @ts-check
 /**
- * operations-al-sheet.js — the Annual Leave sheet card on operations.html: a leave file in, the app's
- * own records beside it, every difference on screen. Phases 1 and 2b of the annual leave uploader
- * (docs/DECISIONS.md → The annual leave uploader): it reads, compares and shows, and hands each person to the Save
- * (operations-al-save.js), which adds the leave the app is missing for the people the admin confirms.
+ * operations-al-sheet.js — the Annual Leave sheet card on operations.html: a leave file in, the app's own
+ * records beside it, every difference on screen. Phases 1 and 2b of the annual leave uploader
+ * (docs/DECISIONS.md → The annual leave uploader): it reads, compares and shows, and hands each person to the
+ * Save (operations-al-save.js), which adds the leave the app is missing for the people the admin confirms.
  *
- * The file is made in a SESSION from the clerks' workbook (scripts/make-leave-file.mjs) and checked
- * here by the same module that made it (al-leave-file.js), so a file edited by hand is refused by its
- * seal. Each day is decided by the app's own leave rules (al-leave-compare.js) and said in words by
- * al-leave-words.js; this module only reads, wires and draws.
+ * The file is made in a SESSION from the clerks' workbook (scripts/make-leave-file.mjs) and checked here by
+ * the same module that made it (al-leave-file.js), so a file edited by hand is refused by its seal. Each day
+ * is decided by the app's own leave rules (al-leave-compare.js) and said in words by al-leave-words.js; this
+ * module only reads, wires and draws.
  *
  * ── ONE READ PER MEMBER, AND A CACHED READ IS NOT A READ ────────────────────────────────────────
  *
  * Each person's records are read whole (`where('memberName', '==', …)`) — the scope Admin settled on
- * (admin-override-coverage.js): a date window would miss next January's carried days and the worked
- * Boxing Days a year's allowance depends on — the day in lieu for working one is spent in that year or
- * the next, a chain back to the first Christmas the rules apply to (al-entitlement.js → `entitlementFor`,
- * christmas-leave.js → `boxingDayLieuDays`). And offline, Firestore does not fail: it answers from
- * this device's cache, which can be partial or empty. A comparison drawn on that would report leave
- * "not in the app" that is, so a read served from the cache stops the whole check (`refuseCachedRead`,
- * admin-override-store.js, is the same rule). A record this device saved but has not sent is read as
- * its own copy (`overrideFromSnapshot`).
+ * (admin-override-coverage.js): a date window would miss next January's carried days and the worked Boxing
+ * Days a year's allowance depends on — the day in lieu for working one is spent in that year or the next, a
+ * chain back to the first Christmas the rules apply to (al-entitlement.js → `entitlementFor`,
+ * christmas-leave.js → `boxingDayLieuDays`). And offline, Firestore does not fail: it answers from this
+ * device's cache, which can be partial or empty. A comparison drawn on that would report leave "not in the
+ * app" that is, so a read served from the cache stops the whole check (`refuseCachedRead`,
+ * admin-override-store.js, is the same rule). A record this device saved but has not sent is read as its own
+ * copy (`overrideFromSnapshot`).
  *
  * ── THE STORED ALLOWANCES ARE READ WITH THE RECORDS (owner, 30 Nov 2026) ────────────────────────
  *
@@ -32,35 +32,34 @@
  *
  * ── THE ANSWER ON SCREEN IS ALWAYS FOR THE INPUT ON SCREEN ──────────────────────────────────────
  *
- * Every new input — a file chosen, text typed or pasted, Clear — takes the old answer and status line
- * off the screen and starts a new `generation`; a file read or a check that began under an older one
- * is dropped when it settles. The first cut kept an answer under a newer file's name, and let a slow
- * read land after a paste and be checked in its place (review, 14 Nov 2026). The file input is let go
- * the moment its file is taken (the name and text are kept here), because an input still holding a
- * file fires no `change` when the SAME file is chosen again — so a corrected copy saved over the old
- * one, or the retry "could not be read" asks for, did nothing at all.
+ * Every new input — a file chosen, text typed or pasted, Clear — takes the old answer and status line off the
+ * screen and starts a new `generation`; a file read or a check that began under an older one is dropped when
+ * it settles, so no answer sits under a newer file's name and no slow read lands after a paste. The file
+ * input is let go the moment its file is taken (the name and text are kept here), because an input still
+ * holding a file fires no `change` when the SAME file is chosen again — so a corrected copy saved over the
+ * old one, or the retry "could not be read" asks for, would do nothing.
  *
  * ── NOTHING IS KEPT ─────────────────────────────────────────────────────────────────────────────
  *
- * The file names colleagues against their leave. It is held in memory while the card shows it, and
- * Clear takes it off the screen; nothing is written to storage, and no error that could reach the
- * Error Log carries any of it — a refusal is returned and drawn, a failed read or check logs its code
- * or error name alone, never a message, which could quote the file.
+ * The file names colleagues against their leave. It is held in memory while the card shows it, and Clear
+ * takes it off the screen; nothing is written to storage, and no error that could reach the Error Log carries
+ * any of it — a refusal is returned and drawn, a failed read or check logs its code or error name alone,
+ * never a message, which could quote the file.
  *
  * ── AN UPDATE WAITS WHILE IT IS ON SCREEN; UNSAVED ANSWERS ASK BEFORE THE PAGE IS LEFT ─────────
  *
  * `alSheetBusy()` is true while a check, a Save or an Undo runs, while an answer is on screen, and while
  * anything the Save would write is unsaved — on screen or waiting off it for the next check
- * (operations-al-save.js) — and Operations holds an update's reload on it (operations-app.js): forty
- * people's differences are a long read, and a reload half way through takes them away with no word.
- * `alSheetUnsaved()` is narrower — a tick or a "Use a leave day" answer not yet saved, or a Save or an
- * Undo running — and it is what a notification tap, a drawer link, the header logo, sign-out and
- * closing the tab ask about: a check saves nothing, so that question was untrue for one (review, 14 Nov
- * 2026). While a Save or an Undo runs every control is locked, so no new input can start a check under it.
+ * (operations-al-save.js) — and Operations holds an update's reload on it (operations-app.js): forty people's
+ * differences are a long read, and a reload half way through takes them away with no word. `alSheetUnsaved()`
+ * is narrower — a tick or a "Use a leave day" answer not yet saved, or a Save or an Undo running — and it is
+ * what a notification tap, a drawer link, the header logo, sign-out and closing the tab ask about: a check
+ * saves nothing, so asking about one would be untrue. While a Save or an Undo runs every control is locked,
+ * so no new input can start a check under it.
  *
- * A new input takes the answer off the screen, not the answers: Check again, a new copy and the paste
- * box each draw a new review, which takes the answers and ticks that still apply (operations-al-save.js).
- * Only Clear forgets them, and it asks first.
+ * A new input takes the answer off the screen, not the answers: Check again, a new copy and the paste box
+ * each draw a new review, which takes the answers and ticks that still apply (operations-al-save.js). Only
+ * Clear forgets them, and it asks first.
  */
 import { sessionReady, getSession } from './session.js';
 import { teamMembers, formatISO } from './roster-data.js';
@@ -338,9 +337,9 @@ function render(root, file, c, todayStr, review) {
         const bar = review.bar();
         if (bar) root.append(bar);
     }
-    // The people who agree sit in ONE closed fold that says how many. They are the reassurance, not
-    // the work: open, forty folds of agreement pushed who was not compared and who is missing a
-    // screen-height below the people who need a look (polish, 14 Nov 2026).
+    // The people who agree sit in ONE closed fold that says how many. They are the reassurance, not the work:
+    // open, forty folds of agreement would push who was not compared and who is missing a screen-height below
+    // the people who need a look.
     if (agreeing.length) {
         const group = el('details', 'al-sheet-group');
         const head = el('summary', 'al-sheet-group-head');

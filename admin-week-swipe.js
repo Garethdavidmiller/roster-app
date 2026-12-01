@@ -4,28 +4,22 @@
  *
  * ── WHAT IT IS ──────────────────────────────────────────────────────────────────────────────────
  *
- * A pointer state machine with a carousel attached. It decides when a drag is a horizontal SWIPE
- * rather than a tap or a scroll, builds the adjacent week panels once that is confirmed, animates
- * the commit, and holds a cooldown so one gesture cannot advance two weeks.
+ * A pointer state machine with a carousel attached. It decides when a drag is a horizontal SWIPE rather than
+ * a tap or a scroll, builds the adjacent week panels once that is confirmed, animates the commit, and holds a
+ * cooldown so one gesture cannot advance two weeks.
  *
- * It knows nothing about rosters, overrides, annual leave or saving. What a week change MEANS to
- * Admin is the coordinator's, and arrives here as two callbacks: `onWeekCommitted` (the date has
- * moved — refresh whatever depends on it) and `onSettled` (the animation is over — the grid is
- * ready to be edited again).
- *
- * ── WHY IT IS ITS OWN MODULE ────────────────────────────────────────────────────────────────────
- *
- * `admin-app.js` was 1,783 lines against a 1,800 cap, so the next Admin change — a coordinator
- * holding annual leave, absence, the week editor and the save paths — would have had to make room
- * by arguing with a gesture handler. This is the piece with no business rule in it at all.
+ * It knows nothing about rosters, overrides, annual leave or saving — the piece of the coordinator with no
+ * business rule in it at all. What a week change MEANS to Admin is the coordinator's, and arrives here as two
+ * callbacks: `onWeekCommitted` (the date has moved — refresh whatever depends on it) and `onSettled` (the
+ * animation is over — the grid is ready to be edited again).
  *
  * ── AND WHY IT IS *NOT* SHARED WITH THE CALENDAR'S SWIPE ────────────────────────────────────────
  *
  * `calendar-swipe.js` looks like the same thing and is not. It moves a month, not a week; it has no
- * unsaved-work guard, no adjacent-panel build, and a different idea of what a commit does. Merging
- * them would produce one handler behind a mode flag and a dozen options — worse than two files
- * each of which can be read in one sitting. A little duplicated gesture arithmetic is cheaper than
- * coupling the Calendar to Admin's editing lifecycle.
+ * unsaved-work guard, no adjacent-panel build, and a different idea of what a commit does. Merging them would
+ * produce one handler behind a mode flag and a dozen options — worse than two files each of which can be read
+ * in one sitting. A little duplicated gesture arithmetic is cheaper than coupling the Calendar to Admin's
+ * editing lifecycle.
  *
  * ── TWO STANDING RULES, BOTH LEARNED THE HARD WAY ───────────────────────────────────────────────
  *
@@ -124,14 +118,13 @@ export function initAdminWeekSwipe({
     weekGrid.addEventListener('pointerdown', e => {
         if (e.clientX < 24) return; // leave iOS system back-swipe region
         if (!e.isPrimary || swipeCooldown) return;
-        // A MOUSE SWIPES WITH ITS MAIN BUTTON ONLY (whole-app check, Nov 2026). A right-click opens the
-        // menu on the press, and on a Mac or Linux desktop the page never hears the release — so the grid
-        // stayed armed, and the next bare movement over it slid the week under the cursor.
+        // A MOUSE SWIPES WITH ITS MAIN BUTTON ONLY. A right-click opens the menu on the press, and on a Mac
+        // or Linux desktop the page never hears the release — so the grid would stay armed, and the next bare
+        // movement over it slide the week under the cursor.
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        // ONE question, asked by the coordinator: may we leave this week? It is false for staged
-        // work (never carry an unsaved edit into another week) and false with no member or week
-        // loaded (there is nothing to swipe between). Both were inline here; neither is a fact
-        // about a gesture.
+        // ONE question, asked by the coordinator: may we leave this week? It is false for staged work (never
+        // carry an unsaved edit into another week) and false with no member or week loaded (there is nothing
+        // to swipe between) — neither is a fact about a gesture.
         if (!canNavigate()) return;
 
         swipePanelCurrent = weekGrid.querySelector('.week-panel:not(.week-carousel-panel)');
@@ -218,13 +211,11 @@ export function initAdminWeekSwipe({
             incoming.style.transform  = 'translate3d(0, 0, 0)';
             if (discard && discard.parentNode) discard.remove();
 
-            // ONCE, WHICHEVER ARRIVES FIRST. The commit is settled by two racing signals —
-            // `transitionend` and a timer that covers the case where it never fires — and the
-            // listener cancelled the timer but the timer could not cancel the listener. On a
-            // backgrounded or throttled tab the timeout wins, and a late `transitionend` then ran
-            // the whole thing a second time. Harmless today (`onSettled` is idempotent and the refs
-            // are already null), and not harmless the moment a NEW swipe has started in between:
-            // the stale run would null that swipe's panel references mid-gesture.
+            // ONCE, WHICHEVER ARRIVES FIRST. The commit is settled by two racing signals — `transitionend`
+            // and a timer that covers the case where it never fires. On a backgrounded or throttled tab the
+            // timeout wins, and a late `transitionend` would run the whole thing a second time — harmful the
+            // moment a NEW swipe has started in between: the stale run would null that swipe's panel
+            // references mid-gesture.
             let settled = false;
             function restore() {
                 if (settled) return;
@@ -249,12 +240,12 @@ export function initAdminWeekSwipe({
         abandon(e);
     });
 
-    // A RELEASE THE GRID NEVER HEARD ENDS THE PRESS HERE (whole-app check, Nov 2026 — the pattern of the
-    // leave picker and calendar-swipe.js). Before the swipe is sure of itself nothing is captured, so a
-    // press released off the grid reached only the document, and the grid kept listening: a later drag
-    // begun ELSEWHERE, carried in with the button held, moved the week from that old press. Bubble
-    // phase, so a release on the grid has already been handled. (The bare-move check above is the
-    // other half: a release that reached nobody, as a menu opened by a Mac's ctrl-click takes it.)
+    // A RELEASE THE GRID NEVER HEARD ENDS THE PRESS HERE (the pattern of the leave picker and
+    // calendar-swipe.js). Before the swipe is sure of itself nothing is captured, so a press released off the
+    // grid reaches only the document, and a grid still listening would let a later drag begun ELSEWHERE,
+    // carried in with the button held, move the week from that old press. Bubble phase, so a release on the
+    // grid has already been handled. (The bare-move check above is the other half: a release that reached
+    // nobody, as a menu opened by a Mac's ctrl-click takes it.)
     /** @param {PointerEvent} e */
     function abandonUncaptured(e) {
         if (e.isPrimary && swipeListening && !swipeDragging) swipeListening = false;

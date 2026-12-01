@@ -4,30 +4,26 @@
 // it supplies the sick-specific config — the 1-year range cap (for maternity/long-term
 // absence) and the 🪑 preview. Absence is not capped, so nothing here counts absence days.
 //
-// …BUT AN ABSENCE CAN LOWER THE LEAVE ALLOWANCE (review of v26.22). Recorded over a day whose WORK
-// earned a day in lieu — a worked Boxing Day — it takes that day
-// back, as leave over it does, and the card used to let the allowance fall without a word. So it
-// names those days in the preview, and raises the over-allowance bar the AL card and the week grid
-// share when the fall leaves the member over. Only a FALLING allowance can raise it; the rule is
-// `projectAbsenceRange` (admin-al-projection.js), never a copy here.
+// …BUT AN ABSENCE CAN LOWER THE LEAVE ALLOWANCE. Recorded over a day whose WORK earned a day in lieu — a
+// worked Boxing Day — it takes that day back, as leave over it does. So it names those days in the preview,
+// and raises the over-allowance bar the AL card and the week grid share when the fall leaves the member over.
+// Only a FALLING allowance can raise it; the rule is `projectAbsenceRange` (admin-al-projection.js), never a
+// copy here.
 //
-// …AND IT LEAVES A REST DAY'S RDW OR FREE LEAVE AS IT IS (review, Nov 2026). The Calendar shows an absence
-// on a rest day only where it replaced contracted work, so one written over Rest Day Working, or over leave
-// that cost nothing, hid a record that showed and was counted as an absence day. Such a day is not written
+// …AND IT LEAVES A REST DAY'S RDW OR FREE LEAVE AS IT IS. The Calendar shows an absence on a rest day only
+// where it replaced contracted work, so one written over Rest Day Working, or over leave that cost nothing,
+// would hide a record that showed and be counted as an absence day. Such a day is not written
 // (`absenceHiddenDates`, al-swapped-days.js), unless that work earned a day in lieu (above); the preview and
 // the receipt name it by date, so the manager can deal with it in Change a Shift, and a range with nothing
 // else in it cannot be saved (the card hands the factory its projection, as the AL card does).
 // Imports data and Firebase directly; receives admin-app.js-owned DOM handles and shared
 // functions via initSickSection(deps) to avoid circular imports.
 //
-// NO PER-YEAR FIGURE, which is why the AL banner's v22.82 year bug has no analogue here (checked
-// behaviourally, not assumed). That defect was a figure scoped to a YEAR — leave taken, leave left
-// — derived from a fallback year rather than from the year the range picker was DISPLAYING, so
-// scrolling into 2027 left next year's fresh entitlement reading as spent. This card states nothing
-// scoped to a year: the 1-year cap is measured from the picked start date, the preview is built
-// from the picked dates, and the booked-absences box is given no `preferredYear`, so it opens on the
-// latest year with an absence and its year chips say which year is shown. So the picker's
-// `onViewYearChange` is deliberately not wired here — there is nothing on this card for it to correct.
+// NO PER-YEAR FIGURE, so the AL banner's year defect (admin-al-year.js) has no analogue here (checked
+// behaviourally, not assumed): the 1-year cap is measured from the picked start date, the preview is built
+// from the picked dates, and the booked-absences box is given no `preferredYear`, so it opens on the latest
+// year with an absence and its year chips say which year is shown. So the picker's `onViewYearChange` is
+// deliberately not wired here — there is nothing on this card for it to correct.
 
 import { escapeHtml, parseISODate } from './roster-data.js';
 import { isBeforeMemberStart } from './override-utils.js';
@@ -122,9 +118,10 @@ export function initSickSection({
             const to    = parseISODate(dates[dates.length - 1]);
             return to > maxTo ? 'Maximum range is 1 year.' : null;
         },
-        // WHAT THIS SAVE WILL DO, for the factory as for the preview (review, Nov 2026): the writer's own dates
+        // WHAT THIS SAVE WILL DO, for the factory as for the preview: the writer's own dates
         // (`projectAbsenceRange` → `rangeWriteDates`), so Save is live only when a day will be written — a
-        // range whose one working day is left as it is (below) records nothing, and Save says so by being off.
+        // range whose one working day is left as it is (below) records nothing, and Save says so by being
+        // off.
         project: ({ member, dates, memberObj, ovByDate }) => {
             const absence = allowanceAfter(member, memberObj, dates, ovByDate);
             return { ...absence, counts: { writing: absence.writing.length } };
@@ -136,13 +133,13 @@ export function initSickSection({
             const absence  = projection ?? (memberObj && memberOvByDate ? allowanceAfter(member, memberObj, dates, memberOvByDate) : null);
             const written  = absence ? absence.writing.length : workDays;
             const label    = written === 1 ? '1 absence day' : `${written} absence days`;
-            // EVERY DAY LEFT ALONE IS NAMED FOR WHAT IT IS, as the AL card names them (review, Nov 2026):
-            // a worked Sunday is set as a rest day beside the absence (the shared range writer's Sunday
-            // rule), so it is named, not skipped; Christmas Day and Boxing Day are themselves — for a member
-            // due at work the Calendar shows them as leave, so "rest day" was the wrong word; and a day
-            // before the start date is not a rest day, it is before they started. A rest day holding Rest
-            // Day Working or leave, where an absence would never show, is left as it is and named by date
-            // (`restDayHeldWords`), so it can be dealt with in Change a Shift. The rest are rest days.
+            // EVERY DAY LEFT ALONE IS NAMED FOR WHAT IT IS, as the AL card names them: a worked Sunday is set
+            // as a rest day beside the absence (the shared range writer's Sunday rule), so it is named, not
+            // skipped; Christmas Day and Boxing Day are themselves — for a member due at work the Calendar
+            // shows them as leave, so "rest day" would be the wrong word; and a day before the start date is
+            // not a rest day, it is before they started. A rest day holding Rest Day Working or leave, where
+            // an absence would never show, is left as it is and named by date (`restDayHeldWords`), so it can
+            // be dealt with in Change a Shift. The rest are rest days.
             const kept     = /** @type {string[]} */ (absence?.leftAlone ?? []);
             const left     = absence ? dates.filter(d => !absence.writing.includes(d) && !sundays.includes(d) && !kept.includes(d)) : [];
             const xmas     = left.filter(d => isChristmasClosureDate(d));

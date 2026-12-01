@@ -10,37 +10,30 @@
  *   admin-override-store.js) or the failure wording (`deleteFailureLine`, beside it).
  * Edit here for: what a period delete does, and in what order. Built by admin-app.js, which hands it
  *   every page handle and every Firebase call, so the whole of it runs in Node
- *   (admin-period-delete.test.mjs).
- *
- * ── WHY IT LEFT THE COORDINATOR ───────────────────────────────────────────────────
- *
- * Its rules were guarded by reading admin-app.js's SOURCE, because the coordinator imports Firebase and
- * could not load in a test: that the control is marked in flight before the first await was a string
- * search. Here every dependency is injected, and the same rule is asserted by tapping twice.
+ *   (admin-period-delete.test.mjs) — the in-flight rule below is asserted by tapping twice.
  *
  * ── THE ROWS AS SHOWN ───────────────────────────────────────────────────────────────────────────
  *
- * The records a delete compares with the server are the ones the row listed at the FIRST tap. Answered
- * "Save anyway", the over-allowance question hands back what was on screen then (`atPress`), so the
- * answer deletes what it was asked about and a colleague's change since is still refused (review,
- * 21 Nov 2026).
+ * The records a delete compares with the server are the ones the row listed at the FIRST tap. Answered "Save
+ * anyway", the over-allowance question hands back what was on screen then (`atPress`), so the answer deletes
+ * what it was asked about and a colleague's change since is still refused.
  *
- * ── THE OVER-ALLOWANCE QUESTION A DELETE OWES (external review of v26.58) ───────────────────────
+ * ── THE OVER-ALLOWANCE QUESTION A DELETE OWES ───────────────────────────────────────────────────
  *
- * As Saved Changes' ✕ and Delete selected ask it (`planAlDelete`): deleting December leave in a Spare
- * week over New Year moves its four onto January's days, and deleting a worked day's record can take
- * back a day in lieu — either can leave a year over.
+ * As Saved Changes' ✕ and Delete selected ask it (`planAlDelete`): deleting December leave in a Spare week
+ * over New Year moves its four onto January's days, and deleting a worked day's record can take back a day in
+ * lieu — either can leave a year over.
  *
- * ── IN FLIGHT FROM THE CONFIRMING TAP, BEFORE ANYTHING IS AWAITED (review, 22 Nov 2026) ─────────
+ * ── IN FLIGHT FROM THE CONFIRMING TAP, BEFORE ANYTHING IS AWAITED ───────────────────────────────
  *
- * Marked only after the session wait, a second confirming tap during that wait still found the control
- * armed and enabled, passed `twoTap`, and started a second delete of the same days. A disabled control
- * takes no tap, and the `finally` gives it back on every path, the signed-out one included.
+ * Marked only after the session wait, a second confirming tap during that wait would find the control armed
+ * and enabled, pass `twoTap`, and start a second delete of the same days. A disabled control takes no tap,
+ * and the `finally` gives it back on every path, the signed-out one included.
  *
  * ── THE SESSION WAIT ────────────────────────────────────────────────────────────────────────────
  *
- * As the week grid's save does: `auth.currentUser` is briefly null while a returning session restores,
- * and a delete then would report a false "Delete failed".
+ * As the week grid's save does: `auth.currentUser` is briefly null while a returning session restores, and a
+ * delete then would report a false "Delete failed".
  */
 
 import { periodDelete } from './admin-booked-periods.js';

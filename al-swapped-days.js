@@ -41,19 +41,19 @@ export function swapDecisionDates({ dates, memberObj, ovByDate = null }) {
     if (!memberObj || !Array.isArray(dates)) return [];
     return [...new Set(dates)].sort().filter(date => {
         if (isSunday(date)) return false;                     // never holds AL at all
-        // Nor a day before the member's start date (whole-app check, 10 Nov 2026): the base roster reads
-        // as rest there, but nothing is ever written before the start (`rangeWriteDates`, admin-1-11's
-        // week-grid refusal), so the question could only invite leave the Calendar never shows.
+        // Nor a day before the member's start date: the base roster reads as rest there, but nothing is ever
+        // written before the start (`rangeWriteDates`, the week grid's refusal), so the question could only
+        // invite leave the Calendar never shows.
         if (isBeforeMemberStart(memberObj, parseISODate(date))) return false;
         // Christmas Day and Boxing Day are never asked about: leave there costs nothing
         // whatever the answer (al-entitlement.js), so the question could not change anything —
         // and a member due at work already HAS the leave, shown from the roster (christmas-leave.js).
         if (isChristmasClosureDate(date)) return false;
         const ov = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(date) : null;
-        // An override that answers the contract question — either way — settles the day. Read THROUGH
-        // leave and an absence to what they replaced (review A2), as `consumesEntitlement` does. (It
-        // also passes the base, which can only turn a yes into a no — so a rest-day Other day or Spare
-        // turn is settled here either way, and never asked: free, like RDW, 10 Nov 2026.)
+        // An override that answers the contract question — either way — settles the day. Read THROUGH leave
+        // and an absence to what they replaced, as `consumesEntitlement` does. (It also passes the base,
+        // which can only turn a yes into a no — so a rest-day Other day or Spare turn is settled here either
+        // way, and never asked: free, like RDW, owner 10 Nov 2026.)
         if (isContractedWorkOverride(contractEvidence(ov)) !== null) return false;
         // Nothing informative on the day: the base roster decides, and only a REST answer is a question.
         return isRestShift(getBaseShift(memberObj, parseISODate(date)));
@@ -115,8 +115,8 @@ const ABSENT = { type: 'sick', value: 'SICK' };
 /**
  * The days of an ABSENCE range where the absence would HIDE what the day holds — a record the Calendar shows
  * replaced by one it never shows — left as they are. The Calendar hides a rest-day absence unless it replaced
- * contracted work (`isOverrideDisplaySuppressed`), and the old `isWorkingDate` filter let an absence replace
- * a visible RDW or free leave while preview and receipt counted it. The card names each
+ * contracted work (`isOverrideDisplaySuppressed`), so a filter by `isWorkingDate` alone would let an absence
+ * replace a visible RDW or free leave while preview and receipt counted it. The card names each
  * (`projectAbsenceRange`).
  * STILL WRITTEN: work that earned a day in lieu (a worked Boxing Day) — the absence takes it back
  * (`lowersAllowance`), named and checked. A rest day already holding a hidden absence is not left out
@@ -140,10 +140,9 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
 
 /**
  * Which dates of a RANGE booking are written (`recordRangeOverrides`'s filter). A date this module asks about
- * is written ONLY when declared "swapped" — and since 30 Nov 2026 the leave card declares none (owner: the
- * range skips rest days). Every other date is `isWorkingDate`'s (Sundays never; it once let leave overwrite
- * an absence on a rest day), less for an absence its `absenceHiddenDates`. Never before the start date, for
- * either type (admin-1-11).
+ * is written ONLY when declared "swapped" — and the leave card declares none (owner, 30 Nov 2026: the range
+ * skips rest days). Every other date is `isWorkingDate`'s (Sundays never; never leave over an absence on a
+ * rest day), less for an absence its `absenceHiddenDates`. Never before the start date, for either type.
  * @param {object} args
  * @param {string} args.type `'annual_leave'` | `'sick'`
  * @param {string[]} args.dates every date in the range

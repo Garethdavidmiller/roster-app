@@ -1,58 +1,53 @@
 // @ts-check
 /**
- * operations-doc-links.js — Operations → Document links: give every stored Huddle, Circular and
- * Newsletter file a NEW link, so that every old copy of its link stops working (owner, 12 Nov 2026 —
- * ARCHITECTURE.md EXC-007). The work is the server's: `rotateDocumentLinks` in functions/documents.js,
- * whose rules (the three steps, what it leaves alone) are functions/doc-link-rotation.js.
+ * operations-doc-links.js — Operations → Document links: give every stored Huddle, Circular and Newsletter
+ * file a NEW link, so that every old copy of its link stops working (owner, 12 Nov 2026 — ARCHITECTURE.md
+ * EXC-007). The work is the server's: `rotateDocumentLinks` in functions/documents.js, whose rules (the three
+ * steps, what it leaves alone) are functions/doc-link-rotation.js.
  *
  * ── CHECK FIRST, THEN REPLACE, BEHIND A CONFIRM ──────────────────────────────
- * "Check the links" asks for a PREVIEW (`rotate: false`), which counts and changes nothing, and says
- * in plain words what a run would touch. Only then is "Replace the links" offered, and it asks again
- * before it runs. The server is the safety, not this card: a body that does not say `rotate: true`
- * exactly is a preview there too.
+ * "Check the links" asks for a PREVIEW (`rotate: false`), which counts and changes nothing, and says in plain
+ * words what a run would touch. Only then is "Replace the links" offered, and it asks again before it runs.
+ * The server is the safety, not this card: a body that does not say `rotate: true` exactly is a preview there
+ * too.
  *
  * ── THREE OUTCOMES, THREE SENTENCES ──────────────────────────────────────────
- * It worked · it did not run · nobody knows. A run whose answer never came back may well have
- * finished, so it is never reported as failed — and never as done. It says so, and that running it
- * again is safe, which it is: a run only ever issues fresh keys. A refusal (4xx, but not a 408
- * timeout) and the endpoint's own "could not read" (503 with `changed: false` — the platform has
- * 503s of its own) both mean nothing ran, and say that. So does a request that never LEFT — the
- * sign-in token could not be had, so nothing was sent (`requestLinkRotation` marks it). A failed fetch
- * is still nobody-knows: the browser says "Failed to fetch" both when it never connected and when the
- * connection dropped after the request had gone.
+ * It worked · it did not run · nobody knows. A run whose answer never came back may well have finished, so it
+ * is never reported as failed — and never as done; it says so, and that running it again is safe (a run only
+ * ever issues fresh keys). A refusal (4xx, but not a 408 timeout) and the endpoint's own "could not read"
+ * (503 with `changed: false` — the platform has 503s of its own) both mean nothing ran, as does a request
+ * that never LEFT (no sign-in token; `requestLinkRotation` marks it). A failed fetch is still nobody-knows:
+ * "Failed to fetch" is said both when it never connected and when the connection dropped after the request
+ * had gone.
  *
  * ── A PREVIEW THAT COULD NOT CHECK SAYS SO ───────────────────────────────────
- * Files whose keys could not be read are counted in no box, so a preview that read none of them
- * looks exactly like one that found nothing worth replacing. When nothing can be offered and some
- * files went unchecked, the card leads with that and asks for another check — never "No file has a
- * link that still works", which may be untrue of every one of them.
+ * Files whose keys could not be read are counted in no box, so a preview that read none of them looks exactly
+ * like one that found nothing worth replacing. When nothing can be offered and some files went unchecked, the
+ * card leads with that and asks for another check — never "No file has a link that still works", which may be
+ * untrue of every one of them.
  *
  * ── NEWER FIELDS MAY BE ABSENT ───────────────────────────────────────────────
- * `unlinkedTooNew` (unused files too new to lose their key), `recordsDeadLink` (documents whose
- * stored link no longer opens their file) and `recordsMended` (those a run gave a working link — all
- * three in the server's header) arrived after the card did, and Functions and Hosting deploy in
- * parallel, so an older server's report lacks them: each is read as none. Present and malformed, any
- * of them makes the answer unreadable like any other count. An older card ignores all three, and still
- * offers Replace for a dead link, whose file it counts as in use.
+ * `unlinkedTooNew`, `recordsDeadLink` and `recordsMended` (all three in the server's header) are newer than
+ * the card, and Functions and Hosting deploy in parallel, so an older server's report lacks them: each is
+ * read as none. Present and malformed, any of them makes the answer unreadable like any other count. An older
+ * card ignores all three, and still offers Replace for a dead link, whose file it counts as in use.
  *
  * ── A DOCUMENT WHOSE LINK NO LONGER OPENS ITS FILE ───────────────────────────
- * Said in what it means for staff — nothing, until the app's fresh link cannot be had, because that
- * is what they open documents with — and that Replace mends it. Such a document's file is always one
- * counted as in use (the server counts dead links nowhere else), so Replace is already offered for it;
- * it is not added to the offer separately, which would offer Replace with no file to confirm. A run
- * then says how many such documents it gave a working link (`recordsMended`): the check promised it.
+ * Said in what it means for staff — nothing, until the app's fresh link cannot be had, because that is what
+ * they open documents with — and that Replace mends it. Such a document's file is always counted as in use
+ * (the server counts dead links nowhere else), so Replace is already offered for it; adding it to the offer
+ * separately would offer Replace with no file to confirm. A run then says how many it gave a working link
+ * (`recordsMended`): the check promised it.
  *
  * ── AN UPDATE WAITS FOR THE ANSWER ──────────────────────────────────
- * A run can take minutes, and its report is the only record of what it did: a check made after a
- * run reads exactly like one made before it, because a file with a new link is still a file in use.
- * So while a check or a run waits for its answer, `docLinksRequestInFlight()` is true and Operations
- * holds an update's reload (operations-app.js `_opsBusy`) — before this, a release landing mid-run
- * reloaded the page under it, and the run went on, or did not, with nobody left to read what it did.
- * The count covers the request, from the token to the answer; once the report is on screen the page
- * is no longer busy, as with every other card.
+ * A run can take minutes, and its report is the only record of what it did: a check made after a run reads
+ * exactly like one made before it. So while a check or a run waits for its answer,
+ * `docLinksRequestInFlight()` is true and Operations holds an update's reload (operations-app.js `_opsBusy`),
+ * or a release landing mid-run would reload the page under it with nobody left to read what it did. The count
+ * covers the request, from the token to the answer; once the report is on screen the page is no longer busy.
  *
- * Exported pieces are pure apart from `initDocLinksCard` and the count it keeps, so the wording and
- * the request are tested in Node (operations-doc-links.test.mjs) and the wiring in the browser
+ * Exported pieces are pure apart from `initDocLinksCard` and the count it keeps, so the wording and the
+ * request are tested in Node (operations-doc-links.test.mjs) and the wiring in the browser
  * (e2e/operations.spec.js).
  */
 import { fetchWithTimeout, serverRefusal } from './fetch-timeout.js';
@@ -276,10 +271,9 @@ export function checkFailure(err) {
 const UNKNOWN = 'It isn’t known whether it finished. Press Replace the links again to make sure — running it twice is safe.';
 
 /**
- * Why a RUN failed — or that nobody knows whether it did. "Nothing was changed" is said only where
- * it is known: the endpoint itself said so, or the request never left. The platform answers a 503 of
- * its own when an instance dies, which may be halfway through the writes, and a 408 is a timeout,
- * which may come mid-run too.
+ * Why a RUN failed — or that nobody knows whether it did. "Nothing was changed" is said only where it is
+ * known: the endpoint itself said so, or the request never left. The platform's own 503 (an instance dying)
+ * and a 408 timeout may both come mid-run.
  * @param {any} err
  */
 export function runFailure(err) {
@@ -297,10 +291,10 @@ export function runFailure(err) {
 
 /**
  * Wire the card. Called once by operations-app.js; its collapse is wired there, with the others.
- * `askToConfirm` is overlay.js's `confirmDialog`, passed in rather than imported because overlay.js
- * touches `window` as it loads, and this module's wording is tested in Node. Replace stays after a
- * run that failed on a file, or whose answer was lost or could not be read, so the retry is one press
- * away; otherwise it goes, and a file changed mid-run is finished by checking again.
+ * `askToConfirm` is overlay.js's `confirmDialog`, passed in because overlay.js touches `window` as it loads,
+ * and this module's wording is tested in Node. Replace stays after a run that failed on a file, or whose
+ * answer was lost or could not be read, so the retry is one press away; otherwise it goes, and a file changed
+ * mid-run is finished by checking again.
  * @param {{ auth: any, askToConfirm: (opts: any) => Promise<boolean>, fetchFn?: typeof fetchWithTimeout }} deps
  */
 export function initDocLinksCard({ auth, askToConfirm, fetchFn }) {

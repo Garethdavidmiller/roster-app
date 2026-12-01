@@ -1,33 +1,32 @@
 // @ts-check
 /**
- * al-allowance-read.js — reading the allowances stored from the clerks' sheet (Firestore `alAllowances`)
- * into al-allowance-figures.js, where `getALEntitlement` finds them. The Calendar's leave panel reads a
- * member's own; Admin reads every member's (`ADMIN_YEARS`), because its leave cards can be pointed at
- * anybody; the leave sheet on Operations reads a sheet's years through `readAllowanceRows` itself, as part
- * of its check (operations-al-sheet.js).
+ * al-allowance-read.js — reading the allowances stored from the clerks' sheet (Firestore `alAllowances`) into
+ * al-allowance-figures.js, where `getALEntitlement` finds them. The Calendar's leave panel reads a member's
+ * own; Admin reads every member's (`ADMIN_YEARS`), because its leave cards can be pointed at anybody; the
+ * leave sheet on Operations reads a sheet's years through `readAllowanceRows` itself, as part of its check
+ * (operations-al-sheet.js).
  *
  * ── FIRESTORE IS AN ENHANCEMENT HERE TOO (CLAUDE.md → Key rules) ────────────────────────────────
  *
- * `loadAllowanceFigures` never throws and never holds a surface up for long: it waits at most `waitMs`
- * and then lets the surface draw with whatever it holds — on a page that has read nothing yet, the
- * figures in the code (`lieuDays`, `proRatedAL`), exactly as before the stored figures existed. A read
- * that fails, or is answered from this device's cache (which can be partial or empty: the rule every
- * Firestore read here follows), changes nothing. One that settles AFTER the wait — landing or failing —
- * calls `onLate` with how it went, so the surface can draw again if it is still showing.
+ * `loadAllowanceFigures` never throws and never holds a surface up for long: it waits at most `waitMs` and
+ * then lets the surface draw with whatever it holds — on a page that has read nothing yet, the figures in the
+ * code (`lieuDays`, `proRatedAL`). A read that fails, or is answered from this device's cache (which can be
+ * partial or empty: the rule every Firestore read here follows), changes nothing. One that settles AFTER the
+ * wait — landing or failing — calls `onLate` with how it went, so the surface can draw again if it is still
+ * showing.
  *
- * ── BUT THE SURFACE MUST NOT CALL THE CODE'S FIGURE CHECKED (review, 30 Nov 2026) ───────────────
+ * ── BUT THE SURFACE MUST NOT CALL THE CODE'S FIGURE CHECKED ─────────────────────────────────────
  *
- * Drawing with the code's figure is the offline-first half; saying nothing about it was the defect. A
- * read that failed never corrected itself, so the Calendar labelled the code's figure as a confirmed
- * balance and saved it over the copy that held the clerks' figure, and Admin checked a booking against it,
- * where a stored LOWER figure would have raised the over-allowance bar. So the answer ('loaded', 'failed'
- * or 'slow') is the surface's to act on: anything but 'loaded' is a figure NOT checked against the sheet,
- * said as such (calendar-al-lightbox.js; admin-override-store.js → `allowanceFiguresState`), and a later
- * 'loaded' clears it.
+ * Drawing with the code's figure is the offline-first half; saying nothing about it is the defect. Unflagged,
+ * the Calendar would label the code's figure a confirmed balance and save it over the copy that held the
+ * clerks' figure, and Admin would check a booking against it where a stored LOWER figure should raise the
+ * over-allowance bar. So the answer ('loaded', 'failed' or 'slow') is the surface's to act on: anything but
+ * 'loaded' is a figure NOT checked against the sheet, said as such (calendar-al-lightbox.js;
+ * admin-override-store.js → `allowanceFiguresState`), and a later 'loaded' clears it.
  *
- * Nothing here is written to storage: the figures live in memory for the visit. The Calendar's saved
- * copy of a member's own balance stores the computed allowance (calendar-snapshot.js), so a stored figure
- * reaches it through the balance it saves.
+ * Nothing here is written to storage: the figures live in memory for the visit. The Calendar's saved copy of
+ * a member's own balance stores the computed allowance (calendar-snapshot.js), so a stored figure reaches it
+ * through the balance it saves.
  */
 import { db, collection, query, where, getDocs, COLLECTIONS } from './firebase-client.js';
 import { setAllowanceFigures, ALLOWANCE_YEARS } from './al-allowance-figures.js';

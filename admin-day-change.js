@@ -1,23 +1,23 @@
 // @ts-check
 /**
- * admin-day-change.js — what each staged day of Change a Shift becomes, before → after, beside Save and in the
- * receipt (owner, 27 Nov 2026: "show the consequence of a change beside Save … use the same wording in the
- * receipt afterwards").
+ * admin-day-change.js — what each staged day of Change a Shift becomes, before → after, beside Save and in
+ * the receipt (owner, 27 Nov 2026: "show the consequence of a change beside Save … use the same wording in
+ * the receipt afterwards").
  *
- * The "before" is what the row's day shows NOW and the "after" what the staged change will make it, both asked of
- * the Calendar's own resolver (`resolveDayShift`), so the line says what a member would see; the words are
- * `changeWords` (admin-save-receipt.js), shared with the receipt. The week editor stamps each row with what it
- * shows (`data-now-shows`, `data-base-shift`, `data-xmas-due`) as it draws it. Tested through the page by
- * e2e/admin-saves.spec.js.
+ * The "before" is what the row's day shows NOW and the "after" what the staged change will make it, both
+ * asked of the Calendar's own resolver (`resolveDayShift`), so the line says what a member would see; the
+ * words are `changeWords` (admin-save-receipt.js), shared with the receipt. The week editor stamps each row
+ * with what it shows (`data-now-shows`, `data-base-shift`, `data-xmas-due`) as it draws it. Tested through
+ * the page by e2e/admin-saves.spec.js.
  *
  * ── THE PREVIEW IS THE SAVE'S OWN PLAN ──────────────────────────────────────────────────────────
  *
- * Leave staged on a day the plan leaves alone — Christmas Day or Boxing Day; until 30 Nov 2026 a rest day answered "No" — is not written (`planAlWeekSave`, admin-al-week-save.js),
- * and the preview once read the collector alone, so it promised "Rest day → Annual Leave" over a save that wrote
- * nothing and a receipt that said "rest day, no leave recorded". The preview runs the same planner on the same
- * answers and says each day it leaves alone in the receipt's words (`leftAloneWords`) — .claude/rules/admin.md: the
- * answer must reach every layer. And an absence the Calendar will not draw — on a rest day, with nothing contracted
- * under it — is said as what the Calendar shows (`hiddenAbsenceWords`), here and in the receipt, never "Absent".
+ * Leave staged on a day the plan leaves alone (Christmas Day or Boxing Day) is not written (`planAlWeekSave`,
+ * admin-al-week-save.js), so a preview reading the collector alone would promise "Rest day → Annual Leave"
+ * over a save that writes nothing. The preview runs the same planner on the same answers and says each day it
+ * leaves alone in the receipt's words (`leftAloneWords`) — .claude/rules/admin.md: the answer must reach
+ * every layer. And an absence the Calendar will not draw — on a rest day, with nothing contracted under it —
+ * is said as what the Calendar shows (`hiddenAbsenceWords`), here and in the receipt, never "Absent".
  */
 import { isSunday, teamMembers, escapeHtml } from './roster-data.js';
 import { isChristmasOrBoxingDay, parseOtherValue } from './override-utils.js';
@@ -30,11 +30,12 @@ import { formatDisplay, keepWholeHtml } from './admin-period-dates.js';
 import { drawnDays } from './admin-week-row-state.js';
 
 /**
- * A day as the Calendar draws it, as ONE value the receipt's words read (`dayWords`): the resolver's `shift` WITH its
- * hours slot (`rdwTime`). Rest Day Working, and a timed shift on a Sunday, resolve to the bare `'RDW'` with their hours
- * in `rdwTime`, so `.shift` alone said "Rest day → RDW" where the Calendar draws "RDW 09:00-17:00". An Other day with
- * no hours of its own shows the slot beneath its badge too — "RDW" on a rest day, else the base shift's time — so it
- * is put back into the Other grammar (`FLAVOUR[" RDW"][" HH:MM-HH:MM"]`), which `dayWords` already reads.
+ * A day as the Calendar draws it, as ONE value the receipt's words read (`dayWords`): the resolver's `shift`
+ * WITH its hours slot (`rdwTime`). Rest Day Working, and a timed shift on a Sunday, resolve to the bare
+ * `'RDW'` with their hours in `rdwTime`, so `.shift` alone would say "Rest day → RDW" where the Calendar
+ * draws "RDW 09:00-17:00". An Other day with no hours of its own shows the slot beneath its badge too — "RDW"
+ * on a rest day, else the base shift's time — so it is put back into the Other grammar
+ * (`FLAVOUR[" RDW"][" HH:MM-HH:MM"]`), which `dayWords` already reads.
  * @param {{ shift: string, rdwTime?: string }} resolved what `resolveDayShift` answers @returns {string}
  */
 export function shownValue({ shift, rdwTime = '' }) {
@@ -57,14 +58,15 @@ export function nowShows(existing, baseShift, dateISO, xmasDue) {
 }
 
 /**
- * Each staged day's before → after (`changeWords`), as the Calendar would draw it, by date: the line
- * beside Save and the receipt's words for the day. A day whose change leaves it looking the same, or
- * a row the grid did not draw, has none — except an absence the Calendar hides, which is written and so
- * is said as what the day will show (`hiddenAbsenceWords`).
+ * Each staged day's before → after (`changeWords`), as the Calendar would draw it, by date: the line beside
+ * Save and the receipt's words for the day. A day whose change leaves it looking the same, or a row the grid
+ * did not draw, has none — except an absence the Calendar hides, which is written and so is said as what the
+ * day will show (`hiddenAbsenceWords`).
  *
- * THE AFTER IS THE RECORD THE SAVE WRITES, `replacedType` included (`replacedTypeOnWrite`, the save's own call): an
- * absence on a rest day shows only when it replaced contracted work, so an absence staged over a swapped-in shift, an
- * Other day or a Spare turn is drawn Absent — and resolved from its type and value alone it read "Rest day".
+ * THE AFTER IS THE RECORD THE SAVE WRITES, `replacedType` included (`replacedTypeOnWrite`, the save's own
+ * call): an absence on a rest day shows only when it replaced contracted work, so an absence staged over a
+ * swapped-in shift, an Other day or a Spare turn is drawn Absent — never "Rest day", as its type and value
+ * alone would resolve it.
  * @param {Element|null} grid
  * @param {Array<{date: string, type: string, value: string, swapped?: boolean}>} toSave
  * @param {Map<string, any>} [drawn] date → the record each row was drawn from (`drawnDays`), what the save replaces
@@ -130,12 +132,12 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
 }
 
 /**
- * The Unsaved bar's count: "3 days", "2 days, 1 to remove". It counts every STAGED day, because an answer the save
- * leaves alone (Christmas Day or Boxing Day) is still an unsaved choice that Save or Discard settles — but it
- * may not contradict the preview above Save, which counts only what the save WRITES (`gridPreviewHtml`): "Unsaved:
- * 3 days" sat under "You're about to change 2 days". So where the two differ it says how many of the
- * staged days are recorded: "3 days (2 to record)", "1 day (nothing to record)" — and how many wait for the rest
- * day warning's answer, which Save refuses until it is given: "2 days (1 to record, 1 waiting for “Use a leave day”)".
+ * The Unsaved bar's count: "3 days", "2 days, 1 to remove". It counts every STAGED day, because an answer the
+ * save leaves alone (Christmas Day or Boxing Day) is still an unsaved choice that Save or Discard settles —
+ * but it may not contradict the preview above Save, which counts only what the save WRITES
+ * (`gridPreviewHtml`). So where the two differ it says how many of the staged days are recorded: "3 days (2
+ * to record)", "1 day (nothing to record)" — and how many wait for the rest day warning's answer, which Save
+ * refuses until it is given: "2 days (1 to record, 1 waiting for “Use a leave day”)".
  * @param {{ saveCount: number, delCount: number, leftAlone?: number, waiting?: number }} args the staged rows, the
  *   removals, how many of the staged rows the save's plan leaves alone, and how many wait for “Use a leave day”
  * @returns {string}
@@ -153,16 +155,17 @@ export function stagedCountWords({ saveCount, delCount, leftAlone = 0, waiting =
 }
 
 /**
- * The preview beside Save as HTML, with the signature it is redrawn on: what is about to happen, naming the member,
- * so a wrong person or count is caught before saving — and, for a few days, what each becomes (`previewChanges`).
- * THE VERB BELONGS TO EACH CLAUSE, so every combination is a sentence. The preview is a live region that is asked on
- * every keystroke, so the caller rewrites it (and it is re-announced) only when `sig` changes.
+ * The preview beside Save as HTML, with the signature it is redrawn on: what is about to happen, naming the
+ * member, so a wrong person or count is caught before saving — and, for a few days, what each becomes
+ * (`previewChanges`). THE VERB BELONGS TO EACH CLAUSE, so every combination is a sentence. The preview is a
+ * live region that is asked on every keystroke, so the caller rewrites it (and it is re-announced) only when
+ * `sig` changes.
  *
  * THE COUNT IS WHAT THE SAVE WRITES, not what is staged: a day the plan leaves alone (`leftAlone`, leave on
- * Christmas Day or Boxing Day) is staged and never written, so one such day said "You're about to
- * change 1 day" over a receipt saying "Nothing to record". With nothing written and nothing removed, it says so.
- * Nor is a day WAITING for “Use a leave day” counted (`waiting`): Save refuses it until the warning is accepted, so
- * the count says how many wait instead.
+ * Christmas Day or Boxing Day) is staged and never written, and must not read as "You're about to change 1
+ * day" over a receipt saying "Nothing to record". With nothing written and nothing removed, it says so. Nor
+ * is a day WAITING for “Use a leave day” counted (`waiting`): Save refuses it until the warning is accepted,
+ * so the count says how many wait instead.
  * @param {{ saveCount: number, delCount: number, memberName: string, changes: Map<string, string>, leftAlone?: number, waiting?: number }} args
  *   `saveCount` the staged rows; `leftAlone` how many of them the save's plan leaves alone; `waiting` how many wait
  * @returns {{ html: string, sig: string }}

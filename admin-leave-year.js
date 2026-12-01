@@ -2,41 +2,40 @@
 /**
  * admin-leave-year.js — the Annual Leave card's "which year's allowance" panel.
  *
- * Lists the selected member's January leave days that may come out of the PREVIOUS year's allowance,
- * each with the two years to choose between, and both years' figures. The owner's decisions, and why
- * the choice is a per-day record rather than a carried-forward number, are in leave-year.js; which
- * days are listed, and the cap, are `leaveYearChoices` in al-entitlement.js. This module draws that
- * answer and sends a tap to the save it is given — it decides neither.
+ * Lists the selected member's January leave days that may come out of the PREVIOUS year's allowance, each
+ * with the two years to choose between, and both years' figures. The owner's decisions, and why the choice is
+ * a per-day record rather than a carried-forward number, are in leave-year.js; which days are listed, and the
+ * cap, are `leaveYearChoices` in al-entitlement.js. This module draws that answer and sends a tap to the save
+ * it is given — it decides neither.
  *
  * ── A TAP IS THE SAVE ───────────────────────────────────────────────────────────────────────────
  *
- * There is no Save button. A handful of days, each a two-way choice that is put back with the other
- * tap, does not earn a staged form with unsaved-changes guards; the control IS the record, as the
- * drawer's notification bell is. While a day saves, its two buttons are disabled and the line under
- * the panel says so; a refused save says why, and the day redraws as it really is.
+ * There is no Save button. A handful of days, each a two-way choice that is put back with the other tap, does
+ * not earn a staged form with unsaved-changes guards; the control IS the record, as the drawer's notification
+ * bell is. While a day saves, its two buttons are disabled and the line under the panel says so; a refused
+ * save says why, and the day redraws as it really is.
  *
  * ── THE CAP IS SHOWN, NOT SURPRISED ─────────────────────────────────────────────────────────────
  *
- * When the earlier year has no days left, its button is disabled on every day still on the later
- * year, and one line says why. A day already moved can always move forward again — that is never
- * refused. The figures are the banner's own (`alPosition`), so the panel and the banner above it
- * cannot disagree about whether a year has room.
+ * When the earlier year has no days left, its button is disabled on every day still on the later year, and
+ * one line says why. A day already moved can always move forward again — that is never refused. The figures
+ * are the banner's own (`alPosition`), so the panel and the banner above it cannot disagree about whether a
+ * year has room.
  *
  * ── WHO SEES IT ─────────────────────────────────────────────────────────────────────────────────
  *
- * Anyone on the card for themselves, and a manager or the admin for anyone: the same people who may
- * book the leave in the first place (owner, decision 1). Hidden while the switch is off
- * (`leaveYearChoiceEnabled`), while the member's records are unread, and when nothing is listed.
+ * Anyone on the card for themselves, and a manager or the admin for anyone: the same people who may book the
+ * leave in the first place (owner, decision 1). Hidden while the switch is off (`leaveYearChoiceEnabled`),
+ * while the member's records are unread, and when nothing is listed.
  *
  * ── THE EARLIER YEAR'S ROOM IS THE CLERKS' FIGURE, OR NO MOVE ───────────────────────────────────
  *
- * Whether the earlier year has room is its allowance less its leave, and the allowance is the clerks'
- * figure where they set one (`alAllowances`, al-entitlement.js). Until that figure has been read this
- * visit — still on its way, failed, or a refresh that failed — the room is the code's own figure, and a
- * tap is a save with no bar to ask again (review, 1 Dec 2026: Admin's other saves waited, this one did
- * not). So, unless the figures are `'loaded'`, the earlier year's button is closed on every day still on
- * the later year and one line says why; a tap that does move a day back waits for a read still out
- * (`whenReady`, bounded) and asks again before it saves. Moving a day FORWARD is never held.
+ * Whether the earlier year has room is its allowance less its leave, and the allowance is the clerks' figure
+ * where they set one (`alAllowances`, al-entitlement.js). Until that figure has been read this visit — still
+ * on its way, failed, or a refresh that failed — the room is the code's own figure, and a tap is a save with
+ * no bar to ask again. So, unless the figures are `'loaded'`, the earlier year's button is closed on every
+ * day still on the later year and one line says why; a tap that does move a day back waits for a read still
+ * out (`whenReady`, bounded) and asks again before it saves. Moving a day FORWARD is never held.
  */
 
 import { leaveYearChoiceEnabled } from './leave-year.js';
@@ -145,10 +144,10 @@ export function initLeaveYearPanel(given) {
         const member = deps.getMember();
         const name = member?.name ?? null;
         if (name !== shownFor) { shownFor = name; say('', ''); keepFocus = null; }
-        // A REDRAW KEEPS THE KEYBOARD'S PLACE (review, 21 Nov 2026). The panel is rebuilt whole, before
-        // the save and again after it, which sent the focus of the year just pressed to <body>. It goes
-        // back to that day's button once one is pressable again (both are disabled while it saves),
-        // and only while nothing else has taken the focus in between.
+        // A REDRAW KEEPS THE KEYBOARD'S PLACE. The panel is rebuilt whole, before the save and again after
+        // it, which would send the focus of the year just pressed to <body>. It goes back to that day's
+        // button once one is pressable again (both are disabled while it saves), and only while nothing else
+        // has taken the focus in between.
         const active = /** @type {HTMLElement|null} */ (globalThis.document?.activeElement ?? null);
         if (active?.classList?.contains('leaveyear-opt') && deps.body.contains(active)) {
             keepFocus = { date: active.dataset.date || '', year: active.dataset.year || '' };
@@ -178,9 +177,9 @@ export function initLeaveYearPanel(given) {
         busyFor = member.name;
         say('Saving…', '');
         refresh();
-        // THE LINE SAYS WHOSE DAY IT WAS when the panel now shows somebody else (review, Nov 2026): a
-        // manager who picks another member while the save is out had "Saved — Mon 4 Jan …" drawn under
-        // that member's panel, about a day that is not theirs.
+        // THE LINE SAYS WHOSE DAY IT WAS when the panel now shows somebody else: a manager who picks another
+        // member while the save is out must not read "Saved — Mon 4 Jan …" under that member's panel, about a
+        // day that is not theirs.
         const whose = () => (deps.getMember()?.name === member.name ? '' : `${member.name}’s `);
         // A day moved BACK spends the earlier year's room: asked again on the clerks' figures, waited for (header).
         if (leaveYear !== null && deps.allowance) {

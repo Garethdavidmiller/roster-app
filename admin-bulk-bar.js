@@ -7,12 +7,10 @@
  * Does NOT own: the rows' look in each state (`_activateRow` / `_deactivateRow`, admin-week-row-state.js), the
  *   grid, the Save button's read of what is staged, or any save (admin-week-editor.js).
  *
- * WHY IT LEFT admin-week-editor.js: the editor stood at 800 of its 800-line cap. In v23.98 this bar
- * lost to the row-state cluster as a seam because it needed seven injected dependencies; the row functions have
- * since become importable and the bar's refusals say themselves beside it, so it is told four things — the
- * member's records, the dirty marker, the success line and the editor's recount (`updateSaveBtn`). The recount
- * is INJECTED, not imported, because the editor calls `updateBulkSelCount` from it: importing it back would be a
- * cycle. Tested by test/admin-bulk-bar.test.mjs and, through the page, e2e/admin-week-grid.spec.js.
+ * It is told four things — the member's records, the dirty marker, the success line and the editor's recount
+ * (`updateSaveBtn`). The recount is INJECTED, not imported, because the editor calls `updateBulkSelCount`
+ * from it: importing it back would be a cycle. Tested by test/admin-bulk-bar.test.mjs and, through the page,
+ * e2e/admin-week-grid.spec.js.
  */
 
 import { teamMembers, getBaseShift, isSunday, parseISODate } from './roster-data.js';
@@ -132,11 +130,11 @@ export function initBulkBar(deps) {
      *  · UNTOUCHED prefilled row (existingId + prefilled-existing): visually uncheck only —
      *    _deactivateRow would clear dataset.type and stage a DELETE of the saved doc.
      *  · EDITED saved-override row (existingId, prefilled class removed): leave the checkbox
-     *    CHECKED and the edit staged — unchecking it visually while the collector still saved
-     *    the edit made the box lie, and deactivating staged a silent delete. The bulk buttons
-     *    only tick days; they never unstage an edit.
-     *  · Plain staged row (no existingId): deactivate as before. Returns true when staged
-     *    state actually changed (drives _markChanged, which must not fire for mere ticking).
+     *    CHECKED and the edit staged — unchecked while the collector still saves the edit, the box
+     *    would lie, and deactivating would stage a silent delete. The bulk buttons only tick days;
+     *    they never unstage an edit.
+     *  · Plain staged row (no existingId): deactivate. Returns true when staged state actually
+     *    changed (drives _markChanged, which must not fire for mere ticking).
      * @param {HTMLElement} row @param {HTMLInputElement} checkbox
      * @returns {boolean} staged state changed
      */

@@ -31,10 +31,10 @@ export function getDateRange(fromVal, toVal) {
 }
 
 /**
- * Builds an inline date-range calendar inside #{prefix}RangePicker and wires it to the hidden
- * <input type="date"> elements #{prefix}From / #{prefix}To. It moves between CONFIG.MIN_YEAR and
- * MAX_YEAR only, as every other date control does: outside them the Calendar cannot show a day and
- * there are no bank holidays to count leave against (whole-app check, 10 Nov 2026).
+ * Builds an inline date-range calendar inside #{prefix}RangePicker and wires it to the hidden <input
+ * type="date"> elements #{prefix}From / #{prefix}To. It moves between CONFIG.MIN_YEAR and MAX_YEAR only, as
+ * every other date control does: outside them the Calendar cannot show a day and there are no bank holidays
+ * to count leave against.
  * @param {string} prefix  'al' | 'sick'
  * @param {{ onViewYearChange?: (year:number) => void }} [opts]
  *   `onViewYearChange` fires when the DISPLAYED month crosses into a different year — see
@@ -95,16 +95,14 @@ export function buildRangePicker(prefix, opts = {}) {
     /**
      * Tell the consumer the displayed YEAR changed.
      *
-     * **NOT called from `moveMonth`, which is the obvious place and the wrong one.**
-     * `buildAdjPanel` moves the month, renders an off-screen panel and then restores `yr`/`mo` by
-     * direct assignment — so a hook inside `moveMonth` fires twice on every swipe START, naming a
-     * year nobody is looking at, and the restore never corrects it because it is not a move. It is
-     * called instead from the two places the view genuinely COMMITS: `render`, and the swipe's own
-     * commit branch, which sets the label itself rather than calling `render`.
+     * **NOT called from `moveMonth`, which is the obvious place and the wrong one.** `buildAdjPanel` moves
+     * the month, renders an off-screen panel and then restores `yr`/`mo` by direct assignment — so a hook
+     * inside `moveMonth` fires twice on every swipe START, naming a year nobody is looking at, and the
+     * restore never corrects it. It is called from the two places the view genuinely COMMITS: `render`, and
+     * the swipe's own commit branch, which sets the label itself rather than calling `render`.
      *
-     * Seeded with the build-time year so it never fires on init: before the reader has moved the
-     * picker, the month on screen is just today's, and the consumer has better signals for that.
-     * Year rather than month because that is the only granularity an entitlement has.
+     * Seeded with the build-time year so it never fires on init. Year rather than month because that is the
+     * only granularity an entitlement has.
      */
     let lastNotifiedYr = yr;
     let notifySuppressed = false;
@@ -131,10 +129,9 @@ export function buildRangePicker(prefix, opts = {}) {
     prevBtn.addEventListener('click', () => { moveMonth(-1); render(); });
     nextBtn.addEventListener('click', () => { moveMonth(+1); render(); });
     clearBtn.addEventListener('click', () => {
-        // The ✕ hides itself once nothing is chosen (`updateChips`), and a hidden button that held
-        // focus drops a keyboard user to <body> (Nov 2026). So focus moves to the calendar's one Tab
-        // stop — the day a new start is picked from — and only when it was on the ✕: a press that
-        // did not hold focus has nothing to hand back.
+        // The ✕ hides itself once nothing is chosen (`updateChips`), and a hidden button that held focus
+        // drops a keyboard user to <body>. So focus moves to the calendar's one Tab stop — the day a new
+        // start is picked from — and only when it was on the ✕.
         const hadFocus = document.activeElement === clearBtn;
         fromISO = toISO = hoverISO = '';
         fromInput.value = toInput.value = '';
@@ -150,8 +147,8 @@ export function buildRangePicker(prefix, opts = {}) {
     }
 
     /**
-     * A chip's words: on a narrow chip "Sun" / "13 Dec", never "Sun 13" / "Dec" (polish, 29 Nov 2026) — the day
-     * and month are one span (`.rp-chip-date`, nowrap), inside one wrapper, so the flex chip lays out one item.
+     * A chip's words: on a narrow chip "Sun" / "13 Dec", never "Sun 13" / "Dec" — the day and month are one
+     * span (`.rp-chip-date`, nowrap), inside one wrapper, so the flex chip lays out one item.
      * @param {HTMLElement} chip @param {string} iso @param {string} empty
      */
     function setChip(chip, iso, empty) {
@@ -178,24 +175,22 @@ export function buildRangePicker(prefix, opts = {}) {
     // Renders a month grid into any target element for the current yr/mo state.
     /** @param {any} target */
     function renderGrid(target) {
-        // SUNDAY-FIRST (Oct 2026 review). This picker books leave on the Admin page, beside a week
-        // grid that runs Sunday–Saturday and opposite a Calendar that does the same; a Monday-first
-        // grid here put the one day leave can never be booked on (Sunday) at the END of each row,
-        // under a different column than every other view of the same week. Operations' plain date
-        // fields stay Monday-first (date-picker.js) — they pick a day, not a stretch of a roster week.
+        // SUNDAY-FIRST. This picker books leave beside a week grid and a Calendar that run Sunday–Saturday;
+        // Monday-first put Sunday, the one day leave can never be booked on, under a different column than
+        // every other view of the same week. Operations' plain date fields stay Monday-first (date-picker.js)
+        // — they pick a day, not a stretch of a roster week.
         const startOff    = new Date(yr, mo, 1).getDay(); // Sun = 0
         const daysInMonth = new Date(yr, mo + 1, 0).getDate();
         const todayISO    = formatISO(new Date());
         const previewEnd  = !toISO && fromISO && hoverISO > fromISO ? hoverISO : toISO;
-        // A rebuild under the focused day took a keyboard user's focus to <body> — every pick and
-        // every hover rebuilds (whole-app review, Oct 2026). The same date gets it back, below.
+        // Every pick and every hover rebuilds, which would take a keyboard user's focus to <body>; the same
+        // date gets it back, below.
         const active      = /** @type {HTMLElement|null} */ (document.activeElement);
         const focusedIso  = active && target.contains(active) ? active.dataset.iso || '' : '';
-        // ONE TAB STOP PER CALENDAR — a roving tabindex, as the Calendar's own grid (calendar-keyboard.js)
-        // (desktop audit, Nov 2026). Every day was its own stop: the two open cards cost ~62 Tab presses
-        // to cross, and the arrow keys did nothing. The stop sits on the day the keyboard last reached,
-        // else the chosen start, else today, else the 1st; arrows move it (the keydown handler below).
-        // A swipe's off-screen neighbour (`buildAdjPanel`) gets no stop at all.
+        // ONE TAB STOP PER CALENDAR — a roving tabindex, as the Calendar's own grid (calendar-keyboard.js); a
+        // stop per day cost ~62 Tab presses to cross the two open cards. The stop sits on the day the
+        // keyboard last reached, else the chosen start, else today, else the 1st; arrows move it (the keydown
+        // handler below). A swipe's off-screen neighbour (`buildAdjPanel`) gets no stop at all.
         const inView      = (/** @type {string} */ iso) => !!iso && iso.startsWith(`${yr}-${String(mo + 1).padStart(2, '0')}-`);
         const stop        = target === grid
             ? [focusISO, focusedIso, fromISO, todayISO].find(inView) || `${yr}-${String(mo + 1).padStart(2, '0')}-01` : '';
@@ -254,11 +249,10 @@ export function buildRangePicker(prefix, opts = {}) {
     function commit() {
         fromInput.value = fromISO;
         toInput.value   = toISO;
-        // Always notify listeners — including when `to` is cleared (restarting a range by tapping a
-        // new start after a complete range). Firing only when `toISO` is set left the consumer's
-        // preview and save-button-disabled state stale from the previous range, so the still-enabled
-        // Record button silently no-opped on the now-incomplete range. The consumer's handler treats
-        // an empty range as zero working days (button disabled, preview cleared).
+        // Always notify listeners — including when `to` is cleared (restarting a range by tapping a new start
+        // after a complete range) — or the consumer's preview and Record button stay on the previous range
+        // and the button silently no-ops. The consumer's handler treats an empty range as zero working days
+        // (button disabled, preview cleared).
         toInput.dispatchEvent(new Event('change'));
         updateChips();
         render();
@@ -269,14 +263,11 @@ export function buildRangePicker(prefix, opts = {}) {
     /** @param {number} delta */
     function buildAdjPanel(delta) {
         const savedMo = mo, savedYr = yr;
-        // The month is moved here only to RENDER an off-screen neighbour, and moved straight back.
-        // Nothing outside may hear about it: on a swipe that starts in January or December the
-        // neighbour is in another year, so an unsuppressed listener is told the reader has moved to
-        // a year they have not moved to — and if they then snap back rather than commit, nothing
-        // ever corrects it. The suppression is here rather than at the call site because it belongs
-        // to this function's trick, and because putting the notification in `moveMonth` is the
-        // obvious simplification for whoever reads this next. Mutation-checked: with this guard,
-        // moving it there is harmless.
+        // The month is moved here only to RENDER an off-screen neighbour, and moved straight back. Nothing
+        // outside may hear about it: on a swipe that starts in January or December the neighbour is in
+        // another year, and a listener told so is never corrected if the reader snaps back. The suppression
+        // is here rather than at the call site because it belongs to this function's trick — and it is what
+        // keeps the obvious simplification, notifying from `moveMonth`, harmless (mutation-checked).
         notifySuppressed = true;
         moveMonth(delta);
         const panel = document.createElement('div');
@@ -321,10 +312,10 @@ export function buildRangePicker(prefix, opts = {}) {
         swListening = true; swDragging = false; swFired = false; swHaptic = false;
     });
 
-    // A RELEASE THE GRID NEVER HEARD ENDS THE PRESS HERE (whole-app check, 10 Nov 2026). Before the
-    // swipe is sure of itself nothing is captured, so a press released off the grid reached only the
-    // document — and the grid kept listening, slid after the mouse with no button held, and took the
-    // next click as the end of a swipe. Bubble phase: a release on the grid has already been handled.
+    // A RELEASE THE GRID NEVER HEARD ENDS THE PRESS HERE. Before the swipe is sure of itself nothing is
+    // captured, so a press released off the grid reaches only the document — and the grid would keep
+    // listening, slide after the mouse with no button held, and take the next click as the end of a swipe.
+    // Bubble phase: a release on the grid has already been handled.
     /** @param {PointerEvent} e */
     function abandonUncaptured(e) {
         if (e.isPrimary && swListening && !swDragging) swListening = false;
@@ -342,8 +333,8 @@ export function buildRangePicker(prefix, opts = {}) {
             // Horizontal intent confirmed — build carousel
             swWidth = Math.ceil(clip.getBoundingClientRect().width);
             // On `grid`, never `clip`: a capture target's events don't reach its children. It THROWS when the
-            // pointer has already gone (whole-app review, 24 Nov 2026), and left the swipe listening with no
-            // panels built — so it abandons, as the week swipe does (admin-week-swipe.js).
+            // pointer has already gone, which would leave the swipe listening with no panels built — so it
+            // abandons, as the week swipe does (admin-week-swipe.js).
             try { grid.setPointerCapture(e.pointerId); } catch { swListening = false; return; }
             grid.style.transition = 'none';
             grid.style.willChange = 'transform';
@@ -480,9 +471,9 @@ export function buildRangePicker(prefix, opts = {}) {
 
     return {
         /**
-         * Clear the range. `keepView` leaves the month on screen where it is — what a save wants: the
-         * reader is still looking at the year they just booked in, and moving the picker back to today
-         * told the banner above it to switch years under "✓ Recorded" (owner's decided default, 10 Nov 2026).
+         * Clear the range. `keepView` leaves the month on screen where it is — what a save wants: the reader
+         * is still looking at the year they just booked in, and moving the picker back to today would switch
+         * the banner's year under "✓ Recorded" (owner's decided default, 10 Nov 2026).
          * @param {{ keepView?: boolean }} [o]
          */
         reset({ keepView = false } = {}) {

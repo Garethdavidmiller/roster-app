@@ -3,10 +3,9 @@
  * al-allowance-state.js — WHAT A PAGE KNOWS OF THE CLERKS' ALLOWANCE FIGURES, KEPT ONE WAY.
  *
  * The figures are read from Firestore (al-allowance-read.js → `loadAllowanceFigures`), and a read can land,
- * fail, or still be out when the page has to draw. Admin's leave banner and the Calendar's leave panel each
- * kept their own account of which, and only Admin learned that a refresh which FAILS after an earlier one
- * landed is not the same as never having read at all (external review of v27.70): the figure held is the
- * clerks' as last checked, not their figure now. So the account is kept here, once, for every surface.
+ * fail, or still be out when the page has to draw. A refresh which FAILS after an earlier one landed is not
+ * the same as never having read at all: the figure held is the clerks' as last checked, not their figure now.
+ * So the account is kept here, once, for every surface (Admin's leave banner and the Calendar's leave panel).
  *
  * ── FOUR STATES, PER SCOPE ──────────────────────────────────────────────────────────────────────
  *
@@ -17,8 +16,8 @@
  *                 checked (a failed read changes no figure, al-allowance-read.js);
  *   'unchecked' — none has landed: the code's figures.
  *
- * Only 'loaded' may be trusted — by a save, by a saved copy of a balance, by the plain "from the clerks' leave
- * sheet" — and 'loaded' never LATCHES on the first read that landed: it is the latest read's answer.
+ * Only 'loaded' may be trusted — by a save, by a saved copy of a balance, by the plain "from the clerks'
+ * leave sheet" — and 'loaded' never LATCHES on the first read that landed: it is the latest read's answer.
  *
  * A SCOPE is what a read asked for (`scopeKey`): Admin reads every member's years at once, the Calendar one
  * member's. A read for one member says nothing about another's, so each scope keeps its own account.
@@ -77,11 +76,10 @@ export function createAllowanceKnowledge({ load = loadAllowanceFigures } = {}) {
     const held = (scope) => known.get(scopeKey(scope))?.landed ?? false;
 
     /**
-     * One read has settled. A LANDING is always the server's figures, whenever it arrives. A FAILURE counts only
-     * for a read started after the latest one that landed (review, 1 Dec 2026): reads can settle out of order, and
-     * an older read failing after a newer one had landed turned 'loaded' into 'stale' — every surface then said
-     * the figures could not be checked while it held the server's own. A failure from a read started later still
-     * demotes, so 'loaded' never latches.
+     * One read has settled. A LANDING is always the server's figures, whenever it arrives. A FAILURE counts
+     * only for a read started after the latest one that landed: reads can settle out of order, and an older
+     * read failing after a newer one landed must not turn 'loaded' into 'stale' while the page holds the
+     * server's own figures. A failure from a read started later still demotes, so 'loaded' never latches.
      * @param {string} key @param {'loaded'|'failed'} how @param {number} seq the read's place in issue order
      */
     function settle(key, how, seq) {

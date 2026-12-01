@@ -65,8 +65,10 @@ import { isChristmasClosureDate } from './christmas-leave.js';
 /** Why a Christmas Day or Boxing Day row starts unticked (owner, 10 Nov 2026) — the row's note. */
 export const CHRISTMAS_NOTE = 'Not selected — the app’s Christmas leave decides 25 and 26 December.';
 
-/** The `RDW|` / `UNKNOWN|` review encodings are defined ONCE, in roster-cell-rules.js, and re-exported
- *  here for the renderer and the tests that have always reached them through this module. */
+/**
+ * The `RDW|` / `UNKNOWN|` review encodings are defined ONCE, in roster-cell-rules.js, and re-exported here
+ * for the renderer and the tests.
+ */
 export { RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, stripUnknown };
 
 /**
@@ -128,12 +130,12 @@ export function computeCellStates(parsedResult, existingOverrides) {
         const rowUnread = weekdays.length > 0 && weekdays.every((/** @type {string} */ d) => unread(entry.shifts?.[d]));
 
         for (const date of parsedResult.dates) {
-            // A day the response does not carry is a QUESTION, not a rest day (the blank-cell rule).
-            // Unreachable from today's server, which always sends all seven days.
+            // A day the response does not carry is a QUESTION, not a rest day (the blank-cell rule); today's
+            // server always sends all seven days.
             let parsedShift  = entry.shifts?.[date] || `${UNKNOWN_PREFIX}no value for this day in the read — check the PDF`;
-            // Bare 'RDW' = the AI omitted the shift time. As a DIFF it would save
-            // {type:'rdw', value:'RDW'}, which firestore.rules rejects, failing the WHOLE chunk —
-            // so it is an UNREADABLE row instead, never written.
+            // Bare 'RDW' = the AI omitted the shift time. As a DIFF it would save {type:'rdw', value:'RDW'},
+            // which firestore.rules rejects, failing the WHOLE chunk — so it is an UNREADABLE row instead,
+            // never written.
             if (parsedShift === 'RDW') parsedShift = 'UNKNOWN|RDW (no time on roster)';
             if (rowUnread && isSunday(date) && !isUnknownEncoded(parsedShift)) {
                 const read = /** @type {Record<string, string>} */ ({ RD: 'rest day', OFF: 'rest day', SICK: 'Absent' })[parsedShift]
@@ -163,10 +165,9 @@ export function computeCellStates(parsedResult, existingOverrides) {
                 continue;
             }
 
-            // Unreadable PDF value (normaliseShift couldn't parse it — see UNKNOWN_PREFIX). Surface
-            // it as an UNREADABLE row so a garbled real shift isn't silently dropped, but NEVER write
-            // the sentinel: chosen stays null, and the save writes only what the admin answers in
-            // place (`entered`) or a reading they pick (`options`) — rule 3.
+            // Unreadable PDF value (see UNKNOWN_PREFIX): an UNREADABLE row, so a garbled real shift isn't
+            // silently dropped, but NEVER write the sentinel — chosen stays null, and the save writes only
+            // what the admin answers in place (`entered`) or a reading they pick (`options`) — rule 3.
             if (isUnknownEncoded(parsedShift)) {
                 // …EXCEPT when the server told us which two readings disagreed: then the row offers
                 // them as a pick. Each goes through the SAME normalisation as a parsed value (rule 3).
@@ -218,13 +219,16 @@ export function computeCellStates(parsedResult, existingOverrides) {
                     isManual:    existing ? (existing.source !== 'roster_import') : false,
                     chosen:      null,
                     options:     offered ? opts : null,
-                    /** What the admin typed in, once they have. `chosen === 'entered'`
-                     *  selects it; until then it is a draft and writes nothing, exactly like an
-                     *  unpicked reading. */
+                    /**
+                     * What the admin typed in, once they have. `chosen === 'entered'` selects it; until then
+                     * it is a draft and writes nothing, exactly like an unpicked reading.
+                     */
                     entered:     null,
-                    /** The in-progress entry: which pill is down and what is in the time boxes.
-                     *  Kept on the state rather than read back off the DOM so a re-render (a tick
-                     *  elsewhere refreshes the whole list) cannot lose a half-typed shift. */
+                    /**
+                     * The in-progress entry: which pill is down and what is in the time boxes, kept on the
+                     * state rather than the DOM so a re-render (a tick elsewhere refreshes the whole list)
+                     * cannot lose a half-typed shift.
+                     */
                     draft:       { type: null, from: '', to: '' },
                     // The read's verdict, as every other state carries it — the collector's hard gate
                     // must see an answered unreadable cell on a refused read.
@@ -312,17 +316,17 @@ export function computeCellStates(parsedResult, existingOverrides) {
                 const incoming = swappedIn ? parsedShift : normParsed;
                 // A manual override exists — check if it already matches the PDF
                 if (normRest(existing.value) === incoming && rdwMatches) {
-                    // …INCLUDING HAND-BOOKED LEAVE ON A BASE REST DAY THAT COSTS NOTHING (review, 30 Nov 2026; kept
-                    // COVERED by decision, not changed). Since v27.61 the roster's own leave on a rest day with nothing
-                    // saved is written as leave that counts (`importReplacedType`), while a hand-made `annual_leave`
-                    // there with no `replacedType` stays free. It is reached only by legacy records (written before
-                    // the week grid's warning) or a `rosterChanges` move that made a booked working day a rest day.
-                    // Not a CONFLICT: both sides would read "AL" with nothing on the row to say the difference is
-                    // the COST, and a manager offered two identical answers is not deciding anything. Not a ticked
-                    // rewrite: a hand-made record outranks an import, the review never replaces one by default.
-                    // The cost question has two homes that ASK it in words: the leave sheet's comparison
-                    // (`swapDecisionDates`, al-swapped-days.js) and the week grid, where picking AL on the day again
-                    // warns, and "Use a leave day" makes it count. Pinned by operations-roster-upload.test.mjs (D2 block).
+                    // …INCLUDING HAND-BOOKED LEAVE ON A BASE REST DAY THAT COSTS NOTHING (decided, 30 Nov
+                    // 2026). The roster's own leave on a rest day with nothing saved is written as leave that
+                    // counts (`importReplacedType`), while a hand-made `annual_leave` there with no
+                    // `replacedType` stays free — reached only by legacy records (before the week grid's
+                    // warning) or a `rosterChanges` move that made a booked working day a rest day.
+                    // Not a CONFLICT: both sides would read "AL", nothing on the row saying the difference is
+                    // the COST. Not a ticked rewrite: a hand-made record outranks an import, and the review
+                    // never replaces one by default. The cost question is ASKED in two other homes: the leave
+                    // sheet's comparison (`swapDecisionDates`, al-swapped-days.js) and the week grid, where
+                    // picking AL on the day again warns, and "Use a leave day" makes it count. Pinned by
+                    // operations-roster-upload.test.mjs (D2 block).
                     state = 'COVERED';   // manual is already correct — nothing to do
                 } else if (!swappedIn && (existing.value === 'SICK' || existing.value === 'AL') && normBase === 'RD' && normParsed === 'RD') {
                     // Absence OR annual leave on a base rest day AND the PDF also shows rest — not a
@@ -504,7 +508,7 @@ export function restOverRest(value, baseShift) {
  * writes only once answered or a reading picked (a rest answer over a base rest day only clears,
  * `restOverRest`). GUARDED writes `guardedWrites`.
  * THE HARD GATE comes first: a breaker-refused cell writes nothing whatever `chosen` says. Unreachable from
- * today's UI (deleting it leaves the browser suite green); it survives a future renderer, "select all" or
+ * today's UI (deleting it leaves the browser suite green); it guards a future renderer, "select all" or
  * Skip-all path.
  * Every write takes the day's OTHER records with it (`alsoDelete`, `otherRecordIds`): an older manual
  * duplicate would outrank the write.

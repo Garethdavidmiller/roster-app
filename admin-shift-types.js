@@ -4,20 +4,16 @@
  *
  * ── WHY IT IS ITS OWN MODULE ───────────────────────────────────────────────────────────
  *
- * `TYPES` and `PILL_TYPES` are read by the week editor (which draws a pill per entry), the Saved
- * Changes list (which labels a row from it), the save receipt, and `admin-app.js` (which builds the
- * bulk bar from it). Splitting the first two out of `admin-overrides.js` would have made every one
- * of them import the coordinator back — a cycle, which `import-graph.test.mjs` refuses.
+ * `TYPES` and `PILL_TYPES` are read by the week editor (which draws a pill per entry), the Saved Changes list
+ * (which labels a row from it), the save receipt, and `admin-app.js` (which builds the bulk bar from it).
+ * Kept in `admin-overrides.js`, every one of them would import the coordinator back — a cycle, which
+ * `import-graph.test.mjs` refuses. So the table lives where nothing depends on anything: pure data, no DOM,
+ * and one import — the Other-day words from override-utils.js, a leaf that imports nothing of this feature.
+ * It is not the coordinator's private state; it is the vocabulary the whole feature speaks.
  *
- * So the table moved to where nothing depends on anything: pure data, no DOM, and one import — the
- * Other-day words from override-utils.js, a leaf that imports nothing of this feature, so no cycle can
- * form through it. That is also the honest home for it. It is not the coordinator's private state; it
- * is the vocabulary the whole feature speaks.
- *
- * **`PILL_TYPES` remains the ONE declaration of which pills exist and in what order.** Both pill
- * rows are generated from it — the per-row grid in the week editor and the bulk bar in
- * `admin-app.js` — and neither may restate the list. That rule predates this move and is
- * the reason the arrays live together rather than beside their renderers.
+ * **`PILL_TYPES` remains the ONE declaration of which pills exist and in what order.** Both pill rows are
+ * generated from it — the per-row grid in the week editor and the bulk bar in `admin-app.js` — and neither
+ * may restate the list, which is why the arrays live together rather than beside their renderers.
  */
 
 import { OTHER_FLAVOURS, parseOtherValue } from './override-utils.js';
@@ -52,12 +48,11 @@ export const TYPES = {
 export const PILL_TYPES = ['annual_leave', 'shift', 'rdw', 'sick', 'correction', 'other'];
 
 /**
- * A type pill's ACCESSIBLE NAME (review, Nov 2026): what the pill shows, then what that stands for where
- * the two differ — "RDW, Rest Day Working", "AL, Annual Leave" — or the full label alone where it already
- * contains what the pill shows ("Set as Rest Day"). The visible labels stay short, AL above all
- * (.claude/rules/admin.md), so the expansion lives in the name: a screen reader reads it, and a voice user,
- * who says what they see, still reaches the pill by its words (WCAG 2.5.3 Label in Name). "Rest Day
- * Working" was in the ? tips alone, nowhere a reader of the pill would meet it.
+ * A type pill's ACCESSIBLE NAME: what the pill shows, then what that stands for where the two differ — "RDW,
+ * Rest Day Working", "AL, Annual Leave" — or the full label alone where it already contains what the pill
+ * shows ("Set as Rest Day"). The visible labels stay short, AL above all (.claude/rules/admin.md), so the
+ * expansion lives in the name: a screen reader reads it, and a voice user, who says what they see, still
+ * reaches the pill by its words (WCAG 2.5.3 Label in Name).
  * @param {string} type @returns {string}
  */
 export function pillName(type) {
@@ -78,42 +73,36 @@ export function typePillHtml(type) {
     return `<button class="type-pill-btn pill-${type}" data-type="${type}" aria-pressed="false"${name === shown ? '' : ` aria-label="${name}"`}>${shown}</button>`;
 }
 
-// Override types that represent genuinely WORKED days — a Sunday RD-correction during an AL/absence
-// booking must never overwrite one of these (real overtime).
-// The three retired types are not in it: no record is of them (owner, 7 Nov 2026 — Operations' count
-// after the 4 Nov conversion read none left). A 6 Nov review put them back as a defence against a
-// survivor nobody had ruled out; that question is answered, so the v25.32 set stands.
+// Override types that represent genuinely WORKED days — a Sunday RD-correction during an AL/absence booking
+// must never overwrite one of these (real overtime). The three retired types are not in it: no record is of
+// them (owner, 7 Nov 2026 — Operations' count after the 4 Nov conversion read none left), so do not add them
+// back as a defence.
 export const WORKED_OVERRIDE_TYPES = new Set(['rdw', 'shift', 'spare_shift']);
 
 
 /**
- * What a Saved Changes row should PRINT for an override's raw value — or `''` when printing it would
- * only repeat the badge beside it.
+ * What a Saved Changes row should PRINT for an override's raw value — or `''` when printing it would only
+ * repeat the badge beside it.
  *
  * ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────────────
  *
- * A row renders a type badge and then the stored value, which for a `fixed` type is DERIVED from
- * that type and so says nothing new: the absence row read **“Absent  SICK”** and the leave row
- * **“Annual Leave  AL”**. The first of those is worse than clutter — `SICK` is a word this app does
- * not put in front of staff (CLAUDE.md's wording conventions: the reason for an absence is never
- * stored, and "Absent" is the term), and it had been sitting on the Admin page's own list of
- * everything ever recorded.
+ * A row renders a type badge and then the stored value, which for a `fixed` type is DERIVED from that type
+ * and so says nothing new: **“Absent SICK”**, **“Annual Leave AL”**. The first is worse than clutter — `SICK`
+ * is a word this app does not put in front of staff (CLAUDE.md's wording conventions: the reason for an
+ * absence is never stored, and "Absent" is the term).
  *
- * The value is kept wherever it CARRIES something the badge cannot: a shift's times, an RDW's times,
- * an Other day's flavour. So the test is not a list of types to hide but the same `fixed` flag that
- * makes the value derivable in the first place — a type added later is handled by whichever answer
- * its own declaration gives, rather than by somebody remembering this function exists.
+ * The value is kept wherever it CARRIES something the badge cannot: a shift's times, an RDW's times, an Other
+ * day's flavour. So the test is not a list of types to hide but the same `fixed` flag that makes the value
+ * derivable — a type added later is handled by its own declaration, not by somebody remembering this function
+ * exists.
  *
- * It fails toward SHOWING: an unknown type, or a value that does not match the fixed one it should
- * have, is printed. A row whose data disagrees with its own type is exactly the row an admin needs
- * to see, and hiding it would make a real inconsistency invisible.
+ * It fails toward SHOWING: an unknown type, or a value that does not match the fixed one it should have, is
+ * printed. A row whose data disagrees with its own type is exactly the row an admin needs to see.
  *
- * AN OTHER DAY PRINTS ITS WORD, NEVER ITS CODE (Nov 2026). The row read "TRG RDW 09:00-17:00" and
- * "MEET 10:00-14:00" while the save receipt, the week grid and the leave sheet check all say
- * "Training" and "Meeting": a code reads as nothing to anybody who has not written one.
- * `OTHER_FLAVOURS` is the one table of the words, and the receipt's own form is kept — the word, then
- * RDW, then the times. A value the grammar cannot read is printed as stored, by the rule above.
- *
+ * AN OTHER DAY PRINTS ITS WORD, NEVER ITS CODE ("Training", not "TRG RDW 09:00-17:00"), as the save receipt,
+ * the week grid and the leave sheet check do. `OTHER_FLAVOURS` is the one table of the words, and the
+ * receipt's own form is kept — the word, then RDW, then the times. A value the grammar cannot read is printed
+ * as stored, by the rule above.
  * @param {string} type  the override's type
  * @param {string} value the stored value
  * @returns {string} the text to print, or `''` to print nothing
