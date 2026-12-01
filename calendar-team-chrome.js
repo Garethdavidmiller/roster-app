@@ -10,14 +10,14 @@
  */
 
 /**
- * The landscape paper rule, owned by the MODE (v23.20).
+ * The landscape paper rule, owned by the MODE.
  *
- * It used to be installed by the About lightbox's own print button, which meant the paper the
- * roster landed on depended on WHICH ROUTE you printed by: the button gave A4 landscape, while
- * Ctrl+P, the browser's File → Print and AirPrint all fell through to the stylesheet's portrait
- * — measured, by rendering the same page both ways (297×210 against 210×297). (The `p` key does
- * not print here: `calendar-app.js` stops Team View's keys before it.) A seven-column grid of
- * shift times is a landscape document whichever control the reader happened to use.
+ * Installed by a print button, the paper the roster landed on would depend on WHICH ROUTE you
+ * printed by: the button gave A4 landscape, while Ctrl+P, the browser's File → Print and AirPrint
+ * all fell through to the stylesheet's portrait — measured, by rendering the same page both ways
+ * (297×210 against 210×297). (The `p` key does not print here: `initCalendarShortcuts` in
+ * `calendar-keyboard.js` stops Team View's keys before it.) A seven-column grid of shift times is a
+ * landscape document whichever control the reader happened to use.
  *
  * Owning it here also retires the leak it used to guard against. The rule is present exactly
  * while team view is, so it cannot linger into a later portrait calendar print; the old

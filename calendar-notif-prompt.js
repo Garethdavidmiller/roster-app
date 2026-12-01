@@ -137,7 +137,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
      * would not register — and `enableNotifications` answers 'off-lapsed'. The strip had already
      * gone, and with permission now 'granted' it is never offered again (the granted branch above
      * only renews), so the member believed they would be told about the Huddle and the pay cut-off
-     * and were not. It comes back saying so instead: its second line (index.html), with Enable to try
+     * and were not. It comes back saying so instead: its second line (index.html), with Turn on to try
      * again and where to try later. Spoken as well as shown, through the Calendar's polite announcer:
      * the strip was off the page while the system asked, so a screen reader has nothing to notice it
      * coming back by. Access is asked again first — a Calendar re-locked while the system asked is no

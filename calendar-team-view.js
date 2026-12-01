@@ -283,9 +283,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const tableBody = _withheld
             ? `<tr><td colspan="8" class="tv-empty tv-pending" role="${_weekDisplay === 'unavailable' ? 'alert' : 'status'}">`
               + (_weekDisplay === 'unavailable'
-                  ? '<span aria-hidden="true">⚠️</span> Couldn’t check this week — annual leave, absences '
+                  ? '<span aria-hidden="true">⚠️</span> Couldn’t check this week — Annual Leave, absences '
                     + 'and shift changes couldn’t be loaded.<button type="button" class="tv-retry" id="tvRetry">Try again</button>'
-                  : '<span aria-hidden="true">⏳</span> Checking this week — loading annual leave, absences and shift changes.')
+                  : '<span aria-hidden="true">⏳</span> Checking this week — loading Annual Leave, absences and shift changes.')
               + '</td></tr>'
             : gradeMembers.length === 0
             ? `<tr><td colspan="8" class="tv-empty">No staff in this grade</td></tr>`
@@ -323,7 +323,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     </div>
                     <button class="tv-week-nav" id="tvNextWeek" aria-label="Next week">Next →</button>
                 </div>
-                <div class="team-table-wrap" id="gradeTabPanel" role="tabpanel" tabindex="0" aria-labelledby="gradeTab-${grade}" aria-label="${grade} grade roster — week of ${weekLabel}">
+                <div class="team-table-wrap" id="gradeTabPanel" role="tabpanel" tabindex="0" aria-labelledby="gradeTab-${grade}">
                     <table class="team-table">
                         <thead><tr>
                             <th scope="col" class="tv-name-col">Name</th>${dayHeaders}

@@ -58,19 +58,31 @@ export function getDefaultMemberIndex() {
 const _hadSavedMemberAtStart = !!lsGet(SELECTED_MEMBER);
 
 /**
- * True only for a brand-new visitor: NEVER had a saved member (at load) AND none now AND no
- * signed-in session. Consumed by calendar-app.js to show a "choose your name" prompt instead of
- * rendering the default member's roster (which a new user could mistake for their own). Once they
- * pick a name it's saved and this returns false forever after.
+ * True while nobody on this page has a roster to show yet, so calendar-app.js shows the "choose your
+ * name" prompt instead of the default member's roster (which a reader could mistake for their own).
+ * Once a name is picked it is saved and this returns false for the life of the page and after.
  *
- * A returning user whose saved member was REMOVED had a key at load, so `_hadSavedMemberAtStart`
- * is true and this stays false — they keep the old behaviour (default calendar + "no longer in the
- * roster" banner), not the prompt. (Onboarding H1.)
+ * Two readers meet it:
+ * - a brand-new visitor: never had a saved member (at load), none now, and no signed-in session;
+ * - a SIGNED-IN login whose name has no visible roster row (an Other Staff login, a hidden manager)
+ *   and no saved pick of a visible member (owner decision): the default member is an admin's roster
+ *   and leave, and the reader never chose it. A stale saved name left by a removed member counts as
+ *   no pick here, so the picker and the grid agree before and after it is cleared.
+ *
+ * A returning reader with NO session whose saved member was REMOVED had a key at load, so this stays
+ * false — they keep the default calendar and the "no longer on the roster" banner. (Onboarding H1.)
  * @returns {boolean}
  */
 export function isFirstRun() {
-    return !_hadSavedMemberAtStart && _selectedIndexFallback === null
-        && !lsGet(SELECTED_MEMBER) && !getSession()?.name;
+    if (_selectedIndexFallback !== null || _savedMemberIndex() !== -1 || _sessionMemberIndex() !== -1) return false;
+    return !_hadSavedMemberAtStart || !!getSession()?.name;
+}
+
+/** Index of the saved pick (present, still in the roster, not hidden), else -1. */
+function _savedMemberIndex() {
+    const name = lsGet(SELECTED_MEMBER);
+    if (!name) return -1;
+    return teamMembers.findIndex(m => m.name === name && !m.hidden);
 }
 
 /** Index of the signed-in member (present, still in the roster, not hidden), else -1. */

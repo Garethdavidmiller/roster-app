@@ -782,9 +782,9 @@
             align-items: center;
         }
 
-        /* Each row's wrapper is removed from layout — items flow directly into
-           the .legend flex container. This means all visible items always wrap
-           together as one pool, so no single item can be orphaned on its own line. */
+        /* Each row's wrapper is removed from layout — items flow directly into the .legend container, so
+           all visible items wrap together as one pool. Pooling alone does not stop the LAST key wrapping
+           alone (flex wraps greedily): the desktop and print rules balance the lines (text-wrap: balance). */
         .legend-row {
             display: contents;
         }
@@ -2070,8 +2070,19 @@
                 margin: 8px 0 0 0 !important; /* ONLY top margin - NO bottom margin */
             }
 
+            /* A BALANCED wrap on paper, as on desktop (that rule says how): at A4 portrait the flex wrap left the
+               last key alone on line 2. Not `!important` on `display`: a hidden key or legend is an inline
+               `display: none` (calendar-legend.js), which must still win. */
+            .legend {
+                display: block;
+                text-align: center;
+                text-wrap: balance;
+                font-size: 0;
+            }
             .legend-item {
-                margin: 0 !important;
+                display: inline-flex;
+                vertical-align: middle;
+                margin: 2px 7px !important;
             }
 
             .legend-color {
@@ -2654,19 +2665,20 @@
             overflow-wrap: anywhere;
         }
         .al-lb-year   { color: rgba(255,255,255,0.6); font-size: var(--type-label); font-weight: 600; min-width: 4.5ch; }
-        /* The year flips with ‹ › (v24.46). 44px targets, the same quiet white-on-navy as the close
-           button, and a disabled end reads as absent rather than as a button that does nothing. */
+        /* The year flips with ‹ ›. 44px targets, the same quiet white-on-navy as the close button. An
+           end is `aria-disabled` (calendar-al-lightbox.js), so a focused arrow keeps its focus: faint,
+           as #prevMonth is at its boundary, never `visibility: hidden`, which drops focus to <body>. */
         .al-lb-yearnav { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 2px; }
         .al-lb-yearbtn {
             width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%;
             background: none; color: rgba(255,255,255,0.7); font: inherit; font-size: var(--type-large);
             line-height: 1; cursor: pointer; transition: color var(--dur-med), background var(--dur-med);
         }
-        .al-lb-yearbtn:disabled { visibility: hidden; }
+        .al-lb-yearbtn[aria-disabled="true"] { opacity: 0.25; cursor: default; }
         /* Gold, not `--focus-outline`: that is navy, and these sit on the navy glass (as the ✕). */
         .al-lb-yearbtn:focus-visible { outline: var(--focus-outline-gold); outline-offset: -2px; }
         @media (hover: hover) and (pointer: fine) {
-            .al-lb-yearbtn:hover:not(:disabled) { color: white; background: rgba(255,255,255,0.1); }
+            .al-lb-yearbtn:hover:not([aria-disabled="true"]) { color: white; background: rgba(255,255,255,0.1); }
         }
         /* Two routes into Admin, one row of equal halves. Alone (on a colleague's calendar the second
            is hidden) the first keeps half the width rather than stretching across the card. */
@@ -3050,13 +3062,13 @@
 
         .month-jump-selects select {
             padding: 8px 10px;
-            border: 2px solid var(--border-light);
+            border: var(--field-border);
             border-radius: var(--radius-field);
             font-size: var(--type-medium);
             font-weight: 600;
             font-family: inherit;
             color: var(--primary-blue);
-            background-color: var(--bg-faint);
+            background-color: var(--field-bg);
             cursor: pointer;
             -webkit-appearance: none;
             appearance: none;

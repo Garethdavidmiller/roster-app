@@ -285,9 +285,9 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     if (s === 'overtaken') return;
     if (s === 'superseded') { standDown(); return; }
     setChipState({
-      text: '⚠ Couldn\'t update — try again',
+      text: '⚠ Couldn’t update — try again',
       className: 'sync-chip sync-chip-error',
-      announce: 'Couldn\'t update shifts. Activate to retry.',
+      announce: 'Couldn’t update shifts. Activate to retry.',
     });
     // Say the same thing in both places (v20.40). This is the moment the sync DECLARES failure, so
     // a withheld grid must stop saying "Checking this month" beside a chip offering a retry. The
@@ -324,9 +324,9 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       noteKnowledge(_initialMonthKeys, 'error');
       oweRecheck(_initialMonthKeys);
       setChipState({
-        text: '⚠ Couldn\'t update — try again',
+        text: '⚠ Couldn’t update — try again',
         className: 'sync-chip sync-chip-error',
-        announce: 'Still couldn\'t update shifts. Activate to retry.',
+        announce: 'Still couldn’t update shifts. Activate to retry.',
       });
       const chip = currentChip();
       const focused = document.activeElement;
@@ -346,8 +346,8 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       // it plainly would strand the chip on "Retrying…" — disabled, with no handler and no way back,
       // which is worse than the failure it was trying to recover from.
       //
-      // So: give it a short moment, then read regardless. Override reads require an identity (since
-      // v20.12 — a member's claim or `admin`; the PIN's `calendarViewer` until its server release), so a read that goes
+      // So: give it a short moment, then read regardless. Override reads require an identity (a
+      // member's claim or `admin`), so a read that goes
       // without one fails RETRYABLY into the error chip, which is the recoverable outcome. (Phase 1 deliberately does NOT do this — there the right answer is
       // never to wait at all. Bounded-wait is right here precisely because a user is watching.)
       /** @type {ReturnType<typeof setTimeout>|undefined} */ let authWait;
@@ -399,9 +399,9 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       noteKnowledge(_initialMonthKeys, 'error');
       oweRecheck(_initialMonthKeys);   // a month still drawn as the saved copy is asked for again on return (cal-data-4)
       setChipState({
-        text: '⚠ Couldn\'t update — try again',
+        text: '⚠ Couldn’t update — try again',
         className: 'sync-chip sync-chip-error',
-        announce: 'Still couldn\'t update shifts. Activate to retry.',
+        announce: 'Still couldn’t update shifts. Activate to retry.',
       });
       // Only a RETRY moves focus: the user pressed something, so the result belongs under their
       // cursor. The initial fetch's failure is unsolicited and must not steal focus.
@@ -522,9 +522,9 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       // is NO header at all (first run, Team View) the state is still recorded and rendered the
       // moment one appears, instead of the failure being silently dropped.
       setChipState({
-        text: '⚠ Couldn\'t update — try again',
+        text: '⚠ Couldn’t update — try again',
         className: 'sync-chip sync-chip-error',
-        announce: 'Couldn\'t update shifts. Activate to retry.',
+        announce: 'Couldn’t update shifts. Activate to retry.',
       });
       // Release the in-progress flag BEFORE the failure render — the same ordering, and the same
       // reason, as the success path above. The withheld grid's "Try again" is only drawn when a

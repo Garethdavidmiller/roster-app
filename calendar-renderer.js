@@ -345,7 +345,7 @@ function buildGridPlaceholder(display, onRetry) {
           + 'shown: without them it could show the wrong shifts. If it keeps happening, check the signal, or tell the admin.</p>'
         : '<div class="calendar-pending-emoji" aria-hidden="true">⏳</div>'
           + '<h2>Checking this month</h2>'
-          + '<p>Loading annual leave, absences and shift changes.</p>';
+          + '<p>Loading Annual Leave, absences and shift changes.</p>';
     if (failed && onRetry) {
         const btn = document.createElement('button');
         btn.type = 'button';

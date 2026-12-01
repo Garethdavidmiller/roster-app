@@ -1409,15 +1409,28 @@ for (const [name, url, ready, init] of /** @type {Array<[string, string, string,
 // The person is INVENTED and served into the real roster module (fixtures.js → withOtherStaff).
 test.describe('an Other Staff login — the Calendar, Trains and Settings, under their own name', () => {
     const NAME = 'Q. Example';
+    /** The session AND the Firebase identity behind it (the Calendar asks for both), with no calendar picked on
+     *  this device — `seedMemberSession` also saves the login's own name as the pick, which no real device holds
+     *  for a name the picker never lists. @param {import('@playwright/test').Page} page @param {string} name */
+    const seedOtherStaffSession = async (page, name) => {
+        await seedMemberSession(page, name);
+        await page.addInitScript(() => localStorage.removeItem('myb_roster_selected_member'));   // later init scripts run last
+    };
 
-    test('the drawer offers Calendar, Trains and Settings, and no Admin or Pay; the Calendar shows the roster', async ({ page }) => {
+    test('the drawer offers Calendar, Trains and Settings, and no Admin or Pay; the Calendar asks for a name', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await withOtherStaff(page, NAME);
-        await seedMemberSession(page, NAME);   // the session AND the Firebase identity behind it (the Calendar asks for both)
+        await seedOtherStaffSession(page, NAME);
         await page.goto('/');
-        await expect(page.locator('.calendar-grid')).toBeVisible();
-        // A colleague's roster: they have none of their own, so the picker holds somebody else.
-        await expect(page.locator('#teamMemberSelect')).not.toHaveValue('');
+        // They have no roster of their own, so the Calendar asks whose to show (owner decision) — never the
+        // default member's roster and leave, as though they were theirs.
+        await expect(page.locator('.first-run-prompt')).toBeVisible();
+        await expect(page.locator('.calendar-grid')).toHaveCount(0);
+        await expect(page.locator('#teamMemberSelect')).toHaveValue('');
+        await page.locator('#alBtn').click();
+        await expect(page.locator('#alLightboxContent')).toContainText('Choose your name first to see your leave.');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#alLightbox')).not.toHaveClass(/open/);
         // The Calendar's own Admin and Pay buttons STAY for this login (owner, 26 Nov 2026), and each page says why it is
         // not for them, as a manager is told on Pay — the drawer alone leaves the two pills out. Hiding them was tried and undone.
         await expect(page.locator('#adminBtn')).toBeVisible();
@@ -1493,17 +1506,17 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
     test('the Calendar\'s 📝 Admin, 💷 Pay and "Record leave" each lead to the card that says why', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await withOtherStaff(page, NAME);
-        await seedMemberSession(page, NAME);
+        await seedOtherStaffSession(page, NAME);
         await page.goto('/');
-        await expect(page.locator('.calendar-grid')).toBeVisible();
+        await expect(page.locator('.first-run-prompt')).toBeVisible();
         await page.locator('#payBtn').click();
         await expect(page.locator('#unsupportedGradeTitle')).toHaveText('The Pay Calculator is for CEAs and CESs');
         await page.goBack();
-        await expect(page.locator('.calendar-grid')).toBeVisible();
+        await expect(page.locator('.first-run-prompt')).toBeVisible();
         await page.locator('#adminBtn').click();
         await expect(page.locator('#adminRoleCard .role-card-title')).toHaveText('Admin is for staff on the roster');
         await page.goBack();
-        await expect(page.locator('.calendar-grid')).toBeVisible();
+        await expect(page.locator('.first-run-prompt')).toBeVisible();
         await page.locator('#alBtn').click();
         await expect(page.locator('#alLightbox')).toHaveClass(/open/);
         await page.locator('#alLightboxContent .al-lb-link', { hasText: 'Record leave' }).click();

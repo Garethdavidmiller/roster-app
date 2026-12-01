@@ -237,8 +237,10 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     lb?.setAttribute('aria-label', whoName ? `Annual Leave balance, ${whoName}` : 'Annual Leave balance');
 
     yearEl.textContent = yearStr;
-    if (prevYearBtn) prevYearBtn.disabled = year <= firstLeaveYear(member);
-    if (nextYearBtn) nextYearBtn.disabled = year >= CONFIG.MAX_YEAR;
+    // aria-disabled, never `disabled`: a disabled button drops the keyboard focus it holds to <body>,
+    // inside a modal, the moment ‹ reaches the first year. stepALYear is the no-op, as #prevMonth's is.
+    prevYearBtn?.setAttribute('aria-disabled', String(year <= firstLeaveYear(member)));
+    nextYearBtn?.setAttribute('aria-disabled', String(year >= CONFIG.MAX_YEAR));
     // "View recorded leave" opens Admin's list ON THIS YEAR. Admin's list is the signed-in member's
     // own, so — like the day panel's "Leave dates" — it is offered only when the panel is showing
     // that member (`personalActionsAllowed`); on a colleague's calendar it would change subject.

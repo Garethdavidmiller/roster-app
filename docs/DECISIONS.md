@@ -108,13 +108,10 @@ shown that yet.
 
 ## Decisions taken — recorded so they are not re-raised
 
-- **A member whose own row is hidden lands on the default member's calendar, and is told so** (owner,
-  18 Nov 2026: no change) · **Trigger to revisit: a member, moved off the roster, confused by where the
-  Calendar opens.** A move into management hides the member's own row, so the name their device saved
-  no longer resolves; the Calendar falls back to the default member and says "Your name is no longer
-  in the roster — showing … calendar. Choose a name from the list above." (`_showStaleMemberBanner`,
-  `calendar-app.js`; `_staleMemberName`, `calendar-member.js`). Opening somewhere else, or a different
-  message, was offered and declined.
+- **A login whose name has no visible roster row is asked for a name** (owner, 1 Dec 2026; it replaced
+  "the default member's calendar"). An Other Staff login, or a member hidden after a move into
+  management, meets the first-run "Choose your name" prompt — never the default member's roster or
+  leave. A saved name that left is still told, naming nobody shown. (`isFirstRun`, `calendar-member.js`.)
 - **A member's own saved roster can show for a moment before the phone learns of a password reset**
   (owner, 18 Nov 2026: acceptable) · **Trigger to revisit: the own-roster copy's own trigger (below,
   5 Oct 2026).** That copy is painted the moment the Calendar opens, labelled "Checking for changes…",
