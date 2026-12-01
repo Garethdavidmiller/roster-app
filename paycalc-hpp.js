@@ -206,8 +206,8 @@ export function applyHppMode(mode = '') {
   if (radio) radio.checked = true;
   const ytdWrap   = document.getElementById('hppYtdWrap');
   const exactWrap = document.getElementById('hppExactWrap');
-  if (ytdWrap)   ytdWrap.style.display   = m === 'ytd'   ? '' : 'none';
-  if (exactWrap) exactWrap.style.display = m === 'exact' ? '' : 'none';
+  if (ytdWrap)   ytdWrap.hidden   = m !== 'ytd';
+  if (exactWrap) exactWrap.hidden = m !== 'exact';
 }
 
 /**

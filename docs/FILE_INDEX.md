@@ -326,7 +326,7 @@ roster-app/
 ├── link-designer-design-library.js ← the design library's panels: import and the Recently deleted bin. Its header. See also link-designer-design-library.test.mjs.
 ├── link-designer-design-store.js ← the design collection's persistence lifecycle and concurrency protocol; the four rules it makes unwritable: its header. Tested by link-designer-design-store.test.mjs
 ├── link-designer-queued-saves.js ← the Link Designer saves only this browser's queue holds until the server answers. Pure; the seven rules are its header
-├── link-designer-concurrency.js    ← the PURE co-editing rules for the Link Designer. Every bug here was a SILENT overwrite of a colleague's work. Tested by link-designer-concurrency.test.mjs. See also link-designer-design-store.test.mjs.
+├── link-designer-concurrency.js    ← the PURE co-editing rules for the Link Designer. Tested by link-designer-concurrency.test.mjs. See also link-designer-design-store.test.mjs.
 ├── link-designer-fatigue.js ← the ORR fatigue factors assessed against a design. **It reports factors PRESENT and never passes or fails a design.** Tested by link-designer-fatigue.test.mjs
 ├── link-designer-limits.js ← the HARD limits a design meets or does not — kept apart from link-designer-fatigue.js on purpose (its header). Tested by link-designer-limits.test.mjs
 ├── link-designer-adjacency.js ← the ORDER the lines sit in, and its scoring. Its header. Tested by link-designer-adjacency.test.mjs
@@ -712,6 +712,8 @@ roster-app/
 │   ├── firestore-contract-parity.test.mjs ← the client's lists match the literals `firestore.rules` restates
 │   ├── focus-ring-parity.test.mjs ← the focus ring: tokens only, and an indicator wherever the outline is removed. Part of test:hygiene
 │   ├── type-scale-parity.test.mjs ← the `--type-*` scale is the scale. Part of test:hygiene
+│   ├── radius-scale-parity.test.mjs ← corners are `--radius-*` tokens. Part of test:hygiene
+│   ├── error-text-parity.test.mjs ← error words are `--error-text`. Part of test:hygiene
 │   ├── shadow-parity.test.mjs ← the box-shadow count may only come down. Part of test:hygiene
 │   ├── lightbox-transform-parity.test.mjs ← **the lightbox entry animation must not be frozen by SPECIFICITY**. Part of test:hygiene
 │   ├── chip-radius-parity.test.mjs ← a chip must not wear the lightbox/panel corner. Part of test:hygiene

@@ -427,7 +427,7 @@
                 <!-- A design saved against a LONGER rotation than the current one (v19.98). Written
                      by `_renderOverLengthNotice` — see its comment for why the surplus lines are
                      left in the data rather than trimmed on load or on save. -->
-                <p id="linksOverLengthNotice" class="link-designer-overlength-notice" role="status" style="display:none"></p>
+                <p id="linksOverLengthNotice" class="link-designer-overlength-notice note-box note-box--amber" role="status" hidden></p>
 
                 <!-- Paint-mode brush bar — arm a shift then single-click cells to fill. A GROUP, so its label
                      is announced: on a plain div an aria-label names nothing, and the chips arrived as a
@@ -629,7 +629,7 @@
                          about the default or about my device?" — so it belongs where the number is.
                          Shown ONLY while the table came from this device's memory AND differs from
                          the current default; hidden the moment anything is edited or reset. -->
-                    <p class="gen-memory-note" id="genMemoryNote" hidden></p>
+                    <p class="gen-memory-note note-box note-box--gold" id="genMemoryNote" hidden></p>
                     <div class="gen-actions">
                         <button class="btn-text-link" id="genAddSlotBtn" type="button">+ Add another shift</button>
                         <!-- TWO RESETS, AND THEY ANSWER DIFFERENT QUESTIONS (v21.00). The default is

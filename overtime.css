@@ -710,16 +710,7 @@ body {
 
 /* Roster context could not be established. Says so, and says what still works —
    never a bare failure, and never a base roster dressed up as current. */
-.ot-roster-warning {
-    padding: var(--space-3);
-    margin-bottom: var(--space-3);
-    background: var(--al-warning-bg);
-    border-left: 4px solid var(--al-warning);
-    border-radius: var(--radius-sm);
-    font-size: var(--type-small);
-    line-height: 1.5;
-    color: var(--text-dark);
-}
+.ot-roster-warning { margin-bottom: var(--space-3); }   /* an error note (shared.css .note-box) */
 
 .ot-days {
     display: flex;
@@ -1157,7 +1148,7 @@ html:has(#otConfirmBar:not([hidden])) { --ot-confirm-clear: calc(212px + env(saf
 .ot-history-title {
     margin-bottom: var(--space-2);
     /* THE APP'S EYEBROW, not a third version of it. `.field-eyebrow` in shared.css and
-       `.ops-group-label` in operations.css independently agree on --type-micro / 700 (in capitals, tracked, until
+       Operations' old group label independently agreed on --type-micro / 700 (in capitals, tracked, until
        29 Nov 2026) — that IS the recipe for a small heading over a group. This was
        --type-small / 0.06em: two pixels larger, a different unit, the same idea. */
     font-size: var(--type-micro);

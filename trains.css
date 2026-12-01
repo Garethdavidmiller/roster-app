@@ -384,7 +384,7 @@ Designer grid's heads wear. */
 /* "No change" is the absence of news: plain quiet text, so the chips that remain are the changes. */
 .tr-chip--same { padding-inline: 0; background: none; color: var(--text-light); font-weight: 600; }
 .tr-row--same td { color: var(--text-light); font-weight: 400; }
-.tr-none { color: var(--text-faint); }
+.tr-none { color: var(--text-light); }
 .tr-days {
     display: block;
     /* The days a train runs and where it goes: read, not decoration — the badge size and the mid grey, not 10px

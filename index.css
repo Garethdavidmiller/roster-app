@@ -354,7 +354,7 @@
 
         .swipe-hint {
             /* On the navy body canvas — on-navy (light) text, not the card greys. */
-            text-align: center; font-size: var(--type-badge); color: rgba(255, 255, 255, 0.7);
+            text-align: center; font-size: var(--type-badge); color: var(--on-navy-muted);
             padding: 2px 12px 8px; opacity: 1;
             transition: opacity var(--dur-slower) var(--ease-standard);   /* calendar-app.js reads this back, and hides the line once it has run */
             pointer-events: none; -webkit-user-select: none; user-select: none;
@@ -523,7 +523,7 @@
 
         .week-info {
             font-size: var(--type-small);   /* was --type-label; the 1px is what keeps a 360px phone on one line */
-            color: var(--text-faint);
+            color: var(--text-light);
             font-weight: 400;
             white-space: nowrap;            /* the note moves beneath whole, or not at all — it never breaks mid-phrase */
         }
@@ -542,7 +542,7 @@
             background: var(--primary-blue);
             padding: 10px 4px;
             font-size: var(--type-small);
-            border-radius: 8px;
+            border-radius: var(--radius-sm);
             letter-spacing: 0.5px;
             box-shadow: 0 2px 4px rgba(0, 30, 60, 0.15);
         }
@@ -592,7 +592,7 @@
             font-size: 11.5px;
             line-height: 1.5;
             padding: 6px 10px;
-            border-radius: 6px;
+            border-radius: var(--radius-xs);
             max-width: 210px;
             z-index: var(--z-splash);
             pointer-events: none;
@@ -1134,7 +1134,7 @@
             .calendar-day {
                 min-height: 70px;
                 padding: 3px;
-                border-radius: 6px;
+                border-radius: var(--radius-xs);
                 min-width: 0;
                 overflow: hidden;
             }
@@ -1142,7 +1142,7 @@
             .day-header {
                 font-size: 9px;
                 padding: 6px 1px;
-                border-radius: 6px;
+                border-radius: var(--radius-xs);
             }
 
             .calendar-grid {
@@ -1311,7 +1311,7 @@
             border: 0;
             padding: 2px 6px;
             margin: -2px -6px;
-            border-radius: 6px;
+            border-radius: var(--radius-xs);
             color: var(--primary-blue);
             font-family: inherit;
             cursor: pointer;
@@ -1340,7 +1340,7 @@
         }
         .tv-scroll-hint {
             font-size: var(--type-badge);
-            color: var(--text-faint);
+            color: var(--text-light);
             text-align: center;
             padding: 3px 0 6px;
         }
@@ -1396,7 +1396,7 @@
             border: 0;
             padding: 2px 6px;
             margin: -2px -6px;
-            border-radius: 6px;
+            border-radius: var(--radius-xs);
             color: var(--primary-blue);
             font-family: inherit;
             font-size: var(--type-small);
@@ -1717,7 +1717,7 @@
             touch-action: manipulation;
         }
         /* Cell type colours — same variables as calendar-day cells */
-        .tv-rest  { background: var(--rest-day-bg); color: var(--text-faint); }
+        .tv-rest  { background: var(--rest-day-bg); color: var(--text-light); }
         .tv-early { background: var(--early-cell); }
         .tv-late  { background: var(--blue-light); }
         .tv-night { background: var(--night-cell-bg); }
@@ -1935,7 +1935,7 @@
 
             .week-info {
                 font-size: var(--type-micro) !important;
-                color: var(--text-faint) !important;
+                color: var(--text-light) !important;
                 margin: 0 !important;
                 padding: 0 !important;
             }
@@ -2243,7 +2243,7 @@
         .lightbox-tips-title {
             font-size: var(--type-small);
             font-weight: 600;
-            color: rgba(255,255,255,0.65); /* raised from 0.35 (3.2:1) to clear WCAG AA */
+            color: var(--on-glass-muted); /* raised from 0.35 (3.2:1) to clear WCAG AA */
             margin-bottom: 8px;
             text-align: center;
         }
@@ -2254,7 +2254,7 @@
             gap: 12px;
             padding: 4px 0;
             font-size: var(--type-small);
-            color: rgba(255,255,255,0.65); /* raised from 0.55 to match .lightbox-tips-title and clear WCAG AA */
+            color: var(--on-glass-muted); /* raised from 0.55 to match .lightbox-tips-title and clear WCAG AA */
         }
 
         /* Keyboard-only tips: visible on pointer devices only */
@@ -2314,7 +2314,7 @@
                and leaves a wrapped second line ragged inside it. */
             width: 100%;
             text-align: center;
-            color: rgba(255,255,255,0.6);
+            color: var(--on-glass-muted);
             font-size: var(--type-label);
             font-weight: 600;
             padding-inline: 40px;
@@ -2335,7 +2335,7 @@
         .day-detail-week {
             width: 100%;
             text-align: center;
-            color: rgba(255,255,255,0.65);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 */
+            color: var(--on-glass-muted);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 */
             font-size: var(--type-badge);
             font-weight: 600;
             letter-spacing: 0.5px;
@@ -2383,7 +2383,7 @@
         .day-detail-leaveyear {
             width: 100%;
             text-align: center;
-            color: rgba(255,255,255,0.65);   /* 4.5:1 over a light page under the glass, as .day-detail-week */
+            color: var(--on-glass-muted);   /* 4.5:1 over a light page under the glass, as .day-detail-week */
             font-size: var(--type-small);
             font-weight: 600;
             text-wrap: balance;   /* the Spare note's last line was "the day." alone */
@@ -2428,7 +2428,7 @@
             align-items: center;
             justify-content: center;
             gap: 5px;
-            color: rgba(255,255,255,0.65);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 */
+            color: var(--on-glass-muted);   /* 4.5:1 over a light page under the glass; 0.5 was ~3.8:1 */
             font-size: var(--type-small);
             font-weight: 600;
         }
@@ -2437,7 +2437,7 @@
         .ddc-eyebrow {
             font-size: var(--type-small);
             font-weight: 600;
-            color: rgba(255, 255, 255, 0.65);   /* as .day-detail-week: 0.55 measured 4.3–4.4:1 over a light page */
+            color: var(--on-glass-muted);   /* as .day-detail-week: 0.55 measured 4.3–4.4:1 over a light page */
         }
         .ddc-pair {
             display: flex;
@@ -2481,7 +2481,7 @@
         /* Who changed it: quieter than the pair, in sentence case — a fact about the change, not a heading. */
         .ddc-by {
             font-size: var(--type-small);
-            color: rgba(255, 255, 255, 0.6);
+            color: var(--on-glass-muted);
             line-height: 1.35;
         }
         .ddc-by[hidden] { display: none !important; }
@@ -2664,14 +2664,14 @@
             line-height: 1.4;
             overflow-wrap: anywhere;
         }
-        .al-lb-year   { color: rgba(255,255,255,0.6); font-size: var(--type-label); font-weight: 600; min-width: 4.5ch; }
+        .al-lb-year   { color: var(--on-navy-muted); font-size: var(--type-label); font-weight: 600; min-width: 4.5ch; }
         /* The year flips with ‹ ›. 44px targets, the same quiet white-on-navy as the close button. An
            end is `aria-disabled` (calendar-al-lightbox.js), so a focused arrow keeps its focus: faint,
            as #prevMonth is at its boundary, never `visibility: hidden`, which drops focus to <body>. */
         .al-lb-yearnav { display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 2px; }
         .al-lb-yearbtn {
             width: 44px; height: 44px; padding: 0; border: none; border-radius: 50%;
-            background: none; color: rgba(255,255,255,0.7); font: inherit; font-size: var(--type-large);
+            background: none; color: var(--on-navy-muted); font: inherit; font-size: var(--type-large);
             line-height: 1; cursor: pointer; transition: color var(--dur-med), background var(--dur-med);
         }
         .al-lb-yearbtn[aria-disabled="true"] { opacity: 0.25; cursor: default; }
@@ -2693,7 +2693,7 @@
             margin: 12px 0 6px;
             background: rgba(255,255,255,0.06);
             border: 1px solid rgba(255,255,255,0.12);
-            border-radius: 16px;
+            border-radius: var(--radius-md);
             overflow: hidden;
         }
         .al-lb-stat {
@@ -2772,14 +2772,14 @@
         .al-lb-error {
             margin-top: 8px;
             font-size: var(--type-small);
-            color: rgba(255,255,255,0.6);
+            color: var(--on-navy-muted);
         }
         /* The across-New-Year line: a footnote to the four figures, so footnote-sized. */
         .al-lb-carry {
             margin-top: 8px;
             font-size: var(--type-small);
             line-height: 1.35;
-            color: rgba(255,255,255,0.65);
+            color: var(--on-glass-muted);
             text-wrap: balance;
         }
         .al-lb-carry[hidden] { display: none !important; }
@@ -2822,7 +2822,7 @@
                returns the ✕ to the header's flex row, so its safe-area padding governs it. The rest of
                its shape — the 44px target, the reset, the transition — is `.lb-close`'s. */
             position: static;
-            color: rgba(255,255,255,0.7);
+            color: var(--on-navy-muted);
             font-size: var(--type-xl);
             padding: 8px;
         }
@@ -3141,7 +3141,7 @@
         /* Make month-year text look tappable */
         .month-year {
             cursor: pointer;
-            border-radius: 6px;
+            border-radius: var(--radius-xs);
             padding: 2px 6px;
             transition: background var(--dur-med);
         }
@@ -3457,7 +3457,7 @@
             .cal-boot-grid { grid-auto-rows: minmax(48px, 1fr); }
         }
         /* …and a phone's: there the real cells and day heads have 6px corners (the ≤480px block). */
-        @media (max-width: 480px) { .cal-boot-cell, .cal-boot-days span { border-radius: 6px; } }
+        @media (max-width: 480px) { .cal-boot-cell, .cal-boot-days span { border-radius: var(--radius-xs); } }
         /* A pulse is decoration; a resting shape still says "working" beside the live region. */
         @media (prefers-reduced-motion: reduce) {
             .cal-boot-cell { animation: none; opacity: 0.5; }

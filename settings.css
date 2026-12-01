@@ -49,8 +49,8 @@ body {
    page takes the band and COLUMNS fill it: two of ~535px give each card the ~536px field width a
    form reads well at, and the page's edges match every other page's.
    The residual is the accepted two-column void (css-tokens.md): the right column is shorter, so a
-   navy gap sits under it. Card reordering can only relocate a void, not remove it (measured at
-   v17.73 on operations), and reordering here would cost the mobile stack. */
+   navy gap sits under it. Card reordering can only relocate a void, not remove it (measured on
+   operations), and reordering here would cost the mobile stack. */
 @media (min-width: 1024px) {
     .app {
         display: grid;
@@ -74,7 +74,7 @@ body {
        label sits tight to the card it introduces, indented 2px, as Operations' group labels are. */
     .col-main, .col-side { display: flex; flex-direction: column; gap: 16px; }
     .col-main > .card, .col-side > .card { margin-bottom: 0; }
-    .col-main > .settings-section-label, .col-side > .settings-section-label { margin: 0 0 -8px 2px; }
+    .col-main > .group-label, .col-side > .group-label { margin: 0 0 -8px 2px; }
 
     /* Prose measure cap for card descriptions on desktop. 60ch → 68ch: the cap sits
        INSIDE an already-narrow card, so at 60ch it was wrapping the hints earlier than the
@@ -268,26 +268,13 @@ body {
 }
 .settings-summary-items li { margin: 2px 0; }
 
-/* Section labels — three words that group four cards into the questions they answer. Small,
-   small and quiet: they are signposts, not headings competing with the card titles. */
-.settings-section-label {
-    font-size: var(--type-small);
-    font-weight: 600;
-    /* ON-NAVY, not `--text-mid`. These labels sit outside the white cards, on the page canvas —
-       the first cut used the on-white mid tone and axe failed it for contrast immediately. The
-       `--on-navy-*` tokens exist precisely so this is a lookup rather than a judgement. */
-    color: var(--on-navy-muted);
-    margin: 4px 0 8px;
-}
-/* BOTH columns' first labels, not just the side's (polish pass): with only `.col-side` zeroed, the
+/* Section labels (shared.css `.group-label`) — three words that group four cards into the questions
+   they answer. BOTH columns' first labels, not just the side's (polish pass): with only `.col-side` zeroed, the
    left column's label kept its 4px and every left card sat 4px below its right-hand neighbour at
    1024px+. Below 1024px the wrappers are plain blocks with no border or padding, so the label's 4px
    top margin collapses through them into the summary's / card's larger one, and nothing moves there. */
-.col-main > .settings-section-label:first-child,
-.col-side > .settings-section-label:first-child { margin-top: 0; }
-/* A label over nothing says nothing: the Pay Calculator Data card is hidden for anyone the Pay page refuses
-   (settings-app.js, 24 Nov 2026), and "Your data" goes with it. */
-.settings-section-label:has(+ .card[hidden]) { display: none; }
+.col-main > .group-label:first-child,
+.col-side > .group-label:first-child { margin-top: 0; }
 
 /* The work-email domain, shown beside the field rather than appended in silence. */
 /* The ROW carries the field's bottom margin, not the input (polish pass). With the margin on the

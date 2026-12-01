@@ -889,7 +889,7 @@
             display: none;
             flex-basis: 100%;
             font-size: var(--type-small);   /* the app's hint size — it was 10px */
-            color: var(--text-faint);
+            color: var(--text-light);
             padding-left: 2px;
         }
         .day-row.active:not(.fixed-type) .time-hint { display: block; }

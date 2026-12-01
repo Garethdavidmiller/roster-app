@@ -56,15 +56,8 @@ body {
 }
 
 /* ── What this is ─────────────────────────────────────────────────────────────────────────────── */
-.nl-callout {
-    margin: 0 0 12px;
-    padding: 8px 12px;
-    border-left: 3px solid var(--accent-gold);
-    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-    background: var(--surface-sunken);
-    color: var(--text-dark);
-    line-height: 1.5;
-}
+/* A gold note (shared.css .note-box) at the body's size: it is the page's lead, not an aside. */
+.nl-callout { --note-ink: var(--text-dark); font-size: var(--type-body); margin: 0 0 12px; }
 /* The three names, one equal tile each, A to Z — the same colour for all three. */
 .nl-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
 .nl-names > li { min-width: 0; }

@@ -151,7 +151,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     function shell() {
         return `<div class="ot-form-head">${headInner()}</div>
             ${ctx.knowledge === 'error' ? `
-                <div class="ot-roster-warning" role="status">${rosterWarning()}</div>` : ''}
+                <div class="ot-roster-warning note-box note-box--error" role="status">${rosterWarning()}</div>` : ''}
             ${closed ? '' : `
                 <div class="ot-bulk-row">
                     <span class="ot-bulk-q">Not available at all this week?</span>

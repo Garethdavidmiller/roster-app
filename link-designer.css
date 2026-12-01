@@ -147,17 +147,8 @@ body:not(.auth-ready) .app-header { display: none; }
 .link-designer-empty-status { margin: 0; max-width: 46ch; } .link-designer-empty-status:empty { position: absolute; }
 
 /* A design saved against a LONGER rotation. Amber, not red: nothing is at risk, the extra rows are
-   dormant. The Design-checks amber recipe, so a caution reads the same across the page. */
-.link-designer-overlength-notice {
-    margin: 0 0 12px;
-    padding: 10px 12px;
-    border-left: 3px solid var(--warning-amber);
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--warning-amber) 10%, transparent);
-    font-size: var(--type-small);
-    line-height: 1.45;
-    color: var(--text-dark);
-}
+   dormant. An amber note (shared.css .note-box), so a caution reads the same across the app. */
+.link-designer-overlength-notice { margin: 0 0 12px; }
 .link-designer-empty-title {
     font-size: var(--type-medium);
     font-weight: 700;
@@ -1104,15 +1095,7 @@ body:not(.auth-ready) .app-header { display: none; }
 /* A section, not a trailing line: air above it. */
 .gen-sets-row { padding-top: 4px; }
 /* Provenance: a caution under the hours row, because that figure is the one in question. */
-.gen-memory-note {
-    font-size: var(--type-small);
-    color: var(--text-mid);
-    background: var(--surface-sunken);
-    border-left: 3px solid var(--accent-gold);
-    border-radius: var(--radius-xs);
-    padding: 8px 10px;
-    margin: 0 0 12px;
-}
+.gen-memory-note { margin: 0 0 12px; }   /* a gold note (shared.css .note-box) */
 
 .gen-sets-hint {
     font-size: var(--type-small);

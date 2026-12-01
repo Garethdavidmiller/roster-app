@@ -313,10 +313,10 @@ function render(root, file, c, todayStr, review) {
     summary.append(el('p', 'al-sheet-age', age.line));
     // A copy the Save refuses for its age says so once, in the refusal's own words, which name the age.
     const ageRefused = review.refusal === 'too-old' || review.refusal === 'age-unknown';
-    if (age.unknown && !ageRefused) summary.append(el('p', 'al-sheet-warn', CARD_WORDS.ageUnknown));
-    else if (age.old && !ageRefused) summary.append(el('p', 'al-sheet-warn', oldWords(LEAVE_FILE_MAX_AGE_DAYS)));
+    if (age.unknown && !ageRefused) summary.append(el('p', 'al-sheet-warn note-box note-box--amber', CARD_WORDS.ageUnknown));
+    else if (age.old && !ageRefused) summary.append(el('p', 'al-sheet-warn note-box note-box--amber', oldWords(LEAVE_FILE_MAX_AGE_DAYS)));
     if (file.source.lastSavedByClerk === false) {
-        summary.append(el('p', 'al-sheet-warn', CARD_WORDS.notByClerk));
+        summary.append(el('p', 'al-sheet-warn note-box note-box--amber', CARD_WORDS.notByClerk));
     }
     review.summary(summary);
     summary.append(el('p', 'al-sheet-overall', overallWords(c.totals.needsALook, c.totals.people)));

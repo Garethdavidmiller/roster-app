@@ -247,7 +247,7 @@ export function init() {
             const main   = document.querySelector('.container');
             if (!main) return;
             const banner = document.createElement('p');
-            banner.className   = 'ops-auth-warning';
+            banner.className   = 'ops-auth-warning note-box note-box--error';
             banner.textContent = 'We couldn’t confirm your admin sign-in. Please sign out and back in before using these tools.';
             main.prepend(banner);
         }

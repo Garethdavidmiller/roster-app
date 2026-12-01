@@ -35,7 +35,7 @@
  * just as well, and in this app every token is declared by a stylesheet or set by a module — a
  * fallback here covers the moment before JS sets a value, never the absence of a declaration.
  *
- * A use inside a JS template string (paycalc-breakdown.js writes `var(--text-faint)` into markup)
+ * A use inside a JS template string (paycalc-breakdown.js writes a `var(--…)` into markup)
  * is held to the strictest scope: it must be in shared.css or set by JS, because this test does not
  * know which pages load which module, and a token every page carries is the only one it can vouch
  * for from here.

@@ -269,19 +269,14 @@
     --week-current-bg:        color-mix(in oklch, var(--accent-gold) 22%, white); /* today's gold, as the Calendar marks today (was a light blue) */
 
     /* ── Neutral palette ──────────────────────────────────────────
-       Four text greys, two border weights, two background fills.
+       Three text greys, two border weights, two background fills.
        All neutral (C = 0). */
     --text-dark:  oklch(32.1% 0 0);
     --text-mid:   oklch(45.0% 0 0);
-    /* --text-light / --text-faint darkened v13.43 to meet WCAG AA 4.5:1 on the
-       card surface (was 68.3% / 73.8% ≈ 2.5:1 / 1.9:1 — both failed). At 50% L
-       both clear 4.5:1; they necessarily converge because anything lighter
-       fails the contrast floor on a near-white background. So --text-faint is now
-       a named ALIAS of --text-light (one source value — they can't drift apart as
-       two independent literals); give it a genuinely lighter value only if it is
-       ever scoped to large/decorative text that still passes AA. */
+    /* --text-light is the lightest grey that clears WCAG AA 4.5:1 on the card surface (68.3% L was
+       ≈ 2.5:1). Anything lighter fails on a near-white ground, so there is no fainter text grey: the
+       old --text-faint had converged on this value and was retired as a second name for it. */
     --text-light: oklch(50.0% 0 0);
-    --text-faint: var(--text-light);
 
     --border-light: oklch(93.1% 0 0);
     --border-mid:   oklch(84.5% 0 0);
@@ -322,6 +317,11 @@
     /* ── Page shell ──────────────────────────────────────────────── */
     /* Two desktop content widths, single-sourced. Only the CALENDAR earns the wide cap — its
        7-column month grid and Team Week View use the space. EVERY other page uses the narrower
+       content cap, so forms and prose stay a comfortable width and the page chrome does not
+       re-lay-out on every desktop hop (columns are the answer to a wide band and small cards).
+       NO PAGE IS AN EXCEPTION: every served page uses one of these two. */
+    --page-max-width:    1400px;   /* wide: calendar only */
+    --content-max-width: 1100px;   /* every other page */
     /* BELOW 1024px every sub-page takes ONE column (owner, 1 Dec 2026), so the header, ☰ and the badge
        stand in the same place on every hop. 720px is Pay's tablet form, the widest a single column of
        fields reads well at; admin's week and the Link Designer's table both fit it. Narrower than
@@ -330,11 +330,6 @@
     /* The one width a sub-page's column and header ask for: the tablet column, then the desktop band
        from 1024px (the @media below :root). The Calendar keeps its own. */
     --sub-page-max-width: var(--tablet-max-width);
-       content cap, so forms and prose stay a comfortable width and the page chrome does not
-       re-lay-out on every desktop hop (columns are the answer to a wide band and small cards).
-       NO PAGE IS AN EXCEPTION: every served page uses one of these two. */
-    --page-max-width:    1400px;   /* wide: calendar only */
-    --content-max-width: 1100px;   /* every other page */
 
     /* ── Border radius ───────────────────────────────────────────── */
     --radius-xs:     6px;  /* compact table-action / confirm-bar buttons */
@@ -441,6 +436,10 @@
        on-WHITE colour such as `--text-mid` fails contrast there. The drawer aliases these. */
     --on-navy-muted:    rgba(255, 255, 255, 0.70);   /* secondary text */
     --on-navy-faint:    rgba(255, 255, 255, 0.55);   /* small headings — see the contrast note */
+    /* Secondary text on the SEE-THROUGH glass panels (day detail, Tips' and About's quiet lines), whose
+       ground is whatever page is under the dimmer: 0.65 keeps 4.5:1 over a light page there, where 0.55
+       measured 4.3–4.4:1 and 0.5 ~3.8:1. On solid navy it reads 7.6:1. */
+    --on-glass-muted:   rgba(255, 255, 255, 0.65);
     /* Section names in the drawer's App Notices archive: each page's colour lifted so it reads as
        TEXT on the navy (the pills' shades are fills under white text). 82%, not 72% (desktop audit,
        Nov 2026): on the opaque sheet's lit top under an item's own tint 72% measured 3.5:1; 82%
@@ -505,9 +504,9 @@
 }
 
 /* The dynamic-viewport half of `--modal-max-h` (its declaration in `:root` says why). */
+@supports (height: 1dvh) { :root { --modal-max-h: 86dvh; } }
 /* From 1024px a sub-page's column is the desktop band (--sub-page-max-width, above). */
 @media (min-width: 1024px) { :root { --sub-page-max-width: var(--content-max-width); } }
-@supports (height: 1dvh) { :root { --modal-max-h: 86dvh; } }
 
 /* Reduced motion: neutralise the button press so scale(var(--press-scale))
    collapses to scale(1). Scoped to the one token rather than a global
@@ -1281,7 +1280,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 @media (max-width: 359px) { .lightbox-app-name { font-size: 22px; } }
 
 .lightbox-version {
-    color: rgba(255,255,255,0.65); /* raised from 0.45 — was ~4.45:1, now clears WCAG AA */
+    color: var(--on-glass-muted); /* raised from 0.45 — was ~4.45:1, now clears WCAG AA */
     font-size: var(--type-small);
     font-weight: 400;
     letter-spacing: 0.3px;
@@ -1870,7 +1869,7 @@ button.lightbox-bug-link {
    title and the body, which is where it used to interrupt the read. */
 .notice-date {
     font-size: var(--type-small);
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--on-navy-muted);
     letter-spacing: 0.2px;
     text-align: left;
     margin-top: -4px;   /* pulls it under the title as one block, inside the header's own 12px gap */
@@ -1931,7 +1930,7 @@ button.lightbox-bug-link {
 .notice-later {
     background: none;
     border: none;
-    color: rgba(255, 255, 255, 0.65); /* raised from 0.45 to clear WCAG AA — an interactive dismiss whose only lift was :hover, which touch users never get */
+    color: var(--on-glass-muted); /* raised from 0.45 to clear WCAG AA — an interactive dismiss whose only lift was :hover, which touch users never get */
     font-family: inherit;   /* a <button> does not inherit the page font — "Not now" rendered in Arial */
     font-size: var(--type-body);
     line-height: 1;
@@ -2035,7 +2034,7 @@ button.lightbox-bug-link {
 .lightbox-print-hint {
     text-wrap: balance;   /* Pay's "…hours entered and / settings used": two even lines, not a short tail */
     font-size: var(--type-badge);
-    color: rgba(255,255,255,0.65); /* raised from 0.35 to clear WCAG AA */
+    color: var(--on-glass-muted); /* raised from 0.35 to clear WCAG AA */
 }
 /* Print comes before the link rows on every page; the row after it keeps the group's own 12px. */
 .lightbox-print-wrap + .lightbox-bug-link { margin-top: 12px; }
@@ -2045,6 +2044,7 @@ button.lightbox-bug-link {
    Used by every app page except index.html, which has its own
    full-bleed header and does not use these rules.
    ============================================================ */
+.app-header {
     /* The page's column, at every width (--sub-page-max-width): the burger and the badge sit over the
        cards' edges, and in one place on every page. A page adds only its margin below. `width`, because
        auto margins shrink a flex item to its content (the Links Selector's header is one). */
@@ -2052,7 +2052,6 @@ button.lightbox-bug-link {
     box-sizing: border-box;
     max-width: var(--sub-page-max-width);
     margin-inline: auto;
-.app-header {
     padding: 14px 18px;
     display: flex;
     align-items: center;
@@ -3110,7 +3109,7 @@ button.nav-panel-link--notices {
 #loginCard img, #pwForceContent img, .cal-lock-card img {
     width: 72px;
     height: 72px;
-    border-radius: 16px;
+    border-radius: var(--radius-md);
     margin-bottom: 16px;
     box-shadow: 0 4px 16px rgba(0,30,60,0.25);
 }
@@ -3580,6 +3579,51 @@ body.auth-ready .boot-placeholder { display: none; }
 #tipsLightboxContent a, .card-explainer a { color: var(--primary-blue); font-weight: 600; text-underline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { #tipsLightboxContent a:hover, .card-explainer a:hover { text-decoration-thickness: 2px; } }
 
+/* A NOTE INSIDE A CARD — `.note-box`, one recipe, four tones (Pay's `.note` is a label's aside). A short
+   status or caution set apart from the card's prose: a 3px bar down the left in the tone's colour, a
+   tint behind it, the words in an ink that reads. The page's own class says what the note IS (and keeps a margin, a weight or a size where the note
+   needs one); this says how a note LOOKS, so every note in the app is drawn the same way. Tones:
+     info  (the default) — navy bar on the sunken surface: a fact about what is on screen
+     gold  — a gold bar: worth knowing, not wrong (Pay's back-pay notice, New link's lead)
+     amber — a caution: something to check before trusting what follows
+     error — something did not work, and the note says what still does
+   The ink stays dark on every tone: the BAR and the TINT carry the tone, never the words (amber words
+   on amber read louder than the headline they qualified). A page may retone through the three
+   custom properties (Pay's live Year to Date note goes green) but never redraws the box. */
+.note-box {
+    --note-tone:   var(--primary-blue);
+    --note-ground: var(--surface-sunken);
+    --note-ink:    var(--text-mid);
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--note-tone);
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+    background-color: var(--note-ground);
+    color: var(--note-ink);
+    font-size: var(--type-small);
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+.note-box--gold  { --note-tone: var(--accent-gold); }
+.note-box--amber { --note-tone: var(--warning-amber); --note-ground: color-mix(in oklch, var(--warning-amber) 10%, white); --note-ink: var(--text-dark); }
+.note-box--error { --note-tone: var(--error-red);     --note-ground: var(--error-bg);                                  --note-ink: var(--text-dark); }
+.note-box[hidden] { display: none; }
+
+/* A GROUP LABEL on the navy canvas — the few words over a run of cards that say which question they
+   answer (Settings' "Your account", Operations' "Publish"). One recipe, an h2 on both pages, so a
+   screen reader's list of headings names the groups wherever they appear (card-header-parity.test.mjs).
+   A signpost, not a heading competing with the card titles: small, and ON-NAVY — the first cut used
+   the on-white `--text-mid` and axe failed it at once. A page sets only the margin its layout needs. */
+.group-label {
+    font-size: var(--type-small);
+    font-weight: 600;
+    color: var(--on-navy-muted);
+    margin: 4px 0 8px 2px;
+}
+/* A label over nothing says nothing: Settings' "Your data" goes with the Pay card it introduces when the
+   Pay page would refuse this reader (settings-app.js). */
+.group-label:has(+ .card[hidden]) { display: none; }
+
 /* Micro field label ("Grade", "Tax code", …), in sentence case — the app’s field-label convention. */
 .field-eyebrow {
     font-size: var(--type-small);
@@ -3647,18 +3691,21 @@ body.auth-ready .boot-placeholder { display: none; }
     .btn-secondary:hover:not(:disabled) { background: var(--bg-light); }
 }
 
-/* ── Save / primary-action button (admin, operations, links pages) ─ */
+/* ── Save / primary-action button (admin, operations, links pages) ─
+   The same face as `.btn-action.btn-primary`, to the pixel: 44px, its padding, its weight and no
+   tracking (it was 45px and 0.2px apart, so two primaries side by side on one page did not match). */
 .btn-save {
     width: 100%;
-    padding: 13px;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 11px 16px;
     background: var(--primary-blue);
     color: white;
     border: none;
     border-radius: var(--radius-button);
     font-size: var(--type-button);
-    font-weight: 700;   /* was 800 — the one primary button heavier than the rest */
+    font-weight: 700;
     cursor: pointer;
-    letter-spacing: 0.2px;
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
     font-family: inherit;
 }
