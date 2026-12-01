@@ -29,7 +29,7 @@
  *     · v18.92 shipped this covering REJECTIONS only. A promise that never settles is not a rejection:
  *       it reached neither the catch nor the close, so a dead-air connection left "Saving…" up with the
  *       escape still hidden — the exact trap. `SAVE_TIMEOUT_MS` (own-password.js) converts a hang into a rejection
- *       (v18.94). When adding any await inside the overlay, time-box it or this property is void.
+ * When adding any await inside the overlay, time-box it or this property is void.
  *
  * ── WHEN IT ASKS: AFTER A SIGN-IN, AND ON AN ORDINARY OPEN ──────────────────────────────────────
  * Until 26 Nov 2026 it asked only after a sign-in, and the 60-day session limit was what brought every
@@ -59,7 +59,7 @@
  * A member who only ever viewed the roster with the staff PIN never signed in anywhere and was never
  * compelled — the reason the calendar was put behind a login (Track E; the PIN retired, 23 Nov 2026).
  *
- * ── THE CALENDAR RUNS IT TOO (v23.21) ─────────────────────────────────────────────────────────────
+ * ── THE CALENDAR RUNS IT TOO ─────────────────────────────────────────────────────────────
  * Since v23.19 the Calendar's front door IS a sign-in (calendar-access.js → `showSignInPanel`), and
  * from then on most members sign in there rather than on a sub-page — so the marker set by that
  * sign-in was being consumed nowhere until they happened to open Admin or Settings. calendar-app.js
@@ -77,7 +77,7 @@ import { PW_FORCE_PENDING_PREFIX } from './storage-keys.js';
 import { CONFIG } from './roster-data.js';
 import { getPasswordStatus, changeOwnPassword, reauthenticateWithPassword } from './firebase-client.js';
 import { trackBackgroundWrite } from './claim-retry.js';
-import { runPasswordSave, withTimeout, settleOrTimeout } from './own-password.js';
+import { runPasswordSave } from './own-password.js';
 import { isPasswordMigrated, validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure } from './auth-identity.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { lockBodyScroll, unlockBodyScroll } from './overlay.js';
@@ -93,9 +93,6 @@ const STATUS_READ_TIMEOUT_MS = 4000;
 /** Failed save attempts before the escape hatch appears regardless of the error. */
 const ESCAPE_AFTER_FAILURES = 3;
 
-// The deadline helpers live with the save sequence in own-password.js (settings review, Nov 2026) and are
-// re-exported here because the sign-in card (login-core.js) imports `withTimeout` from this module.
-export { withTimeout, settleOrTimeout };
 
 /**
  * PURE gate decision — no DOM, no Firebase, no storage (so it is unit-testable).
@@ -138,7 +135,7 @@ function _mount() {
             <!-- Conditional on purpose: this opens when the server has no record of the member's own password,
                  and a lost record would otherwise tell somebody with their own password that it is their surname. -->
             <div class="login-subtitle">If you haven’t chosen your own password yet, it is your surname, which anyone who knows your name could guess. Choose one only you know — you’ll need it the next time you sign in on any device.</div>
-            <!-- A REAL FORM, FOR THE PASSWORD MANAGER (iPhone audit, Nov 2026) — the sign-in card's shape
+            <!-- A REAL FORM, FOR THE PASSWORD MANAGER — the sign-in card's shape
                  and its display:contents class (login-overlay.js). With no form and no username,
                  iCloud Keychain filed the new password under nobody. The username is the member's
                  roster name, set as the overlay opens. It is never submitted anywhere: every submit
@@ -240,25 +237,25 @@ function _show(member, { askCurrent = false } = {}) {
             errorEl.textContent = msg;
         };
 
-        // NEVER SUBMITTED ANYWHERE, AND A SUBMIT NEVER CLOSES IT (iPhone audit, Nov 2026). The form is
+        // NEVER SUBMITTED ANYWHERE, AND A SUBMIT NEVER CLOSES IT. The form is
         // for the password manager; every submit is cancelled here, and nothing below listens for one,
         // so a mandatory overlay cannot be dismissed by a submit from any source.
         form?.addEventListener('submit', e => e.preventDefault());
 
         // The fields carry enterkeyhint="next"/"go", so the Android keyboard shows a Go key — which
-        // did nothing (FIX, v18.94). The form deliberately has no submit button, so the browser submits
+        // did nothing. The form deliberately has no submit button, so the browser submits
         // nothing on Enter by itself (a mandatory overlay must not be submittable by stray means) — the
         // key is wired explicitly, and the form is submitted only once the write is CONFIRMED.
-        // FROM THE FIELDS ONLY (v25.06, whole-app review): on the whole overlay it also caught Enter
+        // FROM THE FIELDS ONLY: on the whole overlay it also caught Enter
         // on "Continue for now" — after a failure re-enabled Save, the escape re-submitted the password
         // write instead of letting the member out (property 3). A focused button activates itself.
         // ALL THREE fields (48-hour review): the current-password box, revealed and focused when a
         // stale sign-in needs it, was left out, so its Enter and the phone's Go key did nothing.
-        // And the key does what the keyboard LABELS it (sign-in check, 11 Nov 2026): the new password's
+        // And the key does what the keyboard LABELS it: the new password's
         // "next" moves to Confirm, as Settings' card does — it saved, and called two passwords that had
         // not both been typed a mismatch. Confirm's (and the current password's) "go" saves.
         overlay.addEventListener('keydown', e => {
-            // Not the Enter that confirms an input method's composition (review, 11 Nov 2026), with Show on.
+            // Not the Enter that confirms an input method's composition, with Show on.
             if (e.key !== 'Enter' || e.isComposing || saveBtn.disabled || ![newEl, confEl, curEl].includes(/** @type {any} */ (e.target))) return;
             e.preventDefault();
             if (e.target === newEl) confEl.focus(); else saveBtn.click();
@@ -283,8 +280,8 @@ function _show(member, { askCurrent = false } = {}) {
             const invalid = validateNewPassword(member, next, confirm);
             if (invalid) {
                 setError(invalid);
-                // Focus the field the message is about — derived exactly (FIX, v18.94), and since the
-                // sign-in check (11 Nov 2026) in ONE place both password surfaces read.
+                // Focus the field the message is about — derived exactly, and since the
+                // sign-in check in ONE place both password surfaces read.
                 (newPasswordProblemField(next, confirm) === 'confirm' ? confEl : newEl).focus();
                 return;
             }
@@ -329,7 +326,7 @@ function _show(member, { askCurrent = false } = {}) {
                 }
                 if (failures >= ESCAPE_AFTER_FAILURES) offerEscape();
                 // No field to point at: the way out if one is offered, else Save — never nowhere inside
-                // a mandatory overlay (review, 11 Nov 2026).
+                // a mandatory overlay.
                 refocus ??= escBtn.hidden ? saveBtn : escBtn;
             } finally {
                 // NOT re-enabled after an indeterminate write — onIndeterminate owns the button from
@@ -356,7 +353,7 @@ function _show(member, { askCurrent = false } = {}) {
             form?.requestSubmit();
             // Let the host page refresh anything showing migration state. On settings.html the
             // Password card read passwordStatus BEFORE this overlay ran, so without this its
-            // header chip still said "using surname" until a reload (FIX, v18.94).
+            // header chip still said "using surname" until a reload.
             document.dispatchEvent(new CustomEvent('myb:password-set'));
             close();
         }
@@ -428,7 +425,7 @@ function _show(member, { askCurrent = false } = {}) {
  * @param {string|null|undefined} member
  * @param {{ ready?: Promise<any> }} [opts]  `ready` is a barrier that resolves once the Firebase session is
  *   settled. The named pages call this as they open and pass their `sessionReady`, so the marker is spent
- *   at once, not only after the session settles (whole-app check, Nov 2026); the Calendar passes its own
+ *   at once, not only after the session settles; the Calendar passes its own
  *   `ensureNamedSession` (see the header), and paycalc calls it from inside its own post-auth callback and
  *   passes nothing. Raced with a timeout so a page whose barrier never resolves degrades to "don't show"
  *   instead of hanging.
@@ -478,7 +475,7 @@ export async function initPasswordForce(member, { ready } = {}) {
     } catch {
         return false;      // fail open: never block on a read we couldn't complete
     } finally {
-        clearTimeout(readTimer);   // the read answered; its losing timer has nothing left to do (test audit, 7 Nov 2026)
+        clearTimeout(readTimer);   // the read answered; its losing timer has nothing left to do
     }
 
     const migrated = isPasswordMigrated(status);

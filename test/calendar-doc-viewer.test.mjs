@@ -26,6 +26,9 @@ let _newsletterImpl = () => Promise.resolve(null);
 /** Every date the viewer handed the ☰ menu's Newsletter memory (newsletter-recency.js). */
 const _recorded = [];
 mock.module('../newsletter-recency.js', { namedExports: { recordLatestNewsletter: (d) => { _recorded.push(d); } } });
+/** Every Circular date the viewer handed the ☰ menu (doc-dates.js). */
+const _circularDates = [];
+mock.module('../doc-dates.js', { namedExports: { recordDocDate: (k, d) => { if (k === 'circular') _circularDates.push(d); } } });
 
 // The stub must honour onClose — that callback is what invalidates an in-flight open (v19.13),
 // so a stub that swallows it would make the close tests below pass against broken code.
@@ -750,6 +753,21 @@ describe('a Newsletter read here is kept for the ☰ menu', () => {
         _winListeners.hashchange.forEach(fn => fn());
         await flush();
         assert.deepEqual(_recorded, [], 'a read that could not answer said something about the newsletter');
+    });
+
+    // …AND SO IS A CIRCULAR'S DATE: the ☰ menu's Circular row kept the date of the issue before the one on screen.
+    test('a Circular read here is kept for the ☰ menu\'s date, and a failed read changes nothing', async () => {
+        _circularDates.length = 0;
+        _circularImpl = () => Promise.resolve({ date: '2026-11-27', storageUrl: 'https://x/c.pdf', fileType: 'pdf' });
+        global.window.location.hash = '#circular';
+        initDocViewer({ authReady: Promise.resolve() });
+        await flush();
+        assert.deepEqual(_circularDates, ['2026-11-27'], 'the Circular on screen left the menu on an older date');
+        _circularImpl = () => Promise.reject(Object.assign(new Error('offline'), { code: 'documents/cache-only-empty' }));
+        global.window.location.hash = '#circular';
+        _winListeners.hashchange.forEach(fn => fn());
+        await flush();
+        assert.deepEqual(_circularDates, ['2026-11-27'], 'a read that could not answer changed the date');
     });
 });
 

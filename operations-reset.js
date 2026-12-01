@@ -20,12 +20,12 @@
  * yet — minutes, while a deploy lands: the reset happened, the lost-phone step did not, and the admin is told to reset
  * again with the box ticked. No notice was sent means the member was not told, so the admin always is.
  *
- * ── A REPORT BUILT FROM WHAT HAPPENED (v21.86) ─────────────────────────────────────────────────────────────────────
+ * ── A REPORT BUILT FROM WHAT HAPPENED ─────────────────────────────────────────────────────────────────────
  *
  * The endpoint reports each stage on its own, because the password change is the irreversible one: once it lands the
  * account IS on the surname default, whatever else failed, and telling the admin otherwise invites them to reset again
  * or to tell the member their old password still works. So every message is assembled from the stages the answer
- * reports, never asserted: a sign-out that failed, an account taken back from outside the app (v24.57), a member no
+ * reports, never asserted: a sign-out that failed, an account taken back from outside the app, a member no
  * notice reached (v23.62 — `notified` is what HAPPENED, so a member with no notifications lands there, which is the
  * point). A sign-out that failed is not left standing either (sign-in audit E2): the password change still ends the
  * member's sign-ins when they next renew, within the hour, so the line says that and offers the reset that ends
@@ -61,7 +61,7 @@ export const LOST_PHONE = Object.freeze({
 
 /**
  * The Reset dialog for one member — `confirmWithOption`'s options, the lost-phone box included. The message tracks the
- * FORCED overlay (v21.94): `CONFIG.FORCE_PASSWORD_SET` is on, so a reset member is made to choose a new password at
+ * FORCED overlay: `CONFIG.FORCE_PASSWORD_SET` is on, so a reset member is made to choose a new password at
  * their next sign-in.
  *
  * WHAT THE SERVER DOES, IN THE ORDER IT DOES IT (confirm review, Nov 2026; `resetMemberPassword`,
@@ -181,7 +181,7 @@ export function resetOutcome(name, result, { lostDevice: askedLost = false } = {
             : 'The lost-phone step didn’t run. Reset again with the box ticked.');
     }
     if (untold) {
-        // WHAT HAPPENED, NOT WHY (18 Nov 2026). `notified: false` comes back for a member with no notifications on this
+        // WHAT HAPPENED, NOT WHY. `notified: false` comes back for a member with no notifications on this
         // app, and just as much for a send that failed or that no push service accepted — so the line said the member
         // had none when the fault was the server's. The admin's errand is the same either way.
         parts.push(`No reset notice reached ${name}’s devices, so they have not been told. Let them know their password is now their surname${signedOut ? ' and they are signed out' : ''}.`);

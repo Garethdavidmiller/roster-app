@@ -37,6 +37,7 @@ export const CARD_TIPS = {
         sections: [{ items: [
             // The three documents need a sign-in (owner, 7 Sep 2026 — the staff PIN, which opened them too, is retired; calendar-doc-access.js).
             { icon: '📋', html: 'Upload the day’s Huddle briefing. Staff open it from ☰ → <strong>Daily Huddle</strong> on the Calendar, once they have signed in.' },
+            { icon: '📅', html: 'Set the date to the day the Huddle is <strong>for</strong> — tomorrow’s, for one sent the evening before.' },
             { icon: '📄', html: '<strong>PDF</strong> — opens in the browser. <strong>Word (.docx)</strong> — shown inside the app; one too large to convert, or uploaded while the converter could not be reached, opens in Microsoft’s Word viewer instead.' },
             // functions/documents.js: a hand upload notifies on CREATE only, and only when its date is the latest.
             { icon: '🔄', html: 'Uploading a new file for the same date replaces the previous one, and does not notify staff again. The first upload for a date notifies staff only if it is the newest; an older date is filed quietly.' },
@@ -67,7 +68,7 @@ export const CARD_TIPS = {
                 // The type menu's words (operations.html): "CEA / Bilingual", "Dispatchers".
                 { icon: '1️⃣', html: 'Choose the <strong>roster type</strong> (CEA / Bilingual, CES, or Dispatchers) and the <strong>week ending date</strong> — always a Saturday, and a date that is not one is moved forward to the next Saturday for you.' },
                 { icon: '2️⃣', html: 'Choose the PDF roster file and select <strong>Read roster</strong> — the app reads the shifts. It usually takes about 15 seconds, sometimes longer: keep this screen open until it finishes. The spinner means it is still working.' },
-                // The review's own controls (admin-roster-upload.js): a per-day ✓ tick, on by default, and Skip all /
+                // The review's own controls (operations-roster-upload.js): a per-day ✓ tick, on by default, and Skip all /
                 // Restore per person. There is no per-day Save or Skip button on a changed day.
                 { icon: '3️⃣', html: 'Review each person’s days. A day the new roster changes has a <strong>✓</strong> tick and will be saved; select the tick to leave that day as it is. <strong>Skip all</strong> leaves a whole person as they are, and <strong>Restore</strong> brings them back.' },
                 { icon: '4️⃣', html: 'Select <strong>Save changes</strong> to write the ticked days to the roster.' },
@@ -84,7 +85,7 @@ export const CARD_TIPS = {
         title: 'Staff Login Accounts',
         sections: [{ items: [
             { icon: '🔐', html: 'Creates a sign-in account for every active staff member so the app knows who is saving changes.' },
-            // The check list above the button (admin-auth.js).
+            // The check list above the button (operations-account-setup.js).
             { icon: '🔎', html: 'The card checks first. <strong>“members are not set up”</strong> names anyone with no account or the wrong permissions; <strong>“leavers can still sign in”</strong> names anyone who has left and still has a working account. <strong>✓ Everyone on the roster has a login</strong> means there is nothing to do.' },
             { icon: '✅', html: 'Safe to run any time for everyone already set up — a working account keeps its password, and a new joiner gets an account with their surname as the password.' },
             { icon: '🔁', html: 'It <strong>resets</strong> two kinds of account to the surname default and signs them out: one with <strong>no permissions</strong> (registered outside the app) and one that is <strong>disabled</strong>. The card names them before you press, and the result names them again — tell them their password is their surname.' },

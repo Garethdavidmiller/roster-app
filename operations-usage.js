@@ -9,14 +9,11 @@
 import { sessionReady } from './session.js';
 import { withClaimRetry, getUsageStats, getSignInStats } from './firebase-client.js';
 import { escapeHtml } from './roster-data.js';
-import { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _usageMonthLabel } from './operations-reports.js';
+import { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _monthToggle, _usageMonthLabel } from './operations-reports.js';
 
 // ============================================
 // USAGE CARD
 // ============================================
-/** The last month whose page views include the reload an update triggers (v25.00 stopped counting it). */
-const RELOADS_COUNTED_UNTIL = '2026-10';
-
 async function initUsageCard() {
     const content = document.getElementById('usageContent');
     if (!content) return;
@@ -66,23 +63,19 @@ async function initUsageCard() {
         // is the card's own ? panel, and four blocks of dense grey micro-copy was most of what made
         // this card read as cluttered. The ? exists precisely for the standing caveats.
 
-        // Exact unique accounts, from Firebase Auth's own lastSignInTime (v18.96). Rendered as its
+        // Exact unique accounts, from Firebase Auth's own lastSignInTime. Rendered as its
         // own section, NOT merged into the numbers above, because it measures something different:
         // sign-ins rather than activity. Appended asynchronously and independently — it is a second
         // network call to a Cloud Function, and it must never delay or break the card that already
         // has its data.
         _appendSignInSection(content);
 
-        // Which ADDRESS is each account on (v19.23) — the migration picture while the app is served
+        // Which ADDRESS is each account on — the migration picture while the app is served
         // from both myb-roster.web.app and the GitHub Pages mirror.
         _appendOriginSection(content, stats.origins || []);
 
         // Page popularity — This month / Last month toggle (trend; stable early in a month).
-        let popActive = 'this';
-        const popToggle = document.createElement('div');
-        popToggle.className = 'speed-toggle';
-        popToggle.setAttribute('role', 'group');
-        popToggle.setAttribute('aria-label', 'Time window');
+        /** @type {'this'|'last'} */ let popActive = 'this';
         const heading = _sectionHeading('\u{1F440}', 'Page popularity', true);
         const headingText = /** @type {HTMLElement} */ (heading.lastElementChild);
         const popBody = document.createElement('div');
@@ -122,7 +115,7 @@ async function initUsageCard() {
         const renderPop = () => {
             const all   = popActive === 'this' ? stats.pageCounts : stats.prevPageCounts;
             const month = popActive === 'this' ? stats.month : stats.prevMonth;
-            // Split the shared counts map: page views vs document/guide opens (v18.20).
+            // Split the shared counts map: page views vs document/guide opens.
             // THIS month lists every page open to staff, at 0 where nobody has opened it yet (owner, 28 Nov 2026); last
             // month is left as it was counted — a page that opened since had no month to be quiet in.
             const viewed = all.filter(c => !OPEN_META[c.page]);
@@ -154,35 +147,9 @@ async function initUsageCard() {
                 popBody.appendChild(openLbl);
                 popBody.appendChild(_bars(opens, OPEN_META, scaleMax));
             }
-            // A month counted the older way says so, and the note retires itself: once both months
-            // the toggle can show are later than the change, nothing here names it any more.
-            if (month <= RELOADS_COUNTED_UNTIL) {
-                const was = document.createElement('p');
-                was.className = 'usage-note';
-                was.textContent = 'Until late October 2026 this also counted the reload the app does by itself after '
-                    + 'an update — about one Calendar open in seven — so these figures run a little higher than they would now.';
-                popBody.appendChild(was);
-            }
         };
 
-        [['this', 'This month'], ['last', 'Last month']].forEach(([key, label]) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'speed-toggle-btn' + (key === popActive ? ' speed-toggle-btn--on' : '');
-            btn.textContent = label;
-            btn.setAttribute('aria-pressed', String(key === popActive));
-            btn.addEventListener('click', () => {
-                if (popActive === key) return;
-                popActive = key;
-                popToggle.querySelectorAll('.speed-toggle-btn').forEach((b, i) => {
-                    const on = (i === 0 ? 'this' : 'last') === popActive;
-                    b.classList.toggle('speed-toggle-btn--on', on);
-                    b.setAttribute('aria-pressed', String(on));
-                });
-                renderPop();
-            });
-            popToggle.appendChild(btn);
-        });
+        const popToggle = _monthToggle((which) => { popActive = which; renderPop(); });
 
         // Heading FIRST, then its toggle. Appended the other way round, the "This month / Last
         // month" buttons sat above the only text that says what they filter — so they read as
@@ -227,7 +194,7 @@ function _sectionHeading(emoji, label, rule = false) {
 }
 
 /**
- * One figure box. No emoji in the label (v25.00): the section heading already carries one, and two
+ * One figure box. No emoji in the label: the section heading already carries one, and two
  * per box made five small pictures compete with the numbers they sit under.
  * @param {number|string} num @param {string} label
  * @returns {HTMLDivElement}
@@ -290,7 +257,7 @@ const originMeta = (origin) => (Object.hasOwn(ORIGIN_META, origin) ? ORIGIN_META
  * @param {Array<{origin:string,accounts:number,installed:number}>} rows
  */
 function _appendOriginSection(content, rows) {
-    // Its own wrapper, headed like every section after the first: a rule ABOVE the heading (v25.00).
+    // Its own wrapper, headed like every section after the first: a rule ABOVE the heading.
     // The rule used to be the wrapper's, top and bottom, because the Page-popularity toggle once sat
     // above its own heading and read as filtering the addresses; that heading now leads its section
     // with a rule of its own, so one divider between two sections is drawn once, not twice.
@@ -348,14 +315,14 @@ function _appendOriginSection(content, rows) {
 
     const legend = document.createElement('p');
     legend.className = 'usage-origin-legend';
-    // Each swatch and its words are ONE item (v25.00), as on the App Speed legend. As loose siblings in
+    // Each swatch and its words are ONE item, as on the App Speed legend. As loose siblings in
     // a flex row they were spaced alike, so the browser-tab swatch sat as close to "installed app" as
     // to its own label, and the eye could pair either way.
     legend.innerHTML = '<span class="speed-legend-item"><span class="usage-origin-key usage-origin-key--installed"></span>opened from the installed app</span>'
         + '<span class="speed-legend-item"><span class="usage-origin-key usage-origin-key--browser"></span>browser tab</span>';
     sec.appendChild(legend);
 
-    // THE INSTALLED FIGURE AS A NUMBER (v25.00). The stacked bar shows the share and nothing else,
+    // THE INSTALLED FIGURE AS A NUMBER. The stacked bar shows the share and nothing else,
     // and "how many have installed it on the old address" is the question this section exists for —
     // those are the people a retired address strands. One line, in bar order, so the count column
     // stays as narrow as every other bar group's.
@@ -372,7 +339,7 @@ function _appendOriginSection(content, rows) {
     });
     sec.appendChild(inst);
 
-    // The KEY (v19.29). Built from the rows actually SHOWN, in bar order, one line each — so it
+    // The KEY. Built from the rows actually SHOWN, in bar order, one line each — so it
     // never names an address nobody is on, and the eye can map each line back onto its bar. A
     // run-on sentence ("web.app is X, GitHub Pages is Y") is the shape that cannot be mapped back.
     const key  = document.createElement('ul');
@@ -407,7 +374,7 @@ function _appendOriginSection(content, rows) {
 }
 
 /**
- * Append the EXACT unique-account sign-in figures (v18.96) to the Usage card.
+ * Append the EXACT unique-account sign-in figures to the Usage card.
  *
  * Deliberately its own section rather than more numbers in the row above, because it answers a
  * different question. The figures above count ACTIVITY, deduped per device; these count distinct
@@ -425,7 +392,7 @@ function _appendOriginSection(content, rows) {
 function _appendSignInSection(content) {
     const wrap = document.createElement('div');
     wrap.className = 'usage-signin';
-    // A PLACEHOLDER, NOT A HOLE (v25.00). The section used to appear only when the Cloud Function
+    // A PLACEHOLDER, NOT A HOLE. The section used to appear only when the Cloud Function
     // answered — a second or more on a cold start — and arrive ABOVE two sections the admin may
     // already be reading, pushing them down the screen. It now holds its place from the start:
     // the heading and three boxes with a dash, and the figures land in them. A failure still
@@ -443,7 +410,7 @@ function _appendSignInSection(content) {
     note.className = 'usage-note';
     // Close in length to the sentence that replaces it, so the section does not change height when
     // the figures land; the dashes and `aria-busy` are what say it is still loading. Where the count
-    // comes from is said in the reader's words, not the service's name (18 Nov 2026) — and no LONGER
+    // comes from is said in the reader's words, not the service's name — and no LONGER
     // than that sentence: "from the app's sign-in records" wrapped at 375px and moved the sections
     // below by a line when the figures landed (e2e/operations.spec.js, "holds its place").
     note.textContent = 'Exact count from sign-in records — counts sign-ins, not opens.';

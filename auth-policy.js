@@ -52,7 +52,7 @@ export function selectorRoles(open) {
 
 /**
  * Per-page access policy — the single home for "what does this page require?". GROUNDED in the
- * coordinators' actual gates (v14.60):
+ * coordinators' actual gates:
  *  - operations: admin ONLY (non-admins, incl. managers, are redirected) → role ['admin'].
  *  - links: designer ONLY → role ['designer'].
  *  - admin / settings: ANY named user (staff get self-service; the admin/manager split gates
@@ -62,9 +62,8 @@ export function selectorRoles(open) {
  *    (calendar-access.js) decides, and only a member's sign-in opens it; an anonymous session grants
  *    nothing. guides: no auth.
  *
- * There is no `staffPin` flag any more: the shared staff PIN is retired (owner, 23 Nov 2026), and no page
- * admits it. Every page — the Calendar and Trains included — signs a leftover PIN session out on arrival
- * (session.js → `reconcileExpiredIdentity`), so it can never stand in for a member anywhere.
+ * There is no `staffPin` flag: the shared staff PIN is retired (owner, 23 Nov 2026) and its account deleted,
+ * so no page admits it and no session can carry it.
  *
  * `otherStaff: true` — an "Other Staff" login may open this page (owner, 23 Nov 2026). That grade is somebody
  * with no roster and no manager or admin rights who signs in under their own name and is shown the Calendar,
@@ -86,7 +85,7 @@ export const PAGE_POLICIES = Object.freeze({
     // Overtime during the restricted live beta: reviewers, plus invited beta PARTICIPANTS.
     // `manager` is a first-class role here rather than an also-ran — this is the first page in the
     // app whose PRIMARY audience is the manager rather than the admin. `overtimeBeta` is not a role
-    // in the claim sense at all (v20.76): it names members the server intends to ASK, and without
+    // in the claim sense at all: it names members the server intends to ASK, and without
     // it the first beta CEA would have been refused by this very policy while her form sat waiting
     // on the server. At full launch the whole role list drops away and this becomes a plain
     // named-user page, because participation — not a role — decides what is shown.
@@ -234,7 +233,7 @@ export function isOvertimeReviewer(member) {
  * May this member REACH the Overtime page at all — as a reviewer, or as an invited beta
  * participant with a form of their own?
  *
- * Two audiences, one destination, and the distinction is the point (v20.76). Reviewing is the
+ * Two audiences, one destination, and the distinction is the point. Reviewing is the
  * `admin`/`manager` claim; PARTICIPATING is `CONFIG.OVERTIME_BETA`, an invitation to fill in your
  * own availability and nothing more. The first beta CEA exposed that the page had only ever had
  * the reviewer answer: the pill was `overtimeReviewerOnly` and the page policy demanded an
@@ -260,7 +259,7 @@ function isNormalCeaContract(member) {
 }
 /**
  * May this member open the New link page — the admin, a named previewer (CONFIG.NEWLINK_PREVIEW), or, since it opened
- * (v25.60), a colleague on a normal CEA contract or a manager?
+ * a colleague on a normal CEA contract or a manager?
  *
  * ONE declaration, like `canOpenOvertime`, for the same reason: every page draws the drawer, and the
  * pill must be offered from all of them (page-contract-parity fails a page that does not pass it). It
@@ -357,7 +356,7 @@ export function requirePage(snapshot, pageName) {
     // An OWN-property lookup, never a bare index: that would also match Object.prototype members
     // ('toString', 'constructor', …), returning a truthy FUNCTION as the "policy" — requirePageAuth
     // would then see requireNamed undefined and ALLOW it as a public page, inverting the fail-closed
-    // guarantee for exactly the misconfiguration class this guard exists for (v16.23).
+    // guarantee for exactly the misconfiguration class this guard exists for.
     // `hasOwnProperty.call` dates from when iPhones below iOS 15.4, which lack `Object.hasOwn`, were
     // still served; the floor is 16.4 now, so either would do, and this one is left as it is.
     const policy = Object.prototype.hasOwnProperty.call(PAGE_POLICIES, pageName) ? PAGE_POLICIES[pageName] : null;

@@ -67,17 +67,11 @@
  * and the row states both figures.
  */
 
-import { DAYS, ROTATING_LINES, startMinutes, dutyMinutes, runDesignChecks, MIN_REST_MINUTES, worstCaseWorkedRun, runLengthsWhere, SPARE_WORKED_DAYS, spareDrawsOnFour, isRest, CONTRACTED_HOURS_PER_WEEK, hmFromHours } from './link-designer-design.js';
+import { DAYS, DAY_LONG, ROTATING_LINES, startMinutes, dutyMinutes, runDesignChecks, MIN_REST_MINUTES, worstCaseWorkedRun, runLengthsWhere, SPARE_WORKED_DAYS, spareDrawsOnFour, isRest, CONTRACTED_HOURS_PER_WEEK, hmFromHours } from './link-designer-design.js';
 // FF18 is about what happens BETWEEN lines, so it needs the adjacency maths. Direction is fatigue →
 // adjacency → design: no cycle (asserted by import-graph.test.mjs).
 import { scoreOrder, GENTLE_THRESHOLD_MINUTES } from './link-designer-adjacency.js';
 import { normaliseWindow, windowMinutes } from './link-designer-window.js';
-
-/** A day key as a reader names it, for the rows that say where something is — FF8b here, and the
- *  Design checks' short turnarounds (link-designer-analysis.js). */
-export const DAY_NAME = /** @type {Record<string, string>} */ ({
-    sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday',
-});
 
 /** A duty counts as an FF2 "early shift" when it starts in this window (inclusive of 05:00). */
 const EARLY_FROM = 5 * 60;
@@ -558,7 +552,7 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     add({ code: 'FF8b', family: 'Recovery time', title: 'Fewer than 2 days rest after a block of early starts',
         status: ff8b.length ? 'present' : 'clear', value: ff8b.length, threshold: '2 days',
         detail: ff8bWorst
-            ? `Worst: a block of ${ff8bWorst.blockLength} early starts from line ${ff8bWorst.fromLine} ${DAY_NAME[ff8bWorst.fromDay] ?? ff8bWorst.fromDay}, `
+            ? `Worst: a block of ${ff8bWorst.blockLength} early starts from line ${ff8bWorst.fromLine} ${DAY_LONG[ff8bWorst.fromDay] ?? ff8bWorst.fromDay}, `
               + `followed by ${ff8bWorst.restDays === 0 ? 'no rest day' : `${ff8bWorst.restDays} rest day${ff8bWorst.restDays === 1 ? '' : 's'}`}.`
             : 'Every block of 2+ consecutive early starts is followed by at least 2 rest days.' });
 

@@ -91,19 +91,18 @@
 </div>
 <main class="app" id="trainsMain">
 
-    <!-- WHAT A SCREEN READER IS TOLD (Trains review, 22 Nov 2026): one short line for each press — the list's day, a
+    <!-- WHAT A SCREEN READER IS TOLD: one short line for each press — the list's day, a
          station's journey and its answer, the grid's chosen train — written by trains-app.js (`statusLine`). The cards
          themselves are not live regions: as they were, every press read a whole card out. -->
     <p id="trStatus" class="sr-only" role="status"></p>
 
-    <!-- No page title and no hero on the canvas (v24.72). The header already names the page, and
-         every other page opens straight onto its cards — the countdown is this card's header chip,
-         the way Admin's "AL left" and Settings' status chips carry a card's one datum.
-         OPEN ONCE, THEN COLLAPSED (v24.92): trains-app.js folds this card on a return visit, because
-         its prose stood between a member and the first answer (the first headline began at 589px of a
-         727px phone screen); the header carries everything it still needs to say. The one caveat a
-         member must not miss — Christmas — sits between the header and the fold, so a folded card
-         still shows it (v25.20). -->
+    <!-- No page title and no hero on the canvas. The header already names the page, and every other page
+         opens straight onto its cards — the countdown is this card's header chip, the way Admin's "AL left"
+         and Settings' status chips carry a card's one datum.
+         OPEN ONCE, THEN COLLAPSED: trains-app.js folds this card on a return visit, because its prose stood
+         between a member and the first answer; the header carries everything it still needs to say. The one
+         caveat a member must not miss — Christmas — sits between the header and the fold, so a folded card
+         still shows it. -->
     <div class="card" id="trOverviewCard">
         <div class="card-header card-header-toggle" id="trOverviewToggleHeader">
             <div>
@@ -118,11 +117,10 @@
             </div>
         </div>
         <!-- Chiltern's books say nothing about the further changes its timetable page announces for the
-             weeks after the change (until FURTHER_CHANGES_UNTIL). Shown until then, and OUTSIDE the fold
-             (v25.20): it was inside it, so from the second visit — when the card opens folded — nobody saw
-             it, and from v25.13 nothing else on the page said it either. Worded by trains-app.js from the
-             two dates (trains-render.js, renderFurtherChanges): typed here, its dates and its "Christmas"
-             would have outlived the next books. -->
+             weeks after the change (until FURTHER_CHANGES_UNTIL). Shown until then, and OUTSIDE the fold:
+             inside it, from the second visit — when the card opens folded — nobody saw it, and nothing else
+             on the page says it. Worded by trains-app.js from the two dates (trains-render.js,
+             renderFurtherChanges): typed here, its dates and its "Christmas" would outlive the next books. -->
         <p class="card-explainer tr-festive" id="trFestive" hidden></p>
         <div class="card-collapsible-body open" id="trOverviewBody">
             <!-- Three short lines, then the trains. A paragraph about the page, a totals table and two rows
@@ -215,9 +213,8 @@
             </div>
         </div>
     </div>
-    <!-- No caveat line here since v25.13 (owner, 2 Nov 2026: "This is the confirmed final timetable").
-         It said "December times can still change" and moved through four phases; trains-change.js
-         (JOURNEY_PLANNER_URL) has why it went in all of them and where each warning still is. -->
+    <!-- No caveat line here (owner, 2 Nov 2026: "This is the confirmed final timetable"): trains-change.js
+         (JOURNEY_PLANNER_URL) says where each warning is instead. -->
 
     <!-- ── WHAT'S CHANGING ──────────────────────────────────────────────────────────────────── -->
     <!-- For briefing: the lookup that sat beside it is "Find a train", above the tabs (Nov 2026). -->

@@ -12,7 +12,7 @@
  * ── THE STAFF PIN IS RETIRED (owner, 23 Nov 2026) ─────────────────────────────────────────────────
  *
  * Only a member's own sign-in opens the Calendar now. The shared viewer's account was deleted and
- * the last of its transition code went in the cleanup release (27 Nov 2026), so no client file asks
+ * the last of its transition code went in the cleanup release, so no client file asks
  * for, shapes, compares or recognises a PIN.
  *
  * ── THE TWO RULES THAT MUST SURVIVE AN EDIT ─────────────────────────────────────────────────────
@@ -29,7 +29,7 @@
 import { nameToEmail } from './auth-identity.js';
 
 /**
- * May a one-time notice OPEN, given the access this browser holds? (v21.81)
+ * May a one-time notice OPEN, given the access this browser holds?
  *
  * Every notice is addressed to a member signed in on this device (`named`): anything about your pay,
  * your settings or your account. The two other audiences — `'signed-out'` and `'everyone'` — existed
@@ -52,7 +52,7 @@ export function noticeAudienceAllows(audience, accessType) {
 }
 
 /**
- * May the day panel offer a PERSONAL action — "Leave dates", "Pay estimate"? (v23.04)
+ * May the day panel offer a PERSONAL action — "Leave dates", "Pay estimate"?
  *
  * Both buttons are addressed to a PERSON, not to a date. "Leave dates" opens Admin's record of
  * *your* annual leave; "Pay estimate" opens *your* calculator, against pay data stored per member
@@ -113,12 +113,12 @@ export function decideAccess({ session, firebaseUser }) {
     //     the base roster.
     //   · Firebase user without a session — that is precisely what `reconcileExpiredIdentity` exists
     //     to tear down. Trusting it here would let an expired member keep their privileges.
-    //   · a Firebase user who is somebody ELSE (v24.38). On a shared browser another tab can sign a
+    //   · a Firebase user who is somebody ELSE. On a shared browser another tab can sign a
     //     different member in; the page would then show the session's name while that person's
     //     token did the reads. An account carrying an email must carry THIS member's. One with NO email
     //     passes: no client mints such an account (every member signs in by email), and the browser
     //     suite's stand-in identity carries none unless a test gives it one — requiring an email was
-    //     tried and locked every such test out (24-hour check, 27 Nov 2026).
+    //     tried and locked every such test out.
     if (named && u && !u.isAnonymous
         && (!u.email || u.email === nameToEmail(String(session?.name).trim()))) return 'named';
 
@@ -128,7 +128,7 @@ export function decideAccess({ session, firebaseUser }) {
 }
 
 // There is no second, narrower answer. `decideProvisionalAccess` — a member-scoped paint of this
-// device's own cached roster before `decideAccess` could say `named` (v22.97) — was RETIRED on
+// device's own cached roster before `decideAccess` could say `named` — was RETIRED on
 // 26 Sep 2026 by owner decision: the cache read it relied on queues behind the same Firebase Auth
 // start-up it was meant to overtake, so it could not win. DECISIONS.md → "The provisional paint".
 

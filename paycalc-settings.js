@@ -20,7 +20,7 @@ import { gradeForRole } from './roster-data.js';
 import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
-  getGradeSetting, gradeDaysFor, getContr, getLoggedMember, gradeToOffer, renderGradePrompt,
+  getGradeSetting, gradeDaysFor, getContr, getLoggedMember, renderGradePrompt,
   saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor, gradeSettingRead,
 } from './paycalc-grade-setting.js';
 import { lsGet, lsSet, lsSetVerified, lsGetChecked } from './ls.js';
@@ -38,7 +38,7 @@ import {
 // rates for it. It lives in roster-data.js (the Calendar asks it too); re-exported for this module's readers.
 export { gradeForRole };
 // The grade setting lives in paycalc-grade-setting.js; re-exported for its readers here.
-export { getGradeSetting, gradeDaysFor, getContr, getLoggedMember, gradeToOffer, renderGradePrompt, isPeriodPriced, unpricedLineFor };
+export { getGradeSetting, getLoggedMember, renderGradePrompt, isPeriodPriced, unpricedLineFor };
 
 /**
  * Return effective contracted hours for the given period, pro-rated if the
@@ -442,7 +442,7 @@ export function updateYtdForTaxYear(ty) {
 export function settingsKey(ty) { return `${pcPrefix()}setup_${ty.label.replace('/', '_')}`; }
 
 /** The card's line while a settings write has not read back. One sentence, shared by the autosave and Save. */
-export const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your settings. Try again.';
+const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your settings. Try again.';
 
 /**
  * Show or withdraw the not-saved line. Withdraws only its OWN line, never Save's confirmation.
@@ -494,7 +494,7 @@ export function saveSettings() {
   //
   // TICKED and UNTICKED are two different edits (invariant 12). Ticked MOVES the current spell's
   // start, so a LATER pick corrects it; unticked ENDS the spell at the payslip on screen — the
-  // rejoin. Both are idempotent, as every keystroke in the pension field lands here.
+  // rejoin. Both are idempotent, as every settings save lands here.
   const _optOut = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'));
   if (_optOut) {
     const _fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'));
@@ -612,16 +612,15 @@ export function confirmSettings(calculate, { unread = null } = {}) {
 /** Programmatic open/close for the Settings card — keeps aria-expanded in
  *  sync with the classes that initCardCollapse manages on user toggles. */
 /** @param {any} open */
-export function setSettingsCardOpen(open) {
-  const toggle = document.getElementById('settingsToggle');
-  const body   = document.getElementById('settingsBody');
-  // aria-expanded lives on the collapse CONTROL (the arrow), not the header, which is not a button.
-  const ctrl = toggle?.querySelector('.card-toggle-arrow') || toggle;
+function setSettingsCardOpen(open) {
+  const body = document.getElementById('settingsBody');
+  // aria-expanded and the turn live on the collapse CONTROL (the chevron), not the header, which is not a button.
+  const ctrl = document.getElementById('settingsChevron');
   // A shut body is out of the Tab order (paycalc.css → `.collapsible-body`), so closing would strand
-  // a keyboard member's focus: hand it to the arrow that reopens the card, without scrolling.
-  if (!open && body?.contains?.(document.activeElement)) /** @type {HTMLElement|null} */ (ctrl)?.focus?.({ preventScroll: true });
-  if (toggle) toggle.classList.toggle('open', open);
-  if (body)   body.classList.toggle('open', open);
+  // a keyboard member's focus: hand it to the chevron that reopens the card, without scrolling.
+  if (!open && body?.contains?.(document.activeElement)) ctrl?.focus?.({ preventScroll: true });
+  if (ctrl) ctrl.classList.toggle('open', open);
+  if (body) body.classList.toggle('open', open);
   if (ctrl) ctrl.setAttribute('aria-expanded', String(open));
 }
 

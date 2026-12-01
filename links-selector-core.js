@@ -35,7 +35,7 @@
  * (`openingMonth`). The month is never kept on this device: a page opened afresh starts at today's month.
  */
 
-import { PROPOSALS, proposalDisplayName } from './link-designer-proposals.js';
+import { PROPOSALS, proposalsAtoZ as aToZ } from './link-designer-proposals.js';
 import { DAYS, ROTATING_LINES, isCoverWeek } from './link-designer-design.js';
 import { isChristmasRD, getBaseShift, getShiftClass, isWorkedShift } from './roster-data.js';
 import { isChristmasDueByPattern, isChristmasLeaveDay } from './christmas-leave.js';
@@ -121,11 +121,9 @@ export function rosterDayOn(member, date) {
     return { blank: false, shift: christmasLeave ? 'AL' : getBaseShift(member, date), line: 0, christmasLeave };
 }
 
-/** The shortlisted proposals in the order the page lists them: A to Z by the name shown, as the New CEA Link page lists
- *  them — so neither page's order decides the other's. */
-export function proposalsAtoZ() {
-    return [...PROPOSALS].sort((a, b) => proposalDisplayName(a).localeCompare(proposalDisplayName(b), 'en-GB'));
-}
+/** The shortlisted proposals in the order the page lists them: A to Z by the name shown (link-designer-proposals.js →
+ *  `proposalsAtoZ`), as the New CEA Link page lists them. */
+export const proposalsAtoZ = () => aToZ(PROPOSALS);
 
 /**
  * Is this line a cover week? The Link Designer's own rule (`isCoverWeek`): spare Monday to Saturday, whatever the Sunday —

@@ -13,7 +13,7 @@
  *
  * The time is read by `parseTypedTime` (trains-change.js), the one parser the time box has always used,
  * and the place by `matchStations` (trains-stations.js), the Stations tab's search — its aliases, short
- * forms, initials and codes. This module only splits the line into the two (`parseJourney`). The
+ * forms, initials and codes. This module only splits the line into the two (`parseQuestion`). The
  * timetable a date uses is `timetablePhase`'s, the switch the whole page turns by (`timetableOn`), and
  * which weekday trains run is `runsOn` (trains-weekdays.js): a Monday is answered from Monday's trains,
  * not from "one real day", because this answer is for a date and not a count.
@@ -27,7 +27,7 @@
  * via-High-Wycombe Aylesbury train's code would read as a route to a station before High Wycombe. A train
  * "via Amersham" is on Chiltern's route of that name; whether it stops at Amersham is in its stops.
  *
- * ── THE QUESTION AS ASKED: WHICH WAY, AND WHAT THE TIME IS (external review, v27.61) ───────────
+ * ── THE QUESTION AS ASKED: WHICH WAY, AND WHAT THE TIME IS ───────────
  *
  * Four questions, told apart by their words (`parseQuestion`): "Aylesbury, after 17:15", the train leaving
  * Marylebone then or later; "Aylesbury by 17:15", the last train that GETS THERE by then (`by`); "Aylesbury,
@@ -58,8 +58,9 @@
  */
 
 import { parseTypedTime, serviceMinutes, timetablePhase, dateWords, routeKey, LINES, railwayToday } from './trains-change.js';
-import { callsOf, parseStops, matchStations } from './trains-stations.js';
+import { callsOf, parseStops, matchStations, townStations } from './trains-stations.js';
 import { WEEKDAYS, runsOn } from './trains-weekdays.js';
+import { DAY_NAMES_FULL } from './date-format.js';
 
 /** @typedef {import('./trains-change.js').TrainRow} TrainRow */
 /** @typedef {'SX'|'SO'|'SU'} DayKind */
@@ -73,16 +74,16 @@ import { WEEKDAYS, runsOn } from './trains-weekdays.js';
  * Dropped, but READ first, for the jobs its row names:
  *   origin  opening a place, the train comes FROM it: "from Aylesbury", "leaving Aylesbury" (and "return from Aylesbury");
  *   into    before Marylebone or London, the train GOES there: "to Marylebone", "into London" — and "arriving
- *           Marylebone", "in London", which were read as a train going OUT, by a time it left Marylebone (v27.65);
+ *           Marylebone", "in London", which were read as a train going OUT, by a time it left Marylebone;
  *   after   straight before a time, when the train LEAVES, at it or later: "after 17:15", "from 08:00", "leaving 17:15";
  *   arrive  the time is when the train must GET THERE by: "arriving 17:15", "arr 17:15", "arrive Aylesbury 17:15";
  *   due     STRAIGHT before the time only, the same: "Aylesbury for 17:15" is there by 17:15, as "be in … for" reads —
  *           but "Aylesbury for the 17:15" names a train, and "for Aylesbury" is only where it goes;
  *   limit   a deadline: "by", "before", "until", "till", "latest" (and "no later than", read as "by"). It says only that
- *           the time is a limit — answered as leaving, "Aylesbury before 17:15" was the first train AFTER 17:15 (v27.69) —
+ *           the time is a limit — answered as leaving, "Aylesbury before 17:15" was the first train AFTER 17:15 —
  *           so a `leave` or `arrive` word before it says which; with neither, "by" is arriving by and "before", "until"
  *           and "till" offer both (`EITHER`);
- *   leave   the train LEAVES: before a deadline, "departing before 17:15" is a deadline to leave by (v27.71);
+ *   leave   the train LEAVES: before a deadline, "departing before 17:15" is a deadline to leave by;
  *   get     with "to", "into" or "in" after it, an arrival said in two words ("get to London"), as "be in" and "be at" are;
  *   onwards after a time, the time the train leaves at or after: "17:15 onwards";
  *   latest  after a time, the time it must get there by: "17:15 latest", "17:15 at the latest".
@@ -130,26 +131,39 @@ const NAMED_TIMES = Object.freeze({ noon: '12:00', midday: '12:00', midnight: '0
 const namedTime = (t) => NAMED_TIMES[t.toLowerCase().replace(/[^a-z]/g, '')];
 
 /**
- * ── A TIME SAID IN WORDS: "half five", "quarter past 5", "quarter to six", "five o'clock", "five thirty" ───────
+ * ── A TIME SAID IN WORDS: "half five", "quarter past 5", "ten past five", "twenty to six", "five o'clock", "five thirty" ─
  *
  * Each is written as the figures it means ("5:30") before the line is read, so every rule below reads it as it reads
  * "5:30" — and it is a 12-hour time, read as the next one to come (`readTime`). The hour is a figure or a word, one to
  * twelve; a word alone ("Aylesbury at five") is no time, as a bare "5" is not. "Quarter" alone is not one: Jewellery
- * Quarter is a station.
+ * Quarter is a station. "Ten past five" was two figures with a word between them, joined as 01:05 — so minutes past or
+ * to an hour are read here, and figures parted by any other word are no time (`parseQuestion`).
  */
 const HOUR_WORDS = Object.freeze(/** @type {Record<string, number>} */ ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
     seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }));
-const HOUR = `(\\d{1,2}|${Object.keys(HOUR_WORDS).join('|')})`;
+/** The minutes said before "past" or "to": a figure, or five, ten, twenty and twenty-five in words. */
+const MINUTE_WORDS = Object.freeze(/** @type {Record<string, number>} */ ({ five: 5, ten: 10, twenty: 20, twentyfive: 25 }));
+const HOUR = `(?<h>\\d{1,2}|${Object.keys(HOUR_WORDS).join('|')})`;
+const WORD_HOUR = `(?<h>${Object.keys(HOUR_WORDS).join('|')})`;
 const ENDS = '(?=$|[\\s,;!?]|[ap]\\.?m\\b)';   // the hour ends there, or runs into its a.m./p.m.
-/** @type {ReadonlyArray<[RegExp, (h: number, m?: string) => [number, number]]>} */
+/**
+ * Each way of saying a time: its pattern, with the hour as `h`, and the hour and minutes it means — or null when the
+ * figures cannot be one ("40 past 5"). A minute of -1 is the hour alone, with its a.m. or p.m. still to read.
+ * @type {ReadonlyArray<[RegExp, (h: number, g: Record<string, string|undefined>) => [number, number]|null]>}
+ */
 const SPOKEN = [
+    [new RegExp(`(?<![:.\\d])\\b(?<m>\\d{1,2}|five|ten|twenty(?:[\\s-]?five)?)\\s+(?:minutes?\\s+)?(?<way>past|to)\\s+${HOUR}${ENDS}`, 'i'), (h, g) => {
+        const m = MINUTE_WORDS[(g.m ?? '').toLowerCase().replace(/[\s-]/g, '')] ?? Number(g.m);
+        if (!(m >= 1 && m <= 30)) return null;
+        return /^past$/i.test(g.way ?? '') ? [h, m] : m === 30 ? null : [h === 1 ? 12 : h - 1, 60 - m];
+    }],
     [new RegExp(`\\bhalf\\s+(?:past\\s+)?${HOUR}${ENDS}`, 'i'), (h) => [h, 30]],
     [new RegExp(`\\bquarter\\s+past\\s+${HOUR}${ENDS}`, 'i'), (h) => [h, 15]],
     [new RegExp(`\\bquarter\\s+to\\s+${HOUR}${ENDS}`, 'i'), (h) => [h === 1 ? 12 : h - 1, 45]],
     [new RegExp(`\\b${HOUR}\\s*o['’]?\\s?clock\\b`, 'i'), (h) => [h, 0]],
-    [new RegExp(`\\b(${Object.keys(HOUR_WORDS).join('|')})\\s+(fifteen|thirty|forty[\\s-]?five)${ENDS}`, 'i'),
-        (h, m) => [h, /^f[io]f/i.test(m ?? '') ? 15 : /^t/i.test(m ?? '') ? 30 : 45]],
-    [new RegExp(`\\b(${Object.keys(HOUR_WORDS).join('|')})(?=\\s*[ap]\\.?m\\b)`, 'i'), (h) => [h, -1]],   // "five pm"
+    [new RegExp(`\\b${WORD_HOUR}\\s+(?<m>fifteen|thirty|forty[\\s-]?five)${ENDS}`, 'i'),
+        (h, g) => [h, /^f[io]f/i.test(g.m ?? '') ? 15 : /^t/i.test(g.m ?? '') ? 30 : 45]],
+    [new RegExp(`\\b${WORD_HOUR}(?=\\s*[ap]\\.?m\\b)`, 'i'), (h) => [h, -1]],   // "five pm"
 ];
 /**
  * A time said in words, written as figures: the line with its first spoken time replaced, and the words replaced.
@@ -158,9 +172,11 @@ const SPOKEN = [
 function spokenTime(text) {
     for (const [re, hm] of SPOKEN) {
         const m = text.match(re);
-        const h = m ? HOUR_WORDS[m[1].toLowerCase()] ?? Number(m[1]) : 0;
-        if (!m || h < 1 || h > 12) continue;
-        const [hh, mm] = hm(h, m[2]);
+        const g = m?.groups ?? {};
+        const h = m ? HOUR_WORDS[(g.h ?? '').toLowerCase()] ?? Number(g.h) : 0;
+        const read = m && h >= 1 && h <= 12 ? hm(h, g) : null;
+        if (!m || !read) continue;
+        const [hh, mm] = read;
         const as = mm < 0 ? String(hh) : `${hh}:${String(mm).padStart(2, '0')}`;
         return { text: text.replace(re, ` ${as} `), said: m[0].trim(), as };
     }
@@ -175,16 +191,16 @@ function spokenTime(text) {
  * calendar as "today" and "tomorrow" are (`dayWord`); the timetables answer any date they cover, and say so of one
  * they do not (`journey` → `beyond`). "Today" and "tonight" are the date the box answers anyway.
  */
-const DAY_NAMES = Object.freeze(/** @type {Record<string, string>} */ ({ today: 'today', tonight: 'tonight', tomorrow: 'tomorrow',
-    tmrw: 'tomorrow', tmr: 'tomorrow', ...Object.fromEntries(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-        .flatMap(d => [[d, d], [`${d}s`, d], [d.slice(0, 3), d]])), tue: 'tuesday', tues: 'tuesday', weds: 'wednesday',
-    thur: 'thursday', thurs: 'thursday' }));
-/** The weekday names, Sunday first, as `Date.getDay` counts them. */
-const WEEKDAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+/** The weekday names, Sunday first, as `Date.getDay` counts them (date-format.js's, in lower case). */
+const WEEKDAY_NAMES = DAY_NAMES_FULL.map(d => d.toLowerCase());
+/** Each word that names a day, and the day it names: also what trains-render-journey.js's `DAY_WORDS` is built from. */
+export const NAMED_DAYS = Object.freeze(/** @type {Record<string, string>} */ ({ today: 'today', tonight: 'tonight', tomorrow: 'tomorrow',
+    tmrw: 'tomorrow', tmr: 'tomorrow', ...Object.fromEntries(WEEKDAY_NAMES.flatMap(d => [[d, d], [`${d}s`, d], [d.slice(0, 3), d]])),
+    tue: 'tuesday', tues: 'tuesday', weds: 'wednesday', thur: 'thursday', thurs: 'thursday' }));
 
 /**
- * The date a question's day names, or null when it names none, or today's ("today", "tonight"): "tomorrow" is the
- * calendar's next date, and a weekday the next date that is one — today, when today is.
+ * The date a question's day names, or null when it names none, or today's ("today", "tonight", whose kind of day is
+ * `dayKindAsked`'s): "tomorrow" is the calendar's next date, and a weekday the next date that is one — today, when today is.
  * @param {string} day  `Question.day`
  * @param {Date} now
  * @returns {Date|null}
@@ -249,7 +265,7 @@ function readTime(time, twelve, day, now) {
 /**
  * One typed line, read as a question: the place, the time, which way the train goes, and what the time means.
  *
- * ── THE QUESTIONS IT TELLS APART (external review, v27.61) ─────────────────────────────────────
+ * ── THE QUESTIONS IT TELLS APART ─────────────────────────────────────
  *
  * "Aylesbury by 17:15" and "From Aylesbury at 17:15" were both answered with the 17:30 FROM Marylebone, arriving 18:21:
  * "by" and "from" were joining words, dropped and forgotten, and a colleague would have repeated that to a passenger. So:
@@ -263,8 +279,7 @@ function readTime(time, twelve, day, now) {
  *     train going OUT, leaving Marylebone by 09:00;
  *   - "before", "until" and "no later than" before the time are "by": "Aylesbury before 17:15" was answered with the
  *     first train after 17:15, the opposite question. But "before", "until" and "till" ALONE say only that the time is a
- *     limit, not whether to leave or arrive by it, so the answer offers the other reading too (`either`, external review,
- *     v27.70); "by" alone stays arriving by, as people say it, and "no later than" is "by";
+ *     limit, not whether to leave or arrive by it, so the answer offers the other reading too (`either`); "by" alone stays arriving by, as people say it, and "no later than" is "by";
  *   - "leaving", "departing", "leave" or "depart" before "before", "by", "until" or "till" make it a deadline to LEAVE by
  *     (`cue: 'leaveBy'`): "Marylebone to Aylesbury departing before 17:15" was answered with the 16:11, arriving by 17:15,
  *     when the passenger wanted to leave by then, on the 17:11 — the deadline word nearest the time decided alone. So do a
@@ -294,7 +309,9 @@ function readTime(time, twelve, day, now) {
 export function parseQuestion(text, now = null) {
     // "No later than" is "by", said at length, and "at the latest" is "latest": one word each, so none is left in the place.
     const spoken = spokenTime(String(text ?? '').replace(/\bnot? later than\b/gi, ' by ').replace(/\bat the latest\b/gi, ' latest '));
-    let tokens = spoken.text.replace(/(\p{L})(?=\d)/gu, '$1 ').trim().split(/[\s,;]+/).filter(Boolean);
+    // Brackets, quotes and a question's end are not part of a word or a time: "(after 17:15)", "17:15?", "17:15." read as 17:15.
+    let tokens = spoken.text.replace(/(\p{L})(?=\d)/gu, '$1 ').trim().split(/[\s,;]+/)
+        .map(t => t.replace(/^[(["“]+/, '').replace(/[)\]?!"”]+$/, '').replace(/(\d)\.$/, '$1')).filter(Boolean);
     const lc = (/** @type {string|undefined} */ t) => (t ?? '').toLowerCase();
     /** Whether token `i` is part of a time (`timeAt`, below). @param {number} i */
     const isTime = (i) => /\d/.test(tokens[i] ?? '') || !!namedTime(tokens[i] ?? '') || (HALF_DAY.test(tokens[i] ?? '') && /\d/.test(tokens[i - 1] ?? ''));
@@ -303,14 +320,15 @@ export function parseQuestion(text, now = null) {
     if (lastAt >= 0) tokens.splice(lastAt, 1);
     const lastTrain = lastAt >= 0;
     // A day named, with an "on", "this" or "next" before it, taken out of the place and kept (`dayDate`).
-    const dayAt = tokens.findIndex(t => DAY_NAMES[lc(t)]);
-    const day = dayAt < 0 ? '' : DAY_NAMES[lc(tokens[dayAt])];
+    const dayAt = tokens.findIndex(t => NAMED_DAYS[lc(t)]);
+    const day = dayAt < 0 ? '' : NAMED_DAYS[lc(tokens[dayAt])];
     const dayFrom = dayAt > 0 && /^(?:on|this|next)$/i.test(tokens[dayAt - 1]) ? dayAt - 1 : dayAt;
     const dayText = dayAt < 0 ? '' : tokens.splice(dayFrom, dayAt - dayFrom + 1).join(' ');
     // A dash between two places is "to"; one joining a name to London ("Aylesbury-Marylebone") is split there.
     const word = (/** @type {string|undefined} */ t) => !!t && !WORDS.has(lc(t)) && !/\d/.test(t) && !namedTime(t);
+    // A dash on one side only, "Banbury -Marylebone", is the same dash.
     tokens = tokens.flatMap((t, i) => /^[-–—]+$/.test(t) && word(tokens[i - 1]) && word(tokens[i + 1]) ? ['to']
-        : (/^([^-–—]+)[-–—]+([^-–—]+)$/.exec(t) ?? []).slice(1).some(p => LONDON.has(lc(p))) ? t.split(/[-–—]+/).flatMap((p, k) => k ? ['to', p] : [p])
+        : (/^([^-–—]*)[-–—]+([^-–—]*)$/.exec(t) ?? []).slice(1).some(p => LONDON.has(lc(p))) ? t.split(/[-–—]+/).flatMap((p, k) => k ? ['to', p] : [p]).filter(Boolean)
         : [t]);
     // The London end named: which way it says the train goes; then taken out, so the place is the other station.
     let london = /** @type {'to'|'from'|null} */ (null);
@@ -340,8 +358,13 @@ export function parseQuestion(text, now = null) {
             tokens = rest;
         }
     }
+    // An hour and its minutes parted by a space, "5 10", are "5:10" — a 12-hour time like any other (`readTime`).
+    const pair = tokens.findIndex((t, i) => /^\d{1,2}$/.test(t) && /^\d\d$/.test(tokens[i + 1] ?? ''));
+    if (pair >= 0 && Number(tokens[pair]) <= 23 && Number(tokens[pair + 1]) <= 59) tokens.splice(pair, 2, `${tokens[pair]}:${tokens[pair + 1]}`);
     const timeAt = tokens.map((_, i) => isTime(i));
     const timeFigures = tokens.filter((_, i) => timeAt[i]);
+    // A time is one run of tokens: figures parted by other words ("10 something 5") are no time, never joined into one.
+    const parted = timeAt.slice(timeAt.indexOf(true), timeAt.lastIndexOf(true) + 1).includes(false);
     // A time said in words is said back as typed: "half five", not the "5:30" it was read as.
     const timeText = timeFigures.map(t => spoken.said && t === spoken.as ? spoken.said : t).join(' ');
     const firstTime = timeAt.indexOf(true), lastTime = timeAt.lastIndexOf(true);
@@ -357,7 +380,7 @@ export function parseQuestion(text, now = null) {
     // A named time stands alone, or after a 12 that says the same ("12 noon"); with any other figure it is no time.
     const named = tokens.map(namedTime).find(Boolean);
     const figures = tokens.filter((t, i) => timeAt[i] && !namedTime(t)).join(' ');
-    const exact = named ? (!figures || /^12(?:[:.]?00)?$/.test(figures) ? named : null) : timeText ? parseTypedTime(timeFigures.join(' ')) : null;
+    const exact = parted ? null : named ? (!figures || /^12(?:[:.]?00)?$/.test(figures) ? named : null) : timeText ? parseTypedTime(timeFigures.join(' ')) : null;
     // On a 12-hour clock with no a.m. or p.m.: "5.15", "half five" — read as the next to come, for a journey (`readTime`).
     const bare = figures.replace(/\s+/g, '');
     const twelve = named || !exact || /[ap]/i.test(bare) ? '' : spoken.said ? 'words' : /^(?:[1-9]|1[0-2])[:.]\d\d$/.test(bare) ? 'figures' : '';
@@ -408,23 +431,6 @@ export function parseQuestion(text, now = null) {
 }
 
 /**
- * One typed line, split into the place and the time. The time is every token with a digit in it, and an
- * a.m. or p.m. straight after one; it is read by `parseTypedTime`, so it is a time on exactly the terms the
- * time box has always had ("17:15", "1715", "5.15pm", "5 pm"; never a bare "5"). "Noon", "midday" and
- * "midnight" are times too, alone or after a 12. A name run into its time, "Aylesbury17:15", is split where
- * the letters meet the digits. The rest, with the joining words at either end of each side of the time taken
- * off, is the place. Which way the train goes, and what the time means, are `parseQuestion`'s.
- * @param {string} text
- * @returns {{ place: string, timeText: string, time: string|null }}
- *   place — '' when only a time was typed · timeText — the time as typed, '' when none ·
- *   time — 'HH:MM', or null when no time was typed or what was typed is not one
- */
-export function parseJourney(text) {
-    const { place, timeText, time } = parseQuestion(text);
-    return { place, timeText, time };
-}
-
-/**
  * The question written back the way the box reads it best, for a station chip ("Or did you mean") to put in the box:
  * the station, which way, and the time with its cue — so choosing a station keeps the question, not only the time.
  * @param {string} name  the station's name
@@ -451,20 +457,29 @@ const nameWords = (s) => s.toLowerCase().replace(/&/g, ' and ').replace(/['’.]
  * (trains-render-journey.js → `renderJourney`). Only a name typed in FULL, or a code: "west ruislop" is not taken for
  * whichever West the search ranks first.
  *
+ * A TOWN WITH TWO STATIONS IS ASKED, NEVER CHOSEN (owner, 1 December 2026): "bicester" is no station, but Bicester North
+ * and Bicester Village (`townStations`), offered as `which` for the colleague to choose. Ranked equal, the search chose by
+ * how busy each is, and the busiest turned with the timetable.
+ *
  * When nothing matches, the CLOSEST: the matches of the longest beginning of what was typed, three letters or
  * more, that finds any — "aylsbury" finds nothing, "ayl" finds both Aylesburys — so a slip in the middle of a
  * word still offers the station. Never Marylebone, which the search leaves out: every train here leaves from it.
  * @param {string} place
  * @param {Readonly<Record<string, string>>} stations
- * @param {readonly string[]} [prefer]  station codes, busiest first (the page passes the running timetable's)
- * @returns {{ crs: string|null, others: string[], closest: string[], unused?: string }}  unused — the words after a station's full name
+ * @param {readonly string[]} [prefer]  station codes, busiest first (the page passes the running timetable's: `searchOrder`)
+ * @returns {{ crs: string|null, others: string[], closest: string[], which?: string[], unused?: string }}  which — the
+ *   stations a town's name names, to choose from; unused — the words after a station's (or town's) full name
  */
 export function findStation(place, stations, prefer = []) {
+    const town = townStations(stations, place);
+    if (town.length) return { crs: null, others: [], closest: [], which: town };
     const found = matchStations(stations, place, 4, prefer);
     if (found.length) return { crs: found[0], others: found.slice(1), closest: [] };
     const typed = place.trim().split(/\s+/);
     for (let n = typed.length - 1; n >= 1; n--) {
         const name = typed.slice(0, n).join(' ');
+        const which = townStations(stations, name);
+        if (which.length) return { crs: null, others: [], closest: [], which, unused: typed.slice(n).join(' ') };
         const near = matchStations(stations, name, 4, prefer);
         const crs = near.find(c => nameWords(stations[c] ?? '') === nameWords(name) || c.toLowerCase() === name.toLowerCase());
         if (crs) return { crs, others: near.filter(c => c !== crs), closest: [], unused: typed.slice(n).join(' ') };
@@ -479,6 +494,20 @@ export function findStation(place, stations, prefer = []) {
 
 /** The kind of day a date is, as the day tabs name it. @param {Date} date @returns {DayKind} */
 export const dayKindOf = (date) => { const dow = date.getDay(); return dow === 6 ? 'SO' : dow === 0 ? 'SU' : 'SX'; };
+
+/**
+ * The kind of day a question is about: the day it names (`dayDate`), else the day tab chosen. "Today" and "tonight" are
+ * the railway day's kind whatever tab is pressed: with the Saturdays tab pressed, "Aylesbury today" on a Tuesday was
+ * answered from Saturday's trains. A time alone ("Sunday 9am") is asked of this kind too.
+ * @param {string} day  `Question.day`
+ * @param {Date} now
+ * @param {DayKind} chosen  the day tab
+ * @returns {DayKind}
+ */
+export function dayKindAsked(day, now, chosen) {
+    const named = dayDate(day, now);
+    return named ? dayKindOf(named) : day === 'today' || day === 'tonight' ? dayKindOf(railwayToday(now)) : chosen;
+}
 
 /** A date as 'YYYY-MM-DD', on the local calendar — what `dateWords` takes. @param {Date} date */
 export const isoDate = (date) =>
@@ -606,19 +635,6 @@ export function legs(rows, crs, date, dir) {
 const mins = (t) => serviceMinutes(/** @type {string} */ (t));
 
 /**
- * The trains leaving Marylebone at or after `from` that stop at `crs` on `date`, in the order they leave.
- * @param {TrainRow[]} rows  leaving Marylebone, the date's kind of day, from the date's timetable
- * @param {string} crs
- * @param {Date} date        for its weekday: a Monday runs Monday's trains
- * @param {string} from      'HH:MM' — '03:00' is the start of the railway day
- * @returns {Departure[]}
- */
-export function departures(rows, crs, date, from) {
-    const after = serviceMinutes(from);
-    return legs(rows, crs, date, 'out').filter(t => mins(t.dep) >= after).sort((a, b) => mins(a.dep) - mins(b.dep));
-}
-
-/**
  * Whether the route is worth saying for `crs`: trains of both Aylesbury routes reach it (the header).
  * @param {TrainRow[]} rows
  * @param {string} crs
@@ -657,7 +673,7 @@ export const JOURNEY_TRAINS = 3;
  *
  * With `leaveBy`, "Aylesbury, leaving by 17:15": the trains that LEAVE by `at` — from Marylebone going out, from `crs`
  * coming back — the last first, then the ones before it. "Departing before 17:15" was answered with the 16:11, the last
- * to ARRIVE by 17:15, when the passenger could still catch the 17:11 (external review, v27.70). Still to leave, as `by`.
+ * to ARRIVE by 17:15, when the passenger could still catch the 17:11. Still to leave, as `by`.
  *
  * With `last`, "last train to Aylesbury": the day's last trains, the last first, then the ones before it — on today's
  * railway day still to leave (`leaving`), and at or after `at` when one is given.
@@ -666,7 +682,7 @@ export const JOURNEY_TRAINS = 3;
  * there (or leaves) by the time, the day's first train — or, with `leaving`, the next to leave — which is later (the day
  * after's first, when none is left to leave that day); otherwise null.
  *
- * EVERY TRAIN OFFERED IS ON A DATE THE BOOKS COVER (external review, v27.61): late on Saturday 15 May 2027, the last day,
+ * EVERY TRAIN OFFERED IS ON A DATE THE BOOKS COVER: late on Saturday 15 May 2027, the last day,
  * Sunday's 08:00 to Banbury was offered as "Scheduled" — the question's date was checked, not the train's. A day past
  * the books' end is `beyond`, with no trains, and so is a `next` that falls there.
  *

@@ -111,8 +111,9 @@ const {
 } = await import('../paycalc-periods.js');
 
 const {
-    settingsKey, getContr, getEffectiveContr, getProRateFactor,
+    settingsKey, getEffectiveContr, getProRateFactor,
 } = await import('../paycalc-settings.js');
+const { getContr } = await import('../paycalc-grade-setting.js');
 
 const { _bpAwardTaxYear, raiseByPercent, bpStoryHtml } = await import('../paycalc-backpay.js');
 const { _accrueBackPayPeriod, paidInPeriodNum, awardWindowFactor, _awardBackdateDate } = await import('../paycalc-backpay-accrual.js');
@@ -1210,6 +1211,28 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
         for (const p of [oct23, byNum(56), byNum(55)]) {
             assert.equal(status({ p, now: NOV21 }).note, plain, `viewing ${p.payday.toDateString()} with figures from 23 Oct`);
         }
+    });
+
+    // ── THE CARD AND THE TAKE-HOME LINE OFFER THE SAME PAYSLIP ────────────────────────────────────
+    // Two rules said which payslip to copy from: the card offered 28 Aug on a payslip already paid,
+    // where the line asked for nothing, and on 14 Dec it offered nothing where the line asked for the
+    // 18 Dec payslip (in hand from its cut-off). Both now ask ytdCopyFrom.
+    test('the note offers to copy from exactly the payslip the take-home line asks for', () => {
+        const cases = [
+            { p: byNum(56), src: byNum(52).num, now: new Date(2026, 11, 1, 12) },   // a paid payslip: neither offers
+            { p: byNum(60), src: oct23.num, now: new Date(2026, 11, 14, 12) },      // 18 Dec in hand from its cut-off
+            { p: dec18, src: oct23.num, now: NOV21 },
+            { p: byNum(61), src: oct23.num, now: new Date(2026, 11, 14, 12) },
+        ];
+        for (const { p, src, now } of cases) {
+            const line = ytdUpdateFrom({ p, ty: TY, src, inUse: false, taxCode: '1257L', now });
+            const note = ytdAnchorStatus({ p, ty: TY, src, hasFigures: true, now }).note;
+            const offered = note.match(/copy the figures from your <strong>([^<]+) payslip<\/strong>/)?.[1] ?? null;
+            const asked = line ? `${line.payday.getDate()} ${line.payday.toLocaleString('en-GB', { month: 'short' })}` : null;
+            assert.equal(offered, asked, `viewing P${p.num} on ${now.toDateString()}: the note offered ${offered}, the line asked for ${asked}`);
+        }
+        assert.ok(ytdUpdateFrom({ p: byNum(60), ty: TY, src: oct23.num, inUse: false, taxCode: '1257L', now: new Date(2026, 11, 14, 12) }),
+            'precondition: one case where both DO offer a payslip');
     });
 
     test('…and the January notice\'s route stays quiet: figures from 13 Mar 2026 viewed on 13 Mar', () => {

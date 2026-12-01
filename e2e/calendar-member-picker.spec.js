@@ -198,13 +198,16 @@ test('calendar: the removed-member line opened in Team View says to go back to ð
 // THE SIGNED-IN MEMBER'S OWN NAME (18 Nov 2026): a row hidden after a move into management, say, while the
 // member is still signed in with it saved. The line is said to them, not about them in quotes. An invented
 // name stands in for theirs: it is on no roster, which is how a hidden row looks to the picker.
-test('calendar: a member whose own name has left the list is told so in their own words', async ({ page }) => {
+// A login with no visible row is asked for a name (owner decision), so the line names nobody shown.
+test('calendar: a member whose own name has left the list is told so in their own words, and asked for a name', async ({ page }) => {
     await seedMemberSession(page, 'A. Person');
     await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-    const shown = ((await page.locator('#teamMemberSelect option:checked').textContent()) ?? '').trim();
+    await expect(page.locator('.first-run-prompt')).toBeVisible();
+    await expect(page.locator('.calendar-day')).toHaveCount(0);
+    await expect(page.locator('#teamMemberSelect')).toHaveValue('');
     await expect(page.locator('#errorBanner'))
-        .toContainText(`Your name is no longer in the roster â€” showing ${shown}'s calendar. Choose a name from the list below.`);
+        .toContainText('Your name is no longer in the roster. Choose a name from the list below.');
+    await expect(page.locator('#errorBanner')).not.toContainText('showing');
     await expect(page.locator('#errorBanner')).not.toContainText('"A. Person"');
 });
 

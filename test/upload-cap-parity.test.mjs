@@ -139,6 +139,20 @@ describe('the Huddle HTML cap — one number on both conversion paths', () => {
             'huddle.js must keep `length <= MAX_HUDDLE_HTML_CHARS` — the server\'s boundary, not `<`');
     });
 
+    // …AND THE SAME LARGEST WORD FILE IS CONVERTED. The server stops converting above MAX_DOCX_CONVERT_BYTES; the
+    // browser converted anything up to the 20 MB upload cap, at a cost of hundreds of megabytes on a phone, for HTML
+    // that the cap above then threw away.
+    test('the browser and the Cloud Function convert the same largest Word file', () => {
+        const cap = (/** @type {string} */ src, /** @type {string} */ where) => {
+            const m = src.match(/const\s+MAX_DOCX_CONVERT_BYTES\s*=\s*([\d\s*]+);/);
+            assert.ok(m, `${where} no longer declares MAX_DOCX_CONVERT_BYTES — this guard is blind`);
+            return bytes(m[1]);
+        };
+        assert.equal(cap(HUDDLE, 'huddle.js'), cap(read('functions/huddle-ingest.js'), 'functions/huddle-ingest.js'));
+        assert.match(HUDDLE, /file\.size\s*>\s*MAX_DOCX_CONVERT_BYTES\)\s*return\s*\{\s*extraArgs:\s*\[null\]/,
+            'huddle.js must skip the conversion above MAX_DOCX_CONVERT_BYTES, uploading the file as a file');
+    });
+
     test('and both fit under the firestore.rules htmlContent ceiling', () => {
         const rules = read('firestore.rules').match(/htmlContent\.size\(\)\s*<=\s*(\d+)/);
         assert.ok(rules, 'firestore.rules no longer caps htmlContent — this guard is blind');

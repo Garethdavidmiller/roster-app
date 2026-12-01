@@ -101,7 +101,7 @@
  */
 
 import { manualOverrideId } from './override-id.js';
-import { nextReplacedType, isForbiddenOnSunday, shouldReplaceOverride, isChristmasOrBoxingDay, chunkByWrites } from './override-utils.js';
+import { nextReplacedType, isForbiddenOnSunday, isChristmasOrBoxingDay, chunkByWrites, winnersByDate } from './override-utils.js';
 import { replacedTypeForSwap } from './al-swapped-days.js';
 import { nextLeaveYear, isValidLeaveYear } from './leave-year.js';
 import { isSunday } from './roster-data.js';
@@ -124,11 +124,6 @@ export const SHIFT_ANSWERS = Object.freeze(['leave', 'shift']);
 export const REPLACED_ANSWERS = Object.freeze(['remove', 'keep']);
 /** The answers each KIND of question takes (`questionKinds`): an answer is only ever one of its own kind's. */
 export const ANSWERS_BY_KIND = Object.freeze({ swap: ANSWERS, absence: ABSENCE_ANSWERS, shift: SHIFT_ANSWERS, replaced: REPLACED_ANSWERS });
-/** What a Save writes on a day: leave added, leave added on a rest day answered "swapped", leave written
- *  over an absence answered "leave", a stored day of leave rewritten with the swap recorded, or leave the
- *  sheet lacks removed. Undo takes back the first two, puts the absence back under the third, and puts
- *  back the last. */
-export const WRITE_KINDS = Object.freeze(['add', 'add-swapped', 'add-over-absence', 'add-over-shift', 'swap', 'remove']);
 
 const LEAVE = 'annual_leave';
 /** A worked shift's override type. */
@@ -168,6 +163,9 @@ export function writableDate(date) {
 export const removableDate = date => writableDate(date) && !isChristmasOrBoxingDay(date);
 
 /**
+ * What a Save writes on a day — leave added, leave added on a rest day answered “Use a leave day”, leave written over
+ * an absence or a shift answered "leave", a stored day of leave rewritten with the swap recorded, or leave the sheet
+ * lacks removed — and what an Undo writes back: the absence (`reabsence`) or the shift (`reshift`) the leave replaced.
  * @typedef {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|'remove'|'reabsence'|'reshift', date: string, fixedId: string, shown: any|null,
  *             replaces: any[], fields: { memberName: string, date: string, type: string, value: string,
  *             note: string, source: string, changedBy: string, replacedType: string|null, leaveYear: number|null }|null,
@@ -237,7 +235,7 @@ export function questionKinds(person, protectedKeys = new Set()) {
  * The answers a new check keeps from the last: each one whose day is still asked the SAME kind of question
  * it was answered for — the same shift, for a shift — and whose value is one of that kind's answers. The
  * absence and the shift questions share "Yes, leave", so matched by date alone, an answer given to one
- * could carry to the other, a question the admin never saw (30 Nov 2026).
+ * could carry to the other, a question the admin never saw.
  * @param {{ kinds: Map<string, string>, was: Map<string, string>, wasKinds?: Map<string, string> }} a
  *   `kinds`: this check's (`questionKinds`); `was` and `wasKinds`: the answers kept, with the kind each was given for
  * @returns {{ answers: Map<string, string>, kinds: Map<string, string> }}
@@ -355,8 +353,7 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
  */
 function removeFor({ name, date, mine }) {
     const onDay = mine.filter(r => r.date === date);
-    /** @type {any} */ let winner = null;
-    for (const r of onDay) if (shouldReplaceOverride(winner ?? undefined, r)) winner = r;
+    const winner = winnersByDate(onDay, name).get(date) ?? null;
     const replacedFrom = winner?.type === LEAVE && typeof winner.replacedType === 'string' && winner.replacedType ? winner.replacedType : null;
     return { kind: 'remove', date, fixedId: manualOverrideId(name, date), shown: winner,
         replaces: onDay.filter(r => r.type === LEAVE), fields: null, replacedFrom };
@@ -372,8 +369,7 @@ function removeFor({ name, date, mine }) {
 function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
     const fixedId = manualOverrideId(name, date);
     const onDay = mine.filter(r => r.date === date);
-    /** @type {any} */ let winner = null;
-    for (const r of onDay) if (shouldReplaceOverride(winner ?? undefined, r)) winner = r;
+    const winner = winnersByDate(onDay, name).get(date) ?? null;
     const atFixed = onDay.find(r => r.id === fixedId) ?? null;
     // Whatever won the day, and every manual copy of it, except the fixed id, which is overwritten.
     /** @type {Map<string, any>} */ const replaces = new Map();

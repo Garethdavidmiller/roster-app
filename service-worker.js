@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '27.78';
+const APP_VERSION = '27.79';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -46,8 +46,11 @@ async function matchNewestManagedCache(request, opts) {
     try {
         const names = (await caches.keys())
             // App caches are 'myb-roster-v<ver>'. The SDK cache is 'myb-roster-sdk-v<ver>' — its
-            // 12th char is 's', not 'v', so startsWith('myb-roster-v') already excludes it.
-            .filter(name => name.startsWith('myb-roster-v'))
+            // 12th char is 's', not 'v', so startsWith('myb-roster-v') already excludes it. This
+            // version's or an OLDER one's only: a NEWER release's cache (its worker installed in
+            // another tab, this one not yet replaced) would put that release's file under this one's.
+            .filter(name => name.startsWith('myb-roster-v')
+                && (name === CACHE_NAME || isOlderVersion(name.slice('myb-roster-v'.length), APP_VERSION)))
             .sort(compareAppCacheDesc);
         for (const name of names) {
             const cache = await caches.open(name);
@@ -98,7 +101,6 @@ const APP_FILES = [
     'admin-al-year.js',
     'admin-al.js',
     'admin-app.js',
-    'admin-auth.js',
     'admin-booked-periods.js',
     'admin-boot.js',
     'admin-bulk-apply.js',
@@ -117,7 +119,6 @@ const APP_FILES = [
     'admin-period-delete.js',
     'admin-range-booking.js',
     'admin-rangepicker.js',
-    'admin-roster-upload.js',
     'admin-save-receipt.js',
     'admin-saved-changes.js',
     'admin-shift-rules.js',
@@ -186,6 +187,7 @@ const APP_FILES = [
     'clock-input.js',
     'date-format.js',
     'date-picker.js',
+    'display-mode.js',
     'doc-dates.js',
     'doc-retention.js',
     'doc-upload.js',
@@ -273,6 +275,8 @@ const APP_FILES = [
     'notif-card-core.js',
     'notif-card.js',
     'notif.js',
+    'operations-account-setup.js',
+    'operations-accounts.js',
     'operations-al-save.js',
     'operations-al-sheet.js',
     'operations-app.js',
@@ -283,6 +287,7 @@ const APP_FILES = [
     'operations-errors.js',
     'operations-reports.js',
     'operations-reset.js',
+    'operations-roster-upload.js',
     'operations-speed.js',
     'operations-tips.js',
     'operations-usage.js',
@@ -309,6 +314,7 @@ const APP_FILES = [
     'overtime-sunday-release.js',
     'overtime-tips.js',
     'own-password.js',
+    'own-writes.js',
     'page-session.js',
     'page-start.js',
     'password-force.js',
@@ -360,6 +366,7 @@ const APP_FILES = [
     'perf-reporter.js',
     'perf-stats.js',
     'print-guard.js',
+    'role-card.js',
     'roster-alignment.js',
     'roster-cell-rules.js',
     'roster-cycle-data.js',
@@ -379,6 +386,7 @@ const APP_FILES = [
     'settings-status.js',
     'settings-tips.js',
     'sheet-drag.js',
+    'shift-words.js',
     'silent-sign-in.js',
     'slow-save.js',
     'splash-watchdog.js',
@@ -409,12 +417,13 @@ const APP_FILES = [
     'upload-commit.js',
     'usage-reporter.js',
     'usage-stats.js',
+    'write-gate.js',
 ];
 // END GENERATED app files
 // The same-origin app files served from this version's cache (matched SCOPE-RELATIVE). Each must ALSO
-// be in a precache list (CORE_ASSETS / SUPPLEMENTARY_ASSETS), or it is never precached. (Name kept
-// for the sw-asset-check test that parses this array.)
-const NETWORK_FIRST_FILES = [
+// be in a precache list (CORE_ASSETS / SUPPLEMENTARY_ASSETS), or it is never precached. The
+// sw-asset-check test and deploy-mirror.yml parse this array by name.
+const MANAGED_FILES = [
     'paycalc-guide.html',
     'fip-guide.html', 'staff-guide.html',
     'railcard-guide.html', 'rangers-guide.html',
@@ -665,7 +674,7 @@ self.addEventListener("fetch", event => {
     const isDoc          = path === '/' || path.endsWith('/') || path.endsWith('.html');
     // Scope-relative so JS/CSS match under a sub-path (/roster-app/) too, not just root.
     const relPath        = path.startsWith(SCOPE_PATH) ? path.slice(SCOPE_PATH.length) : path.replace(/^\//, '');
-    const isManagedAsset = NETWORK_FIRST_FILES.includes(relPath);
+    const isManagedAsset = MANAGED_FILES.includes(relPath);
 
     if (isDoc) {
         // A miss is network-first: 'no-cache' (a 304 when unchanged), stored, and a cached copy if the

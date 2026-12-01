@@ -132,6 +132,8 @@ test('the preview says an accepted rest day becomes leave, and what an unaccepte
         const waiting = 'A rest day — select “Use a leave day” to record leave on it';
         assert.equal(open.changes.get(iso), waiting, 'unaccepted, the save refuses the day: the preview says what it waits for');
         assert.deepEqual(open.leftAlone, [], 'never called left alone: it is refused, and named, at Save');
+        assert.deepEqual(open.waiting, [iso], 'and named as waiting, so the count beside Save leaves it out');
+        assert.deepEqual(accepted.waiting, [], 'accepted, it is written: not waiting');
         // The retired "no" is not an answer: it is refused like an unaccepted warning, never "left alone".
         const old = previewChanges([row('no')], member.name, /** @type {any} */ (g), new Map());
         assert.equal(old.changes.get(iso), waiting);

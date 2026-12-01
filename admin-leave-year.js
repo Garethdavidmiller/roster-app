@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * admin-leave-year.js — the Annual Leave card's "which year's allowance" panel (v25.18).
+ * admin-leave-year.js — the Annual Leave card's "which year's allowance" panel.
  *
  * Lists the selected member's January leave days that may come out of the PREVIOUS year's allowance,
  * each with the two years to choose between, and both years' figures. The owner's decisions, and why

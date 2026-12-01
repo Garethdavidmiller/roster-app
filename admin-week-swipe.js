@@ -218,7 +218,7 @@ export function initAdminWeekSwipe({
             incoming.style.transform  = 'translate3d(0, 0, 0)';
             if (discard && discard.parentNode) discard.remove();
 
-            // ONCE, WHICHEVER ARRIVES FIRST (v21.94). The commit is settled by two racing signals —
+            // ONCE, WHICHEVER ARRIVES FIRST. The commit is settled by two racing signals —
             // `transitionend` and a timer that covers the case where it never fires — and the
             // listener cancelled the timer but the timer could not cancel the listener. On a
             // backgrounded or throttled tab the timeout wins, and a late `transitionend` then ran

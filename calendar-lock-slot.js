@@ -31,7 +31,7 @@
  */
 
 // A card's words wait for the card to be drawn (`speakAfterMount`). The helper lived here until the
-// sign-in card needed it on every page (17 Nov 2026); status-text.js says why it exists.
+// sign-in card needed it on every page; status-text.js says why it exists.
 import { speakAfterMount } from './status-text.js';
 
 /** @type {HTMLElement|null} */
@@ -83,7 +83,7 @@ export function armSkeleton(ms) {
 /**
  * Say "working", while the access decision is still outstanding.
  *
- * ── THE HOLE THIS FILLS (v20.80) ────────────────────────────────────────────────────────────────
+ * ── THE HOLE THIS FILLS ────────────────────────────────────────────────────────────────
  *
  * The splash is dismissed by `calendar-app.js` at module-execution time — deliberately, because
  * leaving it up would trap a locked visitor behind a loading screen with no way out. But the access
@@ -100,7 +100,7 @@ export function armSkeleton(ms) {
  */
 export function showBootSkeleton() {
     // The member's own stored roster is a better answer to "working" than an empty shape, and it is
-    // already up when it exists (v24.59) — the skeleton never replaces it.
+    // already up when it exists — the skeleton never replaces it.
     if (lockCardId() === 'calendarSnapshot') return;
     // Month bar, day-name row, then 42 cells — six weeks, the calendar's own worst case, so the
     // block does not resize when the real grid replaces it. The measurements in the CSS are the

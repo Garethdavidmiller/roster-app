@@ -201,7 +201,7 @@ test('function-url-parity: every function the browser calls by name is in the de
     }
     // The scan must be seeing the calls, or it checks nothing: every caller function-url.js's header names.
     const files = new Set([...called.values()].flat());
-    for (const f of ['account-calls.js', 'admin-auth.js', 'document-url.js', 'firebase-client.js',
+    for (const f of ['account-calls.js', 'operations-account-setup.js', 'document-url.js', 'firebase-client.js',
         'operations-app.js', 'operations-doc-links.js', 'overtime-data.js']) {
         assert.ok(files.has(f), `no function name found in ${f} — the scan has gone blind there`);
     }

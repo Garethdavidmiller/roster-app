@@ -24,6 +24,7 @@ import {
 } from '../al-leave-words.js';
 import { FOUND_IN, NOT_IMPORTED_REASONS } from '../al-leave-file.js';
 import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS } from '../al-leave-compare.js';
+import { USE_A_LEAVE_DAY } from '../admin-week-collect.js';
 
 /** A person's comparison, the shape al-leave-compare.js returns, with only what the words read. */
 function person(over = {}) {
@@ -422,7 +423,7 @@ test('the receipt: what was saved, for whom nothing was — and never "nothing" 
         'only the people the read shows saved for');
 });
 
-test('a day answered "No — rest day, nothing recorded" is named in the receipt: a Save never does nothing silently', () => {
+test('a day answered "Rest day — nothing recorded" is named in the receipt: a Save never does nothing silently', () => {
     assert.equal(leftFreeWords('C. Specimen', [{ date: '2026-03-03', held: false }]),
         `For C. Specimen, ${dayLabel('2026-03-03')} was left as a rest day, as answered: nothing was written.`);
     assert.equal(leftFreeWords('C. Specimen', [{ date: '2026-03-03', held: false }, { date: '2026-03-10', held: true }]),
@@ -705,4 +706,9 @@ test('sheet leave over an absence (owner, 29 Nov 2026): the question, its answer
         assert.doesNotMatch(s, /!|'/, `calm, with curly apostrophes: ${s}`);
         assert.doesNotMatch(s, /\bthe admin\b|\boverride\b/i, s);
     }
+});
+
+// ONE ANSWER RECORDS LEAVE ON A REST DAY, wherever it is recorded: the sheet's is the week grid's own words.
+test('the sheet’s answer that records leave on a rest day is Admin’s “Use a leave day”', () => {
+    assert.equal(SAVE_WORDS.swapped, USE_A_LEAVE_DAY);
 });

@@ -1574,6 +1574,40 @@ test.describe('trains: the words review', () => {
         expect(errors, errors.join('\n')).toEqual([]);
     });
 
+    // "bicester" was Bicester Village on today's timetable and Bicester North from 13 December — the busier of two equal
+    // matches. A town with two stations is asked, never chosen (owner, 1 Dec 2026), on every timetable; the chip keeps
+    // the question. A day named with a time alone was read and then answered for the tab's day, and "today" under the
+    // Saturdays tab was answered from Saturday's trains.
+    test('a town with two stations is asked, on either timetable; a day named turns the answer whatever the tab', async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        await seedSession(page, 'G. Miller');
+        for (const when of ['2026-11-18T09:00:00Z', '2027-01-13T09:00:00Z']) {      // two Wednesdays, either side of the change
+            await page.clock.setFixedTime(new Date(when));
+            await page.goto('/trains.html');
+            await openLookup(page);
+            const result = page.locator('#trLookupResult');
+            await page.locator('#trLookupInput').fill('bicester after 7pm');
+            await expect(result.locator('.tr-lead'), when).toHaveText('Bicester has two stations. Which one?');
+            await expect(result.locator('.tr-pick'), when).toHaveText(['Bicester North', 'Bicester Village']);
+            await expect(result.locator('.tr-answer'), 'no train is offered for a station not chosen').toHaveCount(0);
+            await result.locator('.tr-pick', { hasText: 'Bicester North' }).click();
+            await expect(page.locator('#trLookupInput')).toHaveValue('Bicester North, after 7pm');
+            await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Bicester North after 19:00');
+        }
+        await page.clock.setFixedTime(new Date('2026-11-18T09:00:00Z'));
+        await page.goto('/trains.html');
+        await openLookup(page);
+        const result = page.locator('#trLookupResult');
+        await page.locator('[data-day="SO"]').click();
+        await page.locator('#trLookupInput').fill('Aylesbury today after 17:00');
+        await expect(result.locator('.tr-jr-meta').first()).toContainText('Wednesday 18 November');
+        await page.locator('[data-day="SX"]').click();
+        await page.locator('#trLookupInput').fill('Sunday 9am');
+        await expect(result.locator('.tr-answer')).toContainText('The 09:00 to Birmingham Moor Street');
+        await expect(result).toContainText('Sundays, leaving within 15 minutes of 09:00');
+        expect(errors, errors.join('\n')).toEqual([]);
+    });
+
     test('the lookup says what a train at that time is in the other timetable, and what the bar beside a train means', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.clock.setFixedTime(new Date('2026-11-18T09:00:00Z'));

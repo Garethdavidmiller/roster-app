@@ -53,39 +53,16 @@
        shared.css draws no disabled state for it. */
     .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    /* ── HELP BUTTON — the ? circle on this page's cards (paycalc.html, paycalc-lightboxes.js); other card
-       pages use shared.css's `.btn-card-tips`, the same size. First, ahead of every rule that refines it. */
-    .help-btn {
-      width: 24px; height: 24px; border-radius: 50%;
-      background: var(--bg-faint); border: 1.5px solid var(--border-mid);
-      color: var(--text-light); font-size: var(--type-small); font-weight: 700;
-      display: inline-flex; align-items: center; justify-content: center;
-      cursor: pointer; flex-shrink: 0; touch-action: manipulation;
-      font-family: inherit; line-height: 1;
-      transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
-      vertical-align: middle; margin-left: 5px; position: relative;
-    }
-    .help-btn::before {
-      content: '';
-      position: absolute;
-      inset: -12px;
-    }
-    .help-btn:active { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
-    .help-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); } /* navy ring — the ? button sits on light card headers, where gold (~1.5:1) was near-invisible */
-    @media (hover: hover) and (pointer: fine) {
-      .help-btn:hover { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
-    }
-
     /* ── PRIVACY NOTE in the About panel — below the main content, separated by a faint rule. This page
        is its only user, so it left shared.css for here on 25 Nov 2026 (the stylesheet ratchet's MOVE). */
     .lightbox-privacy {
       margin-top: 14px;
       padding-top: 12px;
-      border-top: 1px solid rgba(255,255,255,0.1);
+      border-top: 1px solid var(--on-navy-hairline);
       width: 100%;
       font-size: var(--type-badge);
       line-height: 1.5;
-      color: rgba(255,255,255,0.6);
+      color: var(--on-navy-muted);
       /* CENTRED by default: its one consumer is the paycalc ABOUT panel, where the 2-line note sits among
          entirely centred siblings, so left-aligned it left "never shared." hanging flush-left. */
       text-align: center;
@@ -208,7 +185,7 @@
     }
     .clear-btn:active       { color: var(--error-red); }
     .clear-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    /* THE SMALL TEXT CONTROLS GET THE APP'S INVISIBLE HIT AREA under a thumb (the `.help-btn` pattern):
+    /* THE SMALL TEXT CONTROLS GET THE APP'S INVISIBLE HIT AREA under a thumb (the `.btn-card-tips` pattern):
        drawn 13–16px tall they fail the tap-target ratchet (e2e/pages.spec.js). It grows vertically and only
        a little sideways, never reaching a neighbour, and the layout does not move. Coarse pointers only. */
     @media (pointer: coarse) {
@@ -471,7 +448,7 @@
     }
     .show-more-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* No rotation for this arrow or the HPP note's: the script swaps their glyph (▼ shut, ▲ open —
-       `_setDisclosure`), and a rotation as well turned the ▲ back into a ▼, open or shut. */
+       `setDisclosure`), and a rotation as well turned the ▲ back into a ▼, open or shut. */
     .show-more-arrow { font-size: var(--type-micro); }
     .hours-extra { display: none; }
     .hours-extra.open { display: block; }
@@ -941,6 +918,11 @@
                   background-color var(--dur-fast) var(--ease-standard),
                   box-shadow var(--dur-fast) var(--ease-standard);
     }
+    /* At the narrowest phones the HPP rows carry a figure beside their words, and at 16px the words
+       crowd it; they take the body step there. Both rows, so the recipe stays one. */
+    @media (max-width: 359px) {
+      .bp-mode-opt, .hpp-mode-opt { font-size: var(--type-body); }
+    }
     .bp-mode-opt:has(input:checked), .hpp-mode-opt:has(input:checked) {
       border-color: var(--primary-blue); background-color: var(--bg-faint); font-weight: 600;
       box-shadow: var(--shadow-1);   /* subtle lift on the active choice */
@@ -955,8 +937,11 @@
     /* The ring is on the ROW (above); the box's own is suppressed — see .gen-obj in link-designer.css. */
     .bp-mode-opt input[type="radio"]:focus-visible, .hpp-mode-opt input[type="radio"]:focus-visible { outline: none; box-shadow: none; }
     /* Manual entry is disabled while the paid-in payslip is still in the future — there is no printed
-       figure to copy until it exists. calcBackPay owns the state. */
-    .bp-mode-opt--disabled { opacity: 0.55; }
+       figure to copy until it exists. calcBackPay owns the state. Only the RADIO is faded (an inactive
+       control may be): the row's words, the reason among them, are read, so they take a quieter
+       colour rather than an opacity that multiplies away their contrast. */
+    .bp-mode-opt--disabled { color: var(--text-mid); }
+    .bp-mode-opt--disabled input { opacity: 0.55; }
     .bp-mode-opt--disabled, .bp-mode-opt--disabled input { cursor: default; }
     /* Why the manual option is unavailable, said in the row. Its `display: block` (to sit under the
        label) OUT-SPECIFIES the UA `[hidden]` rule, so the `[hidden]` line below is load-bearing —
@@ -1163,13 +1148,14 @@
       .lb-overlay,
       #iconLightbox, #tipsLightbox, .setup-banner, .period-controls, .save-row,
       #saveSettingsBtn, #actualsImportBtn, .settings-save-feedback,
-      .bd-btn, .show-more-btn, .boxing-banner, .clear-btn, .save-retry, .stepper button, .help-btn,
+      .bd-btn, .show-more-btn, .boxing-banner, .clear-btn, .save-retry, .stepper button, .btn-card-tips,
       #payslipCard, #hppCard, #backPayCard, #backPayCardToggle, #decimalConverterCard,
       #payTransferCard,
       .field-hint, .net-hint, .net-ytd, .check-actual,
       .no-special-row .h-sub, .no-special-row:not(:has(input:checked)),
       .privacy-note-standalone, .guide-footer-link,
       #rosterHintBar, .joiner-notice, #stickyTotal,
+      .banner-optin, .banner-link, .bp-banner-note,
       #payBreakBar, #payBreakLegend { display: none !important; }
       .app-header {
         background: white !important;
@@ -1254,8 +1240,8 @@
         border-color: var(--border-mid) !important;
       }
       /* Controls that do nothing on paper: the year card's fill button and a card's collapse
-         arrow ("▲" printed beside "Your Settings"). */
-      #fillYearBtn, .yearso-fill, .card-toggle-arrow { display: none !important; }
+         chevron (printed beside "Your Settings"). */
+      #fillYearBtn, .yearso-fill, .collapse-chevron { display: none !important; }
       /* SETTINGS AS A RECORD, NOT A FORM (print audit, 18 Nov 2026): label over value in two columns,
          no box, chevron, padlock or ? button. A hidden field (`.hidden`) stays hidden. */
       #settingsBody {
@@ -1280,7 +1266,7 @@
       .result-net { padding: 10px 16px 8px !important; }
       .net-amount { font-size: 40px !important; }
       .sum-row, .bd-row { padding-top: 4px !important; padding-bottom: 4px !important; }
-      #settingsBody .pfx--readonly::after, #settingsCard .help-btn { display: none !important; }
+      #settingsBody .pfx--readonly::after, #settingsCard .btn-card-tips { display: none !important; }
       /* The "other adjustment" sign is information, so it prints — as the character, not a button. */
       .adj-sign-btn, .pfx--adj input:not([type="checkbox"]):not([type="radio"]) {
         border: none !important; background: transparent !important; box-shadow: none !important;
@@ -1303,7 +1289,6 @@
     /* The lightboxes are shared.css's (.lb-overlay, .lb-content), and stop there. */
     @media (prefers-reduced-motion: reduce) {
       .bd-body, .bd-arrow, .boxing-banner, .collapsible-body, .hpp-note-body,
-      .card-toggle-arrow,
       .save-status, .stepper button, .pbb-seg {
         transition: none !important;
         animation: none !important;
@@ -1336,9 +1321,7 @@
     border: 2px solid var(--border-light);
   }
 
-  /* ── COLLAPSIBLE CARDS ── the header is shared.css's; the arrow is the focusable toggle */
-  .card-toggle-arrow { cursor: pointer; }
-  .card-toggle-arrow:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 3px; }
+  /* ── COLLAPSIBLE CARDS ── the header and its chevron are shared.css's */
   .collapsible-body {
     max-height: 0; overflow: hidden;
     /* A CONTAINING BLOCK, so the clip reaches inside: `overflow: hidden` clips an absolutely-positioned descendant

@@ -58,19 +58,31 @@ export function getDefaultMemberIndex() {
 const _hadSavedMemberAtStart = !!lsGet(SELECTED_MEMBER);
 
 /**
- * True only for a brand-new visitor: NEVER had a saved member (at load) AND none now AND no
- * signed-in session. Consumed by calendar-app.js to show a "choose your name" prompt instead of
- * rendering the default member's roster (which a new user could mistake for their own). Once they
- * pick a name it's saved and this returns false forever after.
+ * True while nobody on this page has a roster to show yet, so calendar-app.js shows the "choose your
+ * name" prompt instead of the default member's roster (which a reader could mistake for their own).
+ * Once a name is picked it is saved and this returns false for the life of the page and after.
  *
- * A returning user whose saved member was REMOVED had a key at load, so `_hadSavedMemberAtStart`
- * is true and this stays false — they keep the old behaviour (default calendar + "no longer in the
- * roster" banner), not the prompt. (Onboarding H1.)
+ * Two readers meet it:
+ * - a brand-new visitor: never had a saved member (at load), none now, and no signed-in session;
+ * - a SIGNED-IN login whose name has no visible roster row (an Other Staff login, a hidden manager)
+ *   and no saved pick of a visible member (owner decision): the default member is an admin's roster
+ *   and leave, and the reader never chose it. A stale saved name left by a removed member counts as
+ *   no pick here, so the picker and the grid agree before and after it is cleared.
+ *
+ * A returning reader with NO session whose saved member was REMOVED had a key at load, so this stays
+ * false — they keep the default calendar and the "no longer on the roster" banner. (Onboarding H1.)
  * @returns {boolean}
  */
 export function isFirstRun() {
-    return !_hadSavedMemberAtStart && _selectedIndexFallback === null
-        && !lsGet(SELECTED_MEMBER) && !getSession()?.name;
+    if (_selectedIndexFallback !== null || _savedMemberIndex() !== -1 || _sessionMemberIndex() !== -1) return false;
+    return !_hadSavedMemberAtStart || !!getSession()?.name;
+}
+
+/** Index of the saved pick (present, still in the roster, not hidden), else -1. */
+function _savedMemberIndex() {
+    const name = lsGet(SELECTED_MEMBER);
+    if (!name) return -1;
+    return teamMembers.findIndex(m => m.name === name && !m.hidden);
 }
 
 /** Index of the signed-in member (present, still in the roster, not hidden), else -1. */
@@ -92,7 +104,7 @@ export function getSelectedMemberIndex() {
         // signed-in member (their OWN calendar) over the default before falling back — otherwise
         // this call returns the default (marking the dropdown option) while the next call, now that
         // SELECTED_MEMBER is deleted, resolves to the session member for the grid + banner: the
-        // dropdown and the rendered calendar then showed two different people. (v17.41 review fix)
+        // dropdown and the rendered calendar then showed two different people.
         _staleMemberName = savedName;
         lsDel(SELECTED_MEMBER);
         const staleSessIdx = _sessionMemberIndex();
@@ -230,7 +242,7 @@ export function validateTeamMembers() {
     const grades = /** @type {string[]|undefined} */ (CONFIG.GRADE_ORDER);
     const knownType = (/** @type {any} */ t) => Object.prototype.hasOwnProperty.call(cycle, t);
     // A FIXED member's currentWeek names a `fixedRoster` pattern, not a week of a cycle, so it is bounded
-    // by the patterns that exist — unchecked, a missing one drew every day blank (whole-app review, 24 Nov 2026).
+    // by the patterns that exist — unchecked, a missing one drew every day blank.
     const fixedPatterns = new Set(Object.keys(fixedRoster ?? {}));
     const fixedWeekOk = (/** @type {any} */ type, /** @type {any} */ week) => type !== 'fixed' || fixedPatterns.has(String(week));
     // One name, one member: `memberName` keys every override, so a second row of a name shares the first's.
@@ -258,7 +270,7 @@ export function validateTeamMembers() {
         }
         // `lieuDays` is a Dispatcher's days in lieu as the clerks credit them (al-contract.js); only a year whose
         // allowance is a Dispatcher's reads it (`allowanceRole`), so a year of anybody else's would be a figure
-        // nothing shows — refused rather than ignored. Asked per YEAR (review, 30 Nov 2026): "ever a Dispatcher"
+        // nothing shows — refused rather than ignored. Asked per YEAR: "ever a Dispatcher"
         // let a former Dispatcher's later year through, where it was silently dropped.
         if (member.lieuDays !== undefined) {
             const entries = member.lieuDays && !Array.isArray(member.lieuDays) && typeof member.lieuDays === 'object' ? Object.entries(member.lieuDays) : null;

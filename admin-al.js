@@ -12,7 +12,7 @@ import { escapeHtml, parseISODate } from './roster-data.js';
 import { fmtPeriodDate } from './admin-period-dates.js';
 import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
 import { createRangeBookingSection } from './admin-range-booking.js';
-import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays } from './admin-al-projection.js';
+import { projectAlBooking, projectAlOverage, overridesAfterSave, lieuGoesWords, yearShiftWords, alsoNote, rangeSkippedDays, bookingTally } from './admin-al-projection.js';
 import { spareShiftNote, spareDaysOf, spareWeekDaysOf } from './admin-al-spare-note.js';
 import { SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
 import { roleOn } from './roster-roles.js';
@@ -21,14 +21,15 @@ const esc = escapeHtml;
 
 /**
  * What a saved booking says it recorded: `n` days for `m` — the days charged plus `held`, the days that
- * were already leave, so not new (the preview's own count, renderReady); `free` written at no cost.
+ * were already leave, so not new (`bookingTally`, the preview's own count); `free` written at no cost.
  * "Recorded 5 days" over three already booked said 5 where the balance fell by 2.
  * @param {number} n @param {string} m @param {number} held @param {number} [free]
  * @param {number} [capFreed] how many of `free` are free because their Spare week's four were already
  *        booked (`projectAlBooking`) — the reason a save that charged nothing still wrote a day
  * @param {string} [shift] what the booking did to each year, when a Spare week over New Year moved a day
  *        between them (`yearShiftWords`) — said after the rest, as the preview says it
- * @param {string[]} [lieu] the days written that take a day in lieu back (`lieuLost`) — named; the caller has counted them in `n`
+ * @param {string[]} [lieu] the days written that take a day in lieu back (`lieuLost`) — NAMED, and not in `n` unless
+ *        the booking also charged them, as the preview names them
  */
 function recordedWords(n, m, held, free = 0, capFreed = 0, shift = '', lieu = []) {
     const said = recordedCore(n, m, held, free, capFreed, lieu);
@@ -36,20 +37,20 @@ function recordedWords(n, m, held, free = 0, capFreed = 0, shift = '', lieu = []
 }
 
 /** `recordedWords` without the years. @param {number} n @param {string} m @param {number} held @param {number} free
- *  @param {number} capFreed @param {string[]} [lieu] the days written that take a day in lieu back (`lieuLost`), already counted in `n` */
+ *  @param {number} capFreed @param {string[]} [lieu] the days written that take a day in lieu back (`lieuLost`) */
 function recordedCore(n, m, held, free, capFreed, lieu = []) {
-    // A DAY IN LIEU TAKEN BACK IS A DAY RECORDED (whole-app review, 24 Nov 2026). Leave over a worked Boxing Day
-    // costs this year nothing and next year its day in lieu, and "Recorded 0 days of Annual Leave" said no day was
-    // written. Those days are counted — by the caller, in `n`, once (admin-range-booking.js) — and the receipt
-    // says what they cost, in the preview's own words.
+    // A DAY IN LIEU TAKEN BACK IS SAID BESIDE THE COUNT, NOT IN IT. Leave over a worked Boxing Day costs this year
+    // nothing and next year its day in lieu: the count is the preview's (`bookingTally`), and the receipt names the
+    // day and what it costs in the preview's own words — so "No days" there is never "Recorded 2 days" here, and a
+    // booking of the Boxing Day alone still says what was written.
     const goes = lieu.length ? ` — ${lieuGoesWords(lieu)}` : '';
     if (lieu.length) {
         const fresh = n - held;
-        return `Recorded ${fresh} ${held ? 'new ' : ''}day${fresh !== 1 ? 's' : ''} of Annual Leave for ${m}`
+        return `${fresh ? `Recorded ${fresh} ${held ? 'new ' : ''}day${fresh !== 1 ? 's' : ''} of Annual Leave` : `No ${held ? 'new ' : ''}days of Annual Leave charged`} for ${m}`
             + (held || free ? ` (${[held ? `${held} already booked` : '', free ? `${free} day${free > 1 ? 's' : ''} at no cost` : ''].filter(Boolean).join(', ')})` : '')
             + goes;
     }
-    // Days recorded at no cost are named as the preview names them (21 Nov 2026): "Recorded 6 days"
+    // Days recorded at no cost are named as the preview names them: "Recorded 6 days"
     // over a Spare week the preview had called "4 days (+ 2 days recorded at no cost)" contradicted it.
     const noCost = free > 0 ? `${free} day${free > 1 ? 's' : ''} at no cost` : '';
     // NOTHING CHARGED IS NOT NOTHING RECORDED (review, 22 Nov 2026). The Monday of a Spare week whose
@@ -166,7 +167,7 @@ export function initALSection({
     /**
      * The 🏖️ ready-state preview, including the CEA/CES spare-shift warning.
      *
-     * **IT DESCRIBES THE SAVE, NOT THE ROSTER** (v23.79). The counts come from `projection`, the one
+     * **IT DESCRIBES THE SAVE, NOT THE ROSTER**. The counts come from `projection`, the one
      * the save writes; nothing here may call a date skipped when Save will count it. The rest days it
      * skips are NAMED, not only counted (owner, 30 Nov 2026), so the reader sees which days get nothing.
      *
@@ -190,11 +191,12 @@ export function initALSection({
         // …and how many of those it CHARGES: a Spare week stops costing at four (owner, 21 Nov 2026) — on
         // BALANCE (review, 22 Nov 2026): a day charged that frees a day of the week already booked
         // (`capFreed`) costs nothing, and the note said "It still uses 1 day" under "No days".
-        const capFreed = projection.capFreed ?? 0;
-        // DAYS THAT ALREADY HOLD LEAVE ARE NOT NEW DAYS (review, Nov 2026). The save writes them again,
-        // at the cost they already had, so "5 days" over three days already booked was booked where the
-        // balance fell by 2. They are counted apart, by the projection's own `alreadyBooked`.
-        const held = new Set(/** @type {string[]} */ (projection.alreadyBooked ?? []));
+        // DAYS THAT ALREADY HOLD LEAVE ARE NOT NEW DAYS. The save writes them again, at the cost they already
+        // had, so "5 days" over three days already booked was booked where the balance fell by 2. Every figure
+        // here is the ONE tally the receipt says too (`bookingTally`), so the two cannot give two counts.
+        const tally = bookingTally(projection);
+        const capFreed = tally.capFreed;
+        const held = new Set(tally.held);
         // …AND THE SPARE LINE COUNTS AS THE HEADLINE DOES (external review of v26.58): a Spare turn saved on a
         // working day is a Spare day outside the rostered week, charged one and never capped, so it joins the
         // days the line counts; and a day already booked is not charged again, so the figure is the new days'.
@@ -212,11 +214,11 @@ export function initALSection({
             label = days(settled, ' so far');
             restNote = alsoNote([heldNote, `${c.unanswered} rest day${c.unanswered > 1 ? 's' : ''} to answer below`]);
         } else {
-            // WHAT THE BALANCE MOVES BY — the projection's `charged` (21 Nov 2026). The new days charged,
+            // WHAT THE BALANCE MOVES BY — the projection's `charged`. The new days charged,
             // except where a Spare week's four moved between days already booked and days booked now.
             // …by the years that RISE (`spent`, external review of v26.55): a day given back to one year does not
             // cancel a day taken from another, so "No days" over a booking that took one from 2026 was untrue.
-            const charged = projection.spent ?? projection.charged ?? projection.consuming.filter(/** @param {string} d */ d => !held.has(d)).length;
+            const charged = tally.charged ?? 0;
             label = charged === 0 ? 'No days' : days(charged);
             const parts = heldNote ? [heldNote] : [];
             const shift = yearShiftWords(projection.byYear);
@@ -231,10 +233,10 @@ export function initALSection({
             // Dispatcher's worked bank holiday also earned one and its leave was charged).
             const lieuDays = /** @type {string[]} */ (projection.lieuLost ?? []);
             // …and a new day charged that only moves the week's four (`capFreed`), which is free on balance.
-            const free = projection.freeWritten.filter(/** @param {string} d */ d => !lieuDays.includes(d) && !held.has(d)).length + capFreed;
+            const free = tally.free;
             if (free > 0) parts.push(`${free} day${free > 1 ? 's' : ''} recorded at no cost`);
             if (lieuDays.length) parts.push(lieuGoesWords(lieuDays));
-            // Christmas Day and Boxing Day are named as themselves (v25.37): never counted, and for a
+            // Christmas Day and Boxing Day are named as themselves: never counted, and for a
             // member due at work already shown as leave, so "rest day" would be the wrong word. A
             // worked Sunday is not skipped either: the save sets it as a rest day (whole-app check).
             // Nor is a day before the member's start date a rest day: they had not started (whole-app
@@ -305,11 +307,11 @@ export function initALSection({
         afterDateChange: () => { updateALBanner(); updateALBookedBox(); },
         // The picker crossing into another year is a change of SUBJECT, not of selection: the
         // figures above it describe a year, and the reader is now looking at a different one.
-        // THE LIST TOO (v23.15): it opens on the banner's year (`pickBookedYear`'s preferred rung),
+        // THE LIST TOO: it opens on the banner's year (`pickBookedYear`'s preferred rung),
         // so re-running only the banner left the two naming different years — the figures for 2027
         // above a list still showing 2026. Found by the review; pinned by e2e.
         onViewYearChange: (/** @type {number} */ y) => { setALPickerYear(y); updateALBanner(); updateALBookedBox(); },
-        // EVERY view of the member's leave and absence, the Absence card's preview included (25 Nov 2026):
+        // EVERY view of the member's leave and absence, the Absence card's preview included:
         // the hand-typed list here left it drawn over the days just booked.
         afterSave: () => refreshLeaveViews(),
         onClick: () => { confirmedOverLimit = _alBookingConfirmed; _alBookingConfirmed = false; },

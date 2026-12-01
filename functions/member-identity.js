@@ -52,7 +52,7 @@ function memberNameFromClaims(claims) {
  * (v24.24): only when it carries NO custom claim. Only the Admin SDK can set one — the Firebase console
  * has no field for it — so any claim means this server or an admin's own script touched it. Not `name`:
  * that would also reset an admin given `{ admin: true }` by hand — the recovery RECOVERY_RUNBOOK.md →
- * "Restoring a lost admin claim" describes, which admin-auth.js points to — mid-click. Lives here
+ * "Restoring a lost admin claim" describes, which operations-account-setup.js points to — mid-click. Lives here
  * beside the claim it protects; setupRosterAuth (auth-endpoints.js) is the caller.
  * @param {{ customClaims?: Record<string, any>|null }} user
  * @returns {boolean}

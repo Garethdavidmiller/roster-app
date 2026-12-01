@@ -117,7 +117,7 @@ export function shouldOpen(state) {
  * the mirror — it would pin the member to the address staff are moving off. But it cannot receive a
  * notification there either, so with nothing else outstanding the summary said "✓ You're all set"
  * to a phone that will never be told anything: the outcome this module was written to remove, on
- * the address most staff still use. It is a to-do there too (review decision, 10 November 2026), and
+ * the address about half the staff still use. It is a to-do there too (review decision, 10 November 2026), and
  * the steps start at the main address instead (`from: 'main-address'`).
  *
  * ── THE CHIP IS DECIDED HERE TOO (settings review, Nov 2026) ─────────────────────────────────

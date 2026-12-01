@@ -31,15 +31,16 @@
 
 import * as OTD from './overtime-data.js';
 import { confirmDialog } from './overlay.js';
-import { loadRosterContext, rosterBadge } from './overtime-roster.js';
+import { loadRosterContext } from './overtime-roster.js';
 import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore } from './clock-input.js';
 import { escapeHtml as esc } from './roster-data.js';   // the ONE escaper (was a local copy)
 import {
-    weekLabel, weekSpan, shortDate, answerCopy, answerTone, deadlineLines, phaseChip, phaseTone,
-    answerAnchorStale, submitDisposition, modesFor, offersFullTwelve, submitFailureCopy,
-    sameAnswer, receiptLine, unfinishedDates, reconcileVerdict, conflictIsOurs, isAvailableAnswer, weekDates,
-    writeOutcomeUnknown,
+    weekLabel, weekSpan, shortDate, answerCopy, answerTone, answerAnchorStale,
+    modesFor, offersFullTwelve, submitFailureCopy, sameAnswer, receiptLine, unfinishedDates,
+    reconcileVerdict, conflictIsOurs, isAvailableAnswer, weekDates, writeOutcomeUnknown, rosterBadge,
 } from './overtime-format.js';
+import { deadlineLines, phaseChip, phaseTone } from './overtime-phase.js';
+import { submitDisposition } from './overtime-clock.js';
 import { offersSundayRelease, SUNDAY_RELEASE_LABEL, SUNDAY_RELEASE_ASKED } from './overtime-sunday-release.js';
 import { withMode, withFullTwelve, withRelease } from './overtime-answer.js';
 
@@ -789,6 +790,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
         btn.textContent = 'Show the saved version';
         btn.addEventListener('click', () => {
             if (r.data?.days) {
+                // REPLACED, not merged: a day the saved version leaves empty must not keep this screen's answer.
+                for (const day of Object.keys(answers)) delete answers[day];
                 Object.assign(answers, deepCopy(r.data.days));
                 baseRevision = r.data.currentRevision;
                 pendingMutationId = null;

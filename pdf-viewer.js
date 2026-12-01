@@ -61,6 +61,8 @@
  */
 import { createLightbox } from './overlay.js';
 import { fetchBytesWhileArriving, isFetchTimeout } from './fetch-timeout.js';
+// Installed to the home screen (Android or iOS), where an in-scope link has no way back on an iPhone.
+import { isStandalone } from './display-mode.js';
 import {
     ZOOM_STEPS, zoomAfter, zoomLabel, pageLayout, canOpenOutside, classifyFailure, FAILURE_TEXT, failureAction,
     PAGE_FAILURE_TEXT, pageLabel, pagesLabel,
@@ -101,16 +103,6 @@ function loadLibrary() {
         _library.catch(() => { _library = null; });
     }
     return _library;
-}
-
-/** Installed to the home screen (Android or iOS), where an in-scope link has no way back on an iPhone. */
-function isStandalone() {
-    try {
-        return !!window.matchMedia?.('(display-mode: standalone)').matches
-            || /** @type {any} */ (navigator).standalone === true;
-    } catch {
-        return false;
-    }
 }
 
 /** @param {HTMLCanvasElement} canvas  frees the bitmap now — iOS returns canvas memory on a zero size */

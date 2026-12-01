@@ -592,11 +592,12 @@ export function ytdAnchorStatus({ p, ty, src, hasFigures, inUse = false, taxCode
       // because it is on this card; the Income Tax line carries the two figures.
       ? `Your Year to Date figures are from ${from}, but they don't fit your tax code, so this payslip's tax is worked out from this payslip alone. Check they came from that payslip, and that the code in Your Settings is the one printed on it.`
       : `Your Year to Date figures are from ${from} — fill in both <strong>Taxable Pay</strong> and <strong>Tax Paid</strong> to sharpen this payslip's tax estimate.` };
-  // Only a payslip NEWER than the source is worth updating from: an older one would replace good
-  // figures with stale ones.
-  const prevP = periodByNum(p.num - 1);
-  const upd = prevP && prevP.num > src && prevP.num >= firstPNum && prevP.num < _todayAt(now).today
-    ? ` To sharpen this one, copy the figures from your <strong>${fdShort(prevP.payday)} payslip</strong> (P${payslipPeriodNum(prevP)}).`
+  // The payslip to copy from is ytdCopyFrom's — the take-home line's own rule — so the card and the
+  // line never offer different payslips. Only one NEWER than the source is worth it: an older one
+  // would replace good figures with stale ones.
+  const copyP = ytdCopyFrom({ p, ty, now, firstPNum });
+  const upd = copyP && copyP.num > src
+    ? ` To sharpen this one, copy the figures from your <strong>${fdShort(copyP.payday)} payslip</strong> (P${payslipPeriodNum(copyP)}).`
     : '';
   // The payslip they DO sharpen is named, not "it".
   const nextP = periodByNum(src + 1);

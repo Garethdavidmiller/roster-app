@@ -27,7 +27,7 @@
     border-radius: var(--radius-lg);
     background: var(--on-navy-raised);
     border: 1px solid var(--on-navy-hairline);
-    color: rgba(255, 255, 255, 0.88);
+    color: var(--on-navy-muted);
     font-size: var(--type-small);
     line-height: 1.45;
 }
@@ -47,9 +47,12 @@
 #selectorNoteBox { display: flex; align-items: flex-start; gap: 10px; }
 .selector-note-text { margin: 0; }
 
-/* A day before the new link starts: the date alone, on the filler days' quiet ground — inert, so no lift and no hand. */
+/* A day before the new link starts: the date alone, inert, so no lift and no hand — inside a
+   DASHED edge on the day's own white, the way a day not yet in force is drawn. On the faint fill of the filler days
+   (another month's dates) the first fortnight of January read as more filler. */
 .calendar-day.selector-blank {
-    background: var(--bg-faint);
+    border-style: dashed;
+    border-color: var(--border-mid);
     cursor: default;
 }
 .calendar-day.selector-blank .day-number { color: var(--text-light); }
@@ -57,7 +60,7 @@
     .calendar-day.selector-blank:hover { transform: none; box-shadow: none; }
 }
 /* …and its swatch in the key, beside the Calendar's own (index.css → .legend-color). */
-.legend-color.selector-blank-key { background: var(--bg-faint); border-color: var(--border-mid); }
+.legend-color.selector-blank-key { background: white; border-style: dashed; border-color: var(--border-mid); }
 
 /* The day panel's last line: the same reminder as the note above the month, for a panel that covers it. On the panel's
    dark glass, in the week line's own white (index.css → .day-detail-week: 4.5:1 over a light page under the glass). */
@@ -66,7 +69,7 @@
     width: 100%;
     text-align: center;
     font-size: var(--type-label);
-    color: rgba(255, 255, 255, 0.65);
+    color: var(--on-navy-muted);   /* 0.70: above the 0.65 that measures 4.5:1 over a light page under the glass (index.css → .day-detail-week) */
 }
 
 /* THE WAY TO NEW CEA LINK, AT THE TOP, in the note strip (owner, 28 Nov 2026: under the key it was "badly positioned and

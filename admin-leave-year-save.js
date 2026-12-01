@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * admin-leave-year-save.js — the save behind the "which year's allowance" panel (v25.18).
+ * admin-leave-year-save.js — the save behind the "which year's allowance" panel.
  *
  * Moves one January leave day between the two allowances it may come out of: the previous year's
  * (`leaveYear` set) or its own (`leaveYear: null`, the field absent). The day stays annual leave and

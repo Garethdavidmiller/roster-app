@@ -5,7 +5,10 @@
  * Why the line exists, and where it is shown: mirror-move.js.
  */
 
-import { MAIN_ADDRESS } from './notif-card-core.js';
+/** The main address, where the Pages mirror sends a member (owner, 26 Nov 2026). Declared HERE, in a module with
+ *  no imports, because every sign-in page loads this one: declared in notif-card-core.js it brought the Settings
+ *  card's words (settings-status.js) onto every page with it. notif-card-core.js re-exports it. */
+export const MAIN_ADDRESS = Object.freeze({ href: 'https://myb-roster.web.app/', text: 'myb-roster.web.app' });
 
 /** The words, in the order they are read: the news in bold, then where to go, then (Pay only) what to do first. */
 export const MIRROR_HEAD = 'This is the app’s older address, which will close.';

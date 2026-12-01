@@ -43,6 +43,10 @@ import { getSession } from './session.js';
 import { firstColumnMask } from './huddle-table-grid.js';
 import { recordDocDate, huddleForDate } from './doc-dates.js';
 
+/** A Huddle whose file cannot be opened, in the Circular and Newsletter viewer's words (`unopenableText`,
+ *  calendar-doc-viewer.js), so the three documents say it one way. */
+const UNOPENABLE_HUDDLE = 'The latest Daily Huddle can’t be opened — please tell the admin.';
+
 // Module-level state — set once at startup and survives the page lifetime.
 /** @type {any} */
 let _huddleData  = null;
@@ -383,8 +387,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), docAccess = { 
                 window.open(open.url, '_blank', 'noopener');
             } else {
                 ++_bodySeq;
-                body.innerHTML = '<p class="huddle-error">This Huddle link is unavailable — please tell the admin.</p>';
-                say('This Huddle link is unavailable — please tell the admin.');   // the doc viewer's words
+                body.innerHTML = `<p class="huddle-error">${UNOPENABLE_HUDDLE}</p>`;
+                say(UNOPENABLE_HUDDLE);
             }
         });
         // A null is ORDINARY — no IAM grant, a lapsed claim, a timeout — and the stored url is used.

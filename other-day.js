@@ -3,10 +3,9 @@
 // written, and how such a day pays. Pure: no DOM, no Firestore — each export's JSDoc carries its own
 // reasoning.
 //
-// Moved out of override-utils.js on 25 Nov 2026, unchanged, when that module reached its size cap.
-// override-utils.js RE-EXPORTS every name here, so no importer changed, and its `resolveEffectiveShift`
-// (the display ladder) reads the grammar from here. Import from override-utils.js as before; this
-// module is where the grammar is READ and CHANGED.
+// override-utils.js RE-EXPORTS every name here, and its `resolveEffectiveShift` (the display ladder)
+// reads the grammar from here. Import from override-utils.js; this module is where the grammar is READ
+// and CHANGED.
 //
 // `isRestShift` came too, for one reason: `resolveOtherPay` needs it, and this module may not import
 // override-utils.js, which imports it — a cycle (import-graph.test.mjs). It is override-utils.js's

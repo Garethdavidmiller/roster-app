@@ -7,14 +7,14 @@
  *   UNREADABLE (with or without readings to offer) or CONFLICT cell.
  * Does NOT own: which state a cell is in or what is ticked (`computeCellStates`, roster-review-states.js),
  *   the GUARDED row's own markup (`guardedRowHtml`, beside it there), the entry control
- *   (roster-entry-control.js), the badges (`shiftDisplay` / `manualShiftDisplay`, admin-roster-upload.js,
- *   handed in), or any click — admin-roster-upload.js draws the row and wires it.
+ *   (roster-entry-control.js), the badges (`shiftDisplay` / `manualShiftDisplay`, operations-roster-upload.js,
+ *   handed in), or any click — operations-roster-upload.js draws the row and wires it.
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
- * Tested by admin-roster-upload.test.mjs (`reviewRow`).
+ * Tested by operations-roster-upload.test.mjs (`reviewRow`).
  *
  * ── WHY IT LEFT THE COORDINATOR (25 Nov 2026) ───────────────────────────────────────────────────
  *
- * admin-roster-upload.js held the five rows' markup inline in its render loop, a hundred lines between
+ * operations-roster-upload.js held the five rows' markup inline in its render loop, a hundred lines between
  * reading the week and wiring the clicks, where no test could reach it without a page. It is pure — a
  * cell state in, markup out — so it sits beside `guardedRowHtml`, the one row that had already left.
  * The reasoning for each row's controls moved with it, beside the branch that draws it.
@@ -37,7 +37,7 @@ import { guardedRowHtml, unreadableTagClass, CHRISTMAS_NOTE } from './roster-rev
  *           shiftDisplay: (shift: string, date?: string|null) => string,
  *           manualShiftDisplay: (s: any) => string }} a
  *   `key` is `member|date`; `s` that cell's state; `dayName` / `dateStr` how the day is named ("Mon",
- *   "2 Nov"); the two displays draw a value's badge (admin-roster-upload.js).
+ *   "2 Nov"); the two displays draw a value's badge (operations-roster-upload.js).
  * @returns {{ className: string, html: string }}
  */
 export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manualShiftDisplay }) {

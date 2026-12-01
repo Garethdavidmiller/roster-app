@@ -185,7 +185,7 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
         + body + '</section>';
 
     const display = decideDisplay(worstKnowledge(months));
-    // A FAILED READ OFFERS ITS OWN TRY AGAIN (28 Nov 2026). The card can need a month the grid does not (a
+    // A FAILED READ OFFERS ITS OWN TRY AGAIN. The card can need a month the grid does not (a
     // Saturday ending a month, a Sunday the 1st), so the grid's Try again may not be on screen; Team View wires
     // this one to re-read the card's `months` with the week's.
     if (display === 'unavailable') {

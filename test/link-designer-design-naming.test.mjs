@@ -96,17 +96,17 @@ describe('the two bounds that were already enforced stay enforced', () => {
 
 describe('proposeCopyName — the one flow where a new name is the point', () => {
     test('unnumbered first, because that is what a person writes', () => {
-        assert.equal(proposeCopyName('Option A', [{ id: 'a', name: 'Option A' }]), 'Option A copy');
+        assert.equal(proposeCopyName('Option A', [{ id: 'a', name: 'Option A' }]), 'Option A — copy');
     });
 
     test('numbers only once it has to, and keeps counting', () => {
-        const ex = [{ id: 'a', name: 'Option A' }, { id: 'b', name: 'Option A copy' }];
-        assert.equal(proposeCopyName('Option A', ex), 'Option A copy 2');
-        assert.equal(proposeCopyName('Option A', [...ex, { id: 'c', name: 'Option A copy 2' }]), 'Option A copy 3');
+        const ex = [{ id: 'a', name: 'Option A' }, { id: 'b', name: 'Option A — copy' }];
+        assert.equal(proposeCopyName('Option A', ex), 'Option A — copy 2');
+        assert.equal(proposeCopyName('Option A', [...ex, { id: 'c', name: 'Option A — copy 2' }]), 'Option A — copy 3');
     });
 
     test('what it proposes is a name checkName would ACCEPT — or the pre-fill is a trap', () => {
-        const ex = [{ id: 'a', name: 'Option A' }, { id: 'b', name: 'Option A copy' }];
+        const ex = [{ id: 'a', name: 'Option A' }, { id: 'b', name: 'Option A — copy' }];
         const proposed = proposeCopyName('Option A', ex);
         assert.equal(checkName(proposed, { existing: ex }).ok, true,
             'the Duplicate dialog pre-fills this; a pre-filled name that is then refused on Enter '
@@ -138,7 +138,7 @@ describe('proposeCopyName — the one flow where a new name is the point', () =>
             const src = 'y'.repeat(len);
             const existing = [{ id: 'a', name: src }];
             const proposed = proposeCopyName(src, existing);
-            assert.ok(proposed.endsWith(' copy'),
+            assert.ok(proposed.endsWith(' — copy'),
                 `a ${len}-character source proposed "${proposed.slice(-12)}" — the suffix was cut, `
                 + 'so the name is mangled rather than new');
             assert.equal(checkName(proposed, { existing }).ok, true,
@@ -153,8 +153,8 @@ describe('proposeCopyName — the one flow where a new name is the point', () =>
         const src = `${'y'.repeat(MAX_DESIGN_NAME - 6)} zzzzz`;
         assert.equal(src.length, MAX_DESIGN_NAME, 'fixture must sit exactly on the bound');
         const proposed = proposeCopyName(src, [{ id: 'a', name: src }]);
-        assert.ok(!/\s\scopy$/.test(proposed), `"${proposed.slice(-12)}" has a doubled space`);
-        assert.ok(proposed.endsWith(' copy'));
+        assert.ok(!/\s\s— copy$/.test(proposed), `"${proposed.slice(-12)}" has a doubled space`);
+        assert.ok(proposed.endsWith(' — copy'));
     });
 
     // The numbered candidates reserve MORE room than " copy", and the loop is where that is easy to
@@ -164,13 +164,13 @@ describe('proposeCopyName — the one flow where a new name is the point', () =>
         const existing = [{ id: 'a', name: src }, { id: 'b', name: proposeCopyName(src, []) }];
         const proposed = proposeCopyName(src, existing);
         assert.ok(proposed.length <= MAX_DESIGN_NAME, `"${proposed}" is ${proposed.length} characters`);
-        assert.match(proposed, / copy 2$/);
+        assert.match(proposed, / — copy 2$/);
         assert.equal(checkName(proposed, { existing }).ok, true);
     });
 
     test('a blank base still yields a usable name', () => {
-        assert.equal(proposeCopyName('', []), 'Design copy');
-        assert.equal(proposeCopyName('   ', []), 'Design copy');
+        assert.equal(proposeCopyName('', []), 'Design — copy');
+        assert.equal(proposeCopyName('   ', []), 'Design — copy');
     });
 });
 

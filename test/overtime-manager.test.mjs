@@ -557,7 +557,7 @@ describe('the week glance states counts, never verdicts', () => {
         // which shift is short.
         const html = render();
         assert.equal(/ot-glance-day--low/.test(html), false, 'the amber band is gone');
-        assert.match(html, /how many people offered SOME availability/,
+        assert.match(html, /how many people offered <strong>some<\/strong> availability/,
             'and the strip says what its numbers are');
     });
 });
@@ -577,7 +577,7 @@ describe('change markers', () => {
         // revisiting a decision needs.
         const html = render({ submissions: submissions({
             'A. One': { history: initialWas({ mode: 'unavailable' }) } }) });
-        assert.match(html, /Changed after initial deadline/);
+        assert.match(html, /Changed after the first deadline/);
         assert.match(html, /was Not available/,
             'the previous answer is the whole value of keeping revisions');
     });
@@ -595,7 +595,7 @@ describe('change markers', () => {
                     '2026-08-31': { mode: 'unavailable' },          // moved → marker
                 } },
             } } }) });
-        assert.equal((html.match(/Changed after initial deadline/g) || []).length, 1,
+        assert.equal((html.match(/Changed after the first deadline/g) || []).length, 1,
             'one marker for one changed day');
         assert.match(html, /was Not available/);
     });
@@ -611,7 +611,7 @@ describe('change markers', () => {
                     '2026-08-31': { from: '15:00', mode: 'after' },   // reversed keys, same answer
                 } },
             } } }) });
-        assert.equal(/Changed after initial deadline/.test(html), false);
+        assert.equal(/Changed after the first deadline/.test(html), false);
     });
 
     test('a late first submission is flagged, and never ALSO as changed', () => {
@@ -620,8 +620,8 @@ describe('change markers', () => {
         // `history` from a caller, and two chips about one submission read as two events.
         const html = render({ submissions: submissions({
             'A. One': { history: { ...initialWas({ mode: 'unavailable' }), lateInitial: true } } }) });
-        assert.match(html, /Submitted after initial deadline/);
-        assert.equal(/Changed after initial deadline/.test(html), false);
+        assert.match(html, /Submitted after the first deadline/);
+        assert.equal(/Changed after the first deadline/.test(html), false);
     });
 
     test('no history at all means no marker — never a guessed one', () => {

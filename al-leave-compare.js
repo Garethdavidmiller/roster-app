@@ -135,7 +135,7 @@
  */
 
 import { getBaseShift, parseISODate, isSunday, isOtherStaff } from './roster-data.js';
-import { shouldReplaceOverride, isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, tsToMillis } from './override-utils.js';
+import { isBeforeMemberStart, isOverrideDisplaySuppressed, isChristmasOrBoxingDay, tsToMillis, winnersByDate } from './override-utils.js';
 import { consumesEntitlement, costsWithoutSpareCap, alPosition, entitlementFor, entitlementNote, countedAlDates, boxingDayLieuIn } from './al-entitlement.js';
 import { allowanceRole, gradeAllowance } from './al-contract.js';
 import { storedAllowance, ALLOWANCE_YEARS, ALLOWANCE_MAX } from './al-allowance-figures.js';
@@ -184,21 +184,6 @@ export function leaveRecordability(member, year) {
     if (member.hidden) return 'leaver';
     if (allowance === null) return 'no-allowance';
     return null;
-}
-
-/**
- * The record that wins each date, across ALL of one member's records — not only their leave, the
- * same resolution `countedAlDates` makes (an orphaned leave copy beside a newer shift must not win).
- * @param {any[]} records @param {string} name
- * @returns {Map<string, any>}
- */
-export function winnersByDate(records, name) {
-    /** @type {Map<string, any>} */ const out = new Map();
-    for (const r of records || []) {
-        if (!r || r.memberName !== name || typeof r.date !== 'string') continue;
-        if (shouldReplaceOverride(out.get(r.date), r)) out.set(r.date, r);
-    }
-    return out;
 }
 
 /**
@@ -335,7 +320,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
     // the leave file refuses leave there in every year (al-leave-file.js → `isChristmasIso`), so no sheet
     // could ever have held it — a sheet that could not hold a day is no authority on it (header). From 2026
     // the app never counts leave there either (`isChristmasClosureDate`), but a 2025 sheet's 25 December was
-    // offered for removal while the rule began only in 2026 (30 Nov 2026); and a stored record there
+    // offered for removal while the rule began only in 2026; and a stored record there
     // was listed while the same leave shown from the pattern was not (review, 14 Nov 2026).
     const appOnly = [];
     const e0 = person.columnE;
@@ -386,7 +371,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         || NEEDS_A_LOOK.some(s => counts[s] > 0);
     // The safety net (header): the two figures differ and no reason above says why.
     const figuresGap = sheet && position.remaining !== null ? sheet.corrected - position.remaining : 0;
-    // …except a gap the Spare week's rule explains (21 Nov 2026): the sheet charges a day the app leaves
+    // …except a gap the Spare week's rule explains: the sheet charges a day the app leaves
     // free past the week's four, so the sheet's balance is lower by exactly those days. The days are
     // still listed, and the summary names them for the clerks (AL_WORKBOOK.md §10 question 17).
     const spareExplained = out.filter(d => d.state === 'spare-week' && d.countedBySheet).length;

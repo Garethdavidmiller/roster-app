@@ -88,7 +88,8 @@ Uses the **HTTP** (Premium) connector — not "Send an HTTP request (Office 365)
 
 **Trigger:** "When a new email arrives (V3)" on the Huddle mailbox, filtered to emails with attachments.
 
-**Priority:** DOCX is preferred — it converts to HTML server-side and renders inline in the app. PDF is
+**Priority:** DOCX is preferred — it converts to HTML server-side (a Huddle uploaded by hand on Operations is
+converted in the browser instead, under the same two caps) and renders inline in the app. PDF is
 the fallback if no DOCX is attached. The choice is an attachment-type check, never a time-of-day
 condition.
 
@@ -371,7 +372,7 @@ One line each (the reasoning is `.claude/rules/roster-import.md`):
 parsedResult (from Cloud Function)
         ↓
 computeCellStates(parsedResult, existingOverrides)
-  — roster-review-states.js (re-exported by admin-roster-upload.js). Classifies each day:
+  — roster-review-states.js (re-exported by operations-roster-upload.js). Classifies each day:
     MATCH         = PDF matches base roster, nothing to do (not shown)
     DIFF          = PDF differs from base roster (a weekday RDW at the base shift's own hours included)
                     — pre-ticked to save, except on 25 and 26 December from 2026, which start unticked

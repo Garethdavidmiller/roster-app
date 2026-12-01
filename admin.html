@@ -98,8 +98,8 @@
 <div id="saveToast" role="status" aria-live="polite"></div>
 
 <!-- Annual Leave over-limit confirmation bar — fixed to bottom of screen -->
-<div class="al-confirm-bar" id="alConfirmBar" role="alertdialog" aria-label="Annual Leave limit warning" aria-live="assertive">
-    <span class="al-confirm-icon">⚠️</span>
+<div class="al-confirm-bar" id="alConfirmBar" role="alertdialog" aria-label="Allowance warning" aria-live="assertive">
+    <span class="al-confirm-icon" aria-hidden="true">⚠️</span>
     <div class="al-confirm-body">
         <div class="al-confirm-msg" id="alConfirmMsg"></div>
         <div class="al-confirm-sub" id="alConfirmSub"></div>
@@ -150,7 +150,7 @@
             <a class="login-about-link" href="./staff-guide.html#sg-leave-absence">Read about leave in the Staff Guide →</a>
         </div>
         <p class="login-help">The Calendar, Trains and Settings work as normal.</p>
-        <a href="./" class="role-card-back">← Back to roster</a>
+        <a href="./" class="role-card-back">← Back to calendar</a>
     </div>
 
     <!-- ==================== MEMBER SELECTOR BAR ==================== -->
@@ -280,7 +280,7 @@
             <!-- Annual Leave balance banner — updates when a member is selected. The Calendar leave panel's
                  four figures in its order and words: Taken · Booked · Remaining · Allowance (28 Nov 2026). -->
             <div class="al-banner" id="alBanner" hidden>
-                <span class="al-banner-icon">🏖️</span>
+                <span class="al-banner-icon" aria-hidden="true">🏖️</span>
                 <div class="al-banner-numbers">
                     <div class="al-banner-stat" role="group" aria-labelledby="alBannerLblTaken">
                         <span class="stat-val" id="alBannerTaken">—</span>
@@ -307,7 +307,7 @@
                 <span class="al-banner-warning-msg" id="alBannerWarn" hidden>Annual Leave allowance used up</span>
             </div>
             <div class="al-form">
-                <!-- alMember is hidden but kept for JS compatibility; member is set via the top bar -->
+                <!-- alMember holds the card's member, hidden: the top bar picks it (admin-app.js keeps the two in step) -->
                 <select id="alMember" hidden>
                     <option value="">— Select member —</option>
                 </select>

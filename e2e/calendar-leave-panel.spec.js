@@ -347,6 +347,28 @@ test('calendar: the leave panel steps to next year and links to that year\'s rec
 // "Record leave" and "Leave dates" had no focus rule, so Tab gave them the app's NAVY fallback ring,
 // drawn 2px out on the panel's navy glass — 1.0–1.8:1, no indicator at all — while every other control
 // on the panel wears gold. calendar-controls-parity.test.mjs names the rule; this proves it wins.
+// ─── A FOCUSED ARROW KEEPS ITS FOCUS AT THE LAST YEAR ─────────────────────────────────────────────
+// `disabled` on the focused › at MAX_YEAR dropped keyboard focus to <body>, inside a modal: the next Tab
+// started from the page behind it. The end is `aria-disabled` and a no-op, as #prevMonth is.
+test('calendar: the leave panel\'s › keeps the keyboard focus when it reaches the last year', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#alBtn').click();
+    const year = page.locator('#alLbYear');
+    const next = page.locator('#alLbNextYear');
+    await expect(year).toHaveText('2026');
+    await next.focus();
+    for (const y of ['2027', '2028', '2029', '2030']) {
+        await page.keyboard.press('Enter');
+        await expect(year).toHaveText(y);
+    }
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    await expect(next, 'focus fell to <body> inside the modal').toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(year, 'the last year\'s › still stepped').toHaveText('2030');
+});
+
 test('calendar: the leave panel\'s two links take the gold focus ring on its navy glass', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.clock.setFixedTime(new Date('2026-10-02T09:00:00Z'));

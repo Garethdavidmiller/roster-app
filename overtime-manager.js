@@ -40,11 +40,13 @@
 
 import { setStatus } from './status-text.js';
 import {
-    shortDate, deadlineLabel, printedLabel, weekSpan, weekLabel, countsCopy, answerCopy, answerTone,
-    isUnavailable, isAvailableAnswer, asAtLine, rosterBadge, sameAnswer, answerAnchorStale,
-    declaredAgo, isWithdrawn, withdrawnLine, canRestoreNow, weekAvailabilitySummary, reminderLine,
+    shortDate, printedLabel, weekSpan, weekLabel, countsCopy, answerCopy,
+    answerTone, isUnavailable, isAvailableAnswer, asAtLine, rosterBadge, sameAnswer,
+    answerAnchorStale, declaredAgo, isWithdrawn, withdrawnLine, weekAvailabilitySummary, reminderLine,
     gradeScopeLabel, putBackWindow,
 } from './overtime-format.js';
+import { deadlineLabel } from './overtime-phase.js';
+import { canRestoreNow } from './overtime-clock.js';
 import { releaseRequestLine } from './overtime-sunday-release.js';
 import { escapeHtml as esc } from './roster-data.js';   // the ONE escaper (was a local copy)
 
@@ -391,7 +393,7 @@ function glanceStrip(dates, participants, submissions, activeDay) {
             </button>
             ${chips}
         </div>
-        <p class="ot-glance-note">Each number is how many people offered SOME availability that
+        <p class="ot-glance-note">Each number is how many people offered <strong>some</strong> availability that
         day — not whether it covers the shift you need.</p>`;
 }
 
@@ -494,10 +496,10 @@ function personRow(p, day, history, ctx = null, initialDay = null, meta = {}, up
         flags.push('Added after this week opened');
     }
     // Whole-submission facts first — these are about the FORM, not about this date.
-    if (history?.lateInitial) flags.push('Submitted after initial deadline');
+    if (history?.lateInitial) flags.push('Submitted after the first deadline');
     // Per-DAY, and only where this day genuinely moved (`sameAnswer` is structural).
     else if (initialDay && day && !sameAnswer(initialDay, day)) {
-        flags.push(`Changed after initial deadline · was ${answerCopy(initialDay)}`);
+        flags.push(`Changed after the first deadline · was ${answerCopy(initialDay)}`);
     }
     // The roster moved under an answer anchored to it — distinct from the member changing their mind.
     if (answerAnchorStale(day, ctx)) flags.push('Roster changed since this answer');

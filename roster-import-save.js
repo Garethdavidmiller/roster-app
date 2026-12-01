@@ -36,7 +36,7 @@
  * A transaction needs the server, so a part that deletes is never held offline — the rule every
  * removal has kept since v25.89. If it fails without reaching the server, whether its commit landed
  * is unknown, so the error is marked `partialCommit` even on the first part: the review closes, and
- * reading the roster again shows what was saved (admin-roster-upload.js).
+ * reading the roster again shows what was saved (operations-roster-upload.js).
  *
  * And it starts only once THIS DEVICE'S own queued saves have reached the server (v25.95): the
  * transaction reads the server, so a Change a Shift saved offline on this device is not there yet,
@@ -50,9 +50,9 @@
  * transaction cannot look up without a query. Only the admin imports, so this is two tabs of one
  * person; KNOWN_LIMITATIONS.md records it.
  *
- * Pure of the DOM: the coordinator (admin-roster-upload.js) hands it the rows and the records its
+ * Pure of the DOM: the coordinator (operations-roster-upload.js) hands it the rows and the records its
  * review loaded, and turns a refusal into words with `refusalLine`. Tested through
- * admin-roster-upload.test.mjs (the save) and e2e/operations.spec.js (a colleague's edit, end to end).
+ * operations-roster-upload.test.mjs (the save) and e2e/operations.spec.js (a colleague's edit, end to end).
  */
 
 import { db, collection, doc, writeBatch, runTransaction, serverTimestamp, writeWithClaimRetry, whenOwnWritesSentFor, COLLECTIONS } from './firebase-client.js';

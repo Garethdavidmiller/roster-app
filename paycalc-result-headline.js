@@ -23,10 +23,9 @@
  * never called an estimate and an estimate is never called an actual — they differ by real money,
  * and the whole reason the actuals overlay exists is to compare the two.
  *
- * The repo has already paid for that rule twice, both times in the sticky bar rather than the card:
- * v18.14 added the payday to the sticky label because a scrolled-away £ did not say WHICH payslip
- * it belonged to (the back-pay lump lands on exactly one), and v18.15 split it into two weights
- * because one flat muted string read as noise. Both fixes had to be made in both branches by hand.
+ * The sticky bar names the payday because a scrolled-away £ must say WHICH payslip it belongs to
+ * (the back-pay lump lands on exactly one), in two weights because one flat muted string read as
+ * noise — on both branches.
  *
  * `headlineLabels` is PURE and holds every word, so the agreement is testable without a DOM; the
  * renderer below is the part that touches the page, and its own contract is that it writes every
@@ -40,10 +39,11 @@
  * makes no decision about who may see it — the gate stays with the caller, where the identity is.
  */
 
-import { fmt, fdShort } from './paycalc-format.js';
+import { fmt, fdShort, estimated } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { parseSmartFloat } from './roster-data.js';
 import { buildActualCheck, buildActualComparison } from './paycalc-breakdown.js';
+import { openCard } from './card-collapse.js';
 
 /**
  * The words, with no DOM and no money maths. One object per render, so a test can hold both
@@ -87,11 +87,12 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
     // What the estimate INCLUDES, when it includes something a member would otherwise not expect.
     // Only on the card: the sticky strip stays compact, and it is the payslip identity that has to
     // survive scrolling, not the composition.
-    const suffix = bpThisPeriod > 0 && hppForPeriod > 0
-        ? `inc. ${bpIsEstimate ? 'est. ' : ''}back pay & HPP`
-        : bpThisPeriod > 0 ? `inc. ${bpIsEstimate ? 'est. ' : ''}back pay`
-        : hppForPeriod > 0 ? `inc. HPP${hppIsEstimate ? ' estimate' : ''}`
-        : null;
+    // Each part hedged by its OWN flag: the combined case once took back pay's for both.
+    const parts = [
+        ...(bpThisPeriod > 0 ? [estimated('back pay', bpIsEstimate)] : []),
+        ...(hppForPeriod > 0 ? [estimated('HPP', hppIsEstimate)] : []),
+    ];
+    const suffix = parts.length ? `inc. ${parts.join(' & ')}` : null;
 
     return {
         netLabel: suffix ? `💷 Estimated take-home pay (${suffix})` : '💷 Estimated take-home pay',
@@ -141,14 +142,11 @@ export function renderResultHeadline({ actual, net, payday, bpThisPeriod = 0, hp
     const byId = (/** @type {string} */ id) => document.getElementById(id);
 
     const netLabel = byId('netLabel');
-    // setStatus on BOTH paths, which is the ONE behaviour change the v22.56 extraction made rather
-    // than preserved, and it is deliberate. Before the move the actual path used `setStatus` and the
-    // estimate path a plain `textContent` — an accident of the v21.94 glyph sweep touching one and
-    // not the other. Two branches doing the same thing two different ways is exactly what this
-    // module was extracted to end. What it HIDES differs, though: setStatus hides only a glyph in its
+    // setStatus on BOTH paths: two branches doing the same thing two ways is what this module exists
+    // to end. What it HIDES differs, though: setStatus hides only a glyph in its
     // closed vocabulary (`STATUS_GLYPHS`, status-text.js). ✅ is in it, so the actual path's glyph
     // leaves the accessibility tree; 💷 is not, so the estimate path's label passes through
-    // untouched and its glyph is read as it was before the move. `#netLabel` is not itself a live
+    // untouched and its glyph is read. `#netLabel` is not itself a live
     // region (`#netDisplay` beside it is), so nothing is announced either way, and `textContent`
     // still reads back the original string on both paths.
     if (netLabel) setStatus(netLabel, L.netLabel);
@@ -258,16 +256,9 @@ export function renderYtdLine(from) {
 
 /**
  * The line's button opens the Year to Date card, brings it into view and puts the cursor in its
- * first box. The card is opened through its header, as the `#payslipCard` deep link does
- * (overlay.js → openCardNamedByHash), so the card's own open state and arrow follow.
+ * first box, through card-collapse.js → openCard, as the `#payslipCard` deep link does.
  */
 export function wireYtdLine() {
-  document.getElementById('netYtdNudgeBtn')?.addEventListener('click', () => {
-    const body = document.getElementById('payslipCardBody');
-    if (body && !body.classList.contains('open')) {
-      document.getElementById('payslipCardToggle')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    }
-    document.getElementById('payslipCard')?.scrollIntoView({ block: 'start' });
-    /** @type {HTMLInputElement | null} */ (document.getElementById('ytdPay'))?.focus({ preventScroll: true });
-  });
+  document.getElementById('netYtdNudgeBtn')?.addEventListener('click',
+    () => openCard('payslipCard', 'payslipCardBody', 'payslipCardToggle', { focusId: 'ytdPay' }));
 }

@@ -12,7 +12,7 @@
  * `resetNavPanel` and the drawer's popstate handler ask them with no lightbox in hand. What each lightbox
  * keeps for itself is its content and what Tab does in it.
  *
- * Moved out of nav-panel.js (25 Nov 2026), which builds both once per `initNavPanel`.
+ * Moved out of nav-panel.js, which builds both once per `initNavPanel`.
  */
 
 import { lockBodyScroll, unlockBodyScroll, suppressNextPop, watchScrollFade, closeOnBackdropTap, pinCloseButton } from './overlay.js';
@@ -22,7 +22,7 @@ import { SECTION_MODS } from './nav-destinations.js';
 /** How long after an open the drawer and its two lightboxes move focus to their ✕: long enough for the CSS
  *  transition to have started, so a screen reader announces the dialog rather than the button alone. */
 export const FOCUS_DELAY_MS = 60;
-/** Another overlay open over a drawer lightbox (a dialog, a viewer a notification tap opened) owns the keyboard — `_isTopOverlay`'s rule, read from the DOM because these share the drawer's history entry (test audit, 7 Nov 2026). */
+/** Another overlay open over a drawer lightbox (a dialog, a viewer a notification tap opened) owns the keyboard — `_isTopOverlay`'s rule, read from the DOM because these share the drawer's history entry. */
 const _overlayAbove = (/** @type {Element|null} */ own) => Array.from(document.querySelectorAll('.lb-overlay.open')).some(el => el !== own);
 
 /**
@@ -55,7 +55,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
     function _openComingSoon(triggerEl, overrideBody) {
         if (!csLightbox) return;
         // Every trigger names itself (a document row, the blocked bell); these are only a neutral fallback —
-        // "Coming soon" with a bell outlived the coming-soon links it was for (review, 21 Nov 2026).
+        // "Coming soon" with a bell outlived the coming-soon links it was for.
         const title = triggerEl?.dataset.csTitle || 'Menu';
         const icon  = triggerEl?.dataset.csIcon  || 'ℹ️';
         const body  = overrideBody ?? triggerEl?.dataset.csBody ?? '';
@@ -76,7 +76,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
     function _finishNavLightboxClose(el) {
         const fadedIn = el.classList.contains('open');   // read before it goes: see the finish below
         el.classList.remove('open');
-        // NEVER FADED IN, NOTHING TO FADE OUT (15 Nov 2026) — dismissOverlay's rule (overlay.js): a panel
+        // NEVER FADED IN, NOTHING TO FADE OUT — dismissOverlay's rule (overlay.js): a panel
         // closed before its first frame added `.open` is still transparent, so no transition runs, and
         // waiting for one left an invisible layer over the page for 500 ms, swallowing every tap.
         if (!fadedIn || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -108,7 +108,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
      * what Tab does in it. Its open state is the module's flag (`isOpen`/`setOpen`), because
      * `resetNavPanel` and the popstate handler ask it with no lightbox in hand.
      * `scroller` — a panel whose LIST scrolls (App Notices) fades its foot while there is more below, as every
-     * other scrolling panel does (`watchScrollFade`): it stopped at a hard edge that said nothing (24 Nov 2026).
+     * other scrolling panel does (`watchScrollFade`): it stopped at a hard edge that said nothing.
      * @param {{ el: HTMLElement|null, closeBtn: HTMLElement|null, isOpen: () => boolean, setOpen: (v: boolean) => void, onTab: (e: KeyboardEvent) => void, scroller?: HTMLElement|null }} cfg
      */
     function _drawerLightbox({ el, closeBtn, isOpen, setOpen, onTab, scroller = null }) {
@@ -122,7 +122,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
             // A no-op where the ✕ is not directly inside a scrolling panel (App Notices' list scrolls instead).
             pinCloseButton(/** @type {HTMLElement|null} */ (el.querySelector('.lb-content')));
             stopFade(); stopFade = watchScrollFade(scroller);
-            // A CLOSE BEFORE THIS FRAME, OR THE TIMER, RETIRES THEM (15 Nov 2026), as createLightbox's does:
+            // A CLOSE BEFORE THIS FRAME, OR THE TIMER, RETIRES THEM, as createLightbox's does:
             // an Escape before a slow engine draws, or a tab that runs no frames while hidden. Run after the
             // close, the frame faded the panel back in over the page and the timer moved focus into it.
             requestAnimationFrame(() => { if (isOpen()) el.classList.add('open'); });

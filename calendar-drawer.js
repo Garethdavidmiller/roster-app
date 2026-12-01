@@ -41,10 +41,10 @@ import { navGatesFor } from './auth-policy.js';   // pill gating only — never 
  * them unchanged.
  * @typedef {object} CalendarDrawerDeps
  * @property {Promise<any>} authReady   the AUTH promise, not the access one: it gates the Circular and
- *                                      Newsletter open counters, which are Firestore writes (v20.22)
+ *                                      Newsletter open counters, which are Firestore writes
  * @property {() => void} onLogoClick   opens the Calendar's About panel
  * @property {() => void} onSignOut     the page's sign-out (`signOutAndLeave`)
- * @property {() => boolean} canReadDocuments  may the drawer's two document links read? (v23.17)
+ * @property {() => boolean} canReadDocuments  may the drawer's two document links read?
  */
 
 /**
@@ -59,7 +59,7 @@ export function calendarDrawerOptions(session, deps) {
         authReady: deps.authReady,
         currentPage: 'calendar',
         // Also the drawer's open-counter exclusion identity: the SESSION only, never the selected
-        // member (v25.00) — see the module header.
+        // member — see the module header.
         memberName: name,
         ...navGatesFor(name),   // the pill gates (auth-policy.js); all false with no session
         onLogoClick: deps.onLogoClick,

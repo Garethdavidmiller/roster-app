@@ -18,10 +18,11 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseJourney, parseQuestion, questionText, findStation, journey, journeyDate, journeyDateAt, dayWord, timetableOn, departures, legs, viaMatters,
-    dayKindOf, isoDate, addDays } from '../trains-journey.js';
-import { renderJourney, renderNoStation, timeHint, holidayOf, DAY_WORDS, NO_TRAINS_CHRISTMAS } from '../trains-render-journey.js';
+import { parseQuestion, questionText, findStation, journey, journeyDate, journeyDateAt, dayWord, timetableOn, legs, viaMatters,
+    dayKindOf, dayKindAsked, isoDate, addDays } from '../trains-journey.js';
+import { renderJourney, renderNoStation, renderWhichStation, timeHint, holidayOf, DAY_WORDS, NO_TRAINS_CHRISTMAS } from '../trains-render-journey.js';
 import { londonNow, railwayToday, serviceMinutes } from '../trains-change.js';
+import { busiestStations } from '../trains-stations.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from '../trains-data.js';
 
 const dates = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };
@@ -30,37 +31,45 @@ const day = (m, d, y = 2026) => new Date(y, m - 1, d, 12);
 /** @param {string} crs @param {string|null} at @param {Date} date */
 const ask = (crs, at, date) => journey({ crs, at, date, timetables: TIMETABLES, dates });
 const deps = (/** @type {{ dep: string }[]} */ ts) => ts.map(t => t.dep);
+/** A line's place and time, as `parseQuestion` reads them with no clock. @param {string} text */
+const placeAndTime = (text) => { const { place, timeText, time } = parseQuestion(text); return { place, timeText, time }; };
+/**
+ * The trains leaving Marylebone at or after `from` that stop at `crs` on `date`, in the order they leave.
+ * @param {import('../trains-change.js').TrainRow[]} rows @param {string} crs @param {Date} date @param {string} from
+ */
+const departures = (rows, crs, date, from) => legs(rows, crs, date, 'out').filter(t => serviceMinutes(/** @type {string} */ (t.dep)) >= serviceMinutes(from))
+    .sort((a, b) => serviceMinutes(/** @type {string} */ (a.dep)) - serviceMinutes(/** @type {string} */ (b.dep)));
 /** Tags out, entities in: the words a reader sees. @param {string} html */
 const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
-describe('parseJourney — a place and a time typed as one line', () => {
+describe('parseQuestion — a place and a time typed as one line', () => {
     test('the owner\'s example and its variants', () => {
-        assert.deepEqual(parseJourney('Aylesbury, after 17:15'), { place: 'Aylesbury', timeText: '17:15', time: '17:15' });
-        assert.deepEqual(parseJourney('aylesbury 5.15pm'), { place: 'aylesbury', timeText: '5.15pm', time: '17:15' });
-        assert.deepEqual(parseJourney('High Wycombe'), { place: 'High Wycombe', timeText: '', time: null });
-        assert.deepEqual(parseJourney('Aylesbury'), { place: 'Aylesbury', timeText: '', time: null });
+        assert.deepEqual(placeAndTime('Aylesbury, after 17:15'), { place: 'Aylesbury', timeText: '17:15', time: '17:15' });
+        assert.deepEqual(placeAndTime('aylesbury 5.15pm'), { place: 'aylesbury', timeText: '5.15pm', time: '17:15' });
+        assert.deepEqual(placeAndTime('High Wycombe'), { place: 'High Wycombe', timeText: '', time: null });
+        assert.deepEqual(placeAndTime('Aylesbury'), { place: 'Aylesbury', timeText: '', time: null });
     });
 
     test('a time alone is a time, read by the time box\'s own parser', () => {
         for (const [typed, time] of [['17:15', '17:15'], ['1715', '17:15'], ['5.15pm', '17:15'], ['5.15 pm', '17:15'], ['515', '05:15'], ['12am', '00:00']]) {
-            assert.deepEqual(parseJourney(typed), { place: '', timeText: typed, time }, typed);
+            assert.deepEqual(placeAndTime(typed), { place: '', timeText: typed, time }, typed);
         }
         // Never a guess: a bare hour is no time, as it never was.
-        assert.deepEqual(parseJourney('5'), { place: '', timeText: '5', time: null });
+        assert.deepEqual(placeAndTime('5'), { place: '', timeText: '5', time: null });
     });
 
     test('the joining words go from either end of the place, never from inside it', () => {
-        assert.equal(parseJourney('after 5 pm to wycombe').place, 'wycombe');
-        assert.equal(parseJourney('after 5 pm to wycombe').time, '17:00');
-        assert.equal(parseJourney('to Harrow on the Hill at 9am').place, 'Harrow on the Hill');
-        assert.equal(parseJourney('17:15 to Gerrards Cross').place, 'Gerrards Cross');
-        assert.equal(parseJourney('Chalfont and Latimer, from 0800').place, 'Chalfont and Latimer');
-        assert.equal(parseJourney('   ').place, '');
+        assert.equal(placeAndTime('after 5 pm to wycombe').place, 'wycombe');
+        assert.equal(placeAndTime('after 5 pm to wycombe').time, '17:00');
+        assert.equal(placeAndTime('to Harrow on the Hill at 9am').place, 'Harrow on the Hill');
+        assert.equal(placeAndTime('17:15 to Gerrards Cross').place, 'Gerrards Cross');
+        assert.equal(placeAndTime('Chalfont and Latimer, from 0800').place, 'Chalfont and Latimer');
+        assert.equal(placeAndTime('   ').place, '');
     });
 
     test('a station with a time that is not one keeps the station and says the time is unread', () => {
-        assert.deepEqual(parseJourney('aylesbury 25:00'), { place: 'aylesbury', timeText: '25:00', time: null });
-        assert.deepEqual(parseJourney('aylesbury 5'), { place: 'aylesbury', timeText: '5', time: null });
+        assert.deepEqual(placeAndTime('aylesbury 25:00'), { place: 'aylesbury', timeText: '25:00', time: null });
+        assert.deepEqual(placeAndTime('aylesbury 5'), { place: 'aylesbury', timeText: '5', time: null });
     });
 });
 
@@ -79,6 +88,28 @@ describe('findStation — the Stations tab\'s own search', () => {
         assert.ok(slip.closest.includes('AYS'), `closest: ${slip.closest}`);
         assert.deepEqual(findStation('zzzz', STATIONS), { crs: null, others: [], closest: [] });
         assert.equal(findStation('marylebone', STATIONS).crs, null, 'every train starts at Marylebone; it is never the destination');
+    });
+
+    test('a town with two stations is asked, never chosen — the same on either timetable', () => {
+        for (const prefer of [busiestStations(TIMETABLES.now.SX.dep, Infinity), busiestStations(TIMETABLES.dec.SX.dep, Infinity)]) {
+            assert.deepEqual(findStation('bicester', STATIONS, prefer), { crs: null, others: [], closest: [], which: ['BCS', 'BIT'] });
+            assert.deepEqual(findStation('Bicester please', STATIONS, prefer).which, ['BCS', 'BIT']);
+            assert.equal(findStation('Bicester North', STATIONS, prefer).crs, 'BCS', 'a station named in full is that station');
+            assert.equal(findStation('aylesbury', STATIONS, prefer).crs, 'AYS', 'a town that is a station\'s whole name is that station');
+        }
+        const html = words(renderWhichStation('bham', ['BMO', 'BSW'], STATIONS));
+        assert.equal(html, 'Birmingham has two stations. Which one? Choose the station Birmingham Moor Street Birmingham Snow Hill');
+        assert.match(renderWhichStation('bicester via x', ['BCS', 'BIT'], STATIONS, 'via x'), /“via x” is not part of this answer/);
+    });
+});
+
+describe('dayKindAsked — the day a question is about', () => {
+    test('a day named, "today" and "tonight" turn it whatever tab is pressed; else the tab', () => {
+        const tue = new Date(2026, 11, 1, 10);                       // Tuesday 1 December
+        assert.equal(dayKindAsked('today', tue, 'SO'), 'SX', 'the Saturdays tab, and "today" on a Tuesday');
+        assert.equal(dayKindAsked('tonight', new Date(2026, 11, 5, 0, 30), 'SU'), 'SX', 'at 00:30 on a Saturday, tonight is Friday night');
+        assert.equal(dayKindAsked('sunday', tue, 'SX'), 'SU');
+        assert.equal(dayKindAsked('', tue, 'SO'), 'SO');
     });
 });
 
@@ -284,23 +315,23 @@ describe('renderJourney — a date Chiltern is still changing carries the page\'
 
 describe('parseJourney and findStation — the gaps', () => {
     test('noon, midday and midnight are times, alone or after a 12', () => {
-        assert.deepEqual(parseJourney('Aylesbury noon'), { place: 'Aylesbury', timeText: 'noon', time: '12:00' });
-        assert.equal(parseJourney('Aylesbury midday').time, '12:00');
-        assert.equal(parseJourney('after midnight to Banbury').time, '00:00');
-        assert.equal(parseJourney('Banbury after midnight').place, 'Banbury');
-        assert.equal(parseJourney('Aylesbury 12 noon').time, '12:00');
-        assert.equal(parseJourney('Aylesbury 3 noon').time, null, 'never a guess');
-        assert.equal(parseJourney('Noonhill').place, 'Noonhill', 'a word that only starts with it is not it');
+        assert.deepEqual(placeAndTime('Aylesbury noon'), { place: 'Aylesbury', timeText: 'noon', time: '12:00' });
+        assert.equal(placeAndTime('Aylesbury midday').time, '12:00');
+        assert.equal(placeAndTime('after midnight to Banbury').time, '00:00');
+        assert.equal(placeAndTime('Banbury after midnight').place, 'Banbury');
+        assert.equal(placeAndTime('Aylesbury 12 noon').time, '12:00');
+        assert.equal(placeAndTime('Aylesbury 3 noon').time, null, 'never a guess');
+        assert.equal(placeAndTime('Noonhill').place, 'Noonhill', 'a word that only starts with it is not it');
     });
 
     test('a name run into its time is split', () => {
-        assert.deepEqual(parseJourney('Aylesbury17:15'), { place: 'Aylesbury', timeText: '17:15', time: '17:15' });
-        assert.deepEqual(parseJourney('aylesbury5.15pm'), { place: 'aylesbury', timeText: '5.15pm', time: '17:15' });
+        assert.deepEqual(placeAndTime('Aylesbury17:15'), { place: 'Aylesbury', timeText: '17:15', time: '17:15' });
+        assert.deepEqual(placeAndTime('aylesbury5.15pm'), { place: 'aylesbury', timeText: '5.15pm', time: '17:15' });
     });
 
     test('a station\'s full name, then words the box does not read: the station, with those words said', () => {
-        assert.deepEqual(findStation(parseJourney('Aylesbury at the weekend').place, STATIONS), { crs: 'AYS', others: ['AVP'], closest: [], unused: 'at the weekend' });
-        const via = parseJourney('Aylesbury after 17:15 via Amersham');
+        assert.deepEqual(findStation(placeAndTime('Aylesbury at the weekend').place, STATIONS), { crs: 'AYS', others: ['AVP'], closest: [], unused: 'at the weekend' });
+        const via = placeAndTime('Aylesbury after 17:15 via Amersham');
         assert.equal(via.time, '17:15');
         assert.equal(findStation(via.place, STATIONS).unused, 'via Amersham');
         assert.equal(findStation('AYS tomorrow', STATIONS).crs, 'AYS');
@@ -366,7 +397,7 @@ describe('timeHint — a time the box cannot read', () => {
         assert.equal(w('12'), '“12” is not a time this box reads — add the minutes or am/pm: 12:00, 12am or 12pm.');
         assert.equal(w('17'), '“17” is not a time this box reads — add the minutes: 17:00.');
         for (const t of ['25:00', '0', '24', '99', '5.7', '']) assert.equal(w(t), 'Type a time like 17:15, 1715 or 5.15pm.', t);
-        assert.equal(parseJourney('Gerrards Cross for 9').timeText, '9', 'the station\'s time, as the box passes it');
+        assert.equal(placeAndTime('Gerrards Cross for 9').timeText, '9', 'the station\'s time, as the box passes it');
     });
 });
 
@@ -430,7 +461,7 @@ describe('parseQuestion — which way, and what the time is', () => {
         assert.equal(parseQuestion('Aylesbury').cue, '', 'no time, nothing to guess');
     });
     test('parseJourney keeps its three fields, and a chip writes the question back with its way and its cue', () => {
-        assert.deepEqual(parseJourney('from Aylesbury by 17:15'), { place: 'Aylesbury', timeText: '17:15', time: '17:15' });
+        assert.deepEqual(placeAndTime('from Aylesbury by 17:15'), { place: 'Aylesbury', timeText: '17:15', time: '17:15' });
         assert.equal(questionText('Aylesbury', parseQuestion('aylsbury after 17:15')), 'Aylesbury, after 17:15');
         assert.equal(questionText('Aylesbury', parseQuestion('aylsbury by 17:15')), 'Aylesbury, arriving by 17:15');
         assert.equal(questionText('Aylesbury', parseQuestion('from aylsbury 17:15')), 'from Aylesbury, after 17:15');

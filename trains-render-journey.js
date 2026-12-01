@@ -16,7 +16,7 @@
 import { escapeHtml as esc } from './roster-data.js';
 import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
-import { isoDate, dayWord, questionText } from './trains-journey.js';
+import { isoDate, dayWord, questionText, NAMED_DAYS } from './trains-journey.js';
 import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
 
 /**
@@ -29,8 +29,9 @@ export const holidayOf = (date) => date.getMonth() !== 11 ? null
 /** What Find a train says of Christmas Day, when no Chiltern train runs (owner, 28 Nov 2026; `renderJourney`). */
 export const NO_TRAINS_CHRISTMAS = 'No Chiltern trains run on Christmas Day.';
 
-/** Words that name a day — "tomorrow", "Monday", "sat", "weekend" — for which the day tabs are the way to ask. */
-export const DAY_WORDS = /\b(?:today|tonight|tomorrow|yesterday|weekends?|weekdays?|christmas|boxing|mon|tues?|weds?|thu|thurs?|fri|sat|sun|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)\b/i;
+/** Words that name a day — "tomorrow", "Monday", "sat", "weekend" — for which the day tabs are the way to ask: the words the
+ *  box reads (trains-journey.js → `NAMED_DAYS`), and the ones it does not. */
+export const DAY_WORDS = new RegExp(`\\b(?:${[...Object.keys(NAMED_DAYS), 'yesterday', 'weekends?', 'weekdays?', 'christmas', 'boxing'].join('|')})\\b`, 'i');
 
 /**
  * What the box says of a time it cannot read (trains-cards.js → `renderLookup`). A bare hour — "Gerrards Cross for 9" —
@@ -46,7 +47,7 @@ export function timeHint(typed) {
     return `<p class="card-explainer tr-lead">${ways ? `“${esc(typed.trim())}” is not a time this box reads — ${ways}.` : 'Type a time like 17:15, 1715 or 5.15pm.'}</p>`;
 }
 
-/** What the journey box says of Marylebone itself (`renderNoStation`): it answers trains coming back too (v27.61). */
+/** What the journey box says of Marylebone itself (`renderNoStation`): it answers trains coming back too. */
 export const MARYLEBONE_HINT = 'Every train on this page starts or ends at London Marylebone. Type the other station: '
     + '“Aylesbury, after 17:15” for a train there, or “from Aylesbury, after 17:15” for one coming back.';
 /** What the journey box says when it cannot read what was typed: how to ask, in the box's own example. */
@@ -79,7 +80,7 @@ export const JOURNEY_HINT = 'Type a station, a time like 17:15, 1715 or 5.15pm, 
  * with how to ask for another day only when they name one (`DAY_WORDS`), and, for "via Amersham", what the
  * answer does with a route.
  *
- * THE QUESTION AS ASKED, OR NONE (external review, v27.61): "by 17:15" (`j.by`) is the last train that arrives
+ * THE QUESTION AS ASKED, OR NONE: "by 17:15" (`j.by`) is the last train that arrives
  * by then, "leaving by 17:15" (`j.leaveBy`) the last that leaves by then, "from Aylesbury" (`j.dir === 'in'`) a
  * train coming back; where the books cannot answer (`j.missing`) or have ended (`j.beyond`), it says so, with the
  * planner — never another question's train. A time no word explains (`guessed`) opens the answer with how it was
@@ -230,6 +231,27 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         ? `<p class="tr-jr-ask">${j.leaving && isoDate(j.next.date) === isoDate(j.date) ? `Next train ${toWhere}` : `${j.last ? 'Last' : 'First'} train ${nextWord}`}</p>` + nextMeta(j.next) + first(j.next) + leaf(j.next) + sched(j.next)
         : `<p class="card-explainer tr-lead">None ${nextWord} either. For a journey with a change of train, check ${planner}.</p>`;
     return unread + readas + reading + ways + meta(j) + festive(j) + `<p class="tr-answer"><strong>${esc(none)}</strong></p>` + next + card + choose;
+}
+
+/**
+ * The journey box's answer for a town with more than one station (trains-journey.js → `findStation`, `which`): no train,
+ * but each station as a chip that puts it in the box with the question kept — never one chosen for the colleague
+ * (owner, 1 December 2026). Words after the town that the box does not read are said, as a station's are.
+ * @param {string} place  as typed
+ * @param {string[]} which  the town's stations
+ * @param {Readonly<Record<string, string>>} stations
+ * @param {string} [unused]  the words after the town's name
+ * @returns {string}
+ */
+export function renderWhichStation(place, which, stations, unused = '') {
+    // The town as its stations print it ("bham" is Birmingham), from as many words as were typed for it.
+    const typed = (unused ? place.slice(0, place.length - unused.length) : place).trim().split(/[\s-]+/).length;
+    const town = (stations[which[0]] ?? '').split(/[\s-]+/).slice(0, typed).join(' ');
+    const count = ['two', 'three', 'four'][which.length - 2] ?? String(which.length);
+    return `<p class="card-explainer tr-lead">${esc(`${town} has ${count} stations. Which one?`)}</p>`
+        + `<div class="tr-picks tr-jr-others"><p class="tr-picks-label">Choose the station</p>${which.map(c =>
+            `<button type="button" class="tr-pick" data-journey="${esc(c)}">${esc(stations[c] ?? c)}</button>`).join('')}</div>`
+        + (unused ? `<p class="card-explainer tr-note tr-unread">This box reads a station and a time, so “${esc(unused)}” is not part of this answer.</p>` : '');
 }
 
 /**

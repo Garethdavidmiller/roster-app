@@ -3,7 +3,7 @@
  * nav-panel-markup.js — The drawer's HTML: the overlay, the panel (its head, the pills, Latest, Reference and
  * the footer) and its two lightboxes, built once per `initNavPanel` and appended to document.body.
  *
- * Moved out of nav-panel.js (25 Nov 2026), which wires what this draws. WHAT it draws is DATA —
+ * Moved out of nav-panel.js, which wires what this draws. WHAT it draws is DATA —
  * nav-destinations.js's NAV_PAGES, NAV_INFORMATION and NAV_GUIDES, filtered by `visiblePills` — and the
  * argument behind the drawer's SHAPE (three zones, one pill per row, Reference expanded, `aria-expanded` the
  * fold's only state) is nav-panel.js's header, which is where a reader changing the drawer starts.
@@ -142,7 +142,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
                         <span class="nav-panel-guides-arrow" aria-hidden="true">▾</span>
                     </button>
                     <div id="navGuideSearchZone">
-                        <!-- Cross-guide search (v22.02). The box is a dumb input until first focus:
+                        <!-- Cross-guide search. The box is a dumb input until first focus:
                              nav-guide-search.js and the generated index load lazily then, so the
                              drawer costs every page boot nothing for it. Results render into the
                              list below as ordinary guide links — the delegated handler in nav-panel.js gives

@@ -128,11 +128,11 @@ test('buildSummaryRows: each extra carries its OWN estimate flag', () => {
         'the estimated half must be named as estimated, and the confirmed half must not be');
 });
 
-test('buildSummaryRows: estimate flags add " — estimate"/"(estimated)" labels', () => {
+test('buildSummaryRows: estimate flags add "(estimated)" labels', () => {
     const html = buildSummaryRows({
         ...SUM_BASE, _bpThisPeriod: 500, _bpIsEstimate: true, _hppForPeriod: 120, _hppIsEstimate: true, grossWithBp: 2620,
     });
-    assert.ok(html.includes('Back pay lump sum (pay award — estimate)'));
+    assert.ok(html.includes('Back pay lump sum (pay award) <span class="sum-est">(estimated)</span>'));
     assert.ok(html.includes('<span class="sum-est">(estimated)</span>'));
 });
 
@@ -400,7 +400,7 @@ test('buildBreakdownRows: SL-skip note only with an active plan; cumulative + bp
     assert.ok(buildBreakdownRows({ ...BD_BASE, usingCumulative: true }).includes('Tax adjusted using Year to Date figures'));
     const extras = buildBreakdownRows({ ...BD_BASE, _bpThisPeriod: 500, _bpIsEstimate: true, _hppForPeriod: 120, _hppIsEstimate: true });
     assert.ok(extras.includes('bd-extra'));
-    assert.ok(extras.includes('Back pay lump sum (pay award — estimate)</span><span class="b-val">+£500.00</span>'));
+    assert.ok(extras.includes('Back pay lump sum (pay award) (estimated)</span><span class="b-val">+£500.00</span>'));
     assert.ok(extras.includes('Holiday Pay Premium (estimated)</span><span class="b-val">+£120.00</span>'));
 });
 

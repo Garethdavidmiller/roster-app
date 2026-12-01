@@ -40,9 +40,9 @@
  *
  * ── WHAT MOVING THIS MUST NOT BREAK ─────────────────────────────────────────────────────────────
  *
- * 1. `overtime-format.js` RE-EXPORTS all six, so every consumer and both existing suites are
- *    untouched — the same device `admin-roster-upload.js` uses for `roster-review-states.js`.
- *    Do not "tidy" the re-export away without moving all eight import sites in the same commit.
+ * 1. Every consumer imports these from HERE, never through `overtime-format.js`, which hands none of them
+ *    on (`overtime-clock.test.mjs` → "the clock has one door"): a re-export let a second declaration hide
+ *    behind a working import.
  * 2. `canRestoreNow` has a SERVER twin and `overtime-parity.test.mjs` compares the two by
  *    BEHAVIOUR over a table of states. Moving the function does not move that obligation.
  * 3. Nothing here may import anything. It is arithmetic over numbers, which is what lets it be
@@ -120,7 +120,7 @@ export function shouldResyncClock(correctedNow, deadlines, readAt = null) {
 }
 
 /**
- * May this withdrawal be undone? The CLIENT copy of the rule (v21.26).
+ * May this withdrawal be undone? The CLIENT copy of the rule.
  *
  * ⚠️ THE SAME RULE EXISTS SERVER-SIDE, in `functions/overtime-core.js` (`canRestoreParticipant`),
  * and THAT one is the protection — this copy only decides what the panel OFFERS. The pattern is

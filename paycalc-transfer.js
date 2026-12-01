@@ -139,12 +139,12 @@ function nameOfEntry(key, prefix) {
  * @param {{ reason: 'list-failed' } | { reason: 'read-failed', unreadable: string[] }} failure
  *   `collectBackupEntries`'s refusal
  * @param {string} prefix `pcPrefix()`
- * @param {string} button the label of the button that was tapped, to tap again
+ * @param {string} button the label of the button that was selected, to select again
  * @param {string} nothing what did not happen: "Nothing was saved." / "Nothing was copied."
  * @returns {string}
  */
 export function unreadableBackupLine(failure, prefix, button, nothing) {
-    const retry = `${nothing} Tap ${button} to try again.`;
+    const retry = `${nothing} Select ${button} to try again.`;
     if (failure.reason === 'list-failed') {
         return "This device wouldn't list the pay data saved on it, so a backup made now could be missing "
             + `some of it. ${retry}`;
@@ -407,7 +407,7 @@ export function backupFilename(member, when) {
 /**
  * Apply a restore as an all-or-nothing REPLACE over a storage that cannot do transactions.
  *
- * ── WHY THIS IS A MODULE AND NOT A LOOP IN THE CARD (v19.84, external review P1) ───────────────
+ * ── WHY THIS IS A MODULE AND NOT A LOOP IN THE CARD ───────────────
  *
  * The previous ladder lived inline in `paycalc-transfer-card.js` and had a hole that its own
  * comments show it was trying to avoid. It snapshotted only the keys that ALREADY EXISTED, so:
@@ -514,9 +514,7 @@ export function applyRestore({ read, set, del, existing, entries }) {
 
     // Only now remove what the backup does not contain. An own-property check, not `k in entries`:
     // `in` walks the prototype chain, so a key named `constructor` would report as present and
-    // survive. `hasOwnProperty.call`, NOT `Object.hasOwn` (Safari 15.4+) — same call auth-policy.js
-    // makes for the same reason: this module is the pay-data trust boundary, and it is the last
-    // place that should hard-throw on an iPhone stuck below iOS 15.4 (v22.12).
+    // survive.
     const surplus = [...existing].filter(k => !Object.prototype.hasOwnProperty.call(entries, k));
     for (const k of surplus) del(k);
 

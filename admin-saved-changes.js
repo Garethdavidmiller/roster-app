@@ -26,7 +26,7 @@ import { escapeHtml, teamMembers } from './roster-data.js';
 import { auth, writeWithClaimRetry } from './firebase-client.js';
 import { planAlDelete } from './admin-al-week-save.js';
 import { TYPES, rowValueText } from './admin-shift-types.js';
-import { keepWholeHtml } from './admin-period-dates.js';
+import { keepWholeHtml, retryButtonHtml } from './admin-period-dates.js';
 import { getAllOverrides, removeFromCache, isTruncated, coversAllStaff, OVERRIDES_QUERY_CAP, loadOverrides, withManualDuplicates,
          asShown, deleteIfUnchanged, deleteChunks, staleDeleteVerdict, DELETE_REFUSED, deleteFailureLine, hasOverrideAuthorityFor, loadFailedFor } from './admin-override-store.js';
 import { setStatus } from './status-text.js';
@@ -142,7 +142,7 @@ export function renderTable() {
         if (tableBody) tableBody.innerHTML = failed
             ? `<div class="override-state">${globalThis.navigator?.onLine === false
                 ? 'You\'re offline — saved changes can\'t be checked until you reconnect.' : 'Couldn\'t load saved changes.'}`
-              + '<br><span class="reload-link" data-retry-member role="button" tabindex="0">↻ Retry</span></div>'
+              + `<br>${retryButtonHtml('data-retry-member')}</div>`
             : '<div role="status"><span class="visually-hidden">Loading saved changes…</span></div>'
               + '<div class="skeleton-row" aria-hidden="true"></div>'.repeat(3);
         return;
@@ -227,7 +227,7 @@ function _updateBulkDeleteVisibility() {
     const bulkDeleteBtn      = document.getElementById('bulkDeleteBtn');
     const selectAllOverrides = /** @type {HTMLInputElement|null} */ (document.getElementById('selectAllOverrides'));
     const checkedCount = tableBody?.querySelectorAll('.row-select:checked').length ?? 0;
-    if (bulkDeleteBtn) { bulkDeleteBtn.style.display = checkedCount > 0 ? 'inline-block' : 'none'; if (bulkDeleteBtn.classList.contains('confirming')) disarmConfirm(bulkDeleteBtn, 'Delete selected'); }   // a changed selection disarms (v25.06)
+    if (bulkDeleteBtn) { bulkDeleteBtn.style.display = checkedCount > 0 ? 'inline-block' : 'none'; if (bulkDeleteBtn.classList.contains('confirming')) disarmConfirm(bulkDeleteBtn, 'Delete selected'); }   // a changed selection disarms
     if (selectAllOverrides) {
         const total = tableBody?.querySelectorAll('.row-select').length ?? 0;
         selectAllOverrides.checked       = total > 0 && checkedCount === total;
@@ -326,9 +326,6 @@ function _initOverridesTable() {
             if (target.closest('.btn-delete')) return _handleDelete(e);
             if (target.closest('.btn-edit'))   return _onEditRow(e);
             if (target.closest('[data-retry-member]')) retry();
-        });
-        tableBody.addEventListener('keydown', (e) => {
-            if ((e.key === 'Enter' || e.key === ' ') && /** @type {Element} */ (e.target).closest('[data-retry-member]')) { e.preventDefault(); retry(); }
         });
         tableBody.addEventListener('change', (e) => {
             if (/** @type {Element} */ (e.target).closest('.row-select')) _updateBulkDeleteVisibility();

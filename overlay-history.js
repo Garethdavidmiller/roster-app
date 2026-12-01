@@ -4,7 +4,7 @@
  * popstate listener that drives it, the external pop owners (the nav drawer), `whenHistorySettled`, and
  * `followLinkOutOf` for a link that leaves the page from inside a lightbox.
  *
- * Moved out of overlay.js (25 Nov 2026), which RE-EXPORTS every name here: pages and modules import them
+ * Moved out of overlay.js, which RE-EXPORTS every name here: pages and modules import them
  * from overlay.js as they always have, and `createLightbox` — this stack's main client — stays there.
  *
  * Android Back button: opening any overlay pushes a shallow history entry and
@@ -54,7 +54,7 @@ export function _pushOverlayState(closeHandler) {
  * Is this overlay's close handler at the TOP of the stack — i.e. is it the one the user can
  * actually see and interact with?
  *
- * WHY (v19.53). Every open overlay attaches its OWN `document`-level keydown listener, so a single
+ * WHY. Every open overlay attaches its OWN `document`-level keydown listener, so a single
  * Escape fired all of them. Android Back was already correct (one history entry is consumed per
  * press, so only the topmost handler runs) and so was the ✕ (it belongs to one overlay) — Escape
  * was the odd one out, and it was the dangerous one: with two one-time NOTICES open, one keypress
@@ -95,7 +95,7 @@ export function _clearOverlayHistory(closeHandler) {
     history.back();
 }
 
-// External pop owners (v16.23). nav-panel.js manages its OWN history entry (the drawer) outside
+// External pop owners. nav-panel.js manages its OWN history entry (the drawer) outside
 // this stack; without coordination, the popstate from the drawer's history.back() — or a hardware
 // Back while the drawer is open — reached this handler and POPPED an unrelated overlay handler
 // (concretely: closing the nav drawer while Team Week View was active invoked toggleTeamView and
@@ -110,7 +110,7 @@ export function registerPopInterceptor(fn) { _popInterceptors.push(fn); }
  *  interceptor can't claim the echo). */
 export function suppressNextPop() { _suppressPops++; }
 
-// ── WHEN HAS A BUTTON-CLOSE ACTUALLY LANDED? (v23.61) ────────────────────────────────────────────
+// ── WHEN HAS A BUTTON-CLOSE ACTUALLY LANDED? ────────────────────────────────────────────
 //
 // `_clearOverlayHistory` calls `history.back()`, and the browser answers with a popstate LATER —
 // asynchronously, after the call returns. Anything that pushes a history entry in between (a
@@ -160,7 +160,7 @@ window.addEventListener('popstate', () => {
     try { fn?.(); } finally { _handlingPop = false; }
 });
 
-// ── A LINK OUT OF THE PAGE FROM INSIDE A LIGHTBOX (18 Nov 2026) ──────────────────────────────────────
+// ── A LINK OUT OF THE PAGE FROM INSIDE A LIGHTBOX ──────────────────────────────────────
 //
 // An open lightbox holds a history entry with THIS page's address (`_pushOverlayState`), and a plain link
 // followed from inside it — a one-time notice's call to action, an About panel's page link — stacked the

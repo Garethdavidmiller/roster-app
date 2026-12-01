@@ -966,7 +966,7 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
 });
 
 // ── A THUMB'S ROWS (polish pass, 29 Nov 2026) ───────────────────────────────────────────────────
-// About's rows drew 33px and Print 34px, and the sign-in card's "← Back to roster" — a signed-out visitor's way
+// About's rows drew 33px and Print 34px, and the sign-in card's "← Back to calendar" — a signed-out visitor's way
 // out, and on an installed iPhone the only one — a 17px line. Measured on a touch screen, where each now takes
 // 44px; a box measurement is the right one here, because none of them has an invisible expander.
 test('on a touch screen About\'s rows and the sign-in card\'s way back are each 44px tall', async ({ page, browser }, info) => {
@@ -990,7 +990,7 @@ test('on a touch screen About\'s rows and the sign-in card\'s way back are each 
     await out.goto('/settings.html');
     const back = out.locator('#loginOverlay a.login-back');
     await expect(back).toBeVisible();
-    expect((await back.boundingBox())?.height ?? 0, '← Back to roster').toBeGreaterThanOrEqual(44);
+    expect((await back.boundingBox())?.height ?? 0, '← Back to calendar').toBeGreaterThanOrEqual(44);
     await context.close();
 });
 
@@ -1701,7 +1701,7 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
             if (await body.evaluate(el => el.classList.contains('open'))) continue;
             await body.evaluate(el => {
                 const card = el.closest('.card, .content-card');
-                /** @type {HTMLElement|null|undefined} */ (card?.querySelector('.card-toggle-arrow') ?? card?.querySelector('.card-header-toggle'))?.click();
+                /** @type {HTMLElement|null|undefined} */ (card?.querySelector('.collapse-chevron') ?? card?.querySelector('.card-header-toggle'))?.click();
             });
         }
         // The ring is drawn on `:focus-visible`, and a script's focus() answers it the way the last
@@ -1753,7 +1753,7 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
  * named as the ones to pay first are PAID (the Pay Calculator polish pass): `#clearBtn` — "Clear all
  * entries", destructive, 16px tall — and the two paycalc checkboxes that decide money (pension
  * membership, a postgraduate loan). The ticks are now wrapped by their row's `<label>`, and the small
- * text controls carry the `.help-btn` invisible hit area under a coarse pointer; five paycalc entries
+ * text controls carry the `.btn-card-tips` invisible hit area under a coarse pointer; five paycalc entries
  * came off this list in the same commit, as the ratchet requires.
  *
  * `.disclaimer-toggle` is the one that may turn out not to be a defect at all: "More ▼" sits

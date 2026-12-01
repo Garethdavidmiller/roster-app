@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
     OBJECTIVES, GENTLE_THRESHOLD_MINUTES, DEFAULT_BLOCK_TARGET, lineStartProfile, weekStep,
     breakLength, boundaryRest, scoreOrder, cost, reorderLines, applyOrder,
-    blockRuns, longestBlockOf, blockExcess, spareSpread, longestRunFor, runExcess,
+    blockRuns, blockExcess, spareSpread, longestRunFor, runExcess,
 } from '../link-designer-adjacency.js';
 import { runDesignChecks, ROTATING_LINES, DEFAULT_MAX_RUN } from '../link-designer-design.js';
 import { generatePatterns, generateLink } from '../link-designer-generate.js';
@@ -199,7 +199,7 @@ describe('blockRuns — how many weeks in a row on much the same shift', () => {
     test('a whole rotation inside one band is ONE block, not a partition artefact', () => {
         assert.deepEqual(runs(['06:00-14:00', '06:30-14:30', '07:00-15:00', '07:30-15:30']), [4]);
         const p = rota(['06:00-14:00', '06:30-14:30', '07:00-15:00', '07:30-15:30']);
-        assert.equal(longestBlockOf(p, Object.keys(p)), 4);
+        assert.equal(scoreOrder(p, Object.keys(p)).longestBlock, 4);
     });
 
     // ── THE REPORTED FIGURE IS A PROPERTY OF THE CIRCLE (whole-app review, Nov 2026) ──────────────
@@ -235,7 +235,6 @@ describe('blockRuns — how many weeks in a row on much the same shift', () => {
         // first week is the four around the peak: 10:30, 12:00, 10:30, 09:00.
         const p = rota(['06:00-14:00', '07:30-15:30', '09:00-17:00', '10:30-18:30', '12:00-20:00',
             '10:30-18:30', '09:00-17:00', '07:30-15:30']);
-        assert.equal(longestBlockOf(p, Object.keys(p)), 4);
         assert.equal(scoreOrder(p, Object.keys(p)).longestBlock, 4);
     });
 
@@ -267,7 +266,7 @@ describe('blockRuns — how many weeks in a row on much the same shift', () => {
                 const k = Object.keys(p);
                 const b = blockRuns(p, k);
                 seen.add(b.join(','));
-                if (b.length) assert.equal(b[0], longestBlockOf(p, k), `${base.join(' ')}: the charged and the reported block differ`);
+                assert.equal(b[0] ?? 0, scoreOrder(p, k).longestBlock, `${base.join(' ')}: the charged and the reported block differ`);
                 assert.deepEqual(b, [...b].sort((x, y) => y - x), `${base.join(' ')}: the partition is not longest first`);
             }
             assert.equal(seen.size, 1, `${base.join(' ')} partitions ${[...seen].join(' or ')}`);

@@ -27,17 +27,17 @@
  *   1. NEVER WHILE A GESTURE IS LIVE. A Calendar draw replaces `#calendarDisplay`, and the swipe's
  *      three panels live in it: a draw that landed mid-gesture detached them, the commit then
  *      animated dead nodes, and the grid froze on the OLD month while the title, the legend and
- *      the saved month moved on (v16.23). So work that replaces the grid waits for the WHOLE
+ *      the saved month moved on. So work that replaces the grid waits for the WHOLE
  *      gesture — pointerdown to resolution, and the commit's cooldown — and it asks again at every
  *      tick, because a new gesture can begin before the tick that follows the last one.
  *   2. ONE WAIT, AND WHAT IS OWED IS SETTLED TOGETHER. A name change and a held repaint are one
  *      draw, of the new name. With two independent timers the page drew twice, and for up to 60ms
  *      showed the old name's month under the new name in the picker. A name change is never
  *      dropped, only held: the picker has already moved, and a dropped change left it showing one
- *      name over another's roster for good (v16.19).
+ *      name over another's roster for good.
  *   3. THE SURFACE IS ASKED WHEN THE WORK RUNS, not when it was asked for. Team View can be opened
  *      while a draw is held; a Calendar draw then would paint the month into the display Team View
- *      is using (v16.21). The held draw is dropped — leaving Team View draws the Calendar afresh —
+ *      is using. The held draw is dropped — leaving Team View draws the Calendar afresh —
  *      and the name is still saved.
  *   4. NOTHING IS REPAINTED BEFORE THE WORKSPACE EXISTS. A background repaint asked for at stage
  *      `shell` has nothing to repaint: the first grant builds the workspace, and draws it.
@@ -172,10 +172,10 @@ export function createRedrawScheduler({ gestureLive, teamViewOn, drawCalendar, d
          * page's arrow keys change the MONTH instead of the day. So a draw that replaces a focused
          * day cell gives focus to the new grid's anchor cell — and when the new panel has no day
          * cells ("Checking this month", the failure panel) the focus is OWED to the grid that follows
-         * it (10 Nov 2026), as long as it is still nowhere: a reader who has since moved it to a
+         * it, as long as it is still nowhere: a reader who has since moved it to a
          * control keeps it there.
          *
-         * WHICH CELL (26 Nov 2026). A BACKGROUND draw — a read landing, the date turning, access
+         * WHICH CELL. A BACKGROUND draw — a read landing, the date turning, access
          * coming back — gives focus back to the SAME DAY: nobody pressed anything, so a reader who
          * had arrowed from the 16th to the 18th was thrown back to the 16th (the grid's anchor) by a
          * read they never asked for. A draw somebody pressed for (PageDown, T, a button, a swipe)

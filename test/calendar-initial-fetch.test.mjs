@@ -437,7 +437,7 @@ describe('failure path', () => {
         _fetchImpl = () => Promise.reject(new Error('fail'));
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
         await flushAsync();
-        assert.equal(getSyncChip()?.textContent, "⚠ Couldn't update — try again");
+        assert.equal(getSyncChip()?.textContent, "⚠ Couldn’t update — try again");
     });
 
     test('retry is wired via onclick — one click issues exactly one request', async (t) => {
@@ -641,7 +641,7 @@ describe('a refused read re-locks; a failed one offers the retry', () => {
         await flushAsync();
         assert.equal(lost, 0, 'a network failure on the retry was treated as lost access');
         assert.notEqual(chip._removed, true, 'the chip is still the way to try again');
-        assert.equal(chip.textContent, "⚠ Couldn't update — try again");
+        assert.equal(chip.textContent, "⚠ Couldn’t update — try again");
     });
 
     // cal-data-4 (10 Nov 2026). A phone opened in a signal gap kept the saved copy and "Couldn't
@@ -706,7 +706,7 @@ describe('sync-chip state machine', () => {
         const chip = getSyncChip();
         assert.ok(chip, 'chip should still exist after timeout');
         assert.ok(chip._classes.has('sync-chip-error'));
-        assert.equal(chip.textContent, "⚠ Couldn't update — try again");
+        assert.equal(chip.textContent, "⚠ Couldn’t update — try again");
         assert.equal(chip.disabled, false);
     });
 
@@ -805,7 +805,7 @@ describe('retry', () => {
         await flushAsync();
 
         assert.ok(chip._classes.has('sync-chip-error'));
-        assert.equal(chip.textContent, "⚠ Couldn't update — try again");
+        assert.equal(chip.textContent, "⚠ Couldn’t update — try again");
         assert.equal(chip.disabled, false);
     });
 
@@ -931,7 +931,7 @@ describe('retry', () => {
         t.mock.timers.tick(9999);
         assert.equal(chip.textContent, '↻ Retrying…', 'the limit fired early');
         t.mock.timers.tick(1);
-        assert.equal(chip.textContent, "⚠ Couldn't update — try again", 'still "Retrying…" after the limit');
+        assert.equal(chip.textContent, "⚠ Couldn’t update — try again", 'still "Retrying…" after the limit');
         assert.equal(chip.disabled, false, 'the control did not come back');
         assert.ok(chip._classes.has('sync-chip-error'));
         assert.equal(_clearMonthsHistory.length - releasedBefore, 3, 'the re-claimed months were not released');
@@ -956,7 +956,7 @@ describe('retry', () => {
         chip._fire('click');
         await flushAsync(5);
         t.mock.timers.tick(10000);
-        assert.equal(chip.textContent, "⚠ Couldn't update — try again", 'premise: the limit has passed');
+        assert.equal(chip.textContent, "⚠ Couldn’t update — try again", 'premise: the limit has passed');
         const before = rendered;
         answer();
         await flushAsync(5);
@@ -990,7 +990,7 @@ describe('retry', () => {
         _fetchImpl = () => Promise.reject(new Error('the retry fails at once'));
         chip._fire('click');
         await flushAsync(5);
-        assert.equal(chip.textContent, "⚠ Couldn't update — try again", 'premise: the failure was reported');
+        assert.equal(chip.textContent, "⚠ Couldn’t update — try again", 'premise: the failure was reported');
         const released = _clearMonthsHistory.length;
         const owed = _owedHistory.length;
         t.mock.timers.tick(20000);
@@ -1497,7 +1497,7 @@ describe('the owed retry survives having nowhere to show it', () => {
 
         const chip = getSyncChip();
         assert.ok(chip, 'the owed retry must appear now that there is somewhere to put it');
-        assert.equal(chip.textContent, "⚠ Couldn't update — try again");
+        assert.equal(chip.textContent, "⚠ Couldn’t update — try again");
         assert.equal(chip.disabled, false, 'and it must be usable, not a decoration');
         assert.equal(typeof chip.onclick, 'function', 'with the retry actually wired');
     });
@@ -1618,7 +1618,7 @@ describe('the retry survives a calendar re-render', () => {
 
         const chip = getSyncChip();
         assert.ok(chip, 'the retry is still owed, so it must still be reachable after a swipe');
-        assert.equal(chip.textContent, "⚠ Couldn't update — try again");
+        assert.equal(chip.textContent, "⚠ Couldn’t update — try again");
         assert.equal(typeof chip.onclick, 'function', 'and still wired, not a decoration');
     });
 

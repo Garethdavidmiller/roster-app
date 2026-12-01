@@ -28,9 +28,9 @@ import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
 import { recordPageLatency, markPageReady, clearLoginStart } from './perf-reporter.js';
 import * as OTD from './overtime-data.js';
-import {
-    weekLabel, weekSpan, deadlineLabel, shouldResyncClock,
-} from './overtime-format.js';
+import { weekLabel, weekSpan } from './overtime-format.js';
+import { deadlineLabel } from './overtime-phase.js';
+import { shouldResyncClock } from './overtime-clock.js';
 import { CARD_TIPS } from './overtime-tips.js';
 import { renderWeekForm } from './overtime-form.js';
 import { createReviewController } from './overtime-review-controller.js';
@@ -90,13 +90,13 @@ export function init() {
     // The service worker, BEFORE the access gate below (whole-app review, Oct 2026) — the sign-in and
     // "not open to you" branches return early, and a signed-out view must still take an update, as
     // Operations and Link Designer do. A release must not take a half-answered form, or a submit on its way,
-    // with it (v24.61) — `currentForm` is null until the form exists, so the check costs nothing earlier.
+    // with it — `currentForm` is null until the form exists, so the check costs nothing earlier.
     const _busy = () => !!currentForm?.isDirty() || !!currentForm?.isSubmitting();
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });
 
     /**
      * The reviewer's workspace — horizon, week selection, detail, creation preview, confirm bar,
-     * and the state that has to agree about which week is on screen (v21.88).
+     * and the state that has to agree about which week is on screen.
      *
      * A page holding BOTH surfaces is deliberate (see overtime.html), and it is still not a reason
      * for one coordinator to hold both: nothing in the reviewer's world is reachable from the
@@ -119,7 +119,7 @@ export function init() {
             // hardest: overtime wires the drawer even for a signed-out visitor ("so an unauthorised
             // visitor can leave", above), so the refusal was reachable without a race.
             authReady: sessionReady,
-            // No session, no document: this page sheds a PIN holder's identity, so a read is refused or cache-answered (contracts-a lead).
+            // No session, no document: a visitor signed out (the drawer is wired for them too) reads none.
             canReadDocuments: () => !!currentUser,
             currentPage: 'overtime',
             memberName: currentUser,
@@ -190,7 +190,7 @@ export function init() {
         // "you" was — the name lived only in the drawer footer, behind the burger. On a shared
         // device that is a colleague's availability amended under their still-signed-in session,
         // with nothing on screen to catch it. The surface is ADMIN'S OWN locked member bar
-        // (v21.58, owner request) — the same "Staff member" field a self-service member sees
+        // (owner request) — the same "Staff member" field a self-service member sees
         // there, locked to the one name it can hold — so both pages answer "who am I acting as?"
         // in one visual language. A real <select>, disabled: there is genuinely nobody else to
         // pick. Filled here because start() runs once, after any in-place sign-in, so the name is final.
@@ -249,7 +249,7 @@ export function init() {
         review.wireConfirmBar();
         wireDeadlineResync();
 
-        // ── Leaving a half-filled form asks first (v21.48, external review; iPhone audit, Nov 2026) ──
+        // ── Leaving a half-filled form asks first (external review; iPhone audit, Nov 2026) ──
         //
         // `confirmDiscard` guards every navigation THIS PAGE performs — another week, the list, a
         // rebuilding resync. The logo LEAVES the page, so it asks page-session's own question
@@ -263,7 +263,7 @@ export function init() {
         warnOnUnload(formDirty);
         askBeforeLeavingByDrawer(formDirty);
 
-        // ── The reviewer's week, and the horizon above it, must not go quietly stale (v21.48) ───
+        // ── The reviewer's week, and the horizon above it, must not go quietly stale ───
         //
         // The workspace is a one-off snapshot, and the page states its age ("Availability as at…")
         // without ever improving it: a reviewer who opened a week at 09:00 and looked again at
@@ -369,7 +369,7 @@ export function init() {
         // never when it FAILED. Switching on failure hides the error the member is looking at and
         // replaces it with a different card, which reads as the page ignoring them.
         //
-        // ── THE TAB STRIP ABOVE IS WHAT MAKES THAT SAFE (v21.94) ────────────────────────────────
+        // ── THE TAB STRIP ABOVE IS WHAT MAKES THAT SAFE ────────────────────────────────
         //
         // It used to appear only when BOTH surfaces existed, and that combination was a trap: a
         // reviewer during the restricted beta has no form (`canSubmit` false), so a failed
@@ -429,7 +429,7 @@ export function init() {
      * tap-through list otherwise — reasonable when a reviewer created one week at a time, so one
      * open window was the ordinary case and a list meant a genuine choice.
      *
-     * Automatic creation (v20.61) fills the whole planning horizon, and a window stays open until
+     * Automatic creation fills the whole planning horizon, and a window stays open until
      * eleven days before its week, so **several are open simultaneously, permanently**. The
      * list stopped being the exception and became the only path: every member, every visit, tapped
      * through an index before reaching anything they could fill in. That is a step that exists
@@ -439,7 +439,7 @@ export function init() {
      * wants to answer further ahead, and closed weeks below that as history. Nothing is hidden; the
      * ordering just matches the urgency.
      *
-     * ── SOONEST-CLOSING, BUT ONLY AMONG THE ONES STILL TO DO (v20.86) ───────────────────────────
+     * ── SOONEST-CLOSING, BUT ONLY AMONG THE ONES STILL TO DO ───────────────────────────
      *
      * It was the soonest-closing OPEN week full stop, which lands on a form that is already
      * submitted whenever the nearest deadline belongs to a week the member has dealt with. The
@@ -716,7 +716,7 @@ export function init() {
                     <span class="ot-state-icon" aria-hidden="true">${paused ? '⏸️' : '🔒'}</span>
                     ${paused ? "Overtime availability, where you told the roster team when you could work overtime, isn’t in use at the moment. If it comes back, your manager will let you know."
                         : "Overtime availability isn’t open to everyone yet. Your manager will let you know when it is."}
-                    <a href="./" class="role-card-back">← Back to roster</a>
+                    <a href="./" class="role-card-back">← Back to calendar</a>
                 </div>`;
         }
     }

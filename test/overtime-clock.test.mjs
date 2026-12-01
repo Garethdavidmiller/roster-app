@@ -45,29 +45,18 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const { SUBMIT_GRACE_MS, submitDisposition, canRestoreNow } = clock;
 
-/** The six names the split moved. Written out, because deriving them from the module under test
- *  would make the re-export contract below assert that a thing equals itself. */
+/** The clock's six names. Written out, because deriving them from the module under test would make the check below
+ *  assert that a thing is absent from where it was never looked for. */
 const MOVED = [
     'SUBMIT_GRACE_MS', 'DEADLINE_SYNC_WINDOW_MS', 'clockOffset',
     'submitDisposition', 'shouldResyncClock', 'canRestoreNow',
 ];
 
-describe('the re-export is complete and identical', () => {
-    test('every moved name is still reachable from overtime-format.js', () => {
-        // Eight modules and two suites import from there. This is the contract that lets the split
-        // be invisible to all of them.
-        const missing = MOVED.filter(n => !(n in format));
-        assert.deepEqual(missing, [], `overtime-format.js no longer re-exports: ${missing.join(', ')}`);
-    });
-
-    test('they are the SAME objects, not a second declaration', () => {
-        // Teeth: replacing the `export { … } from './overtime-clock.js'` line with local copies
-        // leaves every import resolving and every consumer running. Only identity can see it.
-        for (const n of MOVED) {
-            assert.equal(format[n], clock[n],
-                `${n} differs between overtime-format.js and overtime-clock.js — the re-export has ` +
-                'become a re-declaration, and there are now two clocks');
-        }
+describe('the clock has one door', () => {
+    test('overtime-format.js does not hand on the clock\'s names: each is imported from overtime-clock.js', () => {
+        // A re-export layer let a second declaration hide behind a working import; with one door there is nowhere to.
+        assert.deepEqual(MOVED.filter(n => n in format), []);
+        assert.deepEqual(MOVED.filter(n => !(n in clock)), []);
     });
 });
 

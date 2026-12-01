@@ -528,6 +528,21 @@ describe('the receipt names the save that just happened', () => {
         assert.equal(f.win.submission.firstAcceptedAt, LOADED, 'the first submission keeps its own time');
     });
 
+    test('a day the saved version leaves empty is empty once it is shown — never this screen\'s answer', async () => {
+        const saved = answeredWeek('all_day');
+        delete saved[DATES[6]];
+        submitResults = [{ ok: false, code: 'revision-conflict', data: { lastMutationId: 'somebody-else', currentRevision: 8, days: saved } },
+            { ok: true, data: { revision: 9 } }];
+        const f = await mountForm();
+        await f.fillWeek();
+        await f.submit();
+        await created.find(e => e.textContent === 'Show the saved version').fire('click');
+        await f.submit();
+        const sends = calls.filter(c => c.call === 'submit');
+        // Refused as unfinished, or sent without the day: never with this screen's answer blended in.
+        assert.ok(sends.length === 1 || !(DATES[6] in sends[1].answers), 'the empty day was sent with the local answer blended in');
+    });
+
     test('a no-op changes nothing, so the time it last changed stands', async () => {
         submitResults = [{ ok: true, data: { revision: 3, noop: true, serverNow: NOW } }];
         const f = await mountForm({ win: { submission: loaded() } });

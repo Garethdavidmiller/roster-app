@@ -544,7 +544,7 @@ test('WIRING: every write, the document commit and the push record are bounded b
 // ── ownWritesSent — a checked write waits for this device's own queue first (v25.95) ───────────────
 // The wiring (that firebase-client.js asks about its own Firestore) is firebase-client.test.mjs; the
 // use (no transaction before the answer, and what each answer does) is admin-override-store.test.mjs
-// block 8 and admin-roster-upload.test.mjs. What is pinned here is the rule's three answers.
+// block 8 and operations-roster-upload.test.mjs. What is pinned here is the rule's three answers.
 describe('ownWritesSent — how long a checked write waits for this device\'s queued saves', () => {
     it('true as soon as the queue has drained', async () => {
         assert.equal(await ownWritesSent(async () => {}, 1_000), true);
@@ -776,4 +776,16 @@ describe('ownWritesSentFor — what it tells, and an abandoned wait', () => {
         assert.equal(await ownWritesSentFor(neverDrains, async () => ({ metadata: { hasPendingWrites: false } }), [{ id: 'a' }], 10,
             { onSettled: () => { throw new Error('x'); } }), true);
     });
+});
+
+// THE ONE PLACE CALLERS IMPORT FROM. The write gate (write-gate.js) and the own-writes wait (own-writes.js) are modules of
+// their own, and claim-retry.js hands on every name in them — the SAME function, so the gate's module state (an
+// unconfirmed write, a background write in flight) is one count whichever name a caller reached it by.
+test('claim-retry.js re-exports write-gate.js and own-writes.js whole, as the same bindings', async () => {
+    const all = await import('../claim-retry.js');
+    for (const mod of [await import('../write-gate.js'), await import('../own-writes.js')]) {
+        const names = Object.keys(mod);
+        assert.ok(names.length > 0);
+        for (const n of names) assert.equal(/** @type {any} */ (all)[n], /** @type {any} */ (mod)[n], `${n} is not handed on as the same binding`);
+    }
 });

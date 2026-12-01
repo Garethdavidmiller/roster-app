@@ -1305,7 +1305,7 @@ describe('setupRosterAuth stamps `member`, and takes back an account it never st
     });
 
     test('an account an admin gave a claim BY HAND is adopted, never reset', async () => {
-        // admin-auth.js tells an admin with no admin claim to set one in the console, which produces
+        // operations-account-setup.js tells an admin with no admin claim to set one in the console, which produces
         // `{ admin: true }` and no name. Only the Admin SDK or the console can set a claim, so ANY
         // claim is proof the account is not self-registered — and resetting it would reset the admin
         // pressing the button and revoke the session making the call.

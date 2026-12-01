@@ -1964,7 +1964,7 @@ test('a week CREATED after its initial deadline flags nobody as a late submitter
     }, { rest, opened });
     await page.goto('/overtime.html');
     await expect(page.locator('#otWeekContent')).toContainText('T. Bibi');
-    await expect(page.locator('#otWeekContent')).not.toContainText('Submitted after initial deadline');
+    await expect(page.locator('#otWeekContent')).not.toContainText('Submitted after the first deadline');
 });
 
 test('a single-revision head costs NO revision read, and a changed one still derives (v21.47)', async ({ page }) => {
@@ -1976,7 +1976,7 @@ test('a single-revision head costs NO revision read, and a changed one still der
     //
     // The teeth bite twice, deliberately. The shared `revisions` seed below belongs to J. Sumaili
     // (the two-revision head). If the skip regresses, T. Bibi's read comes back with SUMAILI's
-    // revisions — and derives a bogus "Changed after initial deadline" marker under Bibi's name —
+    // revisions — and derives a bogus "Changed after the first deadline" marker under Bibi's name —
     // AND the read count goes to 5. Either alone could be argued with; together they can't.
     await seedSession(page, 'H. Croft');
     const D0 = '2026-08-30';
@@ -2014,11 +2014,11 @@ test('a single-revision head costs NO revision read, and a changed one still der
     await expect(page.locator('#otWeekContent')).toContainText('T. Bibi');
     await expect(page.locator('#otWeekContent')).toContainText('J. Sumaili');
     // Sumaili's history still derives from the real read: day 0 moved from all_day to unavailable.
-    await expect(page.locator('#otWeekContent')).toContainText('Changed after initial deadline');
+    await expect(page.locator('#otWeekContent')).toContainText('Changed after the first deadline');
     // …and exactly once. Two of them means Bibi was given Sumaili's revisions — the poisoned-read
     // signature of a regressed skip.
     expect(await page.locator('#otWeekContent').innerText()).not.toMatch(
-        /Changed after initial deadline[\s\S]*Changed after initial deadline/);
+        /Changed after the first deadline[\s\S]*Changed after the first deadline/);
     // The arithmetic: participants + submissions + Sumaili's revisions + the one roster read.
     // Bibi's revisions are the read that must NOT happen; a regression reads 5.
     expect(await page.evaluate(() => (window.__E2E || {}).docReads || 0),

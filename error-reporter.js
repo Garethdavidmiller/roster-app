@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * error-reporter.js — Lightweight uncaught-error reporter (v13.31)
+ * error-reporter.js — Lightweight uncaught-error reporter
  *
  * Registers window.onerror and window.onunhandledrejection handlers.
  * Filters noise (cross-origin errors, known browser quirks, session-level duplicates).
@@ -11,7 +11,7 @@
  * established — the Firestore write requires a member or the admin (v24.56; the staff PIN's viewer
  * could too, until the PIN was retired from the client, 23 Nov 2026).
  *
- * ── THE THREE CANONICAL CALL SITES (v13.78) ─────────────────────────────────────────────────────
+ * ── THE THREE CANONICAL CALL SITES ─────────────────────────────────────────────────────
  *
  * NEVER call this bare. Without an auth context every write is silently rejected by the rules, so
  * the error log looks HEALTHY because it is broken — which is the one failure mode a reporter must
@@ -25,7 +25,7 @@
  *          calendarAuthReady.finally(() => { initErrorReporter(); … })
  *
  *      A locked Calendar therefore never starts the reporter, and nothing signs in anonymously to
- *      make it: the rules accept no anonymous session (v20.12), and the switch that last restored
+ *      make it: the rules accept no anonymous session, and the switch that last restored
  *      one on this page (`CALENDAR_PIN_ACCESS`, its `open` mode) was retired v24.34. The access
  *      decision runs `reconcileExpiredIdentity()` first, so a valid named identity is PRESERVED
  *      rather than raced or replaced.
@@ -47,6 +47,7 @@ import { lsGet } from './ls.js';
 import { AUTH_KEY } from './session.js';
 import { shouldReport, DIAGNOSTIC_PREFIX } from './client-errors.js';
 import { SLOW_SAVE_EVENT } from './slow-save.js';
+import { isStandalone } from './display-mode.js';
 
 // Deduplicate within the current page session — one Firestore write per distinct message.
 const _seen = new Set();
@@ -63,7 +64,7 @@ function _report(err, src = '') {
     try {
         // Plain-object rejections (reject({code:…})) stringify to "[object Object]" — one useless
         // record whose dedup key then suppressed every OTHER distinct object rejection for the
-        // session. Serialise them (bounded) so the Error Log shows the actual payload (v16.23).
+        // session. Serialise them (bounded) so the Error Log shows the actual payload.
         const message = (err instanceof Error ? err.message
             : (err !== null && typeof err === 'object')
                 ? (() => { try { return JSON.stringify(err).slice(0, 300); } catch { return String(err); } })()
@@ -120,7 +121,7 @@ export function initErrorReporter() {
 let _slowSavesLogged = 0;
 
 /**
- * How long a sign-in TOKEN took to arrive, measured from the moment the save became slow (v24.55).
+ * How long a sign-in TOKEN took to arrive, measured from the moment the save became slow.
  * Firestore cannot send a request without one, so a slow save has two broad causes and this is what
  * tells them apart: a token that took seconds means AUTH is the bottleneck; a token in milliseconds
  * with the save still waiting means the CONNECTION to the server is — with one caveat (v24.57,
@@ -152,7 +153,7 @@ function _tokenText(id) {
 }
 
 /**
- * The background half of the diagnostic line, for one save (v25.87): how much of the wait the page
+ * The background half of the diagnostic line, for one save: how much of the wait the page
  * spent hidden, which for an installed iPhone app means FROZEN (`trackHiddenTime`, slow-save.js).
  * Most of the wait in the background is the phone's doing, not the connection's; none of it means
  * the time was spent waiting on the connection. A figure that could not be measured says so rather
@@ -165,7 +166,7 @@ function _hiddenText(ms) {
 }
 
 /**
- * The own-saves half of the diagnostic line, for one save (22 Nov 2026): whether the save waited for
+ * The own-saves half of the diagnostic line, for one save: whether the save waited for
  * this device's earlier saves to reach the server first, how long, and how that ended
  * (`trackOwnWritesWaits`, slow-save.js; the wait is `ownWritesSent`, claim-retry.js). "ran out" is the
  * eight-second limit; since 24 Nov 2026 it says what the save's own records then showed
@@ -188,7 +189,7 @@ function _ownWritesText(w) {
 
 /**
  * Record a save the SERVER took longer than SLOW_SAVE_MS to confirm while the browser said it was
- * ONLINE (v24.54). Not an error: a DIAGNOSTIC, written to the one log the admin can already read.
+ * ONLINE. Not an error: a DIAGNOSTIC, written to the one log the admin can already read.
  * It exists because an installed iPhone app took longer than that on every week-grid save with full
  * signal, and nothing recorded which part was slow or on what. An offline-when-slow save is the
  * expected case and is not recorded. Same fields as any error, so the rules need nothing new.
@@ -200,8 +201,8 @@ function _reportSlowSave(d) {
         if (d?.id !== undefined) _tokens.delete(d.id);
         if (!d || !d.onlineWhenSlow || _slowSavesLogged >= 3) return;
         _slowSavesLogged++;
-        const installed = !!(window.matchMedia?.('(display-mode: standalone)')?.matches || /** @type {any} */ (navigator).standalone);
-        // "fail", not "refuse" (v24.57): a save can also end on the device — abandoned by a sign-out.
+        const installed = isStandalone();
+        // "fail", not "refuse": a save can also end on the device — abandoned by a sign-out.
         _report(`${DIAGNOSTIC_PREFIX}: the save took ${((d.ms ?? 0) / 1000).toFixed(1)}s to ${d.ok === false ? 'fail' : 'be confirmed'} — a ${d.batched ? 'batched ' : ''}save while the phone said it was online · ${_hiddenText(d.hiddenMs)} · ${token}${_ownWritesText(d.ownWrites)} · installed app: ${installed ? 'yes' : 'no'}`, location.pathname);
     } catch { /* never surface a secondary error from the reporter */ }
 }

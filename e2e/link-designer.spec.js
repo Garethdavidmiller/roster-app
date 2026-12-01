@@ -154,7 +154,7 @@ test('links: the bin\'s Restore and Remove for good stay inside their row at 320
 });
 
 // The paused card's way out shares its words' left edge (29 Nov 2026 polish): the refusal cards' padded link stood 8px in.
-test('links: the paused card\'s Back to roster lines up with the words above it', async ({ page }) => {
+test('links: the paused card\'s Back to calendar lines up with the words above it', async ({ page }) => {
     await pauseLinkDesigner(page);
     await seedSession(page, 'G. Miller');
     await page.goto('/link-designer.html');
@@ -2978,6 +2978,30 @@ test('links: a window edit during a first save does not re-arm Save for a second
     expect(creates, 'exactly one design was created').toBe(1);
 });
 
+// Every shortlisted proposal kept its build targets under one key, the one a new design starts from too: tuning one
+// proposal's table changed the next one's.
+test('links: a shortlisted proposal\'s build targets are its own', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => localStorage.setItem('myb_links_welcome_seen', '1'));
+    await page.goto('/link-designer.html');
+    await page.locator('#linksEmptyProposals').click();
+    await proposalOptions(page).filter({ hasText: 'Balanced V6' }).click();
+    await expect(activeDesignName(page)).toHaveText('Balanced V6');
+    await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
+    const spare = page.locator('#genSpareLines');
+    const before = await spare.inputValue();
+    await spare.fill('9');
+    await spare.dispatchEvent('input');
+    await openDesignPicker(page);
+    await proposalOptions(page).filter({ hasText: 'Level Crossing' }).click();
+    await expect(activeDesignName(page)).toHaveText('Level Crossing');
+    await expect(spare, 'Level Crossing opens on its own table').toHaveValue(before);
+    await openDesignPicker(page);
+    await proposalOptions(page).filter({ hasText: 'Balanced V6' }).click();
+    await expect(spare, 'and Balanced V6 kept its tuning').toHaveValue('9');
+});
+
 // Generate with a proposal open builds a NEW design, but the in-flight first save of the proposal's
 // copy was not told: when it landed, the copy's new id was stamped on the generated design, whose
 // next save then overwrote the copy (whole-app review, Oct 2026).
@@ -5246,11 +5270,11 @@ test('links: "Save mine as new" after a colleague\'s save asks nothing more, kee
     await expect(next).toContainText('Name for the copy');
     await expect(next).not.toContainText('last save');
     await next.locator('.dialog-btn-confirm').click();
-    await expect(activeDesignName(page)).toHaveText('Morning heavy copy');
+    await expect(activeDesignName(page)).toHaveText('Morning heavy — copy');
     await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
     await waitForReadsToLand(page);
     await openDesignPicker(page);
-    await expect(designOptions(page).filter({ hasText: 'Morning heavy copy' }), 'the copy left the list when the older answer landed').toHaveCount(1);
+    await expect(designOptions(page).filter({ hasText: 'Morning heavy — copy' }), 'the copy left the list when the older answer landed').toHaveCount(1);
     await page.locator('#designPickerClose').click();
     await sheetAction(page, 'compareBtn');
     await page.locator('#compareChips .design-chip-name[data-id="d1"]').click();
@@ -6071,6 +6095,10 @@ test('paused: a designer arriving at the Link Designer is told it is paused, and
     await expect(page.locator('#loginOverlay')).toBeHidden();
     await expect(page.locator('#navMenuBtn'), 'the drawer stays, so a visitor can leave').toBeVisible();
     await expect(card.locator('a[href="./"]')).toBeVisible();
+    // The drawer's logo opens About, as on every page (it did nothing here).
+    await page.locator('#navMenuBtn').click();
+    await page.locator('#navPanelBrand').click();
+    await expect(page.locator('#iconLightbox.open')).toBeVisible();
     expect(errors).toEqual([]);
 });
 

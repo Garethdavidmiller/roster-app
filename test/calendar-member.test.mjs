@@ -208,19 +208,19 @@ describe('getSelectedMemberIndex — in-memory backstop', () => {
 // on every render — so Admin rewriting that key under a live Calendar (another tab, or a Back that
 // restores this page from the back/forward cache) drew one person under a picker naming another, and
 // re-picking the named one changed nothing. The page's selection is now held once it is known.
-describe('the selection a live page draws', () => {
-    /** The picker as calendar-app.js builds it at start-up; returns the name it shows selected. */
-    function buildPicker() {
-        /** @type {any[]} */ const opts = [];
-        const mk = (/** @type {string} */ tag) => ({ tag, _kids: /** @type {any[]} */ ([]), value: '', textContent: '', selected: false,
-            disabled: false, label: '', appendChild(/** @type {any} */ c) { this._kids.push(c); return c; } });
-        const select = { appendChild(/** @type {any} */ c) { (c.tag === 'optgroup' ? c._kids : [c]).forEach(o => opts.push(o)); return c; } };
-        Object.defineProperty(select, 'innerHTML', { set() { opts.length = 0; }, get() { return ''; } });
-        /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => (id === 'teamMemberSelect' ? select : null), createElement: mk };
-        populateTeamMemberDropdown();
-        return () => opts.find(o => o.selected)?.textContent;
-    }
+/** The picker as calendar-app.js builds it at start-up; returns the name it shows selected. */
+function buildPicker(populate = populateTeamMemberDropdown) {
+    /** @type {any[]} */ const opts = [];
+    const mk = (/** @type {string} */ tag) => ({ tag, _kids: /** @type {any[]} */ ([]), value: '', textContent: '', selected: false,
+        disabled: false, label: '', appendChild(/** @type {any} */ c) { this._kids.push(c); return c; } });
+    const select = { appendChild(/** @type {any} */ c) { (c.tag === 'optgroup' ? c._kids : [c]).forEach(o => opts.push(o)); return c; } };
+    Object.defineProperty(select, 'innerHTML', { set() { opts.length = 0; }, get() { return ''; } });
+    /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => (id === 'teamMemberSelect' ? select : null), createElement: mk };
+    populate();
+    return () => opts.find(o => o.selected)?.textContent;
+}
 
+describe('the selection a live page draws', () => {
     test('a key rewritten under the page does not move the grid off the picker', () => {
         store.set(MEMBER_KEY, 'B. Jones');
         const pickerShows = buildPicker();
@@ -259,6 +259,66 @@ describe('the selection a live page draws', () => {
         assert.equal(page.getSelectedMemberIndex(), 0, 'premise: the default, after a name that left the roster');
         store.set(MEMBER_KEY, 'B. Jones');                 // another Calendar tab picks somebody
         assert.equal(page.getCurrentMember().name, 'A. Smith', 'the grid moved off the default the picker shows');
+    });
+});
+
+// ── A LOGIN WITH NO ROSTER ROW IS ASKED FOR A NAME (owner decision) ─────────────────────────────
+//
+// An Other Staff login (or a manager whose row is hidden) has no roster of its own. Falling back to
+// CONFIG.DEFAULT_MEMBER_NAME drew an admin's roster and leave as though they were the reader's, so
+// such a login meets the same "choose your name" prompt as a brand-new visitor — until it picks.
+describe('a signed-in login with no visible roster row', () => {
+    const HIDDEN = { name: 'C. Brown' };   // hidden: true in the fixture
+
+    test('gets the first-run prompt, and asking whom to draw does not end it', () => {
+        _session = HIDDEN;
+        assert.equal(isFirstRun(), true, 'a login with no roster was shown the default member');
+        assert.equal(getSelectedMemberIndex(), 0, 'premise: the index callers fall back to');
+        assert.equal(isFirstRun(), true, 'asking which member to draw held the default as a choice');
+    });
+
+    test('the picker leads with the placeholder and selects nobody', () => {
+        _session = HIDDEN;
+        const pickerShows = buildPicker();
+        assert.equal(pickerShows(), '— Choose your name —');
+    });
+
+    test('a pick ends the prompt, and the next load opens on it', () => {
+        _session = HIDDEN;
+        saveSelectedMember(1);
+        assert.equal(isFirstRun(), false);
+        assert.equal(getCurrentMember().name, 'B. Jones');
+        assert.equal(store.get(MEMBER_KEY), 'B. Jones');
+    });
+
+    test('a saved pick of a visible member still opens on it', () => {
+        _session = HIDDEN;
+        store.set(MEMBER_KEY, 'B. Jones');
+        assert.equal(isFirstRun(), false);
+        assert.equal(getCurrentMember().name, 'B. Jones');
+    });
+
+    // THE ORDER THIS COULD BREAK: the picker asks isFirstRun BEFORE getSelectedMemberIndex clears a
+    // stale saved name, and the grid asks AFTER. A page that loaded holding a removed member's name
+    // must give the same answer both times, or the picker selects the default while the grid shows
+    // the prompt (or the reverse).
+    test('loaded with a removed member saved: the picker and the grid agree, before and after the key is cleared', async () => {
+        store.set(MEMBER_KEY, 'Z. Nobody');
+        const page = await import('../calendar-member.js?loaded-with-a-removed-member-and-a-hidden-login');
+        _session = HIDDEN;
+        assert.equal(page.isFirstRun(), true, 'before the stale key is cleared');
+        const pickerShows = buildPicker(page.populateTeamMemberDropdown);
+        assert.equal(pickerShows(), '— Choose your name —', 'the picker selected the default member');
+        assert.equal(store.get(MEMBER_KEY), undefined, 'premise: building the picker cleared the stale key');
+        assert.equal(page.isFirstRun(), true, 'after the stale key is cleared, the grid would draw the default');
+    });
+
+    test('a reader with NO session who loaded with a removed member keeps the default (H1)', async () => {
+        store.set(MEMBER_KEY, 'Z. Nobody');
+        const page = await import('../calendar-member.js?loaded-with-a-removed-member-signed-out');
+        assert.equal(page.isFirstRun(), false);
+        assert.equal(page.getSelectedMemberIndex(), 0);
+        assert.equal(page.isFirstRun(), false);
     });
 });
 

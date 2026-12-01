@@ -22,24 +22,25 @@
  *
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
  *
- * Every colleague on a normal CEA contract and the managers, since `PHASE` became 'open' (v25.60, owner, 9 Nov 2026), with
- * the admin and the named previewers (CONFIG.NEWLINK_PREVIEW, v25.33), who had it alone while it was a preview (auth-policy.js
- * `newlink`, nav-destinations.js `newlinkAudienceOnly`, both read through `canOpenNewlink`). The sign-in is the
+ * Every colleague on a normal CEA contract and the managers while `PHASE` is 'open' (owner, 9 Nov 2026), with the admin and
+ * the named previewers (CONFIG.NEWLINK_PREVIEW), who have it alone in 'preview' (auth-policy.js `newlink`,
+ * nav-destinations.js `newlinkAudienceOnly`, both read through `canOpenNewlink`). The sign-in is the
  * app's ordinary front door rather than a protection — the proposals are public files — and the retired station PIN never read
  * this page (owner: "No, signed-in only"); a leftover PIN session signs out on arrival, as on every page.
  *
- * ── AND WHO IT IS NOT FOR IS TOLD, NOT SENT AWAY (sign-in audit B1, 13 Nov 2026) ────────────────────────────────
+ * ── AND WHO IT IS NOT FOR IS TOLD, NOT SENT AWAY ────────────────────────────────────────────────────────────────
  *
  * A link to this page travels in group chats, so colleagues it is not for open it: a bilingual contract, which keeps its
- * own links (owner, 8 Nov 2026), a CES, a Dispatcher. The sign-in card said nothing about the page, and a sign-in that
- * landed was answered with "Signed in — opening New link…" and a silent jump to the Calendar, every time. So the card
- * says what the page is and who it is for (`ABOUT`, as Admin, Pay and Trains do), and a signed-in colleague outside the
+ * own links (owner, 8 Nov 2026), a CES, a Dispatcher. A silent jump to the Calendar after the sign-in told them nothing,
+ * so the card says what the page is and who it is for (`ABOUT`, as Admin, Pay and Trains do), and a signed-in colleague outside the
  * audience gets the page's chrome — header, drawer, sign-out — round one card saying the same, with the way back
- * (`showNotForYou`). Those are the only words on the page that are not newlink-render.js's: they belong to the gate.
+ * (`showNotForYou`, in the app's one refusal card, role-card.js). Those are the only words on the page that are not
+ * newlink-render.js's: they belong to the gate.
  */
 
 import { SHARED_SCREEN } from './login-core.js';
-import { formatISO, escapeHtml, teamMembers } from './roster-data.js';
+import { formatISO, teamMembers, isOtherStaff } from './roster-data.js';
+import { roleCard } from './role-card.js';
 import { initNavPanel } from './nav-panel.js';
 import { sessionReady, reconcileExpiredIdentity } from './session.js';
 import { signOutAndLeave, onReturnToPage } from './page-session.js';
@@ -148,26 +149,19 @@ function start(member, admitted) {
  * @param {string} member  the signed-in name
  */
 function showNotForYou(member) {
-    // THE APP'S ONE REFUSAL CARD (polish review, 26 Nov 2026): Admin's and the Pay Calculator's `.role-card` — the sign-in
-    // card's panel, a masthead, the reason, a "What it does" box and "← Back to roster" — where this page had a full-width page
-    // card and a navy button of its own. Two doors that look nothing alike read as two different apps (shared.css). The
-    // reason fits the reader: an Other Staff login has no contract to speak of, and Admin refuses it too.
-    const other = teamMembers.find(m => m.name === member)?.otherStaff === true;
-    const card = document.createElement('div');
-    card.className = 'role-card';
-    card.id = 'nlNotForYou';
-    card.innerHTML = `<div class="role-card-icon" aria-hidden="true">🔁</div>
-        <h2 class="role-card-title">${other ? 'The new link is for the CEA roster' : 'The new link doesn’t apply to your contract'}</h2>
-        <p class="role-card-why">${other
+    // The app's one refusal card (role-card.js). The reason fits the reader: an Other Staff login has no contract to speak
+    // of, and Admin refuses it too.
+    const row = teamMembers.find(m => m.name === member);
+    const other = !!row && isOtherStaff(row);
+    el('newlinkMain')?.replaceChildren(roleCard('nlNotForYou', {
+        icon: '🔁',
+        title: other ? 'The new link is for the CEA roster' : 'The new link doesn’t apply to your contract',
+        why: other
             ? 'It is the proposed new rota for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.'
-            : 'It is the proposed new rota for colleagues on a normal CEA contract, and yours keeps its own link.'}</p>
-        <div class="login-about">
-            <p class="field-eyebrow">What it does</p>
-            ${ABOUT.lines.map(line => `<p class="login-about-line">${escapeHtml(line)}</p>`).join('')}
-        </div>
-        <p class="login-help">${other ? 'The Calendar, Trains and Settings work as normal.' : 'Your own roster carries on as it is.'}</p>
-        <a href="./" class="role-card-back">← Back to roster</a>`;
-    el('newlinkMain')?.replaceChildren(card);
+            : 'It is the proposed new rota for colleagues on a normal CEA contract, and yours keeps its own link.',
+        about: ABOUT.lines,
+        help: other ? 'The Calendar, Trains and Settings work as normal.' : 'Your own roster carries on as it is.',
+    }));
 }
 
 /**
@@ -208,7 +202,6 @@ function wirePack() {
     }
 }
 
-/** The day the status card was last drawn for. @type {string} */
 /** Whether this reader is offered the ways to the Links Selector (set by `start`, read by every redraw). */
 let calendarLinks = false;
 
@@ -216,6 +209,7 @@ let calendarLinks = false;
  *  are held to one word by links-selector-core.test.mjs). */
 const WEEKS_PARAM = 'weeks';
 
+/** The day the status card was last drawn for. @type {string} */
 let statusDay = '';
 
 /**

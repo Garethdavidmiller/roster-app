@@ -4,7 +4,7 @@
  *
  * `guide.html`, `fip.html` and, since v27.10, `links.html` (the old address of the Link Designer) are redirect stubs (`REDIRECT_PAGES` in scripts/app-pages.mjs). On
  * Firebase Hosting a 301 in firebase.json answers them before they load, and keeps the #fragment and
- * the ?query. The GitHub Pages mirror — where most staff still open the app — serves no redirects, so
+ * the ?query. The GitHub Pages mirror — where about half the staff still open the app — serves no redirects, so
  * there the stub IS the redirect, and a meta refresh can only go to a fixed address: an old bookmark
  * to `fip.html#country-de` opened the FIP guide at the top with Germany shut, and `guide.html?from=…`
  * lost the back arrow's page. This carries both across, and replaces the history entry, so Back does

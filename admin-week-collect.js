@@ -31,8 +31,9 @@ import { composeTimedValue } from './clock-input.js';
 
 // ── THE REST-DAY WARNING'S WORDS (owner, 30 Nov 2026) ─────────────────────────────────────────────
 // Leave picked on a day the Calendar shows as rest is saved only once the warning is accepted, and then
-// it uses a leave day. ONE home for its words: the row draws them (admin-week-editor.js), and this
-// module and the save's own check (admin-app.js) refuse a day with them.
+// it uses a leave day. ONE home for its words: the row draws them (admin-week-editor.js), the preview
+// beside Save says what a day waits for (admin-day-change.js), and this module and the save's own check
+// (admin-week-save-flow.js) refuse a day with them.
 
 /** The warning's one answer — a toggle on the row. */
 export const USE_A_LEAVE_DAY = 'Use a leave day';

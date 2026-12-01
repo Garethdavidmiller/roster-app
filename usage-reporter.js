@@ -16,7 +16,7 @@
  * called (after the Firebase Auth session is being established) so the writes satisfy
  * the analytics rule, which needs a member or the admin (`isKnownIdentity`, v24.56).
  *
- * ── ONE IDENTITY FOR BOTH ACCOUNT COUNTS (v19.95) ───────────────────────────────────
+ * ── ONE IDENTITY FOR BOTH ACCOUNT COUNTS ───────────────────────────────────
  *
  * The account metric and the address counters (`_recordOrigin`) key on the same identity:
  * whoever is acting on this device. Until v19.95 the account metric keyed on a separate
@@ -44,7 +44,7 @@
  * records the page view — somebody opened the page — but no member-device and no address,
  * because there is no member to name.
  *
- * ── A RELEASE RELOAD IS NOT A VISIT (v25.00) ────────────────────────────────────────
+ * ── A RELEASE RELOAD IS NOT A VISIT ────────────────────────────────────────
  *
  * When an update reaches an open page the app reloads it itself, usually while it is hidden
  * (sw-register.js). That is not somebody opening a page — in September it was about one
@@ -57,6 +57,7 @@ import { lsGet, lsSet } from './ls.js';
 import { monthKey, dayKey, shouldCountMonth, rollingMove, originLabel } from './usage-stats.js';
 import { CONFIG } from './roster-data.js';
 import { loadFollowedRelease } from './perf-reporter.js';
+import { isStandalone } from './display-mode.js';
 
 /**
  * Record a page view, and — when the acting member can be identified — count them toward
@@ -112,7 +113,7 @@ export function recordUsage(page, signedIn = null, selected = null) {
 
 /**
  * Count this account once per rolling window per ADDRESS, and separately once per window per
- * address for the INSTALLED app — each count sitting on the latest day it was earned (v25.00).
+ * address for the INSTALLED app — each count sitting on the latest day it was earned.
  *
  * The two flags are independent on purpose. A single flag would freeze whichever mode the account
  * happened to use first, so anyone who opened a browser tab before opening the installed app would
@@ -129,11 +130,7 @@ function _recordOrigin(identity) {
     try {
         const now = new Date();
         const origin = originLabel(location.hostname);
-        let installed = false;
-        try {
-            installed = !!(window.matchMedia?.('(display-mode: standalone)')?.matches
-                || /** @type {any} */ (window.navigator).standalone);
-        } catch { /* matchMedia unavailable — treat as a browser tab */ }
+        const installed = isStandalone();
 
         const seenKey = `myb_origin_seen_${identity}`;
         const pwaKey  = `myb_origin_pwa_${identity}`;
@@ -153,7 +150,7 @@ function _recordOrigin(identity) {
 }
 
 /**
- * Record an anonymous "opened" count for a document or guide (v18.20). Same counter store as
+ * Record an anonymous "opened" count for a document or guide. Same counter store as
  * page views (analytics/pv_<YYYY-MM>.counts) and the same write-time admin exclusion — the
  * developer's own opens are never recorded. No dedup: every open counts ("how many times"),
  * unlike the active-account metric. Item ids (also allowlisted in firestore.rules):

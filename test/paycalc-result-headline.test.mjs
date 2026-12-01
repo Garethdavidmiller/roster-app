@@ -236,13 +236,15 @@ describe('what the estimate says it INCLUDES', () => {
 
     test('back pay and HPP together, each hedged only when unconfirmed', () => {
         assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200 }), /inc\. back pay & HPP/);
-        assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200, bpIsEstimate: true }), /inc\. est\. back pay & HPP/);
+        assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200, bpIsEstimate: true }), /inc\. estimated back pay & HPP\)/);
+        assert.match(L({ bpThisPeriod: 500, hppForPeriod: 200, hppIsEstimate: true }), /inc\. back pay & estimated HPP\)/,
+            'an estimated premium beside confirmed back pay was described as confirmed');
     });
 
     test('either alone', () => {
         assert.match(L({ bpThisPeriod: 500 }), /\(inc\. back pay\)/);
         assert.match(L({ hppForPeriod: 200 }), /\(inc\. HPP\)/);
-        assert.match(L({ hppForPeriod: 200, hppIsEstimate: true }), /\(inc\. HPP estimate\)/);
+        assert.match(L({ hppForPeriod: 200, hppIsEstimate: true }), /\(inc\. estimated HPP\)/);
     });
 
     test('neither — no empty parenthesis', () => {

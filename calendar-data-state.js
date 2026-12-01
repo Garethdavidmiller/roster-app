@@ -15,7 +15,7 @@
  * anything is outstanding.
  *
  * Before v20.40 that is exactly what happened on a fresh browser — `_startCalendarWorkspace()`
- * started the three-month fetch and then rendered synchronously. The two-phase load (v19.01) covers
+ * started the three-month fetch and then rendered synchronously. The two-phase load covers
  * a RETURNING device, because phase 1 paints from the local Firestore cache; a device with no cache
  * has nothing to paint from, so the base roster went up while the authoritative read was in flight.
  * `.calendar-fetching` shimmers the cells, which reads as *loading*, not as *this may be wrong* —

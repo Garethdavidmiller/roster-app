@@ -12,7 +12,7 @@
  * helpers from it is a cycle, however tidily it reads. One import line saved is not worth a cycle
  * in the module every page's Operations card depends on.
  *
- * ── WHY THE SPLIT (v21.32) ──────────────────────────────────────────────────────────────────────
+ * ── WHY THE SPLIT ──────────────────────────────────────────────────────────────────────
  *
  * This was one 1,137-line module holding three cards, and the coordinator ratchet was one edit from
  * refusing it. The response was SPLIT rather than EXTRACT because no RULE was in here to take out —
@@ -29,7 +29,7 @@ import { CONFIG } from './roster-data.js';
 import { linkDesignerEnabled, overtimeEnabled } from './auth-policy.js';
 
 /**
- * The privacy footer both reporting cards end on — ONE declaration, two consumers (v21.29).
+ * The privacy footer both reporting cards end on — ONE declaration, two consumers.
  *
  * It was written twice, and the two copies had drifted into saying the same two things in the
  * opposite order and slightly different words. That matters more here than ordinary duplication:
@@ -44,7 +44,7 @@ const PRIVACY_FOOTER = 'Your own opens while signed in as admin are excluded. An
 /**
  * Emoji + label for each page id — shared by the Usage and App Speed cards.
  *
- * ── READ FROM THE DRAWER, NOT KEPT BESIDE IT (26 Nov 2026) ──────────────────────────────────────
+ * ── READ FROM THE DRAWER, NOT KEPT BESIDE IT ──────────────────────────────────────
  *
  * This was a hand-kept table, and a missing entry was invisible until the page had traffic: both
  * cards fall back to the raw id and a generic 📄, so `overtime` rendered lower-case beside six
@@ -90,7 +90,7 @@ function withEveryStaffPage(counts, ids) {
     return [...counts, ...ids.filter(id => !have.has(id)).map(page => ({ page, count: 0 }))];
 }
 
-/** Document/guide OPEN counters (v18.20) — share the pv_ counts map with the page ids above but
+/** Document/guide OPEN counters — share the pv_ counts map with the page ids above but
  *  render as their own "opens" group (an open is a different act from a page view). Emojis match
  *  each feature's in-app icon (nav drawer / notification signature).
  * @type {Record<string, { emoji: string, label: string }>}
@@ -134,6 +134,40 @@ function _cardLoadError(content, message, retryFn) {
     content.appendChild(btn);
 }
 
+/**
+ * The "This month / Last month" pair the Usage and App Speed cards share: a labelled group of two buttons, each saying
+ * whether it is pressed, starting on "This month".
+ * @param {(which: 'this'|'last') => void} onChange called with the month newly pressed, never for the one already on
+ * @returns {HTMLElement}
+ */
+function _monthToggle(onChange) {
+    const group = document.createElement('div');
+    group.className = 'speed-toggle';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Time window');
+    /** @type {'this'|'last'} */ let active = 'this';
+    for (const [key, label] of /** @type {Array<['this'|'last', string]>} */ ([['this', 'This month'], ['last', 'Last month']])) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'speed-toggle-btn' + (key === active ? ' speed-toggle-btn--on' : '');
+        btn.textContent = label;
+        btn.dataset.month = key;
+        btn.setAttribute('aria-pressed', String(key === active));
+        btn.addEventListener('click', () => {
+            if (active === key) return;
+            active = key;
+            group.querySelectorAll('.speed-toggle-btn').forEach(b => {
+                const on = /** @type {HTMLElement} */ (b).dataset.month === active;
+                b.classList.toggle('speed-toggle-btn--on', on);
+                b.setAttribute('aria-pressed', String(on));
+            });
+            onChange(key);
+        });
+        group.appendChild(btn);
+    }
+    return group;
+}
+
 /** "2026-06" → "June 2026" for the Usage card heading. */
 function _usageMonthLabel(/** @type {string} */ ym) {
     const [y, m] = String(ym).split('-').map(Number);
@@ -142,7 +176,7 @@ function _usageMonthLabel(/** @type {string} */ ym) {
 }
 
 /** Format a relative time string with the exact time appended, e.g. "3h ago · 22 Jun, 14:23".
- *  EXPORTED (v18.93) so the Password Reset Requests card in operations-app.js reads identically to the
+ *  EXPORTED so the Password Reset Requests card in operations-app.js reads identically to the
  *  Error Log rows beside it — a second formatter would have drifted. */
 function _relativeTime(/** @type {Date} */ date) {
     const secs = Math.floor((Date.now() - date.getTime()) / 1000);
@@ -158,4 +192,4 @@ function _relativeTime(/** @type {Date} */ date) {
     return `${rel} · ${exact}`;
 }
 
-export { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _usageMonthLabel, _relativeTime };
+export { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage, _cardLoadError, _monthToggle, _usageMonthLabel, _relativeTime };

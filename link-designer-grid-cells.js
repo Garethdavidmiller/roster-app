@@ -22,10 +22,10 @@
  */
 
 import { escapeHtml } from './roster-data.js';
-import { DAYS } from './link-designer-design.js';
+import { DAYS, DAY_SHORT } from './link-designer-design.js';
 
-/** The day names, in `DAYS` order. */
-export const DAY_LABELS = Object.freeze(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+/** The day names, in `DAYS` order (link-designer-design.js → `DAY_SHORT`). */
+export const DAY_LABELS = Object.freeze(DAYS.map(d => DAY_SHORT[d]));
 
 /**
  * A cell's compact label: "06:20\n14:20" on two lines (a CSS `pre-line` cell), or "RD" / "SP".

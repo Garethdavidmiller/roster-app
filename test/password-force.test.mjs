@@ -87,14 +87,14 @@ describe('shouldForcePasswordSet', () => {
 
 // ── withTimeout — the guard that turns a HANG into a recoverable failure ────────────────────────
 // This helper is why a dead-air connection no longer strands the mandatory overlay on "Saving…", and
-// since v18.95 the Settings Password card depends on it too, so it is worth pinning down.
-// Both helpers moved to own-password.js with the save sequence (settings review, Nov 2026), which loads
-// in plain Node, so they are IMPORTED now rather than extracted — and password-force.js must still
-// re-export them, because the sign-in card imports `withTimeout` from there.
-test('password-force.js still re-exports the two deadline helpers the sign-in card reads', () => {
-    // Asked of the loaded module, so it is the very function the sign-in card gets, not a line of text.
-    assert.equal(PASSWORD_FORCE.withTimeout, withTimeout);
-    assert.equal(PASSWORD_FORCE.settleOrTimeout, settleOrTimeout);
+// the Settings Password card depends on it too, so it is worth pinning down. Both helpers live in
+// own-password.js with the save sequence, which loads in plain Node, so they are IMPORTED rather than
+// extracted — and the sign-in card reads `withTimeout` from there too, never through password-force.js,
+// which would bring Firebase into the card's rules.
+test('the sign-in card reads the deadline helper from own-password.js, not password-force.js', () => {
+    const src = readFileSync(new URL('../login-core.js', import.meta.url), 'utf8');
+    assert.match(src, /import \{ withTimeout \} from '\.\/own-password\.js';/);
+    assert.doesNotMatch(src, /from '\.\/password-force\.js'/);
 });
 /**
  * Run `fn` with setTimeout/clearTimeout spied (the extracted helpers resolve both from globalThis

@@ -46,7 +46,7 @@
  * Two shapes remain outside any regex, and both exist in the app today. Neither is a reason to
  * trust the guard less than it deserves; they are the reason not to trust it more:
  *
- *   · **The glyph lives in the DATA, not the template.** `admin-auth.js` builds `✅ Created (3): …`
+ *   · **The glyph lives in the DATA, not the template.** `operations-account-setup.js` builds `✅ Created (3): …`
  *     as a plain string and renders `lines.map(l => \`<p>${escapeHtml(l)}</p>\`)`. The template is
  *     clean; the glyph arrives at runtime.
  *   · **A pure builder returns markup with no assignment target.** `buildActualCheck`

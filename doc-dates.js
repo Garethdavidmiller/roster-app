@@ -58,6 +58,19 @@ export function recordDocDate(kind, issueDate) {
     lsSet(DOC_DATE_KEYS[kind], value);
 }
 
+/**
+ * This device has just uploaded a Circular (Operations): the latest is now at least this one, so it is kept unless
+ * the device already knows a later one — an older issue filed for the record must not stand in for a newer one. The
+ * Newsletter's twin (`noteNewsletterUploaded`, newsletter-recency.js); the card hands over the newest date it knows.
+ * @param {string} issueDate 'YYYY-MM-DD'
+ */
+export function noteCircularUploaded(issueDate) {
+    if (typeof issueDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(issueDate)) return;
+    const known = docDate('circular');
+    if (known && known >= issueDate) return;   // ISO dates order as strings
+    recordDocDate('circular', issueDate);
+}
+
 /** 12:00 London time: a Huddle arriving from this hour on is the next day's (owner, 27 Nov 2026). */
 export const HUDDLE_NEXT_DAY_FROM_HOUR = 12;
 

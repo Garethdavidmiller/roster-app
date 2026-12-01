@@ -7,7 +7,7 @@
  * ── WHY THE SHARED PANEL (owner, 25 Nov 2026) ───────────────────────────────────────────────────
  *
  * Every other `?` in the app opens the one white Tips panel; Team Week View's was a see-through glass
- * sheet of its own, the last one after the Pay Calculator's moved across (Nov 2026). "Aren't the rest of
+ * sheet of its own, the last one after the Pay Calculator's moved across. "Aren't the rest of
  * the ? Help boxes with a white background now" — so this panel is that panel, and its `?` the shared
  * 24px button. The colour key's swatches keep their index.css classes; on white they take a visible edge.
  *

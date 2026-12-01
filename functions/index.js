@@ -96,7 +96,7 @@ const ADMIN_FUNCTION_ORIGINS = [
 const MAX_RAW_BODY_BYTES   = 28 * 1024 * 1024; // base64 request-body cap (bypasses JSON limit)
 const MAX_FILE_BYTES       = 20 * 1024 * 1024; // decoded file cap — MUST match storage.rules request.resource.size
                                                // (the roster upload form stops lower, at 10 MB, for the
-                                               // phone's memory: admin-roster-upload.js says why)
+                                               // phone's memory: operations-roster-upload.js says why)
 const MAX_HUDDLE_HTML_CHARS = 200_000;         // converted-DOCX htmlContent cap (ingest path — Admin SDK,
                                                // bypasses rules; intentionally STRICTER than the browser
                                                // manual-upload cap of 250000 in firestore.rules huddles block)
@@ -158,7 +158,7 @@ Object.assign(exports, buildDocumentEndpoints({
 /**
  * POST /parseRosterPDF
  *
- * Called from the roster upload card on operations.html (admin-roster-upload.js). Sends the model the
+ * Called from the roster upload card on operations.html (operations-roster-upload.js). Sends the model the
  * PDF itself or — where the PDF's own drawn grid places every member (roster-geometry.js) — those
  * cells, already separated, and returns each recognised staff member's shifts for the week.
  *

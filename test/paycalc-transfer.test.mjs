@@ -885,14 +885,14 @@ describe('collectBackupEntries and the line a refused backup ends on', () => {
         assert.equal(fdLong(periodByNum(53).payday), '3 July 2026', 'premise: internal payslip 53 is paid 3 July 2026');
         assert.equal(unreadableBackupLine({ reason: 'read-failed', unreadable: [P53] }, PREFIX, 'Download backup', 'Nothing was saved.'),
             "The payslip paid 3 July 2026 (P16) couldn't be read on this device, so a backup made now would be missing it. "
-            + 'Nothing was saved. Tap Download backup to try again.');
+            + 'Nothing was saved. Select Download backup to try again.');
     });
 
     test('several are listed, other kinds by their own names, and a long list is cut short', () => {
         const two = unreadableBackupLine({ reason: 'read-failed', unreadable: [P52, `${PREFIX}bp_state_2026_27`] },
             PREFIX, 'Copy as text', 'Nothing was copied.');
         assert.equal(two, "The payslip paid 5 June 2026 (P12) and back pay 2026/27 couldn't be read on this device, so a "
-            + 'backup made now would be missing them. Nothing was copied. Tap Copy as text to try again.');
+            + 'backup made now would be missing them. Nothing was copied. Select Copy as text to try again.');
         const six = unreadableBackupLine({ reason: 'read-failed', unreadable: [50, 51, 52, 53, 54, 55].map(n => `${PREFIX}p${n}`) },
             PREFIX, 'Download backup', 'Nothing was saved.');
         assert.match(six, /^The payslip paid 10 April 2026 \(P4\), the payslip paid 8 May 2026 \(P8\), .* and 2 more couldn't be read/);
@@ -908,7 +908,7 @@ describe('collectBackupEntries and the line a refused backup ends on', () => {
     test('a refused list says so, and offers the same retry', () => {
         assert.equal(unreadableBackupLine({ reason: 'list-failed' }, PREFIX, 'Download backup', 'Nothing was saved.'),
             "This device wouldn't list the pay data saved on it, so a backup made now could be missing some of it. "
-            + 'Nothing was saved. Tap Download backup to try again.');
+            + 'Nothing was saved. Select Download backup to try again.');
     });
 });
 

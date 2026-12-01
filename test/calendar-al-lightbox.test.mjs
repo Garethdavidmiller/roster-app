@@ -296,7 +296,8 @@ describe('a year with no allowance says why, and ‹ stops at the member\'s firs
         shown = JOINER;
         openLeavePanel();
         await answer();
-        assert.equal(byId('alLbPrevYear').disabled, true, '‹ steps back into a year before the start date');
+        assert.equal(byId('alLbPrevYear').getAttribute('aria-disabled'), 'true', '‹ steps back into a year before the start date');
+        assert.notEqual(byId('alLbPrevYear').disabled, true, '`disabled` drops a focused ‹ to <body> inside the modal');
         byId('alLbPrevYear').fire('click');
         assert.equal(reads.length, 0, 'a click on ‹ still loaded the year before the start date');
         assert.equal(byId('alLbYear').textContent, String(THIS_YEAR));

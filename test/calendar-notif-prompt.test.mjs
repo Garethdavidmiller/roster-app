@@ -170,7 +170,7 @@ describe('the offer names the pay reminder only to a member it is sent to', () =
 
     test('in the markup: the offer names the documents, and its pay ending starts hidden', () => {
         const offer = /<span class="top-prompt-text" id="notifPromptOffer">([\s\S]*?)<\/span>\s*\n/.exec(HTML)?.[1] ?? '';
-        assert.match(offer, /Get a notification for each new Daily Huddle, Circular and Newsletter<span id="notifPromptOfferPay" hidden>, and the pay reminder<\/span>/);
+        assert.match(offer, /Get a notification for each new Daily Huddle, Weekly Retail Circular and Marylebone Newsletter<span id="notifPromptOfferPay" hidden>, and the pay reminder<\/span>/);
         assert.doesNotMatch(HTML, /notifPromptOfferDocs/, 'the "and other documents" ending is gone');
     });
 });

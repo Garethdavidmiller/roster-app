@@ -18,6 +18,7 @@ import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, 
 import { normaliseCellValue, shiftValueToOverrideType, isZeroLengthRange } from './roster-cell-rules.js';
 import { computeCellStates, guardedRowHtml, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome, outcomeHtml, carryReviewAnswers, personSummary } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
+import { formatDisplay } from './admin-period-dates.js';
 // RE-EXPORTED, not re-implemented (roster-cell-rules.js, roster-review-states.js): call sites and tests
 // still name this module.
 export { normaliseCellValue, shiftValueToOverrideType, isZeroLengthRange, computeCellStates };
@@ -31,11 +32,11 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** How long the browser waits for the roster parse before giving up: the server's own 120s limit
  *  (`parseRosterPDF`'s `timeoutSeconds`) plus headroom, as fetch-timeout.js's table says. Below it,
  *  a parse about to succeed is reported as a failure. Pinned to the server's figure by
- *  admin-roster-upload.test.mjs. */
+ *  operations-roster-upload.test.mjs. */
 export const PARSE_ABORT_MS = 130_000;
 
 /** How long the waiting line says a read takes; one that fails sooner cannot have "taken longer".
- *  Exported for admin-roster-upload.test.mjs, which pins `parseFailureLine`'s boundaries against it. */
+ *  Exported for operations-roster-upload.test.mjs, which pins `parseFailureLine`'s boundaries against it. */
 export const PARSE_EXPECTED_MS = 15_000;
 /** The second sentence is for a phone: iOS suspends a page left for another app, request and all. */
 const PARSE_WAIT_LINE = `Reading the PDF — this takes about ${PARSE_EXPECTED_MS / 1000} seconds. Keep this screen open until it finishes.`;
@@ -45,7 +46,7 @@ const PARSE_WAIT_LINE = `Reading the PDF — this takes about ${PARSE_EXPECTED_M
  * SAFARI CALLS EVERY NETWORK FAILURE "Load failed", so "the PDF may be large" sent the admin to shrink a
  * PDF that was fine. It is a DROPPED CONNECTION when the device is offline, the screen was left during the
  * read, or the "Load failed" came before the read could have finished; only a late one, or this page's own
- * timeout while online, is a slow read. Exported for admin-roster-upload.test.mjs.
+ * timeout while online, is a slow read. Exported for operations-roster-upload.test.mjs.
  * @param {any} err @param {{ online: boolean, elapsedMs: number, wasHidden: boolean }} seen
  * @returns {string|null}  null for anything that is not a failure in transit
  */
@@ -162,14 +163,10 @@ export async function fetchOverridesForWeek(dates) {
  *
  * @param {object}   opts
  * @param {string}   opts.currentUser    - Logged-in member name (written to changedBy on saves)
- * @param {boolean}  opts.currentIsAdmin - Whether the user has admin rights
  * @param {string}   opts.parseUrl       - Cloud Function URL for parseRosterPDF
  * @param {Function} opts.getIdToken     - Async function returning the current user's Firebase ID token
- * @param {Function} [opts.loadOverrides] - IGNORED (Operations has no Saved Changes list to refresh);
- *   accepted only until operations-app.js stops passing it.
  */
-export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdToken }) {
-    if (!currentIsAdmin) return;
+export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
     const esc = escapeHtml;  // local alias
 
@@ -306,7 +303,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             const idToken = await getIdToken();
             // iOS Safari aborts uncontrolled fetches at ~60s: an explicit AbortController gives a known window
             // and a typed AbortError — ABOVE the server's 120s limit, never below (fetch-timeout.js → "Choosing
-            // a budget"), or a parse about to succeed is reported as failed. Pinned by admin-roster-upload.test.mjs.
+            // a budget"), or a parse about to succeed is reported as failed. Pinned by operations-roster-upload.test.mjs.
             const abortCtrl  = new AbortController();
             const abortTimer = setTimeout(() => abortCtrl.abort(), PARSE_ABORT_MS);
             readStartedAt  = Date.now();
@@ -358,7 +355,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             if (_err.conflictReadFailed) {
                 // The PDF parsed fine, but the existing-overrides SAFETY read failed — fail closed:
                 // wipe any stale review state so an earlier parse's table can't be applied against
-                // this now-unverified upload, and keep the review hidden (v16.25).
+                // this now-unverified upload, and keep the review hidden.
                 _cellStates = null;
                 reviewSection.classList.remove('visible');
                 parseFeedback.textContent = "Couldn't check the changes already saved, so the roster was not applied. Check your connection and try again.";
@@ -472,12 +469,12 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
                 applyFeedback.className = 'huddle-feedback huddle-feedback--err';
                 return;
             }
-            // A sign-out is AMBIGUOUS even on chunk 1 (the batch may still land): close as partial (v24.39).
+            // A sign-out is AMBIGUOUS even on chunk 1 (the batch may still land): close as partial.
             if (_applyErr?.partialCommit || _applyErr?.code === SIGNED_OUT_CODE) {
                 // Earlier chunks committed before the failure — partial import is live in Firestore.
                 // CLOSE the review (its remaining rows are now ambiguous against the partially-applied
                 // state; reading the roster again re-reads the truth via the v16.25 fail-closed
-                // conflict-read) (v16.25). This page has no Saved Changes list, so none is named.
+                // conflict-read). This page has no Saved Changes list, so none is named.
                 reviewSection.classList.remove('visible');
                 _parsedResult = null;
                 _cellStates   = null;
@@ -553,7 +550,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
         function refreshOutcome() {
             if (_saving) return;   // never re-arm Save while one is sending (see lockForSave)
             const o = reviewOutcome(cellStates, entryLeftAsRest);
-            // A refused read has no outcome to summarise (v22.16): "Save 41 changes" beside
+            // A refused read has no outcome to summarise: "Save 41 changes" beside
             // "nothing has been selected" is what makes a safety gate read as a suggestion.
             if (o.blocked) {
                 // The Save button is REMOVED, not relabelled (v22.16 polish). Leaving it in place
@@ -580,11 +577,6 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             outcomeEl.innerHTML = html;
         }
 
-        // ---- Cross-check confidence note (v16.70) ----
-        // The server's column cross-check FAILS OPEN when the AI omits columnScan — sensible for
-        // availability, but the reduced confidence must not be invisible to the admin. Only shown
-        // when the (new) field is present and not 'complete', so an older deployed Function stays
-        // silent rather than false-alarming.
         changeList.innerHTML = '';
 
         // ---- The original roster (v22.16; DEAD from the day it shipped, fixed v22.52) ----
@@ -602,7 +594,12 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
                 + `📄 Download the original roster (${esc(pdfFile.name)})</button>`);
         }
 
-        // 'not-applicable' (v24.23): the grid placed every day, so there is nothing to double-check.
+        // ---- Cross-check confidence note ----
+        // The server's column cross-check FAILS OPEN when the AI omits columnScan — sensible for
+        // availability, but the reduced confidence must not be invisible to the admin. Only shown
+        // when the field is present and not 'complete', so an older deployed Function stays silent
+        // rather than false-alarming. 'not-applicable': the grid placed every day, so there is nothing
+        // to double-check.
         if (parsedResult.crossCheck && parsedResult.crossCheck !== 'complete' && parsedResult.crossCheck !== 'not-applicable') {
             const ccNote = document.createElement('div');
             ccNote.className = 'roster-crosscheck-note';
@@ -642,7 +639,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             dupNote.innerHTML = `<span aria-hidden="true">⚠</span> ${esc(name)} appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.`;
             changeList.appendChild(dupNote);
         }
-        // ---- THE CIRCUIT BREAKER (v22.16) ---- Why several same-direction drifts mean a parser
+        // ---- THE CIRCUIT BREAKER ---- Why several same-direction drifts mean a parser
         // failure rather than a coincidence of rotas: roster-alignment.js.
         const alignment = assessRosterAlignment(parsedResult);
         if (alignment.blocked) {
@@ -659,7 +656,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             changeList.appendChild(stop);
         }
 
-        // ---- DID THE SECOND WITNESS RUN? (v22.40) ---- The refusals it found are already on the
+        // ---- DID THE SECOND WITNESS RUN? ---- The refusals it found are already on the
         // rows above; this is the one thing no row can say for itself — that some rows, or all of
         // them, were never asked about. Silence means it ran on everyone (roster-alignment.js).
         const geoNote = geometryCopy(parsedResult?.geometry);
@@ -687,7 +684,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             section.className = 'roster-person-section' + (alignment.blocked ? ' roster-blocked' : '');
             section.dataset.member = entry.memberName;
 
-            // Person header. No count and no Skip all where every row is a notice (v24.90): a "0"
+            // Person header. No count and no Skip all where every row is a notice: a "0"
             // badge read as an alert, and Skip all had nothing to skip (owner's screenshot).
             section.innerHTML = `
                 <div class="roster-person-header">
@@ -725,7 +722,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
                 row.innerHTML   = drawn.html;
                 section.appendChild(row);
             }
-            // A refused read's controls do nothing (v22.16), so they SAY so: disabled, and off the Tab
+            // A refused read's controls do nothing, so they SAY so: disabled, and off the Tab
             // order, rather than live-looking buttons that ignore a press (whole-app fix, Nov 2026).
             if (alignment.blocked) section.querySelectorAll('button').forEach(b => { b.disabled = true; });
 
@@ -754,7 +751,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             if (tickBtn) {
                 const s = cellStates.get(tickBtn.dataset.key ?? '');
                 if (!s) return;
-                // A refused read has NO per-row override (v22.16) — a live tick is exactly the
+                // A refused read has NO per-row override — a live tick is exactly the
                 // escape hatch the breaker exists to close.
                 if (s.rosterBlocked) return;
                 s.chosen = !s.chosen;
@@ -815,7 +812,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
                         if (mPill) mPill.classList.remove('cv-dim');
                         if (pPill) pPill.classList.add('cv-dim');
                     } else if (s.state === 'GUARDED' && nowSkipped && s.chosen != null) {
-                        // An ANSWERED rest day writes (v24.42): "swapped" records the roster's value,
+                        // An ANSWERED rest day writes: "swapped" records the roster's value,
                         // and "rest day" deletes an old import. Skip all left the answer standing, so
                         // the skipped, inert section was still written by Save — the v21.94 shape
                         // below, on the row type added after it. Unanswered writes nothing, and
@@ -823,7 +820,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
                         s.chosen = null;
                         rowHtml.innerHTML = guardedInner(rowHtml.dataset.key ?? '', s);
                     } else if (s.state === 'UNREADABLE') {
-                        // SKIP ALL MUST SKIP THE ROW THE ADMIN WAS LEAST SURE ABOUT (v21.94).
+                        // SKIP ALL MUST SKIP THE ROW THE ADMIN WAS LEAST SURE ABOUT.
                         //
                         // This branch did not exist. UNREADABLE gained a writable `chosen` at
                         // v19.32 (the two-way pick); Skip all predates it and was never extended —
@@ -849,7 +846,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
                 return;
             }
 
-            // ---- The in-place entry for an unreadable cell (v22.17) ----
+            // ---- The in-place entry for an unreadable cell ----
             // Any control INSIDE the entry editor: a type pill, an Other flavour, the RDW tick.
             // `entryClick` owns which of those exist and what each does to the draft; this only
             // redraws the control — never the list, see `redrawEntry`'s header for the measurement.
@@ -871,7 +868,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
                 const s = cellStates.get(choiceBtn.dataset.key ?? '');
                 if (!s) return;
 
-                // The rest-day swap question (v24.42): redrawn whole, focus back on the pressed button.
+                // The rest-day swap question: redrawn whole, focus back on the pressed button.
                 if (choiceBtn.dataset.swap !== undefined) {
                     s.chosen = choiceBtn.dataset.swap === 'yes' ? 'swapped' : 'free';
                     const rowEl = /** @type {any} */ (choiceBtn.closest('.roster-change-row'));
@@ -934,7 +931,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             if (!el.classList?.contains('roster-entry-time')) return;
             const s = cellStates.get(el.dataset.key ?? '');
             if (!s) return;
-            const shaped = shape(el);   // a phone keypad has no colon (v24.61): "0730" → "07:30" as typed
+            const shaped = shape(el);   // a phone keypad has no colon: "0730" → "07:30" as typed
             if (e.type === 'focusout' && shaped === el.value) return;
             el.value = shaped;
             s.draft = { ...s.draft, [el.dataset.part === 'to' ? 'to' : 'from']: el.value };
@@ -962,9 +959,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
         refreshOutcome();   // fills the outcome summary + sets the Save button label/disabled state
 
         // ---- Week-ending heading (the counts now live in the outcome summary above the list) ----
-        const weekEndDate = parseISODate(weekEnding);
-        const formatted   = weekEndDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-        reviewLabel.textContent = `Week ending ${formatted}`;
+        reviewLabel.textContent = `Week ending ${formatDisplay(weekEnding)}`;   // the app's one date format
 
         reviewSection.classList.add('visible');
         applyFeedback.textContent = '';

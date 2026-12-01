@@ -15,7 +15,7 @@
  * The week save is CHECKED (v25.89/v25.90): each day it writes or clears must still hold the record
  * its ROW was drawn from (`drawnDays`, admin-week-row-state.js; `commitChecked`,
  * admin-override-store.js). Each write above left the grid alone while a change was staged in it, so
- * as not to throw that change away (v16.82). Together they refused the admin's own work: a row went on
+ * as not to throw that change away. Together they refused the admin's own work: a row went on
  * comparing with a record the page had itself just deleted or replaced, the next Save said "Someone
  * else has changed …", and its advice — reload — discarded every staged change.
  *

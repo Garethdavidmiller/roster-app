@@ -9,7 +9,7 @@
 // worker cache is invalidated by the CACHE_NAME in service-worker.js, which embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '27.78';
+export const APP_VERSION = '27.79';
 
 // ============================================
 // PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line
@@ -190,6 +190,7 @@ export function projectAnnualLeaveOverage({ name, year, existingALDates, newALDa
 // imports from roster-data.js (the Link Designer does) need not import both files.
 import { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS } from './roster-cycle-data.js';
 import { isOtherValue, parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
+import { isClockTime } from './clock-input.js';
 export { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS };
 
 // ============================================
@@ -198,8 +199,6 @@ export { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster
 
 const DAY_KEYS    = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-/** HH:MM 24-hour validator (00:00–23:59) — single source for admin time-input validation. */
-export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 // DAY_NAMES, MONTH_ABB and MONTH_NAMES live in `date-format.js`, beside the composers that spell with
 // them, and are re-exported here for everything that reads them from this module.
 export { DAY_NAMES, MONTH_ABB, MONTH_NAMES } from './date-format.js';
@@ -390,7 +389,7 @@ export function isEasterSunday(date) {
 // Cache and calculator for paydays + cutoff dates.
 // _paydaySetCache / _cutoffSetCache store Sets of ISO strings for O(1) lookup.
 // A year's list holds the paydays that FALL in it, each with its cut-off — and from payday 6 Jan 2034
-// that cut-off is in the year BEFORE (31 Dec 2033), where isCutoffDate and paydayForCutoff, which look
+// that cut-off is in the year BEFORE, where isCutoffDate and paydayForCutoff, which look
 // only in the date's own year, cannot see it. Beyond MAX_YEAR, so left alone and pinned by
 // roster-data.test.mjs, which fails the day MAX_YEAR reaches 2033.
 const _paydayCache = new Map();
@@ -525,7 +524,7 @@ export function getSpecialDayBadges(date) {
  * @returns {number} how many cells failed
  */
 export function validateRosterPatterns(rosters = { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster }) {
-    const isRange = (/** @type {string} */ v) => { const [s, e, more] = String(v).split('-'); return more === undefined && TIME_RE.test(s) && TIME_RE.test(e ?? '') && s !== e; };
+    const isRange = (/** @type {string} */ v) => { const [s, e, more] = String(v).split('-'); return more === undefined && isClockTime(s) && isClockTime(e ?? '') && s !== e; };
     const VALID_KEYWORDS = new Set(['RD', 'OFF', 'SPARE']);
     const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
     const isBareFlavour = (/** @type {string} */ v) => Object.prototype.hasOwnProperty.call(OTHER_FLAVOURS, v);
@@ -688,11 +687,10 @@ export function shiftBadgeParts(timeStr, member) {
  * @returns {string}  HTML string (safe — no user data interpolated)
  */
 export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean, member?: any}} */ ({})) {
-    const { cls, emoji, word, title, timed } = shiftBadgeParts(timeStr, opts.member);
-    // The calendar does not ask for `showTime`: its cell already prints the time beside the badge.
-    // `title` is the EXPLANATION the day panel says in words — never a tooltip on the badge: an OS
-    // tooltip is a hover surface, and no phone shows one.
-    void title;
+    // `shiftBadgeParts`'s `title` is not read here: it is the EXPLANATION the day panel says in words —
+    // never a tooltip on the badge: an OS tooltip is a hover surface, and no phone shows one. The
+    // calendar does not ask for `showTime`: its cell already prints the time beside the badge.
+    const { cls, emoji, word, timed } = shiftBadgeParts(timeStr, opts.member);
     const attr = (opts.showTime && timed) ? ` aria-label="${word} shift, ${timeStr.replace('-', ' to ')}"`
         : '';
     const body = (opts.showTime && timed) ? timeStr : word;

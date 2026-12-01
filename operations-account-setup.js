@@ -1,6 +1,7 @@
 // @ts-check
 /**
- * admin-auth.js — Staff Firebase Auth account setup (admin only).
+ * operations-account-setup.js — Staff Firebase Auth account setup, on operations.html (an admin-only page,
+ * which guards itself — so the card is wired unconditionally).
  *
  * Owns: Staff Login Accounts card — creates/disables Firebase Auth accounts for
  *   all roster members by calling the setupRosterAuth Cloud Function.
@@ -23,8 +24,7 @@ const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
 /**
  * Initialises the Staff Login Accounts setup card (admin only). Call once after
  * authentication resolves.
- * @param {{ currentIsAdmin: boolean,
- *           onAttention?: (counts: { setUp: number, leavers: number }) => void,
+ * @param {{ onAttention?: (counts: { setUp: number, leavers: number }) => void,
  *           onWithdraw?: () => void }} cfg
  *        `onAttention` is called ONLY when the audit actually answered — a failed or refused check
  *        reports nothing, because the strip it feeds treats an unreported item as UNKNOWN and an
@@ -40,9 +40,8 @@ const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
  *        Login Accounts on an answer from before it; the reset queue and the Error Log had both been
  *        given the same re-read before (Sep 2026, v26.04). A no-op where the card is not wired.
  */
-export function initAuthSetup({ currentIsAdmin, onAttention, onWithdraw }) {
+export function initAuthSetup({ onAttention, onWithdraw } = {}) {
     const unwired = { refresh: async () => {} };
-    if (!currentIsAdmin) return unwired;
 
     const card      = document.getElementById('authSetupCard');
     const btn       = document.getElementById('authSetupBtn');
@@ -60,7 +59,7 @@ export function initAuthSetup({ currentIsAdmin, onAttention, onWithdraw }) {
     // it only asks the server to provision and, optionally, to sweep leavers (dry-run first).
 
 
-    // ── What is actually wrong right now (v22.53) ───────────────────────────────────────────────
+    // ── What is actually wrong right now ───────────────────────────────────────────────
     //
     // Provisioning is the one part of joining and leaving that leaves no trace when it is skipped.
     // A member added to roster-data.js whose "Set up accounts" run never happened appears correct
@@ -219,7 +218,7 @@ export function initAuthSetup({ currentIsAdmin, onAttention, onWithdraw }) {
         p.className = 'auth-gap-unknown';
         p.textContent = message;
         // The page's other cards' way back, word and button alike (`card-retry-btn`, operations-reports.js):
-        // a text link reading "Retry" was the one odd one out (28 Nov 2026).
+        // a text link reading "Retry" was the one odd one out.
         const retryBtn = document.createElement('button');
         retryBtn.type = 'button';
         retryBtn.className = 'btn-action btn-secondary card-retry-btn';
@@ -323,7 +322,7 @@ export function initAuthSetup({ currentIsAdmin, onAttention, onWithdraw }) {
                 if (created.length)  lines.push(`✅ Created (${created.length}): ${created.join(', ')}`);
                 if (skipped.length && !afterConfirm) lines.push(`⏭️ Already existed (${skipped.length}): ${skipped.join(', ')}`);
                 // An account the server reset to the member's default password and signed out of every
-                // session: one it never stamped, taken back from whoever registered it (v24.24), or a
+                // session: one it never stamped, taken back from whoever registered it, or a
                 // DISABLED one it re-enabled — a returning leaver, from whom nothing was taken back. So
                 // the line says what happened to the account, which is true of both, and never "taken
                 // back" (functions-core, 10 Nov 2026). The admin is the only person who can tell the
@@ -345,7 +344,7 @@ export function initAuthSetup({ currentIsAdmin, onAttention, onWithdraw }) {
                 // Leavers disabled on an earlier run whose phones had saved their notification records again (D2).
                 if (disabledLeaverPushRemoved > 0) lines.push(`🔕 Notifications switched off on ${disabledLeaverPushRemoved} device${disabledLeaverPushRemoved !== 1 ? 's' : ''} of leavers disabled earlier`);
                 if (failed.length)   lines.push(`❌ Failed (${failed.length}): ${failed.join(', ')}`);
-                // Leaver-sweep failure is a FLAG on an otherwise-200 response — surface it (v16.23).
+                // Leaver-sweep failure is a FLAG on an otherwise-200 response — surface it.
                 if (orphanSweepFailed) lines.push('⚠️ The leaver check failed — leavers were not disabled. Run Set up accounts again.');
                 if (!lines.length && !orphanDryRun) lines.push('Nothing to do — all accounts already up to date.');
 

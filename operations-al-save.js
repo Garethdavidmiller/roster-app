@@ -22,7 +22,7 @@
  * copy of the file, the paste box — and each takes the answers for the days IT still asks about, and asks
  * the SAME question of (`carryAnswers`, al-leave-plan.js): each answer is kept with the kind of question it
  * was given for — and, for a shift, that shift's value — so "Yes, leave" said of an absence never carries
- * to a shift recorded on the day since, nor to a different shift (30 Nov 2026). A
+ * to a shift recorded on the day since, nor to a different shift. A
  * check that cannot read draws nothing and changes nothing, so the answers wait for the next one: the
  * first cut held them in the review alone, and a check that failed offline took every one away. A
  * TICK goes across only to a review whose box would say exactly the same — the same writes, the same
@@ -31,12 +31,12 @@
  * change stopped is ticked again by somebody looking at it, and a person the Save never reached keeps
  * their tick, so saving again finishes it. Clear asks, and forgets them; so does leaving the page.
  *
- * ONLY WHAT A SAVE WOULD WRITE IS UNSAVED: a tick, or a day answered "Yes, swapped — uses a leave day", "Yes, leave —
- * uses a leave day" or "Yes, remove it". "No — rest day, nothing recorded", "No, keep the absence" and "No, keep it"
+ * ONLY WHAT A SAVE WOULD WRITE IS UNSAVED: a tick, or a day answered "Use a leave day", "Yes, leave —
+ * uses a leave day" or "Yes, remove it". "Rest day — nothing recorded", "No, keep the absence" and "No, keep it"
  * write nothing, so they hold nothing back: after a Save had saved everything, every way off the page asked about
  * "unsaved changes" it could never make. The Save names those days instead — and so does the person's panel, before
  * any Save, when those answers leave them nothing to confirm (`answeredNoWords`): with no box, nothing else on the
- * screen said what had become of those days (30 Nov 2026).
+ * screen said what had become of those days.
  *
  * SHEET LEAVE OVER AN ABSENCE IS ASKED LIKE A REST DAY (owner, 29 Nov 2026): the same radiogroup under the day,
  * "was it leave?" in its own words, never defaulted, and an unanswered one holds the person back exactly as an
@@ -122,7 +122,7 @@ let _seq = 0;
 
 /** True while a Save or an Undo runs. */
 export const alSaveWorking = () => _working;
-/** The answers that make a Save write: "Yes, swapped", "Yes, leave" and "Yes, remove it" (header). */
+/** The answers that make a Save write: "Use a leave day", "Yes, leave" and "Yes, remove it" (header). */
 const WRITING_ANSWERS = new Set(['swapped', 'leave', 'remove']);
 /** An answer still valid for the question it was given for (`carryAnswers`), and one that writes. @param {string} name @param {string} date @param {string} v */
 const writesStill = (name, date, v) => WRITING_ANSWERS.has(v)

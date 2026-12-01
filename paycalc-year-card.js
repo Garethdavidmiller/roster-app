@@ -1,22 +1,17 @@
 // @ts-check
 /**
- * paycalc-year-card.js — the "This tax year so far" card (a sidebar card of its own since v22.08,
- * no longer inside the Year to Date card), and the fill-the-year control beside its "Not entered
- * yet" line.
+ * paycalc-year-card.js — the "This tax year so far" sidebar card, and the fill-the-year control
+ * beside its "Not entered yet" line.
  *
- * Extracted from paycalc-app.js at v22.06, when the fill-year feature needed a home the
- * coordinator's ratchet had no room for — the right response being an extraction that pays for
- * the feature, not a raised cap. The RENDER half is `_renderYearSoFar` moved verbatim (v18.41's
- * headless per-payslip sum + rough projection; the v18.84 prior-year HPP flag fix rides along
- * unchanged). What is NEW here:
+ * The RENDER half is `_renderYearSoFar` (the per-payslip sum and the rough projection). Around it:
  *
  *  - THE BUTTON sits beside the line that names what it fixes: "Not entered yet: 10 Apr, 8 May"
  *    gains "Fill these from your calendar". No confirm — it cannot overwrite anything
  *    (paycalc-fill-year.js rule 1) — and a receipt afterwards, because a bulk action's follow-up
  *    question is always "which ones?".
- *  - THE FROM-ZERO STATE. The block used to hide entirely until one payslip had hours — which
- *    hid the button from exactly the member the bulk fill helps most. With nothing entered but
- *    paid periods waiting, a slim variant now renders: the count, the missing list, the button —
+ *  - THE FROM-ZERO STATE. Hiding the block until one payslip had hours hid the button from exactly
+ *    the member the bulk fill helps most. With nothing entered but paid periods waiting, a slim
+ *    variant renders: the count, the missing list, the button —
  *    no totals rows, because there is nothing to total.
  *  - THE POST-FILL ORDER: re-fetch the ON-SCREEN period's recorded changes (the fill loop leaves
  *    the suggestion module's map on the last period it visited), hand the receipt to the
@@ -67,8 +62,7 @@ export function initYearCard({ afterFill, fetchTimeoutMs }) {
 }
 
 /**
- * Render the block — `_renderYearSoFar` moved verbatim from paycalc-app.js (v22.06), plus the
- * fill control and the from-zero state.
+ * Render the block — `_renderYearSoFar`, plus the fill control and the from-zero state.
  * @param {{ ty: any, plan: string, pgLoan: boolean, slPaidOffFromP: number,
  *   bpLump: {pNum: number, amount: number}|null }} args
  */

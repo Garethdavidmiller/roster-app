@@ -39,16 +39,16 @@ test('operations: shows the in-place login when not signed in', async ({ page })
 // ── NOT ADMIN'S SAVED-CHANGES MACHINERY (Nov 2026 review, import-client-11's Operations half) ────
 // Operations imported admin-overrides.js for one function, loadOverrides, which returns at once on this
 // page (it has no member picker and no Saved Changes list) — and the import brought a dozen of Admin's
-// modules with it. The roster import's re-read is an explicit no-op here now, and none of them loads.
+// modules with it. The roster import re-reads nothing here, and none of them loads.
 // The Annual Leave sheet's Save writes through Admin's own checked commit, and loads the store only once
 // a check offers a Save (al-leave-save.js → preloadSaveStore), so a page load loads none of it.
 test('operations: the page loads none of Admin\'s saved-changes modules', async ({ page }) => {
     const loaded = [];
-    page.on('request', r => { const m = /\/(admin-[a-z-]+)\.js(?:\?|$)/.exec(r.url()); if (m) loaded.push(m[1]); });
+    page.on('request', r => { const m = /\/((?:admin|operations)-[a-z-]+)\.js(?:\?|$)/.exec(r.url()); if (m) loaded.push(m[1]); });
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
     await expect(page.locator('#rosterUploadCard')).toBeVisible();
-    expect(loaded, 'premise: the roster import still loads').toContain('admin-roster-upload');
+    expect(loaded, 'premise: the roster import still loads').toContain('operations-roster-upload');
     expect(loaded.filter(f => /^admin-(overrides|override-store|saved-changes|week-editor)$/.test(f))).toEqual([]);
 });
 
@@ -1001,15 +1001,6 @@ test('operations usage: the sign-in section holds its place while the figures lo
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(1);
 });
 
-test('operations usage: the release-reload note names the months it qualifies and retires itself', async ({ page }) => {
-    // November is counted the new way; October (the month the reload stopped counting) the old way.
-    const card = await openUsageCard(page);
-    await expect(card).not.toContainText('Until late October 2026');
-    await card.locator('.speed-toggle-btn', { hasText: 'Last month' }).click();
-    await expect(card.locator('h3').last()).toHaveText(/October 2026/);
-    await expect(card).toContainText('Until late October 2026 this also counted the reload');
-});
-
 // The month toggle clips to its pill (`overflow: hidden`) and its two buttons fill it edge to edge, so
 // the shared focus ring — drawn 2px OUTSIDE a button — was cut away but for a hairline at the seam: a
 // keyboard user on "Last month" saw almost nothing. Geometry, because a focus state is in no
@@ -1164,6 +1155,35 @@ test('operations account status: the Enter that accepts an input method\'s sugge
     await expect(row.locator('.email-set-form')).toHaveCount(1);
     await input.press('Enter');                                         // a plain Enter still saves
     await expect(row.locator('.email-set-form'), 'the save landed and the list was redrawn').toHaveCount(0);
+});
+
+// A SAVED OR REMOVED WORK EMAIL KEEPS THE ADMIN WHERE THEY WERE. The list is redrawn after each, and focus went to the
+// grade filter at the top of the card, so the page jumped up a long list. It goes back to the member's own button
+// (`focusEmailBtnOf`).
+test('operations account status: after a work email is saved and removed, focus is on that member’s row, and the page stays put', async ({ page }) => {
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+    });
+    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
+    await page.setViewportSize({ width: 375, height: 700 });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    const row = page.locator('.acct-row').nth(8);
+    const name = await row.getAttribute('data-member');
+    await row.locator('.email-set-btn').first().click();
+    await row.locator('.email-set-form input').fill('test.person');
+    const before = await page.evaluate(() => window.scrollY);
+    await row.locator('.email-set-save').click();
+    const mine = page.locator(`.acct-row[data-member="${name}"]`);
+    await expect(mine.locator('.email-set-btn').first(), 'the saved row now offers Edit').toHaveText('Edit');
+    await expect(mine.locator('.email-set-btn').first(), 'focus is on the member’s own Edit').toBeFocused();
+    expect(Math.abs(await page.evaluate(() => window.scrollY) - before), 'the page did not jump to the grade filter').toBeLessThan(60);
+    await mine.locator('.email-set-btn--remove').click();                // arms ("Remove?")
+    await pastDoubleTap(page);
+    await mine.locator('.email-set-btn--remove').click();                // removes
+    await expect(mine.locator('.email-set-btn').first()).toHaveText('Set email');
+    await expect(mine.locator('.email-set-btn').first(), 'after a removal, focus is on the member’s own Set email').toBeFocused();
 });
 
 test('operations account status: a work-email Remove of unknown outcome says so, and stays off', async ({ page }) => {
@@ -2245,7 +2265,7 @@ test('operations: the date picker follows the clock across midnight', async ({ p
 });
 
 // ── The week the roster form offers first (owner, 10 Nov 2026; import-client-3) ─────────────────
-// The rule is unit-tested (admin-roster-upload.test.mjs → defaultWeekEnding). This is the wiring: on
+// The rule is unit-tested (operations-roster-upload.test.mjs → defaultWeekEnding). This is the wiring: on
 // a Thursday — the day the final roster is released — the form offers the FOLLOWING week.
 test('operations: on a Thursday the roster form offers the following week', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-11-12T10:00:00Z') });
@@ -2262,7 +2282,7 @@ test('operations: on a Thursday the roster form offers the following week', asyn
 // select-sheet-parity.test.mjs proves the RULE — that every select is enhanced or declared native.
 // It cannot prove the enhancement WORKS, and "the rule tested, the wiring not" is this repo's named
 // blind spot. What only a browser answers is that the trigger opens the sheet, that a pick moves the
-// value the consumer reads (`rosterTypeEl.value` in admin-roster-upload.js), and that the native
+// value the consumer reads (`rosterTypeEl.value` in operations-roster-upload.js), and that the native
 // select is still in the DOM holding it — both halves of progressive enhancement at once.
 test('operations: the roster type is picked from the app\'s own sheet, and the pick reaches the select', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
@@ -2394,7 +2414,7 @@ test('operations: every row type recedes when it is set aside', async ({ page })
 // The visual baseline covers this table's COMPOSITION but is opt-in and not a CI gate, so the
 // feature's WIRING is asserted here where every branch runs it. What only a real browser proves is
 // that the pick reaches the save collector — the rules themselves are unit-tested in
-// admin-roster-upload.test.mjs, and duplicating them here would be a second, weaker copy.
+// operations-roster-upload.test.mjs, and duplicating them here would be a second, weaker copy.
 // v24.39 (external review): a sign-out while the FIRST batch waits used to be read as "nothing
 // committed", leaving the review open to apply again with fresh ids beside a batch that may still
 // land. It is ambiguous, so the review closes as a partial one does.
@@ -3247,7 +3267,7 @@ test('operations: no App Speed row label is truncated at phone width', async ({ 
 
 // ── A SHIFTED READ IS REFUSED, IN A REAL BROWSER (v22.16, external review) ─────────────────────
 //
-// The rules are unit-tested in admin-roster-upload.test.mjs. What only a browser can answer is
+// The rules are unit-tested in operations-roster-upload.test.mjs. What only a browser can answer is
 // whether the WIRING holds: that the refusal reaches the screen, that the Save button stops
 // offering to save, and — the one that matters — that pressing it writes NOTHING. The batch mock
 // records every `set()` payload (`window.__E2E.batchWrites`), so this asserts on what was actually
@@ -3258,7 +3278,7 @@ test('operations: a roster read that looks a day out is refused, and writes noth
     // The fixture is built from the REAL detector against the REAL roster, not hard-coded names
     // that go stale the next time somebody joins. That is possible because the alignment rules left
     // the coordinator at v22.16 — `roster-alignment.js` imports no Firebase, so it loads in Node,
-    // where `admin-roster-upload.js` cannot (it reaches the gstatic SDK).
+    // where `operations-roster-upload.js` cannot (it reaches the gstatic SDK).
     const { teamMembers, getBaseShift } = await import('../roster-data.js');
     const { detectShiftedRow } = await import('../roster-alignment.js');
     const DATES = ['2026-08-02', '2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'];
@@ -3433,7 +3453,7 @@ test('operations: the review says when the PDF layout check did not run', async 
     // THE WIRING, which is what escaped: `geometry.status` had been in the response for nine
     // versions and no client code read it, so a fail-open witness produced a review that looked
     // exactly like one where the grid agreed with every cell (v22.39 external review). The words
-    // are unit-tested in admin-roster-upload.test.mjs; only a rendered page proves they arrive.
+    // are unit-tested in operations-roster-upload.test.mjs; only a rendered page proves they arrive.
     await seedSession(page, 'G. Miller');
     await openRosterReview(page, {
         ...ROSTER_REVIEW_PARSE,
@@ -3523,7 +3543,7 @@ test('operations: a later roster showing that rest day as rest removes the impor
 
 
 // ── CHRISTMAS DAY AND BOXING DAY ARE THE APP'S CHRISTMAS LEAVE'S TO DECIDE (owner, 10 Nov 2026) ──
-// The rules are unit-tested (admin-roster-upload.test.mjs → "a Christmas-week import"). What only the
+// The rules are unit-tested (operations-roster-upload.test.mjs → "a Christmas-week import"). What only the
 // page shows is the row: unticked, saying why, asking no swap question — and a tick there written.
 test('operations: a Christmas-week roster leaves 25 and 26 December unticked, and a tick there is written', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
@@ -4110,7 +4130,7 @@ test('operations: App speed times the wait after a release, from the version tha
 
 // ── Staff Login Accounts: the provisioning audit (v22.53) ───────────────────────────────────────
 //
-// The rule is unit-tested next door and the card's own decisions in admin-auth.test.mjs; what only
+// The rule is unit-tested next door and the card's own decisions in operations-account-setup.test.mjs; what only
 // a browser answers is that the real card, on a real page load, reaches the endpoint and puts the
 // answer where the admin will see it — including into the strip, which lives in a different module
 // and is fed by a callback nothing else exercises end to end.
@@ -4216,7 +4236,7 @@ test('operations: an account check that still carries the retired PIN lockout sh
 // WHAT PRESSING WILL DO, SAID BEFORE IT IS PRESSED (sign-in audit E6, 13 Nov 2026). Set up accounts takes back an account
 // with no permissions at all and re-enables a disabled one, each on the surname default with every device signed out —
 // and both were listed with "Press Set up accounts below." alone. The card, its ? panel and the reset queue's ? panel
-// now say it; the names are admin-auth.test.mjs's to pin, this proves the real page shows them.
+// now say it; the names are operations-account-setup.test.mjs's to pin, this proves the real page shows them.
 test('operations: the account gaps name who Set up accounts will reset, before it is pressed', async ({ page }) => {
     await seedSession(page);
     await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
@@ -4409,7 +4429,7 @@ test('operations: Set up accounts names who lost access, and counts a disabled l
 // Safari reports every network failure as "Load failed", and the import read that as a slow parse —
 // "The PDF may be large" — so an admin whose phone lost its signal, or who left the screen while the
 // read ran, was sent to shrink a PDF that was fine. The words are pinned in
-// admin-roster-upload.test.mjs; these drive the real button, so what the handler hands the rule —
+// operations-roster-upload.test.mjs; these drive the real button, so what the handler hands the rule —
 // the time the read started, `navigator.onLine` — is what is tested.
 test.describe('operations: the roster read, cut off', () => {
     /** Open the upload card and choose a PDF. @param {import('@playwright/test').Page} page */
@@ -6168,7 +6188,7 @@ test('operations annual leave sheet: unsaved answers ask before Clear, and befor
     expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'a declined sign-out keeps the session').not.toBeNull();
     const a = personRow(page, fx.A.name);
     await expect(a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) }).getByRole('radio', { name: SAVE_WORDS.swapped })).toBeChecked();
-    // Unticked, the "Yes, swapped — uses a leave day" answer is still something a Save would write.
+    // Unticked, the "Use a leave day" answer is still something a Save would write.
     await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 2, swap: 0 }) }).uncheck();
     expect(await armed(), 'an answer is still on screen').toBe(true);
     // Clear, answered "Clear", takes the answers with it: nothing is left to warn about.
@@ -6290,7 +6310,7 @@ test('operations annual leave sheet: a Save that landed nothing records nothing,
     await expect(page.locator('.al-sheet-last'), 'the earlier Save keeps its Undo').toContainText('adding 1 day of leave');
 });
 
-test('operations annual leave sheet: a rest day answered "No — rest day, nothing recorded" is named on the receipt, and leaves nothing unsaved', async ({ page }) => {
+test('operations annual leave sheet: a rest day answered "Rest day — nothing recorded" is named on the receipt, and leaves nothing unsaved', async ({ page }) => {
     // A Save may not do nothing silently (.claude/rules/admin.md), and a free answer writes nothing — so
     // after the Save, every way off the page asked about "unsaved changes" that a Save would never make.
     const fx = await alSheetFixture();

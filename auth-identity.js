@@ -4,7 +4,7 @@
  * account email + the normalised surname used as the password core) from their teamMembers
  * display name.
  *
- * Extracted from firebase-client.js (v16.50) so they are directly unit-testable: firebase-client.js
+ * Extracted from firebase-client.js so they are directly unit-testable: firebase-client.js
  * statically imports the Firebase SDK from the gstatic CDN, which cannot load in a Node test, so
  * anything defined there is only reachable behind a module mock. These functions have NO imports.
  * firebase-client.js re-exports `normaliseSurname` and `nameToEmail`, so an importer may take them
@@ -98,7 +98,7 @@ export function surnamePassword(fullName) {
  *     padding cases ("bibi" → "bibibi") — and grants an attacker nothing the surname doesn't already.
  * Deduped when the two would be byte-identical. An empty typed value yields no candidates.
  *
- * WHEN THE GATE OPENS, THE SURNAME GOES FIRST (v26.12). Once the typed value spells the surname but
+ * WHEN THE GATE OPENS, THE SURNAME GOES FIRST. Once the typed value spells the surname but
  * is not byte-identical to its default, the raw value can never be the account's password: not the
  * default (they differ), and not a chosen one, because `validateNewPassword` refuses any choice that
  * spells the surname. Raw-first sent that doomed request to Google ahead of the real one on every
@@ -150,7 +150,7 @@ export const MIN_PASSWORD_LENGTH = 8;
  * The SINGLE source for the rules in AUTH_AND_SESSIONS.md → "Chosen passwords", shared by the Settings Password card and the
  * forced overlay (`password-force.js`, v18.92). It was inline in settings-app.js until the overlay
  * needed the same rules — and two copies of a validation rule is how the Other-day grammar drifted
- * (v18.91). If these two ever disagreed, a member could set a password through one surface that the
+ * If these two ever disagreed, a member could set a password through one surface that the
  * other would reject, or worse set their surname back through the overlay and be flagged "migrated ✓"
  * while still on a guessable credential.
  *
@@ -166,7 +166,7 @@ export function validateNewPassword(fullName, next, confirm) {
     const n = (typeof next === 'string' ? next : '').trim();
     const c = (typeof confirm === 'string' ? confirm : '').trim();
     if (n.length < MIN_PASSWORD_LENGTH) return `Your new password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-    // An EMPTY Confirm box is not a mismatch (review, Nov 2026): "don’t match" sent a member who had
+    // An EMPTY Confirm box is not a mismatch: "don’t match" sent a member who had
     // not yet typed it twice looking for a difference between two passwords. Say what is missing.
     // `newPasswordProblemField` already sends the caret to Confirm for both.
     if (!c) return 'Type your new password again in the second box to confirm it.';
@@ -177,7 +177,7 @@ export function validateNewPassword(fullName, next, confirm) {
     // "your surname".
     const surname = normaliseSurname(fullName || '');
     // The comparison is on the LETTERS only, so "Miller2026!" is refused as well — and the sentence
-    // says so, or a member who added digits is told something that looks untrue (review, Nov 2026).
+    // says so, or a member who added digits is told something that looks untrue.
     if (surname && lettersOnly(n) === surname) return 'Your new password can’t be your surname, even with numbers or symbols added.';
     return null;
 }
@@ -286,7 +286,7 @@ export function resetAtFromRestDoc(status, body) {
 }
 
 /**
- * Did the Identity Toolkit REST sign-in refuse because Google is THROTTLING this account (v24.70)?
+ * Did the Identity Toolkit REST sign-in refuse because Google is THROTTLING this account?
  * Different from both a rejection and a failure to answer: retrying would only extend the lock-out it
  * is reporting, so the caller holds the silent sign-in under the throttle's own code.
  * @param {number} status

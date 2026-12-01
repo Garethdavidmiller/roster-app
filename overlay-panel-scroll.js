@@ -4,7 +4,7 @@
  * in reach as the words move under it (`pinCloseButton`). Every createLightbox panel wears both, and so do
  * the nav drawer's body and its two lightboxes (nav-panel.js), which hand-roll their lifecycle.
  *
- * Moved out of overlay.js (25 Nov 2026), which re-exports both, so every caller imports them from there as
+ * Moved out of overlay.js, which re-exports both, so every caller imports them from there as
  * it always has. Best-effort decoration: no module state, no imports, and with no layout API each does
  * nothing. shared.css holds the classes they toggle (`.has-more`, `.is-scrolled`, `.lb-close--pinned`).
  */
@@ -40,7 +40,7 @@ export function watchScrollFade(panel) {
     requestAnimationFrame(() => requestAnimationFrame(sync));
     panel.addEventListener('scroll', sync, { passive: true, signal: ac.signal });
     window.addEventListener('resize', sync, { passive: true, signal: ac.signal });
-    // THE PANEL CAN CHANGE SIZE WITH NOTHING SCROLLED OR RESIZED (v24.30 polish pass). The picker
+    // THE PANEL CAN CHANGE SIZE WITH NOTHING SCROLLED OR RESIZED. The picker
     // sheet's search box filters its own list: a 45-name sheet opens capped at 85vh and gains the
     // fade, then "zzz" leaves one line of "No match" in a 189px panel — measured scrollHeight ===
     // clientHeight — still wearing the fade over that line, because neither listener above had
@@ -64,7 +64,7 @@ export function watchScrollFade(panel) {
 }
 
 /**
- * Keep a panel's ✕ in reach while the panel scrolls (lightbox review R1-5, 22 Nov 2026).
+ * Keep a panel's ✕ in reach while the panel scrolls.
  *
  * The shared `.lb-close` is placed ABSOLUTELY inside the panel that scrolls, so it scrolled away with
  * the words: a long About or notice on a small phone, or at a large text size, left the reader with no

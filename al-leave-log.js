@@ -6,8 +6,7 @@
  * (docs/DECISIONS.md → The annual leave uploader). Pure: no DOM, no Firebase. What one Save writes, person
  * by person, is al-leave-plan.js's, and this module reads its plans; the writer is al-leave-save.js.
  *
- * Moved out of al-leave-plan.js verbatim (30 Nov 2026), its three sections below with it. Where a comment
- * here says "(header)" of a KIND of write or a question — `fromAbsence`, `fromShift`, `removedReplaced`,
+ * Where a comment here says "(header)" of a KIND of write or a question — `fromAbsence`, `fromShift`, `removedReplaced`,
  * an allowance — it is al-leave-plan.js's header, whose day table says what each kind writes; where it
  * says it of the mark, the log or the New Year, it is this one.
  *
@@ -263,10 +262,10 @@ const ADDING = ['add', 'add-swapped', 'add-over-absence', 'add-over-shift'];
  * Admin's leave card writes it, with the write's own swap answer, and still carries the Save's
  * `uploadId` (header). It is what the receipt counts once the server has been read, because a Save
  * whose answer was lost on the way back may have landed whole, and "Nothing was saved" would then be
- * untrue (14 Nov 2026). `kinds` narrows it to the writes that create a record (`logLists`); `exclude`
+ * untrue. `kinds` narrows it to the writes that create a record (`logLists`); `exclude`
  * takes out the days the Save was refused on, whatever the read finds there (header).
  *
- * A REMOVAL LANDED ONLY IF IT WAS SENT (30 Nov 2026). A removal writes no record to carry the Save's mark,
+ * A REMOVAL LANDED ONLY IF IT WAS SENT. A removal writes no record to carry the Save's mark,
  * so it is known only by its rows being gone — and a part never sent (after a refusal stopped its person,
  * or a stop ended the Save) has rows that can be gone too: deleted in Admin meanwhile, by a manager who
  * cancelled the leave. Logged as the Save's, its Undo would put the cancelled leave back. So a removal counts
