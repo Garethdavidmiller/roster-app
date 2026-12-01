@@ -79,8 +79,9 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
   "🏖️ Holiday Pay Premium (HPP)" title fits one line at 375px with **2px** to spare (and wraps at
   360px), so a wider gap, a wider header chip or a bigger title size spends that line.
 - **The header shares the card's surface**: `--surface` with a hairline beneath it, the title
-  `--type-body` at 700 with `-0.01em` tracking and `text-wrap: balance`. The `?` Tips circle is 24px
-  with `--type-small`, the size of the Pay Calculator's `.help-btn` (paycalc.css — its one user), and keeps its 44px target.
+  `--type-body` at 700 with `-0.01em` tracking and `text-wrap: balance`. The `?` Tips circle is the shared
+  `.btn-card-tips` (shared.css) on every card page, the Pay Calculator's included: 24px with
+  `--type-small`, and it keeps its 44px target.
 - **Settings' status chips are coloured by their card's state** (`data-tone`), by the SAME
   declarations as the summary strip, so the two cannot disagree; notifications switched off on purpose
   report `'plain'`, not `ok` (shared.css → "THE STATUS STRIP"). Pinned by

@@ -380,7 +380,7 @@ export function initCalendarNotices({ after } = {}) {
     // WHAT IT SAYS DEPENDS ON THE BROWSER, chosen as it opens, because Chromium's offer can arrive
     // after the gate: one tap where Chromium has handed its install offer over; Share, then Add to
     // Home Screen, on an iPhone or iPad; the browser's own menu anywhere else. On the GitHub Pages
-    // mirror — where most staff still open the roster — it never says install HERE: the app does not
+    // mirror — where about half the staff still open the roster — it never says install HERE: the app does not
     // make installs on the address it is moving people off (install-prompt.js's header), so it sends
     // them to myb-roster.web.app, and warns that Pay Calculator figures do not follow by themselves
     // (they live in this address's own storage; the Pay page's Move Your Pay Data card moves them).
