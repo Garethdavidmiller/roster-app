@@ -38,6 +38,7 @@ below, and run `npm run generate:ai-map`.
 | Calendar first three-month read and the sync chip | `calendar-initial-fetch.js` |
 | Calendar keyboard navigation, the page shortcuts and hover tooltip | `calendar-keyboard.js` |
 | Calendar month/year jump picker (from the month heading) | `calendar-month-jump.js` |
+| Calendar month controls' rules, swipe hint, stale-name banner and first-run prompt, About, first grant | `calendar-month-nav.js` · `calendar-swipe-hint.js` · `calendar-member-messages.js` · `calendar-about.js` · `calendar-first-grant.js` |
 | Calendar override cache | `calendar-overrides.js` |
 | What the Calendar knows about each month, and so what it may show | `calendar-data-state.js` |
 | The Calendar's access gate, the cards that stand in for it, and its pure rules | `calendar-access.js` · `calendar-lock-cards.js` · `calendar-lock-slot.js` · `calendar-access-core.js` |
@@ -74,7 +75,7 @@ below, and run `npm run generate:ai-map`.
 | Usage card (ops page) — anonymous page popularity + active-account counts | `usage-reporter.js`, `firebase-client.js`, `usage-stats.js` (date/aggregation maths), `operations-usage.js`, `operations.css`, `firestore.rules` (`analytics`) |
 | Document links card (ops page) — a new key for every stored Huddle, Circular and Newsletter file, so every old copy of a link stops working | `operations-doc-links.js` (the card) · `functions/documents.js` (`rotateDocumentLinks`, the endpoint) · `functions/doc-link-rotation.js` (the rules) |
 | Annual Leave sheet card (ops page) — the clerks' workbook against the app, day by day, and a Save per confirmed person | `operations-al-sheet.js` (the card) · `operations-al-save.js` (answers, confirmations, receipt, Undo) · `al-leave-file.js` (the file and its seal) · `al-leave-compare.js` (each day, by the app's rules) · `al-leave-plan.js` (what a Save writes) · `al-leave-log.js` (its upload log and Undo) · `al-leave-save.js` (Save, log and Undo against Firestore) · `al-leave-words.js` (every sentence) · the file from `scripts/make-leave-file.mjs` · decisions `docs/DECISIONS.md` → The annual leave uploader |
-| Link Designer design workspace — the rotation design grid (`ROTATING_LINES` lines), paint mode, hourly coverage heat map, design checks, the generator (Build a link) | `link-designer-app.js` + `link-designer.html` + `link-designer.css`; the grid `link-designer-grid.js`, the paint bar `link-designer-brush-bar.js`, the window editor `link-designer-window-editor.js`, the Build press `link-designer-build-button.js` |
+| Link Designer design workspace — the rotation design grid (`ROTATING_LINES` lines), paint mode, hourly coverage heat map, design checks, the generator (Build a link) | `link-designer-app.js` + `link-designer.html` + `link-designer.css`; the grid `link-designer-grid.js`, the paint bar `link-designer-brush-bar.js`, the window editor `link-designer-window-editor.js`, the Build press `link-designer-build-button.js`, the paused page `link-designer-paused.js`, About and orientation `link-designer-orientation.js`, the actions' words `link-designer-action-words.js`, the print masthead `link-designer-print-masthead.js`, the status lines `link-designer-save-row.js` |
 | Links Selector — a shortlisted proposal and a start week as the Calendar's months, with its swipe; Year, Compare all and With my roster, never the opening view (open to New CEA Link's audience, `CONFIG.LINKS_SELECTOR_OPEN`; the two pages lead to each other); its refusal is `role-card.js` | the rules `links-selector-core.js` (`compareRows`, `rosterDayOn`); the month and the side-by-side table `links-selector-render.js` (the Calendar's own cells, Team Week View's); the `?` panel and first-visit orientation `links-selector-tips.js`; the page `links-selector-app.js` + `links-selector.html` + `links-selector.css` (with `index.css`); the swipe is `calendar-swipe.js`'s `months` option |
 | Link-design maths — shift classification, custom-time validation, coverage counting (per-type + hour-by-hour), the rest between two duties, design quality checks | `link-designer-design.js` (pure — no DOM/Firebase, imports nothing; tested by `link-designer-design.test.mjs`) |
 | The link generator — the two constructions, the contract gate, the minimum-rest repair | `link-designer-generate.js` (pure; imports its constants from `link-designer-design.js`; tested by `link-designer-design.test.mjs` and `link-designer-contract.test.mjs`) |
@@ -93,7 +94,7 @@ below, and run `npm run generate:ai-map`.
 | Inline date-range calendar widget (AL and Sick date pickers) | `admin-rangepicker.js` |
 | Roster PDF upload, review pipeline, cell state logic | `operations-roster-upload.js` |
 | Roster PDF parsing (Cloud Function) | `functions/index.js` (`parseRosterPDF`) + `functions/roster-parse-helpers.js` + `functions/roster-prompt.js` |
-| Pay calculator coordinator — calculate(), autosave, HPP, back-pay | `paycalc-app.js` + `paycalc.html` |
+| Pay calculator coordinator — autosave, HPP, back-pay; the price-and-paint pass, calculate() | `paycalc-app.js` + `paycalc.html`; `paycalc-calculate.js`; the money cards' inputs `paycalc-card-inputs.js` |
 | Pay calculator lightboxes — About, the `?` panels' wiring, YTD notice, decimal converter | `paycalc-lightboxes.js` |
 | Pay calculator period arithmetic, select UI, nav | `paycalc-periods.js` |
 | Pay calculator grade helpers, settings save/load | `paycalc-settings.js` |
@@ -138,8 +139,13 @@ below, and run `npm run generate:ai-map`.
 ### `roster-data.js`
 - **Exports:** `APP_VERSION` · `CONFIG` · `teamMembers` · `isWorkedShift` · `gradeForRole` · `projectAnnualLeaveOverage` · `weeklyRoster` · `bilingualRoster` · `fixedRoster` · `cesRoster` · `dispatcherRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `DAY_NAMES` · `MONTH_ABB` · `MONTH_NAMES` · `TEAM_GRADES` · `SWIPE_THRESHOLD` · `SWIPE_VELOCITY` · `computeEaster` · `isSameDay` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges` · `validateRosterPatterns` · `SHIFT_TIME_REGEX` · `isChristmasRD` · `isEarlyShift` · `isNightShift` · `getShiftKind` · `SHIFT_KIND_LABELS` · `getShiftClass` · `shiftBadgeParts` · `getShiftBadge` · `resolveMemberRoster` · `getWeekNumberForDate` · `getRosterForMember` · `getBaseShift` · `getPatternShift` · `escapeHtml` · `parseSmartFloat` · `parseSmartFloatOrNull` · `avatarInitials` · `avatarHue` · `isValidEmail` · `isChilternWorkEmail` · `workEmailLocalPart` · `workEmailFrom` · `formatISO` · `parseISODate` · `isSunday` · `getMembersForGrade` · `signInMembers` · `isOtherStaff`
 
-### `calendar-app.js`
-- **Exports:** none
+### `calendar-app.js` / `calendar-month-nav.js` / `calendar-swipe-hint.js` / `calendar-member-messages.js` / `calendar-about.js` / `calendar-first-grant.js`
+- **Exports of `calendar-app.js`:** none
+- **Exports of `calendar-month-nav.js`:** `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `pulseToday` · `announceMonthChange`
+- **Exports of `calendar-swipe-hint.js`:** `initSwipeHint` · `dismissSwipeHint`
+- **Exports of `calendar-member-messages.js`:** `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
+- **Exports of `calendar-about.js`:** `calendarShownLine` · `initCalendarAbout` · `initTeamTips`
+- **Exports of `calendar-first-grant.js`:** `createFirstGrant`
 
 ### `calendar-state.js`
 - **Exports:** `BROWSED_MONTH_KEPT_MS` · `getDisplayMonth` · `getDisplayYear` · `setDisplayMonth` · `setDisplayYear` · `changeDisplay` · `addMonths` · `watchLocalDate` · `persistViewedMonth`
@@ -371,8 +377,13 @@ Not a module — the pieces a locked-out member's "ask the admin" request passes
 - **Exports of `operations-usage.js`:** `initUsageCard`
 - **Exports of `operations-speed.js`:** `initPageSpeedCard`
 
-### `link-designer-app.js`
-- **Exports:** `init`
+### `link-designer-app.js` / `link-designer-paused.js` / `link-designer-orientation.js` / `link-designer-action-words.js` / `link-designer-print-masthead.js` / `link-designer-save-row.js`
+- **Exports of `link-designer-app.js`:** `init`
+- **Exports of `link-designer-paused.js`:** `PAUSED` · `renderPaused`
+- **Exports of `link-designer-orientation.js`:** `initLinksAbout` · `initLinksWelcome`
+- **Exports of `link-designer-action-words.js`:** `QUEUED_SAVE` · `REFUSED_SAVE` · `stillMakingLine` · `madeNotOpenedLine` · `proposalInPlaceLine` · `oldLengthBinLine` · `overwriteQuestion` · `deletedElsewhereQuestion` · `keepBothQuestion`
+- **Exports of `link-designer-print-masthead.js`:** `printMastheadHtml`
+- **Exports of `link-designer-save-row.js`:** `saveRowStatus` · `emptyStateStatus` · `paintLastSaved`
 
 ### `link-designer-analysis.js`
 - **Exports:** `initLinksAnalysis`
@@ -743,8 +754,10 @@ What a page knows of those allowances, per scope, and the line for each state; A
 ### `roster-import-save.js`
 - **Exports:** `IMPORT_CHANGED_CODE` · `UNSENT_SAVES_DETAIL` · `importReplacedType` · `saveRosterWrites` · `refusalLine`
 
-### `paycalc-app.js`
-- **Exports:** `init`
+### `paycalc-app.js` / `paycalc-calculate.js` / `paycalc-card-inputs.js`
+- **Exports of `paycalc-app.js`:** `init`
+- **Exports of `paycalc-calculate.js`:** `createCalculate`
+- **Exports of `paycalc-card-inputs.js`:** `wireBackPayInputs` · `wireHppInputs`
 
 ### `paycalc-result-headline.js`
 - **Exports:** `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderActualCheck` · `renderYtdLine` · `wireYtdLine`

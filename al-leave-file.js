@@ -93,6 +93,13 @@ const SEAL = /^sha256:[0-9a-f]{64}$/;
  *             corrected: { remaining: number, because: string[] }|null }} LeavePerson
  * @typedef {{ name: string, date: string, kind: string, foundIn: string, countedBySheet: boolean, leaveYear?: number }} LeaveDay
  * @typedef {{ code: string, name?: string, date?: string, field?: string }} Refusal
+ * @typedef {{ format: string, version: number, digest: string, year: number,
+ *             source: { sha256: string, firstDate: string, lastDate: string, clerksLastSaved: string|null, lastSavedByClerk: boolean|null },
+ *             made: { on: string, script: string, appVersion: string },
+ *             nameMap: { rows: Record<string, string|null>, cells: Record<string, string|null>, tags: Record<string, string|null> },
+ *             unplacedSundayTags: number, people: LeavePerson[], days: LeaveDay[],
+ *             notImported: Array<{ name: string, reason: string }>, absentFromWorkbook: string[] }} LeaveFile
+ *   a file `readLeaveFile` has VERIFIED — sealed, and every field as `validateLeaveFile` requires it
  */
 
 // ── The canonical form and the seal ─────────────────────────────────────────────────────────────
@@ -278,7 +285,7 @@ export function personSums(person, days) {
  * was refused as "not JSON"), and the file handed back is its NFC form (header), so its names match
  * the roster's however the copy spelt its accents.
  * @param {string} text
- * @returns {Promise<{ ok: true, file: any } | { ok: false, refusals: Refusal[] }>}
+ * @returns {Promise<{ ok: true, file: LeaveFile } | { ok: false, refusals: Refusal[] }>}
  */
 export async function readLeaveFile(text) {
     if (typeof text !== 'string') return { ok: false, refusals: [{ code: 'empty' }] };
@@ -331,10 +338,10 @@ export function validateLeaveFile(file) {
     const refuse = r => { if (out.length < MAX_REFUSALS) out.push(r); else more++; };
     /** @param {string} field */
     const bad = field => refuse({ code: 'bad-field', field });
-    const isObj = (/** @type {any} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
-    const isName = (/** @type {any} */ v) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= NAME_MAX;
+    const isObj = (/** @type {unknown} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
+    const isName = (/** @type {unknown} */ v) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= NAME_MAX;
     const isCount = (/** @type {any} */ v) => Number.isInteger(v) && v >= 0 && v <= 1000;
-    const only = (/** @type {any} */ o, /** @type {string[]} */ keys) => Object.keys(o).every(k => keys.includes(k));
+    const only = (/** @type {object} */ o, /** @type {string[]} */ keys) => Object.keys(o).every(k => keys.includes(k));
 
     if (!isObj(file)) return [{ code: 'not-a-leave-file' }];
     for (const k of Object.keys(file)) if (!TOP_FIELDS.includes(k)) bad(k);

@@ -33,7 +33,7 @@ function dayNumber(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 10
  * The member's grade (`role`) on a date: the `roleHistory` entry with the earliest `until` on or after
  * the date, else the current `role`. Order-independent, like `resolveMemberRoster`, so an entry
  * authored out of order cannot answer for the wrong days (the data test still requires oldest first).
- * @param {any} member  teamMembers entry
+ * @param {import('./roster-data.js').TeamMember|null|undefined} member  teamMembers entry
  * @param {Date} date
  * @returns {string|undefined}  'CEA' | 'CES' | 'Dispatcher' | 'Management' | 'Other Staff' (undefined without a member)
  */
@@ -54,7 +54,7 @@ export function roleOn(member, date) {
  * A 28-day pay period that starts a week before a promotion is `[{ role: 'CEA', days: 7 },
  * { role: 'CES', days: 21 }]`. Consecutive days on one grade are one entry, so a span with no change
  * of grade is a single entry whatever its length. An end before the start is `[]`.
- * @param {any} member  teamMembers entry
+ * @param {import('./roster-data.js').TeamMember|null|undefined} member  teamMembers entry
  * @param {Date} start  first day (inclusive)
  * @param {Date} end    last day (inclusive)
  * @returns {{ role: string|undefined, days: number }[]}

@@ -65,9 +65,9 @@ export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, 
     let serverNow;
     try {
         const anchor = await fs.getDoc(fs.doc(fs.db, collectionName, excludeDate));
-        serverNow = anchor.exists() ? /** @type {any} */ (anchor.data())?.uploadedAt?.toDate?.() : null;
+        serverNow = anchor.exists() ? /** @type {import('firebase/firestore').DocumentData|undefined} */ (anchor.data())?.uploadedAt?.toDate?.() : null;
     } catch (e) {
-        console.warn(`[pruneOldDocs] ${collectionName} could not read a server time — skipping:`, /** @type {any} */ (e)?.code);
+        console.warn(`[pruneOldDocs] ${collectionName} could not read a server time — skipping:`, /** @type {{ code?: string }|null|undefined} */ (e)?.code);
         return;
     }
     if (!serverNow) {
@@ -79,8 +79,8 @@ export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, 
     const q = fs.query(fs.collection(fs.db, collectionName), fs.where('date', '<', cutoffStr));
     const snap = await fs.getDocs(q);
     await Promise.all(snap.docs
-        .filter(/** @param {any} d */ d => d.id !== excludeDate)
-        .map(/** @param {any} d */ async d => {
+        .filter(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => d.id !== excludeDate)
+        .map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ async d => {
             // storagePath added at v13.99; legacyDocPath is the fallback for older documents
             // uploaded before the versioned upload scheme — it honours the doc's own fileType
             // (default 'pdf'), the same one rule the upload engine's own cleanup reads (documents-client.js), so the two
@@ -92,7 +92,7 @@ export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, 
                 // between it and here meant deleting the FRESH metadata and cleaning up the stale
                 // object — document vanished, newer file orphaned. Re-read, and stand down if the
                 // path has moved.
-                const removed = await fs.runTransaction(fs.db, async (/** @type {any} */ tx) => {
+                const removed = await fs.runTransaction(fs.db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     const ref  = fs.doc(fs.db, collectionName, d.id);
                     const cur  = await tx.get(ref);
                     if (!cur.exists()) return false;                       // already gone
@@ -107,7 +107,7 @@ export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, 
                     return;
                 }
                 await deleteObject(refFn(storage, storagePath))
-                    .catch(/** @param {any} e */ e => console.warn(`[pruneOldDocs] ${collectionName} Storage delete ${d.id}:`, e));
+                    .catch(/** @param {unknown} e */ e => console.warn(`[pruneOldDocs] ${collectionName} Storage delete ${d.id}:`, e));
             } catch (/** @param {any} e */ e) {
                 console.error(`[pruneOldDocs] ${collectionName} Firestore delete ${d.id}:`, e);
             }

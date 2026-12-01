@@ -1,0 +1,10 @@
+{
+    "compilerOptions": {
+        "checkJs": true,
+        "target": "ES2022",
+        "lib": ["ES2022", "WebWorker"],
+        "noEmit": true,
+        "strict": true
+    },
+    "files": ["../service-worker.js", "sw-globals.d.ts"]
+}

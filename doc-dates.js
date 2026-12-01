@@ -135,6 +135,6 @@ export async function checkLatestCircular({ ready, canRead, fetchLatest }) {
         const latest = await fetchLatest();
         recordDocDate('circular', latest?.date ?? null);
     } catch (err) {
-        console.warn('[circular] could not check the latest issue; the ☰ menu keeps the date this device knew', /** @type {any} */ (err)?.code ?? err);
+        console.warn('[circular] could not check the latest issue; the ☰ menu keeps the date this device knew', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? err);
     }
 }

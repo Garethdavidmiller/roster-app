@@ -598,9 +598,6 @@
       font-weight: 400; text-transform: none; letter-spacing: 0;
       font-size: var(--type-micro); color: var(--text-light); margin-left: 4px;
     }
-    /* Longer notes sit on their own line — inline they wrapped mid-phrase against the
-       label (the HPP "enter when payslip arrives" note). */
-    .field > label .note-block { display: block; margin-left: 0; margin-top: 2px; }
     .field input:not([type="checkbox"]):not([type="radio"]), .field select, .field .fieldpick {
       width: 100%; padding: 9px 14px;
       border: var(--field-border); border-radius: var(--radius-field);

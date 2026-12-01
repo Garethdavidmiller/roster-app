@@ -10,27 +10,27 @@
  *   the analysis panels (link-designer-analysis.js), the grid and what a cell press means (link-designer-grid.js), the
  *   paint bar and its brush (link-designer-brush-bar.js), the staffed-window editor (link-designer-window-editor.js),
  *   the Build press (link-designer-build-button.js), the generator's targets (link-designer-generator-targets.js), the
- *   bin, import and shortlist (link-designer-design-library.js), or any of the maths (link-designer-design.js and its
+ *   bin, import and shortlist (link-designer-design-library.js), the paused page (link-designer-paused.js), About and
+ *   the orientation panel (link-designer-orientation.js), the words its actions say and the questions the save
+ *   conversation asks (link-designer-action-words.js), the print masthead (link-designer-print-masthead.js), how the
+ *   status lines are painted (link-designer-save-row.js), or any of the maths (link-designer-design.js and its
  *   siblings — no DOM, no Firebase there). The module list is FILE_INDEX.md's `link-designer-*.js` rows.
  */
 
-import { CONFIG, escapeHtml } from './roster-data.js';
-import { printedStamp, formatClock, formatDayMonthYear } from './date-format.js';
+import { CONFIG } from './roster-data.js';
 import { db, doc, getDoc, getDocFromCache, setDoc, deleteField, collection, getDocs, serverTimestamp, runTransaction, COLLECTIONS, writeWithClaimRetry, whenOwnWritesSentFor } from './firebase-client.js';
 import { initNavPanel } from './nav-panel.js';
-import { archiveNotice } from './notice-archive.js';
 import { getSession, sessionReady, reconcileExpiredIdentity } from './session.js';
 import { navGatesFor, linkDesignerEnabled } from './auth-policy.js';
 import { startPage } from './page-start.js';
-import { initCardCollapse, createLightbox, confirmDialog, promptDialog, openNoticeIfClear } from './overlay.js';
+import { initCardCollapse, createLightbox, confirmDialog, promptDialog } from './overlay.js';
 import { MAX_DESIGN_NAME, checkDesignName, proposeCopyName } from './link-designer-design-naming.js';
 import { createDesignHeader, proposeNewDesignName, lastSaveTime } from './link-designer-design-header.js';
-import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { CARD_TIPS } from './link-designer-tips.js';
 import { registerServiceWorker, reloadForUpdate } from './sw-register.js';
 import { markPageReady } from './perf-reporter.js';
-import { lsGet, lsSet, lsAvailable } from './ls.js';
+import { lsGet, lsSet } from './ls.js';
 import {
     ROTATING_LINES,
     normaliseCustomShift, normalisePatterns,
@@ -42,27 +42,34 @@ import { createBrushBar } from './link-designer-brush-bar.js';
 import { createDesignGrid, shiftOptionsHtml } from './link-designer-grid.js';
 import { initBuildButton, STILL_LOADING } from './link-designer-build-button.js';
 import { initLinksAnalysis } from './link-designer-analysis.js';
-import { deepCopyPatterns, designFromDoc, binEntryFromDoc, docPayload, workingCopy, binEntryFrom, restoredEntryFrom, lastSavedLabel, recordSave, isPre26Design, PREVIOUS_LINK_LENGTH } from './link-designer-design-doc.js';
+import { deepCopyPatterns, designFromDoc, binEntryFromDoc, docPayload, workingCopy, binEntryFrom, restoredEntryFrom, recordSave, isPre26Design } from './link-designer-design-doc.js';
 import { splitDesignDocs, binOldOnLoad, binOldOnRefresh, readCannotAnswer, migratesLegacy, byDesignName, designToOpen, emptyStateFor } from './link-designer-design-load.js';
 import { createDesignLibrary } from './link-designer-design-library.js';
 import { PROPOSALS, PROPOSAL_NAMES, isProposalId, proposalById, proposalCopyName, proposalDisplayName } from './link-designer-proposals.js';
 import { createTargetPanel, customShiftRefusal, CUSTOM_SHIFT_PROMPT } from './link-designer-generator-targets.js';
 import { withSurplusLines } from './link-designer-build-press.js';
-import { normaliseWindow, formatWindow, isDefaultWindow } from './link-designer-window.js';
+import { normaliseWindow } from './link-designer-window.js';
 import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { createPrintPrep } from './link-designer-print.js';
 import { shiftOptionLists, currentLinkBaseline } from './link-designer-today.js';
 import { initLinksCompare, compareChipsHtml } from './link-designer-compare.js';
 import { baselineFromEntry, listRowSig, mergeListAnswer } from './link-designer-concurrency.js';
 import { createDesignStore } from './link-designer-design-store.js';
-import { setStatus } from './status-text.js';
 import { createQueuedSaves, stillUnsaved, refusedMakeLine } from './link-designer-queued-saves.js';
 import { unconfirmedWriteLine, hasUnconfirmedWrite } from './claim-retry.js';
-import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden, leaveAfterAsking } from './page-session.js';
+import { askBeforeSignOut, askBeforeLeavingByDrawer, signOutAndLeave, warnOnUnload, keepDraftWhenHidden } from './page-session.js';
 import { createDraftSlot, draftBaseline } from './unsaved-draft.js';
 import {
     sortByDeleted, deleteOutcomeLine, renameRefusedLine,
 } from './link-designer-deletion.js';
+import { PAUSED, renderPaused } from './link-designer-paused.js';
+import { initLinksAbout, initLinksWelcome } from './link-designer-orientation.js';
+import { printMastheadHtml } from './link-designer-print-masthead.js';
+import { saveRowStatus as _saveRowStatus, emptyStateStatus, paintLastSaved as updateLastSaved } from './link-designer-save-row.js';
+import {
+    QUEUED_SAVE, REFUSED_SAVE, stillMakingLine, madeNotOpenedLine, proposalInPlaceLine, oldLengthBinLine,
+    overwriteQuestion, deletedElsewhereQuestion, keepBothQuestion,
+} from './link-designer-action-words.js';
 
 
 // The body is an exported init(), called by link-designer-boot.js (CSP blocks an inline module script), so the
@@ -72,37 +79,6 @@ import {
 // registered on the first, whose own `dirty` stays false for ever — a direct closure would reload
 // without the unsaved-changes question.
 let _isDirty = () => false;
-
-/** The start-up's answer while the Link Designer is switched off for everyone (`CONFIG.LINK_DESIGNER_ENABLED`). A
- *  refusal, signed in or not, told apart from a non-designer's by identity. @type {import('./auth-policy.js').AuthDecision} */
-const PAUSED = Object.freeze({ decision: 'forbidden', reason: 'The Link Designer is paused for everyone' });
-
-/**
- * The paused page: the drawer, so a visitor can leave, and one card saying the workspace is paused. Nothing is read:
- * every saved design stays as it was, for when the switch is turned back on.
- */
-function renderPaused() {
-    const member = getSession()?.name ?? null;
-    // The drawer's logo opens About here too, as on every page: without it the paused page's logo did nothing.
-    const about = initAboutLightbox({ appLabel: 'Marylebone Roster — Link Designer', getUserName: () => member });
-    initNavPanel({ authReady: sessionReady, currentPage: 'links', memberName: member, ...navGatesFor(member),
-        onLogoClick: () => about?.open(), onSignOut: () => signOutAndLeave({ to: './' }) });
-    wireHeaderLogo(() => { window.location.href = './'; });
-    const main = document.querySelector('main');
-    if (main) {
-        main.innerHTML = `
-    <div class="card" id="linksPausedCard">
-        <div class="card-header"><h2><span aria-hidden="true">⏸️</span> The Link Designer is paused</h2></div>
-        <div class="card-body">
-            <p>The Link Designer, where the proposals for the new CEA link were drawn up, isn’t in use at the moment. Every saved design is kept, and nothing has been deleted.</p>
-            <a href="./" class="role-card-back">← Back to calendar</a>
-        </div>
-    </div>`;
-    }
-    document.body.dataset.linksPaused = '';
-    document.body.classList.add('auth-ready');
-    markPageReady();
-}
 
 export function init() {
     // Before the access gate: a signed-out visit returns below and would otherwise never update the SW.
@@ -140,9 +116,7 @@ export function init() {
     document.body.classList.add('auth-ready');   // the page is on screen from here
     markPageReady();
 
-    /** @type {any} */ let openAboutLightbox = null;
-    /** The About panel's close: "How this workspace works", a row inside it, dismisses it first. */
-    /** @type {any} */ let closeAboutLightbox = null;
+    /** @type {any} */ let openAboutLightbox = null;   // set below, by link-designer-orientation.js's About
 
     initNavPanel({
         authReady: sessionReady,   // the drawer's documents read once the session is in (AUTH_AND_SESSIONS.md → "The two-phase load (E1)")
@@ -352,23 +326,13 @@ export function init() {
      *  @param {string} msg @param {'ok'|'err'|''} [kind] @param {boolean} [onSaveRow]  a LOAD's outcome: the design it opens shows it */
     function _designActionStatus(msg, kind = 'err', onSaveRow = !!design) {
         if (onSaveRow) { _saveRowStatus(msg, kind); return; }
-        const status = document.getElementById('linksEmptyStatus');
-        if (status) { setStatus(status, msg); status.className = 'link-designer-save-status link-designer-empty-status' + (kind ? ' ' + kind : ''); }
+        emptyStateStatus(msg, kind);
     }
+    // The save row's line (`_saveRowStatus`, its ONE writer) and "Last saved by" (`updateLastSaved`) are painted by
+    // link-designer-save-row.js.
 
-    /** The save row's status line: its words (`setStatus`, so a leading ✓ is not read out) and its voice — `'ok'`,
-     *  `'err'`, or `''`, the neutral one: under way, queued in this browser, or cleared. The ONE writer of that line.
-     *  @param {string} msg @param {'ok'|'err'|''} [kind] */
-    function _saveRowStatus(msg, kind = '') {
-        const status = document.getElementById('linksSaveStatus');
-        if (status) { setStatus(status, msg); status.className = 'link-designer-save-status' + (kind ? ' ' + kind : ''); }
-    }
-
-    /** What a write QUEUED in this browser says: never "✓ Saved", and never "when you're back online", which promised an
-     *  upload a closed page cannot make (iPhone audit, Nov 2026). */
-    const QUEUED_SAVE = 'Saved in this browser — it uploads the next time the Link Designer is open here with a connection';
-    /** What an open design says when the server REFUSED the save queued in this browser (store rule 6). */
-    const REFUSED_SAVE = 'Not saved — the server refused the save made in this browser. Your changes are still here; if saving fails again, contact the admin.';
+    // What a write QUEUED in this browser says, and what an open design says when the server REFUSED it (store rule 6):
+    // `QUEUED_SAVE` and `REFUSED_SAVE`, link-designer-action-words.js — never "✓ Saved" for a queued one.
 
     /** What the kept draft holds while nothing on the page is unsaved: the newest unconfirmed save, or nothing. A clean
      *  hide calls it, and an ANSWERED leave or sign-out — a discard of unsaved edits, and a save is not one. */
@@ -452,10 +416,7 @@ export function init() {
             return;
         }
         renderDesignPicker();
-        const why = activation !== act ? 'another design was opened meanwhile'
-            : 'the open design was edited meanwhile — those edits are still here, not saved';
-        _designActionStatus(`${made} is in the list${queued ? `, saved in this browser — it uploads the next time the Link Designer is open here with a connection` : ''}. `
-            + `It was not opened, because ${why}.`, queued ? '' : 'ok');
+        _designActionStatus(madeNotOpenedLine({ made, queued, switched: activation !== act }), queued ? '' : 'ok');
     }
 
     /** True, and says why, when a typed design name may not be used. @param {string} name @param {string|null} [exceptId] */
@@ -467,7 +428,7 @@ export function init() {
 
     /** Create a new blank design. */
     async function createDesign() {
-        if (making !== null) { if (making) _designActionStatus(`“${making}” is still being created — try again once it is in the list.`, ''); return; }
+        if (making !== null) { if (making) _designActionStatus(stillMakingLine(making), ''); return; }
         making = '';
         try {
             // Unsaved work is asked about FIRST: the decision that might cancel the action must not come last.
@@ -500,7 +461,7 @@ export function init() {
      *   version): "goes back to its last save" would ask again about a choice made, or about an original not there. */
     async function duplicateDesign(chosen = false) {
         if (!activeDesignId || !design) return;
-        if (making !== null) { if (making) _designActionStatus(`“${making}” is still being created — try again once it is in the list.`, ''); return; }
+        if (making !== null) { if (making) _designActionStatus(stillMakingLine(making), ''); return; }
         making = '';
         try {
             // Deliberately NOT "changes will be lost": the work goes INTO the copy and the original reverts to its last
@@ -658,8 +619,7 @@ export function init() {
                 _activateDesign(newActive);
                 // Our own delete needs no line; one that found it already gone is news, and so is a proposal in its place.
                 if (found !== 'deleted') _designActionStatus(outcome, '');
-                else if (isProposalId(newActive.id)) _designActionStatus(`${outcome} ${designs.length === 0 ? 'No saved design is left'
-                    : designs.length === 1 ? `“${designs[0].name}” is still saving` : 'The other designs are still saving'}, so a shortlisted proposal is open.`, 'ok');
+                else if (isProposalId(newActive.id)) _designActionStatus(proposalInPlaceLine(outcome, designs), 'ok');
                 return;
             }
             // Edited while its delete was in flight: the edits stay, as an unsaved NEW design.
@@ -856,23 +816,12 @@ export function init() {
         if (!el) return;
         if (!design) { el.textContent = ''; return; }
         const entry = designs.find(x => x.id === activeDesignId);
-        const when  = lastSaveTime(entry);
-        // The provenance is the SAVED document's and the grid the LIVE one's, so unsaved edits are SAID on the paper: the
-        // sheet goes to the assessing manager under somebody's name.
-        const unsaved = dirty ? ' · includes unsaved changes' : '';
-        const saved = activeProposalId ? `Shortlisted proposal ${proposalById(activeProposalId)?.ref ?? ''}, built into the app${unsaved}` : entry?.updatedBy
-            ? `Last saved by ${entry.updatedBy}${when ? ` · ${formatDayMonthYear(when)}` : ''}${unsaved}`
-            : `Not saved yet${unsaved}`;
-        // The time too: a design is reprinted repeatedly, and the manager may hold two of them.
-        const printedNow = new Date();
-        const printed = printedStamp(printedNow, formatClock(printedNow));
-        // And the window it was designed to: read away from the app, a moved window is otherwise invisible.
-        const win = formatWindow(design.window);
-        const moved = isDefaultWindow(design.window) ? '' : ' (moved)';
-        el.innerHTML =
-            `<span class="print-design-title">${escapeHtml(design.name || 'Link design')}</span>` +
-            `<span class="print-design-meta">${escapeHtml(saved)} · ${escapeHtml(printed)}</span>` +
-            `<span class="print-design-meta">Staffed window: ${escapeHtml(win + moved)}</span>`;
+        // The provenance is the SAVED entry's and the grid the LIVE one's; the lines are link-designer-print-masthead.js's.
+        el.innerHTML = printMastheadHtml({
+            name: design.name, staffedWindow: design.window,
+            proposal: activeProposalId ? { ref: proposalById(activeProposalId)?.ref ?? '' } : null,
+            savedBy: entry?.updatedBy, savedAt: lastSaveTime(entry), dirty, now: new Date(),
+        });
     }
     // Every disclosure opened for paper, the masthead stamped on every prepare, and the page put back however the
     // print ends — the reader's next touch, key or scroll included, because iOS sends no `afterprint` (link-designer-print.js).
@@ -882,24 +831,6 @@ export function init() {
         // Prepared only when a print will follow: the restore waits on events a print that never happens never sends.
         printOrExplain({ print: () => printPrep.printNow(() => window.print()), explain: () => explainNoPrint(confirmDialog) });
     });
-
-    /**
-     * @param {any} updatedBy
-     * @param {Date|null} savedTime  from `lastSaveTime` — the reading the masthead pill takes too, so the
-     *                          two surfaces cannot state two different save times at once
-     */
-    function updateLastSaved(updatedBy, savedTime) {
-        const el = document.getElementById('linksLastSaved');
-        if (!el) return;
-        const label = lastSavedLabel(updatedBy, savedTime);
-        // The WHEN is one unbreakable phrase: squeezed by the chips, the line broke inside the date.
-        const cut = label.indexOf(' · ');
-        if (cut < 0) { el.textContent = label; return; }
-        const when = document.createElement('span');
-        when.className = 'link-designer-last-saved-when';
-        when.textContent = label.slice(cut + 3);
-        el.replaceChildren(label.slice(0, cut + 3), when);
-    }
 
     async function saveChanges() {
         const btns   = _saveBtns();
@@ -982,21 +913,8 @@ export function init() {
             }
 
             // The compare-and-set is the store's (link-designer-design-store.js); what is here is the conversation with the designer.
-            const confirmOverwrite = (/** @type {{by:string, at:any}} */ c) => {
-                // `formatClock`, never toLocaleTimeString, which can fall back to 12-hour beside a save row in 24.
-                const at = c.at?.toDate?.();
-                const when = at instanceof Date && !Number.isNaN(at.getTime()) ? formatClock(at) : '';
-                // Your OWN name is another tab or device, or an unchecked rename: there is no "them".
-                const mine = c.by === currentUser;
-                return confirmDialog({
-                    title: mine ? 'This design changed' : 'Someone else saved',
-                    message: (mine
-                        ? `A different version was saved${when ? ` at ${when}` : ''} after you opened this page — from another tab or device, or under a rename.\n\nSave anyway and replace that version?`
-                        : `${c.by} saved a different version${when ? ` at ${when}` : ''} after you opened this page.\n\nSave anyway and replace their changes?`),
-                    confirmLabel: 'Replace',
-                    danger: true,
-                });
-            };
+            // Your OWN name is another tab or device, or an unchecked rename (`overwriteQuestion`, link-designer-action-words.js).
+            const confirmOverwrite = (/** @type {{by:string, at:any}} */ c) => confirmDialog(overwriteQuestion(c, currentUser));
             // Not "Refreshing the page would discard them": a hidden page keeps unsaved work (keepDraftWhenHidden).
             const markNotSaved = () => {
                 updateSaveBtn();
@@ -1020,15 +938,7 @@ export function init() {
                 markNotSaved();
                 refreshAfterRefusal();   // asked BEFORE the drop, so an answer that has not heard of the delete cannot list it again
                 dropDeleted(data);
-                const by = (data?.deletedBy || '').trim();
-                if (await confirmDialog({
-                    title: 'This design was deleted',
-                    message: (data ? `${by || 'Someone'} deleted this design while you had it open. It is in Recently deleted.`
-                        : 'Someone removed this design for good while you had it open.') + '\n\n' +
-                        'Your version can be saved as a NEW design so your work is not lost.',
-                    confirmLabel: 'Save mine as new',
-                    cancelLabel: 'Not now',
-                })) await duplicateDesign(true);
+                if (await confirmDialog(deletedElsewhereQuestion(data))) await duplicateDesign(true);
                 return true;
             };
 
@@ -1037,12 +947,7 @@ export function init() {
             const declineOrFork = async (/** @type {any} */ c) => {
                 markNotSaved();
                 refreshAfterRefusal();
-                if (await confirmDialog({
-                    title: 'Keep your version too?',
-                    message: `${c?.by === currentUser ? 'That' : 'Their'} version stays as it is. Yours can be saved as a NEW design, so nothing is lost either way.`,
-                    confirmLabel: 'Save mine as new',
-                    cancelLabel: 'Not now',
-                })) await duplicateDesign(true);
+                if (await confirmDialog(keepBothQuestion(c, currentUser))) await duplicateDesign(true);
             };
 
             // The protocol is the store's, which never asks; what to ASK, and what to do with the answer, is here.
@@ -1190,9 +1095,7 @@ export function init() {
         binnedOnLoad = ids.length;
         if (!ids.length) return;
         let failed = 0;
-        const say = () => _designActionStatus(binnedOnLoad
-            ? `${binnedOnLoad} design${binnedOnLoad === 1 ? '' : 's'} drawn for the ${PREVIOUS_LINK_LENGTH}-line link ${binnedOnLoad === 1 ? 'is' : 'are'} in Recently deleted — restore from there if you still need ${binnedOnLoad === 1 ? 'it' : 'them'}.`
-            : failed ? `${failed === 1 ? 'A design' : `${failed} designs`} drawn for the ${PREVIOUS_LINK_LENGTH}-line link could not be moved to Recently deleted, so ${failed === 1 ? 'it is' : 'they are'} still in your list.` : '', binnedOnLoad || !failed ? 'ok' : 'err', true);
+        const say = () => { const { msg, kind } = oldLengthBinLine(binnedOnLoad, failed); _designActionStatus(msg, kind, true); };
         say();
         // Settled OUTSIDE the bin: stop claiming it, and an empty page opens it, as a load would.
         const backInList = () => { binnedOnLoad--; _refreshLists().then(() => { if (!design && !loadFailed) _activateDesign(firstNotSaving()); say(); }); };
@@ -1286,66 +1189,14 @@ export function init() {
     // A drawer link or the About panel's Operations link asks first, with the shared question (links-app-18).
     askBeforeLeavingByDrawer(() => dirty);
 
-    // ── ABOUT, TIPS AND ORIENTATION ──
-    (function () {
-        const about = initAboutLightbox({
-            appLabel: 'Marylebone Roster — Link Designer',
-            getUserName: () => currentUser,
-        });
-        if (about) { openAboutLightbox = about.open; closeAboutLightbox = about.close; }
-
-        // Operations is the admin's: for anybody else the link is a dead end (operations.html sends them to Admin).
-        const opsLink = document.getElementById('linksOpsLink');
-        if (opsLink && isAdmin) opsLink.hidden = false;
-
-        // Header logo: back to the calendar, through the shared leave question — it opens on "Keep editing", and its
-        // answer stands the unload warning aside (page-session.js), as the drawer's links do.
-        wireHeaderLogo(() => leaveAfterAsking(() => dirty, () => { window.location.href = './'; }));
-    })();
+    // ── ABOUT, TIPS AND ORIENTATION ── About, the header logo's leave and the orientation panel are
+    // link-designer-orientation.js's; the orientation panel NEVER expires (link-designer.md → The page).
+    const about = initLinksAbout({ currentUser, isAdmin, isDirty: () => dirty });
+    openAboutLightbox = about.open;
 
     initTipsLightbox(CARD_TIPS);   // the `?` panels; the content is link-designer-tips.js
 
-    // ORIENTATION, on a device's first visit and from its row in the About panel for ever after. It holds the three
-    // things a newcomer cannot work out from the screen: nothing here touches the live roster, the checks report rather
-    // than approve, and designs are shared. So it NEVER expires — as an expiring notice it was marked seen unshown
-    //. The ANNOUNCEMENT half is archived once, on the first close, and listed in App Notices for 180 days
-    // (since v26.46). Its own key since v19.51; the old beta key stays on devices, inert.
-    (function () {
-        const NOTICE_DATE   = '2 Aug 2026';
-        const WELCOME_KEY   = 'myb_links_welcome_seen';
-        const lb = document.getElementById('linksWelcomeLb');
-        if (!lb) return;
-
-        const welcome = createLightbox({
-            overlay:  lb,
-            content:  /** @type {HTMLElement} */ (document.getElementById('linksWelcomeContent')),
-            closeBtn: /** @type {HTMLElement} */ (document.getElementById('linksWelcomeClose')),
-            onClose() {
-                // Archived once: a manual reopen would file it again under a date nobody read it on.
-                if (lsGet(WELCOME_KEY)) return;
-                lsSet(WELCOME_KEY, '1');
-                archiveNotice({
-                    id:      'links-workspace-2026',
-                    title:   'Link Designer',
-                    section: 'Link Designer',
-                    date:    NOTICE_DATE,
-                    body:    'Changes in the Link Designer only affect the designs saved here, never the live roster. The Design checks report which ORR fatigue factors a pattern features — they do not pass or fail a design. Designs are shared, and a deleted one stays in Recently deleted until someone removes it for good.',
-                });
-            },
-        });
-
-        // Never gated on the seen flag. About closes FIRST: two overlays open together share one Escape, and the buried
-        // one was archived unseen. 500ms is `dismissOverlay`'s fallback, as about-lightbox.js's print button waits.
-        document.getElementById('linksHowBtn')?.addEventListener('click', () => {
-            closeAboutLightbox?.();
-            setTimeout(() => welcome.open(), 500);
-        });
-
-        // Not where storage will not keep the flag: it would open on every load (calendar-notices.js says why).
-        if (lsGet(WELCOME_KEY) || !lsAvailable()) return;
-        // Never stacked on another overlay: deferred, it is unopened AND unflagged, and gets its turn on the next load.
-        openNoticeIfClear(welcome);
-    })();
+    initLinksWelcome({ closeAbout: about.close });
 
     // The error reporter, the usage and latency counts and the forced set-password step are the start-up's (page-start.js).
 

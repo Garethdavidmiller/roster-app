@@ -356,7 +356,7 @@ export function init() {
             if (feedback.classList.contains('ok') && workEmailFrom(emailInput.value).toLowerCase() !== savedEmail.toLowerCase()) setFeedback('', '');
         });
 
-        function setFeedback(/** @type {any} */ msg, /** @type {any} */ state) {
+        function setFeedback(/** @type {string} */ msg, /** @type {string} */ state) {
             setStatus(feedback, msg);   // a leading ✓ is decoration, not a word to announce (status-text.js)
             feedback.className   = `contact-feedback${state ? ' ' + state : ''}`;
         }
@@ -378,7 +378,7 @@ export function init() {
         // The hint takes the FULL address explicitly: the field holds only the local part now,
         // so reading it back would put a half-address on the collapsed card — which is the one
         // place that has to answer "which address is saved?" without being opened.
-        function showSavedState(/** @type {any} */ dateStr, /** @type {string} */ fullEmail) {
+        function showSavedState(/** @type {string|null} */ dateStr, /** @type {string} */ fullEmail) {
             userSaved = true;
             setFeedback(dateStr ? `✓ Saved — last updated ${dateStr}` : '✓ Saved', 'ok');
             markSaved(fullEmail);
@@ -471,7 +471,7 @@ export function init() {
                 setFeedback(
                     // The app never verifies an email, so the check is the member's: is it SAVED (settings review).
                     unconfirmedWriteLine(err, 'the save', 'that your email is saved') ? /** @type {string} */ (unconfirmedWriteLine(err, 'the save', 'that your email is saved'))
-                    : (/** @type {any} */ (err))?.code === 'permission-denied'
+                    : (/** @type {{ code?: string }|null|undefined} */ (err))?.code === 'permission-denied'
                         ? 'Couldn’t save — please sign out and sign back in.'
                         : 'Couldn’t save — check your connection and try again.',
                     'err'
@@ -496,7 +496,7 @@ export function init() {
                     console.warn('[staffContact] Remove failed:', err);
                     setFeedback(
                         unconfirmedWriteLine(err, 'the removal', 'it is gone') ? /** @type {string} */ (unconfirmedWriteLine(err, 'the removal', 'it is gone'))
-                        : (/** @type {any} */ (err))?.code === 'permission-denied'
+                        : (/** @type {{ code?: string }|null|undefined} */ (err))?.code === 'permission-denied'
                             ? 'Couldn’t remove — please sign out and sign back in.'
                             : 'Couldn’t remove — check your connection and try again.',
                         'err'

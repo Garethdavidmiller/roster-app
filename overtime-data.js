@@ -88,7 +88,7 @@ async function postOnce(name, body, opts, fresh) {
         // The SDK draws the line itself: a refresh that cannot reach the network (its own timeout
         // included) fails `auth/network-request-failed`, and it treats any OTHER failure as a token
         // that is no longer valid. So `offline` is that one code: nothing was sent, try again.
-        const code = /** @type {any} */ (err)?.code === 'auth/network-request-failed' ? 'offline' : 'no-session';
+        const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code === 'auth/network-request-failed' ? 'offline' : 'no-session';
         return { ok: false, code };
     }
 
@@ -283,7 +283,7 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
         // at creation shares one commit timestamp, so a later one identifies somebody the nightly
         // top-up added afterwards — which is the only way a reviewer can tell a growing denominator
         // from somebody who stopped answering.
-        pSnap.forEach((/** @type {any} */ d) => participants.push({
+        pSnap.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => participants.push({
             memberName: d.id, ...d.data(), createdAt: toMillis(d.data().createdAt),
             // Likewise for the withdrawal stamp: the workspace prints when somebody stopped being
             // expected, and an absent field simply reads as 0 — which `isWithdrawn` never consults,
@@ -301,7 +301,7 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
         const heads = [];
         // `updatedAt` likewise: the row states how old a declaration is, and a Firestore Timestamp
         // cannot be compared against the corrected clock without this.
-        sSnap.forEach((/** @type {any} */ d) => heads.push({
+        sSnap.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => heads.push({
             memberName: d.id, ...d.data(), updatedAt: toMillis(d.data().updatedAt),
         }));
 
@@ -332,7 +332,7 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
 
             /** @type {any[]} */
             const revisions = [];
-            /** @type {any} */
+            /** @type {import('firebase/firestore').QuerySnapshot|null} */
             let rSnap = null;
             try {
                 rSnap = await getDocs(collection(doc(windowRef, 'submissions', h.memberName), 'revisions'));
@@ -346,7 +346,7 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
             // then answers with nothing or with an OLDER history — beside a head the server just
             // sent. That is not an absent marker but a wrong one, painted under a fresh "as at".
             if (rSnap?.metadata?.fromCache) throw new Error('revision history served from the offline cache');
-            rSnap?.forEach((/** @type {any} */ d) => {
+            rSnap?.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ d) => {
                 const r = d.data();
                 revisions.push({ ...r, acceptedAt: toMillis(r.acceptedAt) });
             });

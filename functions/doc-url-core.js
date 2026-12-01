@@ -114,7 +114,7 @@ function isDocKind(kind) {
  * collection name". The refusal carries no detail about why, because the caller does not need to
  * learn the shape of the allowlist by probing it.
  *
- * @param {any} raw
+ * @param {unknown} raw
  * @returns {{ ok: true, kind: string, collection: string, label: string } | { ok: false }}
  */
 function resolveKind(raw) {
@@ -147,7 +147,7 @@ function resolveKind(raw) {
  *
  * @param {any} body      req.body, in any of the shapes the runtime may hand over
  * @param {any} [rawBody] req.rawBody, read when the body itself carries nothing
- * @returns {any} the raw kind value, for `resolveKind` to accept or refuse
+ * @returns {unknown} the raw kind value, for `resolveKind` to accept or refuse
  */
 function kindFromBody(body, rawBody) {
     return jsonBodyOf(body, rawBody).kind;
@@ -191,8 +191,8 @@ function signedUrlExpiry(nowMs) {
  * The path still comes from the SERVER's own Firestore read, never from the caller. Both halves
  * matter: the caller cannot name a path, and a path the server read cannot escape its own kind.
  *
- * @param {any} kind  a resolved kind key from DOC_KINDS — 'huddle' | 'circular' | 'newsletter'
- * @param {any} path  the `storagePath` field of the document that kind resolved to
+ * @param {unknown} kind  a resolved kind key from DOC_KINDS — 'huddle' | 'circular' | 'newsletter'
+ * @param {unknown} path  the `storagePath` field of the document that kind resolved to
  * @returns {boolean}
  */
 function isSignablePathForKind(kind, path) {

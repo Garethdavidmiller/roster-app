@@ -85,7 +85,7 @@ export async function runGatedWrite(run) {
     try {
         return await run();
     } catch (err) {
-        if (/** @type {any} */ (err)?.code === SIGNED_OUT_CODE) _unconfirmedWrites++;
+        if (/** @type {{ code?: string }|null|undefined} */ (err)?.code === SIGNED_OUT_CODE) _unconfirmedWrites++;
         throw err;
     }
 }

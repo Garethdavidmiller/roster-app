@@ -9,7 +9,7 @@
 // worker cache is invalidated by the CACHE_NAME in service-worker.js, which embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '27.82';
+export const APP_VERSION = '27.83';
 
 // ============================================
 // PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line
@@ -112,6 +112,17 @@ export const CONFIG = {
 // with HEADCOUNT; the behaviour around the table stays here.
 import { teamMembers } from './roster-member-data.js';
 export { teamMembers };
+
+/**
+ * One `teamMembers` row — the shape `roster-member-data.js` documents field by field. Declared here,
+ * beside the behaviour that reads it, so the world-readable data file carries only data. A row the
+ * code builds (a `resolveMemberRoster` copy, a test fixture) has the same shape.
+ * @typedef {{ name: string, currentWeek: number, rosterType: string, role: string,
+ *   roleHistory?: Array<{ role: string, until: Date }>, hidden?: boolean, managerOnly?: boolean,
+ *   otherStaff?: boolean, permanentShift?: string, bilingualContract?: boolean, startDate?: Date,
+ *   noProRate?: boolean, proRatedAL?: Record<number, number>, lieuDays?: Record<number, number>,
+ *   rosterChanges?: Array<{ from: Date, rosterType: string, currentWeek: number }> }} TeamMember
+ */
 
 // ============================================
 // ANNUAL LEAVE — the allowance is al-contract.js (the contract figure, by the grade that decides each
@@ -243,7 +254,7 @@ export function computeEaster(year) {
 // ============================================
 
 // Compare two dates by calendar day only (ignores time component)
-/** @param {any} date1 @param {any} date2 */
+/** @param {Date} date1 @param {Date} date2 */
 export function isSameDay(date1, date2) {
     return date1.getDate()     === date2.getDate()  &&
            date1.getMonth()    === date2.getMonth() &&
@@ -269,7 +280,7 @@ const SPECIAL_BANK_HOLIDAYS = [
 
 // All UK bank holidays for a given year (England & Wales), as Dates. Easter comes from computeEaster().
 // Only supports years within CONFIG.MIN_YEAR–CONFIG.MAX_YEAR; returns [] outside that range.
-/** @param {any} year */
+/** @param {number} year */
 function calculateBankHolidays(year) {
     if (year < CONFIG.MIN_YEAR || year > CONFIG.MAX_YEAR) {
         console.warn(`[roster-data] calculateBankHolidays: year ${year} is outside supported range (${CONFIG.MIN_YEAR}–${CONFIG.MAX_YEAR}). Returning empty list.`);
@@ -345,13 +356,13 @@ function calculateBankHolidays(year) {
 const _bankHolidaysCache = new Map();
 const _bhSetCache = new Map();
 const _easterSundaySetCache = new Map();
-/** @param {any} year */
+/** @param {number} year */
 export function getBankHolidays(year) {
     if (!_bankHolidaysCache.has(year)) _bankHolidaysCache.set(year, calculateBankHolidays(year));
     return _bankHolidaysCache.get(year);
 }
 
-/** @param {any} year */
+/** @param {number} year */
 function _getBhSet(year) {
     if (!_bhSetCache.has(year)) {
         _bhSetCache.set(year, new Set(getBankHolidays(year).map(formatISO)));
@@ -359,7 +370,7 @@ function _getBhSet(year) {
     return _bhSetCache.get(year);
 }
 
-/** @param {any} year */
+/** @param {number} year */
 function _getEasterSundaySet(year) {
     if (!_easterSundaySetCache.has(year)) {
         // Straight from computeEaster(), never inferred from a Monday bank holiday — a one-off Monday
@@ -369,19 +380,19 @@ function _getEasterSundaySet(year) {
     return _easterSundaySetCache.get(year);
 }
 
-/** @param {any} date */
+/** @param {Date} date */
 export function isBankHoliday(date) {
     return _getBhSet(date.getFullYear()).has(formatISO(date));
 }
 
 // Dec 25 only — used for 🎄 decoration
-/** @param {any} date */
+/** @param {Date} date */
 export function isChristmasDay(date) {
     return date.getMonth() === 11 && date.getDate() === 25;
 }
 
 // Easter Sunday (day before Easter Monday) — used for 🐣 decoration
-/** @param {any} date */
+/** @param {Date} date */
 export function isEasterSunday(date) {
     return _getEasterSundaySet(date.getFullYear()).has(formatISO(date));
 }
@@ -395,7 +406,7 @@ export function isEasterSunday(date) {
 const _paydayCache = new Map();
 const _paydaySetCache = new Map();
 const _cutoffSetCache = new Map();
-/** @param {any} year */
+/** @param {number} year */
 export function getPaydaysAndCutoffs(year) {
     if (year < CONFIG.MIN_YEAR) return { paydays: [], cutoffs: [] };
     if (!_paydayCache.has(year)) {
@@ -442,7 +453,7 @@ export function getPaydaysAndCutoffs(year) {
     return _paydayCache.get(year);
 }
 
-/** @param {any} year */
+/** @param {number} year */
 function _getPaydaySet(year) {
     if (!_paydaySetCache.has(year)) {
         _paydaySetCache.set(year, new Set(getPaydaysAndCutoffs(year).paydays.map(formatISO)));
@@ -450,7 +461,7 @@ function _getPaydaySet(year) {
     return _paydaySetCache.get(year);
 }
 
-/** @param {any} year */
+/** @param {number} year */
 function _getCutoffSet(year) {
     if (!_cutoffSetCache.has(year)) {
         _cutoffSetCache.set(year, new Set(getPaydaysAndCutoffs(year).cutoffs.map(formatISO)));
@@ -471,12 +482,12 @@ export function paydayForCutoff(cutoffIso) {
     return idx !== -1 ? formatISO(paydays[idx]) : null;
 }
 
-/** @param {any} date */
+/** @param {Date} date */
 export function isPayday(date) {
     return _getPaydaySet(date.getFullYear()).has(formatISO(date));
 }
 
-/** @param {any} date */
+/** @param {Date} date */
 export function isCutoffDate(date) {
     return _getCutoffSet(date.getFullYear()).has(formatISO(date));
 }
@@ -487,7 +498,7 @@ export function isCutoffDate(date) {
 // ============================================
 // Returns an array of { icon, title } objects for the given date.
 
-/** @param {any} date */
+/** @param {Date} date */
 export function getSpecialDayBadges(date) {
     const badges = [];
     // WORDED EXACTLY AS `dayMarkers` WORDS THEM (calendar-renderer.js): the same five markers on two
@@ -604,7 +615,7 @@ export function isNightShift(timeStr) {
  * Shared by the calendar day cells and the Team Week View so both render
  * the same kind for the same shift.
  * @param {string} timeStr  Shift value (e.g. "06:00-14:00")
- * @param {any} [member] Team member — permanentShift is honoured if set
+ * @param {Partial<TeamMember>|null} [member] Team member — permanentShift is honoured if set
  * @returns {'early'|'late'|'night'}
  */
 export function getShiftKind(timeStr, member) {
@@ -650,7 +661,7 @@ export function getShiftClass(timeStr) {
  * surface). Two builders would eventually give one shift two colours on one screen.
  *
  * @param {string} timeStr
- * @param {any} [member]  A member whose `permanentShift` forces the kind of every worked, timed shift,
+ * @param {Partial<TeamMember>|null} [member]  A member whose `permanentShift` forces the kind of every worked, timed shift,
  *   as `getShiftKind` honours it; the day panel passes it so it agrees with its cell. Omitted, the
  *   time decides.
  * @returns {{cls: string, emoji: string, word: string, title?: string, timed?: boolean}}
@@ -679,14 +690,14 @@ export function shiftBadgeParts(timeStr, member) {
  * Returns an HTML shift badge `<span>` for a shift value. Icon and label are separate child
  * `<span>`s so CSS on the parent .shift-badge decides stacked vs inline.
  * @param {string} timeStr  Shift value (e.g. "RD", "06:00-14:00")
- * @param {{showTime?: boolean, member?: any}} [opts]  `showTime` renders a WORKED shift's badge as the time
+ * @param {{showTime?: boolean, member?: Partial<TeamMember>|null}} [opts]  `showTime` renders a WORKED shift's badge as the time
  *   (`☀️ 06:20-14:20`) rather than its classification (`☀️ Early`), keeping the word in the
  *   accessible name — for Admin's Change-a-Shift week grid, where the badge is the only thing on the
  *   row. Non-worked values ignore it: their word IS the information. `member` is handed to
  *   `shiftBadgeParts`, so `permanentShift` names the kind here as it does on the Calendar.
  * @returns {string}  HTML string (safe — no user data interpolated)
  */
-export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean, member?: any}} */ ({})) {
+export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean, member?: Partial<TeamMember>|null}} */ ({})) {
     // `shiftBadgeParts`'s `title` is not read here: it is the EXPLANATION the day panel says in words —
     // never a tooltip on the badge: an OS tooltip is a hover surface, and no phone shows one. The
     // calendar does not ask for `showTime`: its cell already prints the time beside the badge.
@@ -711,9 +722,9 @@ export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean, me
  * checked by roster-data.test.mjs and validateTeamMembers (calendar-member.js).
  * A change's `currentWeek` is REFERENCE-ANCHORED, like the base one
  * (.claude/rules/roster-data.md). Only the roster moves: `role` does not.
- * @param {any} member  teamMembers entry
+ * @param {TeamMember} member  teamMembers entry
  * @param {Date}   date
- * @returns {any}  member, or a copy with effective roster fields
+ * @returns {TeamMember}  member, or a copy with effective roster fields
  */
 export function resolveMemberRoster(member, date) {
     if (!member || !member.rosterChanges || !member.rosterChanges.length) return member;
@@ -737,7 +748,7 @@ export function resolveMemberRoster(member, date) {
  * Returns the roster week number (1-based, within the cycle) for a given date and member.
  * Each week runs Sunday–Saturday. Normalises to noon to avoid DST edge cases.
  * @param {Date} date
- * @param {any} member  teamMembers entry
+ * @param {TeamMember|null|undefined} member  teamMembers entry
  * @returns {number}  Week number within the roster cycle
  */
 export function getWeekNumberForDate(date, member) {
@@ -771,7 +782,7 @@ export function getWeekNumberForDate(date, member) {
 /**
  * Returns the full roster descriptor for a member.
  * Returns an object with: type, data (the roster map), cycleLength, weekPrefix.
- * @param {any} member  teamMembers entry
+ * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {Date}   [date]  Optional — when supplied, applies any scheduled
  *                         `rosterChanges` so the descriptor matches that date.
  * @returns {{ type: string, data: any, cycleLength: number, weekPrefix: string }}
@@ -793,7 +804,7 @@ export function getRosterForMember(member, date) {
 /**
  * Returns the base roster shift for a member on a given date, before any Firestore overrides.
  * Applies the Christmas/Boxing Day RD rule before the roster lookup.
- * @param {any} member  teamMembers entry
+ * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {Date}   date
  * @returns {string}  Shift value e.g. "RD", "06:00-14:00"
  */
@@ -810,7 +821,7 @@ export function getBaseShift(member, date) {
  * at work on 25 or 26 December. It is the same lookup, not a copy: start-date suppression and roster
  * changes apply as for every other date, and `getBaseShift` is the Christmas rule on top of this.
  * **Use `getBaseShift` for everything else.** A bank holiday on a pattern that rests on them is RD here.
- * @param {any} member  teamMembers entry
+ * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {Date}   date
  * @returns {string}  Shift value e.g. "RD", "SPARE", "06:00-14:00"
  */
@@ -866,7 +877,7 @@ export function parseSmartFloat(v) {
 
 /** Shared numeric-input cleaning: smart hyphens/minus → '-', curly quotes normalised; £ signs, thousands
  *  commas and EVERY space stripped — parseFloat stops at the first comma or space ("3 105.40" would read
- *  as £3). `\s` also covers the no-break, narrow and thin spaces a paste brings. @param {any} v */
+ *  as £3). `\s` also covers the no-break, narrow and thin spaces a paste brings. @param {string|null|undefined} v */
 function _cleanNumericString(v) {
     const s = String(v)
         .replace(/[‐-―−−]/g, '-')
@@ -1077,7 +1088,7 @@ export function signInMembers() {
 /**
  * Is this roster row an "Other Staff" login (roster-member-data.js → `otherStaff`, owner, 23 Nov 2026)? Read through
  * here rather than as `m.otherStaff`, which the inferred row type does not know until a row carries the field.
- * @param {any} member  a teamMembers row
+ * @param {TeamMember|null|undefined} member  a teamMembers row
  * @returns {boolean}
  */
 export function isOtherStaff(member) {

@@ -45,7 +45,7 @@ const app = initializeApp(firebaseConfig);
  * fail at init time. Wrap the call in try/catch so we fall back to the
  * default memory cache rather than breaking the whole app.
  */
-/** @type {any} */
+/** @type {import('firebase/firestore').Firestore} */
 let db;
 try {
     db = initializeFirestore(app, { localCache: persistentLocalCache() });
@@ -139,7 +139,7 @@ function _setMemberPersistence() {
     return setPersistence(auth, indexedDBLocalPersistence).then(() => /** @type {const} */ ('indexeddb'))
         .catch(() => setPersistence(auth, browserLocalPersistence).then(() => /** @type {const} */ ('local')))
         .catch(() => setPersistence(auth, browserSessionPersistence).then(() => /** @type {const} */ ('session')))
-        .catch(/** @param {any} err */ err => {
+        .catch(/** @param {unknown} err */ err => {
             console.warn('[Auth] persistence setup failed:', err);
             throw err instanceof Error ? err : new Error('no persistence mode could be established');
         });
@@ -166,9 +166,9 @@ function _firstAuthUserAtBoot() {
             if (unsub) { try { unsub(); } catch { /* already gone */ } unsub = null; }
             else detachEarly = true;
         };
-        /** @type {any} */
+        /** @type {ReturnType<typeof setTimeout>|undefined} */
         let timer;
-        const finish = (/** @type {any} */ u) => {
+        const finish = (/** @type {import('firebase/auth').User|null} */ u) => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
@@ -176,7 +176,7 @@ function _firstAuthUserAtBoot() {
             resolve(u || null);
         };
         timer = setTimeout(() => finish(null), AUTH_RESTORE_TIMEOUT_MS);
-        try { unsub = onAuthStateChanged(auth, (/** @type {any} */ u) => finish(u)); }
+        try { unsub = onAuthStateChanged(auth, (/** @type {import('firebase/auth').User|null} */ u) => finish(u)); }
         catch { finish(null); }
         if (detachEarly) detach();
     });
@@ -285,7 +285,7 @@ export async function withClaimRetry(fn) {
     return runWatchedClaimRetry(fn, {
         retryCode: 'permission-denied',
         hasUser: () => !!auth.currentUser,
-        refresh: () => /** @type {any} */ (auth.currentUser).getIdToken(true),
+        refresh: () => /** @type {import('firebase/auth').User} */ (auth.currentUser).getIdToken(true),
         uid: auth.currentUser?.uid,
         currentUid: () => auth.currentUser?.uid,   // the retry only as the account that asked (claim-retry.js)
         watch: cb => onAuthStateChanged(auth, cb),
@@ -321,14 +321,15 @@ export const whenOwnWritesSentFor = (refs, ms) => ownWritesSentFor(() => waitFor
  * user, at most once; any other error is re-thrown. The versioned storageRef is stable, so the retry
  * simply re-attempts the same object.
  * @param {(ref:any, data:any, meta:any)=>Promise<any>} uploadBytes  the lazily-loaded SDK fn
- * @param {any} storageRef @param {any} file @param {any} metadata
+ * @param {import('firebase/storage').StorageReference} storageRef @param {Blob} file
+ * @param {import('firebase/storage').UploadMetadata} metadata
  */
 async function _uploadBytesWithClaimRetry(uploadBytes, storageRef, file, metadata) {
     // Storage-side mirror of withClaimRetry — same pure runner, keyed on `storage/unauthorized`.
     return runWithClaimRetry(() => uploadBytes(storageRef, file, metadata), {
         retryCode: 'storage/unauthorized',
         hasUser: () => !!auth.currentUser,
-        refresh: () => /** @type {any} */ (auth.currentUser).getIdToken(true),
+        refresh: () => /** @type {import('firebase/auth').User} */ (auth.currentUser).getIdToken(true),
         uid: auth.currentUser?.uid,
         currentUid: () => auth.currentUser?.uid,   // never retried as another account (claim-retry.js)
     });
@@ -406,7 +407,7 @@ async function endpointId(endpoint) {
  * The spread is safe here: VAPID keys are always ≤65 bytes (p256dh) and 16 bytes
  * (auth), so the argument list never risks a stack overflow.
  */
-/** @param {any} buffer */
+/** @param {ArrayBuffer} buffer */
 function keyToBase64(buffer) {
     return btoa(String.fromCharCode(...new Uint8Array(buffer)))
         .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
@@ -515,7 +516,7 @@ export async function deleteStaffContact(memberName) {
  */
 export async function getAllStaffContacts() {
     const snap = refuseCachedRead(await getDocs(collection(db, COLLECTIONS.staffContact)));
-    return snap.docs.map(/** @param {any} d */ d => d.data());
+    return snap.docs.map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => d.data());
 }
 
 // ---- Password migration status (AUTH_AND_SESSIONS.md → "Password migration status") ----
@@ -592,7 +593,7 @@ export async function savePasswordSetAt(memberName) {
 export async function getAllPasswordStatus() {
     const snap = refuseCachedRead(await getDocs(collection(db, COLLECTIONS.passwordStatus)));
     // The id AFTER the spread, as in getResetRequests: what the rules bind must win.
-    return snap.docs.map(/** @param {any} d */ d => ({ ...d.data(), memberName: d.id }));
+    return snap.docs.map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => ({ ...d.data(), memberName: d.id }));
 }
 
 // ---- The member's OWN password (own-password.js) ----
@@ -664,8 +665,8 @@ export async function getResetRequests() {
         // memberName AFTER the spread: the doc ID is what the rules and the endpoint bound, so it must
         // win over a field that could differ — otherwise Clear deleted `resetRequests/<field>`, a no-op
         // Firestore reports as success, and the row could never be cleared.
-        .map(/** @param {any} d */ d => ({ ...d.data(), memberName: d.id }))
-        .sort((/** @type {any} */ a, /** @type {any} */ b) =>
+        .map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => ({ ...d.data(), memberName: d.id }))
+        .sort((/** @type {{ requestedAt?: { toMillis?: () => number } }} */ a, /** @type {{ requestedAt?: { toMillis?: () => number } }} */ b) =>
             (b.requestedAt?.toMillis?.() ?? 0) - (a.requestedAt?.toMillis?.() ?? 0));
 }
 

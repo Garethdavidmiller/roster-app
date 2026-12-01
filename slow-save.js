@@ -147,7 +147,7 @@ export function watchSlowCommit(promise, opts = {}) {
  * @returns {boolean|null}
  */
 const _pageHidden = () => {
-    const state = /** @type {any} */ (globalThis).document?.visibilityState;
+    const state = /** @type {{ document?: Document }} */ (globalThis).document?.visibilityState;
     return typeof state === 'string' ? state === 'hidden' : null;
 };
 
@@ -158,7 +158,7 @@ const _pageHidden = () => {
  * @returns {(() => void)|null}
  */
 const _onVisibilityChange = onChange => {
-    const doc = /** @type {any} */ (globalThis).document;
+    const doc = /** @type {{ document?: Document }} */ (globalThis).document;
     if (typeof doc?.addEventListener !== 'function') return null;
     doc.addEventListener('visibilitychange', onChange);
     return () => doc.removeEventListener('visibilitychange', onChange);

@@ -55,7 +55,7 @@ const TOTAL_POS = ROTATING_LINES;   // the one declaration is link-designer-desi
  * @param {{ early: string[], late: string[] }} offered  the times offered (`shiftOptionLists`, link-designer-today.js)
  */
 export function shiftOptionsHtml(currentVal, includeRdSpare, { early: EARLY_OPTIONS, late: LATE_OPTIONS }) {
-    const opt = (/** @type {any} */ val, /** @type {any} */ label) => {
+    const opt = (/** @type {string} */ val, /** @type {string} */ label) => {
         const sel = val === currentVal ? ' selected' : '';
         return `<option value="${escapeHtml(val)}"${sel}>${escapeHtml(label)}</option>`;
     };
@@ -112,8 +112,8 @@ export function totalCellsHtml(t) {
 
 /**
  * The grid's Cover footer row: each day's counts, then the rotation averages under the totals columns.
- * @param {any} cov  from calcCoverage
- * @param {any} totals  from lineTotals — the per-line rows this footer averages; without it, no averages
+ * @param {ReturnType<typeof calcCoverage>} cov  from calcCoverage
+ * @param {ReturnType<typeof lineTotals>|undefined} totals  from lineTotals — the per-line rows this footer averages; without it, no averages
  * @param {Record<string, any>} patterns  the design's, for the hours averages
  */
 export function coverFootHtml(cov, totals, patterns) {
@@ -259,7 +259,7 @@ export function createDesignGrid(deps) {
         renderCoverageCard();
     }
 
-    /** Paint one cell and repaint what reads it. @param {any} pos @param {any} day @param {any} shift */
+    /** Paint one cell and repaint what reads it. @param {string} pos @param {string} day @param {string} shift */
     function applyShift(pos, day, shift) {
         const design = getDesign();
         if (!design) return;
@@ -292,8 +292,8 @@ export function createDesignGrid(deps) {
     }
 
     /**
-     * @param {any} cov
-     * @param {any} [totals]  from lineTotals — the per-line rows this footer averages
+     * @param {ReturnType<typeof calcCoverage>} cov
+     * @param {ReturnType<typeof lineTotals>} [totals]  from lineTotals — the per-line rows this footer averages
      */
     function renderFooter(cov, totals) {
         const tfoot = document.getElementById('linksCoverageFoot');
@@ -306,7 +306,7 @@ export function createDesignGrid(deps) {
      * The app's own sheet over one cell — never a native `<select>`, whose popup the OS draws. The button stays
      * put, so a dismissed sheet has changed nothing. The options are `shiftOptions`', read off a detached select by
      * the sheet's `readGroups`: one producer, its `<optgroup>`s the sheet's headings.
-     * @param {any} btn
+     * @param {any} btn  a cell button, whose `data-pos`/`data-day` the grid always writes
      */
     function openCellEdit(btn) {
         const design = getDesign();
@@ -340,7 +340,7 @@ export function createDesignGrid(deps) {
 
     /**
      * Repaint a cell's button IN PLACE: replaced, it dropped focus to `<body>` after every keyboard edit.
-     * @param {HTMLElement} btn @param {any} pos @param {any} day @param {any} shift
+     * @param {HTMLElement} btn @param {string} pos @param {string} day @param {string} shift
      */
     function repaintCellBtn(btn, pos, day, shift) {
         btn.className = `shift-cell-btn type-${classifyShift(shift)}`;

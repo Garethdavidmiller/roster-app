@@ -487,12 +487,17 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
     // day it is written and drift from it on the next deduction rule — the state this replaced.
     test('neither caller prices a payslip by hand', async () => {
         const { readFileSync } = await import('node:fs');
-        for (const file of ['paycalc-app.js', 'paycalc-year-summary.js']) {
+        // The result card's pass left paycalc-app.js for paycalc-calculate.js on 1 Dec 2026; the coordinator prices nothing.
+        for (const file of ['paycalc-calculate.js', 'paycalc-year-summary.js']) {
             const src = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
             assert.match(src, /\bpricePayslip\(/, `${file} no longer prices through pricePayslip`);
             for (const step of ['computeTax', 'computeNI', 'computeSL', 'takeHomePay']) {
                 assert.doesNotMatch(src, new RegExp(`\\b${step}\\(`), `${file} calls ${step} itself — price through pricePayslip`);
             }
+        }
+        const app = readFileSync(new URL('./paycalc-app.js', REPO_ROOT_URL), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
+        for (const step of ['pricePayslip', 'computeTax', 'computeNI', 'computeSL', 'takeHomePay']) {
+            assert.doesNotMatch(app, new RegExp(`\\b${step}\\(`), `paycalc-app.js calls ${step} — the page is priced by paycalc-calculate.js's one pass`);
         }
     });
 });

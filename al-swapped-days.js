@@ -48,7 +48,7 @@ import { isWorkingDate, lowersAllowance } from './al-entitlement.js';
  *
  * @param {object} args
  * @param {string[]} args.dates every date the booking covers, ISO `YYYY-MM-DD`
- * @param {any} args.memberObj the team-member object — without it nothing can be judged, so nothing
+ * @param {import('./roster-data.js').TeamMember|null|undefined} args.memberObj the team-member object — without it nothing can be judged, so nothing
  *        is asked (the caller has no member selected and cannot save either)
  * @param {Map<string, any>|null} [args.ovByDate] the overrides in play, keyed by date. **Pass it.**
  *        Omitting it makes an already-swapped day look like a rest day and re-asks a settled
@@ -196,7 +196,7 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
  * @param {object} args
  * @param {string} args.type `'annual_leave'` | `'sick'`
  * @param {string[]} args.dates every date in the range
- * @param {any} args.memberObj the team-member object; without it nothing is written
+ * @param {import('./roster-data.js').TeamMember|null|undefined} args.memberObj the team-member object; without it nothing is written
  * @param {Map<string, any>} args.ovByDate the member's overrides in play, keyed by date
  * @param {string[]} [args.swappedDates] the dates declared "swapped" (the range card passes none since 30 Nov 2026)
  * @returns {string[]} the dates to write, in the order given

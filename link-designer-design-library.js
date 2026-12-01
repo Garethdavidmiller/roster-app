@@ -49,8 +49,8 @@ import { unconfirmedWriteLine } from './claim-retry.js';
 
 /**
  * @typedef {object} LibraryContext
- * @property {any} store                     the design store (link-designer-design-store.js)
- * @property {any} currentUser               who is signed in (a name) — stamps a write, attributes a delete
+ * @property {ReturnType<typeof import('./link-designer-design-store.js').createDesignStore>} store  the design store (link-designer-design-store.js)
+ * @property {string} currentUser            who is signed in (a name) — stamps a write, attributes a delete
  * @property {() => any[]} getDesigns        the live designs, for the duplicate-name rule
  * @property {(d: any) => void} addDesign    add a created or restored design to the list, in order
  * @property {(d: any) => void} activate     open a design in the editor
@@ -510,9 +510,9 @@ export function createDesignLibrary(ctx) {
         binList: () => bin,
         /** Replace the bin wholesale — a fresh read of the collection. @param {any[]} list */
         setBin: (list) => { bin = list; },
-        /** A design the workspace just deleted, at the top. @param {any} entry */
+        /** A design the workspace just deleted, at the top. @param {import('./link-designer-design-doc.js').BinEntry} entry */
         addToBin: (entry) => { bin.unshift(entry); },
-        /** Put this entry at the top, replacing any older copy of it. @param {any} entry */
+        /** Put this entry at the top, replacing any older copy of it. @param {import('./link-designer-design-doc.js').BinEntry} entry */
         upsertBin: (entry) => { bin = [entry, ...bin.filter(x => x.id !== entry.id)]; },
         /** Register an automatic move still in flight; a restore or purge of it waits.
          *  The stored promise NEVER rejects — a restore awaits it inside its own try, and a failed

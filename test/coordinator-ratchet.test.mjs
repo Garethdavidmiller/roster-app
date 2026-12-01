@@ -168,7 +168,13 @@ const CAPS = {
     // 2550 → 2400: brought DOWN again (Nov 2026): the grid's cells (link-designer-grid-cells.js), the one working-copy setter, one read of the collection and the print net (link-designer-print.js), 2,483 measured lines to 2,348; the measured size plus 50, rounded.
     // 2400 → 1950: brought DOWN (Nov 2026), by cutting comments to their reasons: the changelog went — git log keeps it — and every why an edit could break stayed, 2,348 measured lines to 1,860; the measured size plus 50, rounded up. The next Link Designer rule still goes in a domain module.
     // 1950 → 1450 on 25 Nov 2026, brought DOWN with what left (the maintainability split): the grid and what a cell press means (link-designer-grid.js), the paint bar and its brush (link-designer-brush-bar.js), the staffed-window editor (link-designer-window-editor.js) and the Build press (link-designer-build-button.js), 1,872 measured lines to 1,356; the measured size plus 50, rounded up.
-    'link-designer-app.js':            1450,   // ← 25 Nov 2026, the maintainability split (1950 earlier in Nov 2026)
+    // 1450 → 1300 on 1 Dec 2026, brought DOWN with what left (1,365 measured lines to 1,216): the paused page
+    // (link-designer-paused.js), About and the orientation panel (link-designer-orientation.js), the actions' words and
+    // the save conversation's three questions (link-designer-action-words.js, now unit-tested), the print masthead
+    // (link-designer-print-masthead.js, now unit-tested) and the status lines' painters (link-designer-save-row.js).
+    // What is left is the working copy and every path that replaces it — one state, read and written by the save,
+    // rename, delete, load and list paths alike — so the next seam is that state itself, not another block of it.
+    'link-designer-app.js':            1300,   // ← 1 Dec 2026 (1450 on 25 Nov 2026, the maintainability split)
     // 2600 → 2650 at v23.33, and the reason is the ZERO-HEADROOM state this suite's own header
     // calls out: the file stood at exactly 2,600 of 2,600, so ANY one-line fix to the Link Designer
     // coordinator failed here — a guard that fires on a bug fix teaches people to raise the cap
@@ -222,7 +228,11 @@ const CAPS = {
     // 1250 → 1200 (30 Nov 2026), brought DOWN with what left (1,227 to 1,130 measured): the payslip's header,
     // its tax-year tabs and the print line (paycalc-payslip-header.js) and two disclosures
     // (paycalc-disclosures.js) — none closing over coordinator state. Measured + 50, rounded up.
-    'paycalc-app.js':          1200,
+    // 1200 → 1000 on 1 Dec 2026, brought DOWN with what left (1,185 measured lines to 909): calculate(), the ONE
+    // price-and-paint pass, moved whole to paycalc-calculate.js and is handed the three pieces of state only this file
+    // holds; the back-pay and HPP cards' listeners went to paycalc-card-inputs.js. The static guards that read
+    // calculate()'s hand-offs read the new file, each mutation-checked. Measured + 50, rounded up.
+    'paycalc-app.js':          1000,
     // 1727 → 486 (v21.38): the store, the week editor, the Saved Changes list and the shift-type
     // table all moved out. Re-set to its new size plus the usual room — a cap left at 1800 over a
     // 486-line file is the "quietly generous" case this suite's own last check refuses.
@@ -377,7 +387,12 @@ const CAPS = {
     // keyboard shortcuts (calendar-keyboard.js → `initCalendarShortcuts`) left, and the legend's two
     // copies of "what this month shows" became the renderer's `monthOnScreen` — 1,277 measured lines
     // down to 1,158. The ceiling comes down with them, with thirty lines of room, not the saving.
-    'calendar-app.js':         1190,
+    // 1190 → 950 on 1 Dec 2026, brought DOWN with what left (1,068 measured lines to 853): the month controls' rules
+    // and effects (calendar-month-nav.js — `monthAtBoundary`, `adminDateFor`, now unit-tested), the stale-member
+    // banner's words and the first-run prompt (calendar-member-messages.js), the swipe hint (calendar-swipe-hint.js),
+    // the About and Team-help panels (calendar-about.js) and the first grant's password step (calendar-first-grant.js).
+    // WHEN each runs stayed here. Measured + 50, rounded up.
+    'calendar-app.js':         950,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
     'roster-data.js':          1200,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,

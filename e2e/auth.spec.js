@@ -533,7 +533,7 @@ test('forced password overlay: never appears while the kill switch is off', asyn
 // under way carried the marker to a later ordinary load, which then asked out of nowhere. The restore is held for
 // the whole test, so each page is asked while its session is still being confirmed — which, held, takes
 // session.js's whole AUTH_RESTORE_TIMEOUT_MS. Every page that runs the step on `sessionReady`, from the one page
-// list; not the Calendar or the Pay Calculator, which run it from sign-in chains of their own (calendar-app.js
+// list; not the Calendar or the Pay Calculator, which run it from sign-in chains of their own (calendar-first-grant.js
 // `_runPasswordForce`, paycalc-app.js `afterAuth`). The suite's kill switch is off, which changes nothing here:
 // the marker is spent before the switch is read, on purpose (password-force.js).
 for (const p of APP_PAGES.filter(pg => !['index.html', 'paycalc.html'].includes(pg.file))) {

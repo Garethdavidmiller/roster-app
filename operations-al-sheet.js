@@ -209,13 +209,13 @@ export function initAlSheetCard(opts = {}) {
             if (!read.ok) { clearResult(); say(read.refusals.map(describeRefusal), 'err'); return; }
             const file = read.file;
             await sessionReady;
-            const names = file.people.map((/** @type {any} */ p) => p.name)
+            const names = file.people.map((/** @type {import('./al-leave-file.js').LeavePerson} */ p) => p.name)
                 .filter((/** @type {string} */ n) => leaveRecordability(teamMembers.find(m => m.name === n), file.year) === null);
             /** @type {Map<string, any[]>} */ let records;
             try {
                 records = given ?? await readMemberRecords(names);
             } catch (err) {
-                const code = /** @type {any} */ (err)?.code;
+                const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
                 console.error('[AL sheet] reading the app’s records failed:', code ?? 'unknown');
                 fail(code === CACHED_READ ? CARD_WORDS.offline : CARD_WORDS.readFailed);
                 return;
@@ -227,7 +227,7 @@ export function initAlSheetCard(opts = {}) {
             try {
                 if (years.length) allowanceRows = await readAllowanceRows({ years });
             } catch (err) {
-                const code = /** @type {any} */ (err)?.code;
+                const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
                 console.error('[AL sheet] reading the stored allowances failed:', code ?? 'unknown');
                 fail(code === ALLOWANCES_CACHED ? CARD_WORDS.offline : CARD_WORDS.readFailed);
                 return;
@@ -238,7 +238,7 @@ export function initAlSheetCard(opts = {}) {
             /** @type {any[]|null} */ let logs = null;
             const readLogs = async () => {
                 try { return await readUploadLogs(file.year); } catch (err) {
-                    console.error('[AL sheet] the record of earlier Saves was not read:', /** @type {any} */ (err)?.code ?? 'unknown');
+                    console.error('[AL sheet] the record of earlier Saves was not read:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
                     return null;
                 }
             };
@@ -265,7 +265,7 @@ export function initAlSheetCard(opts = {}) {
         } catch (err) {
             // A fault, not a refusal — nothing above is meant to throw. It must not leave "Checking…" on
             // screen for good, and its message is not logged: it could quote the file (header).
-            console.error('[AL sheet] the check failed:', /** @type {any} */ (err)?.name ?? 'unknown');
+            console.error('[AL sheet] the check failed:', /** @type {{ name?: string }|null|undefined} */ (err)?.name ?? 'unknown');
             // After a Save the receipt above says what was saved, so "Nothing was saved" would contradict it.
             fail(receipt ? SAVE_WORDS.recheckFailed : CARD_WORDS.failed);
         } finally {
@@ -303,7 +303,7 @@ export function initAlSheetCard(opts = {}) {
 /**
  * Draw the comparison, and the Save's controls where the review puts them (operations-al-save.js).
  * Text only — every name, date and word goes in through `textContent`.
- * @param {HTMLElement} root @param {any} file
+ * @param {HTMLElement} root @param {import('./al-leave-file.js').LeaveFile} file
  * @param {ReturnType<typeof compareLeaveFile>} c @param {string} todayStr
  * @param {ReturnType<typeof createReview>} review
  */
@@ -373,7 +373,7 @@ function render(root, file, c, todayStr, review) {
 /**
  * One person: their figures and chips on the summary row, their days inside — and, for a person who
  * needs a look, the review's question on each day it asks about and their confirmation at the foot.
- * @param {import('./al-leave-compare.js').PersonComparison} p @param {any} file
+ * @param {import('./al-leave-compare.js').PersonComparison} p @param {import('./al-leave-file.js').LeaveFile} file
  * @param {ReturnType<typeof createReview>|null} review
  */
 function personBlock(p, file, review) {

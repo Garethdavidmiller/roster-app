@@ -655,7 +655,7 @@ const GEOMETRY_WORK_BUDGET_MS = 45000;
  * @returns {Promise<RosterGeometry>}
  */
 async function awaitGeometryWithin(promise, ms = GEOMETRY_WAIT_BUDGET_MS) {
-    /** @type {any} */
+    /** @type {ReturnType<typeof setTimeout>|undefined} */
     let timer;
     /** @type {RosterGeometry} */
     const timedOut = { available: false, reason: 'wait-timeout', rows: [], pagesRead: 0, pagesRejected: 0 };

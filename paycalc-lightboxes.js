@@ -246,7 +246,7 @@ export function initPaycalcLightboxes() {
     if (!toggle || !body || !input || !result) return;
 
     initCardCollapse('decimalConverterToggle', 'decimalConverterBody',
-      'decimalConverterChevron', (/** @type {any} */ open) => { if (open) input.focus(); });
+      'decimalConverterChevron', (/** @type {boolean} */ open) => { if (open) input.focus(); });
 
     // The reading and the words are `decimalHoursText` (paycalc-inputs.js), pure and unit-tested —
     // it reads "7,5" from a decimal-comma keypad as 7.5, which a bare parseFloat read as 7.

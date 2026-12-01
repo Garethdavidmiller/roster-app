@@ -89,7 +89,7 @@ function _hm(mins) {
 
 // The rest predicate lives in link-designer-design.js, re-exported here; link-designer-adjacency.js reads the same one.
 export { isRest };
-/** @param {any} s */
+/** @param {unknown} s */
 export function isWorked(s) { return !isRest(s); }
 
 /**
@@ -97,19 +97,19 @@ export function isWorked(s) { return !isRest(s); }
  *
  * A duty whose end is at or before its start has run past midnight, so it gains 24h — `endMinutesAbs`
  * in link-designer-design.js, the ONE place that rule lives (ignoring the case reports a NEGATIVE duty length).
- * @param {any} shift
+ * @param {unknown} shift
  */
 // Lives in link-designer-design.js beside `endMinutesAbs`, re-exported here: a second copy is precisely the
 // failure `endMinutesAbs` was extracted to end.
 export { dutyMinutes };
 
-/** Does this duty start in the FF2 early window? @param {any} shift */
+/** Does this duty start in the FF2 early window? @param {unknown} shift */
 export function isEarlyStart(shift) {
     const st = startMinutes(shift);
     return st !== null && st >= EARLY_FROM && st < EARLY_TO;
 }
 
-/** Does this duty start before 05:00 (FF3 "very early")? @param {any} shift */
+/** Does this duty start before 05:00 (FF3 "very early")? @param {unknown} shift */
 export function isVeryEarlyStart(shift) {
     const st = startMinutes(shift);
     return st !== null && st < EARLY_FROM;
@@ -119,7 +119,7 @@ export function isVeryEarlyStart(shift) {
  * Does this duty cover any part of 00:00–05:00 (FF1 "night shift")?
  * A CEA link should never produce one; the rule exists so that a design which somehow acquires a
  * night duty says so loudly instead of quietly scoring well on the night-shift factors.
- * @param {any} shift
+ * @param {unknown} shift
  */
 export function coversNightWindow(shift) {
     const st = startMinutes(shift);
@@ -569,7 +569,7 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     // the header ("A cover week is an unknown, not a no").
     // A 12-HOUR shift is twelve hours or more: "more than twelve" never fired on exactly-12h days,
     // the commonest 12h duty there is.
-    const is12h = (/** @type {any} */ s) => (dutyMinutes(s) ?? 0) >= 12 * 60;
+    const is12h = (/** @type {unknown} */ s) => (dutyMinutes(s) ?? 0) >= 12 * 60;
     const runs10 = runLengthsWhere(seq, is12h, { requireMatch: true });
     const ff10 = runs10.length ? Math.max(...runs10) : 0;
     add({ code: 'FF10', family: 'Cumulative', title: 'More than 4 consecutive 12h day shifts',

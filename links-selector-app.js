@@ -50,6 +50,7 @@ import { proposalById, proposalDisplayName } from './link-designer-proposals.js'
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
 import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, shiftTypesInMonth, shiftTypesInMonthAll, hasBlankDays, initialChoice, choiceQuery, lineOptions, proposalsAtoZ, startDate,
     lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, COMPARE_VIEW, MINE_VIEW } from './links-selector-core.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** New CEA Link, opened on one proposal's weeks: its `weeks` word (newlink-app.js → WEEKS_PARAM), then a sheet code. */
 const NEWLINK_WEEKS = './newlink.html?weeks=';
@@ -128,7 +129,7 @@ function showNotForYou(member) {
 
 /**
  * The kinds of day the reader's own roster has in a month, in the key's words ('SPARE', 'AL'), by `rosterDayOn` as the
- * column draws it — so the key never names a day the column does not show. @param {any} member @param {number} y @param {number} m
+ * column draws it — so the key never names a day the column does not show. @param {TeamMember|null|undefined} member @param {number} y @param {number} m
  */
 function rosterTypesInMonth(member, y, m) {
     const types = new Set();

@@ -74,7 +74,7 @@ async function pruneOldHuddles(excludeDate, { db, bucket, nowInLondon }) {
     const stale  = await db.collection('huddles').where('date', '<', cutoffISO).get();
     if (stale.empty) return;
 
-    await Promise.allSettled(stale.docs.map(async (/** @type {any} */ docSnap) => {
+    await Promise.allSettled(stale.docs.map(async (/** @type {import('firebase-admin/firestore').QueryDocumentSnapshot} */ docSnap) => {
         if (docSnap.id === excludeDate) return;
         // Defensive re-validation before anything DESTRUCTIVE: every object path below is checked to sit
         // under `huddles/<id>`, so a malformed/truncated id (e.g. "2026-07") would widen that to a whole
@@ -100,7 +100,7 @@ async function pruneOldHuddles(excludeDate, { db, bucket, nowInLondon }) {
         // deleted file. If the doc delete fails or stands down, nothing in Storage is touched.
         let removed;
         try {
-            removed = await db.runTransaction(async (/** @type {any} */ tx) => {
+            removed = await db.runTransaction(async (/** @type {import('firebase-admin/firestore').Transaction} */ tx) => {
                 const cur = await tx.get(docSnap.ref);
                 if (!cur.exists) return false;                                          // already gone
                 if (((cur.data() || {}).storagePath ?? null) !== selected) return false; // replaced under us
@@ -138,7 +138,7 @@ async function pruneOldHuddles(excludeDate, { db, bucket, nowInLondon }) {
  * nothing names it. So an object goes only when BOTH hold: it is older than HUDDLE_ORPHAN_MIN_AGE_MS,
  * which no upload in flight can be; and the date's document, read AFTER listing, does not name it. An
  * object whose age is unknown is kept — a stray file costs storage, a deleted live one is a broken link.
- * @param {any} bucket @param {any} db @param {string} date a validated YYYY-MM-DD @param {number} nowMs
+ * @param {import('@google-cloud/storage').Bucket} bucket @param {import('firebase-admin/firestore').Firestore} db @param {string} date a validated YYYY-MM-DD @param {number} nowMs
  * @returns {Promise<void>}
  */
 async function sweepHuddleOrphans(bucket, db, date, nowMs) {
@@ -146,7 +146,7 @@ async function sweepHuddleOrphans(bucket, db, date, nowMs) {
     if (!files.length) return;
     const live = await db.collection('huddles').doc(date).get();
     const livePath = live.exists ? (live.data() || {}).storagePath : null;
-    await Promise.all(files.map(async (/** @type {any} */ f) => {
+    await Promise.all(files.map(async (/** @type {import('@google-cloud/storage').File} */ f) => {
         if (f.name === livePath) return;
         const created = Date.parse((f.metadata && f.metadata.timeCreated) || '');
         if (!Number.isFinite(created) || nowMs - created < HUDDLE_ORPHAN_MIN_AGE_MS) return;

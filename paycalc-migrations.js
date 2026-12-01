@@ -15,6 +15,7 @@ import { teamMembers } from './roster-data.js';
 import { lsGet, lsSet, lsDel, lsMove, lsSetVerified, lsDelVerified, lsGetChecked, lsKeysChecked } from './ls.js';
 import { paySetVerified, payDelVerified } from './paycalc-store.js';
 import { classifyPayKey, isSavedPeriodShape } from './paycalc-inventory.js';
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 // ── STORAGE KEYS ──────────────────────────────────────────────────────────────
 // Keys use the myb_pc_ prefix (previously cea_ — migrated in _migrateCeaKeys below).
@@ -422,7 +423,7 @@ function _migrateCeaKeys({ getPeriods }) {
     migrate('cea_pension_v882_migrated', 'myb_pc_pension_v882_migrated');
 
     // Per-period keys: cea_p{N} → myb_pc_p{N}
-    getPeriods().forEach((/** @type {any} */ p) => migrate(`cea_p${p.num}`, periodKey(p.num)));
+    getPeriods().forEach((/** @type {Period} */ p) => migrate(`cea_p${p.num}`, periodKey(p.num)));
 
     // Per-tax-year keys
     TAX_YEARS.forEach(ty => {
@@ -734,7 +735,7 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
         const _pensionCutover = new Date(2026, 4, 8);
         const _member = getLoggedMember();
         const _joiningP = _member?.startDate
-            ? getPeriods().find((/** @type {any} */ p) => _member.startDate > p.start && _member.startDate <= p.cutoff)
+            ? getPeriods().find((/** @type {Period} */ p) => _member.startDate > p.start && _member.startDate <= p.cutoff)
             : null;
 
         // A MARKER IS A PROMISE THAT THE WORK IS DONE (v21.96). This patch corrects a stale pension
@@ -749,7 +750,7 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
         // it. Failing means running again next load, which is safe: every branch below is a
         // fingerprint match on a specific stale value, so re-running finds nothing left to do.
         let _v882Complete = true;
-        getPeriods().forEach((/** @type {any} */ p) => {
+        getPeriods().forEach((/** @type {Period} */ p) => {
             // CHECKED: a period that could not be read is not a period never saved. Taking it for
             // absent stamped the marker over a figure the patch never saw.
             const read = lsGetChecked(periodKey(p.num));

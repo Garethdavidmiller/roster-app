@@ -98,7 +98,7 @@ export function notifSupported() {
 function swReady() {
     // The timer is cleared once the race settles — left armed, every call that found the worker
     // ready still kept an 8 s timer alive for nothing.
-    /** @type {any} */ let timer;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
     return Promise.race([
         navigator.serviceWorker.ready,
         new Promise((_, reject) => {
@@ -128,7 +128,7 @@ const SAVE_LIMIT_MS = 15_000;
 
 /** `savePushSubscription`, refused after `SAVE_LIMIT_MS`. @param {PushSubscription} sub */
 function saveWithinLimit(sub) {
-    /** @type {any} */ let timer;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
     return Promise.race([
         savePushSubscription(sub),
         new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('push/save-timeout')), SAVE_LIMIT_MS); }),
@@ -195,7 +195,7 @@ export async function getNotifState() {
             // check — leaving the bell stuck. If subscribe() now fails after the
             // unsubscribe, getSubscription() returns null next time → 'off-lapsed', and
             // the user can re-enable (no infinite retry). See .claude/rules/notifications.md → "VAPID fingerprint migration".
-            await sub.unsubscribe().catch(e => console.warn('[Notifications] Old sub cleanup failed (non-fatal):', /** @type {any} */ (e).message));
+            await sub.unsubscribe().catch(e => console.warn('[Notifications] Old sub cleanup failed (non-fatal):', /** @type {{ message?: string }} */ (e).message));
             sub = await subscribe();
         } else {
             // Current key, or an unreadable/absent fingerprint: (re)record it best-effort (no-op if
@@ -236,7 +236,7 @@ export async function getNotifState() {
                     lsSet(SUB_ENDPOINT_KEY, sub.endpoint);
                     _rememberOwner();
                 } catch (e) {
-                    if (/** @type {any} */ (e)?.message === 'push/subscription-missing-keys') {
+                    if (/** @type {{ message?: string }|null|undefined} */ (e)?.message === 'push/subscription-missing-keys') {
                         // STRUCTURAL failure: the browser handed back a keyless subscription (some Android
                         // builds) that can never receive pushes. ROLL IT BACK (unsubscribe) — like the
                         // enable path does — rather than just reporting 'off-lapsed' while leaving the dead
@@ -250,14 +250,14 @@ export async function getNotifState() {
                     } else {
                         // A TRANSIENT Firestore/offline error — swallow so it can't mislabel a genuinely
                         // live sub; the throttle stamp is withheld above, so it retries next load.
-                        console.warn('[Notifications] Subscription re-save failed (non-fatal, will retry):', /** @type {any} */ (e).message);
+                        console.warn('[Notifications] Subscription re-save failed (non-fatal, will retry):', /** @type {{ message?: string }} */ (e).message);
                     }
                 }
             }
         }
         return sub ? 'on' : 'off-lapsed';
     } catch (err) {
-        console.warn('[Notifications] State check failed:', /** @type {any} */ (err).message);
+        console.warn('[Notifications] State check failed:', /** @type {{ message?: string }} */ (err).message);
         return 'off-lapsed';
     }
 }
@@ -298,7 +298,7 @@ export async function peekNotifState() {
         if (sub.getKey && (!sub.getKey('p256dh') || !sub.getKey('auth'))) return 'off-lapsed';
         return 'on';
     } catch (err) {
-        console.warn('[Notifications] State peek failed:', /** @type {any} */ (err).message);
+        console.warn('[Notifications] State peek failed:', /** @type {{ message?: string }} */ (err).message);
         return 'off-lapsed';
     }
 }
@@ -367,7 +367,7 @@ async function _enableNotifications(beforeSubscribe) {
         await subscribe();
         return 'on';
     } catch (err) {
-        console.warn('[Notifications] Enable failed:', /** @type {any} */ (err).message);
+        console.warn('[Notifications] Enable failed:', /** @type {{ message?: string }} */ (err).message);
         return 'off-lapsed';
     }
 }
@@ -396,7 +396,7 @@ async function _disableNotifications() {
             deletePushSubscription(endpoint).catch(() => {});
         }
     } catch (err) {
-        console.warn('[Notifications] Disable failed:', /** @type {any} */ (err).message);
+        console.warn('[Notifications] Disable failed:', /** @type {{ message?: string }} */ (err).message);
     }
     return Notification.permission === 'denied' ? 'denied' : 'off-default';
 }
@@ -453,11 +453,11 @@ export async function releaseDevicePush(timeoutMs = 1500) {
             await deletePushSubscription(sub.endpoint);
             released = true;
         } catch (e) {
-            console.warn('[Notifications] Sign-out could not delete the record — dropping the subscription:', /** @type {any} */ (e)?.message);
+            console.warn('[Notifications] Sign-out could not delete the record — dropping the subscription:', /** @type {{ message?: string }|null|undefined} */ (e)?.message);
             await sub.unsubscribe();
             released = true;
         }
-    })().catch(e => console.warn('[Notifications] Sign-out release failed (non-fatal):', /** @type {any} */ (e)?.message));
+    })().catch(e => console.warn('[Notifications] Sign-out release failed (non-fatal):', /** @type {{ message?: string }|null|undefined} */ (e)?.message));
     /** @type {ReturnType<typeof setTimeout>|undefined} */
     let timer;
     await Promise.race([work, new Promise(r => { timer = setTimeout(r, timeoutMs); })]);
@@ -472,7 +472,7 @@ export async function releaseDevicePush(timeoutMs = 1500) {
     // still must not wait on a browser that will not answer.
     if (sub && !released) {
         const dropping = /** @type {PushSubscription} */ (sub).unsubscribe()
-            .catch(e => console.warn('[Notifications] Sign-out could not drop the subscription:', /** @type {any} */ (e)?.message));
+            .catch(e => console.warn('[Notifications] Sign-out could not drop the subscription:', /** @type {{ message?: string }|null|undefined} */ (e)?.message));
         /** @type {ReturnType<typeof setTimeout>|undefined} */
         let t2;
         await Promise.race([dropping, new Promise(r => { t2 = setTimeout(r, 500); })]);

@@ -24,6 +24,8 @@ import { taxYearForPeriod } from './paycalc-calc.js';
 import {
   buildYtdSourceSelect, ytdSourceToStamp, ytdAnchorStatus, ytdSourceAfterRetype, _setSelectPeriod, viewedPeriod, YTD_SRC_EARLY,
 } from './paycalc-periods.js';
+/** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /** True when either Year to Date box holds text — the one guard the anchor stamp, the note and the
  *  header chip all branch on. @returns {boolean} */
@@ -49,7 +51,7 @@ export function ytdHasFigures() {
  * still rebuilt for THIS tax year — skipping the refresh left another year's payslips in it, and a pick
  * stored one of them as this year's source — but nothing is stamped: the boxes are blank because they
  * could not be read, not because the member has no figures.
- * @param {any} ty @param {{ typed?: boolean, figuresRead?: boolean }} [o]
+ * @param {TaxYear} ty @param {{ typed?: boolean, figuresRead?: boolean }} [o]
  * @returns {boolean} false when the source could not be read
  */
 export function refreshYtdSrc(ty, { typed = false, figuresRead = true } = {}) {
@@ -71,7 +73,7 @@ export function refreshYtdSrc(ty, { typed = false, figuresRead = true } = {}) {
  * The card's note and header chip for the payslip on screen (`ytdAnchorStatus`), from what computeTax
  * DID — written by calculate() on every run, so a tax code, a pair that does not fit it (`misfit`) or
  * a half-typed pair that stops the figures being used is said at once.
- * @param {any} ty @param {any} p @param {number} src @param {boolean} inUse @param {string} taxCode
+ * @param {TaxYear} ty @param {Period} p @param {number} src @param {boolean} inUse @param {string} taxCode
  * @param {boolean} [misfit]
  */
 export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false) {

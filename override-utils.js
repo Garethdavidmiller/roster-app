@@ -11,6 +11,7 @@ export { nextLeaveYear } from './leave-year.js';      // beside its sibling `nex
 export {
     isRestShift, OTHER_FLAVOURS, OTHER_RDW_DEFAULT_MINS, isOtherValue, parseOtherValue, composeOtherValue, resolveOtherPay,
 } from './other-day.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** Retired override types: no record is of these TYPES since the 4 Nov 2026 conversion (DATA_MODEL.md). THE NAMES
  *  SURVIVE AS A HISTORIC `replacedType` on leave and absences recorded over those days, and decide whether that leave
@@ -172,7 +173,7 @@ export function mergeBookedPeriods(dateList, isRestGap, addDay) {
 /**
  * Converts a Firestore Timestamp or plain {seconds} object to milliseconds.
  * Returns 0 for null/undefined or unrecognised shapes.
- * @param {any} ts
+ * @param {any} ts  any of the three shapes, or anything else: the checks below are the narrowing
  * @returns {number}
  */
 export function tsToMillis(ts) {
@@ -191,7 +192,7 @@ export function tsToMillis(ts) {
  * already returns 'RD' for those dates; allowing an override would undo that.
  * Returns false if the member has no startDate.
  * Always call this helper — never inline the date comparison at a call site.
- * @param {any} member
+ * @param {TeamMember} member
  * @param {Date} date
  * @returns {boolean}
  */
@@ -208,7 +209,7 @@ export function isBeforeMemberStart(member, date) {
  * source/createdAt. There is exactly ONE writer, calendar-overrides.js — do not add a second: its reads
  * clear the month legend's memo where they write, and a second authoritative reconciler racing them is
  * the Team View eviction bug (CALENDAR_DATA.md invariant 6).
- * @param {any} data - a Firestore override doc's `.data()`
+ * @param {import('firebase/firestore').DocumentData} data - a Firestore override doc's `.data()`
  * @returns {{ value: any, note: string, type: string, source: any, createdAt: any, changedBy?: string }}
  */
 export function toOverrideRecord(data) {
@@ -238,7 +239,7 @@ export function toOverrideRecord(data) {
 export function collectOverrideRecords(snapshot) {
     /** @type {Array<{ memberName: string, date: string, record: any }>} */
     const records = [];
-    snapshot.forEach((/** @type {any} */ doc) => {
+    snapshot.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ doc) => {
         const data = doc.data();
         if (!data.memberName || !data.date || !data.value) {
             console.error('[Firestore] Skipping malformed override document:', doc.id);
@@ -343,6 +344,14 @@ export function nextReplacedType(existing, newType) {
 }
 
 /**
+ * An override of any shape the app holds (a Firestore document's fields, a cache record, a pending
+ * write), as far as `shouldReplaceOverride` ranks it: by `source` and `createdAt`, which is whatever
+ * `tsToMillis` reads. The other fields are named so every such shape is recognised as one.
+ * @typedef {{ source?: string|null, createdAt?: unknown, memberName?: string, date?: string, type?: string,
+ *   value?: string }} OverrideRanking
+ */
+
+/**
  * Returns true if `incoming` should replace `existing` in the override cache.
  *
  * Priority rules (highest first):
@@ -352,8 +361,8 @@ export function nextReplacedType(existing, newType) {
  * This ensures a human-entered correction survives a roster re-upload, and
  * that if two imports exist for the same date the most recent one is used.
  *
- * @param {any} existing
- * @param {any} incoming
+ * @param {OverrideRanking|null|undefined} existing
+ * @param {OverrideRanking} incoming
  * @returns {boolean}
  */
 export function shouldReplaceOverride(existing, incoming) {
@@ -392,8 +401,8 @@ export function winnersByDate(records, name) {
  * @returns {Set<string>} `ids` and every copy they outrank
  */
 export function withOutrankedManualCopies(rows, ids) {
-    const manual = (/** @type {any} */ o) => (o.source || '') !== 'roster_import';
-    const outranks = (/** @type {any} */ r, /** @type {any} */ o) =>
+    const manual = (/** @type {OverrideRanking} */ o) => (o.source || '') !== 'roster_import';
+    const outranks = (/** @type {OverrideRanking & { id?: unknown }} */ r, /** @type {OverrideRanking & { id?: unknown }} */ o) =>
         shouldReplaceOverride(o, r) && (!shouldReplaceOverride(r, o) || String(r.id) > String(o.id));
     const out = new Set(ids);
     for (const id of [...out]) {
@@ -509,7 +518,7 @@ function _shiftISODate(dateStr, deltaDays) {
  * @returns {string[]} override document IDs to delete
  */
 export function computePeriodDeleteIds(allOverrides, { type, memberName, start, end, isRestGap = () => false }) {
-    const inRange = (/** @type {any} */ o) => o.memberName === memberName && o.date >= start && o.date <= end;
+    const inRange = (/** @type {{ memberName: string, date: string }} */ o) => o.memberName === memberName && o.date >= start && o.date <= end;
     // Leave-type day overrides inside the range — always removed.
     const leaveIds = new Set(allOverrides.filter(o => inRange(o) && o.type === type).map(o => o.id));
     // Dates of AL/sick overrides (either type) that SURVIVE this delete.
@@ -533,7 +542,7 @@ export function computePeriodDeleteIds(allOverrides, { type, memberName, start, 
     };
     const edges = new Set([edgeSunday(end, 1), edgeSunday(start, -1)].filter(Boolean));
     const bookedAt = new Set(allOverrides.filter(o => leaveIds.has(o.id)).map(o => tsToMillis(o.createdAt)).filter(Boolean));
-    const sameBooking = (/** @type {any} */ o) => edges.has(o.date) && bookedAt.has(tsToMillis(o.createdAt));
+    const sameBooking = (/** @type {{ date: string, createdAt?: unknown }} */ o) => edges.has(o.date) && bookedAt.has(tsToMillis(o.createdAt));
     const correctionIds = allOverrides
         .filter(o => o.memberName === memberName && (inRange(o) || sameBooking(o)) &&
             o.type === 'correction' && o.value === 'RD' && _isSundayISO(o.date) &&

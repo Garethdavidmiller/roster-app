@@ -372,7 +372,7 @@ export function createDesignHeader(els, handlers, extra = {}) {
         if (spent.has(lb)) return;
         spent.add(lb);
         Promise.resolve(lb.close()).then(() => fn())
-            .catch((/** @type {any} */ err) => console.error('[Link Designer] A sheet action failed:', err));
+            .catch((/** @type {unknown} */ err) => console.error('[Link Designer] A sheet action failed:', err));
     };
 
     extra.moreButton?.addEventListener('click', () => openSheet(sheet));

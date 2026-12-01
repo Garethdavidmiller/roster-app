@@ -13,7 +13,7 @@ import { MONTH_ABB } from './roster-data.js';
 
 /** The Sunday that starts `date`'s week, at LOCAL midnight. Every week this view draws, opens on or
  *  moves to is named by its Sunday from here; it closes over nothing.
- *  @param {any} date @returns {Date} */
+ *  @param {Date|number|string} date @returns {Date} */
 export function getSunday(date) {
     const d = new Date(date);
     d.setHours(0, 0, 0, 0);
@@ -76,7 +76,7 @@ export function weekAfterDateChange(shown, { was, now, away }) {
 }
 
 /** Returns an array of 7 Date objects Sun–Sat starting from `sunday`. */
-export function getTeamWeekDates(/** @type {any} */ sunday) {
+export function getTeamWeekDates(/** @type {Date} */ sunday) {
     return Array.from({ length: 7 }, (_, i) => {
         const d = new Date(sunday);
         d.setDate(d.getDate() + i);
@@ -122,7 +122,7 @@ export function getTeamWeekDates(/** @type {any} */ sunday) {
  * @param {Date} sunday  the week's Sunday
  * @param {readonly string[]} [months]  month table — `MONTH_ABB` (default) or `MONTH_NAMES`
  */
-export function formatTeamWeekLabel(/** @type {any} */ sunday, months = MONTH_ABB) {
+export function formatTeamWeekLabel(/** @type {Date} */ sunday, months = MONTH_ABB) {
     const dates = getTeamWeekDates(sunday);
     const s = dates[0], e = dates[6];
     if (s.getMonth() === e.getMonth()) return `${s.getDate()}–${e.getDate()} ${months[e.getMonth()]} ${e.getFullYear()}`;

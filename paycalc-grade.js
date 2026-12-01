@@ -42,6 +42,8 @@ import { GRADES } from './paycalc-calc.js';
 import { gradeForRole } from './roster-data.js';
 import { rolesInRange } from './roster-roles.js';
 import { formatWeekdayDate, formatDayMonthYear } from './date-format.js';
+/** @typedef {import('./paycalc-periods.js').Period} Period */
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The setting's value for "follow the roster's dated grades". */
 export const FROM_ROSTER = 'roster';
@@ -60,8 +62,8 @@ function spanDays(a, b) {
  * payslip). A chosen grade covers the whole payslip from its `from` on; otherwise the roster's dated
  * grades (`rolesInRange`) decide, day by day, and a role this app has no rates for comes back as
  * `grade: null` — it is never priced as something else (paycalc.md invariant 13).
- * @param {any} member  teamMembers entry, or null when nobody is signed in
- * @param {any} p       a period from getPeriods() — `{ num, start, cutoff }`
+ * @param {TeamMember|null|undefined} member  teamMembers entry, or null when nobody is signed in
+ * @param {Period|null|undefined} p       a period from getPeriods() — `{ num, start, cutoff }`
  * @param {GradeSetting|null|undefined} setting
  * @returns {GradePart[]}  [] without a period, or — when the roster decides — without a member or
  *   the period's dates (a bare `{ payday }` asks no question the roster can answer)
@@ -212,7 +214,7 @@ export function gradeSplitLine({ parts, rateOf, start, today }) {
  * midnight) — `rolesInRange` with the dates put back. This DESCRIBES the roster, for the line under
  * the Grade box and the one-time note, so it keeps roles apart where pricing (`gradeDays`) merges by
  * pay grade. [] without a member or either date.
- * @param {any} member @param {Date} start @param {Date} end
+ * @param {TeamMember|null|undefined} member @param {Date} start @param {Date} end
  * @returns {RosterStretch[]}
  */
 export function rosterStretches(member, start, end) {

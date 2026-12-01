@@ -45,7 +45,7 @@ export function perfSampleKey({ version, page, metric, bucket, mode, conn }) {
     // value wrongly) and a `|` would break parsePerfSampleKey. Only the version has a dot today and
     // the rest are fixed tokens — but `conn` comes from navigator.connection.effectiveType, so harden
     // defensively in case a non-conforming browser ever returns an unexpected string.
-    const safe = (/** @type {any} */ x) => String(x).replace(/[.|]/g, '_');
+    const safe = (/** @type {unknown} */ x) => String(x).replace(/[.|]/g, '_');
     return [version, page, metric, bucket, mode, conn].map(safe).join('|');
 }
 

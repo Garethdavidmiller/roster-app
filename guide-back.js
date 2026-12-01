@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * guide-back.js — points a guide's back links at the page you actually came FROM (v18.84).
  *

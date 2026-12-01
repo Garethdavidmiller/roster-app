@@ -58,6 +58,7 @@
 // same card, so "you're on standby" would be addressed to the wrong person half the time.
 
 import { costsWithoutSpareCap, spareUnderneath, rosteredSpareDay, spareWeekDays, SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * The Spare-day line for the AL booking preview, or `''` when there is nothing to say.
@@ -133,7 +134,7 @@ export function spareShiftNote(spareCount, totalDays, charged = spareCount, week
  * uses 1 day" about. The preview asks how many of them the booking CHARGES: a day past its week's four is still a
  * Spare day booked, so "would it cost on its own" is the test here (`costsWithoutSpareCap`), and the cap is the
  * projection's to apply (owner, 21 Nov 2026).
- * @param {any} memberObj @param {string[]} dates ISO `YYYY-MM-DD` @param {Map<string, any>|null} ovByDate the member's overrides keyed by date
+ * @param {TeamMember|null|undefined} memberObj @param {string[]} dates ISO `YYYY-MM-DD` @param {Map<string, any>|null} ovByDate the member's overrides keyed by date
  * @returns {string[]}
  */
 export function spareDaysOf(memberObj, dates, ovByDate) {
@@ -147,7 +148,7 @@ export function spareDaysOf(memberObj, dates, ovByDate) {
  * The booking's days that the Spare week's cap COUNTS — every day of a Spare week as the base roster has
  * it that would cost on its own, assigned or not (`rosteredSpareDay`, owner 22 Nov 2026) — with how many
  * weeks they span, so the note's cap sentence counts what the headline charges.
- * @param {any} memberObj @param {string[]} dates @param {Map<string, any>|null} ovByDate
+ * @param {TeamMember|null|undefined} memberObj @param {string[]} dates @param {Map<string, any>|null} ovByDate
  * @returns {{ dates: string[], weeks: number }}
  */
 export function spareWeekDaysOf(memberObj, dates, ovByDate) {

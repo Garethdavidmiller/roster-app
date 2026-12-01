@@ -154,7 +154,7 @@ function downloadUrl(bucketName, path, key) {
 
 /**
  * The file a stored link opens, or null when it is not a download link into this bucket.
- * @param {any} url
+ * @param {unknown} url
  * @param {string} bucketName
  * @returns {string|null}
  */
@@ -171,7 +171,7 @@ function pathOfDownloadUrl(url, bucketName) {
 
 /**
  * The keys a file carries now, in order.
- * @param {any} metadata  the object resource `file.getMetadata()` resolves with
+ * @param {{ metadata?: Record<string, unknown>|null }|null|undefined} metadata  the object resource `file.getMetadata()` resolves with
  * @returns {string[]}
  */
 function keysOf(metadata) {
@@ -196,7 +196,7 @@ function tokenOfAnyLink(url) {
 /**
  * The precondition that makes a metadata write a compare-and-set: only the object, and only the
  * metadata, that `metadata` was read from.
- * @param {any} metadata  an object resource, from getMetadata or the last setMetadata
+ * @param {import('@google-cloud/storage').FileMetadata} metadata  an object resource, from getMetadata or the last setMetadata
  */
 function sameObject(metadata) {
     return { ifGenerationMatch: metadata.generation, ifMetagenerationMatch: metadata.metageneration };
@@ -218,10 +218,10 @@ function changedUnderUs(err) {
  * exactly these keys means the write landed — the storage library RETRIED it after its answer was
  * lost, and nobody else knows a key this run made up — or, for no keys, that somebody else's clear
  * left the file just as this one would have (the header). The one place a key is written.
- * @param {any} file
- * @param {any} before  the object resource the write is guarded on
+ * @param {import('@google-cloud/storage').File} file
+ * @param {import('@google-cloud/storage').FileMetadata} before  the object resource the write is guarded on
  * @param {string[]} keys
- * @returns {Promise<any>} the object resource after the write
+ * @returns {Promise<import('@google-cloud/storage').FileMetadata>} the object resource after the write
  * @throws the refusal itself when the write did not land, or any other failure
  */
 async function writeKeys(file, before, keys) {
@@ -232,7 +232,7 @@ async function writeKeys(file, before, keys) {
         return after;
     } catch (err) {
         if (!changedUnderUs(err)) throw err;
-        /** @type {any} */
+        /** @type {import('@google-cloud/storage').FileMetadata|null} */
         let now = null;
         try { [now] = await file.getMetadata(); } catch (_) { /* gone, or unreadable: the refusal stands */ }
         if (now && String(now.generation) === String(before.generation) && keysOf(now).join(',') === keys.join(',')) {
@@ -245,12 +245,12 @@ async function writeKeys(file, before, keys) {
 /**
  * Read every record's stored link: which file each one opens, and the keys of the links this cannot
  * read. Read once before the files are listed, and again before a run clears anything (the header).
- * @param {any} db
+ * @param {import('firebase-admin/firestore').Firestore} db
  * @param {string[]} collections
  * @param {string} bucketName
  */
 async function readRecords(db, collections, bucketName) {
-    /** @type {Map<string, { ref: any, url: string }[]>} file path → the records whose stored link opens it, and that link as read */
+    /** @type {Map<string, { ref: import('firebase-admin/firestore').DocumentReference, url: string }[]>} file path → the records whose stored link opens it, and that link as read */
     const linkedBy = new Map();
     /** Keys named by stored links this cannot read: a file carrying one is never touched. */
     const heldKeys = new Set();
@@ -278,7 +278,7 @@ async function readRecords(db, collections, bucketName) {
     return { linkedBy, heldKeys, withoutLink, unreadable };
 }
 
-/** A record that names a file, with its stored link. @typedef {{ ref: any, url: string, dead: boolean }} LinkRef */
+/** A record that names a file, with its stored link. @typedef {{ ref: import('firebase-admin/firestore').DocumentReference, url: string, dead: boolean }} LinkRef */
 /**
  * One file and what the rotation will do to it: re-key it under the records in `refs`, or, with no
  * records, clear its spare keys (`meta` its metadata as first read).
@@ -331,8 +331,8 @@ async function eachLimited(items, limit, fn) {
 /**
  * Preview, or carry out, the rotation. See the header for every rule.
  * @param {object} deps
- * @param {any} deps.bucket           the Storage bucket (`getStorage().bucket()`)
- * @param {any} deps.db               Firestore (`getFirestore()`)
+ * @param {import('@google-cloud/storage').Bucket} deps.bucket  the Storage bucket (`getStorage().bucket()`)
+ * @param {import('firebase-admin/firestore').Firestore} deps.db  Firestore (`getFirestore()`)
  * @param {boolean} [deps.rotate]     true to change anything; anything else is a preview
  * @param {() => string} deps.newKey  a fresh, unguessable key (`crypto.randomUUID`)
  * @param {number} [deps.limit]       files handled at once
@@ -420,7 +420,7 @@ async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit =
         // 1 · EXPAND — the old keys stay, so the stored link keeps opening the file.
         /** @type {string} */
         let key;
-        /** @type {any} */
+        /** @type {import('@google-cloud/storage').FileMetadata} */
         let expanded;
         try {
             key = newKey();
@@ -440,7 +440,7 @@ async function rotateDocumentLinks({ bucket, db, rotate = false, newKey, limit =
         let moved = 0;
         try {
             for (const { ref, url: was, dead } of refs) {
-                const changed = await db.runTransaction(async (/** @type {any} */ tx) => {
+                const changed = await db.runTransaction(async (/** @type {import('firebase-admin/firestore').Transaction} */ tx) => {
                     const snap = await tx.get(ref);
                     const now = snap.exists ? (snap.data() || {}) : null;
                     // Already this run's new link: an earlier attempt of THIS transaction committed and

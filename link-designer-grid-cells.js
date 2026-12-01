@@ -29,7 +29,7 @@ export const DAY_LABELS = Object.freeze(DAYS.map(d => DAY_SHORT[d]));
 
 /**
  * A cell's compact label: "06:20\n14:20" on two lines (a CSS `pre-line` cell), or "RD" / "SP".
- * @param {any} shift
+ * @param {string|null|undefined} shift
  */
 export function shiftLabel(shift) {
     if (!shift || shift === 'RD' || shift === 'OFF') return 'RD';
@@ -38,7 +38,7 @@ export function shiftLabel(shift) {
     return dash > 0 ? `${shift.slice(0, dash)}\n${shift.slice(dash + 1)}` : shift;
 }
 
-/** A cell's or a paint chip's NAME: what it shows, then what that stands for (rule 1). @param {any} shift */
+/** A cell's or a paint chip's NAME: what it shows, then what that stands for (rule 1). @param {string|null|undefined} shift */
 export function cellName(shift) {
     const l = shiftLabel(shift);
     return l === 'RD' ? 'RD, rest day' : l === 'SP' ? 'SP, spare' : String(shift);
@@ -47,18 +47,18 @@ export function cellName(shift) {
 /** An all-rest line: a blank for a line nobody has designed yet. */
 export const emptyPattern = () => Object.fromEntries(DAYS.map(d => [d, 'RD']));
 
-/** Is this line still all rest — "not yet designed" (rule 3)? @param {any} p */
+/** Is this line still all rest — "not yet designed" (rule 3)? @param {Record<string, string>|null|undefined} p */
 export const isUnfilledPattern = (p) => DAYS.every(d => {
     const s = p?.[d] ?? 'RD';
     return s === 'RD' || s === 'OFF';
 });
 
-/** What a cell is called on a screen reader: "Line 3 Mon: RD, rest day". @param {string|number} pos @param {string} day @param {any} shift */
+/** What a cell is called on a screen reader: "Line 3 Mon: RD, rest day". @param {string|number} pos @param {string} day @param {string|null|undefined} shift */
 export const cellAriaName = (pos, day, shift) => `Line ${pos} ${DAY_LABELS[DAYS.indexOf(day)]}: ${cellName(shift)}`;
 
 /**
  * One EDITABLE cell: a button the grid's input module operates.
- * @param {string} pos @param {string} day @param {any} shift @param {(shift: any) => string} classify  `classifyShift`
+ * @param {string} pos @param {string} day @param {string|null|undefined} shift @param {(shift: any) => string} classify  `classifyShift`
  */
 export function editCellHtml(pos, day, shift, classify) {
     return `<td class="shift-cell"><button class="shift-cell-btn type-${classify(shift)}" `
@@ -68,7 +68,7 @@ export function editCellHtml(pos, day, shift, classify) {
 
 /**
  * One READ-ONLY compare cell (rule 2), outlined when it differs from the other design's.
- * @param {string} pos @param {string} day @param {any} shift @param {boolean} differs @param {(shift: any) => string} classify
+ * @param {string} pos @param {string} day @param {string|null|undefined} shift @param {boolean} differs @param {(shift: any) => string} classify
  */
 export function compareCellHtml(pos, day, shift, differs, classify) {
     return `<td class="shift-cell${differs ? ' cell-diff' : ''}"><span class="shift-cell-btn type-${classify(shift)}" `

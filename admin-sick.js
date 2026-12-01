@@ -37,6 +37,7 @@ import { getAllOverrides, buildMemberDateMap } from './admin-overrides.js';
 import { projectAbsenceRange, lieuGoesWords, alsoNote } from './admin-al-projection.js';
 import { formatDisplay, namedDays } from './admin-period-dates.js';
 import { TYPES } from './admin-shift-types.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 const esc = escapeHtml;
 
@@ -98,7 +99,7 @@ export function initSickSection({
     // The press clears it too, for a Save disabled since the bar went up, which a click never reaches.
     let confirmNext = false, confirmed = false;
 
-    /** The allowance this range leaves the member, read through the one rule (header). @param {string} member @param {any} memberObj @param {string[]} dates @param {Map<string, any>|null} [ovByDate] */
+    /** The allowance this range leaves the member, read through the one rule (header). @param {string} member @param {TeamMember|null|undefined} memberObj @param {string[]} dates @param {Map<string, any>|null} [ovByDate] */
     const allowanceAfter = (member, memberObj, dates, ovByDate = buildMemberDateMap(member)) =>
         projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates,
             // Only 'loaded' is trusted, as on the leave card (admin-al.js): a day in lieu taken back is then warned about.

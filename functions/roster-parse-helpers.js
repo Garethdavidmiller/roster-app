@@ -457,7 +457,7 @@ const BLANK_SCAN_TOKENS = new Set([...BLANK_READINGS, 'RD', 'OFF']);
  * so the two are comparable. Returns null when there is NO usable signal
  * (missing member/day, or the scan value itself is unreadable) — the cross-check
  * must fail OPEN to today's behaviour on absent signal, never invent one.
- * @param {any} raw
+ * @param {unknown} raw
  * @returns {string|null}
  */
 function normaliseScanValue(raw) {

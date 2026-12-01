@@ -90,6 +90,13 @@ const UNNAMED_BY_DESIGN = {
     'admin-week-swipe.js':   'driven by e2e/admin-week-grid.spec.js ("the week label follows the swipe", "the week arrows and the swipe move the same state")',
     // Added 30 Nov 2026: the Save button's handler, moved out of admin-app.js verbatim; its rules are each module's it calls.
     'admin-week-save-flow.js': 'driven by e2e/admin-saves.spec.js ("admin: saving reports the DAYS it changed, not just how many", "admin: saving a day a colleague has saved since the page loaded is refused, and names the day"); its planner is admin-al-week-save.js, held by admin-al-week-save.test.mjs',
+    // Added 1 Dec 2026: the swipe hint, moved out of calendar-app.js verbatim; touch-only, so its spec runs on the touch projects.
+    'calendar-swipe-hint.js': 'driven by e2e/calendar-swipe-redraw.spec.js ("calendar: the swipe hint is hidden when its fade has run, however long the stylesheet makes it") and e2e/calendar-access.spec.js ("a first visit that begins locked does not use up the swipe hint")',
+    // Added 1 Dec 2026: the two money cards' listeners, moved out of paycalc-app.js verbatim; each re-runs a function another suite holds.
+    'paycalc-card-inputs.js': 'driven by e2e/paycalc-backpay.spec.js ("the back-pay lump joins take-home ONLY when the tick is on", "a back-pay lump typed from the payslip is not told to fill in hours") and e2e/paycalc-cards.spec.js ("confirming last year\'s premium reprices the January take-home it is ticked into")',
+    // Added 1 Dec 2026: two pieces of the Link Designer's page, moved out of link-designer-app.js verbatim.
+    'link-designer-paused.js': 'driven by e2e/link-designer.spec.js ("links: the paused card\'s Back to calendar lines up with the words above it")',
+    'link-designer-save-row.js': 'driven by e2e/link-designer.spec.js ("links: after a save with no server stamp, the masthead and the save row show the same new time", "links: \\"Start with a blank grid\\" says what happened on the empty state, and the line goes once a design opens")',
     'trains-status.js':      'driven by e2e/trains.spec.js ("a screen reader is told one short line per press, and the cards themselves are not read out"): every line it makes is read back from #trStatus after a real press',
 
     // ── NO GENUINE GAPS REMAIN ──────────────────────────────────────────────────────────────────
@@ -113,6 +120,11 @@ const UNNAMED_BY_DESIGN = {
  *  meant to police. A guard that reads its own answer back is not a guard. */
 const SELF = 'module-coverage-parity.test.mjs';
 
+/** …and for the same reason `any-ratchet.test.mjs` is left out: its table names every module that holds
+ *  an `{any}` — a count of type-checker gaps, not a test of what the module does. Read as coverage, it
+ *  would have answered "named" for well over a hundred modules at once, this check's blind spot. */
+const NAMES_WITHOUT_TESTING = new Set([SELF, 'any-ratchet.test.mjs']);
+
 /** COMMENTS ARE NOT COVERAGE (v24.28 review). The corpus used to be the raw text, so a test whose
  *  header merely MENTIONED a module — "see also calendar-keyboard.js", a cross-reference, a history
  *  note — counted as naming it, and the sweep went quiet for exactly the module it exists to find.
@@ -124,7 +136,7 @@ function stripComments(/** @type {string} */ src) {
 
 function testCorpus() {
     return [
-        ...readdirSync(here('test/')).filter(f => f.endsWith('.test.mjs') && f !== SELF).map(f => read('test/' + f)),
+        ...readdirSync(here('test/')).filter(f => f.endsWith('.test.mjs') && !NAMES_WITHOUT_TESTING.has(f)).map(f => read('test/' + f)),
         ...readdirSync(here('e2e')).filter(f => f.endsWith('.js'))
             .map(f => readFileSync(new URL('./e2e/' + f, REPO_ROOT_URL), 'utf8')),
     ].map(stripComments).join('\n');

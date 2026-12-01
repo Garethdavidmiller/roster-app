@@ -50,7 +50,7 @@ export async function readAllowanceRows(scope) {
         : query(ref, where('year', 'in', [...(scope.years ?? [])])));
     if (snap?.metadata?.fromCache) throw Object.assign(new Error('allowances read served from the offline cache'), { code: ALLOWANCES_CACHED });
     /** @type {any[]} */ const rows = [];
-    snap.forEach(/** @param {any} d */ d => rows.push({ ...d.data(), id: d.id }));
+    snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => rows.push({ ...d.data(), id: d.id }));
     return rows;
 }
 

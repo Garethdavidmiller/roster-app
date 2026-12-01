@@ -356,7 +356,7 @@ export const MUTATIONS = [
     {
         id: 'page-other-staff-refused',
         file: 'auth-policy.js',
-        find: 'if (status === \'named\' && /** @type {any} */ (roles).otherStaff && !p.otherStaff) {',
+        find: 'if (status === \'named\' && /** @type {{ otherStaff?: boolean }} */ (roles).otherStaff && !p.otherStaff) {',
         replace: 'if (false) {',
         test: plain('auth-policy.test.mjs'),
         breaks: 'an Other Staff login opens Admin and the Pay Calculator, which price a grade they do not hold',

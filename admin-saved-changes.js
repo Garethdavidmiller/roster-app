@@ -400,7 +400,7 @@ function _initOverridesTable() {
             console.error('[Admin] Bulk delete failed:', err);
             /** @type {string[]} */ let cleared = [];   // the week follows what did land, as on success
             if (committed.length) { removeFromCache(committed); renderTable(); cleared = _onOwnWrite(committed.map(id => shown.get(id))); }
-            const refused = /** @type {any} */ (err)?.code === DELETE_REFUSED, cause = refused ? PART_REFUSED : _cause(err);
+            const refused = /** @type {{ code?: string }|null|undefined} */ (err)?.code === DELETE_REFUSED, cause = refused ? PART_REFUSED : _cause(err);
             const unsure = unconfirmedWriteLine(err, 'this delete', 'Saved Changes');
             // AN UNKNOWN OUTCOME FIRST (it may still land), then PART DONE (a refusal says "nothing was deleted"),
             // then the one wording every delete shares (`deleteFailureLine`, admin-override-store.js).

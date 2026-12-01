@@ -37,6 +37,7 @@
 import { teamMembers, getBaseShift, parseISODate, formatISO } from './roster-data.js';
 import { londonDate } from './date-format.js';
 import { isRdwEncoded, stripRdw, isUnknownEncoded } from './roster-cell-rules.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * The week ending the upload form offers before anybody picks one (owner, 10 Nov 2026).
@@ -77,7 +78,7 @@ export function defaultWeekEnding(now) {
  *
  * Pure (no DOM); returns 'left' (values belong one day LATER — row slid left), 'right', or null.
  *
- * @param {any} member       teamMembers entry
+ * @param {TeamMember|null|undefined} member       teamMembers entry
  * @param {Record<string,string>} shifts   parsed { date: value }
  * @param {string[]} dates   the week's 7 ISO dates
  * @returns {'left'|'right'|null}

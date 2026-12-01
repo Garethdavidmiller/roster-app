@@ -89,7 +89,7 @@ export function buildPasswordClient({ auth, reauthenticateWithCredential, EmailA
                 return;
             } catch (e) {
                 lastErr = e;
-                if (!isCredentialRejection(/** @type {any} */ (e)?.code)) break;
+                if (!isCredentialRejection(/** @type {{ code?: string }|null|undefined} */ (e)?.code)) break;
             }
         }
         throw lastErr;
@@ -136,7 +136,7 @@ export const SAVE_TIMEOUT_MS = 8000;
  * @template T @param {Promise<T>} promise @param {number} ms @returns {Promise<T>}
  */
 export function withTimeout(promise, ms) {
-    /** @type {any} */ let timer;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
     return /** @type {Promise<T>} */ (Promise.race([
         promise,
         new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error('timed out'), { code: 'myb/timeout' })), ms); }),
@@ -163,7 +163,7 @@ export function withTimeout(promise, ms) {
  * @returns {Promise<{status:'ok',value:T}|{status:'failed',error:any}|{status:'pending',settled:Promise<{status:'ok',value:T}|{status:'failed',error:any}>}>}
  */
 export function settleOrTimeout(promise, ms) {
-    /** @type {any} */ let timer;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
     const settled = promise.then(
         value => /** @type {any} */ ({ status: 'ok', value }),
         error => /** @type {any} */ ({ status: 'failed', error }),

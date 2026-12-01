@@ -43,6 +43,7 @@ import { DAY_NAMES, MONTH_ABB, getBaseShift, formatISO, isSunday, parseISODate, 
 import { isRestShift } from './override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from './admin-shift-types.js';
 import { formatDayMonthYear, formatWeekdayDate } from './date-format.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * @param {string} dateStr
@@ -56,7 +57,7 @@ export function addDays(dateStr, n) {
 
 /**
  * @param {string} dateStr
- * @param {any} memberObj
+ * @param {TeamMember|null|undefined} memberObj
  * @param {Map<string, any>|null} [ovByDate] the member's records in play, keyed by date: a base rest day
  *        one of them shows was WORKED is not a gap (header)
  */

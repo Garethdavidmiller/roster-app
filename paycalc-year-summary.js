@@ -31,11 +31,13 @@ import {
 import { readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours, savedPeriodPension } from './paycalc-hpp-reads.js';
 import { isDataEmpty } from './paycalc-format.js';
+/** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /**
  * Sum the year's entered payslips into a so-far + projected view.
  *
- * @param {any} ty  Tax year object from CONFIG.TAX_YEARS.
+ * @param {TaxYear} ty  Tax year object from CONFIG.TAX_YEARS.
  * @param {{ taxCode: string, plan: string, pgLoan: boolean, slPaidOffFromP?: number, now?: Date,
  *   bpLump?: {pNum: number, amount: number}|null, hppLump?: {amount: number}|null }} opts
  *   The member's CURRENT loan/tax-code settings (read from the DOM by the caller — this module
@@ -75,12 +77,12 @@ export function computeYearSoFar(ty, opts) {
   // v18.54 fixed for the HPP and back-pay cards, missed on this one (v18.84). getProRateFactor is 0
   // ONLY for a fully pre-start period (1 for long-servers and noProRate secondment returns), so this
   // is a no-op for everyone else; employedPeriods below already applied it, so the two now agree.
-  const priced = yearPeriods.filter(/** @param {any} p */ p => isPeriodPriced(p));
-  const paidPeriods = priced.filter(/** @param {any} p */ p => p.payday <= now && getProRateFactor(p) > 0);
+  const priced = yearPeriods.filter(/** @param {Period|null|undefined} p */ p => isPeriodPriced(p));
+  const paidPeriods = priced.filter(/** @param {Period} p */ p => p.payday <= now && getProRateFactor(p) > 0);
   // Periods the member is actually EMPLOYED for this tax year — the annual projection extrapolates
   // over these, not all 13. Same pre-start test as paidPeriods above: without it a joiner's
   // full-year take-home was over-projected by multiplying the per-payslip average by 13.
-  const employedPeriods = priced.filter(/** @param {any} p */ p => getProRateFactor(p) > 0).length;
+  const employedPeriods = priced.filter(/** @param {Period|null|undefined} p */ p => getProRateFactor(p) > 0).length;
 
   // Which payslip inside this tax year carries an HPP lump. ASK paycalc-hpp-schedule.js — never
   // re-derive it here (invariant 4): a hand-rolled year test here once dropped every opt-in lump, and

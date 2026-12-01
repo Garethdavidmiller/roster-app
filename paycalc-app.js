@@ -2,11 +2,13 @@
 /**
  * paycalc-app.js — Pay Calculator coordinator for paycalc.html.
  *
- * Owns: onPeriodChange, calculate, autosave, WHEN a period is saved and loaded, INIT, event wiring.
+ * Owns: onPeriodChange, WHEN the page is priced (`calculate`, built here from paycalc-calculate.js with the
+ *   state only this file holds), autosave, WHEN a period is saved and loaded, INIT, event wiring.
  * Does NOT own: period arithmetic and the Year to Date source rules (paycalc-periods.js), grade, settings
  *   and the rate (paycalc-settings.js), the roster hint bar (paycalc-roster-hint.js), HPP (paycalc-hpp.js,
  *   with its reads in paycalc-hpp-reads.js and last year's block in paycalc-hpp-prior.js), back pay
- *   (paycalc-backpay.js), pay maths AND what a payslip is priced on (paycalc-calc.js → takeHomeInputs), HOW a
+ *   (paycalc-backpay.js) and what the two cards' controls re-run (paycalc-card-inputs.js), the price-and-paint
+ *   pass (paycalc-calculate.js), pay maths AND what a payslip is priced on (paycalc-calc.js → takeHomeInputs), HOW a
  *   field persists (paycalc-form-data.js), the two-tab merge (paycalc-period-merge.js), the result card
  *   (paycalc-breakdown.js), the sticky bar (paycalc-sticky-total.js), the Year to Date card
  *   (paycalc-ytd-card.js), the money banners (paycalc-money-banner.js), the two-tap Clear
@@ -19,12 +21,8 @@
  */
 
 import { initSelectSheets } from './select-sheet.js';
-import { formatISO, parseSmartFloat, parseSmartFloatOrNull } from './roster-data.js';
-import {
-  RATE_125, RATE_150, RATE_300,
-  taxYearForPeriod, getThresholds,
-  payslipGross, pricePayslip, takeHomeInputs,
-} from './paycalc-calc.js';
+import { formatISO, parseSmartFloat } from './roster-data.js';
+import { taxYearForPeriod } from './paycalc-calc.js';
 import { resetOverrides } from './paycalc-roster-suggestions.js';
 import { lsGet, lsKeys, lsAvailable, lsGetChecked, requestPersistentStorage } from './ls.js';
 import { setUnread, unreadNow, paySetVerified, payDel, payDelVerified } from './paycalc-store.js';
@@ -36,32 +34,25 @@ import { signOutAndLeave } from './page-session.js';
 import { startPage } from './page-start.js';
 import {
   getPeriods, currentPeriodNum, periodByNum, viewedPeriod,
-  hasBoxingDay, hasBankHoliday,
   updateBhRows, buildPeriodSelect,
   updateTyTabs, prevPeriod, nextPeriod,
-  setEarliestVisiblePeriod, isTaxYearVisible, visiblePeriods,
-  _setSelectPeriod, payslipMayBeInHand, ytdUpdateFrom,
-  appendPayslipOptions, payslipsShownTo,
+  setEarliestVisiblePeriod, visiblePeriods,
+  _setSelectPeriod, appendPayslipOptions, payslipsShownTo,
 } from './paycalc-periods.js';
 import { payCalculatorPrices } from './pay-audience.js';
 import {
-  getEffectiveContr, getLoggedMember, getProRateFactor, getPensionDefault,
-  applyPensionOptOutUI, wirePensionControls, periodDefaultPension, unpricedLineFor,
+  getEffectiveContr, getLoggedMember, getPensionDefault,
+  applyPensionOptOutUI, wirePensionControls, periodDefaultPension,
   updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear,
-  saveSettings, confirmSettings, loadSettings, settingsRead, periodRate, wireSettingsCard,
+  saveSettings, confirmSettings, loadSettings, settingsRead, wireSettingsCard,
 } from './paycalc-settings.js';
 import {
   updateRosterHint, updateJoinerNotice, toggleRosterDays,
   fillCategoryFromRoster, fillFromRoster, refreshFromCalendarInBackground,
   clearRosterSuggestedAll, _restoreRosterSuggested, snapKey, HM_PAIRS, recordCalendarFigures,
 } from './paycalc-roster-hint.js';
-import { calcHPP, applyHppMode, restoreHppState, saveHppState } from './paycalc-hpp.js';
-import { readPayslipHpp } from './paycalc-hpp-reads.js';
-import { commitPriorHppActual } from './paycalc-hpp-prior.js';
-import {
-  _bpAwardTaxYear, _backdatedFromPNum, applyBpMode, bpState, onBackPayChange,
-  runCalcBackPay, applyBpRisePct, refreshBackPayCard, syncBackPayForViewedYear,
-} from './paycalc-backpay.js';
+import { restoreHppState } from './paycalc-hpp.js';
+import { onBackPayChange, runCalcBackPay, refreshBackPayCard, syncBackPayForViewedYear } from './paycalc-backpay.js';
 import { initNavPanel } from './nav-panel.js';
 import { initCardCollapse, createLightbox, openCardNamedByHash, confirmDialog } from './overlay.js';
 import { registerServiceWorker } from './sw-register.js';
@@ -69,27 +60,28 @@ import { initErrorReporter } from './error-reporter.js';
 import { initPasswordForce } from './password-force.js';
 import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, clearLoginStart } from './perf-reporter.js';
-import { SK, pcPrefix, periodKey, ytdSrcKey, runMigrations, readPayslipActuals, isActualsDev, parseSavedPeriod } from './paycalc-migrations.js';
+import { SK, pcPrefix, periodKey, runMigrations, parseSavedPeriod } from './paycalc-migrations.js';
 import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js';
-import { fdShort, fmt, minutesFieldText } from './paycalc-format.js';
+import { minutesFieldText } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine } from './paycalc-payslip-header.js';
-import { initYearCard, renderYearCard } from './paycalc-year-card.js';
-import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, paintTaxCodeWarning, hoursTextToHM } from './paycalc-inputs.js';
-import { emptyPeriodData, readFormData, readOtherAdj, writeFormData, planSettingWrite, syncNoSpecialTick } from './paycalc-form-data.js';
+import { initYearCard } from './paycalc-year-card.js';
+import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM } from './paycalc-inputs.js';
+import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
 import { planPeriodSave, periodSaveQuestion, fieldsOfUnits, formChangedSince } from './paycalc-period-merge.js';
 import { initTransferCard } from './paycalc-transfer-card.js';
+import { createCalculate } from './paycalc-calculate.js';
+import { wireBackPayInputs, wireHppInputs } from './paycalc-card-inputs.js';
 import { classifyPayKey } from './paycalc-inventory.js';
-import { buildSummaryRows, buildLoanLines, buildBreakdownRows, buildProvChips, buildBreakBar } from './paycalc-breakdown.js';
 
 import { setStatus } from './status-text.js';
-import { renderResultHeadline, renderYtdLine, wireYtdLine, renderUnpricedPayslip, renderActualCheck } from './paycalc-result-headline.js';
-import { backPayBannerCopy, hppBannerCopy, paintBanner, wireBannerTicks } from './paycalc-money-banner.js';
+import { wireYtdLine } from './paycalc-result-headline.js';
+import { wireBannerTicks } from './paycalc-money-banner.js';
 import { initPaycalcStickyTotal } from './paycalc-sticky-total.js';
 import { createClearConfirm } from './paycalc-clear-confirm.js';
 import { createSaveLine, saveStatusWords } from './paycalc-save-line.js';
-import { unreadLine, unreadPart, unreadNote, paintUnread } from './paycalc-unread.js';
-import { refreshYtdSrc, updateYtdNote, wireYtdCard } from './paycalc-ytd-card.js';
-import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleBpBreakdown, toggleActualMore, toggleDisclaimer } from './paycalc-disclosures.js';
+import { unreadLine, unreadPart, paintUnread } from './paycalc-unread.js';
+import { refreshYtdSrc, wireYtdCard } from './paycalc-ytd-card.js';
+import { setDisclosure, toggleHoursExtra, toggleHppNote, toggleBD, toggleActualMore, toggleDisclaimer } from './paycalc-disclosures.js';
 
 /**
  * May the drawer's document links read (`canReadDocuments`)? Only while `name` is still this device's
@@ -599,252 +591,14 @@ export function init() {
       updateRosterHint();
     }
 
-    // The last breakdown render, so an identical string skips innerHTML's parse and layout. The
-    // summary is not cached: a confirmed payslip's figures write it too (paycalc-result-headline.js).
-    /** @type {string | null} */
-    let _lastBdBodyHtml = null;
-
-    // ── CALCULATION ENGINE ────────────────────────────────────────────────────────
-    /** The hours rows' badges: the multiplier and its £ an hour on THIS payslip — the multiplier alone with no
-     *  rate, never CEA's £ or the last payslip's (invariant 13). @param {number|null} rate */
-    function updateBadges(rate) {
-      /** @type {(r: number, mult: any) => string} */
-      const f = (r, mult) => (rate == null ? `${mult}×` : `${mult}×  ·  £${(rate * r).toFixed(2)}/hr`);
-      /** @type {HTMLElement} */ (document.getElementById('badge-sat')).textContent = f(RATE_125, '1.25');
-      /** @type {HTMLElement} */ (document.getElementById('badge-bh')).textContent   = f(RATE_125, '1.25');
-      /** @type {HTMLElement} */ (document.getElementById('badge-bhot')).textContent = f(RATE_125, '1.25');
-      /** @type {HTMLElement} */ (document.getElementById('badge-ot')).textContent   = f(RATE_125, '1.25');
-      /** @type {HTMLElement} */ (document.getElementById('badge-rdw')).textContent = f(RATE_125, '1.25');
-      /** @type {HTMLElement} */ (document.getElementById('badge-sun')).textContent = f(RATE_150, '1.5');
-      /** @type {HTMLElement} */ (document.getElementById('badge-box')).textContent = f(RATE_300, '3');
-    }
-
-    /** The share-of-pay bar and its legend above the summary (buildBreakBar); no pay, neither shows.
-     *  @param {{ gross:number, pension:number, tax:number, ni:number, sl:number, net:number }} figures */
-    function updateBreakBar(figures) {
-      const bar = document.getElementById('payBreakBar'), legend = document.getElementById('payBreakLegend');
-      const b = bar && legend ? buildBreakBar(figures) : null;
-      bar?.classList.toggle('pbb-visible', !!b);
-      legend?.classList.toggle('pbb-visible', !!b);
-      if (b && bar && legend) { bar.innerHTML = b.bar; legend.innerHTML = b.legend; }
-    }
-
-    function calculate() {
-      // Resolve thresholds for the selected period's tax year
-      const _pNum   = currentPeriodNum();
-      const _curP   = periodByNum(_pNum);
-      if (!_curP) { renderYtdLine(null); return; }   // from here on there is always a payslip
-      syncNoSpecialTick();   // hours on screen, typed or gold, supersede the no-special-rate-hours tick
-      const _ty     = taxYearForPeriod(_curP);
-      const thresholds = getThresholds(_ty.label);
-
-      // The rate from `periodRate`, as the rate field and Settings hint read it: weighted by days, UNROUNDED
-      // (paycalc.md invariant 17). NO rate is a role with no confirmed rates: no figure (invariant 13).
-      const _rate = periodRate(_ty, _curP).rate;
-      // A grade setting storage refused while pricing reads as the roster's: never priced, the page goes unread.
-      if (!settingsRead() && !unreadNow()) { _becomeUnread('settings'); return; }
-      // NOR from figures nobody read (paycalc-unread.js rule 2): the same "no figure" state, saying why.
-      const _unread = unreadNow(), _unreadNote = _rate == null ? '' : unreadNote(_unread);
-      renderUnpricedPayslip(_rate == null ? unpricedLineFor(_curP) : _unreadNote);
-      // No estimate, so no Year to Date source is passed: never the last payslip's "in use" beside £–.
-      // The write gate stores nothing of calcHPP's while anything is unread (paycalc-store.js); `hold` locks the prior
-      // year's confirm box, and `ytdRead` says when the Year to Date pay it reads is the part.
-      if (_rate == null || _unreadNote) { updateBadges(_rate == null ? null : Math.max(0, _rate)); calcHPP({ hold: !!_unread, ytdRead: _ytdRead }); renderYtdLine(null); updateYtdNote(_ty, _curP, 0, false, ''); return; }
-      const rate = Math.max(0, _rate);
-      updateBadges(rate);
-      const r125 = rate * RATE_125;
-      const r150 = rate * RATE_150;
-      const r300 = rate * RATE_300;
-      const peer = +(/** @type {HTMLElement} */ (document.getElementById('peerVal'))).textContent;
-
-      const otherAdj = readOtherAdj(_adjNegative);   // to the penny, as a save stores it
-
-      // The hours, the London Allowance and contracted hours (a joiner's share scales them) and the gross:
-      // payslipGross (paycalc-calc.js), through hhmmDec. All DOM reads done until the UI writes below.
-      const { london: LONDON, satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs,
-              gross, satCapped, bhCapped, nonBhNorm,
-              gBasicNorm, gBasicSat, gBankHol, gBhOt, gOvertime,
-              gRdw, gSunday, gBoxing, gPeer } = payslipGross(_curP, _ty, {
-        rate, peerDays: peer, otherAdj,
-        hours: hhmmDec, hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr,
-      });
-
-      // The back-pay lump, its paid-in payslip and the opt-in tick; whether it JOINS is takeHomeInputs' rule.
-      const { amount: _bpAmount, pNum: _bpPNum, isEstimate: _bpIsEstimate, included: _bpIncluded,
-              fromPayslip: _bpFromPayslip } = bpState();
-
-      // The HPP card FIRST: it stores the premiums read below (via updatePriorHpp), or the January banner
-      // paints from nothing. calcHPP takes no back-pay input (invariant 5), nor anything calculate() works out.
-      // The premium on THIS payslip (a January payslip's is the prior year's) is read CHECKED, before calcHPP
-      // too, which would store over a figure it could not read: refused either time, the page is unread.
-      const _hppReadFirst = readPayslipHpp(_curP).ok;
-      if (_hppReadFirst) calcHPP();
-      const _hppRes = readPayslipHpp(_curP), _hppTy = _hppRes.ty;   // a CONFIRMED actual (even £0) beats the estimate
-      if (!_hppReadFirst || !_hppRes.ok) { _becomeUnread('hpp'); return; }
-      // The Year to Date card's January pointer shows ONLY on that payslip (owner), where the HPP confirm
-      // box can take the figure: employed in the premium's year, and the payslip in hand or confirmed.
-      const _janHint = document.getElementById('ytdJanHppHint');
-      if (_janHint) _janHint.hidden = !(_hppTy && isTaxYearVisible(_hppTy)
-          && (_hppRes.hasActual || payslipMayBeInHand(_curP)));
-      const _hppAmount     = _hppRes.amount;      // the HPP figure landing on this January payslip
-      const _hppIsEstimate = _hppRes.isEstimate;
-      const _hppIncluded   = _hppRes.included;   // OPT-IN, like back pay: the tick for this premium's tax year
-
-      // The "updates automatically" hint is for first use: once this payslip has hours it hides, and
-      // the provenance chips use the space for facts.
-      const _netHintEl = document.getElementById('netHint');
-      if (_netHintEl) _netHintEl.hidden =
-        satHrs > 0 || bhHrs > 0 || bhOtHrs > 0 || oHrs > 0 || rHrs > 0 || sHrs > 0 || bHrs > 0 || peer > 0;
-
-      // Plan 5 is not repayable before 2026/27: the option is disabled where thresholds.sl has no plan5
-      // key. A pre-existing plan5 selection is NOT reset (it stays valid for 2026/27): it computes £0
-      // here and the row below explains it.
-      const _slSel    = /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan'));
-      const _plan5Allowed = !!(/** @type {Record<string, any>} */ (thresholds.sl)).plan5;
-      const _plan5Opt = /** @type {HTMLOptionElement|null} */ (_slSel.querySelector('option[value="plan5"]'));
-      if (_plan5Opt) _plan5Opt.disabled = !_plan5Allowed;
-
-      const plan   = _slSel.value;
-      const pgLoan = /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked;
-      const slSkip = /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked;
-      // One undergraduate plan AND a Postgraduate Loan can be repaid together — HMRC deducts each
-      // independently; the summary shows a line per active loan (pricePayslip, buildLoanLines).
-      const _anyLoan = plan !== 'none' || pgLoan;
-      // The "not deducted this period" skip + its row apply to whichever loan(s) are active.
-      /** @type {HTMLElement} */ (document.getElementById('slSkipRow')).classList.toggle('hidden', !_anyLoan);
-      // The loans' stop: both stop together from one payslip; a member whose loans end apart uses the
-      // per-period skip for the gap. Where it applies is takeHomeInputs' rule 4, below.
-      const _slPaidOffSel   = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
-      const _slPaidOffField = document.getElementById('slPaidOffField');
-      if (_slPaidOffField) _slPaidOffField.classList.toggle('hidden', !_anyLoan);
-      // The Year to Date figures and the payslip they came from (cumulative PAYE; W1/M1/X excluded).
-      const _ytdSrc = parseInt(lsGet(ytdSrcKey(_ty)) ?? '', 10) || 0;
-
-      // WHAT THIS PAYSLIP IS PRICED ON: the boxes, read (a blank or unreadable box is null, never 0);
-      // the rules that decide from them are takeHomeInputs' (paycalc-calc.js), tested there.
-      const {
-        bpThisPeriod: _bpThisPeriod, hppForPeriod: _hppForPeriod, grossWithBp, pension,
-        slStopFrom: _slPaidOffFromP, slPaidOff, pricing,
-      } = takeHomeInputs({
-        p: _curP, ty: _ty, gross, plan, pgLoan, slSkip, thresholds,
-        backPay: { pNum: _bpPNum, amount: _bpAmount, included: _bpIncluded },
-        premium: { amount: _hppAmount, included: _hppIncluded },
-        pensionBox: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'))?.value),
-        pensionDefault: periodDefaultPension(_curP),
-        slStopShown: _slPaidOffSel?.value, slStopStored: lsGet(SK.slPaidOff),
-        ytdPay: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('ytdPay'))?.value),
-        ytdTax: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('ytdTax'))?.value),
-        ytdSrc: _ytdSrc,
-        taxCode: /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value,
-      });
-      const pensionWarn = document.getElementById('pensionWarn');
-      if (pensionWarn) pensionWarn.classList.toggle('show', pension > grossWithBp && pension > 0);
-      // PRICED by the one pipeline the year so far also uses (pricePayslip). Nothing below re-prices.
-      const {
-        sacGross, ni, slUnder, slPost, sl, afterPension: _shownAfterPension, net,
-        tax, usingCumulative, refund: taxRefund, code: taxCodeUsed, recognised: taxCodeKnown,
-        payLimited: taxPayLimited, ytdMisfit: taxYtdMisfit,
-      } = pricePayslip(pricing);
-      paintTaxCodeWarning({ code: taxCodeUsed, recognised: taxCodeKnown });   // a code priced on 1257L says so
-      updateYtdNote(_ty, _curP, _ytdSrc, usingCumulative, taxCodeUsed, !!taxYtdMisfit);   // "in use" is what computeTax did
-
-      // The loan rows of the summary, which never leave a £0 unexplained — buildLoanLines says how.
-      const _slPaidOffP = slPaidOff ? periodByNum(_slPaidOffFromP) : null;
-      const slLines = buildLoanLines({
-        sacGross, plan, planLabel: _slSel.selectedOptions[0]?.textContent?.trim() ?? plan, pgLoan, slUnder, slPost, slSkip,
-        slPaidOff, paidOffDay: _slPaidOffP ? fdShort(_slPaidOffP.payday) : '', sl: thresholds.sl, tyLabel: _ty.label,
-      });
-
-      updateBreakBar({ gross: grossWithBp, pension, tax, ni, sl, net });
-
-      // UI
-      /** @type {HTMLElement} */ (document.getElementById('netDisplay')).textContent = fmt(net);
-      /** @type {HTMLElement} */ (document.getElementById('pensionRef')).textContent = pension.toFixed(2);
-
-      // Check against the real payslip (paycalc-result-headline.js → renderActualCheck): the pension
-      // the estimate DEDUCTED (sacGross floors at zero), and the payslip its Year to Date figures came from.
-      const _srcP = _ytdSrc ? periodByNum(_ytdSrc) : null;
-      renderActualCheck({ inHand: payslipMayBeInHand(_curP), net, taxCode: taxCodeUsed, recognised: taxCodeKnown,
-        deducted: Math.min(pension, Math.max(0, grossWithBp)), ytdFrom: usingCumulative && _srcP ? fdShort(_srcP.payday) : '',
-        estimate: { gross: _shownAfterPension, pension, tax, ni, net } });
-
-      // Provenance chips under the take-home £ — what fed THIS number; none on a normal payslip.
-      const _chipsEl = document.getElementById('provChips');
-      if (_chipsEl) {
-        _chipsEl.innerHTML = buildProvChips({
-          usingCumulative,
-          srcLabel: _srcP ? fdShort(_srcP.payday) : '',
-          bpAmount: _bpThisPeriod, hppAmount: _hppForPeriod,
-          hoursFromCalendar: !!document.querySelector('#hoursCard .roster-suggested'),
-        });
-      }
-
-      // The result markup is paycalc-breakdown.js's, whose fields are named as these locals.
-      /** @type {HTMLElement} */ (document.getElementById('summary')).innerHTML = buildSummaryRows({
-        _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate, _hppIsEstimate,
-        pension, sacGross: _shownAfterPension, usingCumulative, tax, ni, slLines, net, taxRefund,
-        taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom: _srcP ? fdShort(_srcP.payday) : '',
-      });
-
-      const bd = buildBreakdownRows({
-        nonBhNorm, rate, gBasicNorm, satCapped, r125, gBasicSat, bhCapped, gBankHol,
-        bhOtHrs, gBhOt, oHrs, gOvertime, rHrs, gRdw, sHrs, r150, gSunday, bHrs, r300, gBoxing,
-        peer, gPeer, LONDON, otherAdj, slSkip, slPaidOff, plan, pgLoan, usingCumulative,
-        _bpThisPeriod, _bpIsEstimate, _hppForPeriod, _hppIsEstimate,
-        paidOffDay: _slPaidOffP ? fdShort(_slPaidOffP.payday) : '',
-        ytdFrom: _srcP ? fdShort(_srcP.payday) : '',
-      });
-      if (bd !== _lastBdBodyHtml) {
-        // #bdRows, not #bdBody: the pension and absence notes are static siblings in the panel and
-        // must survive the rebuild.
-        /** @type {HTMLElement} */ (document.getElementById('bdRows')).innerHTML = bd;
-        _lastBdBodyHtml = bd;
-      }
-
-      // ── THE HEADLINE FIGURE AND WHAT IT IS CALLED ──────────────────────────────
-      // paycalc-result-headline.js writes every target on BOTH paths (a confirmed figure or this
-      // estimate), or one branch's number sits under the other's label. `actual` is resolved HERE: the
-      // gate is about identity, which belongs with the session.
-      const _actualKey = formatISO(_curP.payday);
-      const _actual    = isActualsDev(getLoggedMember())
-        ? readPayslipActuals()[_actualKey] : null;
-      renderResultHeadline({
-        actual: _actual, net, payday: _curP.payday,
-        bpThisPeriod: _bpThisPeriod, hppForPeriod: _hppForPeriod,
-        bpIsEstimate: _bpIsEstimate, hppIsEstimate: _hppIsEstimate,
-      });
-
-      // The Year to Date line under the £ (owner, 7 Nov 2026): the rule is ytdUpdateFrom, the words renderYtdLine.
-      renderYtdLine(_actual ? null : ytdUpdateFrom({ p: _curP, ty: _ty, src: _ytdSrc, inUse: usingCumulative,
-        taxCode: taxCodeUsed, recognised: taxCodeKnown, misfit: !!taxYtdMisfit }));
-
-      // The two OPT-IN MONEY BANNERS (paycalc-money-banner.js): one set of three states — included,
-      // available but not added, nothing to say — right only while "available" never means "added".
-      const _bpAvailableHere = _bpPNum > 0 && _bpPNum === _pNum && _bpAmount > 0;
-      paintBanner({
-        rootId: 'bpActiveBanner', textId: 'bpBannerText', tickId: 'bpBannerTick', noteId: 'bpBannerNote',
-        available: _bpAvailableHere, included: _bpIncluded,
-        copy: backPayBannerCopy({
-          thisPeriod: _bpThisPeriod, amount: _bpAmount, isEstimate: _bpIsEstimate, fromPayslip: _bpFromPayslip,
-          aprilYear: _bpAvailableHere ? _bpAwardTaxYear(_backdatedFromPNum()).label.slice(0, 4) : '',
-          inHand: payslipMayBeInHand(_curP),
-        }),
-      });
-
-      const _hppAvailableHere = !!_hppTy && _hppAmount > 0;
-      paintBanner({
-        rootId: 'hppActiveBanner', textId: 'hppBannerText', tickId: 'hppBannerTick', noteId: 'hppBannerNote',
-        available: _hppAvailableHere, included: _hppIncluded,
-        copy: hppBannerCopy({ forPeriod: _hppForPeriod, amount: _hppAmount, isEstimate: _hppIsEstimate }),
-        tickYear: _hppTy ? _hppTy.label : undefined,
-      });
-
-      renderYearCard({
-        ty: _ty, plan, pgLoan, slPaidOffFromP: _slPaidOffFromP,
-        // The OPT-IN back-pay lump, so year-so-far agrees with the result card (see the module).
-        bpLump: (_bpIncluded && _bpPNum > 0 && _bpAmount > 0) ? { pNum: _bpPNum, amount: _bpAmount } : null,
-      });
-    }
+    // ── CALCULATION ENGINE ── paycalc-calculate.js: the ONE price-and-paint pass for the payslip on screen. It is
+    // handed what only this coordinator holds — the adjustment's sign, whether the Year to Date figures were read,
+    // and the page's answer to a read refused while pricing — and applies no rule of its own.
+    const calculate = createCalculate({
+      adjNegative: () => _adjNegative,
+      ytdRead: () => _ytdRead,
+      becomeUnread: _becomeUnread,
+    });
 
     // ── PEER STEPPER ──────────────────────────────────────────────────────────────
     /** @param {number} delta */
@@ -938,27 +692,10 @@ export function init() {
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('peerMinus')), () => stepPeer(-1), { releaseFocus: true });
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('peerPlus')),  () => stepPeer(1), { releaseFocus: true });
 
-    // Back-pay inputs. New fields recalc; Old fields + "Pay rise %" re-derive New = Old × (1 + %) first.
-    ['newRateInput','newLondon'].forEach(/** @param {string} id */ id => {
-      /** @type {HTMLElement} */ (document.getElementById(id)).addEventListener('input', runCalcBackPay);
-    });
-    ['oldRate','oldLondon','bpRisePct'].forEach(/** @param {string} id */ id => {
-      /** @type {HTMLElement} */ (document.getElementById(id)).addEventListener('input', applyBpRisePct);
-    });
-    // Amount-source toggle + manual amount.
-    document.getElementsByName('bpMode').forEach(/** @param {any} r */ r =>
-      r.addEventListener('change', () => { applyBpMode(); runCalcBackPay(); }));
-    document.getElementById('bpManualAmt')?.addEventListener('input', runCalcBackPay);
-
-    // HPP amount-source toggle + manual inputs: persist for the viewed tax year and recompute (calcHPP).
-    const _saveHppForViewedYear = () => {
-      const _hp = viewedPeriod();
-      saveHppState(taxYearForPeriod(_hp));
-    };
-    document.getElementsByName('hppMode').forEach(/** @param {any} r */ r =>
-      r.addEventListener('change', () => { applyHppMode(); _saveHppForViewedYear(); calculate(); }));
-    // 'ytd' mode reads the Year to Date card, whose edits already re-run calculate(). Only 'exact' has an input.
-    document.getElementById('hppExactAmt')?.addEventListener('input', () => { _saveHppForViewedYear(); calculate(); });
+    // The back-pay and Holiday Pay Premium cards' inputs — what each re-runs (paycalc-card-inputs.js); the prior
+    // year's confirmed premium commits on `change`, never on `input`.
+    wireBackPayInputs();
+    wireHppInputs({ calculate });
 
     // Card collapse toggles (overlay.js): the shared chevron is each card's focusable control.
     initCardCollapse('settingsToggle',    'settingsBody',    'settingsChevron');
@@ -972,10 +709,7 @@ export function init() {
         refreshBackPayCard();
       });
 
-    // The back-pay breakdown, its paid-in payslip and its opt-in tick; Save settings
-    /** @type {HTMLElement} */ (document.getElementById('bpBreakdownBtn')).addEventListener('click', toggleBpBreakdown);
-    /** @type {HTMLElement} */ (document.getElementById('backPayPeriod')).addEventListener('change', runCalcBackPay);
-    /** @type {HTMLElement} */ (document.getElementById('bpIncludeTick')).addEventListener('change', runCalcBackPay);
+    // Save settings
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), () => confirmSettings(calculate, { unread: unreadNow() }), { releaseFocus: true });
 
     /** @type {HTMLElement} */ (document.getElementById('hoursShowMore')).addEventListener('click', toggleHoursExtra);
@@ -1082,16 +816,6 @@ export function init() {
     // The Year to Date card's figure boxes and its "From which payslip?" select: the source each
     // typing stamps or moves, and the pick that keeps or un-anchors it (paycalc-ytd-card.js).
     wireYtdCard({ saveSettings, calculate, locked: () => !!unreadNow() });
-
-    // The prior year's confirmed premium commits on `change` (leaving the field), NEVER on `input`:
-    // commitPriorHppActual (paycalc-hpp.js) says what per-keystroke commits did to a confirmed figure.
-    // NO GUARD OF ITS OWN: while anything is unread its box may be blank because its own read failed, and
-    // the write gate refuses the store or delete (paycalc-store.js); calculate() then locks the box again.
-    /** @type {HTMLElement} */ (document.getElementById('priorHppActualInput')).addEventListener('change', () => {
-      const curP = viewedPeriod();
-      commitPriorHppActual(taxYearForPeriod(curP), /** @type {HTMLInputElement} */ (document.getElementById('priorHppActualInput')).value);
-      calculate();   // the January take-home, banner, chips and year block read the stored figure
-    });
 
     // The two money banners' opt-in ticks and "view … card" links, and the HPP card's link to the
     // back-pay card (paycalc-money-banner.js → wireBannerTicks).

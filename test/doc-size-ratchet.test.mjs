@@ -5,7 +5,7 @@
  *
  * ── WHAT IT HOLDS ───────────────────────────────────────────────────────────────────────────────
  *
- * Every hand-read document — every `.md` under `docs/`, its sub-folders included, the area rules (`.claude/rules/*.md`, loaded into a session
+ * Every hand-read document — every `.md` under `docs/`, its sub-folders included except `docs/archive/`, the area rules (`.claude/rules/*.md`, loaded into a session
  * whenever their files are opened), the skills and `README.md` — carries a ceiling in CHARACTERS, set
  * a little above its size on the day it was measured (26 Nov 2026, after the documentation rounds
  * that took `docs/` and the rules from 1.88 MB to 1.63 MB). `CLAUDE.md` is not here: it has its own,
@@ -14,6 +14,12 @@
  * It is the same RATCHET as `coordinator-ratchet.test.mjs`, one level up: the rule is not "no document
  * over N", which would fail on the day it landed and be waived; it is "no document gets worse
  * without somebody deciding it should".
+ *
+ * **`docs/archive/` is deliberately NOT capped** (1 Dec 2026). It is settled history, kept for the record and
+ * never the authority (its README): a record of the past only grows, and nobody keeps it short or current. A
+ * cap there would push the next story back into a live document, which is the growth this test exists to stop.
+ * What a cap protects is the LIVE set a reader must keep true, so moving a story into the archive is how a
+ * live cap comes down.
  *
  * ── WHY IT EXISTS ───────────────────────────────────────────────────────────────────────────────
  *
@@ -71,22 +77,22 @@ const CAPS = {
     '.claude/skills/leaver/SKILL.md':         7_000,
     '.claude/skills/new-notice/SKILL.md':    32_000,
     '.claude/skills/new-starter/SKILL.md':   15_000,
-    'README.md':                             18_000,
+    'README.md':                             17_950,
     'docs/A11Y_BASELINE.md':                 16_000,
-    'docs/AI_MAP.md':                        86_700,   // 1 Dec 2026: operations-accounts.js, and the two Operations modules renamed to operations-* names (generated export lines and headings)
+    'docs/AI_MAP.md':                        88_900,   // 1 Dec 2026: thirteen modules out of the Calendar, Pay and Link Designer coordinators (grouped headings and their generated export lines)
     'docs/AL_WORKBOOK.md':                   83_000,
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
-    'docs/ARCHITECTURE.md':                  21_000,
+    'docs/ARCHITECTURE.md':                  20_000,
     'docs/AUTH_AND_SESSIONS.md':             62_000,
     'docs/BRASS_PLAN.md':                    14_000,
     'docs/CALENDAR_DATA.md':                 16_000,
     'docs/DATA_MODEL.md':                    60_700,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
-    'docs/DECISIONS.md':                    145_000,   // 29 Nov 2026: a new decision, desktop Safari nightly
+    'docs/DECISIONS.md':                    36_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/FILE_INDEX.md':                   124_500,   // 1 Dec 2026: 5 new modules (display-mode.js, own-writes.js, shift-words.js, write-gate.js, festive.js)
     'docs/GUIDE_SOURCES.md':                127_000,
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
-    'docs/KNOWN_LIMITATIONS.md':             92_000,
-    'docs/LATENCY.md':                       21_000,
+    'docs/KNOWN_LIMITATIONS.md':             84_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
+    'docs/LATENCY.md':                       3_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
     'docs/links-26/30-days-off/README.md':     23_000,
     'docs/links-26/colleague-emails/README.md': 6_000,
     'docs/links-26/HISTORY.md':               685_000,
@@ -94,7 +100,7 @@ const CAPS = {
     'docs/links-26/RULES.md':                  12_000,
     'docs/links-bilingual/README.md':          4_000,
     'docs/links-bilingual/RULES.md':           6_000,
-    'docs/LINK_DESIGNER_REFERENCE.md':              106_000,
+    'docs/LINK_DESIGNER_REFERENCE.md':              4_000,   // 1 Dec 2026: a stub while the Link Designer is paused; the reference is docs/archive/
     'docs/MAINTENANCE_CALENDAR.md':          24_000,
     'docs/OPERATIONS_REFERENCE.md':         108_500,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules
     'docs/OTHER_DAYS.md':                    11_000,
@@ -102,7 +108,7 @@ const CAPS = {
     'docs/OWNER_GUIDE.md':                    8_000,
     'docs/PAYCALC_BACKPAY.md':               16_000,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room
     'docs/PAYCALC_REFERENCE.md':             57_000,   // 29 Nov 2026: lowered, back pay moved to PAYCALC_BACKPAY.md
-    'docs/RECOVERY_RUNBOOK.md':              45_000,
+    'docs/RECOVERY_RUNBOOK.md':              44_000,
     'docs/ROADMAP.md':                       57_000,
     'docs/SECURITY_RELEASE_PLAN.md':         34_000,
     'docs/timetable-dec26/tooling/README.md': 10_000,
@@ -122,6 +128,9 @@ const SLACK = 1000;
 /** True when a cap has more room than the rule gives a document of `n` characters. */
 const tooGenerous = (/** @type {number} */ n, /** @type {number} */ cap) => cap > capFor(n) + SLACK;
 
+/** Settled history: never capped. */
+const ARCHIVE = 'docs/archive/';
+
 /** Every document the ratchet covers, found on disk — so a new one cannot slip in uncapped. */
 function documents() {
     const inDir = (/** @type {string} */ dir, /** @type {(n: string) => boolean} */ keep) =>
@@ -133,7 +142,9 @@ function documents() {
         ...readdirSync(new URL('docs/', REPO_ROOT_URL), { recursive: true })
             // A `*.local.md` is a private, gitignored working file (docs/AL_WORKBOOK.local.md names colleagues
             // against their leave): never in the tree or CI, so it is not a document this test caps.
-            .map(String).filter(n => n.endsWith('.md') && !n.endsWith('.local.md')).map(n => 'docs/' + n.split('\\').join('/')),
+            .map(String).filter(n => n.endsWith('.md') && !n.endsWith('.local.md')).map(n => 'docs/' + n.split('\\').join('/'))
+            // The archive is settled history and is not capped (this file's header says why).
+            .filter(n => !n.startsWith(ARCHIVE)),
         ...inDir('.claude/rules/', n => n.endsWith('.md')),
         ...skills,
         'README.md',
@@ -179,6 +190,8 @@ test('the scan finds the documents it is meant to — guard the guard', () => {
     assert.ok(docs.filter(f => f.startsWith('.claude/rules/')).length > 10, 'the rules scan found almost nothing');
     assert.ok(docs.includes('docs/DECISIONS.md'), 'the scan missed DECISIONS.md');
     assert.ok(docs.includes('docs/links-26/RULES.md'), 'the scan stopped reading docs/ sub-folders');
+    assert.ok(!docs.some(f => f.startsWith(ARCHIVE)), 'the archive is settled history and carries no cap');
+    assert.ok(readdirSync(new URL(ARCHIVE, REPO_ROOT_URL)).includes('README.md'), 'the archive exclusion names a folder that is gone');
     assert.equal(capFor(10_000), 11_000, 'the cap rule moved without this file\'s header');
     assert.equal(tooGenerous(2_860, 6_000), true, 'a small document that halved must bring its cap down');
     assert.equal(tooGenerous(5_244, 6_000), false, 'a document at the rule\'s own figure is not too generous');

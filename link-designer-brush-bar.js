@@ -43,7 +43,7 @@ import { shiftLabel, cellName } from './link-designer-grid-cells.js';
 export function brushTimes(patterns, brush) {
     const out = new Set();
     for (const row of Object.values(patterns || {})) {
-        for (const s of Object.values(/** @type {any} */ (row) || {})) {
+        for (const s of Object.values(/** @type {Record<string, string>} */ (row) || {})) {
             if (s && s !== 'RD' && s !== 'OFF' && s !== 'SPARE' && normaliseCustomShift(s)) out.add(s);   // never a night or past-midnight duty
         }
     }
@@ -68,11 +68,11 @@ export const brushSig = ({ early, late }) => early.join(',') + '|' + late.join('
  *   `customPrompt` is its question.
  */
 export function createBrushBar({ getDesign, isComparing, askCustomShift, customPrompt }) {
-    /** @type {any} */ let brush = null;   // the armed paint shift, or null
+    /** @type {string|null} */ let brush = null;   // the armed paint shift, or null
     /** What the bar shows now — see `renderIfChanged`. */
     let _lastBrushSig = '';
 
-    /** @param {any} shift */
+    /** @param {any} shift  a chip's `data-shift`, or a typed Custom… time */
     function armBrush(shift) {
         brush = shift;
         document.querySelectorAll('.brush-chip').forEach(c => {
@@ -101,7 +101,7 @@ export function createBrushBar({ getDesign, isComparing, askCustomShift, customP
 
         // A chip shows BOTH times, as the cell it paints does: several shifts share a start, and start-only chips were
         // identical pairs painting different shifts (v19.43). Its name is `cellName`'s, what it shows first.
-        const chip = (/** @type {any} */ shift, /** @type {any} */ label, /** @type {any} */ typeClass, /** @type {any} */ extra = '', /** @type {any} */ spokenLabel = null) => {
+        const chip = (/** @type {string} */ shift, /** @type {string} */ label, /** @type {string} */ typeClass, /** @type {string} */ extra = '', /** @type {string|null} */ spokenLabel = null) => {
             const say = spokenLabel ?? label;
             return `<button class="brush-chip type-${typeClass}${extra}" data-shift="${escapeHtml(shift)}" ` +
                 `aria-pressed="false" aria-label="Paint: ${escapeHtml(say)}">${escapeHtml(label)}</button>`;
@@ -150,7 +150,7 @@ export function createBrushBar({ getDesign, isComparing, askCustomShift, customP
         renderIfChanged,
         arm: armBrush,
         dearm: dearmBrush,
-        /** The armed paint shift, or null. @returns {any} */
+        /** The armed paint shift, or null. @returns {string|null} */
         armed: () => brush,
     };
 }

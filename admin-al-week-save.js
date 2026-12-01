@@ -70,7 +70,7 @@ import { projectAlBooking, projectAlOverage, overridesAfterSave } from './admin-
  * Decide what a week-grid save writes about annual leave.
  *
  * @param {object} args
- * @param {any} args.member the team-member object; without it nothing can be judged
+ * @param {import('./roster-data.js').TeamMember|null|undefined} args.member the team-member object; without it nothing can be judged
  * @param {string} args.memberName the name the overage message is written about
  * @param {any[]} args.toSave the batch as collected from the grid — every type, not only leave
  * @param {string[]} [args.toDelete] Firestore ids this save also deletes

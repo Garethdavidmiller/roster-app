@@ -40,14 +40,14 @@ import { sundaySafeValue, isOtherValue } from './override-utils.js';
  *  Firestore is the bare time — the RDW-ness lives in the override's `type` — so this prefix
  *  exists only between the parse and the save. */
 export const RDW_PREFIX     = 'RDW|';
-export const isRdwEncoded   = /** @param {any} v */ v => typeof v === 'string' && v.startsWith(RDW_PREFIX);
+export const isRdwEncoded   = /** @param {unknown} v */ v => typeof v === 'string' && v.startsWith(RDW_PREFIX);
 export const stripRdw       = /** @param {any} v */ v => v.slice(RDW_PREFIX.length);
 
 /** UNKNOWN|<raw> — a value the AI returned that `normaliseShift` (server) could not recognise as a
  *  shift. Surfaced in review as an UNREADABLE cell so a garbled real shift isn't silently dropped;
  *  never written to Firestore (roster-review-states.js, rule 3). Mirrors the RDW encoding. */
 export const UNKNOWN_PREFIX   = 'UNKNOWN|';
-export const isUnknownEncoded = /** @param {any} v */ v => typeof v === 'string' && v.startsWith(UNKNOWN_PREFIX);
+export const isUnknownEncoded = /** @param {unknown} v */ v => typeof v === 'string' && v.startsWith(UNKNOWN_PREFIX);
 export const stripUnknown     = /** @param {any} v */ v => v.slice(UNKNOWN_PREFIX.length);
 
 /**

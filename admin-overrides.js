@@ -213,7 +213,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
             /** @type {Set<string>} */
             const dropped = new Set(deleteIds);
             const byId = new Map(getAllOverrides().map(o => [o.id, o]));   // a staged row carries only an id
-            /** The writes, onto a batch or a transaction — which may run this again, so nothing carries over. @param {any} w */
+            /** The writes, onto a batch or a transaction — which may run this again, so nothing carries over. @param {Pick<import('firebase/firestore').WriteBatch, 'set'|'delete'>} w */
             const fill = (w) => { docs = []; const gone = new Set(deleteIds); gone.forEach(id => w.delete(doc(db, COLLECTIONS.overrides, id)));
             toSave.forEach(entry => {
                 // Read BEFORE the delete on the next line, which is what destroys it: on a swapped-in
@@ -428,7 +428,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
                 let docs = [];
                 let delIds = new Set();
                 const stamp  = new Date();
-                /** The chunk's writes, onto a batch or a transaction — which may run it again. @param {any} w */
+                /** The chunk's writes, onto a batch or a transaction — which may run it again. @param {Pick<import('firebase/firestore').WriteBatch, 'set'|'delete'>} w */
                 const fill = (w) => { docs = []; delIds = new Set(); slice.forEach(op => {
                     const existing = ovByDate.get(op.date);
                     // Read BEFORE the delete, which destroys it: the only record that a swapped-in day was
@@ -454,8 +454,8 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
                 const landed = new Set([...deletedIds, ...newDocs.map(d => d.id)]);   // in the cache first, should the re-read fail
                 mutateCache(rows => [...rows.filter(o => !landed.has(o.id)), ...newDocs]);
                 try { await loadOverrides({ everyone: false, member: memberName }); } catch { /* best-effort resync — of the BOOKED member, not the dropdown's (A14); a capped re-read would not cover them */ }
-                /** @type {any} */ (err).partialCommit = true;
-                /** @type {any} */ (err).cleared = syncWeekAfterOwnWrite(newDocs);   // the week follows the days that landed
+                /** @type {{ partialCommit?: boolean }} */ (err).partialCommit = true;
+                /** @type {{ cleared?: ReturnType<typeof syncWeekAfterOwnWrite> }} */ (err).cleared = syncWeekAfterOwnWrite(newDocs);   // the week follows the days that landed
             }
             throw err;
         }

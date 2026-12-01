@@ -1,0 +1,96 @@
+// @ts-check
+/**
+ * calendar-month-nav.js — what the Calendar's month controls show and say once the month has moved: the
+ * Prev/Next boundary state, today's pulse, the screen-reader announcement, and the date the 📝 Admin button
+ * opens on (left calendar-app.js on 1 Dec 2026).
+ *
+ * Owns: whether the shown month is the first or last the app reaches (`monthAtBoundary`, which the buttons'
+ *   `aria-disabled` follows), the date Admin is opened on for the month shown (`adminDateFor`), and the three
+ *   DOM effects the page, the swipe and the month picker hand round: `updateNavButtonState`, `pulseToday`,
+ *   `announceMonthChange`.
+ * Does NOT own: moving the month (calendar-state.js), drawing it (calendar-app.js → `renderCalendar`), or what
+ *   a press is allowed to do (the page's button handlers, which read these states).
+ * Edit here for: the boundary rule, the Admin date, or how a month change is announced. The rules are pure and
+ *   unit-tested in calendar-month-nav.test.mjs; the effects run in the Calendar's browser specs.
+ */
+
+import { CONFIG, MONTH_NAMES } from './roster-data.js';
+import { getDisplayMonth, getDisplayYear } from './calendar-state.js';
+
+/**
+ * Whether a month is the first or the last the app reaches (`CONFIG.MIN_YEAR` January, `CONFIG.MAX_YEAR`
+ * December): Prev is refused at the start, Next at the end.
+ * @param {number} year @param {number} month  0-indexed
+ * @param {{ MIN_YEAR: number, MAX_YEAR: number }} [bounds]
+ * @returns {{ atStart: boolean, atEnd: boolean }}
+ */
+export function monthAtBoundary(year, month, bounds = CONFIG) {
+    return {
+        atStart: year === bounds.MIN_YEAR && month === 0,
+        atEnd:   year === bounds.MAX_YEAR && month === 11,
+    };
+}
+
+/**
+ * The date the 📝 Admin button opens Admin on, `YYYY-MM-DD`: today while the month shown is today's month,
+ * else the first of the month shown — the week the reader was looking at, not one they have to find again.
+ * @param {number} year @param {number} month  the month shown, 0-indexed
+ * @param {Date} today
+ * @returns {string}
+ */
+export function adminDateFor(year, month, today) {
+    const isCurrentMonth = month === today.getMonth() && year === today.getFullYear();
+    const targetDate = isCurrentMonth ? today : new Date(year, month, 1);
+    const yyyy = String(targetDate.getFullYear()).padStart(4, '0');
+    const mm   = String(targetDate.getMonth() + 1).padStart(2, '0');
+    const dd   = String(targetDate.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+// Refresh the Prev/Next buttons' disabled state at the MIN_YEAR/MAX_YEAR boundaries.
+// aria-disabled signals the limit to screen readers; opacity gives visual feedback. Called from
+// renderCalendar AND from the swipe commit (via the swipe handler dep) — a swipe off a boundary
+// month onto an already-cached month does not re-run renderCalendar, so without this the button
+// stays greyed-out and its click handler keeps hard-returning on a month where navigation is valid.
+export function updateNavButtonState() {
+    const { atStart, atEnd } = monthAtBoundary(getDisplayYear(), getDisplayMonth());
+    const prevBtn = document.getElementById('prevMonth');
+    const nextBtn = document.getElementById('nextMonth');
+    if (prevBtn) {
+        prevBtn.setAttribute('aria-disabled', atStart ? 'true' : 'false');
+        prevBtn.style.opacity = atStart ? '0.4' : '';
+    }
+    if (nextBtn) {
+        nextBtn.setAttribute('aria-disabled', atEnd ? 'true' : 'false');
+        nextBtn.style.opacity = atEnd ? '0.4' : '';
+    }
+}
+
+// Briefly pulses the today cell - only called when navigating TO today
+export function pulseToday() {
+    // Wait one frame for the DOM to settle after renderCalendar
+    requestAnimationFrame(() => {
+        const todayCell = document.querySelector('.calendar-day.today');
+        if (!todayCell) return;
+        // Remove class first in case it's already there, then re-add
+        todayCell.classList.remove('today-pulse');
+        void /** @type {HTMLElement} */ (todayCell).offsetWidth; // Force reflow to restart animation
+        todayCell.classList.add('today-pulse');
+        todayCell.addEventListener('animationend', () => {
+            todayCell.classList.remove('today-pulse');
+        }, { once: true });
+    });
+}
+
+// Announce the new month to screen readers via aria-live region.
+// Using a live region avoids programmatic focus on the month title, which
+// caused mobile browsers to disturb the flex layout of .calendar-header.
+export function announceMonthChange() {
+    const announcer = document.getElementById('ariaAnnouncer');
+    if (!announcer) return;
+    // Clear first so repeated same-direction navigation always fires the announcement
+    announcer.textContent = '';
+    requestAnimationFrame(() => {
+        announcer.textContent = `${MONTH_NAMES[getDisplayMonth()]} ${getDisplayYear()}`;
+    });
+}

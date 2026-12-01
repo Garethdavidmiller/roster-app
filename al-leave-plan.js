@@ -439,7 +439,7 @@ export function recordsAfter(records, plan, now = new Date()) {
  *     ordered against another copy or aged;
  *   · 'too-old'     — older than the limit (decision 4, LEAVE_FILE_MAX_AGE_DAYS): get a fresh copy;
  *   · 'older-copy'  — a newer copy of the workbook has already been saved (`judgeUploads`, al-leave-log.js).
- * @param {{ file: any, todayStr: string, judged: ReturnType<typeof import('./al-leave-log.js').judgeUploads> }} a
+ * @param {{ file: import('./al-leave-file.js').LeaveFile, todayStr: string, judged: ReturnType<typeof import('./al-leave-log.js').judgeUploads> }} a
  * @returns {null|'old-year'|'age-unknown'|'too-old'|'older-copy'}
  */
 export function saveRefusal({ file, todayStr, judged }) {

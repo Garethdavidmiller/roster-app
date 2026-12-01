@@ -241,7 +241,7 @@ export function runLengthsWhere(seq, counts, { requireMatch = false } = {}) {
     return out;
 }
 
-/** RD, OFF or empty is rest; SPARE is NOT. The Link Designer modules' one copy. @param {any} s */
+/** RD, OFF or empty is rest; SPARE is NOT. The Link Designer modules' one copy. @param {unknown} s */
 export function isRest(s) { return !s || s === 'RD' || s === 'OFF'; }
 
 /**
@@ -304,8 +304,9 @@ export function normaliseCustomShift(raw) {
  * deliberately preferred to loosening `TIME_PAIR`, which would leave two representations circulating
  * forever.
  *
- * @param {any} shift
- * @returns {any} the padded "HH:MM-HH:MM" form, or the input untouched
+ * @template T
+ * @param {T} shift
+ * @returns {T|string} the padded "HH:MM-HH:MM" form, or the input untouched
  */
 export function canonicaliseShift(shift) {
     if (typeof shift !== 'string') return shift;
@@ -336,13 +337,13 @@ export function normalisePatterns(patterns) {
 const TIME_PAIR = /^([01]\d|2[0-3]):([0-5]\d)-([01]\d|2[0-3]):([0-5]\d)$/;   // read WHOLE: real times at both ends, nothing between; midnight is `00:00`
 
 /** Start of a timed shift in minutes since midnight, or null for anything that is not one (RD, SPARE, a malformed cell). */
-export function startMinutes(/** @type {any} */ shift) {
+export function startMinutes(/** @type {unknown} */ shift) {
     const m = typeof shift === 'string' && shift.match(TIME_PAIR);
     return m ? (+m[1]) * 60 + (+m[2]) : null;
 }
 
 /** End of a timed shift in minutes since midnight, or null for anything that is not one. */
-export function endMinutes(/** @type {any} */ shift) {
+export function endMinutes(/** @type {unknown} */ shift) {
     const m = typeof shift === 'string' && shift.match(TIME_PAIR);
     return m ? (+m[3]) * 60 + (+m[4]) : null;
 }
@@ -356,7 +357,7 @@ export function endMinutes(/** @type {any} */ shift) {
  * of rest where the truth is 5h50. CEA duties finish 23:55 and `normaliseCustomShift` rejects a
  * wrapping value (keep that ban — the first line of defence, not a duplicate of this); this covers
  * legacy/imported data, as `canonicaliseShift` does.
- * @param {any} shift
+ * @param {unknown} shift
  * @returns {number|null}
  */
 export function endMinutesAbs(shift) {
@@ -372,7 +373,7 @@ export function endMinutesAbs(shift) {
  * Lives HERE, beside `endMinutesAbs` (link-designer-fatigue.js re-exports it): exactly ONE reading of a duty's
  * length, which `weeklyHours` needs too — a second copy is the whole failure mode.
  *
- * @param {any} shift
+ * @param {unknown} shift
  * @returns {number|null}
  */
 export function dutyMinutes(shift) {

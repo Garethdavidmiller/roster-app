@@ -30,6 +30,7 @@ import { shiftWords, shiftExplanation, splitShiftLine, CHRISTMAS_LEAVE_WORDS } f
 import { getCurrentMember } from './calendar-member.js';
 import { rosterOverridesCache, monthKey } from './calendar-overrides.js';
 import { knowledgeOf, decideDisplay } from './calendar-data-state.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 const fullDayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -110,7 +111,7 @@ export function dayMarkers(f) {
  *     transition month the header suppresses the week label altogether (`isTransitionMonth`), and
  *     the panel is then the only place the week is available.
  *
- * @param {any} member the team member record
+ * @param {TeamMember|null|undefined} member the team member record
  * @param {Date} date  the date whose week is wanted
  * @returns {string} e.g. `'CEA Week 15'` — or `''` where the member has no rotating week
  */
@@ -127,7 +128,7 @@ export function weekContext(member, date) {
  * `cycleWeeks` — the rotation's length, so a month that runs off the end of the cycle and starts it
  * again can say so; omitted, a range is written as it comes.
  */
-export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type {any} */ lastWeekNum, /** @type {any} */ weekPrefix, /** @type {any} */ month, /** @type {any} */ year, cycleWeeks = 0) {
+export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type {any} */ lastWeekNum, /** @type {string} */ weekPrefix, /** @type {number} */ month, /** @type {number} */ year, cycleWeeks = 0) {
     let weekDisplay = '';
     if (weekPrefix !== '') {
         if (firstWeekNum === lastWeekNum) {
@@ -205,7 +206,7 @@ export function dayCellName({ weekday, day, badgeWord, timeShown, fullWords, mar
  * Builds the inner HTML for a single day cell. Pure — takes explicit params.
  * rdwTime — actual shift time for RDW overrides, since shift='RDW' sentinel.
  */
-export function createDayCell(/** @type {any} */ date, /** @type {any} */ shift, /** @type {any} */ permanentShift, /** @type {any} */ isWorkedDay, rdwTime = '') {
+export function createDayCell(/** @type {Date} */ date, /** @type {string} */ shift, /** @type {string|undefined} */ permanentShift, /** @type {boolean} */ isWorkedDay, rdwTime = '') {
     const { forced, timeShown } = dayCellParts(shift, permanentShift, isWorkedDay, rdwTime);
     const badge = forced === 'late'
         ? '<span class="shift-badge badge-late"><span aria-hidden="true">🌙</span><span>Late</span></span>'
@@ -228,7 +229,7 @@ export function createDayCell(/** @type {any} */ date, /** @type {any} */ shift,
  * Returns 'left', 'right', or null if the gesture doesn't qualify.
  * Commits if distance ≥ SWIPE_THRESHOLD OR velocity ≥ SWIPE_VELOCITY (fast flick).
  */
-export function getSwipeDirection(/** @type {any} */ startX, /** @type {any} */ startY, /** @type {any} */ endX, /** @type {any} */ endY, /** @type {any} */ elapsed) {
+export function getSwipeDirection(/** @type {number} */ startX, /** @type {number} */ startY, /** @type {number} */ endX, /** @type {number} */ endY, /** @type {number} */ elapsed) {
     const deltaX = endX - startX;
     const deltaY = endY - startY;
     // Swipe must be mostly horizontal (< 30° from horizontal axis)
@@ -307,7 +308,7 @@ export function setSnapshotSource(fn) { _snapshotSource = fn; }
  * with no AL key) or disagree with the grid. The ready metric in calendar-app.js deliberately does
  * NOT ask this: its own comment says why.
  *
- * @param {any} member - whose month; null or undefined means no stored copy can apply
+ * @param {TeamMember|null|undefined} member - whose month; null or undefined means no stored copy can apply
  * @param {number} year
  * @param {number} month - 0-indexed
  * @param {Map<string, any>|null} [given] - a copy the caller already holds (the pre-grant paint);
@@ -344,7 +345,7 @@ export function monthOnScreen(member, year, month, given) {
  */
 export function buildCalendarContainer(month, year, opts = {}) {
     const { onDayDetail, onRetryMonth, checking } = opts;
-    const member = /** @type {any} */ (opts.member ?? getCurrentMember());
+    const member = /** @type {import('./roster-data.js').TeamMember} */ (opts.member ?? getCurrentMember());
     const firstDay = new Date(year, month, 1);
     const lastDay  = new Date(year, month + 1, 0);
     // Resolve the roster descriptor for the displayed month so the week-prefix

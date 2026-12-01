@@ -5,12 +5,13 @@
  *
  * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
  *
- * `jsconfig.json` excludes `service-worker.js` and the whole of `functions/`. For the worker that is
- * still a gap, and a decision; for `functions/` it is no longer a gap at all (25 Nov 2026): the Cloud
- * Functions have a project of their own, `functions/jsconfig.json` — CommonJS on Node, the same
- * `strict` — and `npm run typecheck` (scripts/typecheck.mjs) runs it beside the root one. The root
- * exclusion stays because the root project is the BROWSER's (DOM lib, no Node types), and checking
- * the Functions there would be checking them against the wrong platform.
+ * `jsconfig.json` excludes `service-worker.js` and the whole of `functions/`, and neither is a gap
+ * any more. The Cloud Functions have a project of their own (25 Nov 2026), `functions/jsconfig.json`
+ * — CommonJS on Node, the same `strict` — and so does the worker (1 Dec 2026),
+ * `scripts/jsconfig.sw.json` — the WebWorker lib, the same `strict`. `npm run typecheck`
+ * (scripts/typecheck.mjs) runs all three. Both root exclusions stay because the root project is the
+ * BROWSER PAGE's (DOM lib, no Node types, no FetchEvent): checking either there would be checking it
+ * against the wrong platform.
  *
  * ── THE MEASUREMENTS ────────────────────────────────────────────────────────────────────────────
  *
@@ -24,23 +25,22 @@
  *   the checker could not see — and the project now reports none. That it CAN report one is the
  *   point: a wrong argument, a misspelt property or a dropped field now fails before a deploy.
  *
- * · `service-worker.js` — **105 diagnostics** on 28 Aug 2026, 117 on 25 Nov 2026, and the standard
- *   cheap fix does NOT work: adding a `webworker` lib reference and a typed `self` alias leaves the
- *   count unchanged, because the errors live in the listener callbacks (`event.request` and
- *   `event.waitUntil` on a bare `Event`, plus dozens of implicit-any parameters). It needs ~40 hand
- *   annotations in the riskiest file in the app, every one of them a version bump, and its defects
- *   have all been lifecycle bugs (precache in `install`, the double-reload on first claim,
- *   `caches.match` preferring the oldest cache); none is a type error. Still excluded.
+ * · `service-worker.js` — 105 diagnostics on 28 Aug 2026, 117 on 25 Nov 2026, 130 on 1 Dec 2026
+ *   against the WebWorker lib. The cheap fix of a `webworker` reference and a typed `self` alias left
+ *   the count unchanged, because the errors live in the listener callbacks (`event.request` and
+ *   `event.waitUntil` on a bare `Event`). What did work: MERGING the service worker's members and
+ *   its events onto the library's own interfaces (`scripts/sw-globals.d.ts`), which typed every
+ *   listener at once and left 41; then twelve JSDoc annotations at the roots (the memoised cache, the
+ *   warm-up promise, each helper's parameters), from which the promise chains infer the rest, and one
+ *   on the push payload's defaults. Comments only: the worker's syntax tree is unchanged. Its defects
+ *   have all been lifecycle bugs, which no checker sees; what it now catches is a misspelt property
+ *   or a wrong argument in the riskiest file in the app.
  *
  * ── WHAT THIS TEST IS FOR ───────────────────────────────────────────────────────────────────────
  *
- * Not to argue the decision — to stop the gap GROWING without one, and to stop the Functions
- * project being quietly loosened: a strict flag switched off, the include narrowed, or the gate
- * script no longer running it would each read as "checked" while checking less.
- *
- * REVISIT the worker when a defect is ever traced to a shape error in it. That is the same trigger
- * the build-step row uses, and for the same reason: a cost that has never been paid is not
- * evidence, and one that has been is.
+ * Not to argue the decision — to stop the gap GROWING without one, and to stop the Functions or the
+ * worker project being quietly loosened: a strict flag switched off, the include narrowed, or the
+ * gate script no longer running it would each read as "checked" while checking less.
  */
 
 import { test, describe } from 'node:test';
@@ -61,8 +61,8 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
         // first — and removing one is the good outcome. This half cannot see an exclusion being
         // ADDED; the test below is the half that does, and the name of this one used to claim both.
         assert.ok(exclude.has('service-worker.js'),
-            'service-worker.js left the exclude list — if that is deliberate, delete this assertion '
-            + 'and the header note with it; if it is not, `npm run typecheck` now reports ~117 errors');
+            'service-worker.js left the ROOT exclude list — it is checked by scripts/jsconfig.sw.json, '
+            + 'against the WebWorker lib; the root project is the page\'s, with no FetchEvent or Clients');
         assert.ok(exclude.has('functions'),
             'functions/ left the ROOT exclude list — it is checked by functions/jsconfig.json, against '
             + 'Node; the root project is the browser\'s, and would check it against the DOM');
@@ -90,7 +90,7 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
         const TOOLING_DIRS = new Set(['node_modules', 'scripts', 'functions', '.claude', 'e2e',
             'experiments', 'docs', 'test-fixtures', 'test']);
         const NAMED_FILES = new Set([
-            'service-worker.js',   // the decision this file is about
+            'service-worker.js',   // checked by its own project, scripts/jsconfig.sw.json (below)
             'purify.es.mjs',       // vendored — not ours to annotate
             'pdfjs',               // vendored PDF.js, minified (pdf-viewer.js loads it by URL) — not ours to annotate
             'generate-sri.mjs',    // build tooling, not shipped
@@ -108,16 +108,32 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
             + 'measure what turning it on would cost (this file\'s header shows the format).');
     });
 
-    test('nothing in an excluded area CLAIMS to be checked', () => {
-        // The dangerous half-state: a file carrying `// @ts-check` while outside every project reads
-        // as covered to anyone opening it, and is not. The worker is the one such area left (the
-        // Functions have their own project, pinned below).
-        const claiming = [];
-        if (read('./service-worker.js').slice(0, 200).includes('@ts-check')) claiming.push('service-worker.js');
-        assert.deepEqual(claiming, [],
-            'these declare `@ts-check` but sit outside the checker, so the directive does nothing and '
-            + 'reads as coverage:\n  ' + claiming.join('\n  ')
-            + '\nEither remove them from jsconfig.json\'s exclude list, or drop the directive.');
+    describe('the service worker is checked, by a project of its own (1 Dec 2026)', () => {
+        const swConfig = JSON.parse(read('./scripts/jsconfig.sw.json'));
+        const opts = swConfig.compilerOptions || {};
+
+        test('strict, checking JavaScript, against the WebWorker lib and the worker\'s own scope', () => {
+            assert.equal(opts.checkJs, true, 'scripts/jsconfig.sw.json no longer sets checkJs — it checks nothing');
+            assert.equal(opts.strict, true, 'scripts/jsconfig.sw.json is no longer strict');
+            assert.equal(opts.noEmit, true, 'scripts/jsconfig.sw.json would EMIT — a type-check must write nothing');
+            assert.ok((opts.lib || []).includes('WebWorker') && !(opts.lib || []).includes('DOM'),
+                'the worker is checked against the WebWorker lib, never the page\'s DOM');
+            assert.deepEqual([...(swConfig.files || [])].sort(), ['../service-worker.js', 'sw-globals.d.ts'],
+                'scripts/jsconfig.sw.json no longer names the worker and its scope declarations');
+        });
+
+        test('no strict flag is switched off underneath `strict`, and the worker opts out of nothing', () => {
+            const off = ['noImplicitAny', 'strictNullChecks', 'strictFunctionTypes', 'useUnknownInCatchVariables']
+                .filter(k => opts[k] === false);
+            assert.deepEqual(off, [], `scripts/jsconfig.sw.json switches off: ${off.join(', ')}`);
+            assert.doesNotMatch(read('./service-worker.js'), /@ts-(nocheck|ignore|expect-error)\b/,
+                'service-worker.js switches the checker off for itself or a line');
+        });
+
+        test('`npm run typecheck` runs it', () => {
+            assert.match(read('./scripts/typecheck.mjs'), /config: 'scripts\/jsconfig\.sw\.json'/,
+                'scripts/typecheck.mjs no longer runs the service worker\'s project');
+        });
     });
 
     describe('the Cloud Functions are checked, by a project of their own (25 Nov 2026)', () => {
@@ -176,7 +192,6 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
         const EXEMPT = new Set([
             'service-worker.js',   // excluded, above
             'eslint.config.js',    // tooling config, not app code
-            'guide-back.js',       // a classic script (no module scope) — loaded with a bare <script>
             'purify.es.mjs',       // vendored
         ]);
         const missing = readdirSync(new URL('.', REPO_ROOT_URL))
