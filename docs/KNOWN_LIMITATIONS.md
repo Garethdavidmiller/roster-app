@@ -183,7 +183,8 @@ the other's ("(2 waits)" counts waits heard). These entries are not counted as u
 **What is still open:**
 
 - **The fault itself is Firebase's, and is still in `@firebase/firestore` 4.20.0** (Firebase 13.4.0, the
-  newest release on 27 Nov 2026 — checked in the published package, and journey 19 still reproduces it).
+  newest release on 27 Nov 2026 — checked in the published package, and journey 19 still reproduces it,
+  though on WebKit only on most runs since 30 Nov 2026: a run without it is a warning on the run, not a failure).
   Nothing in the app now waits on it. Clearing the leftover from the SDK's storage was offered and not
   chosen (owner, 24 Nov 2026): it edits the SDK's private storage, which an update could change; and the
   SDK's public clear-the-cache function would also discard the member's own unsent saves, which only the
