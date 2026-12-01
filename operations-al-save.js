@@ -104,7 +104,7 @@ import { unconfirmedWriteLine } from './claim-retry.js';
  *             lock: (on: boolean) => void,
  *             recheck: (o: { receipt: string[], tone: 'ok'|'err', records?: Map<string, any[]>|null }) => Promise<void> }} CardHooks
  * @typedef {{ digest: string, id: string, plans: any[], me: string, exclude: Map<string, string[]>, attempted: Map<string, string[]>,
- *             unconfirmed: Map<string, string[]> }} PendingLog
+ *             unconfirmed: Map<string, string[]>, startedAt: Date }} PendingLog
  *   `attempted`: the days the Save sent or tried — only a removal among them can be logged (al-leave-log.js → `landedWrites`);
  *   a person whose allowance the Save tried is in it too, with no days of its own (`landedAllowances`)
  */
@@ -156,7 +156,7 @@ export async function finishPendingLog({ file, comparison, records, allowanceRow
         const mine = { plans: p.plans, recordsByName: records, savedBy: p.me, uploadId: p.id, exclude: p.exclude, attempted: p.attempted, unconfirmed: p.unconfirmed, allowanceRows };
         if (!landedWrites(mine).size && !landedAllowances(mine).length) { drop(); continue; }
         const lists = logLists({ after: comparison.people, ...mine });
-        const fields = logFields({ file, ...lists, savedBy: p.me, appVersion: APP_VERSION });
+        const fields = logFields({ file, ...lists, savedBy: p.me, appVersion: APP_VERSION, startedAt: p.startedAt });
         if (!fields) { drop(); continue; }
         try {
             await writeUploadLog(p.id, fields);
@@ -434,6 +434,8 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         try {
             // The log's id, before anything is sent: every record of this Save carries it (al-leave-log.js).
             const id = newUploadLogId();
+            // When it began: a log written late, from a later check, still says when (al-leave-log.js → `planUndo`).
+            const startedAt = new Date();
             // A Save that sets only allowances says so, not "0 of 0 days" (al-leave-words.js → `savingWords`).
             const { days: total, allowances: setting } = saveTotals(chosen);
             hooks.say([savingWords(0, total, setting)], 'working');
@@ -459,11 +461,11 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                     allowanceRows = years.length ? await readAllowanceRows({ years }) : [];
                 } catch (err) {
                     console.error('[AL sheet] the records were not read after the Save:', /** @type {any} */ (err)?.code ?? 'unknown');
-                    _pending.push({ digest: file.digest, id, plans: chosen, me, exclude: out.refused, attempted: out.attempted, unconfirmed: out.unconfirmed });
+                    _pending.push({ digest: file.digest, id, plans: chosen, me, exclude: out.refused, attempted: out.attempted, unconfirmed: out.unconfirmed, startedAt });
                     logLines.push(SAVE_WORDS.unreadAfter);
                     reread = null;
                 }
-                if (reread && allowanceRows) logLines.push(...await record(id, chosen, reread, out.refused, out.attempted, out.unconfirmed, allowanceRows));
+                if (reread && allowanceRows) logLines.push(...await record(id, startedAt, chosen, reread, out.refused, out.attempted, out.unconfirmed, allowanceRows));
             }
             // What was saved is what the server holds, once it has been read: a Save whose answer was lost
             // on the way back may have landed whole. Unread, it is what the Save saw confirmed — and where
@@ -530,13 +532,13 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     /**
      * The upload log, from the records read after the Save — when anything of it landed (header) — and
      * then the old logs pruned, without waiting (al-leave-save.js). The lines to add.
-     * @param {string} id @param {any[]} chosen @param {Map<string, any[]>} reread @param {Map<string, string[]>} exclude
+     * @param {string} id @param {Date} startedAt when the Save began @param {any[]} chosen @param {Map<string, any[]>} reread @param {Map<string, string[]>} exclude
      * @param {Map<string, string[]>} attempted the days the Save sent or tried (al-leave-save.js)
      * @param {Map<string, string[]>} unconfirmed the days of a part a stop cut off (al-leave-save.js)
      * @param {any[]} allowanceRows the stored allowances as read after the Save
      * @returns {Promise<string[]>}
      */
-    async function record(id, chosen, reread, exclude, attempted, unconfirmed, allowanceRows) {
+    async function record(id, startedAt, chosen, reread, exclude, attempted, unconfirmed, allowanceRows) {
         const savedBy = /** @type {string} */ (me);
         const mine = { plans: chosen, recordsByName: reread, savedBy, uploadId: id, exclude, attempted, unconfirmed, allowanceRows };
         if (!landedWrites(mine).size && !landedAllowances(mine).length) return [];
@@ -544,13 +546,13 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             member: teamMembers.find(m => m.name === p.name), records: reread.get(p.name) ?? [], year: file.year, todayStr,
             firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved }));
         const lists = logLists({ after, ...mine });
-        const fields = logFields({ file, ...lists, savedBy, appVersion: APP_VERSION });
+        const fields = logFields({ file, ...lists, savedBy, appVersion: APP_VERSION, startedAt });
         if (!fields) return changedDays(lists) ? [SAVE_WORDS.notRecorded] : [];
         try {
             await writeUploadLog(id, fields);
         } catch (err) {
             console.error('[AL sheet] the Save was not recorded:', /** @type {any} */ (err)?.code ?? 'unknown');
-            _pending.push({ digest: file.digest, id, plans: chosen, me: savedBy, exclude, attempted, unconfirmed });
+            _pending.push({ digest: file.digest, id, plans: chosen, me: savedBy, exclude, attempted, unconfirmed, startedAt });
             return changedDays(lists) ? [SAVE_WORDS.notRecordedYet] : [];
         }
         void pruneUploadLogs(oldestSaveableYear(todayStr));

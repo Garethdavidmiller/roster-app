@@ -5437,6 +5437,8 @@ test('operations annual leave sheet: the Save removes leave the sheet lacks, log
     const logs = await writtenTo(page, 'alUploads');
     expect(logs).toHaveLength(1);
     expect(logs[0].data).toMatchObject({ added: [`${fx.A.name}|${fx.dates.missing}`], removed: [`${fx.A.name}|${fx.dates.appOnly}`] });
+    // When the Save began goes on the log, so one written late still dates "since the Save" from it (al-leave-log.js).
+    expect(logs[0].data.startedAt, 'the log says when the Save began').toBeTruthy();
     // The fresh check: the day is gone from the app, and the last Save names both halves.
     await expect(a.locator('.al-sheet-day--app-only')).toHaveCount(0);
     await expect(page.locator('.al-sheet-last')).toContainText('by G. Miller, adding 1 day of leave and removing 1 day.');
