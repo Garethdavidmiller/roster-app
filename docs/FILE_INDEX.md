@@ -550,7 +550,6 @@ roster-app/
 │   ├── sw-notification-tap.test.mjs   ← the worker's `notificationclick`, run as the real script
 │   ├── sw-fetch-doc.test.mjs   ← the worker's document and JS/CSS fetch branches
 │   ├── sw-lifecycle.test.mjs ← the worker's install and activate steps
-│   ├── auth-init-parity.test.mjs ← Firebase Auth initialised with no popup/redirect resolver
 │   ├── splash-watchdog.test.mjs ← the splash watchdog's recovery condition, from its real source
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)

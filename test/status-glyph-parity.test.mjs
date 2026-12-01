@@ -135,15 +135,5 @@ describe('an innerHTML template wraps its leading glyph', () => {
     }
 });
 
-test('the helper is actually imported where it is used', () => {
-    // A file could call setStatus without importing it — which throws at runtime on the one path
-    // that shows a status message, i.e. the error path, i.e. the least-exercised code in the app.
-    const missing = [];
-    for (const file of JS) {
-        const src = read(file);
-        if (!/(?:^|[^.\w])setStatus\s*\(/.test(stripComments(src))) continue;
-        if (file === 'status-text.js') continue;
-        if (!/from '\.\/status-text\.js'/.test(src)) missing.push(file);
-    }
-    assert.deepEqual(missing, []);
-});
+// A module calling setStatus without importing it is not checked here: ESLint's no-undef refuses it in
+// `npm run check`, and the module's own suite throws at the call (admin-bulk-bar.test.mjs did, mutated).

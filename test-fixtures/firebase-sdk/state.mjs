@@ -16,6 +16,8 @@ export const state = {
     reads: [],
     /** @type {Array<Record<string, any>>} every Auth call that changes a credential or a session */
     authOps: [],
+    /** @type {Array<{ fn: string, app: any, deps?: any }>} how Auth was initialised — once, at import, so never reset */
+    authInits: [],
     /** the signed-in user, or null */
     currentUser: /** @type {any} */ (null),
     /** writes that should fail, by path prefix → an error code (fails once) or { code, times } */

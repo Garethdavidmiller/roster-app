@@ -834,6 +834,26 @@ describe('a read the offline cache answered is a failed load (settings-ops-1)', 
     });
 });
 
+// ── AUTH IS INITIALISED WITHOUT THE POPUP/REDIRECT RESOLVER (Oct 2026 production review) ─────────────
+// `getAuth()` installs that resolver, and on mobile, Safari and iOS the SDK initialises it proactively and
+// AWAITS it before restoring the signed-in user: Google's `apis.google.com` script plus a hidden
+// `firebaseapp.com` iframe on the critical path of every iPhone launch, for a sign-in method this app has
+// never used. Nothing on screen would notice it coming back — the app works, only slower on exactly the
+// phones staff use — so it is pinned here, by what the module asked the SDK for (once a source check).
+describe('Auth is initialised with initializeAuth — never getAuth, never a popup resolver', () => {
+    test('one initializeAuth on the app, with getAuth\'s own persistence order and nothing else', () => {
+        assert.ok(state.authInits.length >= 1, 'firebase-client.js initialised no Auth at all');
+        for (const init of state.authInits) {
+            assert.equal(init.fn, 'initializeAuth', 'getAuth() brings back the popup resolver and its iPhone boot cost');
+            assert.equal(init.app?.config?.projectId, 'myb-roster', 'Auth is initialised on the app firebase-client.js created');
+            assert.deepEqual(Object.keys(init.deps ?? {}), ['persistence'],
+                'only the persistence list is passed — a popupRedirectResolver is the cost this avoids');
+            assert.deepEqual(init.deps.persistence.map((/** @type {{type: string}} */ p) => p.type), ['indexeddb', 'local', 'session'],
+                'getAuth\'s own persistence order, so a restore behaves exactly as it did under getAuth');
+        }
+    });
+});
+
 // ── A RESTORED MEMBER IS KEPT ON THIS DEVICE (sign-in check, 11 Nov 2026) ───────────────────────────
 // `authBootstrap` migrates whoever this browser restored onto the member chain (IndexedDB first). Until
 // the staff PIN's cleanup release (27 Nov 2026) a restored PIN account was kept to the tab instead; that

@@ -2,8 +2,9 @@
 import { state } from './state.mjs';
 
 const auth = { get currentUser() { return state.currentUser; }, authStateReady: () => Promise.resolve() };
-export function getAuth() { return auth; }
-export function initializeAuth() { return auth; }   // what firebase-client.js calls since v24.65
+// Both record how they were asked, in `state.authInits` (never reset: Auth is initialised once, at import).
+export function getAuth(app) { state.authInits.push({ fn: 'getAuth', app }); return auth; }
+export function initializeAuth(app, deps) { state.authInits.push({ fn: 'initializeAuth', app, deps }); return auth; }   // what firebase-client.js calls since v24.65
 // The current account first, in a microtask, as the SDK does; then whatever `state.authListeners` is told.
 export function onAuthStateChanged(_auth, cb) {
     state.authListeners.add(cb);
