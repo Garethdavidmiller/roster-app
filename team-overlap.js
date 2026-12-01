@@ -1,13 +1,13 @@
 // @ts-check
 /**
- * team-overlap.js — "Who's on with me?": which colleagues' duties overlap one member's shift, and for
- * how long. Pure: no DOM, no Firestore, no clock. Team Week View (calendar-team-view.js) resolves every
- * shift through the shared ladder and hands this module the TIMES; this module only does the arithmetic.
+ * team-overlap.js — "Who's on with me?": which colleagues' duties overlap one member's shift, and for how
+ * long. Pure: no DOM, no Firestore, no clock. Team Week View (calendar-team-view.js) resolves every shift
+ * through the shared ladder and hands this module the TIMES; this module only does the arithmetic.
  *
  * Owns: reading 'HH:MM-HH:MM' as a span of minutes, the overlap of two spans, the order the card lists
- *   colleagues in, and how a stretch together is said (`togetherWords`).
+ * colleagues in, and how a stretch together is said (`togetherWords`).
  * Does NOT own: which shift a member is on (`resolveDayShift` / `getBaseShift`, via Team View), who counts as
- *   a colleague (Team View's filter), or the card's markup.
+ * a colleague (Team View's filter), or the card's markup.
  *
  * THE RULES, each with the case that makes it necessary (owner, 27 Nov 2026: "if I work 14:00–22:30 and
  * someone else works 06:00–15:00, show 'Together 14:00–15:00'"):
@@ -16,39 +16,38 @@
  *      06:00 tomorrow, not a negative span. It is measured from its own day's midnight, so its end is past
  *      1440 minutes.
  *   2. A COLLEAGUE'S OVERNIGHT SHIFT FROM THE DAY BEFORE IS STILL ON IN THE MORNING. Somebody on 22:00-06:00
- *      on Thursday is at work with a Friday 05:00 early for an hour, and that duty is Thursday's, not
- *      Friday's — so the previous day's shift is read too, moved back by a day.
+ *      on Thursday is at work with a Friday 05:00 early for an hour, and that duty is Thursday's — so the
+ *      previous day's shift is read too, moved back by a day.
  *   3. THE MEMBER'S OWN OVERNIGHT SHIFT MEETS TOMORROW'S EARLIES. A Friday 21:00-05:00 overlaps a Saturday
  *      04:00 start, so the next day's shift is read too, moved on by a day — and the card says it is
  *      Saturday's.
  *   4. TOUCHING IS NOT OVERLAPPING. A 06:00-14:00 handing over to a 14:00-22:00 shares no minute: the spans
  *      are half-open, [start, end).
- *   5. IN ORDER OF START, AS A DUTY SHEET READS (28 Nov 2026, the card's redesign). The card is read down a
- *      role's list as the day runs: yesterday's overnight first (it started before midnight), then the
- *      earlies, then the lates. A tie goes to whoever finishes first, then to the order the caller gave
- *      (names). "Longest together first" was the first answer, and it put a 06:20 between two lates.
+ *   5. IN ORDER OF START, AS A DUTY SHEET READS. The card is read down a role's list as the day runs:
+ *      yesterday's overnight first (it started before midnight), then the earlies, then the lates. A tie
+ *      goes to whoever finishes first, then to the order the caller gave (names). "Longest together
+ *      first" put a 06:20 between two lates.
  *   6. A DAY'S TIMES ARE THE TIMES THE CALENDAR SHOWS FOR IT (`workedTimes`, through `hoursSlotTime` in
  *      override-utils.js — the cell's own rule, not a second one). A colleague on Training with no time of
  *      their own on a 06:00–14:00 day is on 06:00–14:00: the ladder carries the base shift's time in
- *      `rdwTime`, and the cell prints it. Reading the value alone called that colleague "not at the same
- *      time" beside a 07:00 start. The member's OWN day is read the same way (calendar-renderer.js), or
- *      their Training day would offer no "Who's on with me" at all.
+ *      `rdwTime`, and the cell prints it — the value alone called them "not at the same time" beside a
+ *      07:00 start. The member's OWN day is read the same way (calendar-renderer.js), or their Training
+ *      day would offer no "Who's on with me" at all.
  *   7. UNKNOWN TIMES ARE NEVER "NOT AT THE SAME TIME". A worked day with no times recorded — Rest Day
  *      Working with no time, a rest-day Other day ('RDW'), a Meeting with none — might overlap or might
  *      not, so it is its own group (`timesUnknown`), listed apart — never dropped with the colleagues whose
  *      times share no minute, whom the card leaves to the grid beneath it.
- *   8. …AND THE SAME ON A NEIGHBOURING DAY (review, 30 Nov 2026). A colleague resting today who worked last night
- *      with no times recorded may still be on this morning, and only the day itself was asked, so an early member
- *      was told "Nobody on at the same time". Untimed work the day before can reach the member's shift only if it
- *      starts before noon (`MAX_DUTY_MINUTES`: a working day is never planned past 12 hours, admin-week-editor.js),
- *      and untimed work the day after only if the member's own shift runs past midnight (rule 3's reach). Such a
- *      colleague, in no other group, is `mayOverlap`: the card names nobody from it, but says "No confirmed overlap"
- *      rather than "Nobody on at the same time".
+ *   8. …AND THE SAME ON A NEIGHBOURING DAY. A colleague resting today who worked last night with no times
+ *      recorded may still be on this morning. Untimed work the day before can reach the member's shift
+ *      only if it starts before noon (`MAX_DUTY_MINUTES`: a working day is never planned past 12 hours,
+ *      admin-week-editor.js), and untimed work the day after only if the member's own shift runs past
+ *      midnight (rule 3's reach). Such a colleague, in no other group, is `mayOverlap`: the card names
+ *      nobody from it, but says "No confirmed overlap" rather than "Nobody on at the same time".
  *
- * The rules 2 and 3 need no special case in the arithmetic: a previous-day shift that does not cross
- * midnight ends at or before 0 once moved back, and a next-day shift starts at or after 1440, so either can
- * only overlap a span that reaches across the same midnight. The tests pin each one, and a mutation of the
- * day offset fails them (team-overlap.test.mjs).
+ * Rules 2 and 3 need no special case in the arithmetic: a previous-day shift that does not cross midnight
+ * ends at or before 0 once moved back, and a next-day shift starts at or after 1440, so either can only
+ * overlap a span that reaches across the same midnight. The tests pin each one, and a mutation of the day
+ * offset fails them (team-overlap.test.mjs).
  */
 
 import { SHIFT_TIME_REGEX } from './roster-data.js';
@@ -170,10 +169,10 @@ export function whoIsOnWith(mine, colleagues) {
 }
 
 /**
- * THE STRETCH TOGETHER, SAID QUIETLY beside a colleague's shift (28 Nov 2026): measured against the member's
- * own shift, so the card says what changes for them — "whole shift", "until 15:00" (they leave first),
- * "from 22:30" (they arrive later), or the stretch itself when it sits inside. Words, not a second pair of
- * times on every row: "Together 14:45–23:55", bold on every row, outshouted the shifts it was about.
+ * THE STRETCH TOGETHER, SAID QUIETLY beside a colleague's shift, measured against the member's own shift so
+ * the card says what changes for them — "whole shift", "until 15:00" (they leave first), "from 22:30" (they
+ * arrive later), or the stretch itself when it sits inside. Words, not a second bold pair of times on every
+ * row, which outshouted the shifts it was about.
  * @param {string} mine  the member's TIMES that day ('HH:MM-HH:MM')
  * @param {Together} span  one stretch from `whoIsOnWith`
  * @returns {string}

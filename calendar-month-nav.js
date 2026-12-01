@@ -2,16 +2,16 @@
 /**
  * calendar-month-nav.js — what the Calendar's month controls show and say once the month has moved: the
  * Prev/Next boundary state, today's pulse, the screen-reader announcement, and the date the 📝 Admin button
- * opens on (left calendar-app.js on 1 Dec 2026).
+ * opens on.
  *
  * Owns: whether the shown month is the first or last the app reaches (`monthAtBoundary`, which the buttons'
- *   `aria-disabled` follows), the date Admin is opened on for the month shown (`adminDateFor`), and the three
- *   DOM effects the page, the swipe and the month picker hand round: `updateNavButtonState`, `pulseToday`,
- *   `announceMonthChange`.
- * Does NOT own: moving the month (calendar-state.js), drawing it (calendar-app.js → `renderCalendar`), or what
- *   a press is allowed to do (the page's button handlers, which read these states).
- * Edit here for: the boundary rule, the Admin date, or how a month change is announced. The rules are pure and
- *   unit-tested in calendar-month-nav.test.mjs; the effects run in the Calendar's browser specs.
+ * `aria-disabled` follows), the date Admin is opened on for the month shown (`adminDateFor`), and the three
+ * DOM effects the page, the swipe and the month picker hand round: `updateNavButtonState`, `pulseToday`,
+ * `announceMonthChange`.
+ * Does NOT own: moving the month (calendar-state.js), drawing it (calendar-app.js → `renderCalendar`), or
+ * what a press is allowed to do (the page's button handlers, which read these states).
+ * Edit here for: the boundary rule, the Admin date, or how a month change is announced. The rules are pure
+ * and unit-tested in calendar-month-nav.test.mjs; the effects run in the Calendar's browser specs.
  */
 
 import { CONFIG, MONTH_NAMES } from './roster-data.js';
@@ -47,11 +47,10 @@ export function adminDateFor(year, month, today) {
     return `${yyyy}-${mm}-${dd}`;
 }
 
-// Refresh the Prev/Next buttons' disabled state at the MIN_YEAR/MAX_YEAR boundaries.
-// aria-disabled signals the limit to screen readers; opacity gives visual feedback. Called from
-// renderCalendar AND from the swipe commit (via the swipe handler dep) — a swipe off a boundary
-// month onto an already-cached month does not re-run renderCalendar, so without this the button
-// stays greyed-out and its click handler keeps hard-returning on a month where navigation is valid.
+// Refresh the Prev/Next buttons' state at the MIN_YEAR/MAX_YEAR boundaries (aria-disabled for screen readers,
+// opacity for the eye). Called from renderCalendar AND from the swipe commit: a swipe off a boundary month
+// onto a cached month does not re-run renderCalendar, and the button would stay greyed-out and refusing on a
+// month where navigation is valid.
 export function updateNavButtonState() {
     const { atStart, atEnd } = monthAtBoundary(getDisplayYear(), getDisplayMonth());
     const prevBtn = document.getElementById('prevMonth');

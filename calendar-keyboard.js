@@ -27,11 +27,10 @@ export function initCalendarTooltip() {
   tip.setAttribute('aria-hidden', 'true');
   document.body.appendChild(tip);
 
-  // A MOUSE'S PREVIEW, NEVER A FINGER'S. The query above describes the device's PRIMARY
-  // pointer, and a touchscreen laptop or a tablet with a trackpad reports the trackpad — so a finger on
-  // the screen fires the compatibility mouseover that follows every tap, and the tip stuck where the
-  // finger had been, back over the grid once the day panel closed. Pointer events name the input that
-  // moved, so the tip answers only to a mouse (or trackpad); a touch or a pen takes it down.
+  // A MOUSE'S PREVIEW, NEVER A FINGER'S. The query above describes the device's PRIMARY pointer, and a
+  // touchscreen laptop reports the trackpad — so a tap's compatibility mouseover stuck the tip where the
+  // finger had been, back over the grid once the day panel closed. Pointer events name the input that moved,
+  // so the tip answers only to a mouse or trackpad; a touch or a pen takes it down.
   let _byMouse = true;
   const notePointer = (/** @type {PointerEvent} */ e) => {
     _byMouse = e.pointerType === 'mouse';
@@ -52,10 +51,8 @@ export function initCalendarTooltip() {
   });
 
   document.addEventListener('mousemove', e => {
-    // Re-resolve the cell under the pointer on every move (not only on mouseover). A month change
-    // (keyboard PageUp/Down, Enter, a swipe) re-renders the grid under a stationary cursor, swapping
-    // the cell's DOM node without firing mouseover — so without re-reading here the tip kept showing
-    // the PREVIOUS month's text until the cursor next crossed a cell boundary.
+    // Re-resolve the cell under the pointer on every move, not only on mouseover: a month change re-renders
+    // the grid under a stationary cursor without firing mouseover, and the tip would show the PREVIOUS month's text.
     if (!_byMouse) { tip.hidden = true; return; }
     const cell = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.calendar-day[data-tooltip]'));
     if (!cell) { tip.hidden = true; return; }
@@ -87,11 +84,10 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
     const cells = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.calendar-day:not(.other-month)')]);
     const idx   = cells.indexOf(focused);
     if (idx === -1) return;
-    // THE STORED COPY IS READ, NOT USED. Since v24.59 the member's own
-    // stored roster can be painted in the lock slot before access is decided, with real day cells — so
-    // PageUp/Down clicked the hidden month buttons and rendered a month behind the lock card, and Enter
-    // opened a day panel, all before the grant. Arrows still move between its cells, so a screen-reader
-    // user can read it; what ACTS works only in the live workspace.
+    // THE STORED COPY IS READ, NOT USED. The member's own stored roster can be painted in the lock slot
+    // before access is decided, with real day cells, so PageUp/Down would click the hidden month buttons and
+    // Enter open a day panel before the grant. Arrows still move between its cells, so a screen reader can
+    // read it; what ACTS works only in the live workspace.
     const live = !!focused.closest('#calendarDisplay');
 
     let next;
@@ -117,11 +113,9 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
       case ' ':
         if (!live) return;
         e.preventDefault();
-        // A REFUSED jump falls through to the day panel rather than swallowing the key.
-        // `navigateToPaycalc` now answers whether it went, because the calculator is personal and
-        // it declines on a colleague's calendar. Returning here on a
-        // refusal would make Enter a dead key on exactly those days — worse than the jump it
-        // replaced, and only for keyboard users, who have no hover tooltip to fall back on.
+        // A REFUSED jump falls through to the day panel rather than swallowing the key: `navigateToPaycalc`
+        // declines on a colleague's calendar, and returning here would make Enter a dead key on exactly those
+        // days, for keyboard users only.
         if (focused.dataset.paydayIso && navigateToPaycalc(focused.dataset.paydayIso)) return;
         if (focused.dataset.cutoffIso) {
           const payday = paydayForCutoff(focused.dataset.cutoffIso);
@@ -142,20 +136,16 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
 }
 
 /**
- * The page's keyboard shortcuts, outside the grid (moved from calendar-app.js, 25 Nov 2026):
- * ← → change the month (the week, in Team View), T goes to today, P prints.
+ * The page's keyboard shortcuts, outside the grid: ← → change the month (the week, in Team View), T goes to
+ * today, P prints.
  *
- * MONTH NAVIGATION IS WRITTEN ONCE. ← → press `#prevMonth` / `#nextMonth`, as PageUp/PageDown above
- * already did, so the button's own guards — the swipe cooldown, the first-run prompt and the
- * year-boundary no-op (`aria-disabled`, set at the boundary during render) — are the key's too. The
- * key used to restate the button's body and its boundary check beside it (v16.21: at Dec MAX_YEAR /
- * Jan MIN_YEAR it re-rendered and announced the identical clamped month). T is `goToToday`, the
- * Today button's own action.
+ * MONTH NAVIGATION IS WRITTEN ONCE. ← → press `#prevMonth` / `#nextMonth`, as PageUp/PageDown above do, so
+ * the button's own guards — the swipe cooldown, the first-run prompt and the year-boundary no-op
+ * (`aria-disabled`, set at the boundary during render) — are the key's too; a restated copy re-rendered and
+ * announced the clamped month at Dec MAX_YEAR / Jan MIN_YEAR. T is `goToToday`, the Today button's own action.
  *
- * Registered BEFORE `initCalendarKeyboard`'s listener (calendar-app.js wires this in its init block,
- * that at the module tail), as it always was: a key another handler has already taken
- * (`defaultPrevented`, a grade tab's arrows) is left alone here.
- *
+ * Registered BEFORE `initCalendarKeyboard`'s listener (calendar-app.js wires this in its init block, that at
+ * the module tail): a key another handler has already taken (`defaultPrevented`, a grade tab's arrows) is left alone.
  * @param {{
  *   getAccessType: () => string,
  *   isTeamViewMode: () => boolean,
@@ -173,12 +163,9 @@ export function initCalendarShortcuts({ getAccessType, isTeamViewMode, isFirstRu
     if (getAccessType() === 'none') return;
     // Don't fire if user is typing in an input
     if (/** @type {Element} */ (e.target).tagName === 'SELECT' || /** @type {Element} */ (e.target).tagName === 'INPUT') return;
-    // Don't fire behind ANY open overlay — focus sits on a button there,
-    // so the input check above doesn't help: arrows/t would silently
-    // change the month behind the overlay (and PERSIST the drift via
-    // persistViewedMonth) and p would print it. The huddle viewer and the
-    // nav drawer are NOT .lb-overlay lightboxes, so they need their own
-    // checks (v16.69 review fix — the month drifted behind the Huddle).
+    // Don't fire behind ANY open overlay — focus sits on a button there, so the input check above doesn't
+    // help, and arrows/t would change (and PERSIST, via persistViewedMonth) the month behind it, p print it.
+    // The Huddle viewer and the nav drawer are NOT .lb-overlay lightboxes, so they need their own checks.
     if (document.querySelector('.lb-overlay.visible')) return;
     if (document.getElementById('huddleViewer')?.classList.contains('visible')) return;
     if (document.querySelector('.nav-panel.open')) return;

@@ -1,28 +1,21 @@
 // @ts-check
 /**
  * calendar-team-chrome.js — what changes AROUND the grid when Team Week View opens or closes: the Team
- * button's words and spoken name, the month legend, the display's accessible name, the body class
- * index.css hangs the layout on, and the landscape paper rule.
+ * button's words and spoken name, the month legend, the display's accessible name, the body class index.css
+ * hangs the layout on, and the landscape paper rule.
  *
  * Handed the mode, never holding it: calendar-team-view.js owns whether Team View is on and calls
  * `applyTeamViewChrome` each time that changes (the toggle, a relaunch into the grid, "Who’s on with me").
- * It left that file because none of it reads the week, the grade or the shared cache.
+ * None of this reads the week, the grade or the shared cache.
  */
 
 /**
- * The landscape paper rule, owned by the MODE.
- *
- * Installed by a print button, the paper the roster landed on would depend on WHICH ROUTE you
- * printed by: the button gave A4 landscape, while Ctrl+P, the browser's File → Print and AirPrint
- * all fell through to the stylesheet's portrait — measured, by rendering the same page both ways
- * (297×210 against 210×297). (The `p` key does not print here: `initCalendarShortcuts` in
- * `calendar-keyboard.js` stops Team View's keys before it.) A seven-column grid of shift times is a
- * landscape document whichever control the reader happened to use.
- *
- * Owning it here also retires the leak it used to guard against. The rule is present exactly
- * while team view is, so it cannot linger into a later portrait calendar print; the old
- * "clear a leaked @page from a PRIOR print first" dance existed only because an `afterprint`
- * that iOS may never fire was the thing removing it.
+ * The landscape paper rule, owned by the MODE. Installed by a print button, the paper would depend on WHICH
+ * ROUTE printed: Ctrl+P, File → Print and AirPrint fall through to the stylesheet's portrait (measured:
+ * 297×210 against 210×297). (The `p` key does not print here: `initCalendarShortcuts` stops Team View's keys
+ * first.) A seven-column grid of shift times is landscape whichever control was used.
+ * Present exactly while team view is, so it cannot linger into a later portrait calendar print, and no
+ * `afterprint` (which iOS may never fire) has to remove it.
  */
 /** @param {boolean} on */
 function applyTeamPrintPage(on) {
@@ -43,12 +36,10 @@ export function applyTeamViewChrome(teamViewMode) {
     const teamBtn = document.getElementById('teamViewBtn');
     const legend  = document.querySelector('.legend');
     if (teamBtn) {
-        // AN ACTION IN BOTH VIEWS, NOT A TOGGLE. In Team view it names
-        // the view it goes BACK to, so it is neither chosen nor pressed: it wore the chosen gold
-        // and announced "pressed" while saying "Month". No `.active`, no `aria-pressed`.
-        // innerHTML, not textContent: the icon is a span the compact form hides, and a
-        // plain string here would put the raw emoji back the moment the view toggled. Static
-        // markup, no data — nothing here comes from a user or a document.
+        // AN ACTION IN BOTH VIEWS, NOT A TOGGLE: in Team view it names the view it goes BACK to, so it is
+        // neither chosen nor pressed — no `.active`, no `aria-pressed`. innerHTML, not textContent: the icon
+        // is a span the compact form hides, and a plain string would put the raw emoji back on the next
+        // toggle. Static markup, no data.
         teamBtn.innerHTML = teamViewMode
             ? '<span class="btn-ico" aria-hidden="true">📅</span> Month'
             : '<span class="btn-ico" aria-hidden="true">👥</span> Team';

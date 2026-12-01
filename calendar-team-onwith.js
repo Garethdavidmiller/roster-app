@@ -1,37 +1,35 @@
 // @ts-check
 /**
- * calendar-team-onwith.js — Team Week View's "On with" card: the colleagues whose duties overlap one
- * member's shift on one date, by role, above the week grid (owner, 27 Nov 2026: "Who's on with me?").
- * Opened from the day panel's "Who’s on with me" through `showWhoIsOn` (calendar-team-view.js).
+ * calendar-team-onwith.js — Team Week View's "On with" card: the colleagues whose duties overlap one member's
+ * shift on one date, by role, above the week grid (owner, 27 Nov 2026: "Who's on with me?"). Opened from the
+ * day panel's "Who’s on with me" through `showWhoIsOn` (calendar-team-view.js).
  *
- * Owns: who counts as a colleague for the card, the card's words and markup, which months it reads, and
- *   which dates it answers for.
+ * Owns: who counts as a colleague for the card, the card's words and markup, which months it reads, and which
+ * dates it answers for.
  * Does NOT own: the overlap arithmetic or its order (team-overlap.js, pure and unit-tested), which shift
- *   anybody is on (Team View's `effectiveDay`, handed in — the same resolution its grid cells draw, so the
- *   card and the grid beneath it cannot disagree), how a shift LOOKS (Team View's own cell, `cellDisplay`,
- *   handed in: the card's shifts are the grid's cells — tint, emoji and words), fetching (the card's months
- *   go through Team View's SHARED month fetch, never one of its own: CALENDAR_DATA.md 6), or when the card
- *   is shown (Team View's state).
+ * anybody is on (Team View's `effectiveDay`, handed in — the grid cells' own resolution, so card and grid
+ * cannot disagree), how a shift LOOKS (Team View's own cell, `cellDisplay`, handed in: tint, emoji and
+ * words), fetching (Team View's SHARED month fetch, never one of its own: CALENDAR_DATA.md 6), or when the
+ * card is shown (Team View's state).
  *
  * THE REDESIGN (owner, 28 Nov 2026: "very ugly and clunky. It also needs to be by role. I do not need to see
  * who I am on in the past with either"). Three rules came of it, each easy to undo:
  *   · BY ROLE — one section per Team View grade tab (CEA, CES, Dispatcher), the member's own role first and
- *     the rest in the tabs' order (`rolesInOrder`), so the card is organised as the grid beneath it is. One
- *     list of every role mixed, a grade tag on some rows, was the defect.
- *   · TODAY TO THREE WEEKS AHEAD (`onWithOffered`) — the day panel offers no button on a past day, nor after
- *     the Saturday that ends the week three weeks on (owner, 28 Nov 2026: a roster that far out is not yet the
- *     one people work), except Boxing Day, which is always offered; a date outside that reached any other way
- *     (a panel left open over midnight) draws nothing.
+ *     the rest in the tabs' order (`rolesInOrder`), organised as the grid beneath it is — never one mixed
+ *     list with a grade tag on some rows.
+ *   · TODAY TO THREE WEEKS AHEAD (`onWithOffered`) — no button on a past day, nor after the Saturday that
+ *     ends the week three weeks on (a roster that far out is not yet the one people work), except Boxing
+ *     Day, always offered; a date outside that reached another way (a panel open over midnight) draws none.
  *   · ONE LINE A COLLEAGUE — the name, their shift as the grid cell draws it, and the stretch together said
  *     quietly (`togetherWords`), in three tracks of fixed width (index.css) so every row lines up and none
- *     wraps at 320px. Colleagues working at times that share no minute are NOT listed: the grid beneath
- *     shows them, and a second list of them was most of the clutter.
+ *     wraps at 320px. Colleagues whose times share no minute are NOT listed: the grid beneath shows them,
+ *     and a second list of them was most of the clutter.
  *
  * THREE DAYS, NOT ONE. The day before is read for a colleague's overnight still on in the morning, and the
- * day after for the early a member's own overnight meets. A Sunday's day before is last week, and on the
- * 1st last month — outside the week — so the card says which months it reads (`months`, `dates`), and is
- * WITHHELD like the grid while any of them is still being checked or could not be (`decideDisplay`): a
- * half-read card would list somebody as on with you whose leave had not loaded yet.
+ * day after for the early a member's own overnight meets. A Sunday's day before is last week, and on the 1st
+ * last month — outside the week — so the card says which months it reads (`months`, `dates`), and is WITHHELD
+ * like the grid while any of them is still being checked or could not be (`decideDisplay`): a half-read card
+ * would list somebody as on with you whose leave had not loaded yet.
  *
  * Nobody absent, on leave or resting is listed, and never a reason: `workedTimes` only answers for a worked
  * day, and the card names a colleague's SHIFT, never why somebody is missing from it. A colleague working
@@ -146,11 +144,10 @@ function shiftChip(cellDisplay, member, date, sameDay = true) {
 }
 
 /**
- * A role's line when nobody in it is listed as on with the member. "Nobody on at the same time" is a claim
- * the card can make only when it knows every colleague's hours: a colleague working with no times recorded
- * (listed beneath, "Also working, times not recorded") may well be on with them, so with even one of those the
- * line says only what is known, "No confirmed overlap" (review, 30 Nov 2026: the two lines read one above the
- * other contradicted each other). Asked per role, as the line is drawn per role.
+ * A role's line when nobody in it is listed as on with the member. "Nobody on at the same time" can be
+ * claimed only when every colleague's hours are known: one working with no times recorded (listed beneath,
+ * "Also working, times not recorded") may be on with them, so with even one the line says only what is known,
+ * "No confirmed overlap" — the other line above it would contradict it. Asked per role, as the line is drawn per role.
  * @param {number} timesUnknown how many of the role's colleagues are working with no times recorded, that day or on
  *   a neighbouring day whose untimed work could reach the member's shift (team-overlap.js rule 8)
  * @returns {string}
