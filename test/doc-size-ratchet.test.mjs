@@ -73,7 +73,7 @@ const CAPS = {
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_000,
     'docs/A11Y_BASELINE.md':                 16_000,
-    'docs/AI_MAP.md':                        87_600,   // 1 Dec 2026: five Calendar modules out of calendar-app.js (one routing row, one grouped heading, their generated export lines)
+    'docs/AI_MAP.md':                        88_900,   // 1 Dec 2026: thirteen modules out of the Calendar, Pay and Link Designer coordinators (grouped headings and their generated export lines)
     'docs/AL_WORKBOOK.md':                   83_000,
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
     'docs/ARCHITECTURE.md':                  21_000,

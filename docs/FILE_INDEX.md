@@ -248,6 +248,8 @@ roster-app/
 ├── paycalc-transfer.js ← the pay-data BACKUP FORMAT and import rules; `validateBackup` is the TRUST BOUNDARY. Tested by paycalc-transfer.test.mjs. See also paycalc-key-parity.test.mjs.
 ├── paycalc-transfer-card.js ← the DOM half of the "Move Your Pay Data" card; restore REPLACES, never merges (its header says why)
 ├── paycalc-calc.js         ← pure pay maths: tax, NI, student loan, gross, the grades and tax years. See also paycalc-current-year.test.mjs.
+├── paycalc-calculate.js ← the ONE price-and-paint pass for the payslip on screen (`createCalculate`); applies no rule of its own. Its hand-offs are pinned by paycalc.test.mjs and paycalc-money-banner.test.mjs.
+├── paycalc-card-inputs.js ← what each control on the back-pay and Holiday Pay Premium cards re-runs (`wireBackPayInputs`, `wireHppInputs`). See also paycalc-backpay.spec.js, paycalc-cards.spec.js.
 ├── paycalc-help.js         ← the Pay Calculator's `?` panel text. Pure data
 ├── paycalc-migrations.js   ← the paycalc storage keys, the migrations and the saved-period decoder (a corrupt period is surfaced, never dropped)
 ├── paycalc-roster-suggestions.js ← the roster pre-fill engine. See also paycalc-roster-suggestions.test.mjs.

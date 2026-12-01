@@ -94,7 +94,7 @@ below, and run `npm run generate:ai-map`.
 | Inline date-range calendar widget (AL and Sick date pickers) | `admin-rangepicker.js` |
 | Roster PDF upload, review pipeline, cell state logic | `operations-roster-upload.js` |
 | Roster PDF parsing (Cloud Function) | `functions/index.js` (`parseRosterPDF`) + `functions/roster-parse-helpers.js` + `functions/roster-prompt.js` |
-| Pay calculator coordinator — calculate(), autosave, HPP, back-pay | `paycalc-app.js` + `paycalc.html` |
+| Pay calculator coordinator — autosave, HPP, back-pay; the price-and-paint pass, calculate() | `paycalc-app.js` + `paycalc.html`; `paycalc-calculate.js`; the money cards' inputs `paycalc-card-inputs.js` |
 | Pay calculator lightboxes — About, the `?` panels' wiring, YTD notice, decimal converter | `paycalc-lightboxes.js` |
 | Pay calculator period arithmetic, select UI, nav | `paycalc-periods.js` |
 | Pay calculator grade helpers, settings save/load | `paycalc-settings.js` |
@@ -749,8 +749,10 @@ What a page knows of those allowances, per scope, and the line for each state; A
 ### `roster-import-save.js`
 - **Exports:** `IMPORT_CHANGED_CODE` · `UNSENT_SAVES_DETAIL` · `importReplacedType` · `saveRosterWrites` · `refusalLine`
 
-### `paycalc-app.js`
-- **Exports:** `init`
+### `paycalc-app.js` / `paycalc-calculate.js` / `paycalc-card-inputs.js`
+- **Exports of `paycalc-app.js`:** `init`
+- **Exports of `paycalc-calculate.js`:** `createCalculate`
+- **Exports of `paycalc-card-inputs.js`:** `wireBackPayInputs` · `wireHppInputs`
 
 ### `paycalc-result-headline.js`
 - **Exports:** `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderActualCheck` · `renderYtdLine` · `wireYtdLine`

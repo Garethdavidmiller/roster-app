@@ -222,7 +222,11 @@ const CAPS = {
     // 1250 → 1200 (30 Nov 2026), brought DOWN with what left (1,227 to 1,130 measured): the payslip's header,
     // its tax-year tabs and the print line (paycalc-payslip-header.js) and two disclosures
     // (paycalc-disclosures.js) — none closing over coordinator state. Measured + 50, rounded up.
-    'paycalc-app.js':          1200,
+    // 1200 → 1000 on 1 Dec 2026, brought DOWN with what left (1,185 measured lines to 909): calculate(), the ONE
+    // price-and-paint pass, moved whole to paycalc-calculate.js and is handed the three pieces of state only this file
+    // holds; the back-pay and HPP cards' listeners went to paycalc-card-inputs.js. The static guards that read
+    // calculate()'s hand-offs read the new file, each mutation-checked. Measured + 50, rounded up.
+    'paycalc-app.js':          1000,
     // 1727 → 486 (v21.38): the store, the week editor, the Saved Changes list and the shift-type
     // table all moved out. Re-set to its new size plus the usual room — a cap left at 1800 over a
     // 486-line file is the "quietly generous" case this suite's own last check refuses.
