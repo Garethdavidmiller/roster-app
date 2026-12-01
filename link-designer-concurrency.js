@@ -1,44 +1,20 @@
 // @ts-check
 /**
- * link-designer-concurrency.js — the PURE decisions behind the Link Designer's co-editing safety.
- *
- * Two designers can have link-designer.html open at once. Everything that decides whether one of them is
- * about to overwrite the other lives here: no DOM, no Firebase, no timers — just the rules, so they
- * can be tested. `link-designer-design-store.js` makes the Firestore calls; `link-designer-app.js` keeps the
- * dialogs and the state.
- *
- * WHY THIS IS ITS OWN MODULE (v19.38). This logic has produced three separate bugs, every one of
- * them a silent overwrite of a colleague's work:
- *   · v16.19 — a rename wrote name-only, so a co-editor's baseline never moved and their next save
- *     reverted the rename with no prompt.
- *   · v16.23 — a rename advanced OUR baseline unconditionally, so if someone had saved in between,
- *     the next save skipped the conflict confirm entirely.
- *   · v17.18 — a failed post-save read-back left `loadedUpdatedAt = null` AND `baselineUnknown =
- *     false`, i.e. neither a known baseline nor a flag saying it was unknown, which disabled the
- *     guard completely.
- * Each was found by reasoning and pinned by nothing while the rules were inline in the coordinator, with
- * no seam to test through. The failure mode is silent by nature: the loser of the
- * race sees a successful save and only discovers the loss when they reopen the design. That is
- * exactly the shape that needs tests rather than care.
+ * link-designer-concurrency.js — the PURE decisions behind the Link Designer's co-editing safety: whether one
+ * designer is about to overwrite another. `link-designer-design-store.js` makes the calls;
+ * `link-designer-app.js` keeps the dialogs. Its own module because this logic produced three silent
+ * overwrites of a colleague's work (a name-only rename that never moved a co-editor's baseline; a rename that
+ * advanced ours over an intervening save; a failed read-back leaving neither a baseline nor an "unknown"
+ * flag). The loser sees a successful save — exactly the shape that needs tests.
  */
 
 /**
- * Is the server's version different from the one we loaded — i.e. did someone else save while this
- * page was open?
- *
- * Two independent ways to detect it, because the timestamp is not always available:
- *
- *  1. TIMESTAMP MISMATCH — we know what `updatedAt` was when we loaded, the server has a different
- *     one. Definitive.
- *  2. UNKNOWN BASELINE + SOMEONE ELSE'S NAME — a previous read-back failed, so we have no baseline
- *     to compare. Falling back to "is the last writer someone other than me?" is weaker but far
- *     better than treating an unknown baseline as "no conflict", which is what disabled the guard
- *     at v17.18.
- *
- * ACCEPTED LIMIT: two devices signed in under the SAME display name never conflict-prompt on path 2
- * (`updatedBy` is equal, so it looks like our own write). Inherent to identifying editors by name;
- * path 1 still catches it whenever a baseline is known.
- *
+ * Did someone else save while this page was open?
+ *  1. TIMESTAMP MISMATCH — the loaded `updatedAt` differs from the server's. Definitive.
+ *  2. UNKNOWN BASELINE + SOMEONE ELSE'S NAME — weaker, but far better than treating unknown as "no conflict"
+ *     (which once disabled the guard).
+ * ACCEPTED LIMIT: two devices under the SAME display name never prompt on path 2; path 1 still catches it
+ * whenever a baseline is known.
  * @param {{updatedAt?: any, updatedBy?: string, revision?: any}|null|undefined} data - the server document's data
  * @param {boolean} exists - whether the server document exists
  * @param {{loadedRevision?: number|null, loadedUpdatedAt: number|null, baselineUnknown: boolean, currentUser: string|null}} state
@@ -97,17 +73,10 @@ export function baselineAfterWrite(millis, ok = true) {
 }
 
 /**
- * The baseline after a write whose REVISION we know exactly (v22.18).
- *
- * This is the whole point of the counter: a transaction that read revision N and wrote N+1 knows
- * it wrote N+1, with no read-back and therefore no window for a colleague's save to be mistaken
- * for our own. `baselineAfterWrite` above stays for the two paths that genuinely cannot know —
- * a queued offline write, and a read-back that failed.
- *
- * `loadedUpdatedAt: null` here is NOT the v17.18 shape it resembles. That bug was a baseline that
- * knew nothing while claiming to be known; this one knows the revision, which `conflictOf` checks
- * first. The pairing is only dangerous when there is nothing else to compare.
- *
+ * The baseline after a write whose REVISION we know exactly: a transaction that read N and wrote N+1 needs no
+ * read-back, so a colleague's save cannot be mistaken for ours. `baselineAfterWrite` stays for a queued write
+ * or a failed read-back. `loadedUpdatedAt: null` here is safe: the revision is known, and `conflictOf` checks
+ * it first.
  * @param {number} revision the revision this write COMMITTED
  * @returns {{loadedRevision: number, loadedUpdatedAt: number|null, baselineUnknown: boolean}}
  */
@@ -157,18 +126,10 @@ export function nextRevision(serverData) {
 }
 
 /**
- * May a rename advance our local concurrency baseline to its own write?
- *
- * A rename bumps `updatedAt`, so it looks like a save to everyone else — which means it MUST bump
- * our baseline too, or a co-editor's next save silently reverts it (v16.19). But advancing blindly
- * is the opposite bug (v16.23): if someone saved between our load and our rename, moving our
- * baseline forward to our own write makes the next `conflictOf` see a match and skip the confirm,
- * overwriting their patterns with our stale copy.
- *
- * So: advance ONLY when the document we are about to rename is still exactly the one we loaded.
- * An unreadable pre-read (offline) counts as "cannot confirm" → do not advance; the next save then
- * prompts, which is the safe direction.
- *
+ * May a rename advance our baseline to its own write? A rename bumps `updatedAt`, so it MUST (or a
+ * co-editor's save reverts it) — but blindly would skip the confirm over an intervening save. So only when
+ * the document is still exactly the one we loaded; an unreadable pre-read (offline) does not advance, and the
+ * next save prompts.
  * @param {number|null} preTs - the doc's updatedAt (millis) read immediately BEFORE the rename write
  * @param {number|null} ourBaseline - the baseline we hold for that doc
  * @param {boolean} [preReadOk=true] - false when the pre-read threw
@@ -191,17 +152,10 @@ export function listRowSig(row) {
 }
 
 /**
- * A list as the page holds it NOW, with a collection read SINCE applied to it (whole-app check, Nov 2026).
- *
- * The answer describes the collection as it was when the read went out, and the page goes on meanwhile: a
- * refused save re-reads the list while its "Save mine as new" makes a copy, and a designer can save, rename
- * or delete. Replacing the list with the answer would drop that copy, list again a design the page had just
- * binned, and hand a design just saved here its version from before the save — a silent loss of the
- * designer's own work on the next reopen. So the answer is applied to the rows the page LEFT ALONE, and a row
- * new to the page joins; a row the page ADDED meanwhile is kept, one it REMOVED stays removed, and one it
- * CHANGED, or `holds`, is the page's own, at least as new as the answer's. Nothing changed meanwhile, the
- * result is the answer, row for row.
- *
+ * A list as the page holds it NOW, with a collection read SINCE applied: replacing the list would drop a
+ * "Save mine as new" copy, re-list a design just binned, or hand back a pre-save version. So the answer
+ * applies to rows the page LEFT ALONE and new rows join; rows the page ADDED, REMOVED or CHANGED (or `holds`)
+ * stay the page's. Nothing changed → the answer, row for row.
  * @template {{ id: string }} T
  * @param {T[]} now  the list as the page holds it when the answer lands
  * @param {T[]} answer  the rows the read returned
