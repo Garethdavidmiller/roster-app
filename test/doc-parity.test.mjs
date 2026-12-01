@@ -96,10 +96,11 @@ const modules = rootFiles.filter(f => !f.includes('.test.') && !f.startsWith('pl
 // The unit suites live in test/ since 24 Nov 2026; nothing named *.test.* is left at the root.
 const tests = readdirSync(new URL('./test/', REPO_ROOT_URL)).filter(f => f.endsWith('.test.mjs'));
 
-// MODULES in both, TESTS in CLAUDE.md only. That asymmetry is the real convention, not a
-// concession: AI_MAP hangs a test off the module it covers ("Tested by x.test.mjs"), which the
-// cross-cutting parity suites have no module to hang from. Requiring them there would force a
-// fictional owner for each, which is worse than not listing them.
+// MODULES in both the routing docs (CLAUDE.md + FILE_INDEX.md) and AI_MAP; TESTS in the routing docs
+// only. That asymmetry is the real convention, not a concession: AI_MAP hangs a test off the module
+// it covers ("Tested by x.test.mjs"), which the cross-cutting parity suites have no module to hang
+// from. Requiring them there would force a fictional owner for each, which is worse than not listing them.
+
 // ── KNOWN_LIMITATIONS.md STATES WHAT IS STILL TRUE ─────────────────────────────────────────────
 //
 // The file promises "intentional constraints and deferred work", so a reader must be able to take
@@ -223,7 +224,7 @@ test('every root TEST file is listed in CLAUDE.md', () => {
     // reached AI_MAP.md and not CLAUDE.md.
     const missing = tests.filter(f => !listed(ROUTING, f));
     assert.deepEqual(missing, [],
-        'these test files exist but CLAUDE.md does not list them:\n  ' + missing.join('\n  '));
+        'these test files exist but neither CLAUDE.md nor docs/FILE_INDEX.md lists them:\n  ' + missing.join('\n  '));
 });
 
 // The same rule for the BROWSER suite, which contract 1 above cannot see: it walks the repo root,
@@ -246,7 +247,7 @@ test('every e2e spec is routed in CLAUDE.md', () => {
     assert.ok(specs.length > 0, 'no e2e specs found — the guard would pass vacuously');
     const missing = specs.filter(f => !listed(ROUTING, f));
     assert.deepEqual(missing, [],
-        'these e2e specs exist but CLAUDE.md does not list them:\n  ' + missing.join('\n  '));
+        'these e2e specs exist but neither CLAUDE.md nor docs/FILE_INDEX.md lists them:\n  ' + missing.join('\n  '));
 });
 
 // A test file that is LISTED and never RUN is worse than one that is neither, because the listing

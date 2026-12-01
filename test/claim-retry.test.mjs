@@ -1,7 +1,7 @@
 // @ts-check
 // @lane hygiene
-// Tests for claim-retry.js — the pure stale-claim self-heal runner extracted from firebase-client.js
-// (v18.28). No mocks needed; the runner is Firebase-agnostic (deps injected). Part of test:hygiene.
+// Tests for claim-retry.js — the pure stale-claim self-heal runner behind firebase-client.js. No mocks
+// needed; the runner is Firebase-agnostic (deps injected).
 import { test, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { isClaimRetryable, runWithClaimRetry, isAccessFailure, abandonOnSignOut, SIGNED_OUT_CODE, saveFailureMessage, signedOutLine, watchIdentityLoss,
@@ -144,17 +144,16 @@ describe('abandonOnSignOut', () => {
     });
 });
 
-// THE WIRING. firebase-client.js loads in Node only behind the fake SDK, so the helper above could be
-// perfect and never called: removing it from withClaimRetry left every suite green. Every Admin write
-// goes through withClaimRetry, so this is the one line that has to hold. (Its behaviour through the
-// real module: firebase-client.test.mjs → "a write the rules refused stays a refusal".)
-test('withClaimRetry is runWatchedClaimRetry, watching the live auth state for the account it started as', async () => {
+// THE WIRING THE BEHAVIOUR TESTS CANNOT SEE. firebase-client.test.mjs drives withClaimRetry through the
+// real module ("a write the rules refused stays a refusal", "a retry is never sent as an account that
+// signed in during the token refresh"), which holds the account it starts as and the account asked at
+// retry time: deleting either fails there. What it cannot tell apart is WHERE the watch sits and WHICH
+// watch it is, nor the Storage upload's retry, which it cannot run — so those stay read from the source.
+test('withClaimRetry is runWatchedClaimRetry, watching the live auth state; the upload retry asks the account', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync(new URL('./firebase-client.js', REPO_ROOT_URL), 'utf8');
-    // BOTH markers must be found, in this order (test audit, 7 Nov 2026). The end marker used to read
-    // `export const writeWithClaimRetry`, which does not exist, so the slice ran to the end of the file
-    // and the uid and watch patterns below also matched guardCommit and the push save — any one of the
-    // three holding kept all three assertions green, and dropping the uid here survived every lane.
+    // BOTH markers must be found, in this order: an end marker that does not exist runs the slice to the
+    // end of the file, where the patterns below also match guardCommit and the push save.
     const start = src.indexOf('export async function withClaimRetry(');
     const end = src.indexOf('export function writeWithClaimRetry');
     assert.ok(start > -1 && end > start, `withClaimRetry was not found where expected (start ${start}, end ${end})`);
@@ -163,9 +162,6 @@ test('withClaimRetry is runWatchedClaimRetry, watching the live auth state for t
     assert.doesNotMatch(body, /abandonOnSignOut\(runWithClaimRetry\(/,
         'the watch is back around the whole run: a refused token refresh signs the account out, and a write the rules '
         + 'REFUSED is then reported "not confirmed" and blocks every later write until a reload');
-    assert.match(body, /uid: auth\.currentUser\?\.uid/, 'the account is captured when the request starts');
-    assert.match(body, /currentUid: \(\) => auth\.currentUser\?\.uid/,
-        'the retry is not asked about the account signed in NOW, so it can go out as another member (17 Nov 2026)');
     assert.match(body, /watch: cb => onAuthStateChanged\(auth, cb\)/, 'the watch is the real auth state');
     // The Storage upload's retry is the same runner, and owes the same check.
     const up = src.slice(src.indexOf('async function _uploadBytesWithClaimRetry('));
