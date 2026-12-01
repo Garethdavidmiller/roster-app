@@ -2,39 +2,28 @@
 /**
  * link-designer-tips.js — CARD_TIPS for link-designer.html's `?` panels.
  *
- * Pure data, no DOM. The shape is the one `tips-lightbox.js` renders and `tips-content.test.mjs`
- * pins. Extracted from `link-designer-app.js` at v22.32, for two reasons that arrived together:
+ * Pure data, no DOM. The shape is the one `tips-lightbox.js` renders and `tips-content.test.mjs` pins.
  *
  * ── THE CARD LEADS WITH ITS TABLE, AND THE EXPLANATION LIVES HERE ─────────────────────────────
  *
- * The Auto-generate card carried three paragraphs and a five-item list ABOVE the control it
- * introduces — measured at 360px, most of a screen of prose before the first input. The facts in
- * it are true and worth having, but they are the kind a designer reads once and the table is the
- * kind they use every time, so the order was upside down. The card now opens with one sentence;
- * everything that used to sit above the table — what the default was built against, what is in
- * it, and that it is a starting point to argue with — is the "The default table" section of the
- * `link-designer-generator` panel below. A `?` is where a first-time question goes, and the page already
- * has one on every card.
+ * Prose above the Auto-generate card's table filled most of a 360px screen before the first input; it is read once, the
+ * table used every time. So the card opens with one sentence, and what the default was built against, what is in it,
+ * and that it is a starting point to argue with is the "The default table" section of the `link-designer-generator`
+ * panel below.
  *
- * ── TWO OF THE OLD TIPS WERE UNTRUE, AND NOTHING COULD SEE IT ─────────────────────────────────
+ * ── HELP TEXT GOES STALE SILENTLY ─────────────────────────────────────────────────────────────
  *
- * The panel these replaced said the generator guarantees "start times only move later — never a
- * late finish then an early start". That was FALSE from v19.59, removed from the CARD's copy at
- * v20.04 (`.claude/rules/link-designer.md` → "The generator intro must not restate a guarantee"),
- * and survived in the panel for two further years of releases, because help text is prose and
- * prose about a feature is only checked by somebody who knows the feature. The same panel said the
- * table "starts pre-filled from the current roster" — true until v21.00, when the December 2026
- * default replaced the roster seed, and untrue for the thirty releases since.
+ * Two old tips were untrue for many releases: a guarantee that "start times only move later" which the generator never
+ * kept, and a table "pre-filled from the current roster" after the designed default replaced the seed. Prose about a
+ * feature is only checked by somebody who knows the feature. So the standing rule is the card's own
+ * (`.claude/rules/link-designer.md` → "The generator intro must not restate a guarantee"): describe what the generator
+ * DOES and point at the Design checks for what it achieved — never a promise about the result. "The default table"
+ * restates `link-designer-default-targets.js`'s header and must change with it; its figures are read from the table and
+ * its two verdicts ("exactly", "under the ceiling") checked in tips-content.test.mjs; the rest of its prose cannot fail
+ * a test.
  *
- * So the standing rule for THIS panel is the card's own rule: describe what the generator DOES and
- * point at the Design checks for what it achieved. Never a promise about the result. And when the
- * default table in `link-designer-default-targets.js` changes, the "The default table" section here is a
- * restatement of that module's header and has to change with it. Its figures are read from the table
- * and its two verdicts ("exactly", "under the ceiling") are checked against it in tips-content.test.mjs;
- * the rest of its prose cannot fail a test.
- *
- * The rotation length is `ROTATING_LINES`, imported — never a literal, which
- * `link-designer-rotation-parity.test.mjs` enforces across every `link-designer-*.js` file including this one.
+ * The rotation length is `ROTATING_LINES`, imported — never a literal (`link-designer-rotation-parity.test.mjs`
+ * enforces it here too).
  */
 
 import { ROTATING_LINES, DEFAULT_MAX_RUN, MIN_REST_MINUTES, WEEKENDS_OFF_AIM_PCT } from './link-designer-design.js';
@@ -42,8 +31,7 @@ import { buildDefaultTargets, OPENING_TURNS, CLOSING_TURNS, EVENING_TURNS_FROM_2
 import { CONTRACTED_DAYS_CEILING, contractedDaysFromCounts } from './link-designer-limits.js';
 
 /**
- * The default table's figures, READ from the table rather than typed (Nov 2026): the panel had
- * "15 / 14 / 10, five cover weeks, 218.6 against 219" as literals, true only until the table moved.
+ * The default table's figures, READ from the table rather than typed: literals were true only until the table moved.
  */
 export const DEFAULT_TABLE_FIGURES = (() => {
     const t = buildDefaultTargets();
@@ -74,9 +62,8 @@ export const CARD_TIPS = {
             ]},
             { heading: 'Multiple designs', items: [
                 { icon: '➕', html: 'Under <strong>···</strong> beside the design\'s name: <strong>New blank design</strong> starts afresh, and <strong>Save a copy as…</strong> copies the current one so you can try a variation.' },
-                // Added with the feature (v20.97). Without it the button is discoverable
-                // only by pressing it, and the two-step it opens then reads as a hurdle
-                // rather than as the check it is.
+                // Without it the button is discoverable only by pressing it, and its two-step reads as a hurdle rather
+                // than the check it is.
                 { icon: '⤓', html: '<strong>Import</strong> takes a design somebody has written down elsewhere — paste it from a spreadsheet, or type times, <strong>RD</strong> (rest day) and <strong>SP</strong> (a spare day — a whole line of SP is a cover week) a row per line. Press <strong>Preview import</strong> first: it tells you what would be saved, and anything it had to assume, before there is a Save button at all.' },
                 { icon: '🛡️', html: 'An import saves as a <strong>new</strong> design and never changes the one you have open. A cell it cannot read stops the whole import rather than quietly becoming a rest day — a design that arrives four duties light looks like a lighter week, not like a mistake.' },
                 { icon: '⇔', html: '<strong>Compare with…</strong>, under the same <strong>···</strong>, shows two designs side by side — cells that differ are highlighted in gold. Compare against any saved design or shortlisted proposal.' },
@@ -94,10 +81,8 @@ export const CARD_TIPS = {
             { icon: '📊', html: 'Each cell shows how many people are <strong>on duty during that hour</strong> — rows are days, columns are hours of the day' },
             // A cell counts everyone on duty at ANY point in its hour (links-analysis-1), so "at once" was wrong.
             { icon: '🔵', html: 'Darker blue = more people on duty at some point in that hour' },
-            // Since the staffed window (v19.54) a gap is any hour the station is OPEN with nobody on —
-            // the opening and closing hours included — and a shut hour is grey. The card's own note
-            // (link-designer-analysis.js) says the same; this used to call a blank cell "nobody on duty" and a
-            // gap a mid-day hole (links-app-13).
+            // A gap is any hour the station is OPEN with nobody on — opening and closing hours included — and a shut
+            // hour is grey, as the card's own note (link-designer-analysis.js) says.
             { icon: '🔴', html: 'A red <strong>0</strong> means a gap — the station is open and nobody is on duty, at the open and the close as much as mid-day' },
             // …and a gap SHORTER than the hour shows no 0 at all: the train note is asked to the minute
             // (links-analysis-1) and is what names it.
@@ -137,9 +122,8 @@ export const CARD_TIPS = {
                 // The rule from link-designer.md → "The generator intro must not restate a
                 // guarantee": this item points at the checks and promises nothing about the result.
                 { icon: '🔍', html: 'It makes <strong>no promise about the result</strong>. The Design checks and the Coverage heat map below say what the pattern actually came to — the rest between shifts, the runs, the weekends, the shape of each day. Read them before saving.' },
-                // Moved here from the grid panel (Nov 2026): the refusal is the generator's, and it
-                // refuses a TABLE OF TARGETS, not a design. It refuses a SURPLUS too, with the
-                // opposite remedies (links-app-13). The line count is fixed, so "spread the work over
+                // Here, not in the grid panel: the refusal is the generator's, of a TABLE OF TARGETS, not a design. It
+                // refuses a SURPLUS too, with the opposite remedies. The line count is fixed, so "spread the work over
                 // more lines" is no remedy and is not offered.
                 { icon: '⏱️', html: '<strong>Build refuses a table of targets that does not pay the contracted week exactly</strong> — under it or over it. The rotation has to average the contracted week with Sundays left out, and a <strong>cover week counts as a full week</strong>. Individual weeks vary — the average is what counts.' },
                 { icon: '➕', html: 'If it is <strong>short</strong>, it says how many hours of duty are missing. Only three things close that gap: more duties, longer ones, or more cover weeks.' },
@@ -149,9 +133,9 @@ export const CARD_TIPS = {
             // link-designer-default-targets.js's header; when that table changes, change this.
             { heading: 'The default table', items: [
                 { icon: '🚆', html: 'A new design starts from a table built against the <strong>December 2026 train service</strong>, not from today\'s roster. <strong>↺ Copy staffing from today\'s roster</strong> swaps in what the current roster actually provides; <strong>↺ Use the starting table (Short Run’s duties)</strong> returns to it.' },
-                // The figures are READ from the table (DEFAULT_TABLE_FIGURES, above). "The shortlisted
-                // designs staff the same number of duties each day" is a claim about link-designer-proposals.js,
-                // and tips-content.test.mjs checks it against every shortlisted grid.
+                // The figures are READ from the table (DEFAULT_TABLE_FIGURES). "The shortlisted designs staff the same
+                // number of duties each day" is a claim about link-designer-proposals.js, checked by
+                // tips-content.test.mjs against every shortlisted grid.
                 { icon: '📋', html: `Since the link became <strong>${ROTATING_LINES} lines</strong>, it has been the duties of <strong>Short Run</strong>, a proposal in the pack no longer on the shortlist — the shortlisted designs staff the same number of duties each day: ${DEFAULT_TABLE_FIGURES.weekday} on each weekday, ${DEFAULT_TABLE_FIGURES.sat} on a Saturday, ${DEFAULT_TABLE_FIGURES.sun} on a Sunday, with <strong>${DEFAULT_TABLE_FIGURES.cover} cover weeks</strong>.` },
                 { icon: '🌅', html: `At least ${DEFAULT_TABLE_FIGURES.open} on at the open and ${DEFAULT_TABLE_FIGURES.close} through to the close, every day; at least ${DEFAULT_TABLE_FIGURES.at22} still on at 22:00.` },
                 { icon: '⚖️', html: `Mon–Sat pays <strong>exactly</strong> the contracted week, at ${DEFAULT_TABLE_FIGURES.days} contracted days a year — under the ${DEFAULT_TABLE_FIGURES.ceiling} ceiling.` },

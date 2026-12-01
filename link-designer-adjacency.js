@@ -56,10 +56,8 @@ export const DEFAULT_BLOCK_TARGET = 3;
 // Rest is RD/OFF only — SPARE is NOT rest. `isRest` is link-designer-design.js's, shared with link-designer-fatigue.js.
 
 /**
- * The average start time of a line's worked days, or null when it has none that carry a time.
- *
- * A spare line returns null — deliberately. It has no times at all, so "how far did the working day
- * move" has no answer for it; see the module header on why null must not become zero.
+ * The average start time of a line's worked days, or null when none carries a time. A spare line returns null
+ * deliberately: "how far did the working day move" has no answer for it (the header: null must not become zero).
  * @param {Record<string, string>|null|undefined} row  a line: day key → shift
  */
 export function lineStartProfile(row) {
@@ -104,11 +102,8 @@ export function breakLength(a, b) {
 }
 
 /**
- * Rest in minutes between line w's Saturday duty and line w+1's Sunday duty, or null when either
- * day is not a timed duty.
- *
- * This is the one turnaround `runDesignChecks` cannot see from inside a single line: it is the
- * transition the ROTATION creates, and it exists only because of which line follows which.
+ * Rest in minutes between line w's Saturday duty and line w+1's Sunday duty, or null when either day is not a timed
+ * duty — the one turnaround `runDesignChecks` cannot see inside a line, created by which line follows which.
  * @param {Record<string, string>|null|undefined} a
  * @param {Record<string, string>|null|undefined} b
  */
@@ -197,13 +192,9 @@ export function spareSpread(patterns, order) {
 }
 
 /**
- * The longest run of consecutive worked days this order produces, across line boundaries.
- *
- * Delegates to `worstCaseWorkedRun`, which is the ONE reading of a run in this app — so a SPARE week
- * counts as **four** duties of seven and not seven (owner: four is what you work, plus possibly an RDW
- * Sunday on top). Counting seven reported the live main roster at 15 consecutive days against a true
- * 9. Do not re-derive it here.
- *
+ * The longest run of consecutive worked days this order produces, across line boundaries. Delegates to
+ * `worstCaseWorkedRun`, the ONE reading of a run — a SPARE week counts as **four** duties, not seven (seven read the
+ * live main roster at 15 against a true 9). Do not re-derive it here.
  * @param {Record<string, any>} patterns
  * @param {string[]} order
  */
@@ -222,12 +213,9 @@ function runSequence(/** @type {Record<string, any>} */ patterns, /** @type {str
 }
 
 /**
- * The optimiser's GRADIENT for the run cap — total excess over the target across every starting day.
- *
- * Not a statistic, and deliberately not reported: a run of 8 shows up again as a 7 from the next day
- * and a 6 from the one after — the multiplicity that makes the surface climbable. Penalising the
- * MAXIMUM, the optimiser stalled at 8 where a random search found 6. `blockExcess` sums for the same reason.
- *
+ * The optimiser's GRADIENT for the run cap — total excess over the target across every starting day. Not a statistic,
+ * never reported: a run of 8 reappears as a 7 and a 6 from the following days — the multiplicity that makes the surface
+ * climbable. Penalising the MAXIMUM stalled at 8 where a random search found 6. `blockExcess` sums for the same reason.
  * @param {Record<string, any>} patterns
  * @param {string[]} order
  * @param {number} target
@@ -282,13 +270,10 @@ export function scoreOrder(patterns, order, opts = {}) {
 }
 
 /**
- * The one walk round an order that both scorers share: every figure `cost` reads, plus the pieces
- * `scoreOrder` reports from (`abs`, `breaks`, `unmeasurable`, `spare`).
- *
- * WHY THE SEARCH DOES NOT CALL `scoreOrder`: a press of Generate scores a few thousand orders, and
- * `scoreOrder` measures figures the search never reads. The search calls this alone, with a
- * `profileOf` that reads each line's profile once per reorder. It is ONE copy of the arithmetic, so
- * the figure a designer is shown and the figure the search chose by cannot drift apart.
+ * The one walk round an order both scorers share: every figure `cost` reads, plus what `scoreOrder` reports from
+ * (`abs`, `breaks`, `unmeasurable`, `spare`). The search does not call `scoreOrder` (a press scores thousands of
+ * orders, and it measures figures the search never reads); it calls this with a `profileOf` reading each profile once
+ * per reorder. ONE copy of the arithmetic, so the figure shown and the figure chosen by cannot drift.
  * @param {Record<string, any>} patterns
  * @param {string[]} order
  * @param {(key: string) => number|null} profileOf - a line's `lineStartProfile`
@@ -347,11 +332,9 @@ export function cost(s, on, longWeekendTarget = 4, blockTarget = DEFAULT_BLOCK_T
     // day of run length per design) — say so. SAFE as a constraint because the `floor(lines / spares)` target
     // is always reachable.
     c += (s.spareExcess ?? 0) * 3000;
-    // Variety is the heaviest of the SWITCHES, because it works as a constraint rather than a
-    // preference: keep the blocks short, and let the other objectives arrange things inside that.
-    // Gentle pulls the opposite way — minimising the week-to-week step, taken to its limit, IS a
-    // block — so with both on the optimiser alternates, but alternates by the smallest step it can
-    // (early → middles → late rather than early → late), which is the answer that serves both.
+    // Variety is the heaviest SWITCH because it works as a constraint: keep blocks short and let the other objectives
+    // arrange things inside. Gentle pulls the other way (minimised step, at its limit, IS a block), so with both on the
+    // optimiser alternates by the smallest step it can (early → middles → late), serving both.
     if (on.variety)      c += blockExcess(s.blocks, blockTarget) * 400;
     // Only the EXCESS over the target costs ("no more than N", not "as few as possible"). WEIGHT CHOSEN BY
     // MEASUREMENT on the live seed, everything else on:
@@ -369,18 +352,17 @@ export function cost(s, on, longWeekendTarget = 4, blockTarget = DEFAULT_BLOCK_T
     // whole rest budget on a handful of lines and leave the rest of the rotation with none — "now
     // and again" is the requirement, not "as many as possible".
     if (on.longWeekends) c += Math.max(0, longWeekendTarget - s.longWeekends) * 240;
-    // REST ACROSS THE WEEK BOUNDARY IS CHARGED UNCONDITIONALLY TOO. Minimum rest is a GATE (owner:
-    // "That would never be allowed by Chiltern"), applied before this module sees the design; as a
-    // switch, unticked, the reorder put a 23:55 Saturday finish before a 07:15 Sunday start in 45 of 64
-    // combinations. `reorderLines` also FILTERS on it, because a weight can always be outbid.
+    // REST ACROSS THE WEEK BOUNDARY IS CHARGED UNCONDITIONALLY TOO. Minimum rest is a GATE (owner: "That would never be
+    // allowed by Chiltern"), applied before this module sees the design; as an unticked switch, the reorder put a 23:55
+    // Saturday finish before a 07:15 Sunday start in 45 of 64 combinations. `reorderLines` also FILTERS on it: a weight
+    // can always be outbid.
     c += (s.shortBoundary ?? 0) * 600;
     return c;
 }
 
 /**
- * A tiny seeded PRNG (mulberry32). Exists so ATTEMPTS below are reproducible: the same attempt
- * number always shuffles the same way, on every device. Never `Math.random`: two designers on
- * attempt 3 must be looking at the same design.
+ * A tiny seeded PRNG, so ATTEMPTS are reproducible on every device. Never `Math.random`: two designers on attempt 3
+ * must be looking at the same design.
  * @param {number} seed
  */
 function mulberry32(seed) {
@@ -465,11 +447,9 @@ export function reorderLines(patterns, { on = {}, longWeekendTarget = 4, blockTa
         }
         starts = [order];
     } else {
-        // Three seeded shuffles per attempt, best-of by cost. Three rather than one because a single
-        // shuffled start can land in a markedly poor minimum, and rather than many because each
-        // start pays a full 2-opt; three keeps a press comfortably fast while smoothing the floor.
-        // The seed mixes attempt and restart index with large odd constants so consecutive attempts
-        // do not walk near-identical shuffles.
+        // Three seeded shuffles per attempt, best by cost: one start can land in a poor minimum, and each pays a full
+        // 2-opt, so three keeps a press fast while smoothing the floor. The seed mixes attempt and restart with large
+        // odd constants so consecutive attempts do not walk near-identical shuffles.
         const RESTARTS = 3;
         starts = [];
         for (let r = 0; r < RESTARTS; r++) {
@@ -483,17 +463,14 @@ export function reorderLines(patterns, { on = {}, longWeekendTarget = 4, blockTa
         }
     }
 
-    // THE SPARE SPREAD IS A FILTER HERE, NOT JUST A WEIGHT: attempt 6's three shuffled starts all
-    // converged into minima carrying gaps 6,7,6,5 — a local search can only pay a price it can find a
-    // path away from. A candidate that breaks the even spread is not a worse candidate, it is not a
-    // candidate. If every start fails, fall back to the canonical greedy design: a duplicate of design
-    // 1 is a dull answer, an uneven one is a broken promise.
+    // THE SPARE SPREAD IS A FILTER HERE, NOT JUST A WEIGHT: a local search can only pay a price it can find a path away
+    // from (one attempt's three starts all converged on uneven gaps). A candidate breaking the even spread is not a
+    // candidate. If every start fails, fall back to the canonical greedy design: a duplicate is dull, an uneven one a
+    // broken promise.
     //
-    // MINIMUM REST IS A FILTER TOO: the generator's rest gate runs BEFORE this order is chosen, so a
-    // candidate with more short Saturday-into-Sunday turnarounds than it was handed is not a candidate.
-    //
-    // And if attempt 0 itself fails either filter, the order it was HANDED is kept: the generator's
-    // own order already keeps both promises.
+    // MINIMUM REST IS A FILTER TOO: the rest gate runs BEFORE this order is chosen, so a candidate with more short
+    // Saturday-into-Sunday turnarounds than it was handed is not a candidate. If attempt 0 itself fails either filter,
+    // the HANDED order is kept — the generator's own order keeps both promises.
 
     const scored = starts.map(s => {
         const r = twoOpt(s);

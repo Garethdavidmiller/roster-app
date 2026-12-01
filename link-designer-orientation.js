@@ -1,17 +1,16 @@
 // @ts-check
 /**
  * link-designer-orientation.js — the Link Designer's About panel and its orientation panel ("How this workspace
- * works"), and the header logo's way back to the calendar (out of link-designer-app.js on 1 Dec 2026).
+ * works"), and the header logo's way back to the calendar.
  *
- * Owns: About for this page (and the Operations link in it, shown to the admin only), the header logo's leave
- *   through the shared unsaved-work question, and the orientation panel — opened on a device's FIRST visit and
- *   from its row in About for ever after, archived to App Notices once, on its first close.
- * Does NOT own: whether there is unsaved work (`isDirty`, handed in: the working copy is the coordinator's), the
- *   leave question's words (page-session.js → `leaveAfterAsking`), About's lifecycle (about-lightbox.js) or the
- *   one-time-notice rules (overlay.js → `openNoticeIfClear`).
- * Edit here for: either panel. link-designer.md → The page binds it: the orientation panel NEVER expires — its
- *   audience is whoever arrives next — and `#linksHowBtn` closes About before opening it (two overlays share one
- *   Escape). Do not add an expiry.
+ * Owns About for this page (with the Operations link, admin only), the header logo's leave through the shared
+ * unsaved-work question, and the orientation panel — opened on a device's FIRST visit and from its row in About for
+ * ever after, archived to App Notices once, on its first close.
+ * Does NOT own whether there is unsaved work (`isDirty`, handed in), the leave question's words (page-session.js →
+ * `leaveAfterAsking`), About's lifecycle (about-lightbox.js) or the one-time-notice rules (overlay.js →
+ * `openNoticeIfClear`).
+ * link-designer.md → The page binds it: the orientation panel NEVER expires — its audience is whoever arrives next —
+ * and `#linksHowBtn` closes About before opening it (two overlays share one Escape). Do not add an expiry.
  */
 
 import { archiveNotice } from './notice-archive.js';
@@ -47,11 +46,10 @@ export function initLinksAbout({ currentUser, isAdmin, isDirty }) {
  * @param {{ closeAbout: (() => void)|null }} deps  About's close — "How this workspace works" dismisses it first
  */
 export function initLinksWelcome({ closeAbout }) {
-    // ORIENTATION, on a device's first visit and from its row in the About panel for ever after. It holds the three
-    // things a newcomer cannot work out from the screen: nothing here touches the live roster, the checks report rather
-    // than approve, and designs are shared. So it NEVER expires — as an expiring notice it was marked seen unshown
-    //. The ANNOUNCEMENT half is archived once, on the first close, and listed in App Notices for 180 days
-    // (since v26.46). Its own key since v19.51; the old beta key stays on devices, inert.
+    // ORIENTATION: the three things a newcomer cannot work out from the screen — nothing here touches the live roster,
+    // the checks report rather than approve, and designs are shared. So it NEVER expires (as an expiring notice it was
+    // marked seen unshown). The ANNOUNCEMENT half is archived once, on the first close, and listed in App Notices for
+    // 180 days. The old beta key stays on devices, inert.
     (function () {
         const NOTICE_DATE   = '2 Aug 2026';
         const WELCOME_KEY   = 'myb_links_welcome_seen';

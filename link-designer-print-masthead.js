@@ -1,17 +1,17 @@
 // @ts-check
 /**
- * link-designer-print-masthead.js — the printed sheet's masthead: which design, which version of it, the staffed
- * window it was drawn to, and when it was printed (out of link-designer-app.js on 1 Dec 2026). Pure: it returns
- * markup, and the page stamps it on every print prepare (link-designer-print.js → `createPrintPrep`'s `stamp`).
+ * link-designer-print-masthead.js — the printed sheet's masthead: which design, which version of it, the staffed window
+ * it was drawn to, and when it was printed. Pure: it returns markup, stamped on every print prepare
+ * (link-designer-print.js → `createPrintPrep`'s `stamp`).
  *
- * Owns: `printMastheadHtml` — the provenance is the SAVED document's and the grid the LIVE one's, so unsaved edits
- *   are SAID on the paper ("· includes unsaved changes"), a shortlisted proposal says it is built into the app, and a
- *   moved window says "(moved)": read away from the app, a moved window is otherwise invisible.
- * Does NOT own: what is open or whether it is dirty (link-designer-app.js), the save time's reading (`lastSaveTime`,
- *   link-designer-design-header.js — the masthead pill reads it too, so the two cannot disagree), or the date and
- *   clock words (date-format.js).
- * Edit here for: the masthead's lines. link-designer.md → Print binds the unsaved-changes line: the sheet goes to the
- *   assessing manager under somebody's name. Tested by link-designer-print-masthead.test.mjs.
+ * Owns `printMastheadHtml`: the provenance is the SAVED document's and the grid the LIVE one's, so unsaved edits are
+ * SAID on the paper ("· includes unsaved changes"), a shortlisted proposal says it is built into the app, and a moved
+ * window says "(moved)" — read away from the app, a moved window is otherwise invisible.
+ * Does NOT own what is open or dirty (link-designer-app.js), the save time's reading (`lastSaveTime`,
+ * link-designer-design-header.js — the masthead pill reads it too, so the two cannot disagree), or date and clock words
+ * (date-format.js).
+ * link-designer.md → Print binds the unsaved-changes line: the sheet goes to the assessing manager under somebody's
+ * name. Tested by link-designer-print-masthead.test.mjs.
  */
 
 import { escapeHtml } from './roster-data.js';

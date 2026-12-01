@@ -4,37 +4,26 @@
  *
  * Package 1 of the December 2026 plan (DECISIONS.md → The new CEA link). Pure — no DOM, no Firebase.
  *
- * WHY THIS EXISTS, and it is a stronger reason than the plan recorded.
+ * WHY IT EXISTS: a heat map that derives its span from the design (first to last duty, a GAP only strictly between)
+ * cannot see cover missing at the START or END of the day — the span shrinks to fit. A design where everybody finished
+ * at 14:20, leaving Marylebone unstaffed until the 23:55 close, rendered solid colour with **no gaps flagged at all**
+ * (measured). Storing the window makes the heat map "this design against the hours it must cover".
  *
- * The coverage heat map derived its own span from the design: it showed the hours between the first
- * and last duty anybody worked, and called an hour a GAP only when it fell strictly between them.
- * So the one thing it could not see was cover missing at the START or END of the day — the span
- * simply shrank to fit, and the missing hours left the table entirely. A 28-line design where
- * everybody finishes at 14:20, leaving Marylebone unstaffed from then until the 23:55 close,
- * rendered as a wall of solid colour with **no gaps flagged at all**. Measured, not supposed.
+ * PER-DESIGN, not global: a proposal may legitimately test a MOVED boundary (e.g. Sunday, where December 2026 movements
+ * fall after the current 23:25 finish), and compare can then set the current window beside a moved one — the argument
+ * you would put to the assessing manager.
  *
- * A design cannot be read against a window it does not carry. Storing the window turns the heat map
- * from "the shape of this design" into "this design against the hours it has to cover", which is
- * the question being asked of it.
- *
- * PER-DESIGN, not global: a proposal may legitimately test a MOVED boundary — the live example is
- * Sunday, where five December 2026 movements fall after the current 23:25 finish. Compare mode can
- * then put the current window beside a moved one, which is the argument you would actually put to
- * the assessing manager.
- *
- * **The trap that comes with per-design.** Compare mode highlights differing CELLS, not differing
- * WINDOWS. Two designs built to different spans would compare as though they were like for like, so
- * the override becomes a way to make an unfair comparison look fair. Anywhere two designs are shown
- * together — compare columns, the printed sheet — MUST state the window. `formatWindow` and
- * `windowsDiffer` exist for exactly that; do not render a comparison without them.
+ * **The trap that comes with per-design.** Compare highlights differing CELLS, not WINDOWS, so two designs built to
+ * different spans would compare as like for like — the override becomes a way to make an unfair comparison look fair.
+ * Anywhere two designs are shown together — compare columns, the printed sheet — MUST state the window, through
+ * `formatWindow` and `windowsDiffer`.
  */
 
 
 import { clockTextStatus } from './clock-input.js';
 /**
- * The CEA operating window today (owner, Aug 2026). Mon–Sat and Sunday are separate rows because
- * the operation genuinely differs; Saturday can split from Mon–Fri later if it ever diverges (the
- * generator already has three columns, so the plumbing exists).
+ * The CEA operating window today (owner, Aug 2026). Mon–Sat and Sunday are separate rows because the operation differs;
+ * Saturday can split from Mon–Fri later (the generator already has three columns).
  */
 export const DEFAULT_WINDOW = Object.freeze({
     monSat: Object.freeze({ start: '06:20', end: '23:55' }),
@@ -57,9 +46,8 @@ export function windowMinutes(value) {
 }
 
 /**
- * A window row's staffed span, in minutes since midnight. The one conversion both Coverage readings
- * make — link-designer-analysis.js for one design, link-designer-compare-analysis.js for two — which each kept a
- * private copy until v25.23. Call it on a NORMALISED row: its times are already valid.
+ * A window row's staffed span, in minutes since midnight — the one conversion both Coverage readings make
+ * (link-designer-analysis.js for one design, link-designer-compare-analysis.js for two). Call it on a NORMALISED row.
  * @param {{start: string, end: string}} row
  */
 export function rowMinutes(row) {
@@ -67,12 +55,9 @@ export function rowMinutes(row) {
 }
 
 /**
- * Pad a typed time to the canonical "HH:MM".
- *
- * The editor uses TEXT inputs, not `<input type="time">`: Chromium renders that widget in the OS's
- * 12-hour format even at en-GB, so a designer would have been setting "11:55 PM" beside a grid,
- * a heat map and a `formatWindow` line all reading 23:55. Measured in both locales. A text field
- * keeps one clock across the whole workspace; the cost is that padding is ours to do.
+ * Pad a typed time to the canonical "HH:MM". The editor uses TEXT inputs, not `<input type="time">`: Chromium renders
+ * that widget in 12-hour form even at en-GB ("11:55 PM" beside a workspace reading 23:55, measured). A text field keeps
+ * one clock across the workspace; padding is ours to do.
  * @param {unknown} value
  * @returns {string|null} "HH:MM", or null if it is not a time
  */
@@ -83,12 +68,9 @@ export function canonicaliseWindowTime(value) {
 }
 
 /**
- * Is this row a usable window — two real times, in order?
- *
- * A row that ENDS before it starts is rejected rather than wrapped. The rest of the workspace bans
- * a wrapping duty at the input boundary (`normaliseCustomShift`), and a window that wrapped past
- * midnight would make "inside the window" true for hours on two different days — which is not a
- * thing the heat map, a row per day, can express.
+ * Is this row a usable window — two real times, in order? A row ENDING before it starts is rejected, not wrapped: the
+ * workspace bans a wrapping duty at input (`normaliseCustomShift`), and a wrapping window makes "inside" true on two
+ * different days, which a heat map row per day cannot express.
  * @param {any} row
  */
 export function isValidWindowRow(row) {
@@ -98,17 +80,15 @@ export function isValidWindowRow(row) {
 }
 
 /**
- * Why a typed row cannot be the window, in the editor's words — or null when it can (17 Nov 2026). Every refusal
- * said "A finish must be after its start", so "2500", shaped to 25:00 as it is typed and no time of day, was blamed
- * on its order, and an emptied box on the same. Not a time, missing and out of order are three answers, asked in
- * that order. Takes what is in the boxes once `settleClockBox` has settled them.
+ * Why a typed row cannot be the window, in the editor's words — or null. Not a time, missing and out of order are three
+ * answers, asked in that order (one "A finish must be after its start" blamed "2500" — shaped to 25:00 — and an emptied
+ * box on order). Takes what is in the boxes once `settleClockBox` has settled them.
  *
- * **The editor takes only a WHOLE time, "HH:MM"** (external review of v26.87). A new time is always settled whole —
- * "630" and "6:30" typed afresh leave the box as 06:30 — so a box still reading "6:30" or "22:3" after it is left is
- * an EDIT of a time it held, which clock-input.js leaves as it is rather than guess (its rule 1). Read as a time,
- * Delete at the front of 16:30 became a 06:30 start, and the window grew by ten hours without a word. Such a box is
- * refused here, by name — `clockTextStatus` (clock-input.js), the reading every time box shares. `windowMinutes` stays lenient, because a stored "6:20" is the data's, not a guess: this is
- * the edit's boundary, not the data's.
+ * **The editor takes only a WHOLE time, "HH:MM".** A new time is always settled whole, so a box still reading "6:30" or
+ * "22:3" after it is left is an EDIT of a time it held, which clock-input.js leaves rather than guess (its rule 1).
+ * Read as a time, Delete at the front of 16:30 became a 06:30 start and grew the window by ten hours without a word.
+ * Refused here by name — `clockTextStatus` (clock-input.js). `windowMinutes` stays lenient: a stored "6:20" is the
+ * data's, and this is the edit's boundary.
  * @param {string} start @param {string} end
  * @returns {string|null}
  */
@@ -125,19 +105,12 @@ export function windowEditRefusal(start, end) {
 }
 
 /**
- * Read a stored window into the canonical shape, falling back to the default.
+ * Read a stored window into the canonical shape, falling back to the default. Validated PER ROW: the two rows are
+ * independent settings, so a good Sunday survives a corrupt Mon–Sat. NOT per FIELD: pairing a stored start with a
+ * default end invents a window nobody chose that looks deliberate on the printed sheet.
  *
- * Validated PER ROW. A design with a good Sunday and a corrupt Mon–Sat keeps the Sunday it was
- * saved with — the two rows are independent settings, so discarding a valid one because its
- * neighbour is broken would throw away a real decision. What is NOT done is per-FIELD fallback:
- * pairing a stored start with a default end would invent a window nobody chose, and it would look
- * deliberate on the printed sheet.
- *
- * A kept row comes back in the canonical "HH:MM" (`canonicaliseWindowTime`), as everything arriving
- * from Firestore is canonicalised: the rest of the workspace compares these as STRINGS, so a stored
- * "6:20" kept as typed read as a window moved from the standard 06:20 — on the masthead, in compare's
- * mismatch flag and on the printed sheet. The editor always pads; this is for a stored value it did
- * not write.
+ * A kept row comes back canonical "HH:MM" (`canonicaliseWindowTime`): the workspace compares these as STRINGS, so a
+ * stored "6:20" read as a moved window on the masthead, compare's mismatch flag and the printed sheet.
  * @param {any} raw  a stored window, unvalidated: what this function exists to check
  * @returns {{monSat: {start: string, end: string}, sun: {start: string, end: string}}}
  */
@@ -163,10 +136,8 @@ export function windowForDay(win, day) {
 }
 
 /**
- * Does the staffed window cover any part of clock hour `hour` on `day`?
- *
- * ANY part, deliberately: the day opens at 06:20, so the 06:00 hour is a staffed hour with cover
- * required in it. Treating it as outside the window would hide a genuine hole in the first duty.
+ * Does the staffed window cover any part of clock hour `hour` on `day`? ANY part, deliberately: the day opens at 06:20,
+ * so the 06:00 hour needs cover, and excluding it would hide a hole in the first duty.
  * @param {unknown} win  a window as stored — `normaliseWindow` reads it
  * @param {string} day
  * @param {number} hour - 0–23
@@ -179,13 +150,9 @@ export function isHourStaffed(win, day, hour) {
 }
 
 /**
- * The hour columns a heat map must show: every hour staffed on ANY day, plus any hour someone is
- * actually on duty.
- *
- * The second half is the point. Bounding the table by the window alone would hide a duty that runs
- * OUTSIDE it — which is precisely the thing a reviewer needs to see, since it means the design has
- * put someone on when the station is not open. The span therefore covers the union, and it is
- * `isHourStaffed` that tells the renderer which of those columns is inside the window.
+ * The hour columns a heat map must show: every hour staffed on ANY day, plus any hour someone is on duty. The second
+ * half is the point: a duty running OUTSIDE the window (someone on when the station is not open) is exactly what a
+ * reviewer must see. `isHourStaffed` tells the renderer which columns are inside.
  * @param {unknown} win  a window as stored — `normaliseWindow` reads it
  * @param {Record<string, {hours: number[]}>} hourly - calcHourlyCoverage output
  * @param {string[]} days
@@ -215,10 +182,8 @@ export function formatWindow(win) {
 }
 
 /**
- * Do two designs claim different staffed hours?
- *
- * The guard against the trap in the module header: compare mode diffs cells, so without this two
- * designs built to different spans would read as like-for-like.
+ * Do two designs claim different staffed hours? The guard against the header's trap: compare diffs cells, so without
+ * this two designs on different spans read as like-for-like.
  * @param {unknown} a  a window as stored — `normaliseWindow` reads it
  * @param {unknown} b  a window as stored — `normaliseWindow` reads it
  */
@@ -228,8 +193,7 @@ export function windowsDiffer(a, b) {
 }
 
 /**
- * Is this window the app default? Used so a design that never moved its boundaries does not shout
- * about it — the default is the norm and needs no announcement, a moved one always does.
+ * Is this window the app default? The default needs no announcement; a moved one always does.
  * @param {unknown} win  a window as stored — `normaliseWindow` reads it
  */
 export function isDefaultWindow(win) {

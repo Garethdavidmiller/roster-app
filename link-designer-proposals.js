@@ -1,59 +1,46 @@
 // @ts-check
 /**
- * link-designer-proposals.js — the SHORTLISTED designs for the new link, built into the Link Designer (v24.47).
+ * link-designer-proposals.js — the SHORTLISTED designs for the new link, built into the Link Designer.
  *
  * ── WHAT THESE ARE ─────────────────────────────────────────────────────────────────────────────
  *
- * The designs shortlisted for the new link (from January 2027) — Balanced V6, Level Crossing and
- * Middle Ground, since 8 Nov 2026 (v25.52) — copied cell for cell from each design's `.json` in
- * `docs/links-26/30-days-off/` (Balanced V6's in its `balanced/` subfolder). The shortlist was Second
- * Edition, Even Keel and Short Run on 3 Oct 2026; Closing Time joined it on 30 Oct (v25.01) and the
- * same day it was cut to two, In Step and Short Run (v25.02); Even Step, In Step's weeks with nothing
- * over 8h 30m Monday to Saturday, joined on 31 Oct as the recommendation (v25.04). On 5 Nov Common
- * Ground, which keeps seven of today's shift times and today's leave, took In Step's place, and the
- * same day the recommendation went (owner: "Remove the marks"): the three are listed A to Z, as the pack
- * lists them (`docs/links-26/tooling/fresh.mjs` → SHORTLIST) and as the New link page shows them — which
- * still sorts them itself, so neither list can quietly decide the other's order. On 8 Nov 2026 the
- * shortlist was drawn again for a new design target, no two closing weeks side by side (owner: "Put
- * Level Crossing, Middle Ground and Balanced V6 as the shortlist for now"): each of the three keeps
- * closing weeks apart and today's leave, where Common Ground, Even Step and Short Run each put closing
- * weeks together. The designs that left it are still in the pack and can still be imported — they are
- * just no longer built in.
- * The printed sheet names each one "<name> (<ref>)" — `ref` is the design code and the fingerprint
- * of its grid. They are held apart here because the name is a TITLE, and a title carrying a hash
- * truncated to "Even Keel — Dec 2026 (EK-..." on a phone (it was on the shortlist then); the ref
- * is shown beside it instead (the picker row, the masthead's who line, the printout), so a grid on
- * screen can still be matched to the paper in somebody's hand.
+ * The designs shortlisted for the new link (from January 2027) — Balanced V6, Level Crossing and Middle Ground since 8
+ * Nov 2026 (owner: "Put Level Crossing, Middle Ground and Balanced V6 as the shortlist for now"), each keeping closing
+ * weeks apart and today's leave — copied cell for cell from each design's `.json` in `docs/links-26/30-days-off/`
+ * (Balanced V6's in its `balanced/` subfolder). Earlier shortlists are in git log; the designs that left are still in
+ * the pack and importable. No recommendation (owner, 5 Nov 2026: "Remove the marks"): the three are A to Z, as the pack
+ * lists them (`docs/links-26/tooling/fresh.mjs` → SHORTLIST) and as the New link page shows them — which sorts them
+ * itself, so neither list quietly decides the other's order.
+ * The printed sheet names each "<name> (<ref>)" — `ref` is the design code and its grid's fingerprint. Held apart
+ * because the name is a TITLE (with a hash it truncated on a phone); the ref is shown beside it (picker row, masthead,
+ * printout), so a grid on screen can be matched to the paper in somebody's hand.
  *
  * ── WHY BUILT IN, AND NOT SAVED DESIGNS ────────────────────────────────────────────────────────
  *
- * Owner decision (3 Oct 2026): read-only proposals in the picker, not documents in `linkDesigns`.
- * A saved design can be edited, renamed, deleted and overwritten by any designer — which is right
- * for work in progress and wrong for the designs everything else is measured against. Built
- * in, they cannot be changed or binned by accident, there is no first-open write that two designers
- * could race into duplicates, and every designer sees the same shortlist. Opening one gives a WORKING
- * COPY that has never been saved: edit it freely, and the first save asks for a name and creates a
- * new design — the proposal itself is untouched.
+ * Owner decision (3 Oct 2026): read-only proposals in the picker, not documents in `linkDesigns`. A saved design can be
+ * edited, renamed, deleted and overwritten by any designer — right for work in progress, wrong for the designs
+ * everything else is measured against. Built in, they cannot be changed or binned by accident, no first-open write can
+ * race into duplicates, and every designer sees the same shortlist. Opening one gives a never-saved WORKING COPY: the
+ * first save asks for a name and creates a new design; the proposal is untouched.
  *
  * ── THE ONE RULE ───────────────────────────────────────────────────────────────────────────────
  *
- * **A proposal id never reaches Firestore.** Ids carry the `proposal:` prefix, and the coordinator
- * opens a proposal with NO saved-design id, so every write path (save, rename, delete) already
- * treats it as unsaved. `link-designer-proposals.test.mjs` pins that each design is `ROTATING_LINES` lines, meets the
- * hard limits, and matches its fingerprinted source.
+ * **A proposal id never reaches Firestore.** Ids carry the `proposal:` prefix, and the coordinator opens a proposal
+ * with NO saved-design id, so every write path (save, rename, delete) treats it as unsaved.
+ * `link-designer-proposals.test.mjs` pins that each design is `ROTATING_LINES` lines, meets the hard limits, and
+ * matches its fingerprinted source.
  *
- * If the shortlist changes, re-copy from the pack (the grids are the `patterns` of each `.json`, in
- * `docs/links-26/proposals/`, `docs/links-26/30-days-off/` or its `balanced/` subfolder), keep the printed
- * name, and the test will say whether the copy is faithful.
+ * If the shortlist changes, re-copy from the pack (each `.json`'s `patterns`, in `docs/links-26/proposals/`,
+ * `docs/links-26/30-days-off/` or its `balanced/` subfolder), keep the printed name, and the test says whether the copy
+ * is faithful.
  *
- * ── THE NAME KEPT, AND THE NAME SHOWN (17 Nov 2026) ───────────────────────────────────────────
+ * ── THE NAME KEPT, AND THE NAME SHOWN ─────────────────────────────────────────────────────────
  *
- * The printed names end " — Dec 2026", and the new link starts in January 2027 (owner, 8 Nov 2026 —
- * newlink-config.js → STARTS), so on screen and on a printout the date read as when it begins. The name
- * is KEPT as printed — it is what the pack's files say — and SHOWN without the date, through
- * `proposalDisplayName`, everywhere a proposal is named: the Link Designer picker, masthead, compare chips and
- * printed sheet, Keep only the shortlist and the New link page. The ref beside it still matches the paper.
- * A saved design may take neither form (`PROPOSAL_NAMES`), or two of one name would sit in one list.
+ * The printed names end " — Dec 2026", but the link starts in January 2027 (owner, 8 Nov 2026 — newlink-config.js →
+ * STARTS), so the date read as when it begins. The name is KEPT as printed (the pack's files say it) and SHOWN without
+ * the date through `proposalDisplayName` everywhere a proposal is named: the Link Designer picker, masthead, compare
+ * chips and printed sheet, Keep only the shortlist and the New link page. A saved design may take neither form
+ * (`PROPOSAL_NAMES`), or two of one name would sit in one list.
  */
 
 import { proposeCopyName } from './link-designer-design-naming.js';
@@ -177,8 +164,8 @@ export function proposalDisplayName(p) {
 }
 
 /**
- * Proposals A TO Z by the name shown, whatever order they arrive in: the one order New CEA Link and the Links Selector list
- * them in, so neither page's order decides the other's — and neither takes the built-in list's order on trust.
+ * Proposals A TO Z by the name shown, whatever order they arrive in: the one order New CEA Link and the Links Selector
+ * use, so neither page's order decides the other's, and neither trusts the built-in order.
  * @template {{ name: string }} P @param {ReadonlyArray<P>} proposals @returns {P[]}
  */
 export const proposalsAtoZ = (proposals) => [...proposals].sort((a, b) => proposalDisplayName(a).localeCompare(proposalDisplayName(b), 'en-GB'));
@@ -201,14 +188,12 @@ export function proposalById(id) {
 }
 
 /**
- * The name the first save of a proposal's working copy suggests: the design's own name, without the
- * date and never the ref, plus "— copy", numbered if taken. A copy is a new design, and
- * carrying the fingerprint over would label an edited grid with the fingerprint of one it no longer
- * matches.
+ * The name a proposal's first save suggests: its own name without the date and never the ref, plus "— copy", numbered
+ * if taken. A copy is a new design, and the fingerprint would label an edited grid with one it no longer matches.
  *
- * "Taken" is `nameConflict`'s answer, through `proposeCopyName` — the rule the save then applies — so it can never
- * be one the page refuses. A rule of its own (trim and lower-case) missed a saved name with a double
- * or no-break space in it, and the dialog pre-filled a name it then called a duplicate.
+ * "Taken" is `nameConflict`'s answer, through `proposeCopyName` — the rule the save applies — so it can never be one
+ * the page refuses (a trim-and-lower-case rule of its own missed a double or no-break space, pre-filling a name it then
+ * called a duplicate).
  * @param {Readonly<Proposal>} proposal
  * @param {Array<{ name?: string }>} existing
  */

@@ -1,48 +1,40 @@
 // @ts-check
 /**
- * link-designer-shortlist.js — "Keep only the shortlist": the admin's one-off clear-out of the OLDER saved
- * designs (v25.09, owner, 2 Nov 2026).
+ * link-designer-shortlist.js — "Keep only the shortlist": the admin's one-off clear-out of the OLDER saved designs
+ * (owner, 2 Nov 2026).
  *
  * ── WHAT THE OWNER ASKED FOR ───────────────────────────────────────────────────────────────────
  *
- * "Put the new shortlist proposals as the saved options in the links designer. Remove the older
- * ones." — and then, of the first version, which saved the three as ordinary editable designs:
- * "The shortlist should be read only." So the shortlist is NOT touched. The built-in designs stay
- * exactly what they are — built in (`link-designer-proposals.js`), read-only, at the top of the picker, the
- * owner's decision of 3 Oct 2026 — and what goes is everything that was saved before them. The
- * options left in the picker are the shortlist. The dialog names them from that list, so it says
- * the right three whichever they are (Balanced V6, Level Crossing and Middle Ground since 8 Nov 2026, A to Z).
+ * "Put the new shortlist proposals as the saved options in the links designer. Remove the older ones." — and then: "The
+ * shortlist should be read only." So the shortlist is NOT touched: the built-in designs (`link-designer-proposals.js`)
+ * stay read-only at the top of the picker (owner, 3 Oct 2026), and what goes is everything saved before them. The
+ * dialog names the shortlist from that list, so it says the right three whichever they are.
  *
  * ── WHY ONE DELIBERATE PRESS, AND NOT A MOVE ON PAGE OPEN ──────────────────────────────────────
  *
- * The 24-line designs went to the bin on page open (`isPre26Design`, 3 Oct), and that precedent
- * was looked at first. It does not carry over, for three reasons:
+ * Unlike the old-length designs' automatic move (`isPre26Design`):
  *
- *  1. "Older" here means EVERY design saved before the shortlist was settled, whoever saved it —
- *     not a shape a rule can recognise. Automatically, it would run on the first device to open the
- *     page, and the bin would name that person as having deleted three people's work.
- *  2. Nobody but the owner can see which designs that is. One press, behind a dialog that LISTS
- *     them by name and by who last saved each, shows the person who asked exactly what will move
- *     before anything does — and lets them cancel.
- *  3. A move on open would act on every page load that meets an old design — the whole Link Designer test
- *     suite included, which seeds old designs to test everything else.
+ *  1. "Older" means EVERY design saved before the shortlist was settled, whoever saved it — not a shape a rule can
+ *     recognise. Automatically, it would run on the first device to open the page, and the bin would name that person
+ *     as having deleted three people's work.
+ *  2. Only the owner can see which designs that is. One press, behind a dialog LISTING them by name and last saver,
+ *     shows exactly what will move before anything does — and can be cancelled.
+ *  3. A move on open would act on every page load meeting an old design — the whole Link Designer test suite included,
+ *     which seeds old designs.
  *
- * Nothing is destroyed: a moved design keeps its patterns in Recently deleted, and anyone can
- * restore it. A RESTORE stamps a new `updatedAt`, so a design brought back is no longer "older" and
- * is never offered again.
+ * Nothing is destroyed: a moved design keeps its patterns in Recently deleted. A RESTORE stamps a new `updatedAt`, so a
+ * restored design is no longer "older" and is never offered again.
  *
  * ── WHAT "OLDER" MEANS ─────────────────────────────────────────────────────────────────────────
  *
- * **Last saved before `OLDER_BEFORE`** — the start of 2 Nov 2026, the day the owner asked. A FIXED
- * date, not "before this press": a design somebody saves after the release is new work, and must
- * never be swept up by a press made later. It is also what makes the row go away by itself — once
- * every older design has moved, nothing matches and the ··· More sheet stops offering it, with no
- * flag to store anywhere. A design whose save time cannot be read is left alone: not knowing is
- * not "older".
+ * **Last saved before `OLDER_BEFORE`** — the start of 2 Nov 2026, the day the owner asked. A FIXED date, not "before
+ * this press": a design saved after the release is new work and must never be swept up later. It also makes the row go
+ * away by itself once nothing matches, with no flag stored anywhere. An unreadable save time is left alone: not knowing
+ * is not "older".
  *
- * Pure — no DOM, no Firebase. The move itself is the store's existing `binIfStill`, which asks
- * `isOlderDesign` again INSIDE its transaction, so a design a colleague saved after the dialog
- * opened is spared; the press is `link-designer-design-library.js`.
+ * Pure — no DOM, no Firebase. The move is the store's `binIfStill`, which asks `isOlderDesign` again INSIDE its
+ * transaction, so a design a colleague saved after the dialog opened is spared; the press is
+ * `link-designer-design-library.js`.
  */
 
 import { PROPOSALS, proposalDisplayName } from './link-designer-proposals.js';
@@ -85,8 +77,8 @@ export function olderDesigns(designs) {
 }
 
 /**
- * Is "Keep only the shortlist" offered? To the admin, while there is something older to move —
- * which is also why it disappears by itself once it has been used.
+ * Is "Keep only the shortlist" offered? To the admin, while there is something older to move — so it disappears by
+ * itself once used.
  * @param {{ isAdmin: boolean, designs: Array<{ updatedAt?: any }> }} o
  */
 export function canKeepOnlyShortlist({ isAdmin, designs }) {
@@ -115,9 +107,8 @@ export function keepOnlyShortlistMessage(older, { currentUser, dirty }) {
 }
 
 /**
- * The status line once the moves have settled. `moved` is what the transactions actually moved —
- * a design a colleague saved or deleted meanwhile is not counted — and `failed` is what could not
- * be moved at all, so the reader knows to press again.
+ * The status line once the moves have settled. `moved` is what the transactions actually moved (a design a colleague
+ * saved or deleted meanwhile is not counted); `failed` could not be moved at all, so the reader knows to press again.
  * @param {number} moved @param {number} failed
  */
 export function keptOnlyShortlistLine(moved, failed) {

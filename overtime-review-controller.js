@@ -1,32 +1,28 @@
 // @ts-check
 /**
- * overtime-review-controller.js — the REVIEWER's side of the Overtime page. One page carries both surfaces
- * (one subject, two sides), but the reviewer's planning horizon, week workspace, grade and day lenses,
- * creation preview and confirm bar are a different application from the member's form, so they have their own
- * coordinator.
+ * overtime-review-controller.js — the REVIEWER's side of the Overtime page. One page carries both surfaces (one
+ * subject, two sides), but the reviewer's planning horizon, week workspace, grade and day lenses, creation preview and
+ * confirm bar are a different application from the member's form, so they have their own coordinator.
  *
- * THE PLANNING HORIZON IS THE POINT OF THE PAGE: the one catastrophic failure is that nobody creates the
- * window — then nobody is outstanding, no reminder fires, and "no window" looks like "no overtime needed". So
- * the horizon renders FIRST, from the CALENDAR not Firestore, and a missed week keeps its row until its
- * Saturday has passed. Anything making these rows less prominent makes the feature less safe.
+ * THE PLANNING HORIZON IS THE POINT OF THE PAGE: the one catastrophic failure is that nobody creates the window — then
+ * nobody is outstanding, no reminder fires, and "no window" looks like "no overtime needed". So the horizon renders
+ * FIRST, from the CALENDAR not Firestore, and a missed week keeps its row until its Saturday has passed. Anything
+ * making these rows less prominent makes the feature less safe.
  *
- * WHICH READ IS LATEST, NOT MERELY WHICH WEEK IS SELECTED: two reads of the SAME week (Refresh, the
- * visibility refetch, a week press) can land out of order, painting an older snapshot under a newer "as at" —
- * behind while saying current. Hence `detailGeneration`: only the newest ticket paints. Coalescing would hand
- * Refresh the stale read it exists to replace.
+ * WHICH READ IS LATEST, NOT MERELY WHICH WEEK IS SELECTED: two reads of the SAME week (Refresh, the visibility refetch,
+ * a week press) can land out of order, painting an older snapshot under a newer "as at". Hence `detailGeneration`: only
+ * the newest ticket paints. Coalescing would hand Refresh the stale read it exists to replace.
  *
- * Its state keeps several async reads agreeing about which week is shown — that is the invariant, owned here
- * alone:
- *   · `horizonGeneration` / `detailGeneration` — GENERATION TICKETS (an older horizon read painting last
- *   showed pre-action counts and stale milestones).
+ * Its state keeps several async reads agreeing about which week is shown — the invariant, owned here alone:
+ *   · `horizonGeneration` / `detailGeneration` — GENERATION TICKETS (an older horizon read painting last showed
+ *   pre-action counts and stale milestones).
  *   · `selectedWeek` — re-checked after every await.
  *   · `horizonByWeek` — a week's milestones for the detail read.
- *   · `reviewGrade` / `reviewDay` — held ACROSS re-renders (the workspace is rebuilt per week); grade
- *   survives a week switch, day does not.
+ *   · `reviewGrade` / `reviewDay` — held ACROSS re-renders (the workspace is rebuilt per week); grade survives a week
+ *   switch, day does not.
  *   · `pendingWeek` — what Create is armed for, nothing else.
  *   · `detailFetchedAt` / `horizonFetchedAt` — the visibility refresh's debounce.
- *   · `weekShown` / `horizonShown` — the newest snapshot drawn, restored with its age when a re-read fails
- *   (overtime-ui-3, -11).
+ *   · `weekShown` / `horizonShown` — the newest snapshot drawn, restored with its age when a re-read fails.
  * Not session, identity, tabs, nav, the member's form or chrome. Renders via `overtime-manager.js`, reads via
  * `overtime-data.js`; the page's four DOM helpers are injected.
  */
@@ -83,9 +79,9 @@ export function createReviewController({ el, esc, renderLoading, renderError, de
 // ── Upcoming weeks (the planning horizon) ───────────────────────────────────────────────────
 
 /**
- * Read and draw the horizon. `quiet` is a REFRESH (overtime-ui-3): rows already on screen stay there
- * while it reads and if it fails — then with a line saying how old they are — because a loading line
- * or an error card in their place would take away the one surface that shows a week nobody created.
+ * Read and draw the horizon. `quiet` is a REFRESH: rows on screen stay while it reads and if it fails (then with a line
+ * saying how old they are) — a loading line or error card in their place would remove the one surface that shows a week
+ * nobody created.
  * @param {{ quiet?: boolean }} [opts]
  */
 async function loadHorizon({ quiet = false } = {}) {
@@ -113,11 +109,9 @@ async function loadHorizon({ quiet = false } = {}) {
         chip.textContent = missing ? `${missing} without a form` : 'All created';
         chip.hidden = false;
     }
-    // PAST WEEKS. The server has always sent `retained` — every week still inside the 13-week
-    // retention, newest first — and this page fetched it and threw it away. So the moment a
-    // week's Saturday passed, its submissions became unreachable, while the member's own screen
-    // promised "forms are kept for around 13 weeks". A reviewer asking "who was available the
-    // week we made that call?" had no answer in the app, from data already crossing the wire.
+    // PAST WEEKS: the server sends `retained` (every week inside the 13-week retention, newest first). Thrown away, a
+    // week's submissions became unreachable the moment its Saturday passed, while the member's screen promised "forms
+    // are kept for around 13 weeks" — and "who was available the week we made that call?" had no answer.
     const shown = new Set(weeks.map((/** @type {any} */ w) => w.weekEnding));
     const past = (r.data.retained || [])
         .filter((/** @type {any} */ w) => !shown.has(w.weekEnding));
@@ -126,10 +120,9 @@ async function loadHorizon({ quiet = false } = {}) {
     horizonShown = { weeks, past, readAt: OTD.correctedNow() };
     paintHorizon(host, horizonShown, false);
 
-    // OPEN THE WEEK BEING PLANNED rather than gating on a list (View is how you switch week). First load only
-    // — a chosen week survives a refresh.
-    // NOT THE EARLIEST WEEK WITH A FORM: the first horizon row is always the current week, already closed and
-    // rostered. The week being planned is the earliest still OPEN; if none, the most recent created week
+    // OPEN THE WEEK BEING PLANNED rather than gating on a list (View switches week); first load only — a chosen week
+    // survives a refresh. NOT THE EARLIEST WEEK WITH A FORM: the first horizon row is always the current week, already
+    // closed and rostered. The week being planned is the earliest still OPEN; if none, the most recent created week
     // (better than an empty card).
     if (!selectedWeek) {
         const created = weeks.filter((/** @type {any} */ w) => w.exists);
@@ -166,18 +159,13 @@ function paintHorizon(host, { weeks, past, readAt }, stale) {
 function renderHorizonRow(w) {
     const { label, tone } = rowStateCopy(w.state);
     const counts = w.exists ? countsCopy(w.expected || 0, w.received || 0) : '';
-    // An OPEN week whose audience has grown since it was created. The frozen population is
-    // right for everything already recorded, but somebody invited afterwards is not in it —
-    // and with the whole horizon pre-created, that is EVERY week they could answer.
-    // The scheduler tops these up nightly; this is the same thing, now, when you have just
-    // invited somebody and want them to see a form.
+    // An OPEN week whose audience has grown since creation. The frozen population is right for everything recorded, but
+    // somebody invited afterwards is not in it — and with the horizon pre-created, that is EVERY week they could
+    // answer. The scheduler tops these up nightly; this does it now, for a reviewer who has just invited somebody.
     //
-    // ONE SERVER-SIDE NUMBER, not two subtracted here. This used to be
-    // `audienceCount - expected`, and those count different populations: `expected` is net of
-    // withdrawals while the top-up compares against every participant document. So one use of
-    // "Stop asking" gave the row a permanent "Add 1" that reported "Nobody new to add" and came
-    // straight back. The arithmetic now lives beside the code that performs the action — see
-    // `canAdd` in functions/overtime.js.
+    // ONE SERVER-SIDE NUMBER, never two subtracted here: `audienceCount - expected` counts different populations
+    // (`expected` is net of withdrawals, the top-up compares every participant document), so one "Stop asking" left a
+    // permanent "Add 1" that reported "Nobody new to add". See `canAdd` in functions/overtime.js.
     const shortBy = w.exists && Number.isInteger(w.canAdd) ? w.canAdd : 0;
     const action = w.exists
         ? `${shortBy > 0
@@ -186,13 +174,10 @@ function renderHorizonRow(w) {
            <button type="button" class="ot-row-btn" data-open="${esc(w.weekEnding)}"
                    aria-pressed="${selectedWeek === w.weekEnding}">View</button>`
         : (w.canCreate
-            // Secondary, not primary: the week opens by itself overnight, so the button is the "I want
-            // it now" shortcut rather than the thing a reviewer must remember to press. Making it the
-            // loudest control on the row would teach a habit the system exists to remove.
-            //
-            // Unless the row is RED (`tone: 'bad'`) — the overnight run failed, or the first deadline
-            // has already passed with no form — where that reasoning inverts exactly: a recessive
-            // button under a red label reads as "nothing you can do".
+            // Secondary, not primary: the week opens by itself overnight, so this is the "I want it now" shortcut, and
+            // making it the loudest control would teach the habit the system exists to remove. Unless the row is RED
+            // (`tone: 'bad'` — the overnight run failed, or the first deadline passed with no form), where that
+            // reverses: a recessive button under a red label reads as "nothing you can do".
             ? `<button type="button" class="ot-row-btn${tone === 'bad' ? ' ot-row-btn--primary' : ''}" data-create="${esc(w.weekEnding)}">Open now</button>`
             : '');
     // A deadline that has gone is stated in the past tense (overtime-ui-16): the first row is always
@@ -231,12 +216,10 @@ function renderPastWeekRow(w) {
 // ── Creating a window ───────────────────────────────────────────────────────────────────────
 
 /**
- * Preview first, always: the server runs the SAME code for preview and commit, so what is approved is what is
- * created — and the participant count is the part worth approving.
- * A PRESS THAT SHOWS NOTHING HAS NOT HAPPENED: the dry run takes seconds on 4G and the page was unchanged
- * throughout, so reviewers pressed again ("it still keeps saying Open now"). The busy state disables EVERY
- * create button: a second preview would resolve into the one confirm bar, which names only the week it is
- * armed for.
+ * Preview first, always: the server runs the SAME code for preview and commit, so what is approved is what is created —
+ * and the participant count is the part worth approving. A PRESS THAT SHOWS NOTHING HAS NOT HAPPENED: the dry run takes
+ * seconds on 4G with the page unchanged, so reviewers pressed again. The busy state disables EVERY create button: a
+ * second preview would resolve into the one confirm bar, which names only the week it is armed for.
  * @param {string} weekEnding
  * @param {HTMLElement} btn the button pressed — it is the thing that has to change
  */
@@ -273,23 +256,16 @@ async function previewWindow(weekEnding, btn) {
 }
 
 /**
- * Top an existing OPEN week up to the current audience — the "Add N" row action.
- *
- * No confirm bar, unlike creating a week. Creating one freezes a population and cannot be
- * undone; this only ADDS people the audience already includes, to a week they can still answer.
- * The worst outcome is that somebody is asked who could have been asked anyway, so a
- * confirmation would be ceremony rather than a safeguard — and this is the button somebody
- * presses immediately after inviting a colleague, where a second step is friction at the exact
- * moment they want to see it work.
- *
+ * Top an existing OPEN week up to the current audience — the "Add N" row action. No confirm bar, unlike creating a week
+ * (which freezes a population and cannot be undone): this only ADDS people the audience already includes to a week they
+ * can still answer. The worst outcome is asking somebody who could have been asked anyway, so a confirmation would be
+ * ceremony — friction at the moment somebody has just invited a colleague and wants to see it work.
  * @param {string} weekEnding @param {HTMLElement} btn
  */
 async function topUpWeek(weekEnding, btn) {
-    // Disarm any earlier preview: the flash below re-arms Create from `pendingWeek`, which would
-    // leave it live under a message about a different week. AND AGAIN AFTER THE WAIT (whole-app
-    // review, Nov 2026): Add is not a button a preview locks, so a preview still preparing when this
-    // was pressed could land during the call and re-arm — and the message below then replaced its
-    // question with Create still live for that other week.
+    // Disarm any earlier preview: the flash below re-arms Create from `pendingWeek`, leaving it live under a message
+    // about a different week. AND AGAIN AFTER THE WAIT: a preview still preparing could land during the call and
+    // re-arm, and the message below then replaced its question with Create live for that other week.
     pendingWeek = null;
     const label = btn.textContent;
     btn.textContent = 'Adding…';
@@ -317,12 +293,8 @@ async function topUpWeek(weekEnding, btn) {
 }
 
 /**
- * Put the pressed button into a busy state and lock its siblings; returns the undo.
- *
- * Returning the restore rather than exposing a `setCreateIdle` keeps the two halves impossible
- * to separate — the failure mode here is a button left disabled for ever on an error path, and
- * that is a page the reviewer has to reload.
- *
+ * Put the pressed button into a busy state and lock its siblings; returns the undo. Returning the restore keeps the two
+ * halves inseparable — a button left disabled for ever on an error path is a page the reviewer must reload.
  * @param {HTMLElement} btn
  * @returns {() => void}
  */
@@ -341,16 +313,9 @@ function setCreateBusy(btn) {
 }
 
 /**
- * Reserve the space the fixed confirm bar occupies, so it cannot cover the row it is asking
- * about.
- *
- * The bar is `position: fixed; bottom: 0` and measured 199px tall at 390px — taller than a week
- * row. Nothing compensated for it, so opening it hid the last row or two of the list, and
- * pressing "Open now" on the LAST week put the question directly on top of the thing it named.
- *
- * Measured rather than a constant: the bar wraps to two, three or four lines depending on the
- * week label and the viewport, so any number written here would be wrong somewhere.
- *
+ * Reserve the space the fixed confirm bar occupies, so it cannot cover the row it asks about: `position: fixed; bottom:
+ * 0` and 199px tall at 390px, it hid the last rows, and "Open now" on the LAST week put the question on top of the
+ * thing it named. Measured, not a constant: the bar wraps to two to four lines with the week label and viewport.
  * @param {boolean} on
  */
 function reserveConfirmSpace(on) {
@@ -359,12 +324,9 @@ function reserveConfirmSpace(on) {
 }
 
 /**
- * The Create button is armed by `pendingWeek` and by nothing else.
- *
- * A failed preview disarms the bar but leaves it on screen carrying the error — and the button
- * beside that error stayed enabled, doing nothing at all when pressed (`if (!pendingWeek)
- * return`). A control that looks live and silently refuses reads as a broken page, which is
- * exactly the wrong impression to give somebody who has just been told something failed.
+ * The Create button is armed by `pendingWeek` and nothing else. A failed preview leaves the bar on screen with the
+ * error, and an enabled button beside it that silently did nothing reads as a broken page — the wrong impression right
+ * after being told something failed.
  */
 function armConfirmBar() {
     const btn = /** @type {HTMLButtonElement|null} */ (el('otConfirmCreate'));
@@ -385,18 +347,16 @@ function wireConfirmBar() {
         btn.disabled = true;
         const week = pendingWeek;
         const r = await OTD.createOvertimeWindow(week, { dryRun: false });
-        // Re-arm from `pendingWeek`, not unconditionally: a failure keeps the week pending, so the
-        // press can be repeated (a second create of a week that exists answers with that week), and
-        // only a success clears it. Unless a preview of ANOTHER week landed while this was out
-        // (48-hour review): the message below is about THIS week, so Create must not stay armed for
-        // that one under it.
+        // Re-arm from `pendingWeek`, not unconditionally: a failure keeps the week pending so the press can be repeated
+        // (a second create of an existing week answers with that week); only success clears it. Unless a preview of
+        // ANOTHER week landed meanwhile: the message below is about THIS week, so Create must not stay armed for that
+        // one under it.
         if (pendingWeek !== week) pendingWeek = null;
         armConfirmBar();
         if (!r.ok) {
-            // A create whose answer never came is not a failure — the window may exist. Say so, and
-            // say what to do, rather than inviting a second create that would look like a failure
-            // too (it would return the existing window, which is right, but reads as confusing). The
-            // list is re-read, so "check the list" checks a current one (overtime-ui-10).
+            // A create whose answer never came is not a failure — the window may exist. Say so and what to do, rather
+            // than inviting a second create that would also read as confusing. The list is re-read, so "check the list"
+            // checks a current one.
             if (writeOutcomeUnknown(r)) {
                 flashConfirm('Couldn\'t confirm whether the week was created — it may still have been created. '
                     + 'Close this and check the list.', false);
@@ -436,9 +396,9 @@ function flashConfirm(html, ok) {
 }
 
 /**
- * A write whose answer never came (overtime-ui-10). The server may have done it — added people and
- * told them, or stood somebody down and taken the week off their page — so it is neither reported
- * as a failure nor left unread. Both writes are idempotent, so a second press after the re-read is safe.
+ * A write whose answer never came. The server may have done it (added people and told them, or stood somebody down), so
+ * it is neither reported as a failure nor left unread. Both writes are idempotent, so a second press after the re-read
+ * is safe.
  * @param {string} weekEnding @param {string} what e.g. "whether anyone was added to"
  */
 async function unknownOutcome(weekEnding, what) {
@@ -449,9 +409,9 @@ async function unknownOutcome(weekEnding, what) {
 }
 
 /**
- * A refusal about the REVIEWER rather than the action (the overtime-core lead): for these the server
- * puts a sentence in its code field, which read as "(Forbidden — reviewer access required)" after the
- * action's words. And `offline`: nothing was sent. Null for anything the action words itself.
+ * A refusal about the REVIEWER rather than the action: the server puts a sentence in its code field for these, which
+ * read as "(Forbidden — reviewer access required)" after the action's words. And `offline`: nothing was sent. Null for
+ * anything the action words itself.
  * @param {{ code?: string, status?: number }} r
  */
 function accessRefusal(r) {
@@ -500,17 +460,10 @@ function selectWeek(weekEnding, { scroll = true } = {}) {
     const host = el('otWeekContent');
     if (card) card.hidden = false;
     if (hint) hint.textContent = weekLabel(weekEnding);
-    // CLEAR THE RATIO BEFORE THE TITLE CHANGES UNDER IT.
-    //
-    // The chip is written only by a SUCCESSFUL `renderWeekDetail`, so switching weeks used to
-    // leave the previous week's `5/8` sitting beside the new week's name — through the whole
-    // load, and permanently if that load failed. That is the same "two answers to one question"
-    // the chip's own code worries about three functions down, one level up: there the mismatch
-    // is between the chip and the card, here it is between the chip and the title beside it,
-    // and a reader has no way to tell which half is stale.
-    //
-    // Empty is the honest state and it costs nothing to show: `.card-year-chip` is hidden while
-    // `:empty`, so the header simply has no chip until there is a number to put in it.
+    // CLEAR THE RATIO BEFORE THE TITLE CHANGES UNDER IT. Only a SUCCESSFUL `renderWeekDetail` writes the chip, so
+    // switching weeks left the previous week's `5/8` beside the new week's name through the load — permanently if it
+    // failed: two answers to one question, with no way to tell which half is stale. Empty is honest and free:
+    // `.card-year-chip` is hidden while `:empty`.
     const chip = el('otWeekChip');
     if (chip) chip.textContent = '';
     if (host) renderLoading(host, 'Loading availability…');
@@ -534,18 +487,15 @@ async function renderWeekDetail(weekEnding) {
     if (!host) return;
     const win = horizonByWeek.get(weekEnding);
     if (!win) {
-        // The week has left the horizon (a rebuild after it crossed retention mid-session).
-        // A silent return here would strand whatever the card shows — including a disabled
-        // "Refreshing…" button, which wireRefresh promises can never survive — so say what
-        // happened and clear the selection instead (external sweep).
+        // The week has left the horizon (it crossed retention mid-session). A silent return would strand what the card
+        // shows — including a disabled "Refreshing…" button, which wireRefresh promises can never survive — so say what
+        // happened and clear the selection.
         selectedWeek = null;
         weekShown = null;
         host.innerHTML = '<div class="ot-state">That week is no longer available — pick a week above.</div>';
-        // EMPTY, not `hidden`. `selectWeek` clears this chip by writing '' and relying on
-        // the `.card-year-chip:empty { display: none }` rule; setting `hidden` here was a second
-        // mechanism that nothing ever undoes, so once this branch ran the ratio was gone for the
-        // rest of the page life — a later week would write `4/6` into an element still hidden.
-        // One way it goes away, one way it comes back.
+        // EMPTY, not `hidden`: `selectWeek` clears this chip by writing '' and relying on `.card-year-chip:empty {
+        // display: none }`; a `hidden` set here was a second mechanism nothing undid, so a later week wrote `4/6` into
+        // an element still hidden. One way it goes, one way it comes back.
         const chip = el('otWeekChip');
         if (chip) chip.textContent = '';
         return;
@@ -594,13 +544,10 @@ function paintShown(host, { weekEnding, win, data, dates, now }, refreshFailed) 
 }
 
 /**
- * The card header's `received/expected` chip, from the SAME population the card counts.
- *
- * Withdrawn participants come out of BOTH halves of the chip, exactly as they come out of the
- * counts inside the card. A chip reading 4/6 above a card reading "4 of 5" is two answers to one
- * question, and the reader has no way to tell which is the mistake — and the same goes for the
- * GRADE lens, which the chip ignored until the whole-app review (Oct 2026): "1/2" above "0 of 1
- * form received" under CES. So it is repainted when the grade changes, too.
+ * The card header's `received/expected` chip, from the SAME population the card counts. Withdrawn participants leave
+ * BOTH halves, as they leave the counts inside: a chip reading 4/6 above "4 of 5" is two answers to one question with
+ * no way to tell which is wrong. The same for the GRADE lens ("1/2" above "0 of 1 form received" under CES), so it is
+ * repainted when the grade changes too.
  * @param {any} data @param {string} grade  'ALL' or one grade
  */
 function paintWeekChip(data, grade) {
@@ -617,11 +564,10 @@ function paintWeekChip(data, grade) {
  *
  * ── IT ASKS FIRST, AND IT RE-READS AFTERWARDS ───────────────────────────────────────────────
  *
- * Confirming is not ceremony: this is the one control on the page that changes what another
- * person's record is measured against, and "Stop asking" sits inches from "Open" on a list a
- * reviewer scrolls with a thumb. Re-reading rather than patching the local copy is the same
- * rule the rest of this coordinator follows — the server owns the population, and a page that
- * drew the outcome it hoped for would disagree with the next reload if the write had failed.
+ * The one control that changes what another person's record is measured against, inches from "Open" on a list scrolled
+ * with a thumb — so it confirms. Re-reading rather than patching the local copy is this coordinator's rule: the server
+ * owns the population, and a page drawing the hoped-for outcome would disagree with the next reload if the write
+ * failed.
  * @param {string} weekEnding @param {string} memberName @param {boolean} ask
  */
 async function setAsking(weekEnding, memberName, ask) {
@@ -677,9 +623,9 @@ async function setAsking(weekEnding, memberName, ask) {
         selectWeek,
         wireConfirmBar,
         /**
-         * The coordinator's visibility handler asks this; the debounce rule lives here. The HORIZON
-         * too, on the same debounce (overtime-ui-3): re-reading only the week let a row that guards
-         * the one catastrophic failure ("did not open overnight") go stale above a fresh card.
+         * The coordinator's visibility handler asks this; the debounce rule lives here. The HORIZON too, on the same
+         * debounce: re-reading only the week let the row guarding the one catastrophic failure ("did not open
+         * overnight") go stale above a fresh card.
          */
         refreshIfStale() {
             if (Date.now() - horizonFetchedAt >= detailRefreshDebounceMs) loadHorizon({ quiet: true });
@@ -688,11 +634,10 @@ async function setAsking(weekEnding, memberName, ask) {
             renderWeekDetail(selectedWeek);
         },
         /**
-         * The reviewer's side has left the screen. The confirm bar goes with it — fixed to the foot, it
-         * covered the member's Submit bar after a switch to "My availability" (css-overtime-guides lead)
-         * — and a Create armed for a week no longer in view is disarmed. `clear`: the session was lost
-         * mid-visit, and the sign-in that covers the page is hidden in print, so what was read under the
-         * account goes too, and no read still out may paint it back (overtime-ui-4).
+         * The reviewer's side has left the screen. The confirm bar goes with it (fixed to the foot, it covered the
+         * member's Submit bar), and a Create armed for a week no longer in view is disarmed. `clear`: the session was
+         * lost mid-visit, and the covering sign-in is hidden in print, so what was read under the account goes too, and
+         * no read still out may paint it back.
          * @param {{ clear?: boolean }} [opts]
          */
         standDown({ clear = false } = {}) {

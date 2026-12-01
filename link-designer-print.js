@@ -5,32 +5,30 @@
  *
  * ── WHY EVERY `<details>` IS OPENED, AND BY SCRIPT ──────────────────────────────────────────────
  *
- * CSS cannot open a disclosure for print: Chromium hides a closed `details`'s content through an
- * internal slot no author rule reaches (measured: a `@media print` override still printed 13 of the
- * fatigue panel's 24 rows). The sheet goes to the assessing manager, so dropping completed checks
- * from it is the false-assurance failure the Design checks exist to prevent. Restoring afterwards
- * matters the other way round: printing must not expand for good what the designer collapsed.
+ * CSS cannot open a disclosure for print: Chromium hides a closed `details`'s content through an internal slot no
+ * author rule reaches (measured: a `@media print` override still printed 13 of the fatigue panel's 24 rows). The sheet
+ * goes to the assessing manager, so dropping completed checks from it is the false-assurance failure the Design checks
+ * exist to prevent. Restoring afterwards matters too: printing must not expand for good what the designer collapsed.
  *
  * ── FOUR RULES AN EDIT CAN BREAK ────────────────────────────────────────────────────────────────
  *
- * 1. **The Print button prepares before `window.print()`, not only `beforeprint`** (v23.20): iOS
- *    Safari fires no `beforeprint` for AirPrint. And it starts from the page on screen — a print
- *    still in force from a sheet that never said it ended is put back first.
- * 2. **The "Printed" time is stamped on every prepare**, before the idempotency check, so a print
- *    after one whose restore never came does not carry the earlier time.
- * 3. **Preparing is idempotent.** Where both routes fire, a second snapshot would record every
- *    disclosure as already open, and the restore would leave the workspace expanded.
- * 4. **A print is over when the reader is back** (Nov 2026, as fip-guide.js). `afterprint` is the
- *    event iOS does not send for AirPrint, and its sheet need not change the page's visibility, so
- *    `_printPrepared` could stick for good. The print sheet is MODAL, so any touch, key or scroll the
- *    page receives after a prepare means it has gone. The prepare's own effects must not end it:
- *    opening the disclosures moves the page, so a scroll counts only once the page has moved from
- *    where it stood after they opened, and only on screen (an engine laying the page out for paper
- *    fires `scroll` without the reader). The pointerdown and keydown that START a print come before
- *    its click, so they cannot end it; and a blocking `window.print()` lets nothing reach the page.
+ * 1. **The Print button prepares before `window.print()`, not only `beforeprint`**: iOS Safari fires no `beforeprint`
+ *    for AirPrint. It starts from the page on screen — a print still in force from a sheet that never said it ended is
+ *    put back first.
+ * 2. **The "Printed" time is stamped on every prepare**, before the idempotency check, so a print after one whose
+ *    restore never came does not carry the earlier time.
+ * 3. **Preparing is idempotent.** Where both routes fire, a second snapshot would record every disclosure as already
+ *    open, and the restore would leave the workspace expanded.
+ * 4. **A print is over when the reader is back** (as fip-guide.js). iOS sends no `afterprint` for AirPrint, and its
+ *    sheet need not change visibility, so `_printPrepared` could stick for good. The print sheet is MODAL, so any
+ *    touch, key or scroll after a prepare means it has gone. The prepare's own effects must not end it: opening the
+ *    disclosures moves the page, so a scroll counts only once the page has moved from where it stood after they opened,
+ *    and only on screen (an engine laying out for paper fires `scroll` unprompted). The pointerdown and keydown that
+ *    START a print come before its click, so they cannot end it; a blocking `window.print()` lets nothing reach the
+ *    page.
  *
- * Shared with fip-guide.js in BEHAVIOUR, not in code: that page is a classic script with its own
- * country-print state, and a module both could import would carry that state or a hook for it.
+ * Shared with fip-guide.js in BEHAVIOUR, not code: that page is a classic script with its own country-print state,
+ * which a shared module would have to carry or hook.
  */
 
 const PRINT_END_EVENTS = /** @type {const} */ (['pointerdown', 'keydown', 'scroll']);

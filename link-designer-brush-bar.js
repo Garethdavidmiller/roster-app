@@ -1,32 +1,27 @@
 // @ts-check
 /**
- * link-designer-brush-bar.js — the paint bar above the Link Designer design grid (`#brushBar`): which chips it
- * shows, the armed brush, and arming or disarming it. The single source of truth for the armed
- * brush: the coordinator and the grid only ASK for it (`armed`) or disarm it (`dearm`).
- *
- * Moved out of link-designer-app.js on 25 Nov 2026 (the coordinator's maintainability split), its bodies and
- * comments as they were. The brush was a `let` in the coordinator, read by the grid's input and the
- * Escape key; it now lives here, and the working copy is read through `getDesign`.
+ * link-designer-brush-bar.js — the paint bar above the Link Designer design grid (`#brushBar`): which chips it shows,
+ * the armed brush, and arming or disarming it. The single source of truth for the armed brush: the coordinator and the
+ * grid only ASK for it (`armed`) or disarm it (`dearm`); the working copy is read through `getDesign`.
  *
  * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
  *
- * 1. **The chips are the times THIS DESIGN is made of** (`brushTimes`, v21.14), never a fixed list.
- *    A fixed list painted shifts the design did not contain and could not paint the ones it did —
- *    measured once, an overlap of zero — and still looked as if it worked. An empty design falls back
- *    to the default table, and no night or past-midnight duty is ever offered (`normaliseCustomShift`).
+ * 1. **The chips are the times THIS DESIGN is made of** (`brushTimes`), never a fixed list: a fixed list painted shifts
+ *    the design did not contain and could not paint those it did (measured once: an overlap of zero) while looking as
+ *    if it worked. An empty design falls back to the default table; no night or past-midnight duty is ever offered
+ *    (`normaliseCustomShift`).
  * 2. **The armed brush is unioned in**, so a chip cannot vanish mid-paint.
- * 3. **The bar is redrawn after a paint only when its SIGNATURE changes** (`renderIfChanged`): a drag
- *    paints cell by cell, and a redraw per cell would tear out the chips under the stroke.
- * 4. **A chip shows BOTH times**, as the cell it paints does: several shifts share a start, and
- *    start-only chips were identical pairs painting different shifts (v19.43). Its name is
- *    `cellName`'s, what it shows first.
- * 5. **The chips are new elements on every render**, so the armed one is lit again, or the brush
- *    stays armed with nothing lit.
- * 6. **A Custom… time re-renders the bar with it** (links-app-6) — it is usually not on the bar, so
- *    arming it lit nothing — and focus goes to its chip, the Custom… button having been replaced.
+ * 3. **The bar is redrawn after a paint only when its SIGNATURE changes** (`renderIfChanged`): a drag paints cell by
+ *    cell, and a redraw per cell would tear out the chips under the stroke.
+ * 4. **A chip shows BOTH times**, as the cell it paints does: several shifts share a start, and start-only chips were
+ *    identical pairs painting different shifts. Its name is `cellName`'s, what it shows first.
+ * 5. **The chips are new elements on every render**, so the armed one is lit again, or the brush stays armed with
+ *    nothing lit.
+ * 6. **A Custom… time re-renders the bar with it** — usually not on the bar, arming it lit nothing — and focus goes to
+ *    its chip, the Custom… button having been replaced.
  *
- * `brushTimes` is pure and tested by link-designer-brush-bar.test.mjs; the bar itself by e2e/link-designer.spec.js
- * ("every paint chip is a shift the design actually contains", in both directions).
+ * `brushTimes` is tested by link-designer-brush-bar.test.mjs; the bar by e2e/link-designer.spec.js ("every paint chip
+ * is a shift the design actually contains", in both directions).
  */
 
 import { escapeHtml } from './roster-data.js';

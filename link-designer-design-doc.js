@@ -19,17 +19,10 @@ import { normalisePatterns, ROTATING_LINES } from './link-designer-design.js';
 import { normaliseWindow } from './link-designer-window.js';
 
 /**
- * The pre-multi-design singleton (v12.46), migrated to a named design on first load and thereafter
- * ignored. Named here because the migration is where this module's second defect lived.
- *
- * **It was the ONLY read path that skipped `normalisePatterns`** — both into memory and into the new
- * Firestore document, so the un-canonicalised times were persisted permanently. Of every document in
- * the collection this is the one guaranteed to be legacy: it predates multi-design, so it is the
- * likeliest to hold the unpadded times `canonicaliseShift` exists for. It also wrote no `window`.
- *
- * Neither was reachable for a workspace that already has designs (the migration runs only when the
- * collection holds none, live or binned), which is exactly why it survived — it runs once, for one
- * document, on a visit nobody is watching.
+ * The pre-multi-design singleton, migrated to a named design on first load and thereafter ignored. Its migration once
+ * skipped `normalisePatterns` — both into memory and into the new document, persisting unpadded times permanently — and
+ * wrote no `window`; this is the one document guaranteed to be legacy. It runs once, for one document, on a visit
+ * nobody is watching, which is how it went unseen.
  */
 export const LEGACY_DOC_ID = 'combined-28';
 
@@ -81,10 +74,8 @@ export function isPre26Design(entry, lines = ROTATING_LINES) {
 }
 
 /**
- * Deep-copy a patterns map — one fresh row object per line.
- *
- * A shallow copy is not enough: the grid writes `patterns[pos][day]`, so sharing the ROW objects
- * still lets an edit reach through into whatever the copy was made from.
+ * Deep-copy a patterns map — one fresh row object per line. Shallow is not enough: the grid writes
+ * `patterns[pos][day]`, so shared ROW objects let an edit reach into whatever the copy was made from.
  * @param {Record<string, any>|null|undefined} patterns
  * @returns {Record<string, any>}
  */
@@ -117,13 +108,9 @@ export function designFromDoc(id, data) {
 }
 
 /**
- * A DELETED design read from a Firestore document.
- *
- * `deletedAt` is passed through as-is, INCLUDING the null a `serverTimestamp()` reads back as on the
- * device that just wrote it. `link-designer-deletion.js` depends on that distinction: an unresolved
- * `deletedAt` counts as deleted (so the design leaves the picker immediately) but never as
- * purgeable (an age you cannot read is not an age that has expired). Coercing it here would collapse
- * the two.
+ * A DELETED design read from a Firestore document. `deletedAt` passes through as-is, INCLUDING the null a
+ * `serverTimestamp()` reads back as on the writing device: `link-designer-deletion.js` counts an unresolved `deletedAt`
+ * as deleted (so the design leaves the picker at once), and coercing it here would lose that.
  * @param {string} id
  * @param {Record<string, any>} data
  * @returns {BinEntry}
@@ -140,15 +127,12 @@ export function binEntryFromDoc(id, data) {
 }
 
 /**
- * The Firestore write body for a design.
+ * The Firestore write body for a design. `updatedAt` is the CALLER's (a `serverTimestamp()` sentinel, or a preserved
+ * legacy value) because this module must not import the Firebase SDK — the whole point is loading in Node.
  *
- * `updatedAt` is the CALLER's (a `serverTimestamp()` sentinel, or a preserved value on the legacy
- * migration) because this module must not import the Firebase SDK — it is the one thing that would
- * stop it loading in Node, which is the whole point of extracting it.
- *
- * `firestore.rules` allows exactly `['name','patterns','updatedAt','updatedBy']` plus the optional
- * deleted pair, `window`, and the `revision` the store adds — so nothing else may be added here
- * without the rules moving first, or every save permission-denies.
+ * `firestore.rules` allows exactly `['name','patterns','updatedAt','updatedBy']` plus the optional deleted pair,
+ * `window`, and the store's `revision` — nothing else may be added without the rules moving first, or every save
+ * permission-denies.
  * @param {{name?: string, patterns?: Record<string, any>, window?: any}} design
  * @param {{updatedBy: string, updatedAt: any}} meta
  */
@@ -163,11 +147,9 @@ export function docPayload(design, { updatedBy, updatedAt }) {
 }
 
 /**
- * The live, editable copy of a design — what the grid renders and mutates.
- *
- * Carries no `updatedAt`/`updatedBy`: those describe the SAVED document, and holding them on the
- * working copy is how a sheet ends up printing somebody else's "Last saved by" over your unsaved
- * edits. The coordinator reads them from the `designs[]` entry instead.
+ * The live, editable copy of a design — what the grid renders and mutates. No `updatedAt`/`updatedBy`: they describe
+ * the SAVED document, and on the working copy a sheet prints somebody else's "Last saved by" over your unsaved edits.
+ * The coordinator reads them from the `designs[]` entry.
  * @param {{id: string, name?: string, patterns?: Record<string, any>, window?: any, revision?: number|null}} entry
  */
 export function workingCopy(entry) {
@@ -198,8 +180,8 @@ export function binEntryFrom(entry, deletedBy) {
 }
 
 /**
- * Move a binned entry back to the live list. THIS is the v19.55 path — the window has to come with
- * it, or the next save writes the app default over the boundary the design was built to.
+ * Move a binned entry back to the live list. The window must come with it, or the next save writes the app default over
+ * the boundary the design was built to.
  * @param {BinEntry|{id: string, name?: string, patterns?: Record<string, any>, window?: any, revision?: number|null}} entry
  * @param {{updatedAt: any, updatedBy: string, revision?: number|null}} meta
  * @returns {DesignEntry}

@@ -29,30 +29,23 @@ import { COMPARE_ACTIVE_FALLBACK } from './link-designer-compare.js';
 import { analyse } from './link-designer-analyse.js';
 import { DAY_LABELS } from './link-designer-grid-cells.js';   // the grid's own day names, not a second list
 
-// The rotation LENGTH is imported — it used to be a local copy of
-// 28 alongside link-designer-app.js's own pair, with a comment claiming they "stay in step without a shared
-// import". Three literals kept in step by hope is how a grid renders one number of rows while the
-// checks examine a different one, silently — and the rotation has since gone 28 -> 22,
-// which would have made all three wrong in three different ways.
+// The rotation LENGTH is imported, never a local literal: literals "kept in step" by hope render one number of rows
+// while the checks examine another, silently.
 const TOTAL_POS = ROTATING_LINES;
 /** The minimum rest in words, from the generator's own gate figure — never typed as "12". */
 const MIN_REST_HOURS = `${MIN_REST_MINUTES / 60} hours`;
 
 /**
- * The ORR family whose rows this panel ROLLS UP into one line while they are all not-applicable.
- * It must equal the `family` string `link-designer-fatigue.js` stamps on those factors — a mismatch would
- * silently stop the rollup and print seven near-identical rows instead, so it is named once here
- * rather than written out at each of the three use sites.
+ * The ORR family whose rows this panel ROLLS UP into one line while all are not-applicable. It must equal the `family`
+ * `link-designer-fatigue.js` stamps — a mismatch silently stops the rollup and prints seven near-identical rows — so it
+ * is named once here.
  */
 const NIGHT_FAMILY = 'Night shifts';
 
 /**
- * The scale the demand row is shaded against — the profile's own busiest hour, computed once at
- * module load because the profile is a constant.
- *
- * Deliberately NOT the cover grid's peak. The two rows measure different things in different units
- * (people on duty · cars per hour), so a shared scale would be arithmetic with no meaning. What each
- * row shows is its own shape, and it is the shapes a reader puts side by side.
+ * The scale the demand row is shaded against — the profile's own busiest hour, computed once (the profile is a
+ * constant). NOT the cover grid's peak: people on duty and cars per hour are different units, so a shared scale is
+ * meaningless; each row shows its own shape, and the shapes are what a reader compares.
  */
 const DEMAND_PEAK = peakCars(DEC_2026_DEMAND);
 
@@ -93,12 +86,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         const { hourly, sum } = analyse(design, TOTAL_POS).service;
         const win = normaliseWindow(design.window);
 
-        // Span and gaps both come from the WINDOW now, not from the design's own extremes.
-        // The old rule ran first-worked-hour → last-worked-hour and called an hour a gap only if it
-        // fell strictly BETWEEN them, so missing cover at either end of the day could not be seen:
-        // the span just shrank to fit and those hours left the table. A design where everybody
-        // finished at 14:20 — leaving the station unstaffed until the 23:55 close — rendered as
-        // solid colour with NO gaps flagged. That is the defect this feature exists for.
+        // Span and gaps come from the WINDOW, not the design's own extremes: first-to-last-worked-hour spans shrink to
+        // fit, so missing cover at either end of the day leaves the table — a design finishing at 14:20, the station
+        // unstaffed until 23:55, rendered solid with NO gaps. The defect this feature exists for.
         const { minH, maxH } = heatSpan(win, hourly, DAYS);
         let maxCount = 0;
         for (const d of DAYS) {
@@ -119,11 +109,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                 const n = hours[h];
                 const staffed = isHourStaffed(win, d, h);
                 const bucket = n === 0 ? 0 : Math.max(1, Math.ceil((n / maxCount) * 5));
-                // A GAP is "the station is open and nobody is on" — a real hole, wherever it
-                // falls. An hour OUTSIDE the window is not a hole, it is a closed station, and it
-                // is shaded so the two can never be mistaken for each other. Someone rostered
-                // outside the window is neither: it shows as ordinary cover on a shut-station
-                // column, which is exactly the anomaly a reviewer should notice.
+                // A GAP is "the station is open and nobody is on" — a real hole, wherever it falls. An hour OUTSIDE the
+                // window is a closed station, shaded so the two can never be confused. Someone rostered outside the
+                // window shows as ordinary cover on a shut column — exactly the anomaly a reviewer should notice.
                 const isGap = staffed && n === 0;
                 const cls = isGap ? ' heat-gap' : (!staffed ? ' heat-closed' : '');
                 if (isGap) gapCount++;
@@ -145,12 +133,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             : '';
 
         wrap.innerHTML =
-            // `tabindex="0"` + a role and name, because below 1024px this wrapper scrolls
-            // horizontally (`overflow-x: auto`; desktop drops it for the sticky thead) and contains
-            // nothing focusable — every cell is a `<td>`. A keyboard user could therefore never
-            // reach the later hours at all. Caught the day the axe gate was first pointed at a
-            // LOADED page: the violation is older than the demand rows, it had simply never been
-            // scanned, because the gate only ever rendered the empty state.
+            // `tabindex="0"` + a role and name: below 1024px this wrapper scrolls horizontally (`overflow-x: auto`) and
+            // holds nothing focusable (every cell a `<td>`), so a keyboard user could never reach the later hours. The
+            // axe gate found it only once pointed at a LOADED page rather than the empty state.
             `<div class="cov-heat-wrap" tabindex="0" role="region" aria-label="Coverage and demand by hour">` +
             `<table class="cov-heat">` +
             `<thead><tr><th class="cov-heat-day"></th>${hourTh.join('')}<th class="cov-heat-spare-h">SP</th></tr></thead>` +
@@ -164,14 +149,10 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
     }
 
     /**
-     * The service the design has to cover, as three rows in the SAME table as the cover — one per
-     * day class, because the timetable has three shapes and not seven.
-     *
-     * In the same table on purpose: a reader comparing cover against service is comparing columns,
-     * and two tables side by side would put that comparison at the mercy of two independent
-     * horizontal scrolls. It is a second `<tbody>`, not more rows in the first, so the two halves
-     * can be told apart at a glance and by a screen reader.
-     *
+     * The service the design has to cover, as three rows (one per day class — the timetable has three shapes, not
+     * seven) in the SAME table as the cover: comparing cover against service is comparing columns, and two tables would
+     * leave it to two independent horizontal scrolls. A second `<tbody>`, so the halves are told apart at a glance and
+     * by a screen reader.
      * @param {ReturnType<typeof import('./link-designer-demand.js').summariseDemand>} sum
      * @param {number} minH
      * @param {number} maxH
@@ -189,12 +170,10 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                 // different things in different units, so a shared scale would mean nothing. Each
                 // row shows its own shape, and the shapes are what the reader is comparing.
                 const bucket = demandBucket(cars, DEMAND_PEAK);
-                // Marked because some of this hour's service falls outside the window — NOT as a
-                // fault. It is the distinction the cover row makes with `heat-closed`, seen from the
-                // other side: trains run whether or not we roster anyone. Note the marker is driven
-                // by MOVEMENTS, not by `isHourStaffed`: Sunday closes at 23:25, so the 23:00 hour is
-                // "staffed" while five of its movements are not covered, and an hour-level test
-                // reported the whole thing as fine. That was the v19.56 bug.
+                // Marked because some of this hour's service falls outside the window — NOT a fault: the cover row's
+                // `heat-closed` seen from the other side (trains run whether or not we roster anyone). Driven by
+                // MOVEMENTS, not `isHourStaffed`: Sunday closes at 23:25, so the 23:00 hour is "staffed" while five of
+                // its movements are not covered, and an hour-level test called it fine.
                 const shut = shutCells.has(`${label}|${h}`);
                 // The accessible name, not a tooltip: the cell shows the cars figure already;
                 // the train count is for a screen reader walking the table, which a hover never served.
@@ -213,13 +192,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
     }
 
     /**
-     * The prose under the table: what the demand rows mean, the two things that are not visible as
-     * cells, and where the figures came from.
-     *
-     * The provenance line is not optional. These simplifiers are base files that will be revised, so
-     * a demand curve printed with no version on it is the undated-printed-sheet defect all
-     * over again — right when it was made, unverifiable afterwards.
-     *
+     * The prose under the table: what the demand rows mean, the two things not visible as cells, and where the figures
+     * came from. The provenance line is not optional: these simplifiers will be revised, and an unversioned demand
+     * curve is the undated-printed-sheet defect again — right when made, unverifiable afterwards.
      * @param {ReturnType<typeof import('./link-designer-demand.js').summariseDemand>} sum
      * @param {number} minH
      * @param {number} maxH
@@ -240,18 +215,13 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
               insideNote
             : `Every train inside the staffed window has someone on duty when it arrives or departs. `;
 
-        // A FACT, never a finding — see link-designer-demand.js. The last trains and the 05:5x first
-        // departure are like this on every design there has ever been, so an amber flag here would
-        // fire forever and be learned-ignored, taking the sentence above it along too.
-        //
-        // Reported to the MINUTE and split before/after, because that is the resolution the question
-        // is actually asked at: "five Sunday movements fall after the 23:25 finish" is the argument,
-        // and an hourly answer cannot make it.
-        // Split before/after: an early start and a late finish are different business decisions,
-        // and the pre-opening set is three times bigger AND permanent, so one combined list ordered
-        // by time puts every unmovable movement ahead of the five Sunday ones this exists to show.
-        // Each clause has its own noun unless it follows the other, and "Both" means two (whole-app
-        // review, Nov 2026): it read "12 run before the day's start … Both are stated", with neither.
+        // A FACT, never a finding (link-designer-demand.js): the last trains and the 05:5x first departure are like
+        // this on every design, so an amber flag would fire forever and be learned-ignored, along with the sentence
+        // above it. To the MINUTE, because "five Sunday movements fall after the 23:25 finish" is the argument and an
+        // hourly answer cannot make it. Split before/after: an early start and a late finish are different business
+        // decisions, and the pre-opening set is three times bigger AND permanent, so one list puts every unmovable
+        // movement ahead of the five Sunday ones. Each clause has its own noun unless it follows the other, and "Both"
+        // means two.
         const nAfter = sum.outsideAfter.length, nBefore = sum.outsideBefore.length;
         const trains = (/** @type {number} */ n) => `${n} train movement${n === 1 ? ' runs' : 's run'}`;
         const listed = (/** @type {any[]} */ entries, cap = 5) => ` (${escapeHtml(describeMovements(entries, cap))}). `;
@@ -270,10 +240,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             ? `${offTable} of those fall outside the hours shown above. `
             : '';
 
-        // The two measures disagree about the weekday peak, and that disagreement is the reason both
-        // are kept rather than blended. Stated rather than left to a `title` tooltip, which does not
-        // exist on a phone — and computed from the profile, so a timetable swapped in later tells
-        // its own truth instead of repeating this one's.
+        // The two measures disagree about the weekday peak, which is why both are kept rather than blended. Stated, not
+        // left to a `title` tooltip (none on a phone), and computed from the profile, so a later timetable tells its
+        // own truth.
         const pk = peakHours(DEC_2026_DEMAND, 'weekday');
         const peakNote = pk.differ
             ? `Mon–Fri is busiest at ${hhmm(pk.byMv)} by number of trains but ${hhmm(pk.byCars)} by ` +
@@ -293,13 +262,12 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
     const anyRedZero = (/** @type {any} */ hourly, /** @type {any} */ win) =>
         DAYS.some(d => hourly[d].hours.some((/** @type {number} */ n, /** @type {number} */ h) => !n && isHourStaffed(win, d, h)));
     /**
-     * The live summary in the grid card's sticky bar. The analysis sits ~1,600–2,300px below the fold
-     * (1440x900), so an edit's effect was invisible without scrolling away and back.
-     * The figures change what you do next: (1) lines still undesigned; (2) staffed hours with trains and
-     * nobody on; (3) fatigue factors PRESENT — `standing` excluded (an unavoidable characteristic is not
-     * something to chase); (4) hours a week (beside its chip). Deliberately NOT a score: show, do not decide.
-     * IT ASKS `analyse` rather than reading the other renderers' results: the reading is keyed on the
-     * design's CONTENT (link-designer-analyse.js), so every panel reads the same figures in any order.
+     * The live summary in the grid card's sticky bar: the analysis sits ~1,600–2,300px below the fold (1440x900), so an
+     * edit's effect was otherwise invisible. The figures change what you do next: (1) lines still undesigned; (2)
+     * staffed hours with trains and nobody on; (3) fatigue factors PRESENT — `standing` excluded (an unavoidable
+     * characteristic is not something to chase); (4) hours a week (beside its chip). NOT a score: show, do not decide.
+     * It asks `analyse` (keyed on the design's CONTENT, link-designer-analyse.js), so every panel reads the same
+     * figures in any order.
      */
     function renderSummary() {
         const el = document.getElementById('linksSummary');
@@ -316,19 +284,11 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             `<span class="sum-chip sum-chip--${state}"><span aria-hidden="true">${icon}</span>` +
             `<strong>${escapeHtml(String(value))}</strong> ${escapeHtml(label)}</span>`;
 
-        // WHOSE FIGURES THESE ARE — stated only when it is ambiguous.
-        //
-        // Every figure in this strip comes from `getDesign()`, the ACTIVE design. In single-design
-        // view that is the only thing on screen and saying so would be noise. In COMPARE mode there
-        // are two grids up, and an unlabelled "24 lines designed · All service covered · 3 fatigue
-        // factors" reads as a verdict on the comparison — which is the one thing it is not.
-        //
-        // Naming the design is the smaller change than hiding the strip: a designer comparing two
-        // options still wants the live analysis of the one they are editing, and hiding it would
-        // take that away to fix a labelling problem. The chip is dropped entirely when not
-        // comparing, so the ordinary view is unchanged.
-        // An UNNAMED design is named too, as its compare column is (whole-app review, Nov 2026):
-        // generate-then-compare left the strip unlabelled in exactly the case this exists for.
+        // WHOSE FIGURES THESE ARE — stated only when ambiguous. Every figure is the ACTIVE design's (`getDesign()`). In
+        // COMPARE mode, with two grids up, an unlabelled "All service covered · 3 fatigue factors" reads as a verdict
+        // on the comparison. Naming the design is smaller than hiding the strip, which a designer still wants for the
+        // one they are editing; the chip is dropped when not comparing. An UNNAMED design is named too, as its compare
+        // column is.
         const unfilled = checks.unfilledLines.length;
         el.innerHTML =
             (isComparing()
@@ -337,14 +297,13 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             + (unfilled
                 ? chip('bad', '✗', unfilled, unfilled === 1 ? 'line undesigned' : 'lines undesigned')
                 : chip('ok', '✓', ROTATING_LINES, 'lines designed'))
-            // ── A CHIP MAY NOT REPORT ONE OF TWO COUNTS (external review) ───────────
-            // `summariseDemand` returns `uncovered` beside `outside`, and `assessFatigue` `present`
-            // beside `standing`; the strip once kept the flattering half of each ("All service
-            // covered", "No fatigue factors"). Say what the number IS — LINK_DESIGNER_REFERENCE.md → "The sticky
-            // summary bar" has the argument. "WITH TRAINS" (Nov 2026): the card's red 0s count every
-            // staffed hour with nobody on, and "No gaps in staffed hours" once sat above one. The
-            // SHORT clean form (owner, Nov 2026: the long one wrapped the phone bar to four rows)
-            // only with no red 0 on the card either; a train-less red 0 keeps the long form.
+            // ── A CHIP MAY NOT REPORT ONE OF TWO COUNTS ───────────
+            // `summariseDemand` returns `uncovered` beside `outside`, `assessFatigue` `present` beside `standing`;
+            // keeping the flattering half of each ("All service covered", "No fatigue factors") misleads. Say what the
+            // number IS — LINK_DESIGNER_REFERENCE.md → "The sticky summary bar". "WITH TRAINS": the card's red 0s count
+            // every staffed hour with nobody on, and "No gaps in staffed hours" once sat above one. The SHORT clean
+            // form (owner, Nov 2026: the long one wrapped the phone bar to four rows) only with no red 0 on the card
+            // either.
             + (sum.uncovered.length
                 ? chip('bad', '⛔', sum.uncovered.length,
                     sum.uncovered.length === 1 ? 'staffed hour with trains and nobody on' : 'staffed hours with trains and nobody on')
@@ -357,10 +316,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                     `fatigue factor${fat.present === 1 ? '' : 's'} present${fat.standing ? ` · ${fat.standing} standing` : ''}`)
                 : chip('ok', '✓', 'No',
                     `fatigue factors present${fat.standing ? ` · ${fat.standing} standing` : ''}`))
-            // HOURS BELONGS IN THE STRIP: it moves the moment a cell changes. Sundays are out (the panel row
-            // explains). IT COSTS 34px OF STICKY BAR, MEASURED (56 → 90px: a fourth chip needs ~123px that is
-            // not there at any desktop width, as the card is capped by `--content-max-width`). Taken
-            // deliberately: a figure nobody could see is worth more than 34px.
+            // HOURS BELONGS IN THE STRIP: it moves the moment a cell changes. Sundays are out (the panel row explains).
+            // IT COSTS 34px OF STICKY BAR, measured (56 → 90px; a fourth chip needs ~123px no desktop width has, as the
+            // card is capped by `--content-max-width`) — taken deliberately: a figure nobody could see is worth more.
             + (() => {
                 const wh = reading.hours;
                 if (wh.exSunday === null) return '';
@@ -383,10 +341,8 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         if (!content) return;
 
         if (!design) {
-            // Must MIRROR the same panel markup link-designer.html ships for this card. This
-            // branch replaces the whole card body, so a bare `<p>` here silently undid the empty
-            // state on the first re-render after load — the card looked right until anything
-            // called this, then reverted to a left-pinned grey line.
+            // Must MIRROR the panel markup link-designer.html ships for this card: this branch replaces the whole body,
+            // and a bare `<p>` silently undid the empty state on the first re-render.
             content.innerHTML = '<div class="link-designer-empty-panel">' +
                 // Deliberately NOT a green tick — see the note beside the same markup in link-designer.html.
                 '<span class="link-designer-empty-icon" aria-hidden="true">📋</span>' +
@@ -411,19 +367,13 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
 
         const rows = [];
 
-        // THE FIRST GROUP HAD NO HEADING WHILE THE THREE BELOW IT ALL DID.
-        //
-        // The card ran: five bare rows, then `COMPANY LIMITS`, then `FATIGUE FACTORS`, then
-        // `FOR COMPARISON`. So its structure only became legible a third of the way down, and the
-        // opening rows read as loose preamble rather than as a named group with a source of its own
-        // — which matters most here, because these are the ONLY rows on the sheet that are this
-        // app's own opinion. Everything below is attributed (company policy, ORR p3, today's link);
-        // an assessing manager reading the top of the card could not tell where these came from.
+        // THE FIRST GROUP GETS A HEADING LIKE THE THREE BELOW: these are the ONLY rows that are this app's own opinion
+        // — everything below is attributed (company policy, ORR p3, today's link) — and unheaded they read as loose
+        // preamble whose source an assessing manager could not tell.
         rows.push(
-            // No modifier class: beneath the triage block, which draws no rule of its own, this heading
-            // keeps every section head's hairline and 18px top margin, and that rule sets the evidence off.
-            // `link-designer-analysis.test.mjs` fails on any class this module emits that no stylesheet
-            // defines — exactly how ~15 rows once shipped on a `check-info` class nothing styled.
+            // No modifier class: beneath the triage block (which draws no rule), this heading keeps every section
+            // head's hairline and 18px top margin, setting the evidence off. `link-designer-analysis.test.mjs` fails on
+            // any emitted class no stylesheet defines (~15 rows once shipped on an unstyled `check-info`).
             `<div class="check-section-head"><span>This design ` +
             `<span class="check-note">shape of the week — this app's own checks</span></span>` +
             `<span class="check-section-meta">${escapeHtml(`${totalWeeks}-line rotation`)}</span></div>`
@@ -484,15 +434,13 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             );
         }
 
-        // The target is the owner's DESIGN AIM (`DEFAULT_MAX_RUN`), not a limit — IMPORTED, because the
-        // generator builds to it.
-        // **It must say WHICH figure it is measured against**: the hard-limit section reports the SAME number
-        // against 13, so between 8 and 13 it shows amber here and green there — correct only if each row
-        // states its threshold (unlabelled, the FF13 contradiction again).
-        // **It must NOT quote the 13, and must never attribute it to Hidden.** The limit is CHILTERN's, in
-        // company policy; Hidden is its origin and that standard was WITHDRAWN IN 2007. One row owns that
-        // citation; neither evidence guard reaches this row, and a second looser copy is how the wrong tense
-        // reached a manager's sheet once.
+        // The target is the owner's DESIGN AIM (`DEFAULT_MAX_RUN`), not a limit — IMPORTED, because the generator
+        // builds to it. **It must say WHICH figure it is measured against**: the hard-limit section reports the SAME
+        // number against 13, so between 8 and 13 it is amber here and green there — correct only if each row states its
+        // threshold (unlabelled, the FF13 contradiction again). **It must NOT quote the 13, and never attribute it to
+        // Hidden.** The limit is CHILTERN's, in company policy; Hidden is its origin, a standard WITHDRAWN IN 2007. One
+        // row owns that citation; neither evidence guard reaches this row, and a looser second copy once reached a
+        // manager's sheet in the wrong tense.
         const stretchOk = longestStretch <= DEFAULT_MAX_RUN;
         const hasSpare = spare > 0;
         rows.push(
@@ -522,14 +470,10 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
 
         // ── HOURS A WEEK ────────────────────────────────────────────
         //
-        // The most basic question anybody asks of a roster — "does it give people their contracted
-        // hours?" — and this panel could not answer it. It reported weekends, rest, run length and
-        // shift balance, all of which are about the SHAPE of the week, and never how much of it is
-        // work. A design can be beautifully shaped and still under-fill everybody.
-        //
-        // Sundays come out, a cover week counts as a full contracted week, and the average is over
-        // the WHOLE rotation — each argued once, in `weeklyHours`'s header (link-designer-design.js). Only
-        // the AVERAGE is the contract, which is why the row states an average, not a figure "on each".
+        // "Does it give people their contracted hours?" — weekends, rest, runs and balance are the SHAPE of the week; a
+        // beautifully shaped design can still under-fill everybody. Sundays out, a cover week as a full contracted
+        // week, the average over the WHOLE rotation — each argued in `weeklyHours`'s header (link-designer-design.js).
+        // Only the AVERAGE is the contract, so the row states an average, not a figure "on each".
         /** The hours row's own verdict, for the triage block. Null when there is nothing to average.
          *  @type {{onTarget: boolean, off: number, hm: string}|null} */
         let hoursVerdict = null;
@@ -583,23 +527,18 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
         }
 
         // ── ORR fatigue factors (p3) ─────────────────────────────────────────
-        // Reported as factors PRESENT, never as pass/fail: the ORR is explicit that these are not
-        // prescriptive limits. The greatest risk in this panel is a design showing nothing and being
-        // read as approved, so clear and not-applicable factors are listed too — silence must not be
-        // the same shape as compliance.
+        // Factors PRESENT, never pass/fail: the ORR says these are not prescriptive limits. The greatest risk is a
+        // design showing nothing and read as approved, so clear and not-applicable factors are listed too — silence
+        // must not be the same shape as compliance.
         const fat = reading.fatigue;
         const base = getBaseline();
         const fatRows = [];
 
-        // The headline counts go in the section HEADING, so the reader has the summary before the
-        // rows rather than having to tally 24 icons. `standing` is reported separately from
-        // `present` on purpose — an unavoidable characteristic of the operation is not a finding
-        // about this design, and adding the two together would say it was.
-        // `clear` joins the headline counts: the clear rows are now behind a disclosure, so
-        // without it the heading would understate how much was actually checked — which is the exact
-        // false-assurance failure running the other way.
-        // …and NOT-APPLICABLE is counted as itself, never as clear (whole-app review, Nov 2026): the
-        // heading read "23 clear" over 13 clear and 10 that cannot apply, against this panel's rule.
+        // The headline counts go in the section HEADING, so the reader has the summary before 24 icons. `standing` is
+        // separate from `present` — an unavoidable characteristic is not a finding about this design. `clear` is
+        // counted too: the clear rows are behind a disclosure, so without it the heading would understate what was
+        // checked (false assurance the other way). NOT-APPLICABLE is counted as itself, never as clear ("23 clear" once
+        // stood over 13 clear and 10 that cannot apply).
         const clearCount = fat.results.filter(r => r.status === 'clear').length;
         const naCount = fat.results.filter(r => r.status === 'n/a').length;
         const meta = [
@@ -610,26 +549,23 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             naCount ? `${naCount} not applicable` : '',
         ].filter(Boolean).join(' · ');
 
-        // ── THE HARD LIMIT, ABOVE THE ADVISORY FACTORS AND VISIBLY NOT ONE OF THEM ── 13 consecutive worked
-        // days is CHILTERN's roster limit, historically from the post-Clapham Hidden standard — a company
-        // limit, not legislation; that group standard was withdrawn in 2007 and the ORR expects a risk-based
-        // fatigue system (link-designer-limits.js has the history and the 13-in-14 argument). An outdated
-        // citation would make a manager discount the whole sheet.
-        // A different KIND of statement: met or not. Its own section and heading, `.check-bad` RED on a
-        // breach (forbidden to the fatigue half), rendered pass or fail ("checked and met" must show on the
-        // sheet). Its counts are NOT in the fatigue tally.
+        // ── THE HARD LIMIT, ABOVE THE ADVISORY FACTORS AND VISIBLY NOT ONE OF THEM ── 13 consecutive worked days is
+        // CHILTERN's roster limit, historically from the post-Clapham Hidden standard — a company limit, not
+        // legislation; that standard was withdrawn in 2007 and the ORR expects a risk-based fatigue system
+        // (link-designer-limits.js has the history and the 13-in-14 argument). An outdated citation makes a manager
+        // discount the whole sheet. A different KIND of statement: met or not — its own section and heading,
+        // `.check-bad` RED on a breach (forbidden to the fatigue half), rendered pass or fail ("checked and met" must
+        // show). Its counts are NOT in the fatigue tally.
         const limits = reading.limits;
         // A breach wears the card's one cross (✗), not the ✕ of a close button (whole-app review, 24 Nov 2026).
         const LIMIT_ICON = { ok: tick, breach: cross, unknown: info };
         const LIMIT_CLS  = { ok: 'check-good', breach: 'check-bad', unknown: 'check-neutral' };
-        // ── THE CLAIM'S STRENGTH IS DERIVED, NEVER TYPED (external review P1) ────────────
-        // This heading said "Chiltern roster policy — must be met" from v19.96 to v20.07 over a limit
-        // whose evidence is class C (the owner's account of practice), while ROADMAP.md's own gate
-        // requires class A or B for exactly that phrase. It now reads from `POLICY_SOURCE_CONFIRMED`
-        // in link-designer-limits.js, which is the single home of that judgement — so the heading, the row's
-        // `basis` and its prose cannot end up disagreeing, which is how all four previous
-        // attributions went wrong. `data-claim="limit"` is the tests' anchor: it survives a rename of
-        // the section, which a hardcoded "Company limits" string does not.
+        // ── THE CLAIM'S STRENGTH IS DERIVED, NEVER TYPED ────────────
+        // "Chiltern roster policy — must be met" once stood over a limit whose evidence is class C (the owner's account
+        // of practice), while ROADMAP.md's gate requires class A or B for that phrase. It reads
+        // `POLICY_SOURCE_CONFIRMED` (link-designer-limits.js), the single home of that judgement, so the heading, the
+        // row's `basis` and its prose cannot disagree. `data-claim="limit"` is the tests' anchor: it survives a rename
+        // of the section.
         const limitClaim = LIMIT_CLAIM;
         fatRows.push(
             `<div class="check-section-head" data-claim="limit"><span>Company limits <span class="check-note">${escapeHtml(limitClaim)}</span></span>` +
@@ -651,10 +587,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             `<div class="check-body check-prose">These are <strong>not pass/fail limits</strong>. The more factors a pattern features, ` +
             `the greater the need to justify, minimise, then assess and control the risk. This panel is an aid to that ` +
             `conversation, not a fatigue risk assessment.</div></div>`,
-            // The hours caveat, stated where the hours are read. `assessFatigue` has always
-            // returned `hoursAreFloor` "so the UI can say so" and the UI never did. Under-reporting hours is
-            // the flattering direction. Since 17 Nov 2026 the 55-hour row takes a cover week at its WORST,
-            // so the caveat says what each kind of figure does with one, not "every figure is a floor".
+            // The hours caveat, stated where the hours are read (`hoursAreFloor` exists "so the UI can say so");
+            // under-reporting hours is the flattering direction. The 55-hour row takes a cover week at its WORST, so
+            // the caveat says what each kind of figure does with one, not "every figure is a floor".
             ...(fat.hoursAreFloor ? [
                 `<div class="check-row check-neutral"><span class="check-icon check-info-icon" aria-hidden="true">ℹ</span>` +
                 `<div class="check-body check-prose">A cover week carries <strong>no times</strong>. The runs below count its days at their worst, ` +
@@ -664,13 +599,11 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
 
         const ICON = { present: warn, clear: tick, standing: info, 'n/a': info };
         const CLS  = { present: 'check-warn-row', clear: 'check-good', standing: 'check-neutral', 'n/a': 'check-neutral' };
-        // Family labels make the ORDER legible (p3's grouping; unlabelled, FF11, FF10, MRSF, FF17 read as
-        // shuffled).
-        // `clear` and `n/a` rows go into a disclosure (16 of 24 rows said nothing, diluting the 8 findings).
-        // THIS DOES NOT WEAKEN "SILENCE IS NOT COMPLIANCE": the counts stay in the visible heading (`clear`
-        // included), the disclosure is labelled and one click away, and CLEAR and NOT-APPLICABLE keep
-        // separate icons and words. Hidden is the PROSE, never the fact of the check. `present` and
-        // `standing` always render inline (the manager will ask about standing).
+        // Family labels make the ORDER legible (p3's grouping; unlabelled, FF11, FF10, MRSF, FF17 read as shuffled).
+        // `clear` and `n/a` rows go into a disclosure (16 of 24 rows said nothing, diluting the findings). THIS DOES
+        // NOT WEAKEN "SILENCE IS NOT COMPLIANCE": the counts stay in the visible heading, the disclosure is labelled
+        // and one click away, and CLEAR and NOT-APPLICABLE keep separate icons and words. Hidden is the PROSE, never
+        // the fact of the check. `present` and `standing` always render inline (the manager will ask about standing).
         const quietRows = /** @type {string[]} */ ([]);
         let family = '', quietFamily = '';
         for (const r of fat.results) {
@@ -695,10 +628,9 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
                 `</div></div>`
             );
         }
-        // The night-family rollup belongs INSIDE the disclosure, not beside it. With it
-        // outside, the heading counted 17 clear while the disclosure label said 10 — both true (the
-        // other 7 were in the rollup) and impossible to reconcile by looking. Everything that reports
-        // "nothing to report" lives in one place: its count is the heading's clear plus not applicable.
+        // The night-family rollup belongs INSIDE the disclosure: outside, the heading counted 17 clear while the
+        // disclosure said 10 — both true, impossible to reconcile by looking. Everything reporting "nothing to report"
+        // lives in one place, counted as the heading's clear plus not applicable.
         const nightRolled = fat.results.filter(r => r.family === NIGHT_FAMILY);
         if (nightRolled.length && nightRolled.every(r => r.status === 'n/a')) {
             quietRows.push(
@@ -732,21 +664,18 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             );
         }
 
-        // ── WHAT TO DO NEXT, BEFORE THE EVIDENCE FOR IT ── ~30 peer rows made the reader rank them
-        // privately. Regrouping by severity would break the grouping by SOURCE (ours, the company limit, the
-        // ORR's factors, today's link) that invariant 10 needs. So a triage block is ADDED above, each line
-        // naming its source; it computes nothing of its own, so it cannot disagree with the rows (as the
-        // sticky strip).
+        // ── WHAT TO DO NEXT, BEFORE THE EVIDENCE FOR IT ── ~30 peer rows made the reader rank them privately.
+        // Regrouping by severity would break the grouping by SOURCE (ours, the company limit, the ORR's factors,
+        // today's link) that invariant 10 needs, so a triage block is ADDED above, each line naming its source; it
+        // computes nothing of its own, so it cannot disagree with the rows.
         /** @type {{fix: string[], discuss: string[]}} */
         const triage = { fix: [], discuss: [] };
         if (unfilledLines.length) triage.fix.push(`${unfilledLines.length} of ${totalWeeks} lines not yet designed`);
         if (turnarounds.length)   triage.fix.push(`${turnarounds.length} transition${turnarounds.length === 1 ? '' : 's'} with under ${MIN_REST_HOURS} rest`);
         if (limits.breaches)      triage.fix.push(`${limits.breaches} ${POLICY_SOURCE_CONFIRMED ? 'company limit' : 'configured limit'}${limits.breaches === 1 ? '' : 's'} breached`);
-        // THE AMBER ROWS BELONG HERE TOO. The first cut read only the red rows and the fatigue
-        // counts, so a design short of contract, or with a third of the weekends off, produced
-        // "nothing that has to be fixed" and no "Worth discussing" group at all — while the
-        // amber rows sat below saying otherwise. The block is the card's hierarchy; a level it
-        // silently skips is a level nobody reads.
+        // THE AMBER ROWS BELONG HERE TOO: reading only red rows and fatigue counts, a design short of contract said
+        // "nothing that has to be fixed" with no "Worth discussing" group, while amber rows below said otherwise. A
+        // level the block skips is a level nobody reads.
         if (hoursVerdict && !hoursVerdict.onTarget) {
             triage.discuss.push(hoursVerdict.off < 0
                 ? `${hoursVerdict.hm} a week short of the ${CONTRACTED_HOURS_PER_WEEK}-hour contract`

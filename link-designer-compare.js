@@ -1,17 +1,12 @@
 // @ts-check
 /**
  * link-designer-compare.js — Compare mode for link-designer.html: view two designs — saved ones or the built-in
- * shortlisted proposals — side by side with a gold-outline diff on differing cells. Extracted from link-designer-app.js (extraction programme).
+ * shortlisted proposals — side by side with a gold-outline diff on differing cells.
  *
- * This module is the SINGLE SOURCE OF TRUTH for the two compare state vars (`compareMode` +
- * `compareDesignId`) — link-designer-app.js no longer stores them. The coordinator only ever ASKS this
- * module for them (`isCompareMode` / `getCompareId`) or RESETS them (`resetCompare`), so the two can
- * never disagree. It reads the rest of the design state READ-ONLY via getters and never touches the
- * coordinator's save/concurrency baseline (design / dirty / loadedUpdatedAt / baselineUnknown) —
- * which is what makes this a safe slice.
- *
- * `initLinksCompare(deps)` returns the compare API. The coordinator injects read-only getters for the
- * design collection + a few render callbacks and local helpers (all defined in link-designer-app.js).
+ * The SINGLE SOURCE OF TRUTH for the two compare state vars (`compareMode` + `compareDesignId`): the coordinator only
+ * ASKS (`isCompareMode` / `getCompareId`) or RESETS (`resetCompare`), so the two can never disagree. It reads the rest
+ * of the design state READ-ONLY via injected getters and never touches the save/concurrency baseline — which is what
+ * makes this a safe slice.
  */
 import { escapeHtml } from './roster-data.js';
 import { DAYS, DAY_SHORT, ROTATING_LINES, MIN_REST_MINUTES, classifyShift, calcCoverage, hoursFigure } from './link-designer-design.js';
@@ -24,9 +19,9 @@ import { describeHours } from './link-designer-demand.js';
 import { emptyPattern, isUnfilledPattern, compareCellHtml, coverCellsHtml } from './link-designer-grid-cells.js';
 
 /**
- * What compare mode calls the ACTIVE design while it has no name yet — a design fresh from the
- * generator is untitled until its first save. One label, read by this module's column header and by
- * the sticky summary strip (`link-designer-analysis.js`), so the strip names the column its figures are for.
+ * What compare mode calls the ACTIVE design while it has no name yet (fresh from the generator, untitled until saved).
+ * One label, read by the column header and the sticky summary strip (`link-designer-analysis.js`), so the strip names
+ * the column its figures are for.
  */
 export const COMPARE_ACTIVE_FALLBACK = 'Design A';
 // The rotation length, IMPORTED. A local literal kept rendering the old length when the rotation changed, so compare
@@ -67,27 +62,23 @@ export function initLinksCompare(deps) {
     /** @type {any} */
     let compareDesignId = null;
     /**
-     * Show only the lines where the two designs differ (external review).
+     * Show only the lines where the two designs differ: a real proposal changes three or four lines, and the reader's
+     * job was to find them among every other line's agreement. A VIEW, never a filter on the comparison: every strip
+     * figure and the cover row still cover the whole design, and the strip says so while this is on — a count whose
+     * basis you cannot see is what this app most often gets wrong.
      *
-     * A real proposal changes three or four lines of the rotation (`ROTATING_LINES` of them), so the
-     * reader's job was to find those four among every other line's cells of agreement. It is a VIEW,
-     * never a filter on the comparison itself: every figure in the strip above is still computed over
-     * the whole design, and the cover row still totals every line — which is why the strip says so
-     * while this is on. A count you cannot see the basis of is the thing this app most often gets wrong.
-     *
-     * Session-scoped, like `compareMode` itself. It survives switching the compared design on
-     * purpose — a designer works through several in a row — but see `_filterActive`: it is not
-     * APPLIED when nothing differs, or the grid would empty itself and read as a failed load — and
-     * not when EVERYTHING differs either, or it is applied with nothing to hide while the control
-     * that turns it off is withheld (the control is offered only when it would hide something),
-     * leaving the strip claiming a filter nobody can see or reach until the next switch.
+     * Session-scoped like `compareMode`, and it survives switching the compared design (a designer works through
+     * several). But see `_filterActive`: it is not APPLIED when nothing differs (the grid would empty and read as a
+     * failed load), nor when EVERYTHING differs (nothing to hide, and the control that turns it off is withheld,
+     * leaving the strip claiming a filter nobody can see or reach).
      */
     let diffOnly = false;
     /** Which lines differ in the pair currently on screen. Set by the strip, read by the grids. */
     let _diffLines = new Set();
-    /** The filter is only APPLIED when it would both leave something to look at AND hide something —
-     *  the same two conditions under which `renderCompareFilter` offers the control, so the state and
-     *  the way out of it can never disagree. */
+    /**
+     * APPLIED only when it would both leave something and hide something — the same two conditions under which
+     * `renderCompareFilter` offers the control, so the state and the way out cannot disagree.
+     */
     const _filterActive = () => diffOnly && _diffLines.size > 0 && _diffLines.size < TOTAL_POS;
 
     function isCompareMode() { return compareMode; }
@@ -100,21 +91,17 @@ export function initLinksCompare(deps) {
     function toggleCompareMode() {
         const designs = getDesigns();
         if (designs.length < 2) return;
-        // Disarm any painting brush before toggling — like every other renderBrushBar caller.
-        // renderBrushBar early-returns while compare is ON (so it never rebuilds/clears the chips),
-        // so a brush left armed here survived the compare round-trip with no visible highlight, and
-        // the next cell tap silently PAINTED instead of opening the edit dropdown.
+        // Disarm any brush before toggling, like every renderBrushBar caller: renderBrushBar early-returns while
+        // compare is ON, so a brush left armed survived the round-trip unhighlighted and the next cell tap silently
+        // PAINTED.
         dearmBrush();
         compareMode = !compareMode;
         if (compareMode && !compareDesignId) {
             compareDesignId = designs.find(d => d.id !== getActiveDesignId())?.id ?? null;
         }
-        // LEAVING clears the filter; switching the compared design does not. The
-        // distinction is which act means "start again": re-entering compare mode should show the
-        // whole picture, because a filter silently already on hides most of a design the designer
-        // has only just opened, and the one clue is a clause in the strip above it. Working through
-        // several designs against the same baseline is the opposite — re-ticking each time is
-        // friction with nothing at stake, since the reader chose the view seconds ago.
+        // LEAVING clears the filter; switching the compared design does not. Re-entering should show the whole picture
+        // (a filter silently on hides most of a design just opened); working through several designs against one
+        // baseline should not need re-ticking each time.
         if (!compareMode) { compareDesignId = null; diffOnly = false; }
         renderDesignPicker();
         renderGrid();
@@ -143,10 +130,9 @@ export function initLinksCompare(deps) {
             return;
         }
         const other = getDesigns().find(x => x.id === compareDesignId);
-        // THE COMPARED DESIGN HAS GONE (whole-app review, Nov 2026) — binned from another device, or
-        // passed over by Keep only the shortlist, and this page re-read its lists. Hiding the two
-        // columns and leaving compare mode ON left `body.link-designer-compare-on` hiding the main grid too,
-        // so no grid was on screen at all. Leave compare mode properly, as "Stop comparing" does.
+        // THE COMPARED DESIGN HAS GONE (binned from another device, or passed over by Keep only the shortlist). Hiding
+        // the two columns with compare mode left ON kept `body.link-designer-compare-on` hiding the main grid too — no
+        // grid at all. Leave compare mode properly, as "Stop comparing" does.
         if (!other) {
             wrap.classList.remove('compare-mode-active');
             dearmBrush(); resetCompare();
@@ -156,10 +142,9 @@ export function initLinksCompare(deps) {
 
         const headA = document.getElementById('compareHeadA');
         const headB = document.getElementById('compareHeadB');
-        // THE STAFFED WINDOW MUST APPEAR HERE. Compare mode diffs CELLS, not windows, so
-        // two designs built to different spans would sit side by side looking like for like — the
-        // per-design window would become a way to make an unfair comparison look fair. Stated on
-        // both columns, and called out when they disagree, so the difference cannot pass unread.
+        // THE STAFFED WINDOW MUST APPEAR HERE. Compare diffs CELLS, not windows, so two designs built to different
+        // spans would look like for like — a way to make an unfair comparison look fair. Stated on both columns and
+        // called out when they disagree.
         const differ = windowsDiffer(design.window, other.window);
         const head = (/** @type {Element|null} */ el, /** @type {string} */ name, /** @type {unknown} */ win) => {
             if (!el) return;
@@ -181,17 +166,12 @@ export function initLinksCompare(deps) {
     }
 
     /**
-     * A -> B in the figures a designer is actually choosing between (external review).
+     * A -> B in the figures a designer is actually choosing between. Gold outlines are a PICTURE of the difference;
+     * this does the arithmetic — how many cells differ, across how many lines, then the four deciding figures.
      *
-     * Compare mode put two grids side by side and outlined the differing cells gold, which is a
-     * PICTURE of the difference: reading it meant holding both grids' cells in your head and doing the
-     * comparison privately. This does the arithmetic — how many cells differ and across how many
-     * lines, then the four figures that decide which design is better.
-     *
-     * Every figure comes from the SAME pure function the single-design panels call, so the two
-     * views cannot report a design differently four seconds apart. It scores nothing and picks no
-     * winner: `A -> B` and the reader decides, which is the rule the coverage and fatigue panels
-     * already follow.
+     * Every figure comes from the SAME pure function the single-design panels call, so the two views cannot report a
+     * design differently. It scores nothing and picks no winner: `A -> B`, and the reader decides, as the coverage and
+     * fatigue panels do.
      * @param {{ name?: string, patterns: Record<string, any>, window?: any }} a the ACTIVE design @param {{ name?: string, patterns: Record<string, any>, window?: any }} b the one being compared against
      */
     function renderSummaryStrip(a, b) {
@@ -199,9 +179,8 @@ export function initLinksCompare(deps) {
         if (!el) return;
         let cells = 0;
         const lines = new Set();
-        // The SAME walk the grids will filter on, done once and shared — two passes over the same
-        // cells could disagree about which lines differ, and then the strip would state a
-        // number of lines the grid below it does not show.
+        // The SAME walk the grids filter on, done once and shared — two passes could disagree about which lines differ,
+        // and the strip would state a count the grid does not show.
         for (let pos = 1; pos <= TOTAL_POS; pos++) {
             const p = a.patterns[String(pos)] || emptyPattern();
             const q = b.patterns[String(pos)] || emptyPattern();
@@ -211,13 +190,11 @@ export function initLinksCompare(deps) {
         }
         const ra = analyse(a, TOTAL_POS), rb = analyse(b, TOTAL_POS);   // the panels' own reading (link-designer-analyse.js)
         const ca = ra.checks, cb = rb.checks, fa = ra.fatigue, fb = rb.fatigue, ha = ra.hours, hb = rb.hours;
-        // `weeklyHours().exSunday` is DECIMAL HOURS, and `hmFromHours` is the one formatter for it —
-        // its own header says so, having been written after three hand-rolled copies rendered
-        // "34h 60m". This was a fourth copy and it read the figure as MINUTES: a 35-hour week
-        // rendered "0h 35m", live, on the surface a designer uses to choose between two proposals.
-        // Nothing was out of range and nothing threw. Import the formatter; never restate it.
-        // …and "(partial)" where the Design checks row and the summary chip say it (`complete` false: a whole line
-        // had no readable time, so the average covers fewer lines than the design has).
+        // `weeklyHours().exSunday` is DECIMAL HOURS and `hmFromHours` is the one formatter for it: a hand-rolled copy
+        // here read it as MINUTES and rendered a 35-hour week as "0h 35m", live, with nothing out of range and nothing
+        // thrown. Import the formatter; never restate it.
+        // …and "(partial)" where the Design checks row and the summary chip say it (`complete` false: a line had no
+        // readable time, so the average covers fewer lines).
         const hrs = (/** @type {{ exSunday: number|null, all?: number|null, complete: boolean }} */ h) => hoursFigure(h).text;
         // An UNCHANGED figure still renders. Showing only what moved would leave the reader unable
         // to tell "the same" from "not measured", which is this app's most repeated defect.
@@ -229,10 +206,8 @@ export function initLinksCompare(deps) {
         el.innerHTML =
             `<p class="compare-sum-head"><strong>${cells}</strong> cell${cells === 1 ? '' : 's'} differ` +
             `${cells ? ` across <strong>${lines.size}</strong> line${lines.size === 1 ? '' : 's'}` : ''}` +
-            // STATED WHILE THE FILTER IS ON, not merely implied by the button's label. Every figure
-            // in this strip, and the cover row under each grid, is computed over the WHOLE design;
-            // a reader looking at four rows has every reason to read them as the basis of the
-            // numbers beside them, and would be wrong by twenty lines.
+            // STATED WHILE THE FILTER IS ON, not merely implied by the button: the strip and cover row cover the WHOLE
+            // design, and a reader looking at four rows would take them as the basis of the numbers beside them.
             `${_filterActive() ? ' — the figures here and the cover row below still cover all '
                 + `${TOTAL_POS} lines` : ''}</p>` +
             // THE KEY: which side is which. Every row reads `A → B`, and the strip sits above both columns, so
@@ -247,14 +222,13 @@ export function initLinksCompare(deps) {
     }
 
     /**
-     * What the difference MEANS — cover against the service, the hard limits and the
-     * fatigue factors, for both designs. The arithmetic is `compareDesigns` (pure, tested on its
-     * own); this only writes it out, in the strip's grammar: `label  A → B`, nothing scored.
+     * What the difference MEANS — cover against the service, the hard limits and the fatigue factors, for both designs.
+     * The arithmetic is `compareDesigns` (pure, tested); this writes it in the strip's grammar, `label A → B`, nothing
+     * scored.
      *
-     * Rows whose two readings are the same still render, muted, for the strip's reason: "the same"
-     * must not look like "not measured". Fatigue is the exception in FORM only — twenty-odd factors
-     * would bury the handful that moved — so the unchanged ones are COUNTED, and any present in both
-     * are NAMED, since that is the finding a reader comparing two designs is likeliest to miss.
+     * Rows with the same two readings still render, muted: "the same" must not look like "not measured". Fatigue
+     * differs in FORM only — twenty-odd factors would bury the few that moved — so the unchanged are COUNTED, and any
+     * present in both are NAMED, the finding a reader is likeliest to miss.
      * @param {{ name?: string, patterns: Record<string, any>, window?: any }} a the ACTIVE design @param {{ name?: string, patterns: Record<string, any>, window?: any }} b the one being compared against
      */
     function renderAnalysis(a, b) {
@@ -345,13 +319,9 @@ export function initLinksCompare(deps) {
     }
 
     /**
-     * The "only the lines that differ" control.
-     *
-     * OFFERED ONLY WHEN IT WOULD CHANGE SOMETHING, which is two refusals rather than one: nothing
-     * differs (the filter would empty the grid), and everything differs (it would hide nothing, and
-     * a control that visibly does nothing when pressed teaches a designer to distrust the rest).
-     * Rebuilt on every render rather than toggled, because the count in its label moves with the
-     * pair on screen.
+     * The "only the lines that differ" control. OFFERED ONLY WHEN IT WOULD CHANGE SOMETHING — two refusals: nothing
+     * differs (it would empty the grid), everything differs (it would visibly do nothing, teaching distrust). Rebuilt
+     * on every render, because the count in its label moves with the pair.
      */
     function renderCompareFilter() {
         const box = document.getElementById('compareFilter');
@@ -377,32 +347,18 @@ export function initLinksCompare(deps) {
     }
 
     /**
-     * Keep the two columns on the same day.
+     * Keep the two columns on the same day. Each column is its own `overflow-x` area (two 560px-minimum tables cannot
+     * share a 1000px card), so scrolling one to Saturday left the other on Sunday and the gold outlines no longer lined
+     * up. Wired ONCE, at init: both wrappers are static markup.
      *
-     * Each column is its own `overflow-x` area — it has to be, since two 560px-minimum tables
-     * cannot both fit a 1000px card — so scrolling one to reach Saturday left the other on Sunday,
-     * and the gold outlines a designer is reading across were no longer beside each other. Wired
-     * ONCE, at init: both wrappers are static markup.
+     * The guard is a flag, not a diff of positions: assigning `scrollLeft` fires the other's `scroll`, which would
+     * assign back, and on a sub-pixel difference the two can volley indefinitely. Cleared on the next frame, so a
+     * genuine user scroll is not swallowed.
      *
-     * The guard is a flag rather than a diff of positions: assigning `scrollLeft` fires the other
-     * element's `scroll` event, which would assign back, and on a sub-pixel difference the two can
-     * volley indefinitely. Cleared on the next frame, so a genuine user scroll immediately after is
-     * not swallowed.
-     *
-     * **AN ECHO THAT CHANGES NOTHING MUST NOT ARM THE GUARD**. Writing `to.scrollLeft`
-     * fires a `scroll` on `to`, whose handler finds the two already in agreement and has nothing to
-     * do. Arming the flag for it anyway holds the sync shut for a frame, and any scroll of the other
-     * column landing in that frame is dropped in silence. So the ORDER of the two checks is the
-     * point: decide there is work BEFORE claiming the guard. The flag still covers what it was
-     * written for, a re-entry that genuinely disagrees.
-     *
-     * **This was found while diagnosing a WebKit test failure that turned out NOT to be this** — and
-     * the distinction is worth keeping, because the tempting story (a real cross-engine bug) is the
-     * wrong one. The spec was firing a synthetic `scroll` synchronously after assigning
-     * `scrollLeft`, twice, inside a single frame; no user and no browser produces that, and the
-     * second event landed inside the guard the first had just armed. Measured: the pre-fix module
-     * passes the corrected spec. The reordering above is a genuine improvement standing on its own
-     * unit tests, not the cause of that red.
+     * **AN ECHO THAT CHANGES NOTHING MUST NOT ARM THE GUARD**: arming it for an echo holds the sync shut for a frame
+     * and silently drops a real scroll of the other column landing then. So decide there is work BEFORE claiming the
+     * guard — that ORDER is the point. (Not the cause of a past WebKit red: that spec fired synthetic scrolls no
+     * browser produces; the order stands on its own unit tests.)
      */
     function initScrollSync() {
         const cols = /** @type {HTMLElement[]} */ (
@@ -423,8 +379,7 @@ export function initLinksCompare(deps) {
     initScrollSync();
 
     /**
-     * Render a read-only compare grid into tbodyId/tfootId.
-     * Cells that differ from otherPatterns get the .cell-diff class.
+     * Render a read-only compare grid into tbodyId/tfootId; cells that differ from otherPatterns get .cell-diff.
      * @param {string} tbodyId
      * @param {string} tfootId
      * @param {Record<string, any>} patterns  a design's, position → day → shift
@@ -440,9 +395,8 @@ export function initLinksCompare(deps) {
             const posStr   = String(pos);
             const p        = patterns[posStr] || emptyPattern();
             const op       = otherPatterns[posStr] || emptyPattern();
-            // MARKED, not omitted. The row is always rendered and CSS hides it, so the filter is a
-            // view the stylesheet owns — the markup stays a complete picture of the design, which
-            // is what keeps `Ctrl+F`, print and a screenshot honest.
+            // MARKED, not omitted: the row is always rendered and CSS hides it, so the markup stays a complete picture
+            // of the design — keeping `Ctrl+F`, print and a screenshot honest.
             const same     = DAYS.every(d => (p[d] ?? 'RD') === (op[d] ?? 'RD'));
             const rowClass = `${isUnfilledPattern(p) ? 'row-unfilled' : ''}${same ? ' row-same' : ''}`.trim();
 
