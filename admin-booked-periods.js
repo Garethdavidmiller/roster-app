@@ -6,10 +6,10 @@
  * a DOM.
  *
  * ── EVERY DATE APPEARS IN THE YEAR IT FALLS IN, EXACTLY ONCE (owner decision) ── A booking Mon 28 Dec → Fri
- * 1 Jan is SPLIT at the year end: leave is counted, capped and asked about PER YEAR (filed under its start
- * year, 1 January was missing from the year it belongs to). No total is printed here: the banner above owns
- * the figures, this the dates. ONE KIND OF DAY IS FILED APART FROM ITS ALLOWANCE: a January day moved to the
- * previous year's allowance (leave-year.js) stays under its own year while the banner counts it the year
+ * 1 Jan is SPLIT at the year end: leave is counted, capped and asked about PER YEAR, so filed under its start
+ * year, 1 January would be missing from the year it belongs to. No total is printed here: the banner above
+ * owns the figures, this the dates. ONE KIND OF DAY IS FILED APART FROM ITS ALLOWANCE: a January day moved to
+ * the previous year's allowance (leave-year.js) stays under its own year while the banner counts it the year
  * before; the row names the year it comes from, and that year's list ends with a line naming the days it
  * lends.
  *
@@ -32,8 +32,7 @@ import { twoTap, disarmConfirm } from './two-tap.js';
  * the days the row LISTED and names the uncounted days of the same type it takes too (free leave on a rest
  * day, a Sunday's).
  * …AND THE OLDER COPIES THOSE RECORDS OUTRANK GO WITH THEM (`withOutrankedManualCopies`), as in every Admin
- * delete: left behind, a copy resurfaces as the day's value (an older leave copy came back under "Deleted 1
- * absence day"). The line names their days.
+ * delete: left behind, a copy resurfaces as the day's value. The line names their days.
  * …AND A SUNDAY THE BOOKING SET AS A REST DAY IS SAID TO BE BACK: its correction goes too, so the rostered
  * shift shows again.
  * @param {{ overrides: any[], type: string, memberName: string, start: string, end: string,
@@ -191,17 +190,17 @@ export function createBookedPeriods(deps) {
         // some of their rows in the cache and would present a partial history as the whole of it.
         if (!deps.hasAuthority(memberName)) return hide();
 
-        // CHRISTMAS LEAVE (v25.37, owner 5 Nov 2026) — year → the member's Christmas leave dates, which
-        // the owner asked to be RECORDED here. Derived from the roster, never stored, never counted
-        // (christmas-leave.js → christmasLeaveByYear), so it is a row of its own and a year it falls in
-        // is a year with something to show even when nothing else was booked.
+        // CHRISTMAS LEAVE (owner, 5 Nov 2026) — year → the member's Christmas leave dates, which the owner
+        // asked to be RECORDED here. Derived from the roster, never stored, never counted (christmas-leave.js
+        // → christmasLeaveByYear), so it is a row of its own and a year it falls in is a year with something
+        // to show even when nothing else was booked.
         //
-        // A YEAR ALREADY ON SCREEN SHOWS ITS CHRISTMAS (6 Nov 2026 review). `christmas` stops at this
-        // calendar year, so that no LATER year grows a chip from Christmas alone. But a later year on
-        // screen anyway — it has bookings, or the reader asked for it (a chip, or the Calendar's
-        // "Leave dates" link from 25 Dec 2027, which pins it) — showed its list without the Christmas
-        // row the Calendar shows, and a link to a year holding only Christmas fell back to another
-        // year. `christmasFor` answers for exactly those years and no others.
+        // A YEAR ALREADY ON SCREEN SHOWS ITS CHRISTMAS. `christmas` stops at this calendar year, so that no
+        // LATER year grows a chip from Christmas alone. But a later year on screen anyway — it has bookings,
+        // or the reader asked for it (a chip, or the Calendar's "Leave dates" link from 25 Dec 2027, which
+        // pins it) — must show the Christmas row the Calendar shows, and a link to a year holding only
+        // Christmas must not fall back to another year. `christmasFor` answers for exactly those years and no
+        // others.
         const xmas = { ...(cfg.christmas || {}) };
         const addXmas = (/** @type {string|null|undefined} */ y) => {
             if (!cfg.christmasFor || !y || !/^\d{4}$/.test(y) || y in xmas) return;
@@ -214,8 +213,8 @@ export function createBookedPeriods(deps) {
         if (!entries.length && !hasXmas) return hide();
 
         const memberObj = deps.memberFor(memberName);
-        // WHAT THE LIST COUNTS MUST BE WHAT THE ENTITLEMENT COUNTS: filtering only Sundays listed AL on rest
-        // days the banner ignored (chips summed to 33 against "32 of 32" — reported by the owner).
+        // WHAT THE LIST COUNTS MUST BE WHAT THE ENTITLEMENT COUNTS: filtering only Sundays would list AL on
+        // rest days the banner ignores (chips summing to 33 against "32 of 32" — owner report).
         // `cfg.consumes` is the entitlement rule INJECTED, so they cannot drift; the absence list has no
         // entitlement, so passes none.
         // The map is built ONCE per render: `consumesEntitlement` reads `replacedType` from it (else a
@@ -235,14 +234,13 @@ export function createBookedPeriods(deps) {
         const periods = dateList.length ? deps.mergePeriods(dateList,
             d => deps.isRestGap(d, memberObj, ovByDate), d => deps.addDays(d, 1)) : [];
 
-        // A ROW'S ✕ ALSO TAKES THE UNCOUNTED LEAVE AT ITS EDGES (whole-app check, 10 Nov 2026). Leave
-        // on a rest day costs nothing, so it is not listed — and the ✕ deletes from its first listed
-        // date to its last, which removes such a day INSIDE a period but left one at either END: a
-        // pre-v23.88 week-grid booking of Mon–Thu plus the Friday and Saturday rest days deleted as
-        // "4 AL days" and kept 🏖️ on the Friday and Saturday, with no row left to remove them from.
-        // The reach walks out through rest days only, and stops at a Sunday and at the year end, so a
-        // delete never widens past the week or the year its row is in — and at Christmas Day and Boxing
-        // Day, whose stored leave is the Christmas row's to delete (`periodDelete`, review Nov 2026).
+        // A ROW'S ✕ ALSO TAKES THE UNCOUNTED LEAVE AT ITS EDGES. Leave on a rest day costs nothing, so it is
+        // not listed — and the ✕ deletes from its first listed date to its last, which removes such a day
+        // INSIDE a period but would leave one at either END (a Mon–Thu booking plus the Friday and Saturday
+        // rest days, deleted as "4 AL days", keeping 🏖️ on the Friday and Saturday with no row left to
+        // remove them from). The reach walks out through rest days only, and stops at a Sunday and at the
+        // year end, so a delete never widens past the week or the year its row is in — and at Christmas Day
+        // and Boxing Day, whose stored leave is the Christmas row's to delete (`periodDelete`).
         const counted   = new Set(dateList);
         const uncounted = new Set(entries.map(e => e.date).filter(d => !counted.has(d)));
         const reach = (/** @param {string} edge @param {number} dir */ (edge, dir) => {
@@ -328,26 +326,24 @@ export function createBookedPeriods(deps) {
             const btn = deps.doc.createElement('button');
             btn.type      = 'button';
             btn.className = 'btn-period-delete';
-            // THIS MODULE OWNS EVERY STATE OF THE CONTROL — idle, confirming, and back again
-            // after the delete has run, whatever it did. The first cut left the "back again" to
-            // the coordinator, which restored the label it remembered: the WORD "Delete", into
-            // a 44px square built for a glyph, with the aria-label still saying "Confirm". On
-            // a successful delete the row is gone before anyone can see it; on a refused or
-            // failed one it stays, and that is the row the admin is looking at.
+            // THIS MODULE OWNS EVERY STATE OF THE CONTROL — idle, confirming, and back again after the delete
+            // has run, whatever it did; left to the coordinator, the "back again" put the WORD "Delete" into
+            // a 44px square built for a glyph, with the aria-label still saying "Confirm". On a successful
+            // delete the row is gone before anyone can see it; on a refused or failed one it stays, and that
+            // is the row the admin is looking at.
             //
-            // NAMED BY WHAT IT DELETES. Fifteen buttons all called "Delete" are fifteen
-            // identical announcements with nothing to choose between them, and the glyph alone
-            // has no name at all.
+            // NAMED BY WHAT IT DELETES. Fifteen buttons all called "Delete" are fifteen identical
+            // announcements with nothing to choose between them, and the glyph alone has no name at all.
             btn.textContent = '✕';
             btn.setAttribute('aria-label', `Delete ${what}`);
             /** One run of the delete: from the confirming tap, or — `atPress` given — from "Save anyway" on the
              *  over-allowance question it asked (`'asked'`), carrying what was on screen at the tap.
              *  @param {any} [atPress] */
             const run = (atPress) => {
-                // FOCUS IS HANDED ON, NOT DROPPED (whole-app check, 10 Nov 2026). A delete that lands
-                // re-renders the list and destroys this control — and a focused element that is
-                // removed hands focus to <body>, so a keyboard user's next Tab began at the burger.
-                // From "Save anyway", which had focus and goes with the bar, focus follows the delete.
+                // FOCUS IS HANDED ON, NOT DROPPED. A delete that lands re-renders the list and destroys this
+                // control — and a focused element that is removed hands focus to <body>, so a keyboard user's
+                // next Tab would begin at the burger. From "Save anyway", which had focus and goes with the
+                // bar, focus follows the delete.
                 const hadFocus = !!atPress || deps.doc.activeElement === btn;
                 const pos = [...body.querySelectorAll('.btn-period-delete')].indexOf(btn);
                 // Whatever the delete does — succeeds, is refused, throws, asks — the control comes
@@ -423,13 +419,12 @@ export function createBookedPeriods(deps) {
                 const dates = deps.doc.createElement('span');
                 dates.className = 'al-period-dates';
                 dates.textContent = dateStr;
-                // A segment of a booking that crossed the year end says so — a lone "Fri 1 Jan"
-                // otherwise reads as a one-day booking somebody made, rather than the tail of the
-                // Christmas week. The VISIBLE marker is an arrow — leading for a segment continued
-                // from the previous year, trailing for one that continues into the next — because
-                // the sentence ("continued from previous year") measured 66px against a 46px row
-                // at 375px: it wrapped the pill and the delete control onto a second line. The
-                // sentence, with the actual date, is kept for screen readers.
+                // A segment of a booking that crossed the year end says so — a lone "Fri 1 Jan" otherwise
+                // reads as a one-day booking somebody made, rather than the tail of the Christmas week. The
+                // VISIBLE marker is an arrow — leading for a segment continued from the previous year,
+                // trailing for one that continues into the next — because the sentence wrapped the pill and
+                // the delete control onto a second line at 375px. The sentence, with the actual date, is kept
+                // for screen readers.
                 if (p.splitFrom && p.splitTo) {
                     const isHead = p.start === p.splitFrom;
                     const isTail = p.end === p.splitTo;
@@ -446,18 +441,17 @@ export function createBookedPeriods(deps) {
                         cont.append(glyph, said);
                         if (where === 'before') dates.prepend(cont); else dates.appendChild(cont);
                     };
-                    // WITH THE YEAR (v23.16, external review): the active chip gives a sighted
-                    // reader the year, but a screen-reader user tabbing straight to the row's ✕
-                    // hears "continued from Mon 28 Dec" with no year in earshot. `fmtDate` omits it
-                    // on purpose for the visible column; the hidden phrase is the one place it costs
-                    // nothing to say.
+                    // WITH THE YEAR: the active chip gives a sighted reader the year, but a screen-reader
+                    // user tabbing straight to the row's ✕ would hear "continued from Mon 28 Dec" with no
+                    // year in earshot. `fmtDate` omits it on purpose for the visible column; the hidden
+                    // phrase is the one place it costs nothing to say.
                     if (!isHead) mark('before', '←', `continued from ${deps.fmtDate(p.splitFrom)} ${p.splitFrom.slice(0, 4)}`);
                     if (!isTail) mark('after',  '→', `continues to ${deps.fmtDate(p.splitTo)} ${p.splitTo.slice(0, 4)}`);
                 }
-                // A January day moved to the previous year's allowance is listed here, under its
-                // own date, and counted on the banner the year before — so the row says so (header).
-                // …while it is CHARGED (external review of v26.55): a moved day a Spare week's four has since made free
-                // keeps its stored year, but comes out of no allowance, so it is not said to.
+                // A January day moved to the previous year's allowance is listed here, under its own date,
+                // and counted on the banner the year before — so the row says so (header). …while it is
+                // CHARGED: a moved day a Spare week's four has since made free keeps its stored year, but
+                // comes out of no allowance, so it is not said to.
                 const moved = dateList.filter(d => d >= p.start && d <= p.end && movedTo(d) !== null && costs(d));
                 if (moved.length) {
                     const note = deps.doc.createElement('span');

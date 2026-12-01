@@ -1,16 +1,16 @@
 // @ts-check
 /**
- * override-compare.js — is the server's copy of a day still the record this page showed? (v25.89)
+ * override-compare.js — is the server's copy of a day still the record this page showed?
  *
- * One answer, because two editors work the same days: a manager and the admin can both have Admin
- * open on one member's week. Every guarded Admin write — a delete from Saved Changes or a booked
- * period, a leave-year move, and since v25.90 every ordinary save of a day (`commitChecked`) — reads
- * the day inside its transaction (`commitIfUnchanged`, admin-override-store.js) and asks this before
- * it deletes or rewrites it. Pure: no DOM, no Firebase.
+ * One answer, because two editors work the same days: a manager and the admin can both have Admin open on one
+ * member's week. Every guarded Admin write — a delete from Saved Changes or a booked period, a leave-year
+ * move, and every ordinary save of a day (`commitChecked`) — reads the day inside its transaction
+ * (`commitIfUnchanged`, admin-override-store.js) and asks this before it deletes or rewrites it. Pure: no
+ * DOM, no Firebase.
  *
- * Its own module because it is the RULE those writes share — what counts as "changed since you
- * looked" — and a rule wants one home and a test of its own (override-utils.test.mjs →
- * `sameOverrideRecord`), not a place in a store module that only Node module mocks can load.
+ * Its own module because it is the RULE those writes share — what counts as "changed since you looked" — and
+ * a rule wants one home and a test of its own (override-utils.test.mjs → `sameOverrideRecord`), not a place
+ * in a store module that only Node module mocks can load.
  */
 
 import { tsToMillis } from './override-utils.js';
@@ -20,12 +20,9 @@ import { tsToMillis } from './override-utils.js';
 const stampOf = (t) => (typeof t === 'number' ? t : tsToMillis(t));
 
 /**
- * Is `now` — a record as the SERVER holds it — still the record `was`, as this page showed it?
- *
- * Until v25.89 the check compared only `value`, `type` and `memberName`, so a January leave day moved
- * to the other year's allowance — the same AL, the same value — compared equal and could be deleted
- * or rewritten over (external review, Nov 2026). Now everything that says what the day is, what it
- * cost, or who wrote it counts:
+ * Is `now` — a record as the SERVER holds it — still the record `was`, as this page showed it? Everything
+ * that says what the day is, what it cost, or who wrote it counts — `value`/`type` alone would let a January
+ * leave day moved to the other year's allowance (the same AL, the same value) be deleted or rewritten over:
  *
  * - `memberName`, `date`, `type`, `value`, `note`, `source`, `replacedType` and `leaveYear`, an absent
  *   field equal to an empty one (the writes leave `replacedType` and `leaveYear` out rather than null);
@@ -35,8 +32,8 @@ const stampOf = (t) => (typeof t === 'number' ? t : tsToMillis(t));
  *   equal the server's — that copy is matched on its fields alone;
  * - `changedBy`, where the page has one (its own copies do not).
  *
- * Fails toward "changed": a guarded write refused for a difference that did not matter costs a
- * reload, one let through over a difference that did destroys a colleague's edit.
+ * Fails toward "changed": a guarded write refused for a difference that did not matter costs a reload, one
+ * let through over a difference that did destroys a colleague's edit.
  * @param {any} was the record as this page showed it
  * @param {any} now the record as the server holds it
  * @returns {boolean}
@@ -54,14 +51,13 @@ export function sameOverrideRecord(was, now) {
 
 /**
  * A saved record as an unsaved-work draft keeps it (unsaved-draft.js rule 5): every field
- * `sameOverrideRecord` reads, plus the id, in a shape that survives localStorage's JSON — the
- * revision (`createdAt`) as milliseconds, and this page's own optimistic copy marked `own` instead,
- * because its stamp is the device's clock and is never compared. Null for a day with no record.
+ * `sameOverrideRecord` reads, plus the id, in a shape that survives localStorage's JSON — the revision
+ * (`createdAt`) as milliseconds, and this page's own optimistic copy marked `own` instead, because its stamp
+ * is the device's clock and is never compared. Null for a day with no record.
  *
- * Until v26.08 a draft kept only `id|type|value`, so a day whose leave year, note, source or
- * revision had changed since read as the record the row was edited over, and the old edit was put
- * back over it with no "changed since" (external review, 14 Nov 2026). And the save after a Restore
- * cannot catch it: it compares with what the restored row now SHOWS, the newer record.
+ * Kept whole, because the save after a Restore cannot catch a change: it compares with what the restored row
+ * now SHOWS. A draft keeping only `id|type|value` would put an old edit back over a day whose leave year,
+ * note, source or revision had changed, with no "changed since".
  * @param {any} rec
  * @returns {Record<string, any>|null}
  */
@@ -97,14 +93,14 @@ export function sameKeptRecord(kept, now) {
  * One override as this page HOLDS it, from a document read outside a transaction — Admin's lists
  * (`loadOverrides`) and the roster import's week (`fetchOverridesForWeek`).
  *
- * A document this device has written but not yet sent (`metadata.hasPendingWrites`) has no server
- * stamp yet: the SDK reads a pending `serverTimestamp()` as null. Read like that, it could never
- * match the server's copy once the save landed, so the page's OWN record was refused as "someone else
- * has changed this" — found by the signed-in lane on the real SDK (v25.96), where a list read just
- * after the signal returned held a save still in this device's queue. It IS this page's own copy, so
- * it is stamped like one (`buildOverrideCacheRecord`): a `Date`, the SDK's estimate of when it was
- * written, which `sameOverrideRecord` matches on its fields alone and `tsToMillis` ranks as the newest.
- * A settled document, or one whose stamp is already the server's, is returned as it was read.
+ * A document this device has written but not yet sent (`metadata.hasPendingWrites`) has no server stamp yet:
+ * the SDK reads a pending `serverTimestamp()` as null. Read like that, it could never match the server's copy
+ * once the save landed, so the page's OWN record would be refused as "someone else has changed this" (seen on
+ * the real SDK, a list read just after the signal returned holding a save still in this device's queue). It
+ * IS this page's own copy, so it is stamped like one (`buildOverrideCacheRecord`): a `Date`, the SDK's
+ * estimate of when it was written, which `sameOverrideRecord` matches on its fields alone and `tsToMillis`
+ * ranks as the newest. A settled document, or one whose stamp is already the server's, is returned as it was
+ * read.
  * @param {{ id: string, data: (options?: any) => any, metadata?: { hasPendingWrites?: boolean } }} d
  * @returns {any}
  */

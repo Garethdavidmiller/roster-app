@@ -2,18 +2,17 @@
 // admin-al-projection.js — what an Annual Leave booking WILL do, decided once for every surface.
 //
 // One pure answer to "what will this save mean?", from the stored state AND the admin's current answers, so
-// the preview, the over-allowance warning and the write cannot disagree (they once each asked a different
-// question: the preview called a day "skipped" that Save then counted). It decides; it does not render or
-// touch Firestore.
+// the preview, the over-allowance warning and the write cannot disagree (a preview once called a day
+// "skipped" that Save then counted). It decides; it does not render or touch Firestore.
 //
 // The rule it adds to `consumesEntitlement`: a day consumes entitlement if the admin has DECLARED it swapped,
 // or the record already says it is contracted work. Without the first a swapped day is invisible until
 // written; without the second the week grid would re-ask a question its `shift` override already answered.
 //
-// Both surfaces ask this one module (they had drifted once). From 30 Nov 2026 by option (owner): the range
-// card SKIPS every rest day it would have asked about (`skipRestDays`); the week grid WARNS about each, a
-// recorded rest day included (`askRecordedRest`), and counts an accepted one; the leave sheet's comparison
-// passes neither (al-leave-compare.js).
+// Both surfaces ask this one module, by option (owner, 30 Nov 2026): the range card SKIPS every rest day it
+// would have asked about (`skipRestDays`); the week grid WARNS about each, a recorded rest day included
+// (`askRecordedRest`), and counts an accepted one; the leave sheet's comparison passes neither
+// (al-leave-compare.js).
 //
 // `rangeSundayCorrections` is both range cards' Sunday rule (which worked Sundays a booking sets as rest),
 // here so the preview and receipt name those days before the write rather than calling them "skipped".
@@ -120,12 +119,11 @@ export function projectAlBooking({ member, dates, ovByDate: given = null, swapAn
         if (lowersAllowance(member, date, ovByDate)) lieuLost.push(date);
     }
 
-    // EVERY DAY IS COSTED ON THE LEAVE AS IT WILL STAND (review, 21 Nov 2026). Each day above was costed
-    // against the leave already SAVED, which cannot see the booking's other new days — and a Spare week
-    // spends its four in date order across all of them (`pastSpareWeekCap`), so a whole new week read as
-    // six, and a second copy of the cap here charged in a different order from the count, raising a
-    // false "over" on a week whose end was already booked. So the booking's own leave is added to the
-    // map exactly as the save writes it (`writtenLeave`), and the ONE rule is asked again of every day.
+    // EVERY DAY IS COSTED ON THE LEAVE AS IT WILL STAND. A Spare week spends its four in date order across
+    // the booking's new days and the saved ones (`pastSpareWeekCap`), so costing against the SAVED leave
+    // alone reads a whole new week as six, and a second copy of the cap would charge in a different order
+    // from the count. So the booking's own leave is added to the map exactly as the save writes it
+    // (`writtenLeave`), and the ONE rule is asked again of every day.
     const afterMap = new Map(ovByDate);
     for (const d of writing) afterMap.set(d, writtenLeave(member.name, d, ovByDate.get(d), swappedSet.has(d)));
     const costs = (/** @type {Map<string, any>} */ map, /** @type {string} */ d) =>
@@ -144,10 +142,10 @@ export function projectAlBooking({ member, dates, ovByDate: given = null, swapAn
     for (const d of writing) for (const w of spareWeekDays(d)) touched.add(w);
     let charged = 0;
     for (const d of touched) charged += Number(costs(afterMap, d)) - Number(costs(ovByDate, d));
-    // …AND BY YEAR (external review of v26.55). A Spare week over New Year spends its four across two allowances,
-    // so booking a December day can charge 2026 and give a day back to 2027: nothing moves in total, and each
-    // year moves by one. Each day is charged to the year its leave counts in (`leaveYearOf`, a moved January
-    // day included), before and after.
+    // …AND BY YEAR. A Spare week over New Year spends its four across two allowances, so booking a December
+    // day can charge 2026 and give a day back to 2027: nothing moves in total, and each year moves by one.
+    // Each day is charged to the year its leave counts in (`leaveYearOf`, a moved January day included),
+    // before and after.
     /** @type {Map<number, number>} */ const perYear = new Map();
     const shift = (/** @type {Map<string, any>} */ map, /** @type {string} */ d, /** @type {number} */ by) => {
         if (!costs(map, d)) return;
@@ -158,13 +156,12 @@ export function projectAlBooking({ member, dates, ovByDate: given = null, swapAn
     const byYear = [...perYear].filter(([, c]) => c !== 0).sort(([a], [b]) => a - b).map(([year, c]) => ({ year, charged: c }));
     // What the save SPENDS — every year's rise, so a day given back to one year never hides a day taken from another.
     const spent = byYear.reduce((n, y) => n + Math.max(0, y.charged), 0);
-    // …and the new days the week's four make FREE ON BALANCE (review, 22 Nov 2026). Booking the Monday
-    // of a Spare week whose Wednesday to Saturday are already booked charges the Monday and frees the
-    // Saturday, so the day is in `consuming` and the balance does not move. Counted here, once, so the
-    // preview, the Spare note and the receipt all say "at no cost" of it instead of "uses 1 day" over a
-    // headline of "No days". Only a week's cap can free a day that was costing, so it is never negative.
-    // Per year: a new day is free on balance only when its OWN year's count does not move. Netted across years, a
-    // Monday that charged 2026 and freed a day of 2027 was said "at no cost" (external review of v26.55).
+    // …and the new days the week's four make FREE ON BALANCE. Booking the Monday of a Spare week whose
+    // Wednesday to Saturday are already booked charges the Monday and frees the Saturday, so the day is in
+    // `consuming` and the balance does not move. Counted here, once, so the preview, the Spare note and the
+    // receipt all say "at no cost" of it, never "uses 1 day" under "No days". Only a week's cap can free a
+    // day that was costing, so it is never negative. Per year: a new day is free on balance only when its OWN
+    // year's count does not move — never netted across years.
     const newIn = (/** @type {number} */ y) => consuming.filter(d => !alreadyBooked.includes(d)
         && leaveYearOf({ ...afterMap.get(d), date: d }) === y).length;
     const years = new Set([...byYear.map(y => y.year), ...consuming.map(d => leaveYearOf({ ...afterMap.get(d), date: d }))]);
@@ -205,10 +202,10 @@ function writtenRecord(memberName, w, existing) {
 
 
 /**
- * What a booking does to each year, when it does different things to two (external review of v26.55): "1 day from
- * 2026, 1 day back to 2027". A Spare week over New Year spends its four in date order, so a December day can take
- * a day from one year and give one back to the next. '' when no year gets a day back — then the headline's
- * figure is the whole story, as it is for every booking inside one year.
+ * What a booking does to each year, when it does different things to two: "1 day from 2026, 1 day back to
+ * 2027". A Spare week over New Year spends its four in date order, so a December day can take a day from one
+ * year and give one back to the next. '' when no year gets a day back — then the headline's figure is the
+ * whole story, as it is for every booking inside one year.
  * @param {Array<{year: number, charged: number}>|undefined} byYear `projectAlBooking`'s
  * @returns {string}
  */
@@ -219,8 +216,7 @@ export function yearShiftWords(byYear) {
 }
 
 /**
- * WHAT A LEAVE BOOKING RECORDS, COUNTED ONCE — the tally both the range preview and the receipt say (a worked
- * Boxing Day once made them differ).
+ * WHAT A LEAVE BOOKING RECORDS, COUNTED ONCE — the tally both the range preview and the receipt say.
  *   `held`        days already holding leave, written again at their cost — never new
  *   `charged`     what the save takes (`spent`); null for a projection with no leave lists (the Absence card's)
  *   `free`        new days at no cost (RDW, a Spare day past four, `capFreed`) — never a day taking a lieu day back
@@ -241,9 +237,9 @@ export function bookingTally(projection) {
 }
 
 /**
- * THE DAYS A LEAVE RANGE LEAVES ALONE, BY KIND — one list for the preview and the receipt (30 Nov 2026),
- * which once named different days. A rest day already holding leave keeps it — skipping never deletes — and
- * both say so (.claude/rules/admin.md → "AL on a rest day").
+ * THE DAYS A LEAVE RANGE LEAVES ALONE, BY KIND — one list for the preview and the receipt (30 Nov 2026), so
+ * both name the same days. A rest day already holding leave keeps it — skipping never deletes — and both say
+ * so (.claude/rules/admin.md → "AL on a rest day").
  *   `rest`        — rest days, Sundays and days set as rest, that get nothing, in date order;
  *   `keptLeave`   — the subset of `rest` and `christmas` where leave already stands, and stays;
  *   `christmas`   — Christmas Day and Boxing Day, never counted (`projection.christmas`);
@@ -284,8 +280,7 @@ export function rangeSundayCorrections({ dates, memberObj, ovByDate = null }) {
 
 /**
  * What an ABSENCE range does to the ALLOWANCE. An absence spends no leave, but over a day whose WORK earned a
- * day in lieu (a worked Boxing Day) it takes that day back, as leave does — the Absence card once let the
- * allowance fall without a word.
+ * day in lieu (a worked Boxing Day) it takes that day back, as leave does, and must say so.
  * No second copy of any rule: the writer's own dates (`rangeWriteDates`, `rangeSundayCorrections`),
  * `overridesAfterSave`, and `projectAlOverage` given NOTHING spent — so only a year whose allowance FALLS is
  * checked. `exclude` is every written date.
@@ -324,10 +319,10 @@ export function projectAbsenceRange({ member, memberName, overrides, ovByDate = 
 }
 
 /**
- * How the range cards' previews name the days in lieu a booking takes back: Christmas
- * Day and Boxing Day by name, any other day by its date. Since 29 Nov 2026 only a worked Boxing Day
- * earns one (a Dispatcher's bank holidays no longer do: al-contract.js), so the date is a fallback.
- * `as` is what the day is recorded as: leave on the leave card, absent on the Absence card.
+ * How the range cards' previews name the days in lieu a booking takes back: Christmas Day and Boxing Day by
+ * name, any other day by its date. Only a worked Boxing Day earns one (a Dispatcher's bank holidays do not:
+ * al-contract.js), so the date is a fallback. `as` is what the day is recorded as: leave on the leave card,
+ * absent on the Absence card.
  * @param {string[]} dates ISO dates, ascending @param {'leave'|'absent'} [as] @returns {string}
  */
 export function lieuGoesWords(dates, as = 'leave') {
@@ -382,9 +377,9 @@ function _counts(sets) {
 export function overridesAfterSave(overrides, { memberName, writes = [], deleteIds = [] }) {
     const gone = new Set(deleteIds);
     const kept = (overrides || []).filter(o => !(o && gone.has(o.id)));
-    // AS THE WRITER WRITES THEM (review, 21 Nov 2026): what each replaced, a declared swap included, so
-    // leave over a swapped rest day costs here as it will once saved, and a Spare week's four is spent
-    // here as the count will spend it. The record each replaces is the day's winner before the save.
+    // AS THE WRITER WRITES THEM: what each replaced, a declared swap included, so leave over a swapped rest
+    // day costs here as it will once saved, and a Spare week's four is spent here as the count will spend it.
+    // The record each replaces is the day's winner before the save.
     /** @type {Map<string, any>} */ const before = new Map();
     for (const o of overrides || []) {
         if (o && o.memberName === memberName && o.date && shouldReplaceOverride(before.get(o.date), o)) before.set(o.date, o);
@@ -429,13 +424,12 @@ export function projectAlOverage({ member, memberName, overrides, consuming, exc
     const yearFor = (/** @type {string} */ d) => String(carriedFrom(winners.get(d), d) ?? d.substring(0, 4));
     const yearSet = new Set(consuming.map(yearFor));
     const allowance = after ?? overrides;
-    // …AND EVERY YEAR WHOSE ALLOWANCE THE SAVE LOWERS (6 Nov 2026 review), spent in or not: deleting a
-    // worked Boxing Day can leave a member over with nothing booked in the same save. LOWERS, not
-    // moves (7 Nov 2026 review): recording the work RAISES the allowance, and a member already over
-    // was told they would be "1 day over — 34 used of 33" by a save that spends nothing and leaves
-    // them better off. A year this save spends in is checked above whichever way its allowance went.
-    // A changed record touches every year it can reach (`allowanceYearsOf`): its own, and for a
-    // Boxing Day the NEXT year too, whose allowance holds that day's lieu (owner, 15 Nov 2026).
+    // …AND EVERY YEAR WHOSE ALLOWANCE THE SAVE LOWERS, spent in or not: deleting a worked Boxing Day can
+    // leave a member over with nothing booked in the same save. LOWERS, not moves: recording the work RAISES
+    // the allowance, and a save that spends nothing and leaves a member better off must not tell them they
+    // will be "1 day over". A year this save spends in is checked above whichever way its allowance went. A
+    // changed record touches every year it can reach (`allowanceYearsOf`): its own, and for a Boxing Day the
+    // NEXT year too, whose allowance holds that day's lieu (owner, 15 Nov 2026).
     if (after) {
         const before = new Set(overrides), later = new Set(after), touched = new Set();
         const touch = (/** @type {{ date?: unknown }} */ o) => { for (const y of allowanceYearsOf(member, String(o.date))) touched.add(String(y)); };
@@ -445,10 +439,10 @@ export function projectAlOverage({ member, memberName, overrides, consuming, exc
             const was = entitlementFor(member, y, overrides), now = entitlementFor(member, y, after);
             if (was !== null && now !== null && now < was) yearSet.add(y);
         }
-        // …AND EVERY YEAR WHOSE COUNTED LEAVE RISES, booked in or not (external review of v26.55). A Spare week
-        // spends its four in date order, so removing a December day of a week over New Year moves a charge onto
-        // a January day: nothing is booked in that year and its allowance is unchanged, yet it can go over. So
-        // each year a changed record's Spare week reaches is counted before and after the save.
+        // …AND EVERY YEAR WHOSE COUNTED LEAVE RISES, booked in or not. A Spare week spends its four in date
+        // order, so removing a December day of a week over New Year moves a charge onto a January day:
+        // nothing is booked in that year and its allowance is unchanged, yet it can go over. So each year a
+        // changed record's Spare week reaches is counted before and after the save.
         const reached = new Set();
         const reach = (/** @type {{ date?: unknown }} */ o) => { for (const d of spareWeekDays(String(o.date))) reached.add(d.substring(0, 4)); };
         for (const o of after) if (o && o.memberName === member.name && !before.has(o)) reach(o);
@@ -463,11 +457,10 @@ export function projectAlOverage({ member, memberName, overrides, consuming, exc
     for (const yearStr of years) {
         const entitlement = entitlementFor(member, yearStr, allowance);
         if (entitlement === null) continue;
-        // WITH THE LEAVE AS IT WILL STAND, COUNT IT AS IT WILL STAND (review, 21 Nov 2026): a Spare week
-        // spends its four in date order across saved and new days alike, so "saved + new" double-charged a
-        // week whose end was booked and raised a false "2 days over". The after picture carries what each
-        // written day replaced (`overridesAfterSave`), so it is the count the year will have. Without it —
-        // no caller here omits it now — saved and new days are added as before.
+        // WITH THE LEAVE AS IT WILL STAND, COUNT IT AS IT WILL STAND: a Spare week spends its four in date
+        // order across saved and new days alike, so "saved + new" would double-charge a week whose end was
+        // booked. The after picture carries what each written day replaced (`overridesAfterSave`), so it is
+        // the count the year will have. Without it (no caller omits it now) saved and new days are added.
         const existingALDates = after ? countedAlDates({ overrides: after, member, year: yearStr })
             : countedAlDates({ overrides, member, year: yearStr, exclude });
         const newALDates = after ? [] : consuming.filter(d => yearFor(d) === yearStr);

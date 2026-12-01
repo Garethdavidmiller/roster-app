@@ -55,11 +55,10 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
         // writer records contracted work under the leave, so the after picture must too.
         writes: batch.map(e => ({ date: e.date, type: e.type, value: e.value,
             swapped: e.swapped === true || (e.type === 'annual_leave' && swapAnswers?.get?.(e.date) === true) })), deleteIds: toDelete });
-    // Existing leave for the year, less the dates this batch OVERWRITES or DELETES — they are
-    // re-accounted through `consuming`, or removed outright. ONE set for both paths below: the
-    // no-leave path once built its own and left out leave another type overwrites, so turning a day
-    // of leave into a shift in the save that removed a worked Boxing Day read "1 day over" at the
-    // limit (7 Nov 2026 review).
+    // Existing leave for the year, less the dates this batch OVERWRITES or DELETES — they are re-accounted
+    // through `consuming`, or removed outright. ONE set for both paths below: a second set for the no-leave
+    // path would leave out leave another type overwrites, so turning a day of leave into a shift in the save
+    // that removed a worked Boxing Day read "1 day over" at the limit.
     const replaced = (/** @type {any[]} */ leaveRows) => new Set([
         ...leaveRows.filter(e => e.existingId).map(e => e.date),
         // …and leave another TYPE overwrites: it is being replaced, not kept (review A16). Non-leave
@@ -110,16 +109,16 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
         batch = batch.filter(e => !(e.type === 'annual_leave' && open.has(e.date)));
     }
 
-    // ── AND AN ANSWER THE RECORD NO LONGER ASKS FOR IS NEVER APPLIED (review, Nov 2026) ─────────────
+    // ── AND AN ANSWER THE RECORD NO LONGER ASKS FOR IS NEVER APPLIED ─────────────────────────────────
     //
-    // The mirror of the block above, by the same road: the row asked about its rest day and was answered,
-    // and a read landing since put a record on the day that SETTLES the question — an imported shift, a
-    // colleague's RDW. Reading the fresh map, the projection stopped asking and dropped the answer, so an
-    // answered "No — rest day, nothing recorded" was written and cost a day, and a stale "Yes, swapped — uses a leave day" still recorded
-    // `replacedType: 'shift'` (the `swapped` flag, admin-overrides.js) while the allowance check counted
-    // the day free. The answer was given about a day that has changed under it, so the day is withheld
-    // as an unanswered one is, and the caller refuses the save and says the day has changed. (The commit's
-    // own check would refuse a colleague's save of the day; an import, at its own id, it does not see.)
+    // The mirror of the block above: the row asked about its rest day and was answered, and a read landing
+    // since put a record on the day that SETTLES the question — an imported shift, a colleague's RDW. Reading
+    // the fresh map, the projection stops asking and drops the answer, so the answered day would be written
+    // at a cost nobody agreed, or a stale "Yes, swapped" would record `replacedType: 'shift'` (the `swapped`
+    // flag, admin-overrides.js) while the allowance check counted the day free. The answer was given about a
+    // day that has changed under it, so the day is withheld as an unanswered one is, and the caller refuses
+    // the save and says the day has changed. (The commit's own check would refuse a colleague's save of the
+    // day; an import, at its own id, it does not see.)
     const askedNow = new Set(proj.asked);
     const stale = [...new Set(alInBatch.filter(e => swapAnswers?.has?.(e.date) && !askedNow.has(e.date)).map(e => e.date))].sort();
     if (stale.length) {
@@ -144,13 +143,12 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
 }
 
 /**
- * The over-allowance question a DELETE owes — Saved Changes' ✕ and Delete selected (review, Nov 2026), and the
- * Recorded dates lists' ✕ (`deletePeriodOverrides`, admin-app.js; external review of v26.58).
- * Deleting a worked Boxing Day takes back the day in lieu its
- * work earned; the week grid asked before that left somebody over, and the list did not. This is the
- * planner's own delete-only path (`planAlWeekSave` with nothing to save), so the two cannot disagree,
- * asked per member whose records `isRead` says have been read: a question asked of records that have
- * not been is a guess (admin-range-booking.js refuses a save on them for the same reason).
+ * The over-allowance question a DELETE owes — Saved Changes' ✕ and Delete selected, and the Recorded dates
+ * lists' ✕ (`deletePeriodOverrides`, admin-app.js). Deleting a worked Boxing Day takes back the day in lieu
+ * its work earned, which can leave somebody over. This is the planner's own delete-only path
+ * (`planAlWeekSave` with nothing to save), so the two cannot disagree, asked per member whose records
+ * `isRead` says have been read: a question asked of records that have not been is a guess
+ * (admin-range-booking.js refuses a save on them for the same reason).
  * @param {{ rows: any[], members: any[], overrides: any[], isRead: (name: string) => boolean }} args
  *   `rows` the records being deleted, as shown (an id where the page holds no record is skipped)
  * @returns {{ headline: string, detail: string }|null} the first overage found, or null

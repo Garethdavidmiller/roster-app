@@ -4,11 +4,9 @@
  * what may not be written and say why, wait for the reads the checks need, plan the leave (the over-allowance
  * question, the rest-day refusal, a day changed under the page) and then commit.
  *
- * Moved out of admin-app.js verbatim, where it was the Save button's click handler inside
- * `init()`, so the coordinator keeps its room for wiring. It still decides none of it: what the rows ask is
- * admin-week-collect.js's, the days that take no change admin-shift-rules.js's, the leave
- * admin-al-week-save.js's, and the write admin-overrides.js's. What stays here is the order they run in and
- * the DOM half — the rows marked, the refusal said, the question asked.
+ * It decides none of it: what the rows ask is admin-week-collect.js's, the days that take no change
+ * admin-shift-rules.js's, the leave admin-al-week-save.js's, and the write admin-overrides.js's. What stays
+ * here is the order they run in and the DOM half — the rows marked, the refusal said, the question asked.
  *
  * THE ORDER IS THE CONTRACT. The rest-gap and the allowance checks read the cache, so Save is set IN FLIGHT
  * before the waits, not merely disabled, or a keystroke re-arms it during them; the `finally` restores it on

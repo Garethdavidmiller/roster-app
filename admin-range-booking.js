@@ -1,10 +1,10 @@
 // @ts-check
 // admin-range-booking.js — shared skeleton for the two admin.html date-range booking
-// sections (Annual Leave Booking + Sick Days Recording). Both were near-identical:
-// dropdown + range picker → live preview → a checked Firestore save via recordRangeOverrides.
-// The per-section differences (range-length rule, preview copy, the AL over-entitlement
-// pre-save check, which boxes refresh) are passed in as config/hooks; admin-al.js and
-// admin-sick.js are thin wrappers over this factory (they keep their own public exports).
+// sections (Annual Leave Booking + Sick Days Recording): dropdown + range picker → live preview →
+// a checked Firestore save via recordRangeOverrides. The per-section differences (range-length rule,
+// preview copy, the AL over-entitlement pre-save check, which boxes refresh) are passed in as
+// config/hooks; admin-al.js and admin-sick.js are thin wrappers over this factory (they keep their
+// own public exports).
 //
 // Owns: element lookup by prefix, dropdown population (the remembered member set through its options),
 //   the shared preview guard chain (no member / no dates / bad range), rest-day counting
@@ -14,19 +14,15 @@
 //   rest days are skipped — admin-al.js injects them via the preSave / renderReady / project hooks (the
 //   rules themselves are admin-al-projection.js, admin-al-spare-note.js and al-swapped-days.js).
 //   NEITHER CARD ASKS ABOUT A REST DAY (owner, 30 Nov 2026): the leave card skips each one and its
-//   preview and receipt name them; the swap question it asked from v23.75 is gone.
+//   preview and receipt name them.
 //
 // ── ONE PICTURE OF THE MEMBER, AND THE SAVE ACTS ON THE ONE ON SCREEN NOW ──────────────────────
 //
 // What a save will do is decided by `_plan` — the record as it stands — and the preview draws it.
-// The Save click decides AGAIN, at the click, and refuses on what the preview may not have had
-// (whole-app check, 10 Nov 2026):
-//   · the member's records are not read yet (or the read failed). The over-allowance check, the
-//     skipped rest days and the receipt were decided from the cache as it stood, while the write waited
-//     for the read and decided again from what arrived — one save, two pictures of the member. The
-//     week grid refuses in the same state, in the same words.
-//   · (until 30 Nov 2026) a rest day needing the swap question it had not been asked. The card no
-//     longer asks: a rest day is skipped and named, at the click as in the preview, from one plan.
+// The Save click decides AGAIN, at the click, and refuses while the member's records are not read
+// yet (or the read failed): otherwise the over-allowance check, the skipped rest days and the receipt
+// come from the cache as it stood while the write decides again from what arrived — one save, two
+// pictures of the member. The week grid refuses in the same state, in the same words.
 
 import { teamMembers } from './roster-data.js';
 import { recordRangeOverrides, formatDisplay, buildMemberDateMap, isWorkingDate, isSaveInFlight, setSaveInFlight,
@@ -220,16 +216,15 @@ export function createRangeBookingSection(cfg) {
     }
 
     /**
-     * The days this save changes or leaves alone that its headline does not say, as receipt lines:
-     * the rest days the leave card skips (.claude/rules/admin.md → "AL on a rest day": the receipt names
-     * the days it left alone) — named differently when
-     * leave already stands on one — and the worked Sundays set as rest days (whole-app check: the
-     * preview called those "skipped" and the receipt said nothing). A card adds lines of its own for
-     * days only it knows how to word (`cfg.leftAloneLines`: the Absence card's, review Nov 2026).
+     * The days this save changes or leaves alone that its headline does not say, as receipt lines: the rest
+     * days the leave card skips (.claude/rules/admin.md → "AL on a rest day": the receipt names the days it
+     * left alone) — named differently when leave already stands on one — and the worked Sundays set as rest
+     * days. A card adds lines of its own for days only it knows how to word (`cfg.leftAloneLines`: the
+     * Absence card's).
      *
-     * Read from the SAME plan the click checked, so it cannot disagree with what the write does.
-     * Built BEFORE the write, because a day named as already holding leave is a fact about the
-     * record the save found. The Sundays are confirmed against the writer's own count afterwards.
+     * Read from the SAME plan the click checked, so it cannot disagree with what the write does. Built BEFORE
+     * the write, because a day named as already holding leave is a fact about the record the save found. The
+     * Sundays are confirmed against the writer's own count afterwards.
      * @param {string} member @param {ReturnType<typeof _plan>} plan
      * @returns {{ leftAlone: string[], sundays: string[] }} receipt lines, each in date order
      */
@@ -249,10 +244,10 @@ export function createRangeBookingSection(cfg) {
     }
 
     /**
-     * The success line, with the member's name kept on ONE line (polish round 2): "Recorded 4 days
-     * of Annual Leave for R." / "Forrester-Blackstock" broke at 390px. The name goes in a nowrap
-     * span — the Change a Shift preview does the same with its `<strong>` — built as nodes, like
-     * `setStatus`, because the name is data. `textContent` still reads back the whole sentence.
+     * The success line, with the member's name kept on ONE line ("Forrester-Blackstock" must not break off at
+     * 390px). The name goes in a nowrap span — the Change a Shift preview does the same with its `<strong>` —
+     * built as nodes, like `setStatus`, because the name is data. `textContent` still reads back the whole
+     * sentence.
      * @param {string} text @param {string} member @param {string[]} lines
      */
     function _showSaved(text, member, lines) {
@@ -302,10 +297,10 @@ export function createRangeBookingSection(cfg) {
 
         // NOT ON A RECORD THAT HAS NOT BEEN READ (header) — the week grid's refusal, in its words.
         if (!hasOverrideAuthorityFor(member)) { _say('error', `⚠ ${unreadLine(member)}`); return; }
-        // …NOR ON AN ALLOWANCE STILL BEING READ (review, 30 Nov 2026): the member's records can be granted before
-        // the clerks' allowances arrive, so the leave card hands a wait (`beforeCheck`), bounded, and its check
-        // then runs on what arrived. Locked meanwhile, as a save is; and the page may have moved on, so the save
-        // goes on only for the member and range still on screen.
+        // …NOR ON AN ALLOWANCE STILL BEING READ: the member's records can be granted before the clerks'
+        // allowances arrive, so the leave card hands a wait (`beforeCheck`), bounded, and its check then runs
+        // on what arrived. Locked meanwhile, as a save is; and the page may have moved on, so the save goes
+        // on only for the member and range still on screen.
         const waitFor = cfg.beforeCheck?.();
         if (waitFor) {
             saving = true;
@@ -318,9 +313,9 @@ export function createRangeBookingSection(cfg) {
 
         if (cfg.preSave && cfg.preSave({ member, dates, memberObj: plan.memberObj })) return;
 
-        // ONE WRITE AT A TIME ON THIS PAGE. This card and Change a Shift each read the same
-        // day's existing record and each replace it; run together, both deleted the old document and
-        // each wrote a new one, leaving two for the day. The grid's in-flight flag is the shared lock.
+        // ONE WRITE AT A TIME ON THIS PAGE. This card and Change a Shift each read the same day's existing
+        // record and each replace it; run together, both would delete the old document and each write a new
+        // one, leaving two for the day. The grid's in-flight flag is the shared lock.
         if (isSaveInFlight()) {
             _say('error', '⚠ Another change is still saving — try again when it has finished.');
             return;
@@ -376,15 +371,15 @@ export function createRangeBookingSection(cfg) {
             // the bottom toast — confirmation must be visible regardless of scroll.
             cfg.showSuccess?.(cfg.successToast(recorded, member, held, free, capFreed, shift, lieuWritten));
 
-            // A SAVE THAT LANDS LATE MAY FIND THE PAGE MOVED ON (review, 21 Nov 2026): slow, or held
-            // offline until the signal came back, while the admin went on to somebody else. The range
-            // and the jump belong to the member it was for — only while the card is still on them;
-            // otherwise the dates being picked for the next person were cleared, and the page pulled back.
+            // A SAVE THAT LANDS LATE MAY FIND THE PAGE MOVED ON (slow, or held offline until the signal came
+            // back, while the admin went on to somebody else). The range and the jump belong to the member it
+            // was for — only while the card is still on them; otherwise the dates being picked for the next
+            // person would be cleared, and the page pulled back.
             const stillHere = cfg.memberSelect.value === member;
             if (stillHere) {
-                // The range clears; the MONTH stays (owner's decided default, 10 Nov 2026). Moving the
-                // picker back to today crossed a year after a next-year booking, and the banner above
-                // switched to this year's figures beside "✓ Recorded" — it now keeps the year just booked.
+                // The range clears; the MONTH stays (owner's decided default, 10 Nov 2026): moving the picker
+                // back to today would cross a year after a next-year booking, and switch the banner above to
+                // this year's figures beside "✓ Recorded".
                 picker.reset({ keepView: true });
                 updatePreview();
             }
@@ -417,11 +412,9 @@ export function createRangeBookingSection(cfg) {
                         // write (`permission-denied`) is a sign-in problem, not the connection.
                         : '⚠ ' + saveFailureMessage(err), /** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }|null|undefined} */ (err)?.cleared ?? []));
         } finally {
-            // Restore the button LABEL only — let updatePreview() govern the disabled state. On the
-            // SUCCESS path picker.reset() has already cleared the range and updatePreview() disabled
-            // the button (empty selection); forcing disabled=false here left the primary action
-            // clickable with nothing selected and an empty-state preview. updatePreview() is correct
-            // for BOTH outcomes (success → empty → disabled; error/no-op → range kept → enabled).
+            // Restore the button LABEL only — updatePreview() governs the disabled state, correct for BOTH
+            // outcomes (success → range cleared → empty → disabled; error/no-op → range kept → enabled).
+            // Forcing disabled=false would leave the primary action clickable with nothing selected.
             saveBtn.textContent = cfg.savingLabel;
             saving = false;
             setSaveInFlight(false);

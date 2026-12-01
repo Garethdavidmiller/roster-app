@@ -3,59 +3,49 @@
 //
 // ── WHY A MODULE FOR ONE SENTENCE ──────────────────────────────────────────────────────────────
 //
-// It was a template literal inside `renderReady` in `admin-al.js`, which imports Firebase through
-// `admin-overrides.js` — so nothing could read the string in Node, and for four months nothing did.
-// It shipped ungrammatical in BOTH branches at once (v11.35 → v23.72):
-//
-//     `${n} of these day${n !== 1 ? 's are' : ' is'} an unconfirmed "Spare" shift`
-//
-// pluralises `day` and nothing else, so n=1 renders "1 of these day is" and n=2 renders "2 of these
-// days ARE AN unconfirmed shift". The owner read the first of those off a phone. A defect visible in
-// every render and invisible to every test is the repo's own named blind spot — the rule tested and
-// the wiring not — so the fix is a pure function with a test, not a better literal.
+// As a template literal inside `admin-al.js` (which imports Firebase), nothing could read the string in Node,
+// and it shipped ungrammatical in BOTH branches for months ("1 of these day is", "2 of these days ARE AN
+// unconfirmed shift") — read by the owner off a phone. A defect visible in every render and invisible to
+// every test is the repo's named blind spot (the rule tested, the wiring not), so the sentence is a pure
+// function with a test.
 //
 // ── WHAT IT MAY AND MAY NOT SAY (owner decision, 14 Sep 2026) ──────────────────────────────────
 //
-// **A day is a day.** A Spare day costs exactly ONE day of annual leave, whatever the shift turns
-// out to be — the one exception is the week's cap, below. The text this replaced said a shift over seven
-// hours "may use more than 1 AL day", which was wrong three ways: the app's own accounting charges
-// whole dates (`countedAlDates` returns a Set of them, `alPosition` subtracts their count), the
-// depot's workbook charges one day per Spare day in the register, and the sentence was an inversion
-// of an older instruction about a WEEK — "for shifts over 7h, add RD corrections to reduce to 4 AL
-// days" — which pointed the other way and did not apply to a single day at all. It then sent the
-// reader to their manager to settle a discrepancy the app had invented.
+// **A day is a day.** A Spare day costs exactly ONE day of annual leave, whatever the shift turns out to be —
+// the one exception is the week's cap, below. Never "a shift over seven hours may use more than 1 AL day":
+// the app charges whole dates (`countedAlDates` returns a Set of them, `alPosition` subtracts their count),
+// the depot's workbook charges one day per Spare day in the register, and the old seven-hour rule was about a
+// WEEK, pointing the other way — a sentence like that only sends the reader to their manager over a
+// discrepancy the app invented.
 //
-// ONE EXCEPTION, BY RULE (owner, 21 Nov 2026): a Spare WEEK never costs more than four days, so a
-// booking holding more Spare days than its weeks charge is told the cap and the true figure rather
-// than "each still uses 1 day" — `spareShiftNote`'s `charged`, which the preview reads off the
-// booking's own projection (admin-al.js). Each day up to the fourth is still exactly one day.
+// ONE EXCEPTION, BY RULE (owner, 21 Nov 2026): a Spare WEEK never costs more than four days, so a booking
+// holding more Spare days than its weeks charge is told the cap and the true figure rather than "each still
+// uses 1 day" — `spareShiftNote`'s `charged`, which the preview reads off the booking's own projection
+// (admin-al.js). Each day up to the fourth is still exactly one day.
 //
-// So the note is INFORMATION, not a warning: it names the day type, says what Spare means, and
-// closes the entitlement question rather than opening it. It carries 📋 — the Spare badge the app
-// already uses — and not ⚠, because there is nothing here to be careful about.
+// So the note is INFORMATION, not a warning: it names the day type, says what Spare means, and closes the
+// entitlement question rather than opening it. It carries 📋 — the Spare badge the app already uses — and not
+// ⚠, because there is nothing here to be careful about.
 //
-// A Spare turn saved on a base REST day costs nothing at all — leave over rest-day working is free,
-// like leave over RDW (owner, 10 Nov 2026) — so `spareDaysOf` leaves it out, and the note never
-// says "still uses 1 day" about it.
+// A Spare turn saved on a base REST day costs nothing at all — leave over rest-day working is free, like
+// leave over RDW (owner, 10 Nov 2026) — so `spareDaysOf` leaves it out, and the note never says "still uses 1
+// day" about it.
 //
-// ── A SPARE DAY IS ONE THAT IS *STILL* SPARE (v24.44, owner-reported) ─────────────────────────
+// ── A SPARE DAY IS ONE THAT IS *STILL* SPARE (owner-reported) ─────────────────────────────────
 //
-// The count read the BASE roster alone, so a Spare week the weekly roster upload had since turned
-// into real shifts went on being called Spare: the owner booked one of those days off and was told
-// "This is a Spare day — on standby, with the shift not yet assigned", about a day whose shift had
-// been assigned. The day's kind is read from the record first and the base only when the record says
-// nothing about the contract — `spareUnderneath` (al-entitlement.js), the same rule the Spare week's
-// cap reads, so the note and the count can never call one day two things (21 Nov 2026; it asked
-// `resolveEffectiveShift` before, which could not see a Spare day under leave already booked).
+// Read off the BASE roster alone, a Spare week the weekly roster upload has since turned into real shifts
+// would still be called Spare ("on standby, with the shift not yet assigned", about a day whose shift had
+// been assigned). The day's kind is read from the record first and the base only when the record says nothing
+// about the contract — `spareUnderneath` (al-entitlement.js), the same rule the Spare week's cap reads, so
+// the note and the count can never call one day two things.
 //
-// …BUT THE CAP IS THE WEEK AS ROSTERED (owner, 22 Nov 2026), so the cap sentence counts every day the
-// booking holds in a base Spare week, assigned or not (`spareWeekDaysOf`, `rosteredSpareDay`): counted
-// over the still-Spare days alone, a week with one assigned day read "5 of these days are Spare days …
-// so they use 3 days" under a headline of 4. And a booking whose days are ALL assigned, where the cap
-// still frees one, says so too — it had no line, and "+ 1 day recorded at no cost" came with no reason.
+// …BUT THE CAP IS THE WEEK AS ROSTERED (owner, 22 Nov 2026), so the cap sentence counts every day the booking
+// holds in a base Spare week, assigned or not (`spareWeekDaysOf`, `rosteredSpareDay`) — counted over the
+// still-Spare days alone it would contradict the headline. And a booking whose days are ALL assigned, where
+// the cap still frees one, says so too, so "+ 1 day recorded at no cost" has its reason.
 //
-// It is also written in the THIRD PERSON. A manager books leave on somebody else's behalf from this
-// same card, so "you're on standby" would be addressed to the wrong person half the time.
+// It is also written in the THIRD PERSON. A manager books leave on somebody else's behalf from this same
+// card, so "you're on standby" would be addressed to the wrong person half the time.
 
 import { costsWithoutSpareCap, spareUnderneath, rosteredSpareDay, spareWeekDays, SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
@@ -80,9 +70,9 @@ export function spareShiftNote(spareCount, totalDays, charged = spareCount, week
     const spare = Number.isFinite(spareCount) && spareCount > 0 ? spareCount : 0;
     const inWeek = week && Number.isFinite(week.days) ? Math.max(week.days, spare) : spare;
     if (inWeek < 1) return '';
-    // DAYS ALREADY BOOKED ARE NOT CHARGED AGAIN (external review of v26.58). The headline counts them apart
-    // ("No days (+ 4 already booked …)"), so the note's figure is the NEW days' — it said "they use 2 days" of a
-    // whole week, which was neither the week's 4 nor the booking's none.
+    // DAYS ALREADY BOOKED ARE NOT CHARGED AGAIN. The headline counts them apart ("No days (+ 4 already booked
+    // …)"), so the note's figure is the NEW days' — never a whole week's figure that is neither the week's 4
+    // nor the booking's none.
     const held = week && Number.isFinite(week.held) && Number(week.held) > 0 ? Math.min(Number(week.held), inWeek) : 0;
     const fresh = inWeek - held;
 

@@ -78,12 +78,11 @@ export function isChristmasClosureDate(dateStr) {
 }
 
 /**
- * Is this day's leave never counted because it falls on Christmas? True for the Christmas leave shown
- * from the pattern (`christmasLeave`, from `resolveDayShift`) AND for leave somebody recorded on 25 or
- * 26 December from 2026, which `consumesEntitlement` does not charge either. A stored record there —
- * one booked before v25.37, or a swapped day — was labelled plain "Annual Leave" on the Calendar and
- * Team Week while the leave panel and Admin said "not counted" (6 Nov 2026 review); every surface
- * that words a day asks this instead.
+ * Is this day's leave never counted because it falls on Christmas? True for the Christmas leave shown from
+ * the pattern (`christmasLeave`, from `resolveDayShift`) AND for leave somebody recorded on 25 or 26 December
+ * from 2026, which `consumesEntitlement` does not charge either — a stored record there (an old booking, or a
+ * swapped day) must not read as plain "Annual Leave" while the leave panel and Admin say "not counted". Every
+ * surface that words a day asks this.
  * @param {string} shift the day's effective value
  * @param {string} dateStr ISO `YYYY-MM-DD`
  * @param {boolean} christmasLeave `resolveDayShift`'s flag for the day
@@ -119,14 +118,13 @@ export function boxingDayForAllowance(year) {
 }
 
 /**
- * The years whose allowance a record dated `dateStr` can change. Admin's save checks each of them for
- * a member it would leave over their allowance (admin-al-projection.js).
+ * The years whose allowance a record dated `dateStr` can change. Admin's save checks each of them for a
+ * member it would leave over their allowance (admin-al-projection.js).
  *
- * Its own year AND THE NEXT (25 Nov 2026):
- * the year's Boxing Day in lieu is spent in that year or the next by how much of that year's leave is
- * left over (`boxingDayLieuYear`, al-entitlement.js), so any day's leave — not only Boxing Day's work —
- * can move it from one to the other. A January day adds the year before too, because it can be charged
- * there (leave-year.js), moving that year's day in lieu the same way.
+ * Its own year AND THE NEXT: the year's Boxing Day in lieu is spent in that year or the next by how much of
+ * that year's leave is left over (`boxingDayLieuYear`, al-entitlement.js), so any day's leave — not only
+ * Boxing Day's work — can move it from one to the other. A January day adds the year before too, because it
+ * can be charged there (leave-year.js), moving that year's day in lieu the same way.
  * @param {TeamMember|null|undefined} _member  teamMembers entry (the years no longer depend on who; kept for the callers)
  * @param {string} dateStr  ISO `YYYY-MM-DD`
  * @returns {number[]}  ascending
@@ -223,12 +221,11 @@ export function christmasLeaveByYear({ member, overrides, thisYear }) {
 }
 
 /**
- * The words for a member's Christmas leave days, or null when there are none — one phrasing for every
- * surface that lists them. Not "free", and not "not counted" either (lightbox review, 22 Nov 2026 —
- * counted against what?): the reader's question is whether it came off their allowance, so the line says
- * that, in the day panel's own words. Each day's name is held together by a no-break
- * space (laptop polish, 13 Nov 2026): the leave panel balances this line over two, and it broke
- * "Boxing / Day" across them.
+ * The words for a member's Christmas leave days, or null when there are none — one phrasing for every surface
+ * that lists them. Not "free", and not "not counted" either (counted against what?): the reader's question is
+ * whether it came off their allowance, so the line says that, in the day panel's own words. Each day's name
+ * is held together by a no-break space: the leave panel balances this line over two, and must not break
+ * "Boxing / Day".
  * @param {string[]} dates from `christmasLeaveDates`
  * @returns {string|null}
  */

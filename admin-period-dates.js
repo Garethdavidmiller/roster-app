@@ -4,39 +4,29 @@
  *
  * Owns: the four pure answers the Recorded-dates lists are built from — step a date (`addDays`),
  *   decide whether a day between two bookings breaks the run (`isRestGap`), and put a date
- *   (`fmtPeriodDate`) or a range (`fmtPeriodRange`) into the words a manager reads — and, since
- *   v25.90, name the days a refused save found changed (`namedDays`), in the same words — and keep a
- *   date, a pair of times or a name on one line where the page writes them (`keepWholeParts`,
- *   `keepWholeHtml`, `receiptListNode`), and a failed read's ↻ Try again (`retryButtonHtml`).
+ *   (`fmtPeriodDate`) or a range (`fmtPeriodRange`) into the words a manager reads — and name the
+ *   days a refused save found changed (`namedDays`), in the same words — and keep a date, a pair of
+ *   times or a name on one line where the page writes them (`keepWholeParts`, `keepWholeHtml`,
+ *   `receiptListNode`), and a failed read's ↻ Try again (`retryButtonHtml`).
  * Does NOT own: the list, its year selector, the merge, or any DOM. Those are
- *   `admin-booked-periods.js`, which already takes all four as injected handles.
+ *   `admin-booked-periods.js`, which takes all four as injected handles.
  * Edit here for: what counts as a gap, or how a period is worded.
- *
- * ── WHY IT IS ITS OWN MODULE ──────────────────────────────────────────────────────────
- *
- * They were nested inside `admin-app.js`'s `init()` — a 1,600-line function on a coordinator with
- * nine lines of ratchet headroom — and were already being passed OUT of it as `isRestGap`,
- * `addDays`, `fmtDate` and `fmtRange`. Code that is handed to another module as a set of named
- * collaborators is that module's neighbour, not the coordinator's private business; the only thing
- * keeping it in a closure was that nobody had moved it. Nothing here touches a DOM, a session or
- * Firestore, so it loads in Node and can finally be tested directly.
+ * Nothing here touches a DOM, a session or Firestore, so it loads in Node and is tested directly.
  *
  * ── THE RULE WORTH KNOWING: A GAP IS NOT THE SAME AS A DAY OFF ─────────────────────────────────
  *
- * `isRestGap` decides whether two bookings either side of a date are ONE period or two. A Sunday is
- * always a gap — Sundays are uncontracted for every grade, so leave is never recorded on one and a
- * Sunday sitting between two booked weeks did not interrupt anything. A day the member's BASE
- * roster gives them off is a gap for the same reason: they were not due to work it, so it is not a
- * day they came back for — UNLESS A RECORD SHOWS THEY DID (review, Nov 2026): Rest Day Working, a shift
- * swapped onto it, a Spare turn or an Other day is a day they came back for — somebody at work, which is
- * the question `WORKED_OVERRIDE_TYPES` answers — and two runs of leave either side of it are two
- * bookings. Asked of the member's records in play (`ovByDate`); without them, the base roster alone —
- * which is how the ✕ asks, on purpose: its reach and its edge Sunday walk the days the booking itself
- * spanned, whatever has been recorded on them since (admin-booked-periods.js, `computePeriodDeleteIds`).
- * Anything else — including a day whose base shift cannot be resolved, which is what a null member
- * gives — is NOT a gap, so the run is split. Splitting wrongly shows a manager two short periods
- * instead of one; MERGING wrongly claims leave across a day that was worked, which is the direction
- * that misreads the record.
+ * `isRestGap` decides whether two bookings either side of a date are ONE period or two. A Sunday is always a
+ * gap — Sundays are uncontracted for every grade, so leave is never recorded on one and a Sunday sitting
+ * between two booked weeks interrupts nothing. A day the member's BASE roster gives them off is a gap for the
+ * same reason: they were not due to work it — UNLESS A RECORD SHOWS THEY CAME BACK FOR IT: Rest Day Working,
+ * a shift swapped onto it, a Spare turn or an Other day is somebody at work (the question
+ * `WORKED_OVERRIDE_TYPES` answers), and two runs of leave either side of it are two bookings. Asked of the
+ * member's records in play (`ovByDate`); without them, the base roster alone — which is how the ✕ asks, on
+ * purpose: its reach and its edge Sunday walk the days the booking itself spanned, whatever has been recorded
+ * on them since (admin-booked-periods.js, `computePeriodDeleteIds`). Anything else — including a day whose
+ * base shift cannot be resolved, which is what a null member gives — is NOT a gap, so the run is split.
+ * Splitting wrongly shows a manager two short periods instead of one; MERGING wrongly claims leave across a
+ * day that was worked, which is the direction that misreads the record.
  */
 
 import { DAY_NAMES, MONTH_ABB, getBaseShift, formatISO, isSunday, parseISODate, isWorkedShift, escapeHtml } from './roster-data.js';
@@ -92,9 +82,8 @@ export function fmtPeriodRange(start, end) {
 }
 
 /**
- * Formats YYYY-MM-DD as "18 March 2026" — `formatDayMonthYear`'s spelling (date-format.js owns the
- * words). Returns "—" for empty input. (Moved from admin-overrides.js, which re-exports it, when that
- * file reached its line cap.)
+ * Formats YYYY-MM-DD as "18 March 2026" — `formatDayMonthYear`'s spelling (date-format.js owns the words).
+ * Returns "—" for empty input. admin-overrides.js re-exports it.
  * @param {string} str
  */
 export function formatDisplay(str) {
@@ -114,11 +103,11 @@ export function namedDays(dates) {
     return named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
 }
 
-// ── A DATE, A PAIR OF TIMES OR A NAME IS NEVER SPLIT ACROSS TWO LINES (polish, 29 Nov 2026) ─────────
-// A browser may break a line after an en dash and at every space, so at 320px, or with a phone's larger
-// text, the lines this page writes read "RDW 13:30–" / "21:00", "4 December 2026 – 6" / "December 2026"
-// and "for D." / "Minto". Each such run goes in a `.keep-whole` span (`white-space: nowrap`, admin.css),
-// so a line breaks only BETWEEN them. The words do not change: `textContent` reads the same sentence.
+// ── A DATE, A PAIR OF TIMES OR A NAME IS NEVER SPLIT ACROSS TWO LINES ────────────────────────────────
+// A browser may break a line after an en dash and at every space, so at 320px, or with a phone's larger text,
+// "RDW 13:30–" / "21:00", "4 December 2026 – 6" / "December 2026" and "for D." / "Minto" would happen. Each
+// such run goes in a `.keep-whole` span (`white-space: nowrap`, admin.css), so a line breaks only BETWEEN
+// them. The words do not change: `textContent` reads the same sentence.
 const WHOLE = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?: \d{4})?|\d\d:\d\d[–-]\d\d:\d\d/;
 
 /**
