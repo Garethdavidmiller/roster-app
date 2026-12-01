@@ -68,6 +68,8 @@ mock.module('../paycalc-roster-suggestions.js', {
 const { SK } = await import('../paycalc-migrations.js');
 const P = await import('../paycalc-periods.js');
 const G = await import('../paycalc-grade-setting.js');
+const S = await import('../paycalc-settings.js');
+const { taxYearForPeriod } = await import('../paycalc-calc.js');
 
 // ── A stand-in page: just what the grade controls touch, recording what they paint ───────────────
 const classes = () => {
@@ -353,6 +355,46 @@ describe('saving the setting from the Grade box', () => {
         page.gradeSelect.value = 'ces';
         G.saveGradeSetting(58);
         assert.equal(_ls.get(SK.gradeFrom), '57', 'a recorded date is the member\'s answer, not a default');
+    });
+
+    // THE STORED GRADE, READ, DECIDES WHETHER A CHOICE IS THE FIRST (review of v27.75). Storage refusing it
+    // answered "the roster", so a grade the member had chosen and dated was taken for a first choice: the
+    // "from which payslip?" was rebuilt from the payslip on screen and stored over theirs, re-pricing every
+    // payslip between the two at the wrong grade (paycalc.md invariant 17). Storage refuses while the save
+    // asks, then works; the cache is empty, as after any earlier save.
+    test('a grade picked while the stored one cannot be read is not saved, and never re-dates the record', (t) => {
+        load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
+        page.gradePrompt.dataset.answered = '1';  // the question is answered, so nothing re-reads between saves
+        page.periodSelect = { value: '58' };       // another payslip on screen
+        G.saveGradeSetting(58);                    // an earlier save (every Settings edit saves the grade): nothing cached
+        assert.equal(_ls.get(SK.gradeFrom), '50', 'premise: the record');
+        _fail.add(SK.grade);                       // storage refuses the stored grade's read ...
+        page.gradeSelect.value = 'ces';            // ... as the member picks another grade
+        assert.equal(G.saveGradeSetting(58), false, 'the Settings card says it was not saved');
+        _fail.clear();                             // ... then works
+        assert.equal(_ls.get(SK.gradeFrom), '50', 're-dated from the payslip on screen');
+        assert.equal(_ls.get(SK.grade), 'cea', 'a grade written while the stored one was unread');
+        assert.deepEqual(G.getGradeSetting(), { grade: 'cea', from: 50 });
+    });
+
+    // ...AND A PAYSLIP PRICED ON THAT UNREAD ASK IS NEVER PRICED (paycalc.md invariant 1). The same refusal
+    // answered every pricing ask with the roster's grade: a hand-chosen CEA payslip priced at CES with nothing
+    // on the page to say so. The settings now read as unread - `settingsRead()`, which the coordinator turns
+    // into its "couldn't load your settings" state, as at a load - until a load reads the setting again.
+    test('a payslip priced while the grade could not be read leaves the settings unread until a load reads it', (t) => {
+        load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
+        page.gradePrompt.dataset.answered = '1';
+        G.saveGradeSetting(58);                    // nothing cached
+        const p = P.periodByNum(58);
+        _fail.add(SK.grade);
+        S.periodRate(taxYearForPeriod(p), p);      // what calculate() asks first
+        _fail.clear();
+        assert.equal(S.settingsRead(), false, 'a payslip was priced at the roster\'s grade as though it were the member\'s');
+        S.periodRate(taxYearForPeriod(p), p);      // a later ask reads ...
+        assert.equal(S.settingsRead(), false, '... but what was priced in between is still not the member\'s');
+        assert.equal(G.loadGradeSetting(), true);  // Try again: a load
+        assert.equal(S.settingsRead(), true);
+        assert.equal(G.gradeSettingRead(), true);
     });
 
     test('a save may hide the grade prompt, never raise it', (t) => {

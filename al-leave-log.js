@@ -81,7 +81,7 @@ const SHIFT = 'shift';
 
 /**
  * @typedef {{ year: number, fileDigest: string, workbookSha256: string, clerksLastSaved: string,
- *             lastSavedByClerk: boolean|null, savedAt?: any, savedBy: string, appVersion: string,
+ *             lastSavedByClerk: boolean|null, savedAt?: any, startedAt?: any, savedBy: string, appVersion: string,
  *             inLine: string[], added: string[], writesMarked?: true, removed?: string[], fromAbsence?: string[],
  *             removedReplaced?: string[], fromShift?: string[], allowances?: string[], undoneAt?: any, undoneBy?: string, undone?: string[],
  *             restored?: string[], id?: string }} UploadLog
@@ -179,9 +179,9 @@ export const changedDays = (l) => (Array.isArray(l?.added) ? l.added.length : 0)
  * the fixed id, annual leave, written by `savedBy`, carrying the Save's `uploadId`. Sorted, each once.
  * @param {{ after: import('./al-leave-compare.js').PersonComparison[], plans: PersonPlan[],
  *           recordsByName: Map<string, any[]>, savedBy: string, uploadId: string, exclude?: Map<string, string[]>,
- *           attempted?: Map<string, string[]>, allowanceRows?: any[] }} a
+ *           attempted?: Map<string, string[]>, unconfirmed?: Map<string, string[]>, allowanceRows?: any[] }} a
  *   `uploadId`: the Save's own id, the log's (`landedWrites`); `exclude`: each person's days the Save was refused on;
- *   `attempted`: each person's days the Save sent or tried (`landedWrites`); `allowanceRows`: the stored allowances
+ *   `attempted`: each person's days the Save sent or tried (`landedWrites`); `unconfirmed`: the days of a part a stop cut off; `allowanceRows`: the stored allowances
  *   as read after the Save (`landedAllowances`)
  * @returns {{ inLine: string[], added: string[], removed: string[], fromAbsence: string[], removedReplaced: string[], fromShift: string[],
  *             allowances: string[] }}
@@ -192,19 +192,19 @@ export const changedDays = (l) => (Array.isArray(l?.added) ? l.added.length : 0)
  *   `added` it wrote over a shift, as "Name|YYYY-MM-DD|<the shift's value>", so its Undo puts the shift back;
  *   `allowances`: each allowance it set that the read shows landed, as "Name|YYYY|<old>|<new>" (`allowanceEntry`)
  */
-export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclude, attempted, allowanceRows = [] }) {
+export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclude, attempted, unconfirmed, allowanceRows = [] }) {
     const inLine = new Set();
     for (const p of after) {
         for (const d of p.days) if (d.kind === 'leave' && HELD_STATES.includes(d.state)) inLine.add(dayKey(p.name, d.date));
     }
     const added = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ADDING, exclude, attempted })) {
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ADDING, exclude, attempted, unconfirmed })) {
         for (const date of dates) added.add(dayKey(name, date));
     }
     // Only a day that is in line can have been added: the rules hold `added` to no more than `inLine`.
     for (const k of added) inLine.add(k);
     const removed = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['remove'], exclude, attempted })) {
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['remove'], exclude, attempted, unconfirmed })) {
         for (const date of dates) removed.add(dayKey(name, date));
     }
     // Of `removed`, by the same test, so the rules' "no longer than `removed`" holds by construction.
@@ -217,12 +217,12 @@ export function logLists({ after, plans, recordsByName, savedBy, uploadId, exclu
     }
     // Of `added`, by the same test, so the rules' "no more than `added`" holds by construction.
     const fromAbsence = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-absence'], exclude, attempted })) {
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-absence'], exclude, attempted, unconfirmed })) {
         for (const date of dates) fromAbsence.add(dayKey(name, date));
     }
     // And by the same test again, with the shift's value from the write that replaced it.
     const fromShift = new Set();
-    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-shift'], exclude, attempted })) {
+    for (const [name, dates] of landedWrites({ plans, recordsByName, savedBy, uploadId, kinds: ['add-over-shift'], exclude, attempted, unconfirmed })) {
         const plan = plans.find(p => p.name === name);
         for (const date of dates) {
             const value = plan?.writes.find(w => w.kind === 'add-over-shift' && w.date === date)?.shiftValue;
@@ -279,20 +279,26 @@ const ADDING = ['add', 'add-swapped', 'add-over-absence', 'add-over-shift'];
  * leaves nothing to mark, so the evidence is a record of the SAME part (`saveParts`) still carrying this Save's
  * `uploadId`: the part committed on an attempt whose answer was lost. Without one the removal is left out — it
  * stays removed, only the Undo loses it: the header's trade-off for the days a re-run's refusal names.
+ *
+ * AND THE SAME FOR A PART A STOP CUT OFF (review, 1 Dec 2026) — offline, unconfirmed or failed, its answer never
+ * came, so it is in `attempted` and may or may not have committed. `unconfirmed` names its days; its removals
+ * need the same evidence. Its adds are not excluded: each proves itself by its own mark (`landedAs`).
  * @param {{ plans: PersonPlan[], recordsByName: Map<string, any[]>, savedBy: string, uploadId: string,
- *           kinds?: string[], exclude?: Map<string, string[]>, attempted?: Map<string, string[]> }} a  `uploadId`: with none, nothing landed
+ *           kinds?: string[], exclude?: Map<string, string[]>, attempted?: Map<string, string[]>,
+ *           unconfirmed?: Map<string, string[]> }} a  `uploadId`: with none, nothing landed
  * @returns {Map<string, string[]>}
  */
-export function landedWrites({ plans, recordsByName, savedBy, uploadId, kinds, exclude, attempted }) {
+export function landedWrites({ plans, recordsByName, savedBy, uploadId, kinds, exclude, attempted, unconfirmed }) {
     /** @type {Map<string, string[]>} */ const out = new Map();
     for (const plan of plans) {
         const byId = new Map((recordsByName.get(plan.name) ?? []).map(r => [r.id, r]));
         const refused = new Set(exclude?.get(plan.name) ?? []);
         const sent = new Set(attempted?.get(plan.name) ?? []);
-        // The refused part, and whether a record of it shows it committed all the same (above).
-        const refusedPart = refused.size ? saveParts(plan.writes).find(part => part.some(w => refused.has(w.date))) ?? [] : [];
-        const partLanded = refusedPart.some(w => markedBy(byId.get(w.fixedId), uploadId));
-        const unproven = new Set(partLanded ? [] : refusedPart.map(w => w.date));
+        // The part in doubt — refused, or cut off by a stop — and whether a record of it shows it committed (above).
+        const doubt = new Set([...refused, ...(unconfirmed?.get(plan.name) ?? [])]);
+        const doubtPart = doubt.size ? saveParts(plan.writes).find(part => part.some(w => doubt.has(w.date))) ?? [] : [];
+        const partLanded = doubtPart.some(w => markedBy(byId.get(w.fixedId), uploadId));
+        const unproven = new Set(partLanded ? [] : doubtPart.map(w => w.date));
         const dates = plan.writes.filter(w => (!kinds || kinds.includes(w.kind)) && !refused.has(w.date)
             && (w.kind === 'remove' ? sent.has(w.date) && !unproven.has(w.date) && w.replaces.every(r => !byId.has(r.id))
                 : landedAs(w, byId.get(w.fixedId), plan.name, savedBy, uploadId)))
@@ -425,7 +431,11 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
         const m = /^(.+\|\d{4}-\d{2}-\d{2})\|([a-z_]+)$/.exec(typeof entry === 'string' ? entry : '');
         if (m) replacedOf.set(m[1], m[2]);
     }
-    const savedAt = tsToMillis(log.savedAt);
+    // From when the Save BEGAN, where the log says (`startedAt`): a log written late, from a later check, has a
+    // `savedAt` after changes made in between. The earlier of the two, so a fast clock changes nothing (firestore.rules).
+    const logged = tsToMillis(log.savedAt);
+    const began = tsToMillis(log.startedAt);
+    const savedAt = began > 0 && logged > 0 ? Math.min(began, logged) : logged;
     /** Stamped after the Save, or with no stamp to tell (above). @param {any} r */
     const writtenSince = r => !(tsToMillis(r?.createdAt) > 0) || !(savedAt > 0) || tsToMillis(r.createdAt) > savedAt;
     for (const key of log.removed ?? []) {

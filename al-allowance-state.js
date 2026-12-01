@@ -50,7 +50,8 @@ export const scopeKey = (scope) => scope.name ? `name:${scope.name}` : `years:${
  * @param {{ load?: typeof loadAllowanceFigures }} [deps] `load`: the read itself (al-allowance-read.js)
  */
 export function createAllowanceKnowledge({ load = loadAllowanceFigures } = {}) {
-    /** @type {Map<string, { landed: boolean, latest: 'loaded'|'failed'|null, inFlight: number }>} */
+    /** `issued`: reads started for the scope; `landedSeq`: the latest-started one that has landed (`settle`).
+     *  @type {Map<string, { landed: boolean, latest: 'loaded'|'failed'|null, inFlight: number, issued: number, landedSeq: number }>} */
     let known = new Map();
     /** @type {Set<() => void>} */ const waiters = new Set();
     /** @type {Array<(key: string) => void>} */ const listeners = [];
@@ -58,7 +59,7 @@ export function createAllowanceKnowledge({ load = loadAllowanceFigures } = {}) {
     /** @param {string} key */
     const entry = (key) => {
         let e = known.get(key);
-        if (!e) { e = { landed: false, latest: null, inFlight: 0 }; known.set(key, e); }
+        if (!e) { e = { landed: false, latest: null, inFlight: 0, issued: 0, landedSeq: 0 }; known.set(key, e); }
         return e;
     };
 
@@ -75,11 +76,19 @@ export function createAllowanceKnowledge({ load = loadAllowanceFigures } = {}) {
      *  @param {AllowanceScope} scope */
     const held = (scope) => known.get(scopeKey(scope))?.landed ?? false;
 
-    /** One read has settled. @param {string} key @param {'loaded'|'failed'} how */
-    function settle(key, how) {
+    /**
+     * One read has settled. A LANDING is always the server's figures, whenever it arrives. A FAILURE counts only
+     * for a read started after the latest one that landed (review, 1 Dec 2026): reads can settle out of order, and
+     * an older read failing after a newer one had landed turned 'loaded' into 'stale' — every surface then said
+     * the figures could not be checked while it held the server's own. A failure from a read started later still
+     * demotes, so 'loaded' never latches.
+     * @param {string} key @param {'loaded'|'failed'} how @param {number} seq the read's place in issue order
+     */
+    function settle(key, how, seq) {
         const e = entry(key);
         e.inFlight = Math.max(0, e.inFlight - 1);
-        e.latest = how;
+        if (how === 'loaded') { e.latest = how; e.landedSeq = Math.max(e.landedSeq, seq); }
+        else if (seq > e.landedSeq) e.latest = how;
         if (how === 'loaded') e.landed = true;
         for (const w of [...waiters]) w();
         for (const fn of listeners) { try { fn(key); } catch (err) { console.error('[AL] allowance listener failed:', err); } }
@@ -95,11 +104,13 @@ export function createAllowanceKnowledge({ load = loadAllowanceFigures } = {}) {
      */
     function read(scope, { waitMs, onLate } = {}) {
         const key = scopeKey(scope);
-        entry(key).inFlight++;
+        const e = entry(key);
+        e.inFlight++;
+        const seq = ++e.issued;
         return load(scope, {
             ...(waitMs === undefined ? {} : { waitMs }),
-            onLate: (how) => { settle(key, how); onLate?.(how); },
-        }).then(how => { if (how !== 'slow') settle(key, how); return how; });
+            onLate: (how) => { settle(key, how, seq); onLate?.(how); },
+        }).then(how => { if (how !== 'slow') settle(key, how, seq); return how; });
     }
 
     /**

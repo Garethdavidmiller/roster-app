@@ -581,6 +581,19 @@ describe('projectAbsenceRange — an absence over work that earned a day in lieu
         assert.equal(r.overage, null);
     });
 
+    // Review, 1 Dec 2026: the leave card warned on figures it had not got; this card judged the code's figure in silence.
+    test('WITH THE CLERKS\' FIGURES UNCHECKED, a day in lieu taken back is warned about even with a day to spare', () => {
+        const ovs = [...asLeave(in2027.slice(0, 32)), worked];
+        const r = projectAbsenceRange({ member: person, memberName: person.name, overrides: ovs,
+            ovByDate: new Map(ovs.map(o => [o.date, o])), dates: ['2026-12-26'], figuresUnchecked: true });
+        assert.ok(r.overage?.unchecked, 'the sheet could have it lower: the safe side is to ask');
+        assert.match(r.overage.detail, /^Boxing Day recorded as absent/);
+        // An absence that lowers nothing asks nothing, checked or not.
+        const plain = projectAbsenceRange({ member: person, memberName: person.name, overrides: asLeave(in2027.slice(0, 5)),
+            ovByDate: new Map(), dates: [in2027[10]], figuresUnchecked: true });
+        assert.equal(plain.overage, null);
+    });
+
     test('a Boxing Day with no work on record is not written, and loses nothing', () => {
         const r = run(asLeave(in2027.slice(0, 33)), ['2026-12-26']);
         assert.deepEqual(r.writing, []);

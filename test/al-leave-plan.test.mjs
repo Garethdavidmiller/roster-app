@@ -334,6 +334,35 @@ describe('what a Save removes (owner, 29 Nov 2026: the workbook is the highest a
             [[CEA.name, [ADD, WORK, WORK2].sort()]]);
     });
 
+    // Review, 1 Dec 2026: a part a STOP cut off (offline, unconfirmed, failed) is in `attempted` whole, and was not in
+    // `exclude`, so a removal of it whose leave a manager cancelled before a later read was logged as the Save's —
+    // and its Undo put the cancelled leave back. It is in doubt exactly as a refused part is (`unconfirmed`).
+    test('A PART A STOP CUT OFF: ITS REMOVALS ARE THE SAVE’S ONLY WHERE A RECORD OF THAT PART SHOWS IT COMMITTED', () => {
+        const ADD = find(CEA, plus(WORK2, 1), timed);
+        const old = AL(CEA, WORK, { id: manualOverrideId(CEA.name, WORK) });
+        const other = AL(CEA, WORK2, { id: manualOverrideId(CEA.name, WORK2) });
+        const p = plan(compare(CEA, [leave(CEA, ADD)], [old, other], CLERKS_SAVED), [old, other]);
+        assert.equal(saveParts(p.writes).length, 1, 'premise: one part, one transaction');
+        const attempted = new Map([[CEA.name, p.writes.map(w => w.date)]]);
+        const unconfirmed = new Map([[CEA.name, p.writes.map(w => w.date)]]);
+        const args = { plans: [p], savedBy: ADMIN, uploadId: UP, attempted, unconfirmed };
+        // The part never committed, and then BOTH leave days were cancelled in Admin before the read.
+        const gone = new Map([[CEA.name, []]]);
+        assert.equal(landedWrites({ ...args, recordsByName: gone }).size, 0, 'nothing of a stopped part is the Save’s on no evidence');
+        const lists = logLists({ after: [compare(CEA, [leave(CEA, ADD)], [], CLERKS_SAVED)], ...args, recordsByName: gone });
+        assert.deepEqual(lists.removed, [], 'so its Undo can never put the cancelled leave back');
+        // The part DID commit, its answer lost: the add's record carries this Save's id, so the removals are its own.
+        const add = /** @type {any} */ (p.writes.find(w => w.kind === 'add'));
+        const marked = { id: add.fixedId, ...add.fields, createdAt: { seconds: clock++ }, uploadId: UP };
+        const sorted = (/** @type {Map<string, string[]>} */ m) => [...m].map(([n, ds]) => [n, [...ds].sort()]);
+        assert.deepEqual(sorted(landedWrites({ ...args, recordsByName: new Map([[CEA.name, [marked]]]) })), [[CEA.name, [ADD, WORK, WORK2].sort()]]);
+        // Unlike a refusal, a stop never excludes the part's adds: each still proves itself by its own mark.
+        assert.deepEqual(sorted(landedWrites({ ...args, kinds: ['add'], recordsByName: new Map([[CEA.name, [marked]]]) })), [[CEA.name, [ADD]]]);
+        // Another person's stopped part is no doubt on this one.
+        assert.deepEqual(sorted(landedWrites({ ...args, unconfirmed: new Map([['Somebody Else', [WORK]]]), recordsByName: gone })),
+            [[CEA.name, [WORK, WORK2].sort()]]);
+    });
+
     // Review, 30 Nov 2026: the receipt counted the people the days were saved for AND the people whose allowance
     // was set, so one person's days and another's allowance read "Saved 3 days for 2 people".
     test('the receipt’s days are counted for the people they were saved for — never for an allowance alone', () => {
@@ -1124,6 +1153,26 @@ describe('what an Undo may take back', () => {
         // An earlier press's restore beside that older record is still already back.
         const back = own(WORK, { changedBy: 'B. Undoer', createdAt: { seconds: 700 } });
         assert.deepEqual(planUndo({ log, recordsByName: new Map([[CEA.name, [under, back]]]) }).already, [dayKey(CEA.name, WORK)]);
+    });
+
+    // Review, 1 Dec 2026: a log that could not be written at once is written from a later check, so its `savedAt`
+    // comes after anything changed in between — and that change then read as one made BEFORE the Save.
+    test('A LOG WRITTEN LATE: "written since" runs from when the Save BEGAN (`startedAt`), the earlier of the two', () => {
+        const under = rec(CEA, WORK, 'shift', '06:00-14:00', { source: 'roster_import', createdAt: { seconds: 300 } });
+        const late = { ...marked([]), removed: [dayKey(CEA.name, WORK)], savedAt: { seconds: 400 } };
+        assert.deepEqual(planUndo({ log: late, recordsByName: new Map([[CEA.name, [under]]]) }).restore.map(w => w.date), [WORK],
+            'premise: without a start time, a write at 300 reads as older than a log saved at 400');
+        const began = planUndo({ log: { ...late, startedAt: { seconds: 250 } }, recordsByName: new Map([[CEA.name, [under]]]) });
+        assert.deepEqual([began.restore, began.kept], [[], [dayKey(CEA.name, WORK)]], 'written after the Save began: kept');
+        // A clock that ran FAST puts the start after the log: the log's own time stands, so a write after the log is still since.
+        const after = { ...under, createdAt: { seconds: 600 } };
+        const fast = planUndo({ log: { ...late, startedAt: { seconds: 900 } }, recordsByName: new Map([[CEA.name, [after]]]) });
+        assert.deepEqual([fast.restore, fast.kept], [[], [dayKey(CEA.name, WORK)]]);
+        // An unreadable start is no start.
+        for (const startedAt of [null, 'soon', { seconds: 0 }]) {
+            const v = planUndo({ log: { ...late, startedAt }, recordsByName: new Map([[CEA.name, [under]]]) });
+            assert.deepEqual(v.restore.map(w => w.date), [WORK], JSON.stringify(startedAt));
+        }
     });
 
     test('LEAVE WRITTEN OVER AN ABSENCE GOES BACK TO THE ABSENCE: rewritten at its fixed id as Admin writes one, checked against the Save’s row', () => {

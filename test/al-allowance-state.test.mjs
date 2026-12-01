@@ -65,6 +65,30 @@ describe('the four states', () => {
         assert.equal(known.state(A), 'loaded');
     });
 
+    // Review, 1 Dec 2026: an older read failing AFTER a newer one landed made the state stale — every surface then
+    // said the figures could not be checked, with the server's own figures held.
+    test('OUT OF ORDER: an older read settling after a newer one changes nothing of what the newer one said', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        const older = known.read(A);
+        const newer = known.read(A);
+        reads[1].inTime('loaded'); await newer;
+        assert.equal(known.state(A), 'loaded', 'premise: the newer read landed, the older one still out');
+        reads[0].inTime('failed'); await older;
+        assert.equal(known.state(A), 'loaded', 'the newer read landed: the figures are the server’s');
+        // The other way round, a landing is the server's figures whenever it comes: the newer failing, the older
+        // landing after it, is loaded (the panel's "reopened while an earlier read is still out").
+        const old2 = known.read(A);
+        const new2 = known.read(A);
+        reads[3].inTime('failed'); await new2;
+        assert.equal(known.state(A), 'checking', 'premise: the failure was the newer read, the older still out');
+        reads[2].inTime('loaded'); await old2;
+        assert.equal(known.state(A), 'loaded');
+        // And a failure from a read started AFTER the latest landing still demotes: loaded never latches.
+        const later = known.read(A); reads[4].inTime('failed'); await later;
+        assert.equal(known.state(A), 'stale');
+    });
+
     test('a slow read is checking until it settles late, and the account is kept before the caller hears', async () => {
         const { load, reads } = standInLoad();
         const known = createAllowanceKnowledge({ load });
