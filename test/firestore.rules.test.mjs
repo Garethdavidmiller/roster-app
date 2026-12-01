@@ -7,10 +7,10 @@
  *
  * Covers every top-level collection in firestore.rules — overrides, huddles, circulars,
  * newsletters, linkDesigns, linkTargetSets, staffContact, passwordStatus, resetRequests,
- * clientErrors, errorLogNotice, alUploads, pushSubscriptions, overtimeWindows and analytics — and
- * `viewerAttempts`, the retired staff PIN's throttle store, which no rule matches any more. This said "all 9
- * collections" over a list of ten while the rules held fourteen (test audit, 7 Nov 2026); the rules
- * file is the authority, and a new collection there needs its own describe here.
+ * clientErrors, errorLogNotice, oneOffPushes, alUploads, alAllowances, pushSubscriptions,
+ * overtimeWindows and analytics — and `viewerAttempts`, the retired staff PIN's throttle store, which
+ * no rule matches any more. The rules file is the authority, and a new collection there needs its own
+ * describe here.
  *
  * Each collection tests: auth boundaries, field validation, enum/format guards.
  */
@@ -572,6 +572,11 @@ describe('overrides — the real builder, and provenance the writer cannot forge
     });
     test('changedBy naming somebody else is REFUSED — "Last saved by" cannot be forged', async () => {
         await assertFails(setDoc(fixed(namedDb('G. Miller')), build({ changedBy: 'S. Stewart' })));
+    });
+    test('changedBy null from an admin token with no bound name is REFUSED — null must not match null', async () => {
+        // memberName() is null for this token, so without `is string` a null changedBy equalled it.
+        await assertFails(setDoc(doc(adminDb(), 'overrides', uid()), { ...VALID_OVERRIDE(), changedBy: null }));
+        await assertSucceeds(setDoc(doc(adminDb(), 'overrides', uid()), VALID_OVERRIDE()));
     });
     test('a createdAt of the writer\'s choosing is REFUSED — newest-wins cannot be gamed', async () => {
         const past = { ...build({}), createdAt: Timestamp.fromDate(new Date('2020-01-01T00:00:00Z')) };
@@ -1699,6 +1704,8 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
         }
         // An admin token that is no member identity cannot name itself, so it cannot write either.
         await refused(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG()), 'an admin with no bound name');
+        // …not even as null, which memberName() returns for that token (null == null, without `is string`).
+        await refused(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG({ setBy: null })), 'an admin with no bound name, setBy null');
     });
 });
 

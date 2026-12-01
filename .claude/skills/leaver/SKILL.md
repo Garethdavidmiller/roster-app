@@ -26,6 +26,8 @@ cannot open their own roster on their last week.
 - [ ] **2 · `hidden: true`** on their `teamMembers` entry in `roster-member-data.js`. Never delete the
       entry — there is no end-date field, `hidden` is what retirement looks like, and the record
       still has to resolve for their past shifts, overrides and any frozen Overtime week.
+      **Add no comment saying when or why they went**: the file is world-readable, comments included
+      (`public-data-classification.test.mjs` fails on a date or a history note there).
       **A manager or clerk (`managerOnly`) is the exception: REMOVE their row.** Every active
       Management row already carries `hidden: true` (it keeps them off the Calendar's member
       selector), so `getMembersForGrade('Management')` does not filter on it: hiding one changes

@@ -2,20 +2,12 @@
  * functions/push.js — how this app puts a notification on a phone.
  *
  * Owns: the web-push transport. Lazy `web-push` require, one-per-instance VAPID setup, the two
- *   senders (`fanOutPush` to everyone, `sendTargetedPush` to named uids), and the dead-subscription
- *   cleanup both share.
+ *   senders (`fanOutPush` to everyone, `sendTargetedPush` to named uids), and the one send loop both
+ *   share (`sendToRecords`: the endpoint guard, the accepted count and the dead-subscription cleanup).
  * Does NOT own: what any notification SAYS or when. Payloads come from `buildPushPayload`
- *   (push-notices.js, re-exported by roster-parse-helpers.js) against the design language in
- *   `.claude/rules/notifications.md`, and the decision to send at all stays with each feature's own
- *   module. That rules file names every sender; a second list here would only be the copy that drifts.
- *
- * ── WHY IT IS ITS OWN FILE (v20.52, external review) ────────────────────────────────────────────
- * `functions/index.js` had reached 2,229 lines holding several unrelated domains, and the review's
- * point was that the NEXT feature should land in a domain module rather than pushing it toward
- * 3,000. This is the first cut, and it was chosen to be the safest possible one: these are internal
- * helpers only, so no `exports.<endpoint>` moved and the deployed function surface is byte-identical
- * in shape. The later cuts (documents.js, auth-endpoints.js, overtime.js) each moved endpoints, and
- * were made one at a time.
+ *   (push-notices.js) against the design language in `.claude/rules/notifications.md`, and the
+ *   decision to send at all stays with each feature's own module. That rules file names every sender;
+ *   a second list here would only be the copy that drifts.
  *
  * ── THE TWO SENDERS ARE NOT INTERCHANGEABLE ─────────────────────────────────────────────────────
  * `fanOutPush` reaches every subscribed device. `sendTargetedPush` reaches only the uids it is
@@ -39,11 +31,11 @@ let _vapidConfigured = false;
 
 // A bound on every send (ms). `sendNotification` has no timeout of its own, so one push service that
 // never answers held the whole `allSettled` — and the function with it — until the platform killed
-// the request. With it, a stalled endpoint is one failed send (Sep 2026 review).
+// the request. With it, a stalled endpoint is one failed send.
 const SEND_TIMEOUT_MS = 10000;
 
 /**
- * HOW LONG A PUSH SERVICE MAY HOLD EACH NOTICE FOR A PHONE THAT IS OFF (Oct 2026 production review).
+ * HOW LONG A PUSH SERVICE MAY HOLD EACH NOTICE FOR A PHONE THAT IS OFF.
  *
  * web-push's default is FOUR WEEKS, and nothing here set one — so a phone switched off over a
  * deadline showed "hours cut-off today" or "answers due today" days later, about a day long gone.
@@ -104,6 +96,47 @@ function setupWebPush(vapidPrivate, vapidPublic) {
         vapidPrivate.value(),
     );
     _vapidConfigured = true;
+}
+
+/**
+ * Send one payload to each push record given, and count the ones the push service ACCEPTED.
+ *
+ * ACCEPTED, not attempted: a caller that records "the admin has been told" needs to know a push
+ * actually left, and a transient 500, a timeout or an endpoint whose keys have rotated would count
+ * the same as a delivered notice in "attempted N". It is still not a READ receipt — the push service
+ * accepting a message is not the phone showing it — so 0 is the trustworthy half of the number: it
+ * means nobody was reached, and a caller may rely on that direction.
+ *
+ * Only to a real push service (`isAllowedPushEndpoint`): another endpoint is SKIPPED and logged, never
+ * deleted. Delete ONLY a genuinely dead subscription (410/404): a 401 is a VAPID-auth misconfiguration,
+ * not a dead endpoint, and deleting on it would wipe the whole collection (`shouldDeleteSubscription`,
+ * push-guards.js).
+ *
+ * @param {Array<{ id: string, ref: { delete: () => Promise<unknown> }, data: () => any }>} docs
+ * @param {object} payload  JSON-stringified for the push body
+ * @param {object} sendOptions  pushSendOptions' answer: the timeout and the TTL
+ * @param {string} logTag
+ * @returns {Promise<number>} how many records accepted it
+ */
+async function sendToRecords(docs, payload, sendOptions, logTag) {
+    const payloadStr = JSON.stringify(payload);
+    let accepted = 0;
+    await Promise.allSettled(docs.map(async docSnap => {
+        const { endpoint, keys } = docSnap.data();
+        if (!isAllowedPushEndpoint(endpoint)) { console.warn(`${logTag} Skipped ${docSnap.id}: not a push-service endpoint`); return; }
+        try {
+            await getWebPush().sendNotification({ endpoint, keys }, payloadStr, sendOptions);
+            accepted += 1;
+        } catch (err) {
+            if (shouldDeleteSubscription(fieldsOf(err).statusCode)) {
+                await docSnap.ref.delete();
+                console.log(`${logTag} Removed dead subscription ${docSnap.id}`);
+            } else {
+                console.warn(`${logTag} Failed for ${docSnap.id}: HTTP ${fieldsOf(err).statusCode} — ${fieldsOf(err).message}`);
+            }
+        }
+    }));
+    return accepted;
 }
 
 /**
@@ -170,49 +203,23 @@ async function sendTargetedPush(payload, ownerUids, logTag, opts = {}) {
         return 0;
     }
 
-    const payloadStr = JSON.stringify(payload);
     // Timeout AND how long the push service may hold it (pushSendOptions — never the 4-week default).
     // A caller's own bound may only be SHORTER: anything else falls back to the transport's.
     const asked = opts && opts.timeoutMs;
     const timeoutMs = typeof asked === 'number' && Number.isFinite(asked) && asked > 0 && asked < SEND_TIMEOUT_MS ? asked : SEND_TIMEOUT_MS;
-    const sendOptions = pushSendOptions(payload, timeoutMs);
-    // ACCEPTED, not attempted (v21.85, external review). A caller that records "the admin has been
-    // told" needs to know a push actually left, and `docs.length` says only that we tried: a
-    // transient 500 from the push service, or an endpoint whose keys have rotated, counted exactly
-    // the same as a delivered notice. It is still not a READ receipt — the push service accepting a
-    // message is not the phone showing it — so 0 is the trustworthy half of this number: it means
-    // nobody was reached, and a caller may rely on that direction.
-    let accepted = 0;
-    await Promise.allSettled(docs.map(async docSnap => {
-        const { endpoint, keys } = docSnap.data();
-        // Only to a real push service (v24.48) — see isAllowedPushEndpoint. Skipped, not deleted.
-        if (!isAllowedPushEndpoint(endpoint)) { console.warn(`${logTag} Skipped ${docSnap.id}: not a push-service endpoint`); return; }
-        try {
-            await getWebPush().sendNotification({ endpoint, keys }, payloadStr, sendOptions);
-            accepted += 1;
-        } catch (err) {
-            if (shouldDeleteSubscription(fieldsOf(err).statusCode)) {
-                await docSnap.ref.delete();
-                console.log(`${logTag} Removed dead subscription ${docSnap.id}`);
-            } else {
-                console.warn(`${logTag} Failed for ${docSnap.id}: HTTP ${fieldsOf(err).statusCode} — ${fieldsOf(err).message}`);
-            }
-        }
-    }));
+    const accepted = await sendToRecords(docs, payload, pushSendOptions(payload, timeoutMs), logTag);
     console.log(`${logTag} Targeted send complete — ${accepted} of ${docs.length} subscription(s) accepted`);
     return accepted;
 }
 
 /**
- * Delete every push record this account OWNS — the leaver sweep's last step (whole-app review, H4).
+ * Delete every push record this account OWNS — the leaver sweep's last step.
  *
  * A member who simply stopped opening the app never ran Sign out, so their record kept its owner,
- * and `fanOutPush` (which reads every record and consults no owner) went on sending the daily
- * Huddle, the other documents and the timetable reminder to an ex-colleague's phone indefinitely.
- * (The pay reminder was a broadcast too when this was written; it has been targeted since 10 Nov
- * 2026, and a disabled account is not a target.) Disabling the account stops a sign-in; only this
- * stops the broadcasts. A record with no owner (written
- * before v17.76) cannot be attributed and is left to the push service's eventual 410.
+ * and `fanOutPush` (which reads every record and consults no owner) would go on sending every
+ * broadcast to an ex-colleague's phone indefinitely. Disabling the account stops a sign-in; only this
+ * stops the broadcasts. A record with no owner (written before v17.76) cannot be attributed and is
+ * left to the push service's eventual 410.
  *
  * Also called when Set up accounts re-enables a disabled account, and by a lost-phone reset
  * (`lostDevice`, resetMemberPassword). An empty uid touches nothing.
@@ -231,7 +238,7 @@ async function releasePushForOwner(uid) {
  * Fan out Web Push notifications to all subscribed devices for a given JSON payload.
  * Dead subscriptions (HTTP 410/404 — genuinely gone) are deleted from Firestore. A 401 is a
  * VAPID-AUTH failure (server misconfig, not a dead endpoint) and is logged, NEVER deleted —
- * deleting on 401 would wipe the whole collection on any VAPID key error (v16.15).
+ * deleting on 401 would wipe the whole collection on any VAPID key error (`sendToRecords`).
  *
  * @param {object} payload   Object that will be JSON.stringify'd — must include title, body, url, tag
  * @param {string} logTag    Short string for console log lines, e.g. '[push]'
@@ -247,32 +254,8 @@ async function fanOutPush(payload, logTag) {
         return 0;
     }
 
-    const payloadStr = JSON.stringify(payload);
     // Timeout AND how long the push service may hold it (pushSendOptions — never the 4-week default).
-    const sendOptions = pushSendOptions(payload, SEND_TIMEOUT_MS);
-    // ACCEPTED, not attempted — sendTargetedPush's count (v21.85), for the same reason: a 500, a
-    // timeout or a dead endpoint counted exactly the same as a delivered notice in "attempted N".
-    let accepted = 0;
-    const sends = snapshot.docs.map(async docSnap => {
-        const { endpoint, keys } = docSnap.data();
-        if (!isAllowedPushEndpoint(endpoint)) { console.warn(`${logTag} Skipped ${docSnap.id}: not a push-service endpoint`); return; }
-        try {
-            await getWebPush().sendNotification({ endpoint, keys }, payloadStr, sendOptions);
-            accepted += 1;
-        } catch (err) {
-            // Delete ONLY genuinely-dead subscriptions (410/404). A 401 is a VAPID-auth
-            // misconfig, not a dead endpoint — deleting on it would wipe the whole collection.
-            // Full rationale + tests: shouldDeleteSubscription in push-guards.js (v16.15/v16.81).
-            if (shouldDeleteSubscription(fieldsOf(err).statusCode)) {
-                await docSnap.ref.delete();
-                console.log(`${logTag} Removed dead subscription ${docSnap.id}`);
-            } else {
-                console.warn(`${logTag} Failed for ${docSnap.id}: HTTP ${fieldsOf(err).statusCode} — ${fieldsOf(err).message}`);
-            }
-        }
-    });
-
-    await Promise.allSettled(sends);
+    const accepted = await sendToRecords(snapshot.docs, payload, pushSendOptions(payload, SEND_TIMEOUT_MS), logTag);
     console.log(`${logTag} Fan-out complete — ${accepted} of ${snapshot.size} subscription(s) accepted`);
     return accepted;
 }

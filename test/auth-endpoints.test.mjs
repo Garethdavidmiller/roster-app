@@ -2487,7 +2487,7 @@ describe('resetMemberPassword when the password write throws', () => {
             const { eps, db, authOps, restores } = build({ seed: withOldStamp, authFail: { updateUser: 'lost', updateUserCode: code } });
             const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
             assert.equal(out.code, 500);
-            assert.match(out.body.error, /isn't known whether[\s\S]*Resetting again is safe\./);
+            assert.match(out.body.error, /isn’t known whether[\s\S]*Resetting again is safe\./);
             assert.notEqual(db._dump('passwordStatus')[MEMBER].resetAt, OLD, 'the stamp was taken back from a password that may have changed');
             assert.deepEqual(restores, [], 'and nothing tried to');
             assert.deepEqual(after(authOps, 'revokeRefreshTokens'), []);

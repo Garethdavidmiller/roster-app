@@ -292,28 +292,27 @@ describe('the path is checked even though the server supplies it — and bound t
     // copies of one rule is the shape this repo keeps getting bitten by, so the rule text is read
     // rather than remembered — exactly as the access-door parity above does.
     test('firestore.rules binds storagePath to the same collection, for all three', () => {
-        for (const [kind, collection] of Object.entries(C.DOC_KINDS)
-            .map(([k, v]) => [k, v.collection])) {
-            const m = RULES.match(
-                new RegExp(`storagePath\\.matches\\('([^']+)'\\)`, 'g'));
-            assert.ok(m && m.length === 3,
-                `expected three storagePath.matches() rules, found ${m ? m.length : 0} — a document `
-                + 'collection has lost its prefix binding, so a path for another collection could be '
-                + `written into it (${kind})`);
-            // Read INSIDE the collection's own match block (test audit, 7 Nov 2026). This checked only
-            // that each prefix appeared SOMEWHERE in the file, so swapping the huddles and circulars
-            // prefixes between their blocks passed here and in firestore-contract-parity.test.mjs, and
-            // only the emulator suite could see that a circular's path was now accepted as a Huddle's.
-            const bound = [...ruleBlock(collection).matchAll(/storagePath\.matches\('([^'/]+)\//g)].map(x => x[1]);
+        // One rule, `docUploadOk(folder, fields)`, binds the path to `folder + '/'`; each collection's
+        // block passes its OWN name. Read inside each match block, so swapping two collections' folders
+        // between blocks fails here, not only in the emulator suite.
+        const fn = RULES.slice(RULES.indexOf('function docUploadOk('));
+        const body = fn.slice(0, fn.indexOf('\n    }'));
+        assert.match(body, /storagePath\.matches\(folder \+ '\/\[A-Za-z0-9\._-\]\+\[\.\]\(pdf\|docx\)'\)/,
+            'docUploadOk no longer binds storagePath to its folder and one more segment');
+        for (const collection of Object.values(C.DOC_KINDS).map(v => v.collection)) {
+            const bound = [...ruleBlock(collection).matchAll(/docUploadOk\('([^']+)'/g)].map(x => x[1]);
             assert.deepEqual(bound, [collection],
-                `${collection} must bind storagePath to its OWN prefix inside its own rule — found ${JSON.stringify(bound)}`);
+                `${collection} must write through docUploadOk with its OWN folder — found ${JSON.stringify(bound)}`);
         }
+        const m = RULES.match(/storagePath\.matches\(/g);
+        assert.equal(m && m.length, 1, 'a second storagePath.matches() sits outside docUploadOk — one rule for the three');
     });
 
     test('and it requires the field to be a string first', () => {
         // matches() on a non-string errors, which denies — but relying on an error to enforce a
-        // rule is how a rule stops being read. Three collections, three explicit checks.
-        const n = (RULES.match(/request\.resource\.data\.storagePath is string/g) || []).length;
-        assert.equal(n, 3, `expected 3 \`storagePath is string\` checks, found ${n}`);
+        // rule is how a rule stops being read.
+        const fn = RULES.slice(RULES.indexOf('function docUploadOk('));
+        assert.match(fn.slice(0, fn.indexOf('\n    }')), /d\.storagePath is string &&\s*d\.storagePath\.matches\(/,
+            'docUploadOk must check storagePath is a string before matching it');
     });
 });

@@ -186,9 +186,9 @@ describe('the parts it shares with the rest of the app', () => {
         assert.equal('defaultHeadline' in row, false, 'the headline carries a count, composed by noticeWords');
     });
 
-    test('the table moved, and its old home still hands every sender the same builder (v26.04)', () => {
+    test('the table and its builder have ONE home: roster-parse-helpers.js no longer re-exports them', () => {
         const old = require('./functions/roster-parse-helpers.js');
-        assert.equal(old.buildPushPayload, buildPushPayload);
-        assert.equal(old.NOTIFICATION_FEATURES, NOTIFICATION_FEATURES);
+        assert.equal('buildPushPayload' in old, false);
+        assert.equal('NOTIFICATION_FEATURES' in old, false);
     });
 });

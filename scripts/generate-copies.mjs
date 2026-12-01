@@ -164,29 +164,38 @@ export function firebaseSdk(read) {
 }
 
 /**
- * The transitive set of LOCAL (`./`) static module deps reachable from `entry`, the entry included.
- * Comments are stripped first: a path written in a JSDoc ("re-exported from './foo.js'") would
- * otherwise add a phantom module. `://` is kept so a URL is not mangled. A file that cannot be read
- * is a module that does not exist, and the page's own import of it fails louder than this would.
- * @param {Reader} read @param {string} entry @returns {Set<string>}
+ * THE ONE IMPORT WALKER: the transitive set of LOCAL (`./…js`/`.mjs`) modules reachable from
+ * `entries`, the entries included. Static `import … from` / `export … from` (multi-line too) and
+ * side-effect imports always; `import('./…')` calls only when `dynamic` is set. Comments are stripped
+ * first: a path written in a JSDoc ("re-exported from './foo.js'") would otherwise add a phantom
+ * module. `://` is kept so a URL is not mangled. A file that cannot be read is a module that does not
+ * exist, so it is left out, and the page's own import of it fails louder than this would.
+ * @param {Reader} read @param {string[]} entries @param {{ dynamic?: boolean }} [opts] @returns {Set<string>}
  */
-export function staticLocalGraph(read, entry) {
+function localModuleGraph(read, entries, { dynamic = false } = {}) {
     const seen = new Set();
     /** @param {string} file */
     const walk = (file) => {
         if (seen.has(file)) return;
-        seen.add(file);
         let src;
         try { src = read(file); } catch { return; }
+        seen.add(file);
         src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
         const deps = [
-            ...[...src.matchAll(/\bfrom\s*["']([^"']+)["']/g)].map(m => m[1]),       // import … from / export … from, multi-line too
-            ...[...src.matchAll(/^\s*import\s*["']([^"']+)["']/gm)].map(m => m[1]),  // side-effect imports
+            ...[...src.matchAll(/\bfrom\s*["']([^"']+)["']/g)].map(m => m[1]),
+            ...[...src.matchAll(/^\s*import\s*["']([^"']+)["']/gm)].map(m => m[1]),
+            ...(dynamic ? [...src.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)].map(m => m[1]) : []),
         ];
-        for (const p of deps) if (p.startsWith('./')) walk(p.slice(2));
+        for (const p of deps) if (p.startsWith('./') && /\.m?js$/.test(p)) walk(p.slice(2));
     };
-    walk(entry);
+    for (const entry of entries) walk(entry);
     return seen;
+}
+
+/** The static local module graph from one entry (`localModuleGraph`, no dynamic imports).
+ *  @param {Reader} read @param {string} entry @returns {Set<string>} */
+export function staticLocalGraph(read, entry) {
+    return localModuleGraph(read, [entry]);
 }
 
 /** The local modules a page preloads: its graph from the module the HTML loads, minus a boot shim
@@ -247,27 +256,12 @@ function workerArray(sw, name) {
  * @param {Reader} read @returns {string[]}
  */
 export function appModules(read) {
-    const seen = new Set();
-    /** @param {string} file */
-    const walk = (file) => {
-        if (seen.has(file)) return;
-        let src;
-        try { src = read(file); } catch { return; }
-        seen.add(file);
-        src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
-        const deps = [
-            ...[...src.matchAll(/\bfrom\s*["']([^"']+)["']/g)].map(m => m[1]),
-            ...[...src.matchAll(/^\s*import\s*["']([^"']+)["']/gm)].map(m => m[1]),
-            ...[...src.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)].map(m => m[1]),
-        ];
-        for (const p of deps) if (p.startsWith('./') && /\.m?js$/.test(p)) walk(p.slice(2));
-    };
-    for (const page of APP_PAGES) {
-        walk(page.coordinator);
-        if (page.boot) walk(page.boot);
-        for (const m of read(page.file).matchAll(/<script[^>]*\bsrc="\.\/([^"]+\.m?js)"/g)) walk(m[1]);
-    }
-    return [...seen].sort();
+    const entries = APP_PAGES.flatMap(page => [
+        page.coordinator,
+        ...(page.boot ? [page.boot] : []),
+        ...[...read(page.file).matchAll(/<script[^>]*\bsrc="\.\/([^"]+\.m?js)"/g)].map(m => m[1]),
+    ]);
+    return [...localModuleGraph(read, entries, { dynamic: true })].sort();
 }
 
 /**

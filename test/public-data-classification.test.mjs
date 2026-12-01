@@ -37,6 +37,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as rosterData from '../roster-data.js';
 import * as rosterMemberData from '../roster-member-data.js';
 import * as rosterCycleData from '../roster-cycle-data.js';
@@ -314,5 +315,81 @@ describe('…and so is everything else roster-data.js exports', () => {
             + 'Add each to PUBLIC_DATA_EXPORTS with a reason, or keep the data out of a public file.');
         const stale = Object.keys(PUBLIC_DATA_EXPORTS).filter(k => !shipped.has(k));
         assert.deepEqual(stale, [], `PUBLIC_DATA_EXPORTS permits exports nothing ships: ${stale.join(', ')}. Remove them.`);
+    });
+});
+
+// ── THE MEMBER TABLE'S COMMENTS ARE PUBLISHED TOO ───────────────────────────────────────────────
+//
+// The checks above read the DATA, and a comment is not data: it ships in the same world-readable file
+// and no field check can see it. A row's comment states the technical rule the row needs (a
+// reference-anchored `currentWeek`, an entry never to delete, a shared fixed pattern) and nothing about
+// the person: no date, no history, no quote, no leave figure and nothing about where one came from.
+// The patterns are deliberately blunt: a word that belongs to somebody's story fails even where it is
+// innocent, and the fix is to say the rule without it. A failure names line numbers only, so the text
+// it caught is not repeated into a CI log.
+
+/** Case-sensitive, because "may" is also a word. */
+const MONTH = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/;
+const PERSONAL_COMMENT = [
+    /\b(left|leaver|leavers|leaving|workbook|provisional|owner|agreed|mistake|slip|corrected)\b|start date/i,
+    MONTH,
+    /\b(19|20)\d{2}\b/,                                  // a year
+    /\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/,                  // 20/09, 20/09/26
+    /\b\d{1,2}(st|nd|rd|th)\b/,                          // 4th
+    /\bv\d+\.\d+\b/,                                     // a release: history belongs in git log
+    /\b\d+(\.\d+)?\s*(days?|day[’']s|days[’'])/i, // a leave figure in words
+    /\bday-count of\b/i,
+];
+
+/**
+ * Every comment in a source text, with the line it starts on. The member table's strings carry no `//`.
+ * @param {string} text
+ * @returns {{ at: number, comment: string }[]}
+ */
+function commentsOf(text) {
+    /** @type {{ at: number, comment: string }[]} */
+    const out = [];
+    text.split('\n').forEach((line, i) => {
+        const k = line.indexOf('//');
+        if (k >= 0) out.push({ at: i + 1, comment: line.slice(k) });
+    });
+    for (const m of text.matchAll(/\/\*[\s\S]*?\*\//g)) {
+        out.push({ at: text.slice(0, m.index).split('\n').length, comment: m[0] });
+    }
+    return out;
+}
+
+/** @param {string} comment */
+const isPersonal = comment => PERSONAL_COMMENT.some(re => re.test(comment));
+
+describe('roster-member-data.js is world-readable, and so are its comments', () => {
+    test('the detector catches each kind it exists for, on invented text', () => {
+        const caught = [
+            '// A. Test left the station', '// a leaver kept hidden', '// from the clerks’ workbook',
+            '// START DATE 01/01', '// provisional until confirmed', '// (owner, 3 Mar 2030)',
+            '// moved on Sun 7 Jun', '// read in 2031', '// the 4th of the month', '// until v1.23',
+            '// so 6 days', '// a day-count of 8', '/* an earlier mistake */',
+        ];
+        for (const c of caught) assert.ok(isPersonal(c), `the detector missed an invented case: ${c}`);
+        const allowed = [
+            '// `currentWeek: 5` is REFERENCE-ANCHORED (one above the next row’s 6)',
+            '// Never delete the entry; end the move by adding one.',
+            '// fixed pattern 4 is SHARED with two other rows', '// Mon–Fri 09:00–16:00',
+            '// may hold a value', '// Leave follows the contract, not the line.',
+        ];
+        for (const c of allowed) assert.ok(!isPersonal(c), `the detector refuses a technical rule: ${c}`);
+        assert.deepEqual(commentsOf('a\n/* x\ny */ b // z').map(c => c.at).sort(), [2, 3],
+            'the comment reader must find both kinds of comment, on the line each starts');
+    });
+
+    test('no comment in the member table carries a date, history, a quote or a leave note', () => {
+        const text = readFileSync(new URL('../roster-member-data.js', import.meta.url), 'utf8');
+        const comments = commentsOf(text);
+        assert.ok(comments.length > 20, 'the member table’s comments were not read: this test is checking nothing');
+        const hits = comments.filter(({ comment }) => isPersonal(comment)).map(({ at }) => `roster-member-data.js:${at}`);
+        assert.deepEqual(hits, [],
+            'a comment in the WORLD-READABLE member table says something about a person (a date, history, a '
+            + 'quote, a leave figure or where one came from). State only the technical rule the row needs: a '
+            + 'reference-anchored currentWeek, an entry never to delete, a shared fixed pattern.');
     });
 });

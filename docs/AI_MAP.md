@@ -231,7 +231,7 @@ below, and run `npm run generate:ai-map`.
 - **Exports:** `londonOffsetMinutes` · `londonTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
 
 ### `functions/overtime-core.js`
-- **Exports:** `POLICY_VERSION` · `MILESTONE_OFFSETS` · `DEADLINE_HOUR_LONDON` · `SCHEDULER_HOUR_LONDON` · `lastSchedulerRun` · `ANSWERABLE_WEEKS` · `PLANNING_WEEKS` · `MAX_PARTICIPANTS_PER_WINDOW` · `AUDIENCES` · `AVAILABILITY_MODES` · `REQUEST_DAY_FIELDS` · `OPTIONAL_DAY_FIELDS` · `londonOffsetMinutes` · `londonTimestamp` · `londonNoonTimestamp` · `londonMidnightTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays` · `isSaturday` · `weekDates` · `weekEndingFor` · `deriveMilestones` · `storedMilestones` · `toMillis` · `phaseFor` · `isOpenPhase` · `canChangeParticipation` · `canRestoreParticipant` · `isWithdrawn` · `validateWeekEnding` · `planningWeekEndings` · `weeksNeedingWindows` · `windowRowState` · `isEligibleForWeek` · `selectParticipants` · `isSafeDocId` · `normaliseDay` · `normaliseDays` · `daysEqual` · `revisionId` · `decideSubmission` · `publicHead` · `deriveHistory` · `REMINDER_LOOKAHEAD_MS` · `reminderDue` · `londonDeadlineLabel` · `askedNotice` · `reminderNotice` · `PURGE_ARMS_AT` · `purgeArmedAt`
+- **Exports:** `POLICY_VERSION` · `DEADLINE_HOUR_LONDON` · `SCHEDULER_HOUR_LONDON` · `lastSchedulerRun` · `ANSWERABLE_WEEKS` · `PLANNING_WEEKS` · `MAX_PARTICIPANTS_PER_WINDOW` · `AUDIENCES` · `AVAILABILITY_MODES` · `OPTIONAL_DAY_FIELDS` · `londonOffsetMinutes` · `londonTimestamp` · `londonNoonTimestamp` · `londonMidnightTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays` · `isSaturday` · `weekDates` · `weekEndingFor` · `deriveMilestones` · `storedMilestones` · `toMillis` · `phaseFor` · `isOpenPhase` · `canChangeParticipation` · `canRestoreParticipant` · `isWithdrawn` · `validateWeekEnding` · `planningWeekEndings` · `weeksNeedingWindows` · `windowRowState` · `selectParticipants` · `isSafeDocId` · `normaliseDay` · `normaliseDays` · `daysEqual` · `revisionId` · `decideSubmission` · `publicHead` · `deriveHistory` · `REMINDER_LOOKAHEAD_MS` · `reminderDue` · `londonDeadlineLabel` · `askedNotice` · `reminderNotice` · `PURGE_ARMS_AT` · `purgeArmedAt`
 
 ### `calendar-notices.js`
 - **Exports:** `initCalendarNotices`
@@ -878,7 +878,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `FUNCTIONS_BASE` · `functionUrl`
 
 ### `functions/cell-day-rules.js`
-- **Exports:** `BLANK_CELL_TOKEN` · `LONE_DASHES` · `BLANK_READINGS` · `NOT_AVAILABLE_TOKENS` · `NOT_AVAILABLE_SUNDAY_TOKENS` · `SUNDAY` · `isBlankReading` · `isLoneDash` · `isPhysicallyBlank` · `printsNothing` · `isNotAvailable` · `isNotAvailableSunday` · `blankCellMeaning`
+- **Exports:** `DAY_LABELS` · `valuesByDayKey` · `BLANK_CELL_TOKEN` · `LONE_DASHES` · `BLANK_READINGS` · `NOT_AVAILABLE_TOKENS` · `NOT_AVAILABLE_SUNDAY_TOKENS` · `SUNDAY` · `isBlankReading` · `isLoneDash` · `isPhysicallyBlank` · `printsNothing` · `isNotAvailable` · `isNotAvailableSunday` · `blankCellMeaning`
 
 ### `storage-utils.js`
 - **Exports:** `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
@@ -1038,7 +1038,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `assertFileSignature` · `buildDocumentClient`
 
 ### `firestore.rules`
-The server-side Firestore security rules, and the authority on access (what the fields mean is `docs/DATA_MODEL.md`). Every access asks a CLAIM, never a bare session — `AUTH_AND_SESSIONS.md` 9, held by `rules-claim-gate.test.mjs` — and the header's audit table says what each identity gets from each collection: re-read it whenever an identity is added. Deployed by `deploy-rules.yml`; a field a client starts writing ships rules-first (CLAUDE.md → Workflows). Verify with `npm run test:rules` and `firestore-contract-parity.test.mjs`.
+The server-side Firestore security rules, and the authority on access (what the fields mean is `docs/DATA_MODEL.md`). Every access asks a CLAIM, never a bare session — `AUTH_AND_SESSIONS.md` 9, held by `rules-claim-gate.test.mjs` — and the header says how the file is swept: re-read every rule whenever an identity or a claim is added, and restamp its "Last swept" line. Deployed by `deploy-rules.yml`; a field a client starts writing ships rules-first (CLAUDE.md → Workflows). Verify with `npm run test:rules` and `firestore-contract-parity.test.mjs`.
 
 ### `storage.rules`
 The Firebase Storage rules for the three document folders — `huddles/`, `circulars/`, `newsletters/` — admin-only to read, write and delete, at most 20 MB (`MAX_FILE_BYTES` in `functions/index.js` must match) and PDF or Word only; every other path is denied. Staff never open a file through these rules: the short-lived signed url and the stored url both bypass them. Verify with `npm run test:rules`.
@@ -1087,7 +1087,7 @@ The CSS every app page shares (the guides load none of it): the `:root` tokens �
 - **Exports:** `buildIngestHuddle`
 
 ### `functions/pay-reminder.js`
-- **Exports:** `PAY_REMINDER_GRADES` · `payReminderMembers` · `sendPayReminder`
+- **Exports:** `PAY_REMINDER_GRADES` · `sendPayReminder`
 
 ### `functions/error-log-notify.js`
 - **Exports:** `notifyAdminOfErrorLog`
@@ -1096,7 +1096,7 @@ The CSS every app page shares (the guides load none of it): the `:root` tokens �
 - **Exports:** `DIAGNOSTIC_PREFIX` · `NOTICE_GAP_MS` · `NOTICE_SCAN_LIMIT` · `isSlowSave` · `noticeDue` · `summariseNewEntries` · `noticeWords`
 
 ### `functions/huddle-retention.js`
-- **Exports:** `pruneOldHuddles` · `sweepHuddleOrphans` · `HUDDLE_RETENTION_MONTHS` · `HUDDLE_ORPHAN_MIN_AGE_MS`
+- **Exports:** `pruneOldHuddles` · `sweepHuddleOrphans` · `HUDDLE_ORPHAN_MIN_AGE_MS`
 
 ### `functions/auth-endpoints.js`
 - **Exports:** `buildAuthEndpoints`
@@ -1108,7 +1108,7 @@ The CSS every app page shares (the guides load none of it): the `:root` tokens �
 - **Exports:** `enabledAdminUids` · `isMembersOwnAccount`
 
 ### `functions/account-rules.js`
-- **Exports:** `parseSetupActionFlags` · `resolveRosterAuthConfig` · `claimsForTier` · `summariseSignIns` · `computeOrphanLabels` · `MANAGED_CLAIMS` · `summariseAccountGaps`
+- **Exports:** `parseSetupActionFlags` · `resolveRosterAuthConfig` · `claimsForTier` · `summariseSignIns` · `computeOrphanLabels` · `summariseAccountGaps`
 
 ### `functions/account-lifecycle.js`
 - **Exports:** `passwordWriteRefused` · `unwrittenResetAnswer` · `elevatedClaimsLost` · `ELEVATED_CLAIMS` · `disabledLeaverUids` · `sweepAgainstPreview`
@@ -1123,7 +1123,7 @@ The CSS every app page shares (the guides load none of it): the `:root` tokens �
 - **Exports:** `getWebPush` · `setupWebPush` · `sendTargetedPush` · `fanOutPush` · `releasePushForOwner` · `pushSendOptions` · `PUSH_TTL_BY_TAG`
 
 ### `functions/push-guards.js`
-- **Exports:** `shouldDeleteSubscription` · `isAllowedPushEndpoint` · `PUSH_SERVICE_HOSTS`
+- **Exports:** `shouldDeleteSubscription` · `isAllowedPushEndpoint`
 
 ### `functions/push-notices.js`
 - **Exports:** `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `buildPushPayload`
@@ -1132,7 +1132,7 @@ The CSS every app page shares (the guides load none of it): the `:root` tokens �
 - **Exports:** `settledGeometry` · `GEOMETRY_WAIT_BUDGET_MS` · `GEOMETRY_WORK_BUDGET_MS` · `awaitGeometryWithin` · `GRID_COLUMNS` · `rulesFromOperatorList` · `assignRunsToGrid` · `readGridPage` · `extractRosterGeometry` · `matchGeometryRow` · `geometryCoverage` · `applyGeometryWitness` · `_isClaim` · `_nameTokens` · `_PATH_OP`
 
 ### `functions/roster-other-days.js`
-- **Exports:** `OTHER_DAY_ALIASES` · `readOtherDayCell` · `meetingWithTimes` · `namesMeeting`
+- **Exports:** `OTHER_DAY_ALIASES` · `readOtherDayCell` · `namesMeeting`
 
 ### `functions/roster-sunday-repair.js`
 - **Exports:** `applySundayScanCorrections` · `settleDisputedSundays`
@@ -1141,10 +1141,10 @@ The CSS every app page shares (the guides load none of it): the `:root` tokens �
 - **Exports:** `weekEndingsOnPage` · `checkSheetWeek`
 
 ### `functions/roster-prompt.js`
-- **Exports:** `DAY_LABELS` · `SHIFT_VOCABULARY` · `buildCellTable` · `renderCellTable` · `buildCellPrompt` · `reviewBlankReadsOfFilledCells` · `reviewRestReadsOfEmptyCells` · `repeatedMembers` · `MODEL_REQUEST` · `DECLINED_ERROR`
+- **Exports:** `buildPdfPrompt` · `SHIFT_VOCABULARY` · `buildCellTable` · `renderCellTable` · `buildCellPrompt` · `reviewBlankReadsOfFilledCells` · `reviewRestReadsOfEmptyCells` · `repeatedMembers` · `MODEL_REQUEST` · `DECLINED_ERROR`
 
 ### `functions/roster-parse-helpers.js`
-- **Exports:** `normaliseShift` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `BLANK_CELL_TOKEN` · `isPhysicallyBlank` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore` · `NOTIFICATION_FEATURES` · `buildPushPayload`
+- **Exports:** `normaliseShift` · `fileSignatureMatches` · `buildWeekDates` · `extractAIJson` · `HEADER_TO_INDEX` · `headerToDayIndex` · `mapColumnHeadersToDates` · `memberRows` · `buildSafeEntries` · `BLANK_CELL_TOKEN` · `isPhysicallyBlank` · `applyColumnScanCrossCheck` · `normaliseScanValue` · `reviewLabel` · `parseStrictIsoDate` · `isPayCutoffDay` · `nameToEmail` · `nameToPassword` · `surnameCore`
 
 ### `calendar-notif-prompt.js`
 - **Exports:** `initNotifPrompt`

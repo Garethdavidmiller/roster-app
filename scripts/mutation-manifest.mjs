@@ -104,22 +104,15 @@ export const MUTATIONS = [
         breaks: 'a notice addressed to one person — a password reset, a locked-out colleague\'s name — goes to every device',
     },
     {
-        id: 'targeted-push-endpoint-guard',
+        // The one send loop both senders share (sendToRecords), so one entry guards the targeted
+        // send and the broadcast alike.
+        id: 'push-endpoint-guard',
         file: 'functions/push.js',
-        in: 'async function sendTargetedPush(payload, ownerUids, logTag, opts = {}) {',
+        in: 'async function sendToRecords(docs, payload, sendOptions, logTag) {',
         find: 'if (!isAllowedPushEndpoint(endpoint)) {',
         replace: 'if (false) {',
         test: plain('push-transport.test.mjs'),
-        breaks: 'a targeted send POSTs to any URL a signed-in account stored as its endpoint',
-    },
-    {
-        id: 'fanout-push-endpoint-guard',
-        file: 'functions/push.js',
-        in: 'async function fanOutPush(payload, logTag) {',
-        find: 'if (!isAllowedPushEndpoint(endpoint)) {',
-        replace: 'if (false) {',
-        test: plain('push-transport.test.mjs'),
-        breaks: 'every broadcast POSTs to any URL a signed-in account stored as its endpoint',
+        breaks: 'every send, targeted or broadcast, POSTs to any URL a signed-in account stored as its endpoint',
     },
     {
         id: 'reset-request-names-asker',

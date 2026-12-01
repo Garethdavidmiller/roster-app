@@ -30,6 +30,8 @@ on:
       # docs and workflow-hygiene.test.mjs, and its merge spent an 18-minute run republishing v24.91
       # byte for byte.
       - '**/*.test.mjs'
+      # The rest of the unit-test folder (its helpers, which are not *.test.mjs).
+      - 'test/**'
       # And, from the same day, THE REST OF firebase.json's hosting.ignore, so the two lists stop
       # drifting: whatever the bundle leaves out, a change to it alone does not deploy. This job
       # publishes the repository as it stands and builds nothing from any of these. A few name

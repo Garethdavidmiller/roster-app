@@ -69,5 +69,4 @@ function isAllowedPushEndpoint(endpoint) {
 module.exports = {
     shouldDeleteSubscription,
     isAllowedPushEndpoint,
-    PUSH_SERVICE_HOSTS,
 };

@@ -106,4 +106,4 @@ function readOtherDayCell(s, workedRange) {
  */
 function namesMeeting(s) { return MEETING_WORD.test(s); }
 
-module.exports = { OTHER_DAY_ALIASES, readOtherDayCell, meetingWithTimes, namesMeeting };
+module.exports = { OTHER_DAY_ALIASES, readOtherDayCell, namesMeeting };

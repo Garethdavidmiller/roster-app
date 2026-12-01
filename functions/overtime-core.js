@@ -733,27 +733,13 @@ function dayChangedAt(sortedRevisions) {
         const days = r && r.days;
         if (!days || typeof days !== 'object') continue;
         for (const date of Object.keys(days)) {
-            const shape = JSON.stringify(stableKeyOrder(days[date]));
+            const shape = stableStringify(days[date]);   // as the client's copy reads it
             if (seen[date] === shape) continue;
             seen[date] = shape;
             changedAt[date] = r.acceptedAt;
         }
     }
     return changedAt;
-}
-
-/**
- * A value with every object's keys sorted, so `JSON.stringify` becomes an order-independent
- * comparison — the CommonJS counterpart of the client's `stableStringify`.
- * @param {any} v @returns {unknown}
- */
-function stableKeyOrder(v) {
-    if (v === null || typeof v !== 'object') return v;
-    if (Array.isArray(v)) return v.map(stableKeyOrder);
-    /** @type {Record<string, any>} */
-    const out = {};
-    for (const k of Object.keys(v).sort()) out[k] = stableKeyOrder(v[k]);
-    return out;
 }
 
 // ── Push notices ────────────────────────────────────────────────────────────────────────────────
@@ -885,7 +871,6 @@ function purgeArmedAt(nowMs = Date.now()) {
 module.exports = {
     // policy
     POLICY_VERSION,
-    MILESTONE_OFFSETS,
     DEADLINE_HOUR_LONDON,
     SCHEDULER_HOUR_LONDON,
     lastSchedulerRun,
@@ -894,7 +879,6 @@ module.exports = {
     MAX_PARTICIPANTS_PER_WINDOW,
     AUDIENCES,
     AVAILABILITY_MODES,
-    REQUEST_DAY_FIELDS,
     OPTIONAL_DAY_FIELDS,
     // clock — the first two and londonIsoDate are RE-EXPORTS of london-clock.js, and must stay
     // re-exports: re-DECLARING one here would leave two clocks in the process and nothing to say so.
@@ -926,7 +910,6 @@ module.exports = {
     weeksNeedingWindows,
     windowRowState,
     // participants
-    isEligibleForWeek,
     selectParticipants,
     isSafeDocId,
     // availability

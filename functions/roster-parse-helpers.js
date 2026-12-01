@@ -30,8 +30,10 @@
 const {
     BLANK_CELL_TOKEN, BLANK_READINGS,
     isBlankReading, isPhysicallyBlank, isNotAvailable, isNotAvailableSunday, blankCellMeaning,
+    DAY_LABELS, valuesByDayKey,
 } = require('./cell-day-rules');
 const { readOtherDayCell, namesMeeting } = require('./roster-other-days');
+const { isValidIsoDate, addDays } = require('./london-clock');
 const { fieldsOf } = require('./caught');
 
 // ── Shift normalisation ──────────────────────────────────────────────────────
@@ -196,14 +198,7 @@ function normaliseShift(raw, { quiet = false } = {}) {
  * @returns {string[]} 7 dates: index 0 = Sunday, index 6 = Saturday (= weekEnding)
  */
 function buildWeekDates(weekEnding) {
-    const weekEndDate = new Date(weekEnding + 'T12:00:00Z');
-    const dates = [];
-    for (let i = 6; i >= 0; i--) {
-        const d = new Date(weekEndDate);
-        d.setUTCDate(d.getUTCDate() - i);
-        dates.push(d.toISOString().slice(0, 10));
-    }
-    return dates;
+    return [6, 5, 4, 3, 2, 1, 0].map(back => addDays(weekEnding, -back));
 }
 
 // ── AI response JSON extraction ──────────────────────────────────────────────
@@ -327,9 +322,6 @@ function mapColumnHeadersToDates(columnHeaders, dates) {
  * @typedef {{ memberName: string, shifts: Record<string, string> }} SafeEntry
  */
 
-/** Day names for the "no <day> cell was read" sentinel, indexed like `dates` (Sunday first). */
-const DAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
 /**
  * The row that speaks for each member: the FIRST THAT SAYS ANYTHING. A real Dispatch sheet prints
  * an EMPTY placeholder above the same member's real row, and the grid matcher already breaks that
@@ -398,15 +390,8 @@ function buildSafeEntries(parsedMembers, columnHeaders, dates) {
             shifts[dates[i]] = blankCellMeaning(i, DAY_LABELS[i]);
         }
 
-        // Tolerant member-cell lookup: index the entry's day keys the same case/abbrev-insensitive
-        // way the header map does, so "Sunday" keys beside a "Sun" header still read the cell.
-        // (Day abbrevs sun/mon/…/sat don't collide with member metadata keys like name/grade.)
-        /** @type {Record<string, unknown>} */
-        const entryByDay = {};
-        for (const k of Object.keys(entry)) {
-            const kk = String(k).trim().toLowerCase().slice(0, 3);
-            if (!(kk in entryByDay)) entryByDay[kk] = entry[k];
-        }
+        // Tolerant member-cell lookup (`valuesByDayKey`), so "Sunday" keys beside a "Sun" header still read the cell.
+        const entryByDay = valuesByDayKey(entry);
 
         // TWO DIFFERENT FACTS, and the warning tells them apart. The prompt requires a key for EVERY
         // column header, with "BLANK" for an empty cell, so:
@@ -678,18 +663,13 @@ function applyColumnScanCrossCheck(safeEntries, columnScan, columnHeaders, dates
 
 /**
  * Parse a strict YYYY-MM-DD calendar date. Returns the UTC-noon Date if the string is a real
- * calendar date, else null — a round-trip check rejects JS-normalised impossible dates
- * (2026-02-30). Shared by ingestHuddle and parseRosterPDF.
+ * calendar date, else null — `isValidIsoDate` (london-clock.js) rejects JS-normalised impossible
+ * dates (2026-02-30). Shared by ingestHuddle and parseRosterPDF.
  * @param {string} str
  * @returns {Date|null}
  */
 function parseStrictIsoDate(str) {
-    if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
-    const d = new Date(str + 'T12:00:00Z');
-    if (isNaN(d.getTime())) return null;
-    const [y, m, day] = str.split('-').map(Number);
-    if (d.getUTCFullYear() !== y || d.getUTCMonth() + 1 !== m || d.getUTCDate() !== day) return null;
-    return d;
+    return isValidIsoDate(str) ? new Date(str + 'T12:00:00Z') : null;
 }
 
 // ── Pay cutoff detection ─────────────────────────────────────────────────────
@@ -781,15 +761,10 @@ function fileSignatureMatches(buf, fileType) {
     return false;
 }
 
-// ── Push notification design language — functions/push-notices.js ─────
-// The feature table and the one builder live there, re-exported below so every sender's import from
-// here stands. See .claude/rules/notifications.md.
-const { NOTIFICATION_FEATURES, buildPushPayload } = require('./push-notices');
-
 // ── Moved out ───────────────────────────────────────────────────────────────────────────────────────
 // The account rules → ./account-rules.js; the reset-request queue's rules → ./reset-request-rules.js;
-// the push transport guards → ./push-guards.js. Nothing is re-exported: account-rules.js needs
-// nameToEmail from here, so its re-export would be a require cycle, and no name has two homes.
+// the push transport guards → ./push-guards.js; the notification table and its one builder →
+// ./push-notices.js. Nothing is re-exported, so no name has two homes.
 
 module.exports = {
     normaliseShift,
@@ -811,6 +786,4 @@ module.exports = {
     nameToEmail,
     nameToPassword,
     surnameCore,
-    NOTIFICATION_FEATURES,
-    buildPushPayload,
 };

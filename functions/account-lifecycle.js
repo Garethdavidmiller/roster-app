@@ -40,7 +40,7 @@
  * receiving every Huddle and document. And no later run looked again, because the sweep's filter skips
  * a disabled account. So every confirmed run also releases the records of the leavers already
  * disabled — the same accounts the sweep would take, judged by its own filter (`computeOrphanLabels`),
- * which keeps the shared Calendar PIN account and every current member out of it.
+ * which keeps every current member, and any account outside the roster's address domain, out of it.
  *
  * ── A CONFIRM DISABLES WHAT THE ADMIN READ, NOT WHAT THE SERVER FINDS LATER (review D1, Nov 2026) ──
  *
@@ -87,7 +87,7 @@ function passwordWriteRefused(err) {
  */
 function unwrittenResetAnswer(member, err, { restored }) {
     if (!passwordWriteRefused(err)) {
-        return { status: 500, error: `It isn't known whether ${member}'s password changed: Firebase did not confirm it. Resetting again is safe.` };
+        return { status: 500, error: `It isn’t known whether ${member}’s password changed: Firebase did not confirm it. Resetting again is safe.` };
     }
     const missing = err.code === 'auth/user-not-found';
     const why = missing ? `No Firebase account for "${member}" — run Set up accounts first.`
@@ -120,7 +120,7 @@ function elevatedClaimsLost(before, after) {
 /**
  * The uids of the leaver accounts that are ALREADY disabled (the header, D2): exactly the accounts the
  * sweep would take if they were still enabled — asked of `computeOrphanLabels` itself rather than a
- * restated filter, so the two can never disagree about who is a leaver, a member or the PIN account.
+ * restated filter, so the two can never disagree about who is a leaver and who is a member.
  * @param {Array<{ uid?: string, email?: string, disabled?: boolean, customClaims?: any }>|undefined} users
  * @param {Set<string>} activeEmails  the current roster's account emails, as the sweep holds them
  * @returns {string[]}

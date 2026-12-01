@@ -76,10 +76,12 @@ function promptSection() {
 // a table nothing checks. That is the same failure this file was written for, one level up.
 describe('the code table has ONE home, and both prompts interpolate it', () => {
     test('the PDF prompt interpolates SHIFT_VOCABULARY rather than carrying a copy', () => {
-        assert.match(INDEX, /\$\{SHIFT_VOCABULARY\}/,
-            'functions/index.js no longer interpolates the shared table');
+        assert.match(fullPrompt(), /\$\{SHIFT_VOCABULARY\}/,
+            'buildPdfPrompt no longer interpolates the shared table');
         assert.ok(!INDEX.includes('WHAT THE CODES MEAN:'),
             'functions/index.js carries its own copy of the code table again — there must be exactly one');
+        assert.equal(PROMPTS.split('WHAT THE CODES MEAN:').length, 2,
+            'functions/roster-prompt.js carries a second copy of the code table — there must be exactly one');
     });
 
     test('the cell prompt interpolates it too', () => {
@@ -319,20 +321,21 @@ describe('SC and SN are two codes, not one', () => {
 // the deterministic code was right both times, and prose upstream of it quietly disagreed. Prose
 // has no compiler. This is the only thing in the repo that can see the contradiction.
 /**
- * The WHOLE prompt template literal — `const prompt = \`…\`;` — not the file around it.
+ * The WHOLE PDF-path prompt template literal — `buildPdfPrompt`'s `return \`…\`;` — not the file around it.
  *
- * Scoping matters and the first cut got it wrong: it scanned all of functions/index.js, so a code
+ * Scoping matters and the first cut got it wrong: it scanned the whole file, so a code
  * COMMENT explaining the blank-cell rule ("Sunday is uncontracted so its blank means a rest day")
  * tripped the guard meant for the INSTRUCTION. A check that fires on documentation of the rule it
  * protects is one somebody eventually deletes.
  */
 function fullPrompt() {
-    const start = INDEX.indexOf('const prompt = `');
-    if (start < 0) throw new Error('roster-prompt-parity: the prompt literal was not found in functions/index.js');
-    const from = INDEX.indexOf('`', start) + 1;
-    const end  = INDEX.indexOf('`;', from);
+    const fn = PROMPTS.indexOf('function buildPdfPrompt(');
+    const start = PROMPTS.indexOf('return `', fn);
+    if (fn < 0 || start < 0) throw new Error('roster-prompt-parity: the prompt literal was not found in buildPdfPrompt (functions/roster-prompt.js)');
+    const from = PROMPTS.indexOf('`', start) + 1;
+    const end  = PROMPTS.indexOf('`;', from);
     if (end < 0) throw new Error('roster-prompt-parity: the prompt literal has no closing backtick');
-    return INDEX.slice(from, end);
+    return PROMPTS.slice(from, end);
 }
 
 describe('the prompt never asks the AI to interpret a blank cell', () => {

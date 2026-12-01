@@ -4,11 +4,10 @@
  * functions/reset-request.js — `requestPasswordReset`, the doorbell a locked-out member rings for the
  * admin, and the one push that rings it.
  *
- * MOVED OUT OF auth-endpoints.js WHOLE (Nov 2026), when that file reached its size cap with the
- * sign-in audit's account fixes still to land there. It was the one self-contained part: its own
- * constants, its own throttle, its own notification, and nothing shared with the account handlers but
- * the roster and the push transport. Nothing about it changed in the move. auth-endpoints.js still
- * BUILDS it and returns it beside the other four, so index.js and the deploy surface are untouched.
+ * Its own file because it is self-contained: its own constants, its own throttle, its own
+ * notification, and nothing shared with the account handlers but the roster and the push transport.
+ * auth-endpoints.js still BUILDS it and returns it beside the others, so index.js and the deploy
+ * surface do not know the split exists.
  *
  * ONE THING STAYED BEHIND, ON PURPOSE: the kill switch, `RESET_REQUESTS_ENABLED`. It is where the
  * break-glass instructions say it is (AUTH_AND_SESSIONS.md → "The reset-request queue"), and it is handed in here as `enabled`. An
@@ -22,7 +21,8 @@
 const { onRequest } = require('firebase-functions/v2/https');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
-const { nameToEmail, buildPushPayload } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./roster-parse-helpers');
+const { buildPushPayload } = require('./push-notices');
 const { resolveRosterAuthConfig } = require('./account-rules');
 const { shouldRecordResetRequest, buildResetRequestNotice, shouldNotifyAdmin } = require('./reset-request-rules');
 const { setupWebPush, sendTargetedPush } = require('./push');
@@ -49,11 +49,9 @@ function buildResetRequestEndpoint({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_
 /**
  * requestPasswordReset — a locked-out member asks the admin to reset their password.
  *
- * THE APP'S ONLY PUBLIC UNAUTHENTICATED ENDPOINT (the other, `unlockCalendarViewer`, the retired
- * staff-PIN exchange, went in the PIN's server release, Nov 2026), and deliberately so. A member who
- * has forgotten their password cannot sign
- * in, so they have no Firebase identity — and nothing in the app signs in anonymously (the Calendar
- * stopped at v20.12, and the last path that could was retired at v24.34). So a direct Firestore
+ * THE APP'S ONLY PUBLIC UNAUTHENTICATED ENDPOINT, and deliberately so. A member who has forgotten
+ * their password cannot sign in, so they have no Firebase identity — and nothing in the app signs in
+ * anonymously. So a direct Firestore
  * write is impossible for exactly the person who needs this. The alternatives were to establish a new
  * anonymous session on the protected pages (refused outright — AUTH_AND_SESSIONS.md 9 — and new
  * auth behaviour beside the login path — the area with this app's worst outage history) or to open a

@@ -29,6 +29,7 @@
  */
 
 const { isValidIsoDate, isoDayOfWeek } = require('./london-clock');
+const { DAY_LABELS } = require('./cell-day-rules');
 
 /** The label, then the date. Runs are joined with spaces, so a date split across runs still reads. */
 const WEEK_ENDING = /\bWeek\s*Ending\s*:?\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})(?!\d)/gi;
@@ -37,7 +38,6 @@ const WEEK_ENDING = /\bWeek\s*Ending\s*:?\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\
  *  label and its date share a baseline exactly, and printed lines are about 18 points apart. */
 const SAME_LINE_PT = 3;
 
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
     'September', 'October', 'November', 'December'];
 
@@ -72,7 +72,7 @@ function weekEndingsOnPage(runs) {
 /** "Saturday 5 September 2026" — the app's date style, from an ISO date. @param {string} iso */
 function longDate(iso) {
     const [y, m, d] = iso.split('-').map(Number);
-    return `${DAY_NAMES[isoDayOfWeek(iso)]} ${d} ${MONTH_NAMES[m - 1]} ${y}`;
+    return `${DAY_LABELS[isoDayOfWeek(iso)]} ${d} ${MONTH_NAMES[m - 1]} ${y}`;
 }
 
 /**
@@ -101,7 +101,7 @@ function checkSheetWeek(geometry, weekEnding) {
         ? `This roster is for the week ending ${longDate(weeks[0])}, but the week chosen is ${longDate(weekEnding)}. `
             + 'Choose the matching week and upload it again.'
         : `This PDF holds rosters for more than one week — the weeks ending ${weeks.map(longDate).join(' and ')}. `
-            + 'Upload one week\'s roster at a time.';
+            + 'Upload one week’s roster at a time.';
     return { status: 'mismatch', sheetWeek: weeks[0], message,
         note: `REFUSED: the sheet says week ending ${weeks.join(' and ')}, but the week chosen ends ${weekEnding}` };
 }

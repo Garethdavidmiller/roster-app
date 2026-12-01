@@ -1,170 +1,39 @@
 rules_version = '2';
 // MYB Roster — Firestore Security Rules
 //
-// ── SWEEP: THE STAFF PIN'S CAPABILITY IS GONE (the server release of its retirement, Nov 2026) ───
+// ── THE SWEEP: HOW THIS FILE IS KEPT ───────────────────────────────────────────────────────────
 //
-// From v20.12 until this release the shared staff PIN minted a second kind of identity: the
-// `calendarViewer` capability, one claim on one shared account, signed in with a custom token by the
-// unlockCalendarViewer function. It could READ overrides and the three documents, and WRITE the two
-// telemetry collections (clientErrors, analytics), because a station PC was a real reader. The PIN
-// was retired from the app on 23 Nov 2026 (DECISIONS.md → "The staff PIN retired"); this release
-// deletes the endpoint, and with it this file's `isCalendarViewer()` and every grant it made. A
-// token still carrying the claim — a PIN session left open on a device until the owner deletes the
-// `calendar-viewer` account — now meets the rules exactly as an anonymous one does: no `name`,
-// `member` or `admin`, so it is refused everywhere. Its throttle store, `viewerAttempts`, lost its
-// match block: no rule matches it, so every client is refused by default, and the owner purges it.
+// A new authenticated identity, or a new claim, means every `request.auth != null` in this file has
+// to be re-read, because each one silently widens. Anonymous is DENIED throughout: the anonymous
+// provider is still enabled on the project, so anybody holding the public web API key can mint a
+// token, and a bare `request.auth != null` would admit exactly the people a rule closes out. Every
+// rule, and every function, that tests for a session must also ask a claim on every path — a bound
+// member (`isMember()` / `memberName()`: a password sign-in at the address the name derives to,
+// carrying the server-set `member` claim) or `admin` / `manager` (rules-claim-gate.test.mjs,
+// AUTH_AND_SESSIONS 9, 19). A bare `name` proves nothing: any account may set its display name.
+// The retired staff PIN's `calendarViewer` claim grants nothing here — a token still carrying it meets
+// the rules exactly as an anonymous one does — and its throttle store, `viewerAttempts`, has no match
+// block, so every client is refused by default.
 //
-// THE AUDIT THAT CAME WITH IT (v20.12) STILL STANDS AS A METHOD: a new authenticated identity
-// means every `request.auth != null` in this file has to be re-read, because each one silently
-// widens. Anonymous is DENIED throughout — the Calendar used to sign every visitor in anonymously,
-// so `request.auth != null` on a read would re-admit precisely the people the rule closes out. Do
-// the audit again, collection by collection, if another capability is ever added.
-//
-// Sweep v20.56: `overtimeWindows` added (Overtime Availability). Reviewer read, no client writes,
-// one posture for the whole tree — every ordinary member gets nothing. Two things are deliberately NOT
-// in that block and the reasons are in it: a participant-based member-read rule (no production
-// client would exercise it) and a retention filter (rules are not filters, and it could only ever
-// constrain the reviewer, who is entitled to the data).
-// Last swept 26 Nov 2026 (on v26.94, the one-off notification's send record): one block added —
-// `oneOffPushes`, closed to every client both ways, as `errorLogNotice` is; its only writer is a
-// scheduled function through the Admin SDK. The re-read found no other rule changed since v26.65.
-// Prior sweep 24 Nov 2026 (on v26.65, for the staff PIN's server release): reads of overrides, huddles, circulars and
-// newsletters, and writes of clientErrors, analytics and pushSubscriptions, lost the viewer; the
-// pushSubscriptions blocks lost the bare-claim denial with it (the viewer is no longer a known
-// identity, so nothing it carries can reach that clause); `viewerAttempts` lost its block. Nothing
-// a member or the admin can do changed.
-// Prior sweep 16 Nov 2026 (on v26.22, the review fixes): no rule changed in effect. `isLinksWriter`,
-// written out identically in linkDesigns and linkTargetSets, is defined ONCE at the top of the file;
-// both blocks call it as before.
-// The changelog banner below lost a version label that read like a second "last updated".
-// Prior sweep 15 Nov 2026 (v26.15, the leave sheet's Save writes its mark): no rule changed. The
-// comments on `uploadId` and `writesMarked` were re-read and now say the Save writes both.
-// Prior sweep 15 Nov 2026 (v26.14, the leave sheet's Undo): two optional fields accepted, no rule
-// tightened. A leave record may carry `uploadId`, the id of the Annual leave sheet Save that wrote
-// it — the admin only, on manual annual leave only — and that Save's log may say so
-// (`writesMarked: true`). Backend-first: no client writes either in this release. Both new clauses
-// were re-read against their comments, and against the two blocks' own hasOnly lists; no
-// collection's posture changed, so the audit table above stands as it was.
-// Prior sweep 14 Nov 2026 (v26.11, the annual leave uploader's log): one rule added — `alUploads`,
-// admin-only in both directions, with its line in the audit table above. Backend-first: no client
-// writes it in this release. No other rule has changed since the v26.04 sweep below, so the re-read
-// was of the new block against its comments and of every comment that lists the collections: the
-// audit table, and the header of firestore.rules.test.mjs.
-// Prior sweep 13 Nov 2026 (v26.04, the Error Log notification): one rule added — `errorLogNotice`,
-// closed to every client, the admin included (functions/error-log-notify.js writes it through the
-// Admin SDK) — with its line in the audit table above. The whole file re-read against its comments,
-// the two changes made after v25.98 with no re-sweep included: a document record's `storageUrl`
-// moves only with its `storagePath` (`linkChangesOnlyWithFile`), and a push record is refused to a
-// sign-in older than the member's last reset (`signedInSinceLastReset`); both read as written. Four
-// comments corrected: the audit table said `name` where the rules ask a bound member (`isMember()`,
-// `memberName()`); `replacedType` also accepts the three retired types, which survive as a historic
-// value (`LEGACY_OVERRIDE_TYPES`, override-utils.js); nothing destructive reads a Huddle's
-// `uploadedAt`, whose sweep keys on `date`; and `clientErrors` names its server-side reader.
-// Prior sweep 13 Nov 2026 (v25.98, the sign-in audit): no rule changed. Five comments still described
-// a member as "a `name` claim"; they now say what the rules ask — `isMember()` / `memberName()`, a
-// password sign-in at the address the name derives to, carrying the server-set `member` claim
-// (AUTH_AND_SESSIONS 19). A bare `name` proves nothing (any account may set its display name), so a
-// rule copied from the old wording would reopen that hole. And a static gate now reads this file and
-// storage.rules: every rule, and every function, that tests for a session must also ask a claim on
-// every path (rules-claim-gate.test.mjs, AUTH_AND_SESSIONS 9) — a bare `request.auth != null` fails it.
-// Prior sweep 13 Nov 2026 (v25.90, the checked save): no rule changed. The `overrides` read must
-// never consult `resource` — every online save now reads each day it writes inside one
-// transaction, and a day's first save reads a document that is not there (pinned by a rules test).
-// Comments brought up to date: the Calendar's read gate is `hasOverrideAccess`, the password stamp
-// `savePasswordSetAt`, the viewer's push refusal lives in calendar-notif-prompt.js, and nothing in
-// the client has signed in anonymously since v24.34.
-// Prior sweep v25.64 (10 Nov 2026, the whole-app fix): a pushSubscriptions delete needs
-// `isKnownIdentity()` like its create/update, and may find the record already gone; `pv_`/`perf_`
-// months must be the present one or one either side; the `pv_` id list judges what a write adds or
-// changes, so retiring an id is safe; the three documents' `uploadedAt` is the server's clock;
-// `memberEmailFor` maps İ and the Kelvin sign as the app does. Changed after v24.56 with no
-// re-sweep: override provenance pinned, and a push record taken over by the same browser
-// (v24.68); the `trains` and `newlink` counter ids (v24.71, v25.06); deleting an override that is
-// already gone (v25.07); `leaveYear` (v25.18).
-// Prior sweep v24.56 (Oct 2026, auth review): an `m_` override id must name the record it holds;
-// clientErrors / pushSubscriptions / analytics writes need `isKnownIdentity()` (no anonymous
-// token); a legacy owner-less push record can be claimed only for its own endpoint.
-// Prior sweep v22.15 (Sep 2026): linkDesigns create/update accepts the optional `revision` int
-// (>= 1) — the co-editing concurrency identity. BACKEND-FIRST by design: no client writes it in
-// this push. Prior sweep v21.04 (Aug 2026): NEW `linkTargetSets` collection (saved generator target sets) —
-// designer create with createdBy pinned to the writer's own name claim; update/delete only by the
-// creator or admin, createdBy immutable on update. Read matches linkDesigns.
-// Prior sweep v19.41: linkDesigns create/update accepts the optional `deletedAt`/
-// `deletedBy` soft-delete pair (present = in the bin, absent = live), type-checked when present.
-// Sweep v19.95: the analytics pv_ counts allowlist gains `guide-staff` and `guide-paycalc` — the
-// two guides that had no open counter, so the "Documents & guides" group silently answered a
-// narrower question than it appeared to. Prior sweep v19.39: linkDesigns READ now requires a `name` claim — the previous
-// `request.auth != null` admitted the calendar's anonymous sessions, i.e. any visitor, which the
-// rule's own comment did not say. Prior sweep v19.23: analytics gains the `origins` doc (per-address migration counters —
-// a NEW doc rather than a third map on activeAccounts, so a rules-deploy lag cannot deny the writes
-// that already work). Prior sweep v18.20: analytics pv_ counts allowlist gains the five document/guide open ids
-// (huddle/circular/newsletter/guide-railcard/guide-fip). Prior sweep v17.03: B3 strict override
-// isolation · override update-owner re-check (v16.80) ·
-// H2 linksDesigner writes + linkDesigns shape-validation (v17.02) · analytics anti-wipe map guard
-// (v17.03) · staffContact Chiltern work-email validation (v16.34 local-part tightening) · 20 MB
-// inclusive upload cap lives in storage.rules · analytics doc-id pinning.
+// Whenever a rule changes, re-read the file against its comments, collection by collection, and
+// restamp the line below with the release that carries the change.
+// Last swept 1 Dec 2026 (on v27.78): `overrides.changedBy` and `alAllowances.setBy` must be strings, so
+// an admin token with no bound name can no longer write either as null (memberName() is null for it,
+// and null == null). Every client writer already sends a string. No other rule changed.
 // (This file is NOT covered by the 0.10 doc-stamp sweep — update this line by hand when rules change.
 // firestore-contract-parity.test.mjs refuses a sweep line older than any version the file cites, so
-// label a change with its version and the check can see it.)
+// label a change with its version and the check can see it. The rules' history is `git log -- firestore.rules`.)
 //
-// Write policy: PER-MEMBER ISOLATION is now STRICT (B3, see AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)").
-// `overrides` create/update/delete require the member's own bound name (`memberName()`), OR an `admin`/`manager`
-// claim (both write on behalf). The B2 permissive `!('name' in token)` legacy/anonymous escape has
-// been REMOVED (B3 strict cutover) after the CLAIM_EPOCH=2 forced re-auth sweep + a re-provision.
-// A stale token that has not refreshed since the sweep is self-healed on its first write by the
-// writeWithClaimRetry net (v15.18: permission-denied → force token refresh → retry). All other
-// collections keep their existing posture; field validation is enforced everywhere for integrity.
-// NOTE the claim prerequisite: managers must be provisioned (Operations → Set up accounts, which
-// sets the `manager` claim) AND token-refreshed before this isolation rule is relied upon.
+// Write policy: PER-MEMBER ISOLATION is STRICT (AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)").
+// `overrides` create/update/delete require the member's own bound name (`memberName()`), OR an
+// `admin`/`manager` claim (both write on behalf). The old `!('name' in token)` escape must not come back
+// (AUTH_AND_SESSIONS 4). A stale token self-heals on its first write through the writeWithClaimRetry net
+// (permission-denied → force token refresh → retry). Field validation is enforced everywhere for
+// integrity. NOTE the claim prerequisite: managers must be provisioned (Operations → Set up accounts,
+// which sets the `manager` claim) AND token-refreshed before this isolation rule is relied upon.
 //
 // To re-deploy rules: push a change to this file on main; deploy-rules.yml runs
 // automatically. Or: GitHub → Actions → "Deploy Firestore Rules" → Run workflow.
-//
-// ── THE CHANGELOG BELOW IS NOT "LAST UPDATED" — THE SWEEP LINE ABOVE IS ─────────────────────────
-// This block opened "Last updated: v16.29" while the sweep line near the top of the file read
-// v21.04, so the file carried two answers to "when did this last change" and they disagreed by five
-// major versions. The one that is maintained is the SWEEP line — it is what the audit table beside
-// it belongs to, and it is what the instruction at the top of the file ("update this line by hand
-// when rules change") points at. What follows is a DEPLOY LOG: entries are appended, never restated
-// as a header, and the newest is not necessarily at the top of it.
-//
-// Deploy log — v16.29: B3 STRICT + H2 linkDesigns cutover (two rules deploys on the 16.29 line).
-//   B3: removed the `!('name' in token)` no-name escape from the overrides create/update AND delete
-//   blocks (only that line changed; the name/admin/manager 3-tier is retained). Shipped after
-//   re-provision + the CLAIM_EPOCH=2 sweep. Rollback = re-add the two escape lines and redeploy.
-//   H2 (this deploy): linkDesigns write now requires the `linksDesigner` claim (or admin); reads were
-//   left open to any authed session (tightened to a `name` claim at v19.39 — see the sweep line at the
-//   top of this file). setupRosterAuth sets linksDesigner for CONFIG.LINKS_DESIGNERS; a stale
-//   designer token self-heals via writeWithClaimRetry in link-designer-app.js. Rollback = restore
-//   `allow read, write: if request.auth != null;`. Both rollbacks are instant, no data migration.
-//   clientErrors pins `timestamp == request.time` (server clock), admin-only read/update.
-//   Override `value` grammar accepts the other-family sentinels (TRG/IND/ASSESS/TEAM ± RDW ± times).
-//   staffContact owner+admin; analytics any-auth write / admin read; pushSubscriptions
-//   shape-validated, delete auth-only.
-// v14.53 — B2 per-member override isolation (permissive 3-tier: name/admin/manager
-//   + no-name escape), override delete tightened to match, override/circular/newsletter dates
-//   bounded to real month/day ranges. linkDesigns deliberately left open (see its block).
-// v14.29 — huddles create/update brought to parity with circulars/newsletters:
-//   fileType constrained to ['pdf','docx'], uploadedBy required-as-string, and htmlContent
-//   type-checked (`is string`) before its 250 KB size cap. staffContact + pushSubscriptions
-//   were already fully hardened (hasOnly + field types) in v14.24 — no change needed there.
-// v14.24 — schema tightening (deferred v14.11-review bug-class backlog):
-//   overrides hasAll→hasOnly (verified 8-field allowlist incl. createdAt/changedBy; no path
-//   writes other fields), date must match YYYY-MM-DD, shift/rdw time bounded to 00-23:00-59
-//   (rejects impossible times like 99:99), createdAt required-as-timestamp; pushSubscriptions
-//   nested keys map restricted to exactly p256dh+auth. DEFERRED-then (need owner input): staffContact
-//   work-email DOMAIN enforcement (exact Chiltern domain unconfirmed → lockout risk) — **SHIPPED
-//   later, v14.97** (see the staffContact block, `@chilternrailways.co.uk`); local-part tightened to
-//   reject whitespace v16.34. Still open: the circular/newsletter/huddle storagePath prefix check (low value).
-// v12.79 — staffContact create/update hardened: hasOnly (not hasAll) so
-//   clients can't add extra fields (e.g. a future server-only `verified`); updatedAt must be a timestamp.
-// v12.68 — staffContact collection added (owner-only read/write via name claim).
-// v12.04 — overrides read required auth (reverted); pushSubscriptions delete requires auth;
-//   legacy override types removed from create/update allowlist.
-// v11.92 — pushSubscriptions shape validation added.
-// v10.94 — revert per-member claim requirement to auth-only.
-// v10.83 — restrict huddle writes to admin; fix Storage rules to allow admin uploads.
-// v10.72 — member write isolation (v11 task #2). Suspended — see note above.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -301,6 +170,47 @@ service cloud.firestore {
         || request.resource.data.storageUrl == resource.data.get('storageUrl', null);
     }
 
+    // ── A DOCUMENT RECORD'S WRITE — huddles, circulars and newsletters, one rule for the three ──────
+    // The admin alone; `fields` is the collection's hasOnly list (hasOnly, not hasAll, so a client
+    // cannot add a field). Each check, and why:
+    //   · date — a real YYYY-MM-DD (month 01–12, day 01–31; a well-formed non-existent day such as
+    //     2026-02-31 is the client's to prevent). A malformed date would break the retention sweeps'
+    //     string-range prune, leaving that record and its file un-pruned indefinitely.
+    //   · storagePath — BOUND TO ITS OWN COLLECTION'S FOLDER. `getDocumentUrl` hands this path to the
+    //     Admin Storage API, which bypasses storage.rules and will sign ANY object it is given, so a
+    //     record carrying another collection's path would have a privileged server minting a read URL
+    //     for a file no rule meant to release. The signer checks the same thing (`isSignablePathForKind`);
+    //     this is the layer that stops the bad value being STORED, and doc-url-core.test.mjs pins the two
+    //     together. The pattern admits every path the app has written — `versionedDocPath`'s
+    //     `<folder>/{date}-{id}.{ext}` and the older `<folder>/{date}.{ext}` — and nothing with a second
+    //     slash, so a nested or traversing path cannot be written. OPTIONAL, because an old record has no
+    //     storagePath (`legacyDocPath` finds its object); every write today sets it. `is string` first,
+    //     so .matches() is never called on a non-string.
+    //   · fileType — the short form, 'pdf' or 'docx'.
+    //   · uploadedAt — THE SERVER'S CLOCK, not merely a timestamp: `pruneOldDocs` (doc-retention.js)
+    //     reads a Circular's and a Newsletter's back as the TRUSTED time for its six-month sweep, a
+    //     destructive one, so a writer's own clock could delete current documents. A Huddle's sweep keys
+    //     on `date` (functions/huddle-retention.js), so there the pin is parity. The upload engine always
+    //     sends serverTimestamp(), which is request.time here.
+    //   · the stored link moves only with its file (`linkChangesOnlyWithFile`, above).
+    function docUploadOk(folder, fields) {
+      let d = request.resource.data;
+      return request.auth != null &&
+        request.auth.token.admin == true &&
+        d.keys().hasOnly(fields) &&
+        d.date is string &&
+        d.date.size() == 10 &&
+        d.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') &&
+        d.storageUrl is string &&
+        (!('storagePath' in d) ||
+         (d.storagePath is string &&
+          d.storagePath.matches(folder + '/[A-Za-z0-9._-]+[.](pdf|docx)'))) &&
+        d.fileType in ['pdf', 'docx'] &&
+        d.uploadedBy is string &&
+        d.uploadedAt == request.time &&
+        linkChangesOnlyWithFile();
+    }
+
 
     match /overrides/{docId} {
       // ── READ REQUIRES A REAL IDENTITY (v20.12 — was `allow read;`, fully public) ──────────────
@@ -428,11 +338,13 @@ service cloud.firestore {
         // session's own name), and firestore.rules.test.mjs runs that real builder against these
         // lines, so tightening them refuses nothing the app sends.
         //   · createdAt — the server's clock at this write, on create AND on the fixed-id update.
-        //   · changedBy — when present, the writer's own name claim. A manager on behalf writes
-        //     their own name, not the member's; that is what the field means.
+        //   · changedBy — when present, a string, the writer's own name claim. A manager on behalf
+        //     writes their own name, not the member's; that is what the field means. `is string`
+        //     first, because `memberName()` is null for a token with no bound name, and null == null.
         //   · source 'roster_import' — the admin only; the import runs on the admin-only Operations page.
         request.resource.data.createdAt == request.time &&
-        (!request.resource.data.keys().hasAny(['changedBy']) || request.resource.data.changedBy == memberName()) &&
+        (!request.resource.data.keys().hasAny(['changedBy']) ||
+          (request.resource.data.changedBy is string && request.resource.data.changedBy == memberName())) &&
         (request.resource.data.source == 'manual' || request.auth.token.admin == true) &&
         // ── A FIXED manual id must NAME the record it holds (v24.56) ─────────────────────────
         //
@@ -575,61 +487,14 @@ service cloud.firestore {
         isMember() ||
         request.auth.token.admin == true
       );
-      // Cloud Function writes use Admin SDK — bypasses these rules entirely.
-      // Browser writes (manual admin upload in operations.html) require admin claim.
-      // Non-admin staff cannot alter huddle metadata even if authenticated.
+      // Cloud Function writes use the Admin SDK and bypass these rules; a browser write (Operations'
+      // manual upload) is the admin's alone. The shape is `docUploadOk`'s (above), with one field the
+      // other two lack: a DOCX Huddle's converted text, optional, a string, and within the 250 KB cap.
+      // `is string` first guards .size() from being called on a non-string value.
       allow create, update: if
-        request.auth != null &&
-        request.auth.token.admin == true &&
-        // hasOnly prevents clients from writing arbitrary extra fields.
-        request.resource.data.keys().hasOnly(['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy', 'htmlContent']) &&
-        request.resource.data.date is string &&
-        // Bound the date to a real YYYY-MM-DD, matching circulars/newsletters. A malformed
-        // date would break pruneOldHuddles' string-range (`date < cutoffISO`) prune, leaving
-        // that doc + its Storage object un-pruned indefinitely.
-        request.resource.data.date.size() == 10 &&
-        request.resource.data.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') &&
-        request.resource.data.storageUrl is string &&
-        // ── storagePath IS BOUND TO ITS OWN COLLECTION (v24.18, external review of v24.17) ──
-        // This field was in `hasOnly` with no type check and no shape check, which was a fair
-        // reading while a bad value could only produce a broken link. `getDocumentUrl` (v24.16)
-        // changed that: it hands this path to the Admin Storage API, which bypasses storage.rules
-        // and will sign ANY object it is given. A huddles document carrying some other collection's
-        // path would then be a privileged server minting a read URL for a file this rule never
-        // meant to release.
-        // The signer checks the same thing itself (`isSignablePathForKind`) — this is the second
-        // layer, and it is the one that stops the bad value being STORED rather than merely
-        // refusing to act on it afterwards. Both must agree; doc-url-core.test.mjs pins them.
-        // The pattern admits every path this app has ever written — `versionedDocPath`'s
-        // `huddles/{date}-{id}.{ext}` and the pre-v13.99 `huddles/{date}.{ext}` — and nothing with a
-        // second slash, so a nested or traversing path cannot be written in the first place.
-        // OPTIONAL, like htmlContent below — a pre-v13.99 document has no storagePath at
-        // all, and `legacyDocPath` is what finds its object. `is string` is checked first
-        // so .matches() is never called on a non-string. Every write this app makes today
-        // sets it (`versionedDocPath`), so the optionality is for what already EXISTS,
-        // not for anything new. The circulars and newsletters blocks hold the same rule for
-        // their own folders, and point here rather than repeating this.
-        (!('storagePath' in request.resource.data) ||
-         (request.resource.data.storagePath is string &&
-          request.resource.data.storagePath.matches('huddles/[A-Za-z0-9._-]+[.](pdf|docx)'))) &&
-        // Browser writes (uploadHuddle) set fileType to the short form 'pdf'|'docx'.
-        // The Cloud Function ingest path uses the Admin SDK and bypasses these rules.
-        request.resource.data.fileType in ['pdf', 'docx'] &&
-        request.resource.data.uploadedBy is string &&
-        // THE SERVER'S CLOCK, not merely a timestamp (10 Nov 2026; the same pin on circulars and
-        // newsletters). There `pruneOldDocs` (doc-retention.js) reads it back as the TRUSTED time for
-        // its six-month sweep, a destructive one, so a writer's own clock could have deleted current
-        // documents. Nothing destructive reads a Huddle's: its three-month sweep keys on `date`
-        // (functions/huddle-retention.js), so here the pin is parity, one rule for the three. The
-        // upload engine always sends serverTimestamp(), which is request.time here.
-        request.resource.data.uploadedAt == request.time &&
-        // htmlContent is optional; when present it must be a string AND within the 250 KB cap.
-        // Checking `is string` first guards .size() from being called on a non-string value.
+        docUploadOk('huddles', ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy', 'htmlContent']) &&
         (!('htmlContent' in request.resource.data) ||
-         (request.resource.data.htmlContent is string && request.resource.data.htmlContent.size() <= 250000)) &&
-        // The stored link moves only with its file: a re-sent upload write cannot put back a link
-        // Operations → Document links has replaced (`linkChangesOnlyWithFile`, above).
-        linkChangesOnlyWithFile();
+         (request.resource.data.htmlContent is string && request.resource.data.htmlContent.size() <= 250000));
       allow delete: if request.auth != null && request.auth.token.admin == true;
     }
 
@@ -895,34 +760,13 @@ service cloud.firestore {
       // ── READ REQUIRES ACCESS (v23.18) — same rule and same reasoning as `huddles` above; the
       // read was open from v13.58 because the Calendar had no session. The stored URL is still a
       // BEARER download URL: anyone who already holds one can fetch the file (EXC-007). This rule
-      // stops new readers DISCOVERING one without a sign-in.
-      // Only admin may write; hasOnly (not hasAll) prevents extra fields.
+      // stops new readers DISCOVERING one without a sign-in. The write is `docUploadOk`'s (above).
       allow read: if request.auth != null && (
         isMember() ||
         request.auth.token.admin == true
       );
       allow create, update: if
-        request.auth != null &&
-        request.auth.token.admin == true &&
-        request.resource.data.keys().hasOnly(['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']) &&
-        request.resource.data.date is string &&
-        request.resource.data.date.size() == 10 &&
-        // Shape guard only: YYYY-MM-DD, month 01-12, day 01-31 (anchored). Does NOT reject a
-        // well-formed but non-existent day (e.g. 2026-02-31); the client date paths prevent those.
-        request.resource.data.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') &&
-        request.resource.data.storageUrl is string &&
-        // storagePath is bound to its OWN collection — `circulars/` and one more segment, `.pdf` or
-        // `.docx` — and is optional for a document from before v13.99. Why, and why a second check
-        // beside the signer's: the huddles block above, which says it once for all three.
-        (!('storagePath' in request.resource.data) ||
-         (request.resource.data.storagePath is string &&
-          request.resource.data.storagePath.matches('circulars/[A-Za-z0-9._-]+[.](pdf|docx)'))) &&
-        request.resource.data.fileType in ['pdf', 'docx'] &&
-        // The server's clock — the trusted time `pruneOldDocs` sweeps by (see huddles above).
-        request.resource.data.uploadedAt == request.time &&
-        request.resource.data.uploadedBy is string &&
-        // The stored link moves only with its file (`linkChangesOnlyWithFile`, as for huddles).
-        linkChangesOnlyWithFile();
+        docUploadOk('circulars', ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']);
       allow delete: if request.auth != null && request.auth.token.admin == true;
     }
 
@@ -933,27 +777,7 @@ service cloud.firestore {
         request.auth.token.admin == true
       );
       allow create, update: if
-        request.auth != null &&
-        request.auth.token.admin == true &&
-        request.resource.data.keys().hasOnly(['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']) &&
-        request.resource.data.date is string &&
-        request.resource.data.date.size() == 10 &&
-        // Shape guard only: YYYY-MM-DD, month 01-12, day 01-31 (anchored). Does NOT reject a
-        // well-formed but non-existent day (e.g. 2026-02-31); the client date paths prevent those.
-        request.resource.data.date.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') &&
-        request.resource.data.storageUrl is string &&
-        // storagePath is bound to its OWN collection — `newsletters/` and one more segment, `.pdf` or
-        // `.docx` — and is optional for a document from before v13.99. Why, and why a second check
-        // beside the signer's: the huddles block above, which says it once for all three.
-        (!('storagePath' in request.resource.data) ||
-         (request.resource.data.storagePath is string &&
-          request.resource.data.storagePath.matches('newsletters/[A-Za-z0-9._-]+[.](pdf|docx)'))) &&
-        request.resource.data.fileType in ['pdf', 'docx'] &&
-        // The server's clock — the trusted time `pruneOldDocs` sweeps by (see huddles above).
-        request.resource.data.uploadedAt == request.time &&
-        request.resource.data.uploadedBy is string &&
-        // The stored link moves only with its file (`linkChangesOnlyWithFile`, as for huddles).
-        linkChangesOnlyWithFile();
+        docUploadOk('newsletters', ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']);
       allow delete: if request.auth != null && request.auth.token.admin == true;
     }
 
@@ -1264,6 +1088,8 @@ service cloud.firestore {
         request.resource.data.fileDigest is string &&
         request.resource.data.fileDigest.size() <= 100 &&
         request.resource.data.setAt == request.time &&
+        // `is string` first: memberName() is null for an admin token with no bound name, and null == null.
+        request.resource.data.setBy is string &&
         request.resource.data.setBy == memberName();
     }
 

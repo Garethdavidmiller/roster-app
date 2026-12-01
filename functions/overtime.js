@@ -51,7 +51,8 @@ const OT = require('./overtime-core');
 // Reading a stored window or head back is RULE, so it lives in the core beside what writes it.
 const { storedMilestones, toMillis, publicHead } = OT;
 const { setupWebPush, sendTargetedPush } = require('./push');
-const { nameToEmail, buildPushPayload } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./roster-parse-helpers');
+const { buildPushPayload } = require('./push-notices');
 const { memberNameFromClaims } = require('./member-identity');
 const { bearerToken, readJsonBody } = require('./request-helpers');
 const { isMembersOwnAccount } = require('./admin-recipients');

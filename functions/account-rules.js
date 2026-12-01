@@ -7,10 +7,6 @@
  * without the Admin SDK (the account block of roster-parse-helpers.test.mjs), and the handlers that
  * call them are driven for real in auth-endpoints.test.mjs and account-lifecycle.test.mjs.
  *
- * MOVED HERE WHOLE from roster-parse-helpers.js (25 Nov 2026), which had reached 1,386 of its
- * 1,400-line cap doing three jobs: the roster parse, these account rules, and the reset-request
- * queue's rules (now ./reset-request-rules.js). Nothing was rewritten in the move.
- *
  * WHY ITS IMPORTERS REQUIRE IT DIRECTLY, and roster-parse-helpers.js does not re-export it: these
  * rules derive an account's address with `nameToEmail`, which stays in roster-parse-helpers.js
  * (surname-parity.test.mjs reads that file's source for the one spelling of the surname rule), so a
@@ -157,8 +153,7 @@ function summariseSignIns(users, nowMs, allowedEmails) {
 
 /**
  * Which Firebase Auth accounts are leaver ORPHANS: a `@myb-roster.local` account not in the active
- * set, and not disabled. Pure; the handler previews or disables+revokes them. (Until the staff PIN's
- * cleanup release, 27 Nov 2026, it also skipped the PIN's shared account; the owner deleted it.)
+ * set, and not disabled. Pure; the handler previews or disables+revokes them.
  * @template {{ uid?: string, email?: string, displayName?: string, disabled?: boolean }} User
  * @param {User[]} users  a real UserRecord always has a uid, and the answer keeps that
  * @param {Set<string>} activeEmails  emails of currently-provisioned members (never disabled)
@@ -200,10 +195,9 @@ const MANAGED_CLAIMS = ['name', 'member', 'admin', 'manager', 'linksDesigner'];
  * accounts — so they are one group, and a leaver still enabled, needing a confirmed action, is its
  * own. Within it `unstamped` (NO claim at all) is told apart from `claims`, because that press TAKES
  * such an account BACK (`mustReclaim`: surname default, signed out, other ways in removed) — not a fix.
- * And one the press REFUSES (review D3, Nov 2026), so it is not `claims` either, whose remedy is the
- * press: `other-member` — the account's claims name somebody else (`claimedByAnotherMember`). Asked in
- * the button's own order, so the audit names the reason Set up accounts will give. (`viewer-linked`, the
- * retired staff PIN's shared account holding the address, went with that account in the cleanup release.)
+ * And one the press REFUSES, so it is not `claims` either, whose remedy is the press: `other-member` —
+ * the account's claims name somebody else (`claimedByAnotherMember`). Asked in the button's own order,
+ * so the audit names the reason Set up accounts will give.
  *
  * IT REFUSES RATHER THAN CRIES WOLF. If not one `@myb-roster.local` account is visible, the
  * account list did not arrive — an empty page from a transient failure, a wrong project — and
@@ -275,6 +269,5 @@ module.exports = {
     claimsForTier,
     summariseSignIns,
     computeOrphanLabels,
-    MANAGED_CLAIMS,
     summariseAccountGaps,
 };

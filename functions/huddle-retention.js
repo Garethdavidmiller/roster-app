@@ -154,4 +154,4 @@ async function sweepHuddleOrphans(bucket, db, date, nowMs) {
     }));
 }
 
-module.exports = { pruneOldHuddles, sweepHuddleOrphans, HUDDLE_RETENTION_MONTHS, HUDDLE_ORPHAN_MIN_AGE_MS };
+module.exports = { pruneOldHuddles, sweepHuddleOrphans, HUDDLE_ORPHAN_MIN_AGE_MS };

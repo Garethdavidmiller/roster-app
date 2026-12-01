@@ -732,7 +732,7 @@ const CAPS = {
     // functions/reset-request-rules.js and the push transport guards for functions/push-guards.js
     // (962 measured after). Brought down with the code, measured + ~30 rather than the usual round
     // fifty, so the room the split made is not banked as headroom for the next rule to land here.
-    'functions/roster-parse-helpers.js':  990,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
+    'functions/roster-parse-helpers.js':  820,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
                                                  //   day-drift defence is among them. The clearest
                                                  //   candidate in this block for a rule to leave.
     // 1400 → 1250 (26 Nov 2026): comments trimmed; measured 1,199, plus 50, rounded up to the next 50.
@@ -759,7 +759,7 @@ const CAPS = {
     // 1100 → 900 in the staff PIN's server release (Nov 2026): `unlockCalendarViewer` went, and with it
     // a quarter of the file (806 measured after). Brought down with the code — measured + 50, to the
     // next 50 — and kept rather than dropped, so crossing LARGE_THRESHOLD again is still a decision.
-    'functions/index.js':                 900,   // the composition root; its exports ARE the deploy surface
+    'functions/index.js':                 720,   // the composition root; its exports ARE the deploy surface
     // NEW at the v24.28 review, three lines under LARGE_THRESHOLD (897): the auth endpoints — the
     // password reset, account set-up — are the security-sensitive half of the
     // Functions, and a module that close to the line would otherwise cross it with nobody deciding

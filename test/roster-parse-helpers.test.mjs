@@ -37,9 +37,8 @@ const {
     nameToEmail,
     nameToPassword,
     fileSignatureMatches,
-    NOTIFICATION_FEATURES,
-    buildPushPayload,
 } = require('./functions/roster-parse-helpers.js');
+const { NOTIFICATION_FEATURES, buildPushPayload } = require('./functions/push-notices.js');
 // The account rules, the reset-request queue's rules and the push transport guards left
 // roster-parse-helpers.js for modules of their own (25 Nov 2026); their tests stayed here.
 const {
