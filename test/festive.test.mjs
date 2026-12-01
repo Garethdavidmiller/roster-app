@@ -55,12 +55,17 @@ describe('the switch', () => {
         }
     });
 
-    test('the picture is drawn only in the window, scrolls with the page, and is never printed', () => {
+    test('the picture is drawn only in the window, on the canvas AND the drawer, scrolls with the page, and is never printed', () => {
         const css = readFileSync(new URL('../shared.css', import.meta.url), 'utf8');
-        const rule = /html\.festive body \{([^}]*)\}/.exec(css)?.[1] ?? '';
-        assert.match(rule, /background-image: url\("data:image\/svg\+xml,/);
+        // ONE copy of the tile, as a property set only in the season.
+        assert.match(css, /html\.festive \{ --festive-tile: url\("data:image\/svg\+xml,/);
+        assert.equal(css.split('data:image/svg+xml,%3Csvg').length - 1 - (css.match(/--caret-chevron[^;]*data:image\/svg\+xml,%3Csvg/g) ?? []).length,
+            1, 'the tile is written once (the chevrons are their own)');
+        // Both navy surfaces wear it: the page's canvas and the drawer (owner, 1 Dec 2026), and the drawer's head goes clear.
+        const rule = /html\.festive body, html\.festive \.nav-panel \{([^}]*)\}/.exec(css)?.[1] ?? '';
+        assert.match(rule, /background-image: var\(--festive-tile\);/);
         assert.doesNotMatch(rule, /background-attachment/, 'a fixed background repaints on every scroll frame (v16.76)');
-        assert.match(css, /@media print \{ html\.festive body \{ background-image: none; \} \}/);
-        assert.doesNotMatch(css.replace(/html\.festive body \{[^}]*\}/g, ''), /data:image\/svg\+xml,%3Csvg[^)]*opacity='0\.1'/, 'only the festive rule carries the tile');
+        assert.match(css, /html\.festive \.nav-panel-head \{ background-color: transparent; \}/);
+        assert.match(css, /@media print \{ html\.festive body, html\.festive \.nav-panel \{ background-image: none; \} \}/);
     });
 });
