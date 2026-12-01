@@ -1,53 +1,42 @@
 // @ts-check
 /**
- * link-designer-generator-targets.js — the NUMBERS the generator will run against, where they came from,
- * and what is allowed to replace them.
+ * link-designer-generator-targets.js — the NUMBERS the generator will run against, where they came from, and
+ * what is allowed to replace them.
  *
- * Extracted from `link-designer-app.js` at v22.76. Not a size split: `genSlots`/`genSpareLines` and the four
- * provenance fields beside them were the only coordinator state nothing outside the generator card
- * touched, and they exist to answer ONE question the card has to keep answering — *are these numbers
- * the default, today's roster, this design's own memory, or a colleague's saved setup, and have they
- * been changed since?* Four states with no dirty flag between them, because the table is written to
- * localStorage on every keystroke and so is always "saved".
+ * It answers one question the card keeps asking — *are these numbers the default, today's roster, this
+ * design's own memory, or a colleague's saved setup, and have they been changed since?* Four states with no
+ * dirty flag between them, because the table is written to localStorage on every keystroke and so is always
+ * "saved".
  *
  * THE FOUR RULES THAT ARE EASY TO UNDO, each the fix to a reported defect:
  *
- * 1. **`genOriginTable` is a DEEP copy, taken on every load.** The table is edited in place, so an
- *    aliased snapshot compares equal to itself for ever and every destructive button goes back to
- *    being silent. It is what tells "as it arrived" from "changed here since". Whether the table
- *    still IS a setup is asked of the setup itself, as the picker holds it now: a setup its owner
- *    has since overwritten no longer matches a table that nobody here touched.
+ * 1. **`genOriginTable` is a DEEP copy, taken on every load.** The table is edited in place, so an aliased
+ *    snapshot compares equal to itself for ever and every destructive button goes silent. Whether the table
+ *    still IS a setup is asked of the setup as the picker holds it NOW: one its owner has since overwritten
+ *    no longer matches a table nobody here touched.
  *
- * 2. **An ordinary edit drops the set NAME and keeps its ID.** `saveGenTargets`'s `setName`
- *    defaults to `''` precisely because every keystroke reaches it without one — otherwise the note
- *    goes on claiming the numbers on screen are still that designer's saved set. Its `setId`
- *    defaults to the setup the table came from: clearing that too made the SECOND keystroke after
- *    Use setup read as though no setup had ever been loaded.
+ * 2. **An ordinary edit drops the set NAME and keeps its ID.** `setName` defaults to `''` because every
+ *    keystroke reaches `saveGenTargets` without one — else the note goes on claiming the numbers are still
+ *    that designer's set. `setId` defaults to the setup the table came from: clearing it made the SECOND
+ *    keystroke after Use setup read as though no setup had been loaded.
  *
- * 3. **`loadGenTargets` accepts TWO stored shapes and stamps its own.** A validator that demanded
- *    only the post-v19.58 `spareLines` would discard every table written before it, silently, in
- *    favour of a perfectly plausible default table. The version stamp is what retires an old default
- *    without touching anything a designer edited.
+ * 3. **`loadGenTargets` accepts TWO stored shapes and stamps its own.** Demanding only the newer `spareLines`
+ *    would silently discard every older table in favour of a plausible default. The version stamp retires an
+ *    old default without touching anything a designer edited.
  *
- * 4. **`activeDesignId` arrives as a GETTER; the identity does not, and the difference is real.**
- *    The design id is reassigned three times after this panel is built — a new design, a load, a
- *    delete — so a captured copy keys every design's remembered targets to `'unsaved'` and all of
- *    them silently share one table. `currentUser`/`isAdmin` are `const` in the coordinator, fixed
- *    before the access gate lets `init()` reach this line, so they are passed as VALUES. The
- *    signature is the documentation: one of the three moves.
+ * 4. **`activeDesignId` arrives as a GETTER; the identity does not.** The design id is reassigned after this
+ *    panel is built (new design, load, delete), so a captured copy keys every design's targets to `'unsaved'`
+ *    and they silently share one table — a mutation proves it. `currentUser`/`isAdmin` are fixed before the
+ *    access gate lets `init()` run, so they are VALUES.
  *
- *    That distinction was drawn the wrong way round in this header's first draft, and a mutation
- *    found it — capturing the user survived every suite, correctly, because there is nothing to
- *    catch. Capturing the design id does not survive.
+ * The RULES it renders live elsewhere: `link-designer-target-sets.js` (what a set is, who may overwrite one),
+ * `link-designer-target-sets-store.js` (the Firestore half and its conflict window),
+ * `link-designer-target-hours.js` (the verdict), `link-designer-default-targets.js` and
+ * `link-designer-seed.js` (the two reset tables). This module owns only which is on screen, and what happens
+ * when one replaces another.
  *
- * The RULES it renders come from elsewhere and are not restated here: `link-designer-target-sets.js` owns
- * what a set is and who may overwrite one, `link-designer-target-sets-store.js` the Firestore half and its
- * conflict window, `link-designer-target-hours.js` the verdict, `link-designer-default-targets.js` and
- * `link-designer-seed.js` the two tables the reset buttons offer. This module owns only which of them is on
- * screen, and what happens when one replaces another.
- *
- * The GENERATE button stays in the coordinator: pressing it writes patterns, re-renders the grid and
- * marks the design dirty, which is coordination. It reads the table through `getTable()`.
+ * The GENERATE button stays in the coordinator (it writes patterns, re-renders the grid and marks the design
+ * dirty); it reads the table through `getTable()`.
  */
 
 import { enhanceSelect } from './select-sheet.js';
@@ -70,9 +59,9 @@ import { checkName } from './link-designer-design-naming.js';
 export const CUSTOM_SHIFT_PROMPT = 'Type the shift as start–finish in 24-hour time, for example 06:00-14:00. It must start between 04:00 and 20:59 and finish the same day.';
 
 /**
- * What a Custom… prompt says when `normaliseCustomShift` refuses what was typed. Two prompts ask for a shift time —
- * the grid's (link-designer-app.js) and this table's — and this one dropped a refused time as it did a Cancel (17 Nov 2026).
- * It names all three of the rule's conditions rather than work out which failed, which would copy its arithmetic.
+ * What a Custom… prompt says when `normaliseCustomShift` refuses what was typed (this table's and the
+ * grid's). It names all three of the rule's conditions rather than work out which failed, which would copy
+ * its arithmetic.
  * @param {string} raw  what was typed, shown back as typed
  */
 export function customShiftRefusal(raw) {
@@ -81,11 +70,8 @@ export function customShiftRefusal(raw) {
 }
 
 /**
- * Build the generator's target-table panel and wire it to the card.
- *
- * `getActiveDesignId` is a function because the id MOVES (see rule 4); `currentUser` and `isAdmin`
- * are values because they do not.
- *
+ * Build the generator's target-table panel and wire it to the card. `getActiveDesignId` is a function because
+ * the id MOVES (rule 4); `currentUser` and `isAdmin` are values because they do not.
  * @param {{
  *   getActiveDesignId: () => string|null|undefined,
  *   currentUser: string|null,
@@ -109,24 +95,17 @@ export function createTargetPanel(deps) {
     function renderGenTable() {
         const tbody = document.getElementById('genSlotRows');
         if (!tbody) return;
-        // WHICH DAY'S BLOCK a row belongs to — the FIRST day class it staffs, not the whole set
-        //. The set was the wrong key the moment the default table began sharing rows
-        // between the weekday and the Saturday: a row serving both reads as neither, so the runs
-        // fragmented and the rules stopped being drawn where the reader needs them. A shared row
-        // belongs to the first block it appears in, which is also where it is listed.
+        // WHICH DAY'S BLOCK a row belongs to — the FIRST day class it staffs, not the whole set: a row shared
+        // by weekday and Saturday would read as neither and fragment the runs. A shared row belongs to the
+        // first block it appears in, which is also where it is listed.
         const _primary = (/** @type {any} */ sl) =>
             ['weekday', 'sat', 'sun'].find(c => (sl[c] ?? 0) > 0) ?? '';
-        // A rule is drawn where a real block BEGINS — a run of at least two rows. A table whose rows
-        // each staff a different day would otherwise take a rule on every row, which is the same as
-        // no rules but heavier; and the common designer's table, where every row staffs all three
-        // days, has ONE run and takes none, which is right.
+        // A rule is drawn where a real block BEGINS — a run of at least two rows; a table of all-different
+        // rows would otherwise rule every row, and one run takes none.
         //
-        // The run ABOVE is deliberately not consulted. It was, until the default table
-        // compacted to two blocks — Mon–Sat, then Sunday — with Saturday's fourth closer sitting in
-        // the Mon–Sat block as a run of one. Requiring both sides to be substantial then suppressed
-        // the ONE rule the table needs, because the row above the Sunday block was that singleton.
-        // Whether the row above was a stray is not the reader's question; where the next block
-        // starts is.
+        // The run ABOVE is deliberately not consulted: requiring both sides to be substantial suppressed the
+        // one rule the default table needs, because the row above its Sunday block is a singleton (Saturday's
+        // fourth closer). Where the next block starts is the reader's question.
         const _runs = genSlots.map(_primary);
         const _runLen = (/** @type {number} */ at) => {
             let a = at, b = at;
@@ -142,9 +121,9 @@ export function createTargetPanel(deps) {
             return `<tr data-slot="${i}"${newBlock ? ' class="gen-slot-newblock"' : ''}>` +
             `<td class="gen-td-time"><select class="gen-select gen-slot-time" data-slot="${i}" ` +
             `aria-label="Shift time for row ${i + 1}">${buildShiftOptions(slot.time)}</select></td>` +
-            // `inputmode="numeric"` beside `type="number"` (iPhone audit, 7 Nov 2026): on an iPhone a
-            // number box alone opens the numbers-AND-PUNCTUATION keyboard; this is the digit pad. The
-            // type stays for its min/max and its value semantics. link-designer.css → "NO NATIVE SPINNER".
+            // `inputmode="numeric"` beside `type="number"`: on an iPhone a number box alone opens the
+            // numbers-AND-punctuation keyboard; this is the digit pad. The type stays for min/max and value
+            // semantics. link-designer.css → "NO NATIVE SPINNER".
             ['weekday', 'sat', 'sun'].map(cls =>
                 `<td><input type="number" inputmode="numeric" class="gen-input gen-slot-count${
                     (/** @type {Record<string, any>} */ (slot))[cls] > 0 ? '' : ' is-zero'}" min="0" max="${TOTAL_POS}" ` +
@@ -172,9 +151,8 @@ export function createTargetPanel(deps) {
         }
         _updateGenHours();
         _updateMemoryNote();
-        // The sets row states whether the table still matches the set it came from, so it has to be
-        // refreshed by the same funnel every edit already passes through. Via a hook because
-        // `refreshSetControls` lives inside initGenerator and this function does not.
+        // The sets row says whether the table still matches its set, so it is refreshed by the funnel every
+        // edit passes through — via a hook, because `refreshSetControls` lives inside initGenerator.
         _onTargetTableChanged();
         return tot;
     }
@@ -193,34 +171,28 @@ export function createTargetPanel(deps) {
     }
 
     // ── Generator targets: remembered per design ──────────────────────────────────────
-    // The DESIGN was saved but the INPUTS that produced it were not — every load re-seeded the table
-    // from the current roster, so a designer who tuned the targets lost that work on reload and
-    // could never answer "what targets produced this design?" when reviewing it. Stored in
-    // localStorage rather than on the Firestore doc: the design document's keys are pinned by a
-    // `hasOnly` list in firestore.rules, so a new field would need a rules deploy first, and these are
-    // one designer's working notes rather than shared truth.
+    // The INPUTS that produced a design are kept, or a designer who tuned the targets loses that work on
+    // reload and cannot answer "what targets produced this design?". localStorage, not the design doc: its
+    // keys are pinned by a `hasOnly` list in firestore.rules (a new field needs a rules deploy first), and
+    // these are one designer's working notes, not shared truth.
     const GEN_KEY_PREFIX = 'myb_links_gen_';
     // One key per design AND per built-in proposal (the coordinator passes the proposal's id while one is open): every
     // proposal shared the `unsaved` key, so tuning one proposal's table changed the next one's, and a new design's.
     const _genTargetsKey = () => GEN_KEY_PREFIX + (getActiveDesignId() || 'unsaved');
 
-    // Whether the table ON SCREEN came from this device's memory rather than the default — and has
-    // not been touched this visit. Drives the one-line provenance note: a remembered table that
-    // differs from the current default looks exactly like "the new default is wrong" (the v21.05
-    // report), and the note is what tells those two states apart. Any edit or reset clears it —
-    // once touched, it is the designer's table and they know what it is.
+    // Whether the table ON SCREEN came from this device's memory and is untouched this visit. Drives the
+    // provenance note: a remembered table that differs from the current default otherwise looks exactly like
+    // "the new default is wrong". Any edit or reset clears it.
     let genFromMemory = false;
     /** The saved set this table was last loaded from, if any — the note NAMES it. */
     let genFromSetName = '';
     /** The set id the table came from, so the sets row can say whether it still matches. */
     let genFromSetId = '';
     /**
-     * The table AS IT ARRIVED — a deep copy taken every time one is loaded (a set, the default, the
-     * seed, or this device's memory). Everything destructive compares against it, so a mis-tap on
-     * Load can no longer throw away an afternoon's tuning without asking, and the sets row can tell
-     * "this IS Set A" apart from "this started as Set A and is now mine". Nothing else can answer
-     * that: the target table is written to localStorage on every keystroke, so it is always
-     * "saved" and has no dirty flag of its own the way a design does.
+     * The table AS IT ARRIVED — a deep copy taken on every load (a set, the default, the seed, this device's
+     * memory). Everything destructive compares against it, so a mis-tap on Load cannot throw away an
+     * afternoon's tuning without asking, and the sets row can tell "this IS Set A" from "this started as Set
+     * A and is now mine". The table has no dirty flag of its own (it is always "saved").
      * @type {{slots: Array<any>, spareLines: number}|null}
      */
     let genOriginTable = null;
@@ -252,21 +224,15 @@ export function createTargetPanel(deps) {
      *  never a failure worth interrupting a designer for. */
     function saveGenTargets(source = 'edited', setName = '', setId = genFromSetId) {
         genFromMemory = false;
-        // Both defaults are load-bearing (header rule 2). Every ordinary edit reaches this function
-        // with neither argument: the NAME drops, so the note stops claiming the numbers on screen
-        // are still that designer's saved set; the ID stays, so the sets row can still say the table
-        // has been changed since that setup was loaded. A caller that means "no longer from a setup"
-        // passes '' for both.
+        // Both defaults are load-bearing (header rule 2): an ordinary edit passes neither, so the NAME drops
+        // and the ID stays. A caller that means "no longer from a setup" passes '' for both.
         genFromSetName = setName;
         genFromSetId   = setId;
         _updateMemoryNote();
-        // STAMPED with who wrote it and under which app version. Content comparison alone
-        // could only ever recognise two tables — the roster seed and the CURRENT default — so a
-        // device holding an INTERMEDIATE default (v21.00 through v21.05, four of them in as many
-        // days) kept it and showed a note instead. The stamp answers the question directly: a table
-        // this app wrote as a default, under a version that is no longer current, has nothing to
-        // say and is retired. `source: 'edited'` is the safe default — anything that reaches this
-        // function without declaring itself is treated as somebody's work and kept forever.
+        // STAMPED with who wrote it and under which app version: content comparison can only recognise the
+        // seed and the CURRENT default, so an intermediate default would be kept for ever. A default written
+        // under a version no longer current is retired. `source: 'edited'` is the safe default — anything
+        // undeclared is treated as somebody's work and kept forever.
         try {
             lsSet(_genTargetsKey(), JSON.stringify({
                 slots: genSlots, spareLines: genSpareLines, source, ver: APP_VERSION, setName, setId,
@@ -274,10 +240,11 @@ export function createTargetPanel(deps) {
         } catch { /* quota / private mode — the default remains the fallback */ }
     }
 
-    /** Read back a stored target table, VALIDATED. This is localStorage: it can hold anything, and a
-     *  malformed slot would reach generatePatterns and produce a silently wrong link. Anything that
-     *  fails the shape check is discarded in favour of the default table (it was the roster
-     *  seed before). */
+    /**
+     * Read back a stored target table, VALIDATED: localStorage can hold anything, and a malformed slot would
+     * reach generatePatterns and produce a silently wrong link. Anything failing the shape check gives way to
+     * the default table.
+     */
     function loadGenTargets() {
         let raw;
         try { raw = lsGet(_genTargetsKey()); } catch { return null; }
@@ -287,30 +254,23 @@ export function createTargetPanel(deps) {
             const int = (/** @type {any} */ n) => Number.isInteger(n) && n >= 0;
             const okCounts = (/** @type {any} */ o) => !!o && int(o.weekday) && int(o.sat) && int(o.sun);
             if (!v || !Array.isArray(v.slots)) return null;
-            // TWO accepted shapes, and both must stay accepted. v19.58 replaced the per-day `spare`
-            // object with a single `spareLines` count; a validator that demanded only the new one
-            // would reject every table stored before the change, and a validator that demanded only
-            // the old one rejects everything written after it — silently, because the fallback is a
-            // perfectly plausible default table. There is no error, just the designer's tuning
-            // quietly gone. Accept either, reject anything that is neither.
+            // TWO accepted shapes, and both must stay accepted: the old per-day `spare` object and the newer
+            // single `spareLines` count. Rejecting either loses the designer's tuning silently, because the
+            // fallback is a perfectly plausible default table. Reject only what is neither.
             const legacy = okCounts(v.spare);
             if (!int(v.spareLines) && !legacy) return null;
             if (!v.slots.every((/** @type {any} */ sl) => sl && typeof sl.time === 'string' && okCounts(sl))) return null;
-            // A remembered table the app stored ON ITS OWN must not outlive a changed default
-            // (widened v21.06). TWO routes, because they catch different devices:
+            // A remembered table the app stored ON ITS OWN must not outlive a changed default. TWO routes,
+            // because they catch different devices:
             //
-            //   · STAMPED — the table declares it was written as the DEFAULT under a named app
-            //     version. If that version is not the current one, it is an old default with
-            //     nothing to say, whoever's device it is on. ONLY `default`: a `seed` table is one
-            //     a designer chose ("copy staffing from today's roster"), not one the app stored on
-            //     its own, and retiring it on every release threw that choice away. This is what reaches the other
-            //     designers, whose devices hold v21.00–v21.05 defaults that no content check could
-            //     recognise (there were four of them in as many days).
-            //   · CONTENT — for tables written before stamping existed: equal to the roster seed
-            //     (the auto-stored default from v19.38 to v21.00) or to the current default.
+            //   · STAMPED — written as the DEFAULT under a version that is no longer current: retired,
+            //   whoever's device it is on. ONLY `default`: a `seed` table is one a designer chose ("copy
+            //   staffing from today's roster"), and retiring it on every release threw that choice away.
+            //   · CONTENT — for tables written before stamping: equal to the roster seed or to the current
+            //   default.
             //
-            // Neither route can touch a table somebody edited: an edit stamps `source: 'edited'`,
-            // and an unstamped edited table matches neither comparison.
+            // Neither can touch an edited table: an edit stamps `source: 'edited'`, and an unstamped edited
+            // table matches neither comparison.
             const stamped = typeof v.source === 'string' && typeof v.ver === 'string';
             const staleDefault = stamped && v.source === 'default' && v.ver !== APP_VERSION;
             if (int(v.spareLines) && (staleDefault
@@ -333,10 +293,8 @@ export function createTargetPanel(deps) {
         genSlots = t.slots;
         genFromSetName = typeof t.setName === 'string' ? t.setName : '';
         genFromSetId   = typeof t.setId === 'string' ? t.setId : '';
-        // Remembered targets predating v19.58 hold a per-day `spare` object. Read the largest of the
-        // three as the line count: it is the day that needed the most cover, so it never LOSES
-        // capacity in the migration. Reading only `weekday` would silently shrink a design whose
-        // Saturday carried more.
+        // A legacy per-day `spare` object: read the LARGEST of the three as the line count, so the migration
+        // never loses capacity (reading only `weekday` shrinks a design whose Saturday carried more).
         genSpareLines = Number.isInteger(t.spareLines)
             ? t.spareLines
             : Math.max(0, ...Object.values(/** @type {any} */ (t.spare) || {}).map(Number).filter(Number.isFinite));
@@ -345,22 +303,17 @@ export function createTargetPanel(deps) {
             if (el) el.value = String(n);
         };
         set('genSpareLines', genSpareLines);
-        // AFTER the spare-line migration above, not before: a legacy table's line count is derived
-        // there, and an origin snapshot taken first would differ from the table on screen — every
-        // load would then look like an unsaved change and warn on the next press.
+        // AFTER the spare-line migration above: an origin snapshot taken first would differ from the table on
+        // screen, so every load would look like an unsaved change.
         genOriginTable = _copyTable();
         renderGenTable();
     }
 
     /**
-     * Show the active design's remembered targets, or the DEFAULT table when it has none.
-     *
-     * The default stopped being the roster seed at v21.00. At the time those duties paid 16 working
-     * lines and the rotation had 19, so the generator refused them — a designer opening the
-     * card met a refusal before typing anything, which is a poor way to be told that widening a
-     * link needs more work in it. `link-designer-default-targets.js` pays the contract exactly, so Generate
-     * works on arrival; the roster seed is one button away and is still the answer to a different
-     * question.
+     * Show the active design's remembered targets, or the DEFAULT table when it has none. The default is not
+     * the roster seed: `link-designer-default-targets.js` pays the contract exactly, so Generate works on
+     * arrival instead of meeting a refusal before anything is typed; the seed is one button away and answers
+     * a different question.
      */
     function refreshGenTargetsForDesign() {
         if (!document.getElementById('genSlotRows')) return;
@@ -388,18 +341,15 @@ export function createTargetPanel(deps) {
             if (!slot) return;
             const n = Math.max(0, parseInt(input.value, 10) || 0);
             (/** @type {Record<string, any>} */ (slot))[input.dataset.class ?? ''] = n;
-            // Live, so a cell typed to 0 recedes as you type. The BLOCK rules are deliberately NOT
-            // recomputed here: re-rendering the table under a keystroke would take the focus out of
-            // the cell being typed into.
+            // Live, so a cell typed to 0 recedes as you type. The BLOCK rules are NOT recomputed here:
+            // re-rendering under a keystroke would take focus out of the cell.
             input.classList.toggle('is-zero', n === 0);
             updateGenTotals();
             saveGenTargets();
         });
 
-        // THE BOX SHOWS WHAT THE TABLE HOLDS once the typing is over (whole-app review, Nov 2026).
-        // The handlers here keep a whole, non-negative count and cap the cover weeks, and left the
-        // typed text standing: -3 or 2.7 on screen over a table holding 0 or 2, and 99 cover weeks
-        // over 25. Written back on `change`, never on `input`, which would fight the typing.
+        // THE BOX SHOWS WHAT THE TABLE HOLDS once typing is over — otherwise -3 or 2.7 stood over a table
+        // holding 0 or 2. Written back on `change`, never `input`, which would fight the typing.
         tbody.addEventListener('change', e => {
             const input = /** @type {HTMLInputElement|null} */ (/** @type {Element} */ (e.target).closest('.gen-slot-count'));
             const slot = input && genSlots[+(input.dataset.slot ?? '')];
@@ -414,9 +364,9 @@ export function createTargetPanel(deps) {
             if (select.value === '__custom__') {
                 const raw = await promptDialog({ title: 'Custom shift', message: CUSTOM_SHIFT_PROMPT, defaultValue: slot.time, placeholder: '09:30-17:30', confirmLabel: 'Set' });
                 const typed = normaliseCustomShift(raw);
-                // A REFUSED time says why, as the grid's Custom… does (17 Nov 2026): it closed exactly as Cancel did, so a
-                // refusal could not be told from a slip. The sentence is `customShiftRefusal`'s, written once; it goes on the
-                // card's own error line, and a time that is then accepted takes it away. Cancel stays silent.
+                // A REFUSED time says why, as the grid's Custom… does — else a refusal cannot be told from
+                // Cancel. The sentence is `customShiftRefusal`'s; it goes on the card's error line, and an
+                // accepted time clears it. Cancel stays silent.
                 const errEl = document.getElementById('genError');
                 if (typed) {
                     slot.time = typed; saveGenTargets();
@@ -429,10 +379,9 @@ export function createTargetPanel(deps) {
                 return;
             }
             slot.time = select.value;
-            // The hours row is derived from the TIMES, so it has to be recomputed here — not just
-            // when a count changes. Without this, changing a duty from 8h to 9h left the
-            // contracted-hours figure reading whatever it said before the change: the one number
-            // this card exists to show, silently stale, and green while the generator would refuse.
+            // The hours row is derived from the TIMES, so it is recomputed here too, not only when a count
+            // changes — else changing a duty from 8h to 9h left the contracted-hours figure (the one number
+            // this card exists to show) silently stale, and green while the generator would refuse.
             updateGenTotals();
             saveGenTargets();
         });
@@ -462,9 +411,9 @@ export function createTargetPanel(deps) {
             saveGenTargets();
         });
 
-        // The two resets answer different questions and both are worth having: the default is a
-        // table DESIGNED against the December 2026 service, the seed is a MEASUREMENT of what is
-        // worked today. Either is an explicit "forget my tuning", so both persist over it.
+        // The two resets answer different questions: the default is DESIGNED against the December 2026
+        // service, the seed is a MEASUREMENT of what is worked today. Either is an explicit "forget my
+        // tuning", so both persist over it.
         const _resetTargets = (/** @type {{slots: any[], spareLines: number}} */ t, source = 'edited', setName = '', setId = '') => {
             ({ slots: genSlots, spareLines: genSpareLines } = t);
             saveGenTargets(source, setName, setId);
@@ -475,17 +424,10 @@ export function createTargetPanel(deps) {
             if (errEl) errEl.textContent = '';
         };
         /**
-         * Ask before replacing a table somebody has CHANGED.
-         *
-         * All three of these buttons overwrite the working table outright, and until now did it
-         * silently: a mis-tap on Load next to the dropdown discarded an afternoon of tuning with no
-         * confirm, no undo, and nothing on screen afterwards to say what had happened. Designs have
-         * warned on every equivalent act since v16 — switching design, starting a new one, signing
-         * out, closing the tab. This is the same guard for the other thing on this page you can lose.
-         *
-         * It asks ONLY when the table differs from what was loaded, so the common case — open the
-         * card, press Load — is still one press. A guard that fires when nothing is at stake is one
-         * people learn to dismiss without reading.
+         * Ask before replacing a table somebody has CHANGED: all three buttons overwrite it outright, and a
+         * mis-tap on Load once discarded an afternoon of tuning with no trace. It asks ONLY when the table
+         * differs from what was loaded, so open-and-Load stays one press — a guard that fires when nothing is
+         * at stake is one people learn to dismiss.
          */
         const _confirmDiscard = async (/** @type {string} */ what) => {
             if (!_tableChanged()) return true;
@@ -504,12 +446,10 @@ export function createTargetPanel(deps) {
 
         // ── Saved sets ──────────────────────────────────────────────────────────────────
         //
-        // Named snapshots of the target table, SHARED between the designers (Firestore, like the
-        // designs), so "mess about without losing my set" actually holds across devices: loading a
-        // set copies it into this design's working table; keeping a changed version means saving a
-        // NEW set. Overwriting belongs to the set's creator or the admin — `canOverwriteTargetSet`
-        // here only decides what the Save button OFFERS; `firestore.rules` is what refuses, so a
-        // drift between them mis-labels a button without ever exposing anyone's set.
+        // Named snapshots of the target table, SHARED between designers (Firestore): loading copies a set
+        // into this design's working table; keeping a changed version means saving a NEW set. Overwriting
+        // belongs to the creator or the admin — `canOverwriteTargetSet` only decides what Save OFFERS;
+        // `firestore.rules` refuses, so drift mis-labels a button without exposing anyone's set.
         const SETS_COL = collection(db, COLLECTIONS.linkTargetSets);
         const setStore = createTargetSetStore({
             db, doc, getDocs, runTransaction, writeWithClaimRetry,
@@ -517,17 +457,15 @@ export function createTargetPanel(deps) {
         });
         /** @type {Array<any>} */
         let targetSets = [];
-        // WHETHER WE HAVE THE LIST IS ITS OWN QUESTION. `targetSets` says what is in it;
-        // this says whether it is worth believing. `describeSetList` turns the pair into what the
-        // picker may claim — see its header for why an empty array must not speak for a failed read.
+        // WHETHER WE HAVE THE LIST is its own question: `targetSets` says what is in it, this says whether to
+        // believe it. `describeSetList` turns the pair into what the picker may claim — an empty array must
+        // not speak for a failed read.
         /** @type {'loading'|'ready'|'error'} */
         let setsStatus = 'loading';
         /**
-         * True while a setup write is on its way (whole-app review, Nov 2026). Firestore settles a
-         * write only when the server acknowledges it, so on a poor connection a press could sit
-         * unanswered while a second press started a second write: two setups of one name from Save
-         * as new. Every button that writes or replaces the table is held until it settles, and the
-         * row says what it is doing.
+         * True while a setup write is on its way: a write settles only on the server's acknowledgement, so on
+         * a poor connection a second press could start a second write (two setups of one name). Every button
+         * that writes or replaces the table is held until it settles, and the row says what it is doing.
          */
         let setWriteInFlight = false;
         /** The browser's own word that there is no connection — the design store's test too. */
@@ -558,26 +496,23 @@ export function createTargetPanel(deps) {
             const loadBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('genSetLoadBtn'));
             const saveBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('genSetSaveBtn'));
             const delBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('genSetDeleteBtn'));
-            // WHOSE it is and WHERE THE TABLE IS relative to it are two questions, answered together
-            // by the pure `describeSetState` — see its header for why this is not written
-            // inline any more.
+            // WHOSE it is and WHERE THE TABLE IS relative to it, answered together by the pure
+            // `describeSetState` (see its header).
             //
-            // WHERE THE TABLE IS takes three facts, and the sentence may claim only what they support
-            // (whole-app review, Nov 2026): the table came FROM this setup; it MATCHES the setup as
-            // the picker holds it now (not the copy taken at load, which went on saying "still
-            // matches" after the owner overwrote the setup); and it has been CHANGED here since it
-            // arrived. From it, not matching, and untouched here means the SETUP moved, or the table
-            // was edited before a reload: "you have changed the table" is false there and "Save
-            // changes" would push the old numbers over the new, while "Press Use setup" is true.
+            // WHERE THE TABLE IS takes three facts, and the sentence may claim only what they support: the
+            // table came FROM this setup; it MATCHES the setup as the picker holds it NOW (not the load-time
+            // copy); it has been CHANGED here since. From it, not matching and untouched here means the SETUP
+            // moved (or it was edited before a reload): "Save changes" would push the old numbers over the
+            // new, while "Press Use setup" is true.
             const fromIt = !!set && set.id === genFromSetId;
             const matches = fromIt && sameTargetTable({ slots: genSlots, spareLines: genSpareLines }, set);
             const isLoaded = fromIt && (matches || _tableChanged());
             const state = describeSetState(set, {
                 userName: currentUser, isAdmin: isAdmin, isLoaded, changed: isLoaded && !matches,
             });
-            // A list we do not have cannot be acted on, and `usable` is false for BOTH the
-            // still-loading and the failed read — a control armed against an unknown list is how a
-            // designer overwrites a set the picker never showed them.
+            // A list we do not have cannot be acted on: `usable` is false for both still-loading and failed —
+            // a control armed against an unknown list is how a designer overwrites a set the picker never
+            // showed them.
             const list = describeSetList(setsStatus, targetSets);
             const held = setWriteInFlight;
             if (loadBtn) loadBtn.disabled = !set || !list.usable || held;
@@ -598,9 +533,9 @@ export function createTargetPanel(deps) {
         }
 
         /**
-         * One setup write, with the buttons held while it is on its way (see `setWriteInFlight`).
-         * The release comes BEFORE the caller writes its outcome, so a failure line is not painted
-         * over by the row's ordinary state.
+         * One setup write, with the buttons held while it is on its way (`setWriteInFlight`). The release
+         * comes BEFORE the caller writes its outcome, so a failure line is not painted over by the row's
+         * ordinary state.
          * @template T
          * @param {string} saying - the row's line while it is on its way
          * @param {() => Promise<T>} write
@@ -631,18 +566,15 @@ export function createTargetPanel(deps) {
         // document does not exist until the write lands.
         async function loadTargetSets(select = '') {
             try {
-                // AWAIT THE SESSION FIRST. `initGenerator` runs synchronously during page
-                // init, well before Firebase auth has restored, so this read used to fire
-                // unauthenticated: the rules refused it, the catch below swallowed the refusal, and
-                // the picker sat on "No staffing setups saved yet" until the designer reloaded — with their
-                // sets apparently gone. `loadDesigns` has awaited `sessionReady` for exactly this
-                // reason; this read is under the same rule and needs the same wait.
+                // AWAIT THE SESSION FIRST: `initGenerator` runs before Firebase auth restores, so an
+                // unauthenticated read was refused, swallowed, and the picker said "No staffing setups saved
+                // yet" — the sets apparently gone. Same rule as `loadDesigns`.
                 await sessionReady;
                 const res = await setStore.list();
                 setsStatus = res.status;
-                // NOT `targetSets = []` on a failure (external review). Collapsing the two
-                // is what made a failed read indistinguishable from an empty account — see
-                // `describeSetList`. The last good list is kept: stale, but truer than nothing.
+                // NOT `targetSets = []` on a failure — that made a failed read indistinguishable from an
+                // empty account (`describeSetList`). The last good list is kept: stale, but truer than
+                // nothing.
                 if (res.status === 'ready') targetSets = res.sets;
             } catch {
                 setsStatus = 'error';
@@ -667,14 +599,11 @@ export function createTargetPanel(deps) {
             refreshSetControls();
         });
 
-        // The write-if-unchanged transaction moved to `link-designer-target-sets-store.js`. It was
-        // untestable here — a conflict window inside a coordinator that imports the gstatic SDK, so
-        // nothing about it could load in Node. Its rules and the seam that tests them: that header.
+        // The write-if-unchanged transaction lives in `link-designer-target-sets-store.js`, where it can be
+        // tested in Node; its rules and seam are in that header.
 
-        // DELETE — the verb the feature shipped without. `firestore.rules` has allowed the
-        // creator or the admin to delete a set since v21.04; there was simply no way to ask, so sets
-        // could only ever accumulate. The confirm names the set and is marked destructive, because
-        // unlike a design there is no bin behind this one: a deleted set is gone.
+        // DELETE. `firestore.rules` allows the creator or the admin. The confirm names the set and is marked
+        // destructive: unlike a design there is no bin behind a set.
         document.getElementById('genSetDeleteBtn')?.addEventListener('click', async () => {
             const set = _selectedSet();
             if (!set || setWriteInFlight || !describeSetState(set, { userName: currentUser, isAdmin: isAdmin }).canDelete) return;
@@ -686,11 +615,9 @@ export function createTargetPanel(deps) {
                 danger: true,
             });
             if (!sure) return;
-            // AGAINST THE VERSION THEY WERE SHOWN (external review). The picker's copy of a
-            // set can be minutes old, and this dialog adds however long it takes to read. A bare
-            // `deleteDoc` destroys whatever is there now — including an update somebody made in that
-            // gap, which the person confirming never saw and did not agree to remove. There is no
-            // bin behind a set, so that is final.
+            // AGAINST THE VERSION THEY WERE SHOWN: the picker's copy can be minutes old, and a bare
+            // `deleteDoc` would destroy an update made in that gap, which the person confirming never saw.
+            // There is no bin behind a set.
             const r = await _heldWrite(`Deleting “${set.name}”…`, () => setStore.writeIfUnchanged(set, null));
             if (!r.ok) {
                 if (_setHint) _setHint.textContent = _failLine(r.err, 'this delete', `deleting “${set.name}”`,
@@ -698,21 +625,17 @@ export function createTargetPanel(deps) {
                 return;
             }
             if (!r.value) {
-                // Refresh FIRST, then say why. `loadTargetSets` repaints the hint from the reloaded
-                // row, so setting the message before it wrote a sentence nobody ever saw — the
-                // refusal would have looked like a button that did nothing.
+                // Refresh FIRST, then say why: `loadTargetSets` repaints the hint from the reloaded row, so a
+                // message set before it is never seen and the refusal looks like a button that did nothing.
                 await loadTargetSets(set.id);
                 if (_setHint) _setHint.textContent = `“${set.name}” was changed by someone else just now — choose Use setup to see the new version before deleting it.`;
                 return;
             }
-            // The table itself stays exactly as it is — deleting the SET does not take the shift
-            // times off the screen. It is no longer FROM a set, though, so the row must stop claiming
-            // it is, or the hint would name a set that no longer exists.
-            // Through saveGenTargets, not by clearing the two variables: the set name is also in this
-            // device's stored stamp, so clearing only the in-memory pair left the memory note naming
-            // a deleted set after the next reload. The table is unchanged; it has simply stopped
-            // being FROM a set, so both are passed empty (an ordinary edit keeps the id — header
-            // rule 2).
+            // The table stays as it is — deleting the SET does not take the times off screen — but it is no
+            // longer FROM a set, so the row must stop naming one. Through saveGenTargets, not by clearing the
+            // two variables: the name is also in this device's stored stamp, and clearing only memory left
+            // the note naming a deleted set after a reload. Both passed empty (an ordinary edit keeps the id
+            // — header rule 2).
             if (genFromSetId === set.id) saveGenTargets('edited', '', '');
             await loadTargetSets();
         });
@@ -729,9 +652,9 @@ export function createTargetPanel(deps) {
             if (!sure) return;
             const _problem = targetSetProblem({ slots: genSlots, spareLines: genSpareLines });
             if (_problem) { if (_setHint) _setHint.textContent = _problem; return; }
-            // `createdBy` is passed through UNCHANGED — the rules refuse an update that moves it, so
-            // ownership survives every overwrite including the admin's. And the write only lands on
-            // the version the picker showed: see `writeIfUnchanged` in link-designer-target-sets-store.js.
+            // `createdBy` passes through UNCHANGED — the rules refuse an update that moves it, so ownership
+            // survives every overwrite including the admin's. The write lands only on the version the picker
+            // showed (`writeIfUnchanged`, link-designer-target-sets-store.js).
             const _payload = targetSetPayload({ name: set.name, slots: genSlots, spareLines: genSpareLines },
                 set.createdBy, currentUser ?? '', serverTimestamp());
             const r = await _heldWrite(`Saving “${set.name}”…`, () => setStore.writeIfUnchanged(set, _payload));
@@ -741,11 +664,9 @@ export function createTargetPanel(deps) {
                 return;
             }
             if (!r.value) {
-                // Refresh FIRST, then say why. `loadTargetSets` repaints the hint from the reloaded
-                // row, so setting the message before it wrote a sentence nobody ever saw — the
-                // refusal would have looked like a button that did nothing. A setup its owner
-                // DELETED is refused here too, and is not "changed": once a good read no longer
-                // holds it, say so, and point at the way to keep the table.
+                // Refresh FIRST, then say why (as the delete handler). A setup its owner DELETED is refused
+                // here too, and is not "changed": once a good read no longer holds it, say so and point at
+                // the way to keep the table.
                 await loadTargetSets(set.id);
                 const gone = setsStatus === 'ready' && !targetSets.some(t => t.id === set.id);
                 if (_setHint) _setHint.textContent = gone
@@ -753,26 +674,22 @@ export function createTargetPanel(deps) {
                     : `“${set.name}” was changed by someone else just now — choose Use setup to see it, then try again if you still want to overwrite it.`;
                 return;
             }
-            // The table IS this set again — an overwrite is the other way of making them match, so
-            // the row must stop saying "you have changed it since".
-            // Through saveGenTargets, so the attribution is STORED too (the delete handler's rule):
-            // set in memory only, the note lost the set's name on the next reload.
+            // The table IS this set again, so the row stops saying "changed since". Through saveGenTargets so
+            // the attribution is STORED too (the delete handler's rule).
             saveGenTargets('edited', set.name, set.id);
             genOriginTable = _copyTable();
             await loadTargetSets();
         });
 
         document.getElementById('genSetSaveAsBtn')?.addEventListener('click', async () => {
-            // Named, so the type narrows past the dialog below and the payload cannot be handed a
-            // null author. Only an owner may ever overwrite a set, so a set written without one
-            // would be unmaintainable by the person who made it.
+            // Named, so the type narrows past the dialog and the payload cannot get a null author — a set
+            // written without an owner could not be maintained by the person who made it.
             const author = currentUser;
             if (!author || setWriteInFlight) return;
-            // OFFLINE IS ITS OWN ANSWER, given before a name is asked for (whole-app review, Nov
-            // 2026). `addDoc` settles only on the server's acknowledgement, so offline this press
-            // went quiet and a second one queued a second setup of the same name. A setup exists to
-            // be shared, so it is not queued here the way a design is; the table itself is already
-            // kept on this device, under this design.
+            // OFFLINE IS ITS OWN ANSWER, before a name is asked for: `addDoc` settles only on the server's
+            // acknowledgement, so a second press queued a second setup of the same name. A setup exists to be
+            // shared, so it is not queued the way a design is; the table itself is already kept on this
+            // device.
             if (_offline()) {
                 if (_setHint) _setHint.textContent = _offlineLine('saving a staffing setup') + ' The table above is kept on this device.';
                 return;
@@ -788,9 +705,9 @@ export function createTargetPanel(deps) {
             if (!setCheck.ok) { if (_setHint) _setHint.textContent = setCheck.message || ''; return; }
             const _problem = targetSetProblem({ slots: genSlots, spareLines: genSpareLines });
             if (_problem) { if (_setHint) _setHint.textContent = _problem; return; }
-            // withSlowSaveNotice: past SLOW_SAVE_MS on a weak signal the page says the setup is held and
-            // waiting, rather than sitting on "Saving…" (slow-save.js). The buttons stay held: the create
-            // can still land, so freeing them would invite a second setup of the same name (owner, 24 Nov 2026).
+            // withSlowSaveNotice: past SLOW_SAVE_MS the page says the setup is held and waiting
+            // (slow-save.js). The buttons stay held: the create can still land, so freeing them invites a
+            // second setup of the same name (owner, 24 Nov 2026).
             const r = await _heldWrite(`Saving “${name.trim()}”…`, () => withSlowSaveNotice(writeWithClaimRetry(() => addDoc(SETS_COL,
                 targetSetPayload({ name, slots: genSlots, spareLines: genSpareLines },
                     author, author, serverTimestamp())))));
@@ -799,10 +716,8 @@ export function createTargetPanel(deps) {
                     'Couldn\'t save the new staffing setup — check you\'re signed in and try again.');
                 return;
             }
-            // Select the set that was just created. The picker is sorted by name, so without
-            // this the new set is saved and the selection lands on whatever sorts first — reading as
-            // though the save had gone somewhere else, and leaving Save changes pointed at a
-            // different designer's set.
+            // Select the set just created: the picker sorts by name, so otherwise the selection lands on
+            // whatever sorts first — the save looks lost, and Save changes points at another designer's set.
             const ref = r.value;
             saveGenTargets('edited', name.trim(), ref?.id ?? '');   // stored, as above
             genOriginTable = _copyTable();
@@ -814,12 +729,14 @@ export function createTargetPanel(deps) {
     return {
         /** Show the active design's remembered targets, or the default table. */
         refreshForDesign: refreshGenTargetsForDesign,
-        /** The working copy has just changed key — a FIRST save gave it an id, or a build on a proposal or a saved design
-         *  made it a new unsaved one: the table tuned under `fromId` (null: the `unsaved` key) comes with it, stamp and
-         *  all — or none, so another session's tuning left under the new key is not shown in its place. The `unsaved`
-         *  key is cleared once moved; a proposal's or a design's own stays theirs. Without this the tuning stayed
-         *  behind, and the saved design reopened on the default.
-         *  @param {string|null} [fromId] */
+        /**
+         * The working copy has changed key — a FIRST save gave it an id, or a build on a proposal or saved
+         * design made a new unsaved one. The table tuned under `fromId` (null: the `unsaved` key) comes with
+         * it, stamp and all — or none, so another session's tuning under the new key is not shown in its
+         * place. The `unsaved` key is cleared once moved; a proposal's or design's own stays theirs. Without
+         * this the saved design reopened on the default.
+         *  @param {string|null} [fromId]
+         */
         adopt(fromId = null) {
             const from = GEN_KEY_PREFIX + (fromId || 'unsaved'), to = GEN_KEY_PREFIX + (getActiveDesignId() || 'unsaved');
             if (from === to) return;

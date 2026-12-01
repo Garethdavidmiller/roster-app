@@ -2,20 +2,15 @@
 /**
  * link-designer-app.js — Coordinator for link-designer.html.
  *
- * Owns: the page gate, every path that can replace or discard the working copy and the question each one
- *   asks, the save conversation, and the wiring of the modules below. It makes no Firestore read or write of
- *   its own: designs go through link-designer-design-store.js.
- * Does NOT own: the working copy's STATE — the copy, `dirty`, the ids, the baseline and `activation` — or any
- *   transition of it (link-designer-working-state.js: the paths here call its operations and never assign, and the
- *   orderings they depend on are its header's), the masthead and its sheets (link-designer-design-header.js), compare
- *   mode (link-designer-compare.js), the analysis panels (link-designer-analysis.js), the grid and what a cell press means (link-designer-grid.js), the
- *   paint bar and its brush (link-designer-brush-bar.js), the staffed-window editor (link-designer-window-editor.js),
- *   the Build press (link-designer-build-button.js), the generator's targets (link-designer-generator-targets.js), the
- *   bin, import and shortlist (link-designer-design-library.js), the paused page (link-designer-paused.js), About and
- *   the orientation panel (link-designer-orientation.js), the words its actions say and the questions the save
- *   conversation asks (link-designer-action-words.js), the print masthead (link-designer-print-masthead.js), how the
- *   status lines are painted (link-designer-save-row.js), or any of the maths (link-designer-design.js and its
- *   siblings — no DOM, no Firebase there). The module list is FILE_INDEX.md's `link-designer-*.js` rows.
+ * Owns: the page gate, every path that can replace or discard the working copy and the question each asks,
+ * the save conversation, and the wiring of the modules below. No Firestore read or write of its own: designs
+ * go through link-designer-design-store.js.
+ * Does NOT own: the working copy's STATE or any transition of it (link-designer-working-state.js — the paths
+ * here call its operations, never assign, and its header holds the orderings they depend on), nor what the
+ * other `link-designer-*.js` modules own (masthead, compare, analysis, grid, paint bar, window editor, Build
+ * press, generator targets, bin/import/shortlist, paused page, orientation, action words, print masthead,
+ * save row, and the maths — no DOM, no Firebase there). The module list is FILE_INDEX.md's
+ * `link-designer-*.js` rows.
  */
 
 import { CONFIG } from './roster-data.js';
@@ -78,8 +73,8 @@ import {
 // access gate can RETURN early instead of throwing, and an in-place sign-in can run it again.
 
 // The CURRENT init pass's `dirty`: with an in-place sign-in init() runs twice and the service worker is
-// registered on the first, whose own `dirty` stays false for ever — a direct closure would reload
-// without the unsaved-changes question.
+// registered on the first, whose own `dirty` stays false — a direct closure would reload without the
+// unsaved-changes question.
 let _isDirty = () => false;
 
 export function init() {
@@ -102,12 +97,13 @@ export function init() {
     reconcileExpiredIdentity().catch(() => {});   // it logs its own failures
 
     // ── SESSION: link designers only ──
-    // The start-up every card-opening page shares (page-start.js): the Back guard, the policy decided from the LOCAL
-    // session, the in-place sign-in — after which this init() runs again, once, and is decided afresh — and, for a
-    // designer, their OWN named session re-established (or every write fails) and guarded, the set-password step and
-    // the error reporter. A signed-in non-designer goes to Admin.
-    // PAUSED (owner, 27 Nov 2026; CONFIG.LINK_DESIGNER_ENABLED) is decided FIRST, Overtime's way, so everyone gets the
-    // same answer, signed in or not, the admin included: a "paused" note and the drawer, no sign-in and nothing read.
+    // The shared start-up (page-start.js): the Back guard, the policy from the LOCAL session, the in-place
+    // sign-in (after which init() runs again, once, decided afresh) and, for a designer, their OWN named
+    // session re-established (or every write fails), the set-password step and the error reporter. A
+    // signed-in non-designer goes to Admin.
+    // PAUSED (owner, 27 Nov 2026; CONFIG.LINK_DESIGNER_ENABLED) is decided FIRST, Overtime's way, so everyone
+    // — signed in or not, the admin included — gets a "paused" note and the drawer, no sign-in and nothing
+    // read.
     if (!startPage({ page: 'links', label: 'Link Designer', again: init,
         decide: (_session, byPolicy) => (linkDesignerEnabled() ? byPolicy() : PAUSED),
         refuse: (decision) => (decision === PAUSED ? renderPaused() : window.location.replace('./admin.html')) })) return;
@@ -150,9 +146,11 @@ export function init() {
      *  cannot finish never locks the others. */
     const savingKeys = new Set();
     const savingHere = () => savingKeys.has(ws.designId ?? 'unsaved');
-    /** The saved design to open when the open one goes (deleted, shortlisted away, an empty page filled): the first with
-     *  no save in flight. One still saving would open from its entry — the version from BEFORE that save — and its next
-     *  save met the one in flight as somebody else's, in the designer's own name (`selectDesign` refuses it too). */
+    /**
+     * The saved design to open when the open one goes (deleted, shortlisted away, an empty page filled): the
+     * first with no save in flight. One still saving would open from its pre-save entry, and its next save
+     * met the in-flight one as somebody else's, in the designer's own name (`selectDesign` refuses it too).
+     */
     const firstNotSaving = () => designs.find(x => !savingKeys.has(x.id));
     /** True until the designs' read has answered (links-app-1): it REPLACES the working copy when it lands, so
      *  until then nothing that would make or open a design is offered. */
@@ -176,8 +174,8 @@ export function init() {
     const _bin = () => library ? library.binList() : [];   // newest first, the library's
 
     /**
-     * An accepted edit of the staffed window (link-designer-window-editor.js). It marks the design DIRTY — the window is part
-     * of the proposal. @param {any} next
+     * An accepted edit of the staffed window (link-designer-window-editor.js). It marks the design DIRTY —
+     * the window is part of the proposal. @param {any} next
      */
     function setWindow(next) {
         if (!ws.edit(d => ({ ...d, window: next }))) return;
@@ -333,10 +331,10 @@ export function init() {
     }
 
     /**
-     * Hear how a write QUEUED in this browser ENDED (store rule 6). `'acked'`: the line says "✓ Saved", the pill drops
-     * "in this browser" and the kept copy goes. `'failed'`: the design is unsaved again, on its baseline from before
-     * the save, and says so (again on reopening — `_activateDesign`). `'held'` (signed out with it queued): the page is
-     * going, and the copy stays. A new design, a copy or an import (no `seq`) is heard for the pill alone, unless refused.
+     * Hear how a write QUEUED in this browser ENDED (store rule 6). `'acked'`: "✓ Saved", the pill drops "in
+     * this browser" and the kept copy goes. `'failed'`: unsaved again, on its pre-save baseline, and says so
+     * (again on reopening — `_activateDesign`). `'held'` (signed out with it queued): the page is going, the
+     * copy stays. A new design, copy or import (no `seq`) is heard for the pill alone, unless refused.
      * @param {string} id @param {Promise<string>|undefined} settled @param {number} [seq]
      * @param {boolean} [created]  the write MADE the design: a new design, a copy, an import or a first save
      */
@@ -387,8 +385,9 @@ export function init() {
     let making = /** @type {string|null} */ (null);
 
     /**
-     * A design New blank design or Save a copy as… made has LANDED (links-app-3). It joins the list, and OPENS only if
-     * the page is where the press left it — opened regardless, it replaced every edit made while the server was slow.
+     * A design New blank design or Save a copy as… made has LANDED. It joins the list, and OPENS only if the
+     * page is where the press left it — opened regardless, it replaced every edit made while the server was
+     * slow.
      * @param {any} d the entry, already in `designs`
      * @param {{ act: number, before: string, queued: boolean, made: string, settled?: Promise<string> }} o  `made` names it in a sentence
      */
@@ -494,9 +493,9 @@ export function init() {
         if (!name || name === d.name) return;
         if (_designNameRejected(name, d.id)) return;
         try {
-            // A rename moves the revision, or a co-editor's next save would silently revert it; the baseline here
-            // moves only when nobody else saved since (`baselineFresh`, decided in the store's transaction), or the next
-            // save would skip "Someone else saved" over their work.
+            // A rename moves the revision, or a co-editor's next save silently reverts it; the baseline moves
+            // only when nobody else saved since (`baselineFresh`, decided in the store's transaction), or the
+            // next save would skip "Someone else saved" over their work.
             const { preBaseline, preRevision } = ws.renameBaseline(id, d);
             const { baselineFresh, updatedAt: renamedAt, revision: renamedRev } = await store.rename(
                 { id, name, by: currentUser, preBaseline, preRevision });
@@ -533,8 +532,9 @@ export function init() {
     }
 
     /**
-     * A SOFT delete: the design moves to Recently deleted, where it stays until somebody restores it or removes it
-     * for good (link-designer-deletion.js). The last saved design may go too: the first shortlisted proposal opens in its place.
+     * A SOFT delete: the design moves to Recently deleted until restored or removed for good
+     * (link-designer-deletion.js). The last saved design may go too: the first shortlisted proposal opens in
+     * its place.
      * @param {any} id
      */
     async function deleteDesign(id) {
@@ -548,9 +548,9 @@ export function init() {
     const deleting = new Set();
     /** @param {string} id @param {any} d its entry in `designs` */
     async function _deleteDesign(id, d) {
-        // UNSAVED WORK IS NOT IN THE BIN, which holds the last SAVED version. So it SAVES first rather than
-        // warns: restoring then brings back what was on screen. No "delete without saving" button — that needs a
-        // three-action dialog in the shared overlay.js, and cancelling then switching away already discards.
+        // UNSAVED WORK IS NOT IN THE BIN, which holds the last SAVED version, so it SAVES first rather than
+        // warns: restoring brings back what was on screen. No "delete without saving" — that needs a
+        // three-action dialog in overlay.js, and cancelling then switching away already discards.
         if (id === ws.designId && ws.dirty) {
             if (!await confirmDialog({
                 title: 'Delete design',
@@ -588,9 +588,9 @@ export function init() {
             const outcome = deleteOutcomeLine(found, d.name, deletedData);
             const wasOpen = id === ws.designId;
             const newActive = wasOpen && ws.contentKey() === before ? (firstNotSaving() ?? PROPOSAL_ENTRIES[0] ?? null) : null;
-            // Compare ends if the deleted design was compared, fewer than two are left, the next design IS the compared
-            // one (a design compared with itself), or the open design went with nothing in its place. A comparison on
-            // ANOTHER design is the designer's own, and stays (whole-app check, Nov 2026).
+            // Compare ends if the deleted design was compared, fewer than two are left, the next design IS
+            // the compared one, or the open design went with nothing in its place. A comparison on ANOTHER
+            // design is the designer's own, and stays.
             const cmpId = compare.getCompareId();
             if (id === cmpId || designs.length + PROPOSAL_ENTRIES.length < 2 || (newActive && newActive.id === cmpId) || (wasOpen && !newActive)) {
                 compare.resetCompare();
@@ -654,9 +654,11 @@ export function init() {
         }
     }
 
-    /** A kept draft back as the UNSAVED working copy (unsaved-draft.js), on its own design with the baseline it was edited
-     *  against, so a colleague's save since still asks; a design gone from the list, or never saved, comes back as a new
-     *  one, which Save names. @param {any} kept */
+    /**
+     * A kept draft back as the UNSAVED working copy (unsaved-draft.js), on its own design with the baseline
+     * it was edited against, so a colleague's save since still asks; a design gone from the list, or never
+     * saved, comes back as a new one, which Save names. @param {any} kept
+     */
     function restoreDraft(kept) {
         const entry = [...designs, ...PROPOSAL_ENTRIES].find(x => x.id === kept.scope.design);
         const patterns = normalisePatterns(kept.data.patterns), window = normaliseWindow(kept.data.window);
@@ -672,9 +674,10 @@ export function init() {
     const _draftStillUnsaved = (kept) => stillUnsaved(kept, [...designs, ...PROPOSAL_ENTRIES].find(x => x.id === kept.scope.design));
 
     /**
-     * The working copy as a NEW unsaved design: work whose design is not in the list (a draft of one never saved or
-     * since deleted, edits made while its delete was in flight). Nothing may go on describing the design it came from —
-     * its "Last saved by" and its generator table both stayed behind once (links-app-9). The caller renders.
+     * The working copy as a NEW unsaved design: work whose design is not in the list (a draft of one never
+     * saved or since deleted, edits made while its delete was in flight). Nothing may go on describing the
+     * design it came from — its "Last saved by" and its generator table both stayed behind once. The caller
+     * renders.
      * @param {any} patterns @param {any} window
      */
     function _openAsNew(patterns, window) {
@@ -687,8 +690,8 @@ export function init() {
     // ── CUSTOM SHIFT TIMES ──
 
     /**
-     * A Custom… shift time for the paint bar and the cell sheet: the tidy time, or null. A REFUSED time says so, in
-     * `customShiftRefusal`'s words (links-app-7): closing as a Cancel does, it read as the app losing input.
+     * A Custom… shift time for the paint bar and the cell sheet: the tidy time, or null. A REFUSED time says
+     * so in `customShiftRefusal`'s words — closing as a Cancel, it read as the app losing input.
      * @param {string} message @param {string} [defaultValue]
      */
     async function askCustomShift(message, defaultValue = '') {
@@ -811,9 +814,10 @@ export function init() {
             if (_designNameRejected(name)) return;
             nameBefore = ws.nameFirstSave(name);
         }
-        // WHAT THIS SAVE IS FOR, fixed before the first await: the page moves on while it is in flight, and a result
-        // applied to what is on screen then called unwritten edits saved and put this id on another design. `written`
-        // is filled INSIDE the write (a transaction may run it twice), so it is the payload that went.
+        // WHAT THIS SAVE IS FOR, fixed before the first await: the page moves on while it is in flight, and a
+        // result applied to what is then on screen called unwritten edits saved and put this id on another
+        // design. `written` is filled INSIDE the write (a transaction may run it twice), so it is the payload
+        // that went.
         const dsn = /** @type {NonNullable<typeof ws.design>} */ (ws.design), savingId = ws.designId, act = ws.activation;
         const here = () => ws.isCurrent(act);
         // Which save this is, and the baseline a kept copy of it is restored onto if the server never hears of it.
@@ -825,9 +829,12 @@ export function init() {
             written = { patterns: deepCopyPatterns(dsn.patterns), window: normaliseWindow(dsn.window) };
             return docPayload({ ...dsn, ...written }, { updatedBy: currentUser, updatedAt: serverTimestamp() });
         };
-        /** A write landed: record it, and clear `dirty` only if nothing was edited since it was built. A QUEUED one clears
-         *  `dirty` too — a re-save would queue a duplicate — but never says the server has it, and its copy is kept until
-         *  the server answers (store rule 6): a second tab's queue dies with the page. */
+        /**
+         * A write landed: record it, and clear `dirty` only if nothing was edited since it was built. A
+         * QUEUED one clears `dirty` too (a re-save would queue a duplicate) but never says the server has it,
+         * and its copy is kept until the server answers (store rule 6): a second tab's queue dies with the
+         * page.
+         */
         const landed = (/** @type {string} */ id, /** @type {any} */ base, /** @type {any} */ updatedAt, queued = false, /** @type {Promise<string>|undefined} */ settled = undefined) => {
             const entry = designs.find(x => x.id === id);
             recordSave(entry, written, currentUser, updatedAt, base.loadedRevision);
@@ -950,10 +957,10 @@ export function init() {
             }
         } catch (err) {
             console.error('[Link Designer] Save failed:', err);
-            // Unsaved, unless the page has moved on. A FIRST SAVE THAT FAILED MADE NOTHING, SO IT NAMED NOTHING (header
-            // rule 3; whole-app review, 24 Nov 2026). The name was put on the working copy before the write; left there,
-            // the masthead showed it over a design that was never saved, and the next Save offered a different one. The
-            // queued-then-refused path takes it off the same way (`_createRefused`).
+            // Unsaved, unless the page has moved on. A FIRST SAVE THAT FAILED MADE NOTHING, SO IT NAMED
+            // NOTHING (header rule 3): a name left on the working copy showed over a design never saved, and
+            // the next Save offered a different one. The queued-then-refused path does the same
+            // (`_createRefused`).
             const nameRestored = ws.saveFailed(act, dsn, nameBefore);
             if (nameRestored !== null) {
                 if (nameRestored) header?.render(_headerState());
@@ -987,9 +994,9 @@ export function init() {
         refreshLists: _refreshLists,
         actionStatus: _designActionStatus,
         getHeader: () => header,
-        // Keep only the shortlist: the moved designs leave the list, and an open one gives way to the next or to the first
-        // proposal — unless it was EDITED while the moves ran, when the edits stay as a new design. Compare is reset, so the
-        // page is drawn again either way (links-app-10).
+        // Keep only the shortlist: moved designs leave the list, and an open one gives way to the next or to
+        // the first proposal — unless EDITED while the moves ran, when the edits stay as a new design.
+        // Compare is reset, so the page is redrawn either way.
         snapshot: () => ({ act: ws.activation, before: ws.contentKey() }),
         removeDesigns: (/** @type {Set<string|null>} */ ids, /** @type {any} */ mark) => {
             designs = designs.filter(d => !ids.has(d.id));
@@ -1026,9 +1033,9 @@ export function init() {
         // A save only this browser has — queued, or refused and kept (link-designer-queued-saves.js rule 4) — keeps its row.
         designs = mergeListAnswer(designs, named, listed, (id) => !!queuedSaves.get(id)); _sortDesigns();
         library.setBin(sortByDeleted(mergeListAnswer(library.binList(), binned, binnedThen)));
-        // A CLEAN open design follows a newer save of it (Nov 2026): the masthead and the printed sheet read the
-        // entry, so a grid left on the older version went out under the colleague's name. Edited, it stays as it
-        // is, on its own baseline, so its next Save still asks.
+        // A CLEAN open design follows a newer save of it: the masthead and printed sheet read the entry, so a
+        // grid left on the older version went out under the colleague's name. Edited, it stays on its own
+        // baseline, so its next Save still asks.
         if (!openId || !ws.isCurrent(act) || ws.dirty || savingKeys.has(openId)) return;
         const entry = designs.find(x => x.id === openId);
         if (entry && listRowSig(entry) !== listed.get(openId)) _followEntry(entry);
@@ -1129,9 +1136,10 @@ export function init() {
 
     // ── UNSAVED WORK ──
     warnOnUnload(() => ws.dirty);
-    // The exits nothing can ask about — iOS discarding a hidden page, a swipe back — keep the working copy and its
-    // baseline, offered on the next load. Edits on top of a save only this browser holds keep that save's earlier
-    // baseline, as the server may never get it. ONE slot: unsaved edits win it over another design's queued save.
+    // The exits nothing can ask about — iOS discarding a hidden page, a swipe back — keep the working copy
+    // and baseline, offered on the next load. Edits on top of a save only this browser holds keep that save's
+    // earlier baseline, as the server may never get it. ONE slot: unsaved edits win it over another design's
+    // queued save.
     keepDraftWhenHidden(() => ws.dirty && !!ws.design, {
         keep: () => draftSlot.keep({ design: ws.openId }, { patterns: ws.design?.patterns, window: ws.design?.window ?? null,
             baseline: queuedSaves.get(ws.designId)?.baseline ?? ws.baseline() }),
