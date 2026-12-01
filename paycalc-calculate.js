@@ -1,24 +1,27 @@
 // @ts-check
 /**
- * paycalc-calculate.js — the Pay Calculator's ONE price-and-paint pass: the payslip on screen read from the form,
- * priced, and every figure that follows from it written to the page (out of paycalc-app.js on 1 Dec 2026).
+ * paycalc-calculate.js — the Pay Calculator's ONE price-and-paint pass: the payslip on screen read from the
+ * form, priced, and every figure that follows from it written to the page.
  *
- * Owns: `calculate()` — the order the pass runs in (the rate and the unread checks first, the HPP card before the
- *   premium is read, the pricing before anything is painted), the hours badges, the share-of-pay bar, the result
- *   card, its chips and banners and the year card's re-render — and the cache of the last breakdown it drew.
+ * Owns: `calculate()` — the order the pass runs in (the rate and the unread checks first, the HPP card before
+ * the premium is read, the pricing before anything is painted), the hours badges, the share-of-pay bar, the
+ * result card, its chips and banners and the year card's re-render — and the cache of the last breakdown it
+ * drew.
  * Does NOT own: any rule it applies. What the payslip is priced ON is `takeHomeInputs` and the pricing is
- *   `pricePayslip` (paycalc-calc.js); the gross is `payslipGross`; the banners' words paycalc-money-banner.js's;
- *   the headline paycalc-result-headline.js's; the markup paycalc-breakdown.js's; the Year to Date line's rule
- *   `ytdUpdateFrom` (paycalc-periods.js). Nor the coordinator's state: the sign of the adjustment, whether the Year
- *   to Date figures were read, and what the page does when a read is refused mid-pass are handed in.
- * Edit here for: WHAT the pass paints and in which order. A new pay RULE goes in one of the modules above, where a
- *   test can call it; the static guards that this pass hands those rules the right values read THIS file
- *   (paycalc.test.mjs, paycalc-money-banner.test.mjs, paycalc-year-summary.test.mjs), and the rendered £ is the
- *   Pay Calculator's browser specs'.
+ * `pricePayslip` (paycalc-calc.js); the gross is `payslipGross`; the banners' words
+ * paycalc-money-banner.js's; the headline paycalc-result-headline.js's; the markup paycalc-breakdown.js's;
+ * the Year to Date line's rule `ytdUpdateFrom` (paycalc-periods.js). Nor the coordinator's state: the sign of
+ * the adjustment, whether the Year to Date figures were read, and what the page does when a read is refused
+ * mid-pass are handed in.
+ * Edit here for: WHAT the pass paints and in which order. A new pay RULE goes in one of the modules above,
+ * where a test can call it; the static guards that this pass hands those rules the right values read THIS
+ * file (paycalc.test.mjs, paycalc-money-banner.test.mjs, paycalc-year-summary.test.mjs), and the rendered £
+ * is the Pay Calculator's browser specs'.
  *
- * VIEWING NEVER SAVES (paycalc.md invariant 11): nothing here writes a payslip's entries. The only stores it can
- * reach are calcHPP's and readPayslipHpp's, through the write gate (paycalc-store.js), which refuses while anything
- * is unread — and a refused read here makes the page unread (`becomeUnread`) before anything is priced.
+ * VIEWING NEVER SAVES (paycalc.md invariant 11): nothing here writes a payslip's entries. The only stores it
+ * can reach are calcHPP's and readPayslipHpp's, through the write gate (paycalc-store.js), which refuses
+ * while anything is unread — and a refused read here makes the page unread (`becomeUnread`) before anything
+ * is priced.
  */
 
 import { formatISO, parseSmartFloatOrNull } from './roster-data.js';

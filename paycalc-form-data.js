@@ -5,12 +5,11 @@
  * `syncNoSpecialTick` (hours on screen supersede the no-special-rate tick). Not WHEN to save or load
  * (paycalc-app.js), the keys (paycalc-migrations.js) or the parsing primitives (paycalc-inputs.js).
  *
- * WHY A MODULE: this code produced four money-affecting defects of one shape — a ROUND-TRIP ASYMMETRY, a
- * value the form can hold persisted as something it does not mean (a transient blank or a mid-edit "." stored
- * as a permanent £0 pension; a phantom £0 `actualNet`; a default pension frozen in place). A write→read→write
- * test catches that; a comment cannot.
- * Injected, so no coordinator state or mocks: `adjNegative` (the "other adjustment" sign, owned by the
- * coordinator) and `periodDefaultPension` (default × pro-rate, 2dp, for the self-heal).
+ * WHY A MODULE: four money-affecting defects here were one shape — a ROUND-TRIP ASYMMETRY, a value the form
+ * can hold persisted as something it does not mean (a transient blank or a mid-edit "." stored as a permanent
+ * £0 pension; a phantom £0 `actualNet`; a default pension frozen in place). A write→read→write test catches
+ * that; a comment cannot. Injected, so no coordinator state or mocks: `adjNegative` (the "other adjustment"
+ * sign, owned by the coordinator) and `periodDefaultPension` (default × pro-rate, 2dp, for the self-heal).
  */
 
 import { hmPair, numVal } from './paycalc-inputs.js';
@@ -24,14 +23,13 @@ import { isSavedPeriodShape } from './paycalc-inventory.js';
 /**
  * The saved-period schema — the shape written to localStorage for one pay period.
  *
- * NOTE: deliberately has NO `pension` key. A cleared period must fall back to the period's own
- * default, and `writeFormData` only restores a pension when the saved value `!= null` — so an
- * ABSENT key and an explicit null both mean "apply the default", while a stored `0` survives as the
- * genuine salary-sacrifice opt-out. Adding `pension: 0` here would silently re-introduce the
- * pre-v16.84 defect for every cleared period.
+ * NOTE: deliberately has NO `pension` key. A cleared period must fall back to the period's own default, and
+ * `writeFormData` only restores a pension when the saved value `!= null` — so an ABSENT key and an explicit
+ * null both mean "apply the default", while a stored `0` survives as the genuine salary-sacrifice opt-out.
+ * Adding `pension: 0` here would silently store a permanent £0 pension for every cleared period.
  *
- * `noSpecialHours` is the "No special-rate hours on this payslip" tick: the zeros were checked, so
- * the payslip counts as entered (isDataEmpty). It is only ever true beside no hours (`readFormData`).
+ * `noSpecialHours` is the "No special-rate hours on this payslip" tick: the zeros were checked, so the
+ * payslip counts as entered (isDataEmpty). It is only ever true beside no hours (`readFormData`).
  *
  * @returns {Record<string, any>}
  */
@@ -101,10 +99,10 @@ function _readActual(id) {
 }
 
 /**
- * Read the period form into a saveable object.
- * A LOCKED PENSION BOX IS NOBODY'S FIGURE (17 Nov 2026): in an opt-out spell the disabled box reads £0.00,
- * equal to that payslip's default, so the round trip stored null over the member's figure. While locked, the
- * payslip's saved figure is carried untouched (every surface prices the spell at £0 anyway — paycalc-3-3).
+ * Read the period form into a saveable object. A LOCKED PENSION BOX IS NOBODY'S FIGURE: in an opt-out spell
+ * the disabled box reads £0.00, equal to that payslip's default, so the round trip would store null over the
+ * member's figure. While locked, the payslip's saved figure is carried untouched (every surface prices the
+ * spell at £0 anyway).
  * @param {{ adjNegative?: boolean, periodDefaultPension?: number|null, savedPension?: number|null }} [opts]
  *   adjNegative — the coordinator's current ± state for `otherAdj`.
  *   periodDefaultPension — this period's default pension (default × pro-rate, 2dp). Omit or pass
@@ -172,10 +170,10 @@ export function settingFieldsWrite(raw, formNow, fields) {
 
 /**
  * A setting's write, planned: `write` (`settingFieldsWrite`) and the `base` the form is in step with once it
- * reads back (the two-tab merge's base, paycalc-period-merge.js).
- * THE BASE MOVES WITH THE WRITE (28 Nov 2026): left behind, the next typed save read this tab's OWN setting
- * as another tab's and stored the loan skip unticked under "saved". It is the OLD base with the same fields
- * carried in — never the stored string, which may hold another tab's figures this form does not show.
+ * reads back (the two-tab merge's base, paycalc-period-merge.js). THE BASE MOVES WITH THE WRITE: left behind,
+ * the next typed save reads this tab's OWN setting as another tab's (the loan skip stored unticked under
+ * "saved"). It is the OLD base with the same fields carried in — never the stored string, which may hold
+ * another tab's figures this form does not show.
  * @param {{ diskRaw: string|null, baseRaw: string|null, formNow: Record<string, any>, fields: string[] }} a
  *   diskRaw — what storage holds for the payslip now; baseRaw — the base before the write.
  * @returns {{ write: string|null, base: string|null }}
