@@ -1,48 +1,40 @@
 // @ts-check
 /**
- * guide-search.js — the PURE rules of cross-guide search: how a query becomes tokens, how tokens
- * match the generated index, and what a result is allowed to say.
+ * guide-search.js — the PURE rules of cross-guide search: how a query becomes tokens, how tokens match the
+ * generated index, and what a result is allowed to say.
  *
- * Why this module exists at all: five guides answer overlapping questions ("someone has a Network
- * Railcard", "is a Thames Rover any good here?", "can FIP reach Eurostar?"), and a member usually
- * knows the TERM, not which guide owns it. Search is the drawer's answer — but only if three rules
- * hold, and each is the kind an innocent edit can quietly break:
+ * Five guides answer overlapping questions ("someone has a Network Railcard", "can FIP reach Eurostar?"), and
+ * a member usually knows the TERM, not which guide owns it. Search answers that only if three rules hold,
+ * each easy for an innocent edit to break:
  *
  *   1. EVIDENCE STATE PASSES THROUGH UNTOUCHED. A guide claim can be provisional — a source
- *      conflict, an unread source (draft), an unconfirmed claim — and the guides go to lengths to
- *      keep those states distinct (guide-sources.test.mjs pins the marker vocabulary). A search
- *      result that flattened "⚠ source conflict" into an ordinary-looking row would launder doubt
- *      the page itself declares, at the exact moment somebody is deciding at a gateline. Results
- *      therefore carry the index's evidence list VERBATIM — never summarised into a worst state,
- *      never dropped under a display cap.
- *
+ *      conflict, an unread source (draft), an unconfirmed claim — and the guides keep those states
+ *      distinct (guide-sources.test.mjs pins the marker vocabulary). A result that flattened
+ *      "⚠ source conflict" into an ordinary row would launder doubt the page itself declares, as
+ *      somebody decides at a gateline. Results carry the index's evidence list VERBATIM — never
+ *      summarised into a worst state, never dropped under a display cap.
  *   2. ONE TOKENISER, SHARED. The index generator (scripts/generate-guide-index.mjs) imports
- *      `tokeniseText` from HERE. If query and index tokenised differently — one folding case or
- *      punctuation the other keeps — a term would exist in the index and be unfindable by the box,
- *      with nothing failing anywhere.
+ *      `tokeniseText` from HERE: tokenised differently, a term would be in the index and unfindable
+ *      by the box, with nothing failing anywhere.
+ *   3. A CARD BEATS ITS OWN SECTION. Cards (a railcard, a rover, a country) sit inside an h2 section
+ *      the index also carries, so both match; the section row is the vaguer answer and buries the
+ *      card rows. When a result's id is another result's parent, the parent is dropped.
  *
- *   3. A CARD BEATS ITS OWN SECTION. Cards (a railcard, a rover, a country) are also inside an
- *      h2 section the index carries, so both match the same words. Returning both reads as two
- *      answers to one question; the section row is the vaguer one and buries the card rows below
- *      it. When a result's id is another result's parent, the parent is dropped.
+ * Matching is AND across tokens, with the LAST token a prefix — the query is usually mid-keystroke ("euro" →
+ * Eurostar). Title hits outrank body hits; ties keep index order, which is the guides' own editorial order.
  *
- * Matching is AND across tokens (every query token must hit the unit), with the LAST token treated
- * as a prefix — the query is usually mid-keystroke ("euro" → Eurostar). Title hits outrank
- * body hits; ties keep index order, which is page order, which is the guides' own editorial order.
- *
- * Pure — no DOM, no imports. Tested by guide-search.test.mjs (test:hygiene); the index it runs
- * over is pinned to the guide HTML by guide-index-parity.test.mjs.
+ * Pure — no DOM, no imports. Tested by guide-search.test.mjs (test:hygiene); the index is pinned to the guide
+ * HTML by guide-index-parity.test.mjs.
  */
 
 /** Minimum characters for a token. One-letter fragments match half the corpus and rank noise. */
 const MIN_TOKEN_LEN = 2;
 
 /**
- * Letters whose mark is PART of the letter — a stroke or a ligature — so NFKD leaves them whole and
- * the accent strip cannot reach them. Each then split its word: "Łódź" read as "odz", "København" as
- * "benhavn", and the UK-keyboard spellings found nothing (whole-app review, Nov 2026). Lower-case
- * only, because the text is lower-cased first. fip-guide.js's country finder folds with the same
- * table, and guide-search.test.mjs holds the two to one answer.
+ * Letters whose mark is PART of the letter — a stroke or a ligature — so NFKD leaves them whole and the
+ * accent strip cannot reach them ("Łódź" read as "odz", "København" as "benhavn"). Lower-case only, because
+ * the text is lower-cased first. fip-guide.js's country finder folds with the same table, and
+ * guide-search.test.mjs holds the two to one answer.
  * @type {Readonly<Record<string, string>>}
  */
 const WHOLE_LETTERS = Object.freeze({ 'ł': 'l', 'đ': 'd', 'ø': 'o', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss' });

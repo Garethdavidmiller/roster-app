@@ -1,63 +1,53 @@
 // @ts-check
 /**
- * pdf-viewer.js — the in-app PDF viewer: a full-screen panel with a ✕ that draws a PDF's pages with
- * PDF.js, so a document opens INSIDE the app and is closed back to it. Why the app does this at all,
- * rather than linking the file: pdf-viewer-core.js's header (the iPhone with no way back).
+ * pdf-viewer.js — the in-app PDF viewer: a full-screen panel with a ✕ that draws a PDF's pages with PDF.js,
+ * so a document opens INSIDE the app and is closed back to it. Why the app does this at all, rather than
+ * linking the file: pdf-viewer-core.js's header (the iPhone with no way back).
  *
- * Owns: #pdfViewer and its parts (the page carries the markup — newlink.html), loading PDF.js on
- * first use, fetching the file, drawing its pages, zoom, the failure state, and the "open it on its
- * own" link where that is safe. Its rules — page sizes, zoom steps, when a file may be opened outside
- * the app, what a failure says — are pdf-viewer-core.js, pure and tested in Node.
- * Does NOT own: which files exist or how they are listed (the page: newlink-render.js / newlink-app.js),
- * or the lifecycle — focus, scroll lock, Escape, Android Back and the Tab trap are createLightbox's
- * (overlay.js), like every other overlay in the app. It is not a fourth hand-rolled exception.
+ * Owns: #pdfViewer and its parts (the page carries the markup — newlink.html), loading PDF.js on first use,
+ * fetching the file, drawing its pages, zoom, the failure state, and the "open it on its own" link where that
+ * is safe. Its rules — page sizes, zoom steps, when a file may be opened outside the app, what a failure says
+ * — are pdf-viewer-core.js, pure and tested in Node.
+ * Does NOT own: which files exist or how they are listed (newlink-render.js / newlink-app.js), or the
+ * lifecycle — focus, scroll lock, Escape, Android Back and the Tab trap are createLightbox's (overlay.js),
+ * like every other overlay. It is not a fourth hand-rolled exception.
  *
  * ── THE LIBRARY ─────────────────────────────────────────────────────────────────────────────────
- *
- * PDF.js 5.7.284 — Mozilla's renderer, the one inside Firefox — VENDORED in pdfjs/5.7.284/ (the legacy
- * build: it supports Safari 16.4, the oldest iOS the app supports). It is the NEWEST PDF.js whose legacy
- * build still does (owner, 24 Nov 2026). The server's roster reader is on PDF.js 6 (v25.91) and this does
- * NOT follow, on purpose: from 6.0.227 the legacy build targets Safari 18 and stops carrying the
- * stand-ins older Safaris need (6.5.438 calls `Promise.withResolvers`, Safari 17.4's, with none), and
- * this viewer only ever opens the app's own PDFs (dependency-pin-parity.test.mjs holds the version, and
- * says how to move it). Served from our own origin because its worker must be: a browser will not start
- * a Worker from another origin, and `worker-src 'self'` would refuse one anyway. It is NOT precached —
- * about 1.8 MB that most members never need — so the service worker's cache-first branch keeps it once
- * it has been used. It loads by URL, not by a static import, so no page pays for it until a file opens
- * and the typecheck never reads the minified bundle.
- *
- * EACH VERSION HAS A FOLDER OF ITS OWN (review, 17 Nov 2026). That cache-first branch keeps a file
- * under its ADDRESS, from any version's cache, and fetches a miss through the HTTP cache — the rule
- * the font and the icons follow, so a changed file needs a new name (service-worker.js → FONT_ASSETS).
- * A new build copied over the old names could reach a phone as the new library beside the old worker,
- * and PDF.js refuses a worker of another version: no file would open until the next release. So a
- * re-vendor is a new folder, and `PDFJS_DIR` is its one name here.
+ * PDF.js 5.7.284 — Mozilla's renderer — VENDORED in pdfjs/5.7.284/ (the legacy build, which supports Safari
+ * 16.4, the oldest iOS the app supports): the NEWEST PDF.js whose legacy build still does (owner, 24 Nov
+ * 2026). The server's roster reader is on PDF.js 6 and this does NOT follow, on purpose: from 6.0.227 the
+ * legacy build targets Safari 18 and drops the stand-ins older Safaris need (6.5.438 calls
+ * `Promise.withResolvers`, Safari 17.4's), and this viewer only opens the app's own PDFs
+ * (dependency-pin-parity.test.mjs holds the version, and says how to move it). Served from our own origin
+ * because its worker must be: a browser will not start a Worker from another origin, and `worker-src 'self'`
+ * would refuse one anyway. NOT precached — about 1.8 MB most members never need — so the service worker's
+ * cache-first branch keeps it once used. Loaded by URL, not a static import, so no page pays for it until a
+ * file opens and the typecheck never reads the minified bundle.
+ * EACH VERSION HAS A FOLDER OF ITS OWN. That cache-first branch keeps a file under its ADDRESS, from any
+ * version's cache, and fetches a miss through the HTTP cache — the font's and icons' rule, so a changed file
+ * needs a new name (service-worker.js → FONT_ASSETS). A new build over the old names could reach a phone as
+ * the new library beside the old worker, and PDF.js refuses a worker of another version: no file would open
+ * until the next release. So a re-vendor is a new folder, and `PDFJS_DIR` is its one name here.
  *
  * ── THREE THINGS THAT ARE EASY TO GET WRONG ─────────────────────────────────────────────────────
- *
  *  1. ONLY PAGES NEAR THE SCREEN ARE DRAWN. A canvas per page for a 15-page presentation at 2× zoom
- *     is more memory than an older iPhone gives a tab, and iOS answers by reloading the page — the
- *     reader would lose the viewer and the page under it. An IntersectionObserver draws a page as it
- *     comes within a screen of view and frees its canvas when it leaves; pdf-viewer-core.js caps each
- *     canvas's pixels.
+ *     is more memory than an older iPhone gives a tab, and iOS answers by reloading the page. An
+ *     IntersectionObserver draws a page as it comes within a screen of view and frees its canvas
+ *     when it leaves; pdf-viewer-core.js caps each canvas's pixels.
  *  2. A CLOSED VIEWER STOPS. Closing aborts the download, cancels drawing and destroys the document
- *     (and with it PDF.js's worker). Every await re-checks that the load it belongs to is still the
- *     current one, so a slow file that arrives after the reader has closed it — or opened another —
- *     draws nothing.
- *  3. `useWasm: false`, with `wasmUrl` naming the build's two JavaScript image decoders. From 5.x PDF.js
+ *     (and PDF.js's worker). Every await re-checks that its load is still the current one, so a slow
+ *     file that arrives after the reader has closed it — or opened another — draws nothing.
+ *  3. `useWasm: false`, with `wasmUrl` naming the build's two JavaScript image decoders. PDF.js 5
  *     decodes JPEG 2000 and JBIG2 images (and compiles some PDF functions, and reads ICC colour) with
- *     WebAssembly, which the CSP forbids — it has no 'wasm-unsafe-eval', on purpose. Asked for none, it
- *     imports the plain-JavaScript decoders from pdfjs/<version>/wasm/ instead, so a scanned sheet still
- *     draws; without them those images would be missing. (4.10's `isEvalSupported` is gone: 5.7.284
- *     builds no `new Function` from a PDF at all.)
+ *     WebAssembly, which the CSP forbids — no 'wasm-unsafe-eval', on purpose. Asked for none, it
+ *     imports the plain-JavaScript decoders from pdfjs/<version>/wasm/, so a scanned sheet still
+ *     draws. (5.7.284 builds no `new Function` from a PDF at all.)
  *
  * ── A PAGE THAT CANNOT BE DRAWN SAYS SO (external review, 10 Nov 2026) ─────────────────────────
- *
- * The file can open and one page still fail: PDF.js refuses it, or the browser gives its canvas no
- * memory to draw in (an older iPhone near its limit). Such a page was marked failed and skipped in
- * silence — a blank white box, no word why, no way to try it again short of zooming. Its box now says
- * so, with a Try again of its own; a zoom or a resize clears it too, as it always did. A failed page is
- * never retried on its own, because a page PDF.js cannot draw would fail again in a loop.
+ * The file can open and one page still fail: PDF.js refuses it, or the browser gives its canvas no memory (an
+ * older iPhone near its limit). Its box says so, with a Try again of its own, rather than a blank white box;
+ * a zoom or a resize clears it too. A failed page is never retried on its own, because a page PDF.js cannot
+ * draw would fail again in a loop.
  */
 import { createLightbox } from './overlay.js';
 import { fetchBytesWhileArriving, isFetchTimeout } from './fetch-timeout.js';
@@ -76,11 +66,10 @@ const WORKER_URL = new URL(`${PDFJS_DIR}pdf.worker.min.mjs`, import.meta.url).hr
 const DECODERS_URL = new URL(`${PDFJS_DIR}wasm/`, import.meta.url).href;
 
 /**
- * How long a file may go WITHOUT A BYTE before the viewer gives up — not how long the whole file may take (the New link
- * review, 22 Nov 2026). The pack's sheets are about 1.4 MB, and a 45-second limit on the whole download meant a line below
- * about 260 kbit/s could never open one, however long the reader waited or however often they tried again. A slow line
- * still delivering is now never cut off; one that has stopped is, after this long (fetch-timeout.js →
- * fetchBytesWhileArriving).
+ * How long a file may go WITHOUT A BYTE before the viewer gives up — not how long the whole file may take:
+ * the pack's sheets are about 1.4 MB, and a whole-download limit meant a slow line could never open one,
+ * however long the reader waited. A slow line still delivering is never cut off; one that has stopped is,
+ * after this long (fetch-timeout.js → fetchBytesWhileArriving).
  */
 const STALL_MS = 20_000;
 
@@ -233,9 +222,9 @@ export function initPdfViewer() {
         };
         current = mine;
         updateZoom();
-        // FOCUS STAYS IN THE VIEWER (lightbox review R1-6): a retry hides the button that has focus, and focus
-        // on a hidden control falls to the page — for the whole wait, and after it, since nothing gave it
-        // back. The pages box is the viewer's own Tab stop, and where the file appears.
+        // FOCUS STAYS IN THE VIEWER: a retry hides the button that has focus, and focus on a hidden control
+        // falls to the page for the whole wait and after. The pages box is the viewer's own Tab stop, and
+        // where the file appears.
         if (retryBtn.contains(document.activeElement)) pagesEl.focus({ preventScroll: true });
         showStatus('Opening…', { busy: true });
         try {
