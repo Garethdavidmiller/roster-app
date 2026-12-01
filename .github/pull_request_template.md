@@ -19,7 +19,7 @@
 - [ ] Helper functions for new collection exported from `firebase-client.js`, and `npm run generate:ai-map` run so `AI_MAP.md` lists them
 
 ### Service worker
-- [ ] New JS modules added to `NETWORK_FIRST_FILES` and to a precache list (`CORE_ASSETS` or `SUPPLEMENTARY_ASSETS`) in `service-worker.js`, and to the `modulepreload` list of every page that carries one and imports them (`sw-asset-check.test.mjs` names a missing one)
+- [ ] New JS modules added to `MANAGED_FILES` and to a precache list (`CORE_ASSETS` or `SUPPLEMENTARY_ASSETS`) in `service-worker.js`, and to the `modulepreload` list of every page that carries one and imports them (`sw-asset-check.test.mjs` names a missing one)
 - [ ] Runtime version updated with `npm run bump <version>` (2 runtime locations); `sw-asset-check.test.mjs` parity passes
 
 ### Error handling

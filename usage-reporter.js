@@ -57,6 +57,7 @@ import { lsGet, lsSet } from './ls.js';
 import { monthKey, dayKey, shouldCountMonth, rollingMove, originLabel } from './usage-stats.js';
 import { CONFIG } from './roster-data.js';
 import { loadFollowedRelease } from './perf-reporter.js';
+import { isStandalone } from './display-mode.js';
 
 /**
  * Record a page view, and — when the acting member can be identified — count them toward
@@ -129,11 +130,7 @@ function _recordOrigin(identity) {
     try {
         const now = new Date();
         const origin = originLabel(location.hostname);
-        let installed = false;
-        try {
-            installed = !!(window.matchMedia?.('(display-mode: standalone)')?.matches
-                || /** @type {any} */ (window.navigator).standalone);
-        } catch { /* matchMedia unavailable — treat as a browser tab */ }
+        const installed = isStandalone();
 
         const seenKey = `myb_origin_seen_${identity}`;
         const pwaKey  = `myb_origin_pwa_${identity}`;

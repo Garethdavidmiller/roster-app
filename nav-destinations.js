@@ -22,7 +22,7 @@
 
 /**
  * Page navigation destinations. The current page is NOT omitted — it renders as an inert
- * `aria-current` pill (see `visiblePills` and nav-panel.js's `_inject`), so the row is the same shape
+ * `aria-current` pill (see `visiblePills` and nav-panel-markup.js's `injectNavPanel`), so the row is the same shape
  * on every page and the drawer doubles as a map rather than a list of exits.
  * colorClass is the page's own colour, Admin's navy with gold text (css-tokens.md → "A page is one
  * colour and one emoji"); `label` is its emoji and name, which its header and About badges repeat.

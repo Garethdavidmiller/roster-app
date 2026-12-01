@@ -18,6 +18,7 @@ import { lsGet, lsSet, lsDel } from './ls.js';
 import { CALENDAR_SNAPSHOT } from './storage-keys.js';
 import { CONFIG } from './roster-data.js';
 import { dispatchAuth } from './auth-state.js';
+import { isStandalone } from './display-mode.js';
 
 // A DEFINITIVE credential rejection — a wrong password, or no such account — as opposed to a
 // transient/config failure (network, provider-disabled), is `isCredentialRejection` (auth-identity.js),
@@ -706,9 +707,7 @@ export async function reconcileExpiredIdentity() {
  *  test install-prompt.js already uses. */
 function installedApp() {
     try {
-        const home = globalThis.matchMedia?.('(display-mode: standalone)')?.matches === true
-            || /** @type {any} */ (globalThis.navigator)?.standalone === true;
-        return home && globalThis.matchMedia?.('(pointer: coarse)')?.matches === true;
+        return isStandalone() && globalThis.matchMedia?.('(pointer: coarse)')?.matches === true;
     } catch { return false; }
 }
 

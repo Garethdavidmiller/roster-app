@@ -292,4 +292,16 @@ describe('service worker — which release a page comes from', () => {
         const body = await open(w, '/paycalc.html');
         assert.match(body, /RECENT RELEASE/, 'the oldest-first global lookup is the one the fallback must not use');
     });
+
+    // A NEWER release's cache exists while this worker still runs: its worker installed in another tab
+    // and warmed up, and this one has not been replaced yet. Its file is a different release's, so the
+    // fallback never takes it — "newest" means the newest that is not newer than this release.
+    test('offline: never a NEWER release\'s copy, which would mix releases the other way', async () => {
+        const w = boot({
+            seed: { ...seed(), 'myb-roster-v9999.00': { './paycalc.html': 'NEWER RELEASE' } },
+            network: () => Promise.reject(new TypeError('Failed to fetch')),
+        });
+        const body = await open(w, '/paycalc.html');
+        assert.match(body, /RECENT RELEASE/, 'a newer release\'s page was served by this release\'s worker');
+    });
 });

@@ -24,6 +24,7 @@ import { createLightbox, confirmDialog, followLinkOutOf } from './overlay.js';
 import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { setStatus } from './status-text.js';
 import { hasPendingUpdate } from './sw-register.js';
+import { isIOS, isStandalone } from './display-mode.js';
 
 /**
  * Wire up the page's #iconLightbox. Safe no-op (returns null) if the page
@@ -87,10 +88,9 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         // so the line below would report every newer iPhone as 18.7. The first is read here; the second
         // only the reporter knows, so it is a line for them to fill, with where to find it, above the
         // auto-filled block (an iPad that reports itself as a Mac is caught by its touch points).
-        const installed = /** @type {any} */ (navigator).standalone === true
-            || !!window.matchMedia?.('(display-mode: standalone)').matches;
+        const installed = isStandalone();
         const ua    = navigator.userAgent;
-        const ios   = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        const ios   = isIOS();
         const body  = 'Please describe the bug:\n\n\n\n'
             + (ios ? 'iOS version (Settings → General → About): \n\n' : '')
             + '— Auto-filled —\n'

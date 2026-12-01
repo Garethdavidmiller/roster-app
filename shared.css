@@ -107,13 +107,14 @@
        (8–14% toward white) were so pale the month read as near-uniform off-white, especially on
        the dense 390px grid. Hues are unchanged (the legend stays valid) — only saturation. */
     --orange:       oklch(77.0% 0.1741 64.1deg);
-    /* Deep orange carrying WHITE text at AA. Since v17.84 the ☀️ Early badge has its own
-       --early-badge token, so --orange-deep now backs only the admin "correction" pill
-       (.pill-correction.active). (was the Early badge fill v17.55–83.) */
+    /* Deep orange carrying WHITE text at AA. It backs four fills: Admin's chosen "correction" pill
+       (.pill-correction.active), Admin's overwrite badge in its "⚠ Removing" state, Operations' chosen
+       correction entry pill and Pay's OT day chip (--chip-ot-bg). The ☀️ Early badge has its own
+       --early-badge token. */
     --orange-deep:  oklch(54.0% 0.150 64.1deg);
     /* Darkened orange TEXT for use on white/--orange-light tints (clears WCAG AA 4.5:1) — the
        orange-family analogue of --rdw-text/--other-text/--absence-text. Used by paycalc's Saturday
-       badge so its text keeps the category's orange coding instead of falling back to navy (v17.56). */
+       badge so its text keeps the category's orange coding instead of falling back to navy. */
     --orange-text:  oklch(44.0% 0.1741 64.1deg);
     /* Darkened idle-pill text for the admin type pills (analogues of --rdw-text/--orange-text):
        clears WCAG AA 4.5:1 on white where the base fills (--ot / --al) sit right at the margin. */
@@ -124,18 +125,18 @@
        where color-mix support can't be assumed. */
     --gold-glow: rgba(245, 200, 0, 0.25);
     --orange-light: color-mix(in oklch, var(--orange) 19%, white);
-    /* Early-shift CALENDAR cell tint + border (month grid, legend, Team-View cell + key dot).
-       RESTORED to the ORIGINAL bright amber at v17.88 (owner: "closest to original") — after the
-       v17.80 softening was tried and reverted. The cell sits behind a DARK date number, so it has no
+    /* Early-shift CALENDAR cell tint + border (month grid, legend, Team-View cell + key dot): the
+       original bright amber (owner: "closest to original"; a softer one was tried and reverted). The
+       cell sits behind a DARK date number, so it has no
        white-text contrast rule and can be the full bright --orange with nothing lost on accessibility.
        Kept as named tokens (aliasing --orange/--orange-light) so the Early cell stays a one-line lever. */
     --early-cell-border: var(--orange);
     --early-cell:        var(--orange-light);
     /* ☀️ Early shift BADGE fill (white text). The BRIGHTEST/most-saturated true-orange that still
-       clears WCAG AA 4.5:1 under white text — L57% at the original hue = 4.64:1 (v17.88). This is the
+       clears WCAG AA 4.5:1 under white text — L57% at the original hue = 4.64:1. This is the
        accessible ceiling, so the badge is as close to the bright cell orange as white text allows;
        above ~L57% white text fails (a brighter badge would need DARK text instead). Own token, so it
-       stays independent of --orange-deep (admin .pill-correction.active only). */
+       stays independent of --orange-deep. */
     --early-badge:       oklch(57.0% 0.1741 64.1deg);
 
     /* Late shift */
@@ -2904,7 +2905,7 @@ button.nav-panel-link--notices {
 }
 .nav-panel-bell:active { opacity: 0.5; }
 
-/* Name + nationality flags grouped on the left; name truncates, flags stay */
+/* Initials badge + name grouped on the left; the name truncates, the badge stays */
 .nav-panel-member-wrap {
     display: flex;
     align-items: center;
@@ -3089,6 +3090,10 @@ button.nav-panel-link--notices {
     font-size: var(--type-body);
     color: var(--text-dark);
 }
+/* On a phone the full-screen card itself takes the opening focus (`tabindex="-1"`, login-overlay.js), as a
+   lightbox panel does (`.lb-content:focus`): never a Tab stop, so it wears no ring of its own. */
+#loginCard:focus,
+#loginCard:focus-visible { outline: none; }
 #loginCard img, #pwForceContent img, .cal-lock-card img {
     width: 72px;
     height: 72px;
@@ -3203,6 +3208,16 @@ button.nav-panel-link--notices {
     outline-offset: 2px;
     box-shadow: var(--focus-ring);
     background-color: white;       /* brighten to white on focus — matches the app's fields */
+}
+/* A THUMB'S 44px on a touch screen: at 375px the two pickers and the password measured 40px, the reset link 42px
+   and the set-password card's escape ~30px. AFTER the base rules, which it must outrank at equal specificity
+   (css-tokens.md → "put the override AFTER the base rule"). e2e/auth.spec.js → "on a touch screen". */
+@media (pointer: coarse) {
+    .login-field select,
+    .login-field .fieldpick,
+    .login-field input:not([type="checkbox"]):not([type="radio"]),
+    .login-reset-request,
+    .pwf-escape { min-height: 44px; }
 }
 .login-error {
     font-size: var(--type-label);
@@ -3552,7 +3567,7 @@ body.auth-ready .boot-placeholder { display: none; }
 #tipsLightboxContent a, .card-explainer a { color: var(--primary-blue); font-weight: 600; text-underline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { #tipsLightboxContent a:hover, .card-explainer a:hover { text-decoration-thickness: 2px; } }
 
-/* Uppercase micro field label (GRADE, TAX CODE, …) — the app's field-label convention. */
+/* Micro field label ("Grade", "Tax code", …), in sentence case — the app’s field-label convention. */
 .field-eyebrow {
     font-size: var(--type-small);
     font-weight: 600;

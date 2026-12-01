@@ -80,3 +80,10 @@ test('wired where every page starts, and on the sign-in card', () => {
     assert.match(dom, /from '\.\/mirror-move-words\.js';/);
     assert.doesNotMatch(dom, /github\\\.io/, 'no second copy of the mirror test');
 });
+
+// Every sign-in page loads the words, so they import nothing: an import of notif-card-core.js (for the main address)
+// brought the Settings card's words, settings-status.js, onto every page with them.
+test('the words import nothing, and the Settings card takes the main address from them', () => {
+    assert.doesNotMatch(read('mirror-move-words.js'), /^\s*import\b/m, 'mirror-move-words.js imports a module every sign-in page then loads');
+    assert.match(read('notif-card-core.js'), /import \{ MAIN_ADDRESS \} from '\.\/mirror-move-words\.js';/);
+});

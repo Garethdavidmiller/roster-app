@@ -7,7 +7,7 @@
  *   the bulk bar's `#bulkStart`/`#bulkEnd`).
  * Does NOT own: the typing RULES (`formatClockInput` / `finaliseClockInput`, clock-input.js —
  *   "0730" → "07:30", "630" → "06:30" as typed, "240" → "02:40" once the box is left) or what a valid
- *   time is (`TIME_RE`, roster-data.js); nor the row's staged state, which the editor marks from its
+ *   time is (`isClockTime`, clock-input.js); nor the row's staged state, which the editor marks from its
  *   own `input` listener on each box.
  *
  * ── WHY IT IS ITS OWN MODULE ─────────────────────────────────────────────────────────
@@ -25,8 +25,7 @@
  * Android Chrome). Without `_formatting` the handler reformats its own output.
  */
 
-import { TIME_RE } from './roster-data.js';
-import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore } from './clock-input.js';
+import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore, isClockTime } from './clock-input.js';
 
 let _formatting = false;
 let _wired = false;
@@ -52,7 +51,7 @@ export function initTimeInputs() {
         // A complete time moves on: start → its row's end, bulk start → bulk end. A REAL time, not
         // five characters: "24:00" fills the box too, and moving on from it would leave an
         // impossible finish behind with the cursor already somewhere else.
-        if (TIME_RE.test(timeInput.value)) {
+        if (isClockTime(timeInput.value)) {
             if (timeInput.classList.contains('day-start')) {
                 /** @type {HTMLElement|null} */ (timeInput.closest('.day-row')?.querySelector('.day-end'))?.focus();
             } else if (timeInput.id === 'bulkStart') {

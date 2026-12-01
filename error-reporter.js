@@ -47,6 +47,7 @@ import { lsGet } from './ls.js';
 import { AUTH_KEY } from './session.js';
 import { shouldReport, DIAGNOSTIC_PREFIX } from './client-errors.js';
 import { SLOW_SAVE_EVENT } from './slow-save.js';
+import { isStandalone } from './display-mode.js';
 
 // Deduplicate within the current page session — one Firestore write per distinct message.
 const _seen = new Set();
@@ -200,7 +201,7 @@ function _reportSlowSave(d) {
         if (d?.id !== undefined) _tokens.delete(d.id);
         if (!d || !d.onlineWhenSlow || _slowSavesLogged >= 3) return;
         _slowSavesLogged++;
-        const installed = !!(window.matchMedia?.('(display-mode: standalone)')?.matches || /** @type {any} */ (navigator).standalone);
+        const installed = isStandalone();
         // "fail", not "refuse" (v24.57): a save can also end on the device — abandoned by a sign-out.
         _report(`${DIAGNOSTIC_PREFIX}: the save took ${((d.ms ?? 0) / 1000).toFixed(1)}s to ${d.ok === false ? 'fail' : 'be confirmed'} — a ${d.batched ? 'batched ' : ''}save while the phone said it was online · ${_hiddenText(d.hiddenMs)} · ${token}${_ownWritesText(d.ownWrites)} · installed app: ${installed ? 'yes' : 'no'}`, location.pathname);
     } catch { /* never surface a secondary error from the reporter */ }

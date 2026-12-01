@@ -15,7 +15,7 @@
  */
 
 /** Origins the app's OWN dependencies load from — a crash inside those is a real failure. */
-export const APP_SCRIPT_ORIGINS = ['www.gstatic.com', 'cdn.jsdelivr.net'];
+const APP_SCRIPT_ORIGINS = ['www.gstatic.com', 'cdn.jsdelivr.net'];
 
 /**
  * PURE: should this error reach the Error Log? Extracted from `_report` (v19.20) so the noise

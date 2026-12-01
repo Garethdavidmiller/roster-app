@@ -93,7 +93,7 @@ mock.module('../firebase-client.js', { namedExports: {
         fakeAuth.currentUser = null;
     },
     probeResetAtMs:             async () => 0,
-    // password-force.js's, which the card imports for `withTimeout`; nothing here opens that overlay.
+    // password-force.js's; nothing here opens that overlay.
     getPasswordStatus:          async () => null,
     changeOwnPassword:          async () => ({ stamp: Promise.resolve(true) }),
     reauthenticateWithPassword: async () => {},

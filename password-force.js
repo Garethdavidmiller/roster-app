@@ -77,7 +77,7 @@ import { PW_FORCE_PENDING_PREFIX } from './storage-keys.js';
 import { CONFIG } from './roster-data.js';
 import { getPasswordStatus, changeOwnPassword, reauthenticateWithPassword } from './firebase-client.js';
 import { trackBackgroundWrite } from './claim-retry.js';
-import { runPasswordSave, withTimeout, settleOrTimeout } from './own-password.js';
+import { runPasswordSave } from './own-password.js';
 import { isPasswordMigrated, validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure } from './auth-identity.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { lockBodyScroll, unlockBodyScroll } from './overlay.js';
@@ -93,9 +93,6 @@ const STATUS_READ_TIMEOUT_MS = 4000;
 /** Failed save attempts before the escape hatch appears regardless of the error. */
 const ESCAPE_AFTER_FAILURES = 3;
 
-// The deadline helpers live with the save sequence in own-password.js (settings review, Nov 2026) and are
-// re-exported here because the sign-in card (login-core.js) imports `withTimeout` from this module.
-export { withTimeout, settleOrTimeout };
 
 /**
  * PURE gate decision — no DOM, no Firebase, no storage (so it is unit-testable).

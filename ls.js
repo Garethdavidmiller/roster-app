@@ -1,6 +1,7 @@
 // @ts-check
 // Safe localStorage wrappers — iOS Safari private mode throws SecurityError on any access.
 // Imported by most page modules (grep `from './ls.js'`): nothing calls localStorage directly.
+import { isStandalone } from './display-mode.js';
 let _lsWarnFired = false;
 /** @param {any} err */
 function _warnOnce(err) {
@@ -215,8 +216,7 @@ const PERSIST_GRANTED = 'granted';
 function _persistLevers() {
     const levers = [];
     try {
-        const standalone = globalThis.matchMedia?.('(display-mode: standalone)')?.matches;
-        if (standalone || /** @type {any} */ (navigator).standalone === true) levers.push('installed');
+        if (isStandalone()) levers.push('installed');
     } catch { /* no media queries here — not installed, as far as this can tell */ }
     try {
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') levers.push('notifications');

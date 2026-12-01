@@ -49,6 +49,7 @@ import { recordPerfSample } from './firebase-client.js';
 import { bucketDuration, loginDurationBucket } from './perf-stats.js';
 import { CONFIG } from './roster-data.js';
 import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
+import { isStandalone } from './display-mode.js';
 
 // Sign-in timing marker: a wall-clock timestamp stored at the "Sign in" click (login-overlay.js),
 // read once on the destination page (recordPageLatency below) to record login-to-usable time. Stored
@@ -106,7 +107,7 @@ export function loadFollowedRelease() {
 }
 
 /** The mark `markPageReady` writes and `recordPageLatency` reads. */
-export const PAGE_READY_MARK = 'myb-page-ready';
+const PAGE_READY_MARK = 'myb-page-ready';
 
 /**
  * Resolves with the `ready` timestamp the moment `markPageReady` stamps — the fix for a metric that
@@ -287,11 +288,7 @@ export function markPageReady() {
 
 /** Read non-identifying environment dimensions (PWA display mode + connection class). */
 function envContext() {
-    let mode = 'browser';
-    try {
-        if (window.matchMedia?.('(display-mode: standalone)')?.matches ||
-            /** @type {any} */ (window.navigator).standalone) mode = 'standalone';
-    } catch { /* matchMedia/standalone unavailable — leave 'browser' */ }
+    const mode = isStandalone() ? 'standalone' : 'browser';
     let conn = 'unknown';
     try { conn = /** @type {any} */ (navigator).connection?.effectiveType || 'unknown'; } catch { /* no Network Information API */ }
     return { mode, conn };

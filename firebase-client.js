@@ -22,7 +22,7 @@ import { initializeFirestore, getFirestore, persistentLocalCache, collection, qu
 // @ts-ignore
 import { initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { runWithClaimRetry, runWatchedClaimRetry, abandonOnSignOut, runGatedWrite, trackBackgroundWrite, ownWritesSent, ownWritesSentFor } from './claim-retry.js';
-import { buildAnalyticsClient } from './analytics-client.js';
+import { buildAnalyticsClient, refuseCachedRead } from './analytics-client.js';
 import { APP_VERSION } from './roster-data.js';
 
 const firebaseConfig = {
@@ -309,13 +309,9 @@ export const whenOwnWritesSent = (ms) => ownWritesSent(() => waitForPendingWrite
 export const whenOwnWritesSentFor = (refs, ms) => ownWritesSentFor(() => waitForPendingWrites(db), getDocFromCache, refs, ms,
     { online: () => globalThis.navigator?.onLine !== false });
 
-/** A READ THE OFFLINE CACHE ANSWERED IS A FAILED LOAD (settings-ops-1) — for the admin reads below, which
- *  Operations painted as current offline ("✓ No outstanding requests", "0/51"). analytics-client.js keeps the
- *  same guard, with the argument and why it throws `unavailable`. @template T @param {T} snap @returns {T} */
-function refuseCachedRead(snap) {
-    if (/** @type {any} */ (snap)?.metadata?.fromCache) throw Object.assign(new Error('Read was served from the offline cache'), { code: 'unavailable' });
-    return snap;
-}
+// A READ THE OFFLINE CACHE ANSWERED IS A FAILED LOAD — for the admin reads below, which Operations painted as
+// current offline ("✓ No outstanding requests", "0/51"). ONE copy, `refuseCachedRead` (analytics-client.js),
+// with the argument and why it throws `unavailable`.
 
 /**
  * Run a Storage `uploadBytes`, self-healing a stale-claim `storage/unauthorized` once — the

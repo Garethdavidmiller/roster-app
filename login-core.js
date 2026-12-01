@@ -15,10 +15,9 @@
  */
 
 import { isCredentialRejection } from './auth-identity.js';
-// The one deadline helper (sessions-6 — the card kept a copy that differed only in the error's code).
-// Every page that loads the card statically already loads password-force.js statically, and the
-// Calendar loads the card on demand, so the import adds nothing to any page's start-up.
-import { withTimeout } from './password-force.js';
+// The one deadline helper, from its home with the save sequence: own-password.js imports nothing but
+// auth-identity.js, so the card's rules load without Firebase (and in a Node test).
+import { withTimeout } from './own-password.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { PW_FORCE_PENDING_PREFIX } from './storage-keys.js';
 

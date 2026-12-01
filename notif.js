@@ -17,7 +17,7 @@
  *   notifOffByChoice()      → boolean — the member switched them off on this device (not a lapse)
  *   releaseDevicePush(ms?)  → Promise<void> — on SIGN-OUT: drop this device's server record
  *   isIOS()                 → boolean — an iPhone or iPad (iPadOS included)
- *   isStandalonePWA()       → boolean — running as the installed app, not in a browser tab
+ *   isStandalonePWA()       → boolean — running as the installed app, not in a browser tab (display-mode.js)
  *   onPagesMirror()         → boolean — served from the GitHub Pages mirror, not the main address
  *   state = 'on'|'off-default'|'off-lapsed'|'denied'|'unsupported'
  *
@@ -30,6 +30,7 @@
 import { savePushSubscription, deletePushSubscription, currentAuthUid } from './firebase-client.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { NOTIF_PROMPT_DONE } from './storage-keys.js';
+import { isIOS, isStandalone } from './display-mode.js';
 
 const VAPID_PUBLIC_KEY  = 'BDycpNlvciF7kfUv3yxSQ0iRzWdi3BDZipNf-vk7QYaOSsbbIgb5FRSW9GrJlZJlmThoyQrbK0t9sd3hEdmhgSg';
 const VAPID_VER_KEY     = 'myb_vapid_ver';
@@ -61,22 +62,9 @@ export function notifOffByChoice() {
  */
 const noSubState = () => (notifOffByChoice() || lsGet(VAPID_VER_KEY) === null ? 'off-default' : 'off-lapsed');
 
-/** True on iOS/iPadOS (incl. iPadOS reporting as MacIntel with touch). */
-export function isIOS() {
-    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
-/**
- * True when running as an installed Home Screen PWA (standalone display mode). ONE copy (Nov 2026):
- * install-prompt.js, the Settings Notifications card and settings-app.js each kept their own, and
- * three copies of a platform test are three chances for one of them to be the one that is wrong.
- * @returns {boolean}
- */
-export function isStandalonePWA() {
-    return window.matchMedia?.('(display-mode: standalone)').matches === true ||
-           /** @type {any} */ (window.navigator).standalone === true;
-}
+/** iOS/iPadOS, and an installed Home Screen app — both answered by display-mode.js, the one copy of
+ *  each platform test; re-exported here for the modules that already ask notif.js. */
+export { isIOS, isStandalone as isStandalonePWA };
 
 /**
  * True on the GitHub Pages mirror (`garethdavidmiller.github.io/roster-app/`) rather than the main
@@ -98,7 +86,7 @@ export function onPagesMirror() {
  */
 export function notifSupported() {
     if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return false;
-    if (isIOS() && !isStandalonePWA()) return false;
+    if (isIOS() && !isStandalone()) return false;
     return true;
 }
 

@@ -62,9 +62,8 @@ export function selectorRoles(open) {
  *    (calendar-access.js) decides, and only a member's sign-in opens it; an anonymous session grants
  *    nothing. guides: no auth.
  *
- * There is no `staffPin` flag any more: the shared staff PIN is retired (owner, 23 Nov 2026), and no page
- * admits it. Every page — the Calendar and Trains included — signs a leftover PIN session out on arrival
- * (session.js → `reconcileExpiredIdentity`), so it can never stand in for a member anywhere.
+ * There is no `staffPin` flag: the shared staff PIN is retired (owner, 23 Nov 2026) and its account deleted,
+ * so no page admits it and no session can carry it.
  *
  * `otherStaff: true` — an "Other Staff" login may open this page (owner, 23 Nov 2026). That grade is somebody
  * with no roster and no manager or admin rights who signs in under their own name and is shown the Calendar,

@@ -44,9 +44,8 @@ import { monthKey, prevMonthKey, sumDailyWindow, orderPageCounts, staleDailyKeys
 import { perfSampleKey, summarisePerf, createPerfBatcher } from './perf-stats.js';
 
 /**
- * A READ THE OFFLINE CACHE ANSWERED IS A FAILED LOAD (settings-ops-1, Nov 2026) — the rule
- * overtime-data.js states, for every read the Operations cards paint: these three, and the three in
- * firebase-client.js, which keeps the same guard. With the persistent cache, an unreachable server
+ * A READ THE OFFLINE CACHE ANSWERED IS A FAILED LOAD — the rule overtime-data.js states, for every
+ * read the Operations cards paint: these three, and the three in firebase-client.js. With the persistent cache, an unreachable server
  * does not fail a read: once the SDK is offline it answers from this device's copy, as of whenever it
  * last heard, empty included, and the cards showed that as current: "0/51", "✓ No errors recorded",
  * and "✓ No outstanding requests" beside a member locked out since. It is thrown as `unavailable`,
@@ -56,7 +55,7 @@ import { perfSampleKey, summarisePerf, createPerfBatcher } from './perf-stats.js
  * SDK waits for the server, so `fromCache` is false and nothing changes.
  * @template T @param {T} snap @returns {T}
  */
-function refuseCachedRead(snap) {
+export function refuseCachedRead(snap) {
     if (/** @type {any} */ (snap)?.metadata?.fromCache) throw Object.assign(new Error('Read was served from the offline cache'), { code: 'unavailable' });
     return snap;
 }

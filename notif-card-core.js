@@ -28,6 +28,7 @@
  * module names no step it cannot verify.
  */
 import { installNeed } from './settings-status.js';
+import { MAIN_ADDRESS } from './mirror-move-words.js';
 
 /**
  * The next timetable change — a CLIENT COPY of `TIMETABLE_CHANGE` in functions/documents.js, which
@@ -127,8 +128,9 @@ export const ENABLE_FAILED_LINE = 'Couldn’t turn notifications on. Check your 
  *   the status is the text before it, then the link, then `tail`
  */
 
-/** The main address, where the Pages mirror sends a member to turn notifications on (owner, 26 Nov 2026). */
-export const MAIN_ADDRESS = Object.freeze({ href: 'https://myb-roster.web.app/', text: 'myb-roster.web.app' });
+/** The main address, where the Pages mirror sends a member to turn notifications on — declared in
+ *  mirror-move-words.js, which every sign-in page loads without this module. */
+export { MAIN_ADDRESS };
 
 /** What an OFF card on the Pages mirror says, either side of its link to `MAIN_ADDRESS` (`notifCardWords`). */
 const MIRROR_OFF_LEAD = 'This is the app’s older address, which will close. Turn notifications on at ';
