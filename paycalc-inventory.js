@@ -2,63 +2,49 @@
 /**
  * paycalc-inventory.js — what a stored pay key IS, and what a set of them adds up to.
  *
- * Owns: the classification of every `pcPrefix()` key into a KIND, and the member-facing inventory
- *   built from that (payslips, tax years, which features have figures saved).
- * Does NOT own: the key BUILDERS (paycalc-migrations.js / paycalc-settings.js / paycalc-roster-hint.js),
- *   the backup format (paycalc-transfer.js), or any DOM (paycalc-transfer-card.js).
+ * Owns: the classification of every `pcPrefix()` key into a KIND, and the member-facing inventory built from
+ * that (payslips, tax years, which features have figures saved).
+ * Does NOT own: the key BUILDERS (paycalc-migrations.js / paycalc-settings.js / paycalc-roster-hint.js), the
+ * backup format (paycalc-transfer.js), or any DOM (paycalc-transfer-card.js).
  * Edit here for: a new key kind, or how an inventory is worded.
  *
- * ── WHY THIS EXISTS: THE COUNT WAS WRONG AND NOTHING COULD SEE IT (v22.14, external review) ─────
+ * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
  *
- * `summarise()` in paycalc-transfer.js derived "N payslips across M tax years" from a hand-written
- * regex listing five key types — `hpp_est|hpp_mode|bp_state|ytd_pay|ytd_tax`. Nine key types are
- * per-tax-year. It could not see `hpp_actual`, `hpp_inc`, `ytd_src` or `setup_<year>`, so a member
- * whose only 2025/26 data was a confirmed setup and a recorded HPP was told the backup held
- * "1 tax year" when it held two — on the one card whose entire job is to state what you are about
- * to carry to a new phone. Nothing failed; the number was simply smaller than the truth.
- *
- * That is the same defect this repo keeps meeting: **a hand-maintained list restating a fact that
- * lives somewhere else.** The fix is not a longer regex — it is a single classifier plus a parity
- * test that drives the REAL key builders (`periodKey`, `hppActualKey`, `settingsKey`, `snapKey`, …)
- * and asserts every key they produce lands on a known kind. A key type added later fails that test
- * instead of quietly falling out of a count.
+ * A hand-written regex once counted five of the nine per-tax-year key types, so the backup card told a member
+ * it held "1 tax year" when it held two — nothing failed; the number was simply smaller than the truth. That
+ * is **a hand-maintained list restating a fact that lives somewhere else**, so the fix is a single classifier
+ * plus a parity test that drives the REAL key builders (`periodKey`, `hppActualKey`, `settingsKey`,
+ * `snapKey`, …) and asserts every key they produce lands on a known kind. A key type added later fails that
+ * test instead of quietly falling out of a count.
  *
  * ── THE THREE RULES ────────────────────────────────────────────────────────────────────────────
  *
- * 1. **An unrecognised key is `unknown`, never dropped and never guessed.** A backup made by a
- *    later app version will contain kinds this one has never heard of, and they must survive the
- *    round trip untouched — which is exactly what the prefix-scan selection already guarantees.
+ * 1. **An unrecognised key is `unknown`, never dropped and never guessed.** A backup from a later app version
+ *    carries kinds this one has never heard of, and they must survive the round trip untouched.
  *    Classification is for DESCRIBING, never for filtering: nothing here decides what is carried.
  *
- * 2. **Only a kind declared `structured` is ever JSON-parsed.** `code` holds a tax code (`1257L`)
- *    and `rate` holds `21.49`; neither is JSON, and parsing them to test for damage would report
- *    every healthy device as corrupt. The damage preflight asks only the kinds that genuinely hold
- *    a JSON blob.
+ * 2. **Only a kind declared `structured` is ever JSON-parsed.** `code` holds a tax code (`1257L`) and `rate`
+ *    holds `21.49`; parsing them to test for damage would report every healthy device as corrupt.
  *
- * 3. **A tax year is anchored `\d{4}_\d{2}` at the END of the tail.** `setup_years_migrated` is a
- *    `setup_*` key that is not a year, and `ytd_pay` (member-level, pre-per-year) is a prefix of
- *    `ytd_pay_2026_27`. Longest-match-first ordering plus the anchor keeps those three apart.
+ * 3. **A tax year is anchored `\d{4}_\d{2}` at the END of the tail.** `setup_years_migrated` is a `setup_*`
+ *    key that is not a year, and `ytd_pay` (member-level, pre-per-year) is a prefix of `ytd_pay_2026_27`.
+ *    Longest-match-first ordering plus the anchor keeps those three apart.
  */
 
 /**
  * The kinds, in the order a member would want them read back. Each entry declares:
  *   `test`       — a predicate on the key TAIL (the part after `pcPrefix()`)
  *   `label`      — how the group is named on screen, already plural-neutral
- *   `structured` — true when the stored value is a JSON blob, so the damage preflight may parse it.
- *                  It may also be a PREDICATE on the tail, for a kind that is mixed: `pension`
- *                  covers an amount (`21.49`), a retired boolean, and `pension_timeline`, which is
- *                  a JSON array; `hpp` covers three plain figures and `hpp_mode_<year>`, the JSON
- *                  blob holding the amount source and the member's own typed premium. A predicate
- *                  keeps that in the one table rather than starting a second list of exceptions
- *                  beside it — which is the shape of the defect this module exists to end.
+ *   `structured` — true when the stored value is a JSON blob, so the damage preflight may parse it; or a
+ *                  PREDICATE on the tail for a mixed kind (`pension`: an amount, a retired boolean and the
+ *                  JSON `pension_timeline`; `hpp`: three figures and the JSON `hpp_mode_<year>`), which
+ *                  keeps the exceptions in this one table rather than in a second list beside it.
  *
- * Order matters: the first match wins, so the per-year forms sit above their member-level
- * namesakes (`ytd_pay_2026_27` before `ytd_pay`). Several kinds carry BOTH forms, because the
- * pre-per-year keys are still readable on any device that has not run their migration — and a
- * backup taken there carries them.
- *
- * There is no `perYear` flag: `taxYearOf` answers that from the tail itself, and a second
- * declaration of the same fact is the shape of the bug this module exists to end.
+ * Order matters: the first match wins, so the per-year forms sit above their member-level namesakes
+ * (`ytd_pay_2026_27` before `ytd_pay`). The pre-per-year keys stay readable on a device that has not run
+ * their migration, and a backup taken there carries them. There is no `perYear` flag: `taxYearOf` answers
+ * that from the tail, and a second declaration of the same fact is the shape of the bug this module exists to
+ * end.
  *
  * @type {{ id: string, label: string, test: (tail: string) => boolean,
  *          structured?: boolean | ((tail: string) => boolean) }[]}
@@ -84,12 +70,11 @@ function isStructured(/** @type {any} */ hit, /** @type {string} */ tail) {
 }
 
 /**
- * Is this parsed value the SHAPE of a saved payslip period? One plain object of fields — never an
- * array, a string, a number or `null`, every one of which is valid JSON. The ONE check, asked by the
- * Pay screen's reader (`parseSavedPeriod`, paycalc-migrations.js) and by the damage preflight below,
- * so the two can never disagree about a period. A `[]` used to pass both as "nothing saved": the
- * screen showed the ordinary empty state over it and a backup carried it without a warning. Scoped
- * to the period record on purpose — other structured kinds may legitimately hold a list.
+ * Is this parsed value the SHAPE of a saved payslip period? One plain object of fields — never an array, a
+ * string, a number or `null`, every one of which is valid JSON. The ONE check, asked by the Pay screen's
+ * reader (`parseSavedPeriod`, paycalc-migrations.js) and by the damage preflight below, so the two cannot
+ * disagree about a period (a `[]` once passed both as "nothing saved"). Scoped to the period record: other
+ * structured kinds may legitimately hold a list.
  * @param {unknown} value the result of `JSON.parse` on a stored period
  * @returns {boolean}
  */
@@ -123,14 +108,10 @@ export function classifyPayKey(tail) {
 }
 
 /**
- * Name ONE entry the way a message about it should read — "payslip 16", "back pay 2026/27" —
- * rather than by its storage key. A damage notice exists to say WHICH figures did not survive, and
- * `myb_pc_gmiller_bp_state_2026_27` does not answer that for the person reading it.
- *
- * The payslip number is the app's own internal period number, not the P-number printed on a real
- * payslip. It is used because it DISTINGUISHES one saved payslip from another, which is all a
- * damage notice needs; translating it to a date would need the period grid this module has no
- * business holding.
+ * Name ONE entry the way a message about it should read — "payslip 16", "back pay 2026/27" — rather than by
+ * its storage key. The payslip number is the app's internal period number, not the printed P-number: it
+ * distinguishes one saved payslip from another, which is all a damage notice needs, without the period grid
+ * this module has no business holding.
  *
  * @param {string} tail
  * @returns {string}
@@ -144,11 +125,9 @@ export function describePayKey(tail) {
 }
 
 /**
- * What a set of keys adds up to, in the terms the card speaks.
- *
- * `taxYears` is a sorted LIST, not a count: naming 2025/26 and 2026/27 answers "is my old year in
- * here?", which a bare "2" does not — and that question is the whole reason somebody opens this
- * card before switching phones.
+ * What a set of keys adds up to, in the terms the card speaks. `taxYears` is a sorted LIST, not a count:
+ * naming 2025/26 and 2026/27 answers "is my old year in here?" — the reason somebody opens this card before
+ * switching phones.
  *
  * @param {string[]} keys full keys, all under `prefix`
  * @param {string} prefix `pcPrefix()`
@@ -183,23 +162,18 @@ export function inventoryOf(keys, prefix) {
 }
 
 /**
- * Which of the STRUCTURED entries will not parse into the object (or list) their reader expects —
- * i.e. which figures are damaged. Parsing alone was not enough: `null` and a bare number are valid
- * JSON, and an object-reader cannot use either (`JSON.parse('null').mode` throws), while no
- * structured key this app writes ever holds anything but an object or a list.
+ * Which of the STRUCTURED entries will not parse into the object (or list) their reader expects. Parsing
+ * alone is not enough: `null` and a bare number are valid JSON, and an object-reader cannot use either
+ * (`JSON.parse('null').mode` throws).
  *
  * ── WHY THIS REPORTS RATHER THAN REFUSES ───────────────────────────────────────────────────────
  *
- * The review that prompted this asked for a preflight that refuses a restore, naming what is
- * damaged. It names it; it does not refuse, and the difference matters in the direction that hurts.
- * A backup is frequently the member's ONLY remaining copy — a new phone, a cleared browser, a
- * changed web address — so refusing the whole file over one unparseable payslip hands them nothing
- * at all, while the damage itself is already recoverable and VISIBLE once restored: `parseSavedPeriod`
- * surfaces a corrupt period rather than dropping it, which is this app's standing no-silent-caps
- * posture. So the member is told which figures did not survive, and decides.
- *
- * A structurally wrong FILE is a different thing and is still refused outright, by `validateBackup`:
- * unreadable JSON, a foreign format, a non-string value, a key that is not ours.
+ * A backup is often the member's ONLY copy — a new phone, a cleared browser, a changed web address — so
+ * refusing the whole file over one unparseable payslip hands them nothing, while the damage is recoverable
+ * and VISIBLE once restored (`parseSavedPeriod` surfaces a corrupt period rather than dropping it). So the
+ * member is told which figures did not survive, and decides. A structurally wrong FILE is still refused
+ * outright by `validateBackup`: unreadable JSON, a foreign format, a non-string value, a key that is not
+ * ours.
  *
  * @param {Record<string,string>} entries
  * @param {string} prefix the entries' OWN prefix (the source namespace, pre-rekeying)
@@ -243,12 +217,10 @@ export function inventoryLines(inv) {
 }
 
 /**
- * The same inventory in ONE line and a chip — Settings' Pay Calculator Data card (settings review,
- * Nov 2026). The card counted payslips and tax years only, so a member holding pension history, their
- * settings or back pay with no payslip was told "None saved", and the Install card's "copy your
- * figures first" step was hidden from the one person it was for. It reads every kind now, in the
- * words of `inventoryLines` above (the phrases are shared), so the two cards cannot describe one
- * device differently.
+ * The same inventory in ONE line and a chip — Settings' Pay Calculator Data card. It reads every kind, in the
+ * phrases `inventoryLines` shares, so the two cards cannot describe one device differently: counting payslips
+ * and tax years alone told a member holding only pension history or back pay "None saved", and hid the
+ * Install card's "copy your figures first" step from the one person it was for.
  *
  * @param {ReturnType<typeof inventoryOf>} inv
  * @returns {{ any: boolean, line: string, chip: string }} `any` — is anything stored at all (an

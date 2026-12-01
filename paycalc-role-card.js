@@ -1,32 +1,28 @@
 // @ts-check
 /**
- * paycalc-role-card.js — what the Pay Calculator says to somebody it will not price (v25.50).
+ * paycalc-role-card.js — what the Pay Calculator says to somebody it will not price.
  *
- * The calculator models CEA and CES pay and nothing else (`gradeForRole`, roster-data.js), and it
- * WITHHOLDS rather than captions for everybody who held neither grade on a day it can show
- * (`payCalculatorPrices`, pay-audience.js — the role at the time): its whole output is one confident £ figure, and
- * a member told "this may not apply" and handed one will use it (v21.78, paycalc.md invariant 13).
- * This module holds the WORDS of that refusal, because they differ by who is reading (owner,
- * 7 Nov 2026):
+ * The calculator models CEA and CES pay and nothing else (`gradeForRole`, roster-data.js), and it WITHHOLDS
+ * rather than captions for everybody who held neither grade on a day it can show (`payCalculatorPrices`,
+ * pay-audience.js — the role at the time): its whole output is one confident £ figure, and a member told
+ * "this may not apply" and handed one will use it (paycalc.md invariant 13). This module holds the WORDS of
+ * that refusal, because they differ by who is reading (owner, 7 Nov 2026):
  *
  *   · A DISPATCHER is told their pay is not covered YET, and the real condition for adding it —
  *     confirmed Dispatcher rates — never a date. The app does not make undated promises in staff
- *     copy (CLAUDE.md → "account recovery", which lost its "coming soon"), and the blocker here is
- *     information the admin has to obtain, not code.
+ *     copy (CLAUDE.md → "account recovery"), and the blocker is information the admin has to obtain.
  *   · A MANAGER is told who it is for and why they might point their team at it. There is no
  *     "will be added" for them: managers are not in line for it, and saying so would be untrue.
  *   · A SESSION NAME THE ROSTER NO LONGER HOLDS (a leaver, a rename) is told what it is — not a role
- *     gap — and to ask the admin. That case keeps the wording it had.
+ *     gap — and to ask the admin.
  *
- * Every version but the last says what the calculator DOES, in one sentence, and links the guide:
- * the app's own order for a surface (.claude/rules/staff-copy.md → "The four things a surface owes a member" —
- * discover, understand, act, deep dive). A refusal that names a page and not what it is for teaches
- * nothing, and the page's own guide link is hidden on the refusal (paycalc.css → role-unsupported).
+ * Every version but the last says what the calculator DOES, in one sentence, and links the guide
+ * (.claude/rules/staff-copy.md → "The four things a surface owes a member"). A refusal that names a page and
+ * not what it is for teaches nothing, and the page's own guide link is hidden on the refusal (paycalc.css →
+ * role-unsupported).
  *
- * It also holds the explanation on the page's SIGN-IN card (`PAYCALC_SIGN_IN_ABOUT`), for a visitor
- * with no named session — a member whose session lapsed, or somebody who has not signed in here yet —
- * and says why the page needs their own sign-in: it keeps figures under a name. (Until the staff PIN
- * was retired, 23 Nov 2026, it also said the PIN does not open it.)
+ * It also holds the explanation on the page's SIGN-IN card (`PAYCALC_SIGN_IN_ABOUT`), for a visitor with no
+ * named session, and says why the page needs their own sign-in: it keeps figures under a name.
  */
 
 /** The Pay Calculator Guide. A guide needs no sign-in (auth-policy.js → `guides`), so this link works
@@ -87,11 +83,9 @@ export function unsupportedRoleCopy(role) {
 }
 
 /**
- * Fill the refusal card (`#unsupportedGradeBanner`, paycalc.html) for this member. The card's
- * showing and the calculator's hiding stay with the coordinator; this only writes the words.
- * Where the card has nothing to explain (`what` is null), the WHOLE "What it does" box goes —
- * its heading and its guide link with it — not just the sentence, or an empty box is left with a
- * heading over nothing.
+ * Fill the refusal card (`#unsupportedGradeBanner`, paycalc.html) for this member. The card's showing and the
+ * calculator's hiding stay with the coordinator; this only writes the words. Where `what` is null, the WHOLE
+ * "What it does" box goes — heading and guide link with it — or a heading is left over nothing.
  * @param {{ role?: string|null }|null|undefined} member
  * @param {Document} [doc]
  */

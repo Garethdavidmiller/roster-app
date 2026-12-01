@@ -2,46 +2,36 @@
 /**
  * paycalc-transfer-card.js — the "Move Your Pay Data" card on paycalc.html.
  *
- * NAMING: deliberately NOT "Back up your pay data" (v19.18). That title sat two cards below
- * "Pay Rise Back Pay" in the same column and scanned as BACK PAY data — the owner read it as the
- * back-pay card on sight. "Back pay" is established vocabulary in this app, so a card title must
- * not start with "Back up". The word "backup" is still fine as a NOUN on the buttons and in the
- * filename, where nothing collides.
- *
- * Shortened again to "Move Your Pay Data" at v19.19 (owner): the interim "Save or Move Your Pay
- * Data" was the only title in the sidebar that ran long against its four siblings. The card does
- * serve two purposes and "Move" names only one — the durable purpose is the safety copy, not the
- * one-off migration — so the HINT carries it and must keep leading with "Keep a copy". Do not
- * reword that hint to be about moving only.
+ * NAMING: never a title starting "Back up" — beside "Pay Rise Back Pay" the owner read it as BACK PAY data on
+ * sight. "backup" as a NOUN on the buttons and in the filename is fine. "Move Your Pay Data" (owner) names
+ * only one purpose; the durable one is the safety copy, so the HINT must keep leading with "Keep a copy" — do
+ * not reword it to be about moving only.
  *
  * Owns: the card's DOM, the file/clipboard plumbing, and the confirmations before a restore.
- * Does NOT own: the backup format or any import RULE — those are pure, in paycalc-transfer.js,
- *   so the decision to overwrite someone's pay history is testable without a browser.
+ * Does NOT own: the backup format or any import RULE — those are pure, in paycalc-transfer.js, so the
+ * decision to overwrite someone's pay history is testable without a browser.
  * Edit here for: the card's wording, buttons, or feedback states.
  *
- * ── THE RESTORE ORDER IS NOT ARBITRARY (moved here from CLAUDE.md's file tree, v20.11) ─────────
+ * ── THE RESTORE ORDER IS NOT ARBITRARY ──────────────────────────────────────────────────────────
  *
- * A restore is a **REPLACE, never a merge** — a half-merged pay history is worse than either
- * version. Two things about how it does that are easy to "tidy" into a catastrophe:
+ * A restore is a **REPLACE, never a merge** — a half-merged pay history is worse than either version. Three
+ * things are easy to "tidy" into a catastrophe:
  *
- * 1. **It WRITES FIRST, verifies by reading back, and only then removes the surplus.** The obvious
- *    wipe-then-write order is catastrophic here because `lsSet` SWALLOWS a storage error (ls.js
- *    does that deliberately, for iOS private mode). On a device that had stopped accepting writes,
- *    the wipe would succeed, the write would silently do nothing, and the member would be told
- *    "Restored" as their pay history vanished. A `try/catch` around `lsSet` is dead code — reading
- *    the values back is the only signal there is.
+ * 1. **It WRITES FIRST, verifies by reading back, and only then removes the surplus.** `lsSet` SWALLOWS a
+ *    storage error (deliberately, for iOS private mode), so wipe-then-write on a device that had stopped
+ *    accepting writes would say "Restored" as the pay history vanished. A `try/catch` around `lsSet` is dead
+ *    code — reading the values back is the only signal there is.
  *
- * 2. **Surplus keys are `lsDel`'d, not blanked.** A key set to `''` leaves a value the app would
- *    later try to parse, and a key the backup lacks must genuinely disappear or the "replace" is a
- *    merge wearing a replace's label.
+ * 2. **Surplus keys are `lsDel`'d, not blanked.** A `''` value is later parsed, and a key the backup lacks
+ *    must genuinely disappear or the "replace" is a merge wearing a replace's label.
  *
- * 3. **A read that fails is never "nothing there"** (Nov 2026). The backup is built, and the restore
- *    decides, only from CHECKED reads (`lsGetChecked` / `lsKeysChecked`): a backup missing anything
- *    is not offered, and names what could not be read; a restore that cannot read what it would
- *    replace writes nothing. "Nothing was changed" appears only where that is true.
+ * 3. **A read that fails is never "nothing there".** The backup is built, and the restore decides, only from
+ *    CHECKED reads (`lsGetChecked` / `lsKeysChecked`): a backup missing anything is not offered, and names
+ *    what could not be read; a restore that cannot read what it would replace writes nothing. "Nothing was
+ *    changed" appears only where that is true.
  *
- * And every control is disabled when the member cannot be identified — **the paste pair included**,
- * whose omission once left one paste able to delete two members' pay history on a shared device.
+ * And every control is disabled when the member cannot be identified — **the paste pair included**, whose
+ * omission once left one paste able to delete two members' pay history on a shared device.
  */
 
 import { lsSet, lsDel, lsKeys, lsGetChecked, lsKeysChecked } from './ls.js';
@@ -144,11 +134,9 @@ export function initTransferCard() {
         const member = memberName();
         if (!summaryEl) return;
         if (!member) {
-            // The page's own session guard means somebody IS signed in — so this is the narrower
-            // case of a session name that is no longer on the roster (a leaver, a rename). The
-            // per-member namespace never activates for such a session, so `pcPrefix()` is the bare
-            // `myb_pc_` and every control here would operate across EVERY member on the device.
-            // Say what is actually wrong rather than "sign in", which they already have.
+            // A session IS signed in (the page's guard), so this is a session name no longer on the roster (a
+            // leaver, a rename): `pcPrefix()` stays the bare `myb_pc_` and every control here would act
+            // across EVERY member on the device. Say what is wrong rather than "sign in".
             summaryEl.textContent = "This device can't tell whose pay data is saved here, so saving and "
                 + 'restoring are turned off. Contact the admin.';
             paintInventory([]);
@@ -164,23 +152,19 @@ export function initTransferCard() {
             if (copyBtn) copyBtn.disabled = true;
             return;
         }
-        // ITEMISE, don't total (v22.14, external review). The old single line — "N payslips across
-        // M tax years, plus your settings" — was the whole answer this card gave to "what am I
-        // about to carry to my new phone?", and "your settings" silently stood for the pension
-        // timeline, the back-pay figures, the Year-to-Date totals and the payslip comparison. A
-        // member checking whether their old tax year is in there could not tell, and the count
-        // itself was under-reading years (see summarise in paycalc-transfer.js).
-        // "On this device", not "Saved on this device" — under a SAVE A COPY heading the past
-        // tense reads as "already backed up", which is the opposite of what the list means.
+        // ITEMISE, don't total: one "N payslips across M tax years, plus your settings" line hid the pension
+        // timeline, back pay, Year to Date totals and the payslip comparison from a member checking what they
+        // are about to carry. "On this device", not "Saved on this device" — under a SAVE A COPY heading the
+        // past tense reads as "already backed up".
         summaryEl.textContent = 'On this device:';
         paintInventory(inventoryLines(inventoryOf(keys, pcPrefix())));
     }
 
     /**
-     * Serialise the current member's data — WHOLE, or not at all. Built only from a checked list of the
-     * keys and a checked read of every value (`collectBackupEntries`): a refused read used to be skipped
-     * as if absent, so a file missing a payslip downloaded under the ordinary message. `null` when there
-     * is nothing to save; `{ unreadable }` the line to show instead of a file, naming what failed.
+     * Serialise the current member's data — WHOLE, or not at all: built only from a checked list of the keys
+     * and a checked read of every value (`collectBackupEntries`), so a refused read is never skipped as if
+     * absent. `null` when there is nothing to save; `{ unreadable }` the line to show instead of a file,
+     * naming what failed.
      * @param {string} button the tapped button's label @param {string} nothing what did not happen
      * @returns {{text: string, name: string}|{unreadable: string}|null}
      */
@@ -190,9 +174,8 @@ export function initTransferCard() {
         if (!got.ok) return { unreadable: unreadableBackupLine(got, pcPrefix(), button, nothing) };
         const entries = got.entries;
         if (!Object.keys(entries).length) return null;
-        // One instant, two forms: the blob records it exactly, and the filename takes the day it is
-        // HERE — named from the UTC form, a copy saved after midnight in summer carried the day
-        // before (paycalc-2-21).
+        // One instant, two forms: the blob records it exactly, and the filename takes the day it is HERE
+        // (named from the UTC form, a copy saved after midnight in summer carried the day before).
         const now = new Date();
         const blob = buildBackup({
             entries, member, slug: memberSlug(member),
@@ -207,13 +190,10 @@ export function initTransferCard() {
         const b = makeBackup('Download backup', 'Nothing was saved.');
         if (!b) { saveStatus('There is nothing to save yet.', 'warn'); return; }
         if ('unreadable' in b) { saveStatus(b.unreadable, 'warn'); return; }
-        // ON AN IPHONE, THE SHARE SHEET — NOT A DOWNLOAD (the iPhone audit, 7 Nov 2026). A blob
-        // download there asks "Download?" or, in the Home Screen app, may open a preview instead,
-        // and this card used to say "Saved as …" the instant the tap landed, before iOS had saved
-        // anything. The share sheet offers Save to Files in a Safari tab and in the installed app
-        // alike, and its promise SAYS how it ended — so the line under the button reports that,
-        // and only that: a completed sheet does not tell us WHICH destination was chosen.
-        // iPhone only (isIOS, notif.js) and feature-detected: Android keeps its download.
+        // ON AN IPHONE, THE SHARE SHEET — NOT A DOWNLOAD. A blob download there asks "Download?" or, in the
+        // Home Screen app, may open a preview; the share sheet offers Save to Files in both, and its promise
+        // says how it ended — so the line under the button reports that, and only that (not WHICH destination
+        // was chosen). iPhone only (isIOS, notif.js) and feature-detected: Android keeps its download.
         const file = new File([b.text], b.name, { type: 'application/json' });
         if (isIOS() && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
             navigator.share({ files: [file] }).then(
@@ -231,15 +211,12 @@ export function initTransferCard() {
         document.body.appendChild(a);
         a.click();
         a.remove();
-        // A MINUTE, NOT TEN SECONDS. A phone that asks "Download?" needs the file still there when
-        // the member answers, and revoking any sooner can cancel the download (some Android builds
-        // did it at once). A 60-second-old blob URL costs nothing.
+        // A MINUTE, NOT TEN SECONDS: a phone that asks "Download?" needs the file still there when the member
+        // answers, and revoking sooner can cancel the download.
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
-        // WHAT TO EXPECT, NOT A RESULT THIS PAGE CANNOT SEE (the iPhone audit). A download's outcome
-        // never comes back to the page, so "Saved as …" was a claim about something that had not
-        // happened yet and might not — and it is NEUTRAL, not the green of a confirmation. The
-        // filename stays, because the paragraph above the button cannot know it, with the one-clause
-        // reminder of how to treat it (the full warning is that paragraph's, ~100px away).
+        // WHAT TO EXPECT, NOT A RESULT THIS PAGE CANNOT SEE: a download's outcome never comes back to the
+        // page, so the line is NEUTRAL, never a green "Saved as …". The filename stays (the paragraph above
+        // the button cannot know it), with a one-clause reminder of how to treat it.
         saveStatus(`Downloading ${b.name}. If you're asked, choose Download — it goes to your Downloads. `
             + 'Treat that file like a payslip.');
     });
@@ -290,34 +267,27 @@ export function initTransferCard() {
             if (!ok) { status('Nothing was changed.'); return; }
         }
 
-        // SAY WHAT IS DAMAGED BEFORE THEY AGREE, and let them agree anyway (v22.14, external
-        // review). The preflight parses only the entries that are supposed to be JSON; anything it
-        // cannot read will restore faithfully and then fail to open. Refusing the whole file was
-        // the reviewer's suggestion and is the wrong call here — see damagedEntries — because a
-        // backup is routinely the only copy left, so refusing hands the member nothing at all.
+        // SAY WHAT IS DAMAGED BEFORE THEY AGREE, and let them agree anyway: the preflight parses only the
+        // entries meant to be JSON, and refusing the whole file hands nothing to a member whose only copy it
+        // is (see damagedEntries).
         const damagedNote = res.damaged.length
             ? `\n\n${plural(res.damaged.length, 'saved figure')} in this backup ${res.damaged.length === 1 ? 'is' : 'are'} `
               + `damaged and will not open after restoring (${res.damaged.map(d => d.label).slice(0, 4).join(', ')}`
               + `${res.damaged.length > 4 ? ', and more' : ''}). Everything else will restore normally.`
             : '';
 
-        // Replace, never merge — a half-merged pay history is worse than either version.
-        //
-        // NAME BOTH SIDES. Until v22.14 this dialog stated one number about the incoming file
-        // ("the 12 payslips in the backup will take over") and NOTHING about what was being
-        // destroyed, which is the half the member is actually deciding about — and the payslip
-        // count alone described neither side, since a namespace also holds pension history,
-        // back-pay figures and Year-to-Date totals that no payslip count mentions.
-        // A CHECKED list and a CHECKED read of every value, before anything is asked: a refused read
-        // taken for "nothing there" left a restore free to replace, or roll back by deleting, a payslip
-        // it never saw.
+        // Replace, never merge. NAME BOTH SIDES: what is being destroyed is the half the member is actually
+        // deciding about, and a payslip count describes neither side (pension history, back pay and Year to
+        // Date totals are in no count). A CHECKED list and a CHECKED read of every value, before anything is
+        // asked: a refused read taken for "nothing there" would leave a restore free to replace, or roll back
+        // by deleting, a payslip it never saw.
         const existing = ownKeysChecked();
         if (!existing) { status(UNREAD_BEFORE_RESTORE, 'warn'); return; }
-        // WHAT THE QUESTION DESCRIBES, to hold the write to (external review of v26.55). The dialog waits on the
-        // member, and another tab can save a payslip meanwhile: the replace then wrote the backup over the list
-        // taken HERE, left the new payslip beside it — a merge — and reported success. So the pay data is read
-        // again just before writing, and if it has changed nothing is written and the question is asked again
-        // with what is here now. Never deleted unseen, never merged in silence.
+        // WHAT THE QUESTION DESCRIBES, to hold the write to. Another tab can save a payslip while the dialog
+        // waits, and replacing over the list taken HERE would leave it beside the backup — a merge reported
+        // as success. So the pay data is read again just before writing, and if it has changed nothing is
+        // written and the question is asked again with what is here now. Never deleted unseen, never merged
+        // in silence.
         const shown = snapshotOf(existing);
         if (shown === null) { status(UNREAD_BEFORE_RESTORE, 'warn'); return; }
         const arriving = inventoryLines(res.inventory).map(l => `• ${l}`).join('\n');
@@ -325,14 +295,10 @@ export function initTransferCard() {
             const here = inventoryLines(inventoryOf(existing, pcPrefix())).map(l => `• ${l}`).join('\n');
             const ok = await confirmDialog({
                 title: 'Replace your pay data?',
-                // THE DECISION LEADS, THE DETAIL FOLLOWS. The message can genuinely outgrow the
-                // dialog — it is capped at 86vh and scrolls (shared.css) — and the first draft
-                // put the two sentences that matter, the consequence and the damage warning,
-                // BELOW the two inventories and therefore below the fold on a 640px phone. A
-                // member could reach Replace without ever seeing them. Detail may be scrolled
-                // to; a consequence may not.
-                // IT SAYS IT CANNOT BE UNDONE, AND WHERE THE WAY OUT IS (review R5-10, Nov 2026): a replace
-                // is final, and the card this dialog opens from has "Download backup" two buttons up. The
+                // THE DECISION LEADS, THE DETAIL FOLLOWS. The dialog is capped at 86vh and scrolls
+                // (shared.css), and the consequence and the damage warning placed below the inventories sat
+                // below the fold on a 640px phone. Detail may be scrolled to; a consequence may not. It says
+                // it cannot be undone, and where the way out is ("Download backup", two buttons up); the
                 // Cancel is named in the words, so its label is passed rather than left to a default.
                 message: 'Restoring replaces what is here and can’t be undone — anything on this device that is '
                        + 'not in the backup will be lost. To keep a copy first, choose Cancel and use Download backup.'
@@ -362,11 +328,8 @@ export function initTransferCard() {
             return applyRestore(text);
         }
 
-        // The whole ladder is `applyRestore` in paycalc-transfer.js (v19.84). It used to be inline
-        // here and snapshotted only the keys that ALREADY EXISTED, so a rollback could not undo a
-        // key the backup had CREATED — leaving a half-merged pay history while telling the member
-        // nothing had changed. The rules now work over the UNION of both sides and are tested
-        // against a storage that fails on demand, which a browser will not do to order.
+        // The whole ladder is `applyRestore` in paycalc-transfer.js, over the UNION of both sides so a
+        // rollback also undoes a key the backup CREATED, and tested against a storage that fails on demand.
         // Re-keyed from the slug the ladder CHECKED, not re-read from the blob.
         const entries = rekeyEntries(res.blob.data, res.srcSlug, memberSlug(member));
         // PAST THE WRITE GATE (paycalc-store.js), named in paycalc-store-parity.test.mjs: a REPLACE from a
@@ -409,12 +372,10 @@ export function initTransferCard() {
 
     refreshSummary();
 
-    // THE LIST SAYS WHAT IS HERE NOW, NOT WHAT WAS HERE AT LOAD (paycalc-2-11). It was painted once,
-    // as the page opened, so a member who entered payslips and then opened the card to save a copy
-    // read a list without them — on the one card whose list answers "what am I about to carry?" (the
-    // file itself was always right: makeBackup reads storage at the tap). So it is read again each
-    // time the card opens, by whatever route — a tap, the keyboard, a link — and while it is open,
-    // after any entry elsewhere on the page, once that entry's own handler has saved it.
+    // THE LIST SAYS WHAT IS HERE NOW, NOT WHAT WAS HERE AT LOAD: it is read again each time the card opens,
+    // by whatever route — a tap, the keyboard, a link — and while it is open, after any entry elsewhere on
+    // the page, once that entry's own handler has saved it. (makeBackup reads storage at the tap, so the file
+    // was always right.)
     const bodyEl = document.getElementById('payTransferBody');
     const isOpen = () => !!bodyEl?.classList.contains('open');
     if (bodyEl && typeof MutationObserver === 'function') {
@@ -438,14 +399,12 @@ export function initTransferCard() {
     // it in view while the page finishes growing (overlay.js, which says why that is the hard part).
     openCardNamedByHash('payTransferCard', 'payTransferBody', 'payTransferToggle');
 
-    // AN IN-PAGE LINK HERE OPENS THE CARD TOO (the iPhone audit, 7 Nov 2026). The setup banner's
-    // "Used the Pay Calculator before?" line sends an empty calculator here, and the same bare jump
-    // would land on the closed header. It goes through the deep link's own open-and-keep-in-view
-    // above, not a scroll of its own: the banner is the first thing on the page, so a quick tap lands
-    // while the cards above this one are still arriving, and a single scroll then stops short of a
-    // card the growth has moved — measured, ~975px short at 390×844. The address takes the same
-    // fragment a link from Settings gives it (replaceState: no Back step, no hashchange). Any such
-    // link, wherever it sits, so a second one needs no wiring of its own.
+    // AN IN-PAGE LINK HERE OPENS THE CARD TOO (the setup banner's "Used the Pay Calculator before?" line),
+    // through the deep link's open-and-keep-in-view above, never a scroll of its own: the banner is first on
+    // the page, so a quick tap lands while the cards above are still arriving, and a single scroll stopped
+    // ~975px short at 390×844 (measured). The address takes the same fragment a link from Settings gives it
+    // (replaceState: no Back step, no hashchange). Any such link, wherever it sits, needs no wiring of its
+    // own.
     document.addEventListener('click', (e) => {
         const link = /** @type {Element|null} */ (e.target instanceof Element ? e.target : null)?.closest('a[href="#payTransferCard"]');
         if (!link) return;

@@ -3,27 +3,27 @@
  * paycalc-clear-confirm.js — the Pay Calculator's two-tap "Clear all entries".
  *
  * Owns: arming the button, its three-second countdown, disarming it, and which tap CONFIRMS.
- * Does NOT own: what a clear deletes (paycalc-app.js → clearPeriod, handed in as `onConfirm`), or WHEN
- *   the page disarms it — a change of payslip and a hidden tab, both the coordinator's (`reset`).
+ * Does NOT own: what a clear deletes (paycalc-app.js → clearPeriod, handed in as `onConfirm`), or WHEN the
+ * page disarms it — a change of payslip and a hidden tab, both the coordinator's (`reset`).
  *
- * Out of paycalc-app.js (25 Nov 2026), where its state was the `_clearState` object, so the arm, the
- * countdown and the two timers reset together. Admin's two-tap controls are their own code
- * (`TWO_TAP_MIN_MS`); what they share with this one is the minimum gap and the clock it is read on.
+ * Its state is the one `_clearState` object, so the arm, the countdown and the two timers reset together.
+ * Admin's two-tap controls are their own code (`TWO_TAP_MIN_MS`); what they share with this one is the
+ * minimum gap and the clock it is read on.
  *
  * ── THE RULES ─────────────────────────────────────────────────────────────────────────────────
  *
- * 1. The first tap ARMS: "Select again to confirm (3)", counting down a second at a time, and
- *    disarming itself after three seconds (e2e/paycalc-entries.spec.js holds the words and the timing).
- * 2. A confirming tap sooner than `CLEAR_CONFIRM_MIN_MS` after arming is the SAME gesture — a
- *    double-tap, which iOS teaches by swallowing a first tap with the keypad up — never a prompt read
- *    and answered. It is ignored, and the button stays armed for a real answer.
- * 3. The gap is measured on `performance.now()`, not `Date.now()` (25 Nov 2026, as Admin's): it is
- *    monotonic, so a clock correction between the taps cannot shorten or stretch it, and the
- *    end-to-end suites pin `Date`, under which a `Date` gap need not grow.
- * 4. `reset` disarms from anywhere — the coordinator calls it on a change of payslip (arming Clear on
- *    payslip A then switching to B left the confirm live, so ONE tap on B wiped B) and when the tab is
- *    hidden (iOS fires a suspended timer at once on resume — an accidental wipe). A confirm disarms
- *    BEFORE `onConfirm` runs, so nothing it does can find the button still armed.
+ * 1. The first tap ARMS: "Select again to confirm (3)", counting down a second at a time, and disarming
+ *    itself after three seconds (e2e/paycalc-entries.spec.js holds the words and the timing).
+ * 2. A confirming tap sooner than `CLEAR_CONFIRM_MIN_MS` after arming is the SAME gesture — a double-tap,
+ *    which iOS teaches by swallowing a first tap with the keypad up — never a prompt read and answered. It is
+ *    ignored, and the button stays armed for a real answer.
+ * 3. The gap is measured on `performance.now()`, not `Date.now()`, as Admin's: it is monotonic, so a clock
+ *    correction between the taps cannot shorten or stretch it, and the end-to-end suites pin `Date`, under
+ *    which a `Date` gap need not grow.
+ * 4. `reset` disarms from anywhere — the coordinator calls it on a change of payslip (arming Clear on payslip
+ *    A then switching to B left the confirm live, so ONE tap on B wiped B) and when the tab is hidden (iOS
+ *    fires a suspended timer at once on resume — an accidental wipe). A confirm disarms BEFORE `onConfirm`
+ *    runs, so nothing it does can find the button still armed.
  */
 
 /** A confirming tap sooner than this after arming is the same gesture (rule 2). */

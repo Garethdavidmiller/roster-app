@@ -77,15 +77,13 @@ export function periodByNum(n) {
 }
 
 /**
- * The period number as PRINTED ON THE CHILTERN PAYSLIP. The payslip counts the cumulative
- * WEEK within the tax year — each 4-weekly period advances it by 4 — and RESETS every April.
- * So period 1 of a tax year (April) is "Period 4", period 2 is "Period 8", … period 12 is
- * "Period 48" (13 Feb 2026, the anchor), period 13 is "Period 52". Confirmed by Gareth
- * Jul 2026 (April's payslip says Period 4; the anchor 13 Feb 2026 says Period 48).
+ * The period number as PRINTED ON THE CHILTERN PAYSLIP: the cumulative WEEK within the tax year — each
+ * 4-weekly period advances it by 4 — RESET every April. So April is "Period 4", … the 13 Feb 2026 anchor
+ * "Period 48", the last "Period 52" (confirmed by Gareth, Jul 2026).
  *
- * This is DISPLAY-ONLY: it resets 52→4 each April, so it is neither unique across years nor
- * monotonic. The internal `p.num` stays the storage key and the value for tax-year maths. Never
- * store or key off this value; only show it.
+ * DISPLAY-ONLY: it resets 52→4 each April, so it is neither unique across years nor monotonic. The internal
+ * `p.num` stays the storage key and the value for tax-year maths. Never store or key off this value; only
+ * show it.
  * @param {{ num: number }} p - A period object from getPeriods().
  * @returns {number} The printed payslip period number (4, 8, … 48, 52).
  */
@@ -263,11 +261,11 @@ export function _setSelectPeriod(/** @type {HTMLElement|null} */ sel, /** @type 
   for (const o of /** @type {HTMLSelectElement} */ (sel).options) {
     if (+o.value === pNum) {
       o.selected = true;
-      // SAY SO. Setting `selected` fires no event, and what a member READS is the enhanced trigger
-      // beside it, which repaints on a signal — without this, ←/→ moved every figure while the picker
-      // went on naming the period left (a wrong TAX YEAR under a take-home figure).
-      // Deliberately NOT bubbling: this fires on the initial load too, and paycalc delegates `input`
-      // on #hoursCard to mark the hours touched. The trigger listens on the select itself.
+      // SAY SO. Setting `selected` fires no event, and what a member READS is the enhanced trigger beside it,
+      // which repaints on a signal — without this, ←/→ moved every figure while the picker went on naming the
+      // period left (a wrong TAX YEAR under a take-home figure). Deliberately NOT bubbling: this fires on the
+      // initial load too, and paycalc delegates `input` on #hoursCard to mark the hours touched. The trigger
+      // listens on the select itself.
       /** @type {HTMLSelectElement} */ (sel).dispatchEvent(new Event('input', { bubbles: false }));
       return;
     }
@@ -304,16 +302,14 @@ export function appendPayslipOptions(sel, periods, { currentPNum } = {}) {
 }
 
 /**
- * Make a "from which payslip?" select able to SHOW the payslip already on record (paycalc-3-8).
- *
- * The pension opt-out start, the student-loan stop and a chosen grade's first payslip list the
- * payslips the member can see, and setting a select to a value no option carries selects nothing —
- * so a recorded payslip the list no longer reaches came up blank, read as "still deducted", and the
- * next save erased the loan stop and MOVED the opt-out start.
+ * Make a "from which payslip?" select able to SHOW the payslip already on record. The pension opt-out start,
+ * the student-loan stop and a chosen grade's first payslip list the payslips the member can see, and a select
+ * set to a value no option carries selects nothing — so an unreachable recorded payslip came up blank, read
+ * as "still deducted", and the next save erased the loan stop and MOVED the opt-out start.
  *
  * So the recorded payslip is offered ahead of the rest, worded as every payslip list words one
- * (`appendPayslipOptions`) — or, when the grid no longer generates it, as "An earlier payslip". The
- * record is then what the control shows, what `calculate()` reads and what a save writes back.
+ * (`appendPayslipOptions`) — or, when the grid no longer generates it, as "An earlier payslip". The record is
+ * then what the control shows, what `calculate()` reads and what a save writes back.
  * @param {HTMLSelectElement} sel
  * @param {number|null} num  the recorded payslip (internal `p.num`); nothing is added for none
  */
@@ -496,12 +492,11 @@ export function ytdAutoSource(ty, now = new Date()) {
 export function ytdSourceToStamp(raw, hasFigures, ty, now = new Date(), firstPNum = _firstEmployed()) {
   if (raw != null || !hasFigures) return null;
   const src = ytdAutoSource(ty, now);
-  // NEVER A PAYSLIP THAT CANNOT BE IN HAND (21 Nov 2026) — the picker's rule. Before the year's first
-  // payday `ytdAutoSource` names a payslip not yet issued, so last year's totals typed in March were
-  // read as April's (May charged £2,967.84 where £435.00 was right).
-  // …AND NEVER FILED LATER EITHER (24 Nov 2026): recording nothing let the first load after that
-  // payslip's cut-off file them against it (a K code: about £1,650 where £770.40 was right). So the
-  // marker is recorded instead.
+  // NEVER A PAYSLIP THAT CANNOT BE IN HAND — the picker's rule. Before the year's first payday
+  // `ytdAutoSource` names a payslip not yet issued, so last year's totals typed in March were read as April's
+  // (May charged £2,967.84 where £435.00 was right). …AND NEVER FILED LATER EITHER: recording nothing let the
+  // first load after that payslip's cut-off file them against it (a K code: about £1,650 where £770.40 was
+  // right). So the marker is recorded instead.
   const srcP = periodByNum(src);
   return srcP && ytdSourceOffered(srcP, ty, now, firstPNum) ? src : YTD_SRC_EARLY;
 }
@@ -518,10 +513,10 @@ export const YTD_SRC_EARLY = 'early';
 
 /**
  * The source to MOVE `ty`'s Year to Date figures to as they are typed again, or null. Stamped on first entry
- * only, new totals over an older source double-counted a payslip's pay (£628.80 tax for £435.00, 23 Oct
- * 2026). When the source is OLDER than the payslip `ytdCopyFrom` names, the figures are taken to come from
- * that one (the note names it, the picker corrects it). Unrecorded → the stamp's business; a deliberate '0'
- * stays detached; a paid payslip or a newer source is left alone.
+ * only, new totals over an older source double-counted a payslip's pay (£628.80 tax for £435.00). When the
+ * source is OLDER than the payslip `ytdCopyFrom` names, the figures are taken to come from that one (the note
+ * names it, the picker corrects it). Unrecorded → the stamp's business; a deliberate '0' stays detached; a
+ * paid payslip or a newer source is left alone.
  * @param {string|null} raw  what storage holds
  * @param {{ p: Period|undefined, ty: { first: number }, now?: Date, firstPNum?: number }} a
  * @returns {number|null}

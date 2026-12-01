@@ -3,10 +3,9 @@
 // A PAYSLIP'S GRADE — which grade each of its days was worked under
 // ============================================
 //
-// The Pay Calculator used to hold ONE grade for a member, so a promotion re-priced every payslip they
-// had ever had at the new grade's rates, and a payslip that SPANNED the change could be right for
-// neither side. A grade now has a date (`roleHistory`, read by roster-roles.js), and this module turns
-// that into what a payslip needs: the grades its 28 days were worked under, with the days on each.
+// A grade has a date (`roleHistory`, read by roster-roles.js), so a promotion re-prices nothing before it and
+// a payslip that SPANS the change is right on both sides. This module turns that into what a payslip needs:
+// the grades its 28 days were worked under, with the days on each.
 //
 //   gradeDays(member, p, setting)  → [{ grade, days }]   the payslip's days, by grade
 //   payslipPriced(parts)           → whether every day of them has a grade with rates
@@ -19,24 +18,23 @@
 //   rosterGradeLine(stretches)     → those in words, under the Grade box
 //   gradeChangeNote(stretches, d)  → the one-time line for a member whose grade changes on the roster
 //
-// THE SETTING. `grade` is 'roster' (the default: follow the roster's dated grades) or a grade the
-// member chose themselves ('cea' | 'ces'), which covers every payslip from `from` (a period number)
-// on; the payslips before it still follow the roster. A manual grade is for what the roster cannot
-// know — acting up, or a roster row not yet corrected — and it applies to WHOLE payslips: only the
-// roster's own dates split one.
+// THE SETTING. `grade` is 'roster' (the default: follow the roster's dated grades) or a grade the member
+// chose themselves ('cea' | 'ces'), which covers every payslip from `from` (a period number) on; the payslips
+// before it still follow the roster. A manual grade is for what the roster cannot know — acting up, or a
+// roster row not yet corrected — and it applies to WHOLE payslips: only the roster's own dates split one.
 //
-// BY DAYS, NOT BY SHIFTS (owner decision, 13 Nov 2026). A payslip that spans a change of grade is
-// priced at each grade's rate weighted by the days on each side: 7 days as a CEA and 21 as a CES is
-// (7 × £21.49 + 21 × £22.60) / 28 = £22.3225 an hour. For the contracted hours that is exactly what
-// paying each day at its own grade gives (35h + 105h of the 140); for premium hours it is an
-// estimate, because hours are stored per PAYSLIP and nothing finer says which side of the change a
-// Saturday fell on — the back-pay card's first-period fraction makes the same choice for the same
-// reason (PAYCALC_BACKPAY.md → "THE FIRST PERIOD IS A FRACTION"). Inventing a split would look more precise
-// and be less true. VALIDATION_REGISTER.md holds the row to confirm against the real payslip.
+// BY DAYS, NOT BY SHIFTS (owner decision, 13 Nov 2026). A payslip that spans a change of grade is priced at
+// each grade's rate weighted by the days on each side: 7 days as a CEA and 21 as a CES is (7 × £21.49 + 21 ×
+// £22.60) / 28 = £22.3225 an hour. For the contracted hours that is exactly what paying each day at its own
+// grade gives (35h + 105h of the 140); for premium hours it is an estimate, because hours are stored per
+// PAYSLIP and nothing finer says which side of the change a Saturday fell on — the back-pay card's
+// first-period fraction makes the same choice (PAYCALC_BACKPAY.md → "THE FIRST PERIOD IS A FRACTION").
+// Inventing a split would look more precise and be less true. VALIDATION_REGISTER.md holds the row to confirm
+// against the real payslip.
 //
-// ONE FIGURE, EXACTLY, WHEN THE GRADES AGREE. `byDays` returns the shared value itself whenever every
-// part has the same figure — every payslip of a member who never changed grade — so nothing that was
-// priced before this module existed moves by a rounding error. Pure: no DOM, no storage.
+// ONE FIGURE, EXACTLY, WHEN THE GRADES AGREE. `byDays` returns the shared value itself whenever every part
+// has the same figure — every payslip of a member who never changed grade — so nothing moves by a rounding
+// error. Pure: no DOM, no storage.
 
 import { GRADES } from './paycalc-calc.js';
 import { gradeForRole } from './roster-data.js';

@@ -1,24 +1,22 @@
 // @ts-check
 /**
- * paycalc-fill-year.js — "Fill this tax year from your calendar": the bulk form of the
- * single-period roster pre-fill, and the rules that make a bulk write safe against pay data.
+ * paycalc-fill-year.js — "Fill this tax year from your calendar": the bulk form of the single-period roster
+ * pre-fill, and the rules that make a bulk write safe against pay data.
  *
- * The single fill is good and almost nobody has history: the HPP estimate, the back-pay accrual
- * and the year-so-far summary all sharpen with filled periods, but populating a year meant
- * visiting thirteen periods by hand. One action now runs the SAME conservative engine
- * (getRosterSuggestion — premium categories only, no guessed weekday hours) across every period
- * the year-so-far block lists under "Not entered yet", and no others.
+ * One action runs the SAME conservative engine (getRosterSuggestion — premium categories only, no guessed
+ * weekday hours) across every period the year-so-far block lists under "Not entered yet", and no others, so
+ * the HPP estimate, the back-pay accrual and the year so far can sharpen without visiting thirteen periods by
+ * hand.
  *
- * Seven rules, each the difference between a convenience and a data-loss bug. The first four decide
- * WHICH periods may be written and how a fill is marked; 5, 6 and 7 are numbered where they bite, in
- * the loop below (5 — keep what the calendar does not own; 6 — a receipt counts only a verified
- * write; 7 — re-ask eligibility after the await):
+ * Seven rules, each the difference between a convenience and a data-loss bug. The first four decide WHICH
+ * periods may be written and how a fill is marked; 5, 6 and 7 are numbered where they bite, in the loop below
+ * (5 — keep what the calendar does not own; 6 — a receipt counts only a verified write; 7 — re-ask
+ * eligibility after the await):
  *
  *  1. NEVER A PERIOD WITH ENTERED DATA. Eligibility is the EXACT test the "Not entered yet" list
  *     uses (priced + paid + employed + isDataEmpty), so the button fills precisely what that line
- *     names. PRICED too (17 Nov 2026): a payslip worked under a role with no rates is left out of that
- *     list, and the fill wrote it anyway — a member moved into management had a payslip from then
- *     filled, and named in the receipt, that no surface of the page will ever price.
+ *     names. PRICED too: a payslip worked under a role with no rates is not in that list, and must
+ *     not be filled and named in the receipt when no surface of the page will ever price it.
  *  2. A CORRUPT PERIOD IS NEVER WRITTEN. readSavedPeriod's error state means "something is here
  *     we could not read" — overwriting it destroys whatever it held. It is skipped and counted.
  *  3. NO BASE-ONLY FILLS. The single fill may fall back to the base roster because its result
@@ -29,17 +27,14 @@
  *     _saveRosterSnap writes), so opening it shows the gold roster-suggested state and the
  *     result card's provenance chip, exactly like the single fill.
  *
- * A QUIET PAYSLIP IS AN ANSWER (18 Nov 2026). On the calendar's COMPLETE answer (rule 3: recorded
- * changes loaded from the server) a payslip with no special-rate day has no special-rate hours, and
- * basic pay needs nothing typed. It used to be left alone ("No special-rate hours to add"), so it
- * stayed "Not entered yet" for good — on a Monday-to-Friday line, the whole year, out of the year so
- * far, the Holiday Pay Premium and back pay. It is now written CHECKED (`noSpecialHours`, which counts
- * as entered — isDataEmpty), under the same rules as a fill: never on a cached, base-only or late
- * answer, a verified write, and a snapshot holding the calendar's "none".
+ * A QUIET PAYSLIP IS AN ANSWER. On the calendar's COMPLETE answer (rule 3) a payslip with no special-rate day
+ * has no special-rate hours, and left alone it stayed "Not entered yet" for good. It is written CHECKED
+ * (`noSpecialHours`, which counts as entered — isDataEmpty), under the same rules as a fill: never on a
+ * cached, base-only or late answer, a verified write, and a snapshot holding the calendar's "none".
  *
- * Pure orchestration over INJECTED deps (fetch, suggest, read, write), so the interleavings and
- * all seven rules run in Node — paycalc-fill-year.test.mjs, a describe block per rule. The DOM
- * button and the post-fill refresh live in paycalc-year-card.js.
+ * Pure orchestration over INJECTED deps (fetch, suggest, read, write), so the interleavings and all seven
+ * rules run in Node — paycalc-fill-year.test.mjs, a describe block per rule. The DOM button and the post-fill
+ * refresh live in paycalc-year-card.js.
  */
 
 import { HM_PAIRS, isDataEmpty } from './paycalc-format.js';
@@ -50,10 +45,9 @@ import { emptyPeriodData } from './paycalc-form-data.js';
 export const FETCH_TIMEOUT_MS = 15000;
 
 /**
- * A fetch's answer, or 'timeout' once `ms` pass without one. EVERY fetch a fill waits on goes through
- * this — the loop's, and the card's re-fetch of the payslip on screen afterwards, which had no limit
- * and so could hold the fill for ever after the loop itself had finished (paycalc-2-14). A rejection
- * is the fetch's own, passed on to the caller.
+ * A fetch's answer, or 'timeout' once `ms` pass without one. EVERY fetch a fill waits on goes through this —
+ * the loop's, and the card's re-fetch of the payslip on screen afterwards, which could otherwise hold the
+ * fill for ever after the loop had finished. A rejection is the fetch's own, passed on to the caller.
  * @template T @param {Promise<T>} promise @param {number} ms @returns {Promise<T|'timeout'>}
  */
 export async function answerWithin(promise, ms) {
@@ -117,30 +111,22 @@ export async function fillYearFromCalendar({ periods, member, now, deps }) {
         // rule 3 — never half-know. Only 'loaded' is the server's answer: 'cached' (the device's
         // persistent cache answering offline), 'base-only' and 'timeout' are all unreached.
         if (state !== 'loaded') { unreached.push(p); continue; }
-        // RULE 7 — RE-ASK ELIGIBILITY AFTER THE AWAIT (72-hour review). The member can type into a
-        // payslip while the fill is waiting on the network; eligibility decided before the loop is
-        // then stale, and the write below would replace what they typed with the calendar's guess.
+        // RULE 7 — RE-ASK ELIGIBILITY AFTER THE AWAIT. The member can type into a payslip while the fill
+        // waits on the network; eligibility decided before the loop is then stale, and the write below would
+        // replace what they typed with the calendar's guess.
         const fresh = deps.readSaved(p.num);
         if (fresh?.error) { corrupt.push(p); continue; }
         if (fresh?.data && !isDataEmpty(fresh.data)) continue;         // now entered — theirs, not ours
         // No suggestion on this complete answer is the calendar saying NONE: the payslip is written as
         // checked rather than left out (the header — a quiet payslip is an answer).
         const s = deps.suggest(p, member);
-        // RULE 5 — PRESERVE WHAT THE CALENDAR DOES NOT OWN (v22.13).
-        //
-        // This used to be `{ ...emptyPeriodData() }` — a fresh object — and that was silent data
-        // loss. `isDataEmpty` means "has no CALCULATION INPUTS", which is the right question for
-        // eligibility (a period holding only a payslip figure genuinely cannot produce an estimate,
-        // so filling it IS correct). It is not the same question as "holds nothing worth keeping":
-        // actual gross/net/tax/NI and a custom pension are all invisible to it. A historical period
-        // with those and no premium hours was therefore judged fillable and then overwritten, and
-        // the member's own typed figures went with no message. Reported by external review and
-        // reproduced.
-        //
-        // So: the empty schema underneath (no key may be MISSING, or a later read sees a hole), the
-        // saved period on top of it, and only then the calendar's own fields. Widening
-        // `isDataEmpty` would have been the wrong fix — its other callers correctly need the
-        // narrower meaning.
+        // RULE 5 — PRESERVE WHAT THE CALENDAR DOES NOT OWN. `isDataEmpty` means "has no CALCULATION INPUTS" —
+        // right for eligibility (a period holding only a payslip figure cannot produce an estimate, so
+        // filling it IS correct), but not "holds nothing worth keeping": actual gross/net/tax/NI and a custom
+        // pension are invisible to it, and a fresh object overwrote them with no message. So: the empty
+        // schema underneath (no key may be MISSING, or a later read sees a hole), the saved period on top,
+        // and only then the calendar's own fields. Do not widen `isDataEmpty` instead — its other callers
+        // need the narrower meaning.
         const savedData = fresh?.data;
         const data = /** @type {Record<string, any>} */ ({ ...emptyPeriodData(), ...(savedData || {}) });
         const snap = /** @type {Record<string, any>} */ ({});
@@ -150,13 +136,10 @@ export async function fillYearFromCalendar({ periods, member, now, deps }) {
             snap[hId] = s ? s[hId] : 0; snap[mId] = s ? s[mId] : 0;   // rule 4 — same shape as _saveRosterSnap
         }
         if (!s) data.noSpecialHours = true;                            // the calendar's none, checked
-        // RULE 6 — A RECEIPT ONLY COUNTS A VERIFIED WRITE (v22.13). `lsSet` is deliberately
-        // forgiving: iOS private mode, a full quota and a locked-down browser all throw, and a
-        // preference that fails to save is not worth crashing a page over. A BULK write onto pay
-        // data reads that silence as success and then tells the member "Filled 5 payslips" when
-        // some were not saved at all — the same shape as the migration defect `lsSetVerified`
-        // exists for. `write` therefore returns a boolean, and only a true lands in `filled` (or, for
-        // the calendar's none, in `checked`).
+        // RULE 6 — A RECEIPT ONLY COUNTS A VERIFIED WRITE. `lsSet` deliberately swallows a failed write (iOS
+        // private mode, a full quota, a locked-down browser), and a bulk write onto pay data would read that
+        // silence as success and say "Filled 5 payslips" when some were not saved. `write` therefore returns
+        // a boolean, and only a true lands in `filled` (or, for the calendar's none, in `checked`).
         if (!deps.write(p.num, data, snap)) unsaved.push(p);
         else if (s) filled.push(p);
         else checked.push(p);

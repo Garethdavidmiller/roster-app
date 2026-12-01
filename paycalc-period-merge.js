@@ -2,17 +2,16 @@
 /**
  * paycalc-period-merge.js — what a payslip's save may write when another tab has saved it too.
  *
- * Owns: the three-way merge of one payslip's saved entries (`planPeriodSave`) — the version this
- *   form was opened from (the BASE), what storage holds NOW (the DISK) and what the form says (the
- *   FORM) — and the question put to the member when the merge cannot decide (`periodSaveQuestion`).
- * Does NOT own: reading or writing storage, the dialog, or WHEN a save runs (paycalc-app.js's
- *   autosave), nor how a field is read from the form (paycalc-form-data.js). Pure: no DOM, no storage.
+ * Owns: the three-way merge of one payslip's saved entries (`planPeriodSave`) — the version this form was
+ * opened from (the BASE), what storage holds NOW (the DISK) and what the form says (the FORM) — and the
+ * question put to the member when the merge cannot decide (`periodSaveQuestion`).
+ * Does NOT own: reading or writing storage, the dialog, or WHEN a save runs (paycalc-app.js's autosave), nor
+ * how a field is read from the form (paycalc-form-data.js). Pure: no DOM, no storage.
  * Edit here for: a new saved field's merge unit and plain-English name (`PERIOD_UNITS`).
  *
- * WHY IT EXISTS (Nov 2026). Every save wrote the whole form. Open one payslip in two tabs, change
- * Saturday in the first and Sunday in the second, and the second tab's save put its stale Saturday
- * back over the first tab's — "Entries saved" in both, and one change gone. A browser tab can sit
- * open for days, so this is ordinary use, not a race.
+ * WHY IT EXISTS: a save that writes the whole form lets a second tab's save put its stale Saturday back over
+ * the first tab's new one — "Entries saved" in both, and one change gone. A browser tab can sit open for
+ * days, so this is ordinary use, not a race.
  *
  * THE RULE, per unit:
  *   - only this tab changed it since the base  → the form's value;
@@ -20,23 +19,21 @@
  *   - both, to the same value                  → that value;
  *   - both, to different values                → a CONFLICT: nothing is written and the member is
  *                                                asked which to keep. Never a silent pick.
- * A payslip CLEARED elsewhere (base held entries, disk holds none) is asked about too: merging field
- * by field would write back a half of what the other tab deliberately removed, and dropping this tab's
- * edit would lose what the member just typed. Saved entries changed elsewhere into something
- * unreadable are asked about rather than overwritten. A disk still byte-identical to the base takes
- * the form exactly as it is — the single-tab path, unchanged.
+ * A payslip CLEARED elsewhere (base held entries, disk holds none) is asked about too: merging field by field
+ * would write back half of what the other tab deliberately removed, and dropping this tab's edit would lose
+ * what the member just typed. Saved entries changed elsewhere into something unreadable are asked about
+ * rather than overwritten. A disk still byte-identical to the base takes the form exactly as it is — the
+ * single-tab path, unchanged.
  *
- * AN HOURS ROW IS ONE UNIT, not two fields. Merged field by field, 8h → 3h in one tab and
- * 8h → 8h 30m in the other wrote 3h 30m, a figure nobody typed.
+ * AN HOURS ROW IS ONE UNIT, not two fields: merged field by field, 8h → 3h in one tab and 8h → 8h 30m in the
+ * other wrote 3h 30m, a figure nobody typed.
  *
- * A CALENDAR SUGGESTION IS NOT AN EDIT. A gold box shows the calendar's figure without the member
- * having typed it (paycalc.md: viewing never saves). When storage has a figure there that another tab
- * TYPED, that figure wins over the suggestion, rather than being asked about as though this tab had
- * changed it.
+ * A CALENDAR SUGGESTION IS NOT AN EDIT (paycalc.md: viewing never saves). When storage has a figure there
+ * that another tab TYPED, that figure wins over the gold suggestion, rather than being asked about as though
+ * this tab had changed it.
  *
- * The storage `storage` event is only a prompt to pull the other tab's figures early: every save
- * checks the disk itself, because a tab can miss the event (asleep, discarded, or the other write
- * happened while this one was loading).
+ * The `storage` event is only a prompt to pull the other tab's figures early: every save checks the disk
+ * itself, because a tab can miss the event (asleep, discarded, or still loading).
  */
 
 import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';

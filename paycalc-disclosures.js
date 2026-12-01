@@ -2,20 +2,17 @@
 /**
  * paycalc-disclosures.js — the Pay page's button-and-panel disclosures: ONE open/close core.
  *
- * Owns: `setDisclosure` (a disclosure to a GIVEN state), `toggleDisclosure` (the click), and the
- *   page's named disclosures built on them — Hours "more options", the HPP card's calculation
- *   details, the result card's full breakdown, the back-pay card's breakdown — plus two that are not
- *   built on it: the disclaimer's More/Less, which has no panel and no arrow, and the payslip check's
- *   extra lines, which open by `hidden` and carry no state class — each keeps its own few lines rather
- *   than bending the core to fit.
- * Does NOT own: the collapsible CARDS (overlay.js → initCardCollapse), or when a disclosure opens
- *   itself (paycalc-app.js → loadPeriodData opens Hours "more options" over saved extras).
+ * Owns: `setDisclosure` (a disclosure to a GIVEN state), `toggleDisclosure` (the click), and the page's named
+ * disclosures built on them — Hours "more options", the HPP card's calculation details, the result card's
+ * full breakdown, the back-pay card's breakdown — plus two that are not built on it: the disclaimer's
+ * More/Less, which has no panel and no arrow, and the payslip check's extra lines, which open by `hidden` and
+ * carry no state class — each keeps its own few lines rather than bending the core to fit.
+ * Does NOT own: the collapsible CARDS (overlay.js → initCardCollapse), or when a disclosure opens itself
+ * (paycalc-app.js → loadPeriodData opens Hours "more options" over saved extras).
  *
- * Split out of paycalc-app.js (16 Nov 2026) with the coordinator at its ratchet cap: none of this
- * closes over the coordinator's state, and every disclosure on the page shares one rule — the button's
- * `aria-expanded` and its arrow glyph follow the panel, on the click AND on a programmatic open. A
- * class alone once told a screen reader "collapsed" about an open panel. Tested by
- * paycalc-disclosures.test.mjs.
+ * Every disclosure on the page shares one rule — the button's `aria-expanded` and its arrow glyph follow the
+ * panel, on the click AND on a programmatic open. A class alone once told a screen reader "collapsed" about
+ * an open panel. Tested by paycalc-disclosures.test.mjs.
  */
 
 /**
@@ -78,9 +75,10 @@ export function toggleBpBreakdown() {
   });
 }
 
-/** The payslip check's extra lines ("Compare more payslip lines") — plain aria-expanded/hidden, no state
- *  class, so not the core above. Restoring saved figures opens it too (paycalc-form-data.js → writeFormData).
- *  Moved from paycalc-app.js (Nov 2026). */
+/**
+ * The payslip check's extra lines ("Compare more payslip lines") — plain aria-expanded/hidden, no state
+ * class, so not the core above. Restoring saved figures opens it too (paycalc-form-data.js → writeFormData).
+ */
 export function toggleActualMore() {
   const _b = /** @type {HTMLButtonElement} */ (document.getElementById('actualMoreBtn'));
   const _w = document.getElementById('actualMoreWrap');

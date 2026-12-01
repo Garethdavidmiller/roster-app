@@ -35,10 +35,10 @@ import { resolveHppForPeriod, readHppState, _varPayForPeriod, _hoursEstimate, pr
 // Called at the end of calcHPP() so it refreshes whenever the main calculation runs.
 
 /**
- * Commit the prior-year premium typed on the card of payslip year `ty` into THAT year's prior year,
- * and repaint the section. The caller commits on `change` (leaving the field), never per keystroke,
- * which flashed "✓ Confirmed £8.00" on the way to 843 and let a stray key delete a confirmed figure.
- * The first tax year on record has no prior year to commit to.
+ * Commit the prior-year premium typed on the card of payslip year `ty` into THAT year's prior year, and
+ * repaint the section. The caller commits on `change` (leaving the field), never per keystroke, which would
+ * flash "✓ Confirmed £8.00" on the way to 843 and let a stray key delete a confirmed figure. The first tax
+ * year on record has no prior year to commit to.
  * @param {TaxYear} ty - the viewed payslip's tax year @param {string} raw - the field's text
  */
 export function commitPriorHppActual(ty, raw) {
@@ -129,13 +129,12 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
     est = 0;
   }
 
-  // If no stored estimate yet, compute on the fly so the prior-year HPP section
-  // is populated on first login even before the user has visited a prior-year period.
-  // ONLY WHILE THAT YEAR'S SOURCE IS ITS HOURS (17 Nov 2026). A year whose member chose to type the
-  // figure, or to work it from Year to Date pay, has nothing from them yet: an hours figure stored here
-  // was then read back under THEIR choice's name ("Your figure — Entered by you", or "Rough estimate
-  // from your Year to Date pay"), counted as done, and taken to the January payslip — a figure not on
-  // record, dressed as one (paycalc.md invariant 1). Nothing is computed; the block asks for theirs.
+  // If no stored estimate yet, compute on the fly so the prior-year section is populated on first login,
+  // before any prior-year period is visited — ONLY WHILE THAT YEAR'S SOURCE IS ITS HOURS. A year whose member
+  // chose to type the figure, or to work it from Year to Date pay, has nothing from them yet: an hours figure
+  // stored here would be read back under THEIR choice's name, counted as done and taken to the January
+  // payslip — a figure not on record, dressed as one (paycalc.md invariant 1). Nothing is computed; the block
+  // asks for theirs.
   if (est === 0 && !hasActual && source === 'hours') {
     const _priorPeriods = periodsInTaxYear(priorTy, getPeriods());
 

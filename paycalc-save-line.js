@@ -1,42 +1,39 @@
 // @ts-check
 /**
- * paycalc-save-line.js — the Pay Calculator's "not saved" line: what it says, what its Retry runs, and
- * who hears it change.
+ * paycalc-save-line.js — the Pay Calculator's "not saved" line: what it says, what its Retry runs, and who
+ * hears it change.
  *
- * Owns: which failure the line is about, the Retry beside it, the SETTING fields storage has not yet
- *   kept, when a later save may end the line, the Retry's focus when it hides, and the live region
- *   that speaks a change of state — and the status line's words for a payslip (`saveStatusWords`).
- * Does NOT own: the writes themselves, or reading storage (paycalc-app.js → `_commit`,
- *   `persistSetting`, `clearPeriod`, `updateSaveStatus`, which call in here).
+ * Owns: which failure the line is about, the Retry beside it, the SETTING fields storage has not yet kept,
+ * when a later save may end the line, the Retry's focus when it hides, and the live region that speaks a
+ * change of state — and the status line's words for a payslip (`saveStatusWords`).
+ * Does NOT own: the writes themselves, or reading storage (paycalc-app.js → `_commit`, `persistSetting`,
+ * `clearPeriod`, `updateSaveStatus`, which call in here).
  *
- * Out of paycalc-app.js (28 Nov 2026), where it was three loose variables that two code paths could
- * each leave half-updated. The e2e half is e2e/paycalc-saving.spec.js; the rules are pinned without a
- * browser by test/paycalc-save-line.test.mjs.
+ * One object, so no two code paths can each leave the line half-updated. The e2e half is
+ * e2e/paycalc-saving.spec.js; the rules are pinned without a browser by test/paycalc-save-line.test.mjs.
  *
  * ── THE RULES ─────────────────────────────────────────────────────────────────────────────────
  *
- * 1. THE WORDS AND THE RETRY ARE ONE FAILURE'S. The line's text and the Retry beside it change
- *    together or not at all. They were set apart: a setting refused while a Clear's failure stood kept
- *    the Clear's Retry under the setting's words, so "⚠ Not saved — try again" deleted the payslip's
- *    entries on one tap, without the two-tap confirm.
- * 2. A LINE ABOUT THE FORM OUTRANKS A SETTING'S. A setting refused while the form's line stands
- *    changes NOTHING on screen. It is not lost: every way that line can end stores or supersedes it —
- *    a form save that lands writes the whole form, the setting's field with it; a Clear that lands
- *    deletes the payslip's entries, which is what was asked for last; loading a payslip afresh shows
- *    what storage holds, as it does for typed figures. The form's line is the one to keep because only
- *    a whole-form save can end it truthfully — a setting writes its own fields and nothing typed.
- * 3. "SAVED" ONLY FOR WHAT STORAGE KEPT. A setting's line is ended by a setting's verified write only
- *    once every setting field refused since the line went up is stored. So a setting write CARRIES
- *    the refused fields too (`settingFields`): the student-loan skip saving after a refused Pension
- *    change stores the Pension change with it, rather than saying "saved" over it.
- * 4. A HIDDEN RETRY GIVES ITS FOCUS TO THE LINE. Retry hides the moment nothing is left to retry; if
- *    it held keyboard focus then, focus goes to the status line (`tabindex="-1"`), which reads out what
- *    happened, rather than dropping to <body> and the top of the page.
- * 5. A CHANGE OF STATE IS SPOKEN, A KEYSTROKE IS NOT. The status line repaints on every typed save,
- *    so it carries no live region (it would speak each keystroke). A separate off-screen region speaks
- *    only when the line goes up or changes its words, and when a write ends it ("saved again"). A
- *    payslip loaded afresh ends it silently: that is a new payslip, not a recovery. Where focus moved
- *    to the line (rule 4), the move speaks it, and the region is emptied rather than said twice.
+ * 1. THE WORDS AND THE RETRY ARE ONE FAILURE'S. The line's text and the Retry beside it change together or
+ *    not at all: set apart, a Clear's Retry stayed under a refused setting's words, so "⚠ Not saved — try
+ *    again" deleted the payslip's entries on one tap, without the two-tap confirm.
+ * 2. A LINE ABOUT THE FORM OUTRANKS A SETTING'S. A setting refused while the form's line stands changes
+ *    NOTHING on screen. It is not lost: every way that line can end stores or supersedes it — a form save
+ *    writes the whole form, the setting's field with it; a Clear deletes the entries, as asked last; loading
+ *    a payslip afresh shows what storage holds. Only a whole-form save can end the form's line truthfully — a
+ *    setting writes its own fields and nothing typed.
+ * 3. "SAVED" ONLY FOR WHAT STORAGE KEPT. A setting's line is ended by a setting's verified write only once
+ *    every setting field refused since the line went up is stored. So a setting write CARRIES the refused
+ *    fields too (`settingFields`): the student-loan skip saving after a refused Pension change stores the
+ *    Pension change with it, rather than saying "saved" over it.
+ * 4. A HIDDEN RETRY GIVES ITS FOCUS TO THE LINE. Retry hides the moment nothing is left to retry; if it held
+ *    keyboard focus then, focus goes to the status line (`tabindex="-1"`), which reads out what happened,
+ *    rather than dropping to <body> and the top of the page.
+ * 5. A CHANGE OF STATE IS SPOKEN, A KEYSTROKE IS NOT. The status line repaints on every typed save, so it
+ *    carries no live region. A separate off-screen region speaks only when the line goes up or changes its
+ *    words, and when a write ends it ("saved again"). A payslip loaded afresh ends it silently: that is a new
+ *    payslip, not a recovery. Where focus moved to the line (rule 4), the move speaks it, and the region is
+ *    emptied rather than said twice.
  */
 
 import { setStatus } from './status-text.js';

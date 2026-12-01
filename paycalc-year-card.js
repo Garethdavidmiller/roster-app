@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * paycalc-year-card.js — the "This tax year so far" sidebar card, and the fill-the-year control
- * beside its "Not entered yet" line.
+ * paycalc-year-card.js — the "This tax year so far" sidebar card, and the fill-the-year control beside its
+ * "Not entered yet" line.
  *
  * The RENDER half is `_renderYearSoFar` (the per-payslip sum and the rough projection). Around it:
  *
@@ -9,10 +9,9 @@
  *    gains "Fill these from your calendar". No confirm — it cannot overwrite anything
  *    (paycalc-fill-year.js rule 1) — and a receipt afterwards, because a bulk action's follow-up
  *    question is always "which ones?".
- *  - THE FROM-ZERO STATE. Hiding the block until one payslip had hours hid the button from exactly
- *    the member the bulk fill helps most. With nothing entered but paid periods waiting, a slim
- *    variant renders: the count, the missing list, the button —
- *    no totals rows, because there is nothing to total.
+ *  - THE FROM-ZERO STATE. With nothing entered but paid periods waiting, a slim variant renders —
+ *    the count, the missing list, the button, no totals — rather than hiding the button from exactly
+ *    the member the bulk fill helps most.
  *  - THE POST-FILL ORDER: re-fetch the ON-SCREEN period's recorded changes (the fill loop leaves
  *    the suggestion module's map on the last period it visited), hand the receipt to the
  *    coordinator (which reloads the visible form if it was one of the filled ones, then
@@ -72,11 +71,10 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     if (!el) return;
     _lastArgs = { ty, plan, pgLoan, slPaidOffFromP, bpLump };
     const taxCode = (/** @type {HTMLInputElement} */ (document.getElementById('taxCode'))?.value || '1257L');
-    // The HPP landing INSIDE this tax year is the PRIOR year's premium — a year's HPP is paid the
-    // January AFTER it ends — so read the flags for THAT year, not the viewed one (v18.84: reading
-    // hppIncKey(ty) asked the viewed year, whose own premium isn't paid until a year later, so the
-    // tick came off the wrong year and the lump never joined these totals). Same single source as
-    // the result card's _hppTy, asked from the other direction.
+    // The HPP landing INSIDE this tax year is the PRIOR year's premium — a year's HPP is paid the January
+    // AFTER it ends — so read the flags for THAT year, not the viewed one (else the tick comes off the wrong
+    // year and the lump never joins these totals). Same single source as the result card's _hppTy, asked from
+    // the other direction.
     const _ysHpp = hppPaidInTaxYear(ty, getPeriods(), CONFIG.TAX_YEARS);
     const _ysHppTy = _ysHpp ? _ysHpp.taxYear : null;
     const _ysHppIncluded = !!_ysHppTy && lsGet(hppIncKey(_ysHppTy)) === '1';
@@ -85,12 +83,11 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     const hppLump = (_ysHppIncluded && _ysHppAmount > 0) ? { amount: _ysHppAmount } : null;
     const y = computeYearSoFar(ty, { taxCode, plan, pgLoan, slPaidOffFromP, bpLump, hppLump });
 
-    // While a fill runs, a recalculation still rebuilds this block — and a fresh, enabled-looking
-    // button whose taps `_filling` then ignored read as broken. It keeps saying what it is doing
-    // (paycalc-2-8).
-    // And while the page is UNREAD it is drawn locked, as paycalc-unread.js → paintUnread locks the one it
-    // finds — marked, so a read that works releases it: a block rebuilt then (a fill's own error path)
-    // drew a live button whose every write the gate refuses (review of v27.72).
+    // While a fill runs, a recalculation still rebuilds this block, so the button keeps saying what it is
+    // doing rather than reappearing enabled-looking and ignoring taps. While the page is UNREAD it is drawn
+    // locked, as paycalc-unread.js → paintUnread locks the one it finds — marked, so a read that works
+    // releases it; a block rebuilt then (a fill's own error path) must not draw a live button whose every
+    // write the gate refuses.
     const lockAttr = _filling ? ' disabled' : unreadNow() ? ' disabled data-unread-lock="1"' : '';
     const fillControl = y.missing.length
         ? `<div class="yearso-fill"><button type="button" id="fillYearBtn" class="btn-action btn-secondary"${lockAttr}>`
@@ -104,11 +101,10 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
     const plural = (/** @type {number} */ n) => (n > 1 ? 's' : '');
     const hadFocus = _focusHeld(el);
 
-    // FROM-ZERO: nothing READABLE entered — but paid periods are waiting. The old early-return hid
-    // the block (right as a quiet default, wrong once it hides the one control that fixes the
-    // emptiness). A slim variant renders instead of the totals — and a year holding only UNREADABLE
-    // payslips lands here too: it rendered four "≈ £0.00" rows and a £0.00 projection, figures about
-    // pay nobody could read (paycalc-2-20).
+    // FROM-ZERO: nothing READABLE entered — but paid periods are waiting. A slim variant renders instead of
+    // the totals rather than hiding the one control that fixes the emptiness. A year holding only UNREADABLE
+    // payslips lands here too, rather than drawing "≈ £0.00" rows and a £0.00 projection about pay nobody
+    // could read.
     if (!y.entered) {
         if (!y.missing.length && !receiptHtml && !y.skipped) { el.hidden = true; el.innerHTML = ''; return; }
         el.hidden = false;
@@ -182,15 +178,12 @@ function _focusIsFree() {
 }
 
 /**
- * FOCUS SURVIVES THE REBUILD (paycalc-2-18). The block is rebuilt with innerHTML on every
- * recalculation, and a focused button that leaves the page drops focus to the body — so a keyboard
- * user lost their place on any background recalculation, and after every fill. Focus goes back to
- * the button; at the end of a fill, to the receipt instead — its words are then read out, where a
- * status region inserted already filled is often not announced at all. Not only after a keyboard
- * start: Safari does not focus a tapped button, so a screen reader on an iPhone would be missed.
- * And a receipt that has focus KEEPS it through the rebuilds after the first: a fill is followed
- * by more than one (re-pricing the back-pay lump recalculates, then the coordinator recalculates
- * again), and handing the second one's focus to the button moved it off what was being read.
+ * FOCUS SURVIVES THE REBUILD. The block is rebuilt with innerHTML on every recalculation, and a focused
+ * button that leaves the page drops focus to the body. Focus goes back to the button; at the end of a fill,
+ * to the receipt instead — its words are then read out, where a status region inserted already filled is
+ * often not announced. Not only after a keyboard start: Safari does not focus a tapped button, so a screen
+ * reader on an iPhone would be missed. A receipt that has focus KEEPS it through the rebuilds after the first
+ * (re-pricing the back-pay lump recalculates, then the coordinator again).
  * @param {any} el @param {'receipt'|'other'|null} hadFocus  what `_focusHeld` saw before the rebuild
  */
 function _restoreFocus(el, hadFocus) {
@@ -221,18 +214,13 @@ async function _runFill(btn) {
                 readSaved: readSavedPeriod,
                 fetchOverrides: (p, name) => fetchOverridesForPeriod(p, name),
                 suggest: (p) => getRosterSuggestion(p, member),
-                // Verified, not fire-and-forget (v22.13): `lsSet` swallows a storage failure, so
-                // an unverified bulk write can report "Filled 5" having saved three. BOTH halves
-                // must land — a period whose hours saved but whose gold roster snapshot did not
-                // would show as hand-entered, which is rule 4 lost at the last step.
-                // FAILURE-ATOMIC (v22.19, external review). `a && b` reported the right answer and
-                // left the wrong state: if the period saved and the snapshot did not, the receipt
-                // correctly said "not filled" while the period HAD changed — and it now holds
-                // Calendar hours with no gold snapshot, so it reads as hand-entered, which is
-                // rule 4 lost at the last step AND makes it ineligible for the retry the message
-                // invites. So the period write is rolled back to whatever was there before. Through the
-                // write gate (paycalc-store.js): while anything is unread it is refused, and the receipt
-                // names those payslips with that reason.
+                // Verified, not fire-and-forget: `lsSet` swallows a storage failure, so an unverified bulk
+                // write can report "Filled 5" having saved three. BOTH halves must land, FAILURE-ATOMIC: a
+                // period whose hours saved but whose gold roster snapshot did not reads as hand-entered —
+                // rule 4 lost at the last step, and ineligible for the retry the message invites — so the
+                // period write is rolled back to whatever was there before. Through the write gate
+                // (paycalc-store.js): while anything is unread it is refused, and the receipt names those
+                // payslips with that reason.
                 write: (pNum, data, snap) => {
                     if (unreadNow()) held.add(pNum);   // refused below; the receipt says why, not "this device"
                     return paySetBothVerified(periodKey(pNum), JSON.stringify(data), snapKey(pNum), JSON.stringify(snap));
@@ -247,9 +235,8 @@ async function _runFill(btn) {
         // would write them into this one). The reset bumps the fetch token, so it returns 'cancelled'.
         resetOverrides(cur && member.name ? 'checking' : 'base-only');
         if (cur && member.name) {
-            // Bounded like every fetch in the loop (paycalc-2-14): unbounded, a connection that stopped
-            // answering here left the receipt, the coordinator's reload and the button all waiting for
-            // ever, with the filled payslips already in storage unannounced. No answer in time is
+            // Bounded like every fetch in the loop: unbounded, a connection that stopped answering left the
+            // receipt, the coordinator's reload and the button waiting for ever. No answer in time is
             // base-only — the badge is the truth — and the reset cancels a late answer.
             let answer = 'base-only';
             try { answer = await answerWithin(fetchOverridesForPeriod(cur, member.name), _fetchTimeoutMs); } catch { /* hint bar shows base-only */ }
@@ -264,21 +251,16 @@ async function _runFill(btn) {
         _focusReceiptNext = false;
         updateRosterHint();
     } catch (err) {
-        // A CONTROL THAT NEVER COMES BACK (v23.71). Everything above restores this button by being
-        // REPLACED — `_afterFill` recalculates, which re-renders the whole block. So the success
-        // path needs no restore and the failure path had none: `fillYearFromCalendar` wraps only
-        // `fetchOverrides`, so a throw from `suggest`, `readSaved` or `write` rejected straight out
-        // of a click handler that returns no promise. Nothing on screen, nothing in the console the
-        // member can see, and a permanently disabled button still reading "Filling from your
-        // calendar…". The only escape was to change an input and force a recalculate, which nothing
-        // tells anyone to do.
+        // A CONTROL THAT NEVER COMES BACK. Everything above restores this button by REPLACING it —
+        // `_afterFill` recalculates, re-rendering the block — so the failure path had none:
+        // `fillYearFromCalendar` wraps only `fetchOverrides`, and a throw from `suggest`, `readSaved` or
+        // `write` left a permanently disabled "Filling from your calendar…" with nothing said.
         //
-        // Re-rendering is the restore AND the message: it rebuilds the block from `_lastArgs`, so
-        // the button comes back live and the missing list comes back ACCURATE — which is what the
-        // wording leans on. The loop writes period by period, so a throw part-way leaves earlier
-        // periods genuinely filled; claiming "nothing was changed" would be false exactly when it
-        // matters and would invite a retry against half-written data. Same rule as the range
-        // writer's `partialCommit`: a failure may never claim it did not happen.
+        // Re-rendering is the restore AND the message: it rebuilds the block from `_lastArgs`, so the button
+        // comes back live and the missing list comes back ACCURATE — which the wording leans on. The loop
+        // writes period by period, so a throw part-way leaves earlier periods genuinely filled; claiming
+        // "nothing was changed" would be false exactly when it matters. Same rule as the range writer's
+        // `partialCommit`: a failure may never claim it did not happen.
         console.error('[PayCalc] Fill year failed', err);
         _receipt = { tyLabel: ty.label, lines: ["Couldn't finish filling from your calendar. "
             + 'Any payslips it did fill have been saved; the others are untouched. Try again.'] };

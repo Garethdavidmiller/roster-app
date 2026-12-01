@@ -16,16 +16,13 @@
  */
 
 /**
- * The back-pay card's TEXT fields: DOM id ↔ saved-blob key. ONE declaration, because save, clear and
- * restore each used to walk their own hand-written list.
+ * The back-pay card's TEXT fields: DOM id ↔ saved-blob key. ONE declaration for save, clear and restore:
+ * hand-kept lists that disagree raise nothing — a field missing from clear just leaves the previous tax
+ * year's number in a box (defect 2 above), and the member reconciles a lump against a rate they never
+ * entered.
  *
- * That is defect 2 above in one line. The three lists agreed by hand, and a field present in save
- * and restore but absent from clear does not error, does not warn, and does not look wrong — it just
- * leaves the previous tax year's number sitting in a box the new year had nothing to say about, and
- * the member reconciles a lump against a rate they never entered.
- *
- * `paidIn`, `inc` and `mode` are deliberately NOT here: they are a `<select>`, a checkbox and a radio
- * group, none of which is cleared by writing `''` and each of which has its own restore rule.
+ * `paidIn`, `inc` and `mode` are deliberately NOT here: a `<select>`, a checkbox and a radio group, none
+ * cleared by writing `''`, each with its own restore rule.
  * @type {ReadonlyArray<{id: string, key: string}>}
  */
 export const BP_FIELDS = Object.freeze([
@@ -38,11 +35,9 @@ export const BP_FIELDS = Object.freeze([
 ]);
 
 /**
- * Read the card's text fields into the saved-blob shape.
- *
- * Values are carried as the RAW STRINGS the boxes hold — never parsed and re-formatted on the way
- * through. A blob is written by one version of the app and read by another, and a round trip that
- * reformats is a round trip that can change a figure the member typed.
+ * Read the card's text fields into the saved-blob shape. Values are carried as the RAW STRINGS the boxes hold
+ * — never parsed and re-formatted: a blob is written by one version of the app and read by another, and a
+ * round trip that reformats can change a figure the member typed.
  *
  * @param {(id: string) => string} get - reads a field's current value by DOM id
  * @returns {Record<string, string>}
@@ -55,13 +50,10 @@ export function readBpFields(get) {
 }
 
 /**
- * The values to write into the card's text fields for a given saved blob — INCLUDING the empties.
- *
- * This returns an entry for EVERY field, not only the ones the blob carries, and that is the whole
- * point: the caller assigns the lot, so a field the blob is silent about is actively blanked rather
- * than left holding whatever the previously-viewed year put there (defect 2). Clearing separately
- * and then applying works too — it is what the coordinator did — but it is two steps that have to
- * stay in step, and they did not.
+ * The values to write into the card's text fields for a given saved blob — INCLUDING the empties. An entry
+ * for EVERY field, not only the ones the blob carries: the caller assigns the lot, so a field the blob is
+ * silent about is actively blanked rather than left holding the previously-viewed year's figure (defect 2) —
+ * one step, not a clear and an apply that must stay in step.
  *
  * A null/undefined blob yields every field empty, which is the correct reading of "no saved state".
  *
@@ -96,11 +88,11 @@ export function resolveAuthoritativeRates(taxYear, award) {
 }
 
 /**
- * Was a saved blob written under the grade now in force? (paycalc-2-9) Unrecorded boxes keep the blob's
- * figures, so another grade's blob would price the lump at a rise nobody was given — defect 2 by grade. A
- * newer blob carries `grade`; an older one is judged by its LOCKED boxes (a recorded figure disagreeing with
- * this grade's record means another grade). Agreement, or nothing to compare, is a fit: a typed figure is
- * never thrown away on a guess.
+ * Was a saved blob written under the grade now in force? Unrecorded boxes keep the blob's figures, so another
+ * grade's blob would price the lump at a rise nobody was given — defect 2 by grade. A newer blob carries
+ * `grade`; an older one is judged by its LOCKED boxes (a recorded figure disagreeing with this grade's record
+ * means another grade). Agreement, or nothing to compare, is a fit: a typed figure is never thrown away on a
+ * guess.
  * @param {Record<string, any>|null|undefined} blob
  * @param {string} grade - the grade now in force
  * @param {Record<string, number|null>} auth - resolveAuthoritativeRates for this grade and year
