@@ -4850,6 +4850,30 @@ test('links: a design whose save is still in flight is not reopened until the sa
     await expect(page.locator('.dialog-overlay.visible'), 'no conflict with its own save').toHaveCount(0);
 });
 
+// A SAVE THAT LANDS AFTER A SWITCH SAYS NOTHING ON THE DESIGN NOW OPEN: its "✓ Saved" and its "Last saved by" are the
+// design it saved, and painted over another they claim that one saved, in your name (link-designer-working-state.js →
+// `saveLanded`, which answers null once the page has moved on, and the coordinator then paints nothing).
+test('links: a save that lands after a switch paints nothing on the design now open', async ({ page }) => {
+    await openWindowDesign(page, [{ id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Silva' }]);
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txHold = true; });
+    await page.locator('#winMonSatEnd').fill('14:20');
+    await page.locator('#winMonSatEnd').dispatchEvent('change');
+    await page.locator('#linksSaveBtn').click();
+    await expect(page.locator('#linksSaveBtn')).toBeDisabled();
+    await switchToDesign(page, 'Other');
+    await page.locator('.dialog-overlay.visible .dialog-btn-confirm').click();
+    await expect(activeDesignName(page)).toHaveText('Other');
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.txHold = false; e.releaseTx(); });
+    await expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites ?? [])
+        .some((/** @type {any} */ w) => /\/d1$/.test(w.path)))).toBe(true);
+    // The write is in; what follows it is the page's own promise chain, settled well inside a few frames.
+    await page.evaluate(() => new Promise(r => setTimeout(r, 200)));
+    await expect(page.locator('#linksSaveStatus'), 'no "✓ Saved" over a design nobody saved').not.toContainText('Saved');
+    await expect(page.locator('#linksLastSaved')).toContainText('Last saved by S. Silva');
+    await switchToDesign(page, 'Morning heavy');   // …and it did land, on the design it saved
+    await expect(page.locator('#winMonSatEnd')).toHaveValue('14:20');
+});
+
 // …AND NO OTHER PATH OPENS IT EITHER (24-hour check, Nov 2026). Deleting the open design, Keep only the shortlist and an
 // old-length design back in the list each opened the FIRST design with no such check, so a design still saving that
 // sorts first came back from its pre-save entry, and its next save met its own as a colleague's. The delete here.
