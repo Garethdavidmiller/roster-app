@@ -94,6 +94,7 @@ roster-app/
 ├── auth-policy.js          ← page AUTHORISATION: the page policies and the drawer's pill gates. CLIENT UX only — the server rules are the boundary. See also AUTH_AND_SESSIONS.md, auth-policy.test.mjs, page-contract-parity.test.mjs.
 ├── sw-register.js          ← shared service-worker registration and update lifecycle. Reasoning beside each rule. Tested by sw-register.test.mjs
 ├── splash-watchdog.js      ← CLASSIC (non-module) recovery script for index.html, so it runs even when the module graph fails: one guarded reload, then a Reload / Reset-cache panel. Tested by splash-watchdog.test.mjs
+├── festive.js ← TEMPORARY: Christmas 2026 pattern.
 ├── error-reporter.js       ← the shared uncaught-error reporter, writing to Firestore `clientErrors`; its header has the four call shapes. See also error-reporter.test.mjs.
 ├── fetch-timeout.js ← the time bound on every Cloud Function call, and on a file read by silence. **A timed-out WRITE is never reported as not having happened.** Tested by fetch-timeout.test.mjs
 ├── usage-reporter.js ← the shared anonymous usage recorder (no identity stored). Tested by usage-reporter.test.mjs

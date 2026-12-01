@@ -953,6 +953,9 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:**
 - **Exports:** `shownValue` · `nowShows` · `stagedDayChanges` · `previewChanges` · `stagedCountWords` · `gridPreviewHtml`
 
+### `festive.js`
+- **Exports:** `FESTIVE_FROM` · `FESTIVE_UNTIL` · `londonDate` · `isFestive` · `markFestive`
+
 ### `newsletter-recency.js`
 - **Exports:** `NEWSLETTER_RECENT_DAYS` · `NEWSLETTER_LATEST_KEY` · `isRecentIssue` · `latestNewsletterDate` · `newsletterInMenu` · `recordLatestNewsletter` · `noteNewsletterUploaded` · `checkLatestNewsletter`
 

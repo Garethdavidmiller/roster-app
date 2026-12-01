@@ -193,6 +193,7 @@ const APP_FILES = [
     'documents-client.js',
     'error-reporter.js',
     'feedback-line.js',
+    'festive.js',
     'fetch-timeout.js',
     'firebase-client.js',
     'function-url.js',

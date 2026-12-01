@@ -848,6 +848,20 @@ html {
     text-size-adjust: 100%;
 }
 
+/* CHRISTMAS 2026 — TEMPORARY (owner, 1 Dec 2026: "until December 31st"). A faint tile of Christmas emoji over
+   the navy behind every app page, while festive.js puts `festive` on <html> (1–31 Dec 2026, London). One
+   picture written into the CSS (CSP img-src allows data:), so nothing more is downloaded and it works offline.
+   It SCROLLS with the page, never `background-attachment: fixed` (the repaint cost the v16.76 note above
+   records). The emoji are drawn at 13% in the tile, below every line of text and every card. Each page's own
+   `body { background: … }` sets only the colour; this, at (0,1,2), adds the picture over it. Not printed.
+   Delete with festive.js after 31 December. */
+html.festive body {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg opacity='0.13' font-size='22' font-family='Apple Color Emoji,Segoe UI Emoji,Noto Color Emoji,sans-serif'%3E%3Ctext x='14' y='36'%3E%F0%9F%8E%84%3C/text%3E%3Ctext x='104' y='58'%3E%E2%AD%90%3C/text%3E%3Ctext x='52' y='112'%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3Ctext x='132' y='146'%3E%F0%9F%8E%81%3C/text%3E%3Ctext x='18' y='166'%3E%F0%9F%94%94%3C/text%3E%3C/g%3E%3C/svg%3E");
+    background-size: 180px 180px;
+    background-repeat: repeat;
+}
+@media print { html.festive body { background-image: none; } }
+
 /* Balance headings and avoid orphan lines in prose; ignored where unsupported. :where() keeps the
    heading rule at specificity 0, so any component's own `text-wrap` wins. */
 :where(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
