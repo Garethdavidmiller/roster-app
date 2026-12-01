@@ -90,10 +90,8 @@
 
 const { BLANK_CELL_TOKEN, reviewLabel, headerToDayIndex } = require('./roster-parse-helpers');
 const { weekEndingsOnPage } = require('./roster-week-heading');
-const { printsNothing } = require('./cell-day-rules');
+const { printsNothing, DAY_LABELS } = require('./cell-day-rules');
 const { fieldsOf } = require('./caught');
-
-const DAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** Nine vertical rules: NAME + seven days. Anything else is not the roster grid. */
 const GRID_COLUMNS = 9;

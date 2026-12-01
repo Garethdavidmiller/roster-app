@@ -350,7 +350,7 @@ test('both senders pass a finite TTL — never web-push\'s four-week default', a
 });
 
 test('every notification feature has its own TTL', () => {
-    const { NOTIFICATION_FEATURES } = require('./functions/roster-parse-helpers.js');
+    const { NOTIFICATION_FEATURES } = require('./functions/push-notices.js');
     const { PUSH_TTL_BY_TAG } = build([]).mod;
     for (const [name, f] of Object.entries(NOTIFICATION_FEATURES)) {
         assert.ok(Number.isFinite(PUSH_TTL_BY_TAG[f.tag]), `${name} (tag ${f.tag}) has no TTL — it would fall back to a day`);

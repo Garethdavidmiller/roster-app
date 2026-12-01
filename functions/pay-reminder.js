@@ -24,7 +24,8 @@
  */
 
 const { getAuth } = require('firebase-admin/auth');
-const { nameToEmail, buildPushPayload } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./roster-parse-helpers');
+const { buildPushPayload } = require('./push-notices');
 const { setupWebPush, sendTargetedPush } = require('./push');
 const { isMembersOwnAccount } = require('./admin-recipients');
 
@@ -97,4 +98,4 @@ async function sendPayReminder({ payday, roster, vapidPrivate, vapidPublic, STAF
     return accepted;
 }
 
-module.exports = { PAY_REMINDER_GRADES, payReminderMembers, sendPayReminder };
+module.exports = { PAY_REMINDER_GRADES, sendPayReminder };

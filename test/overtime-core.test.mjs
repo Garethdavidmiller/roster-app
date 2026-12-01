@@ -1251,7 +1251,7 @@ describe('weeksNeedingWindows — what the scheduler will create', () => {
 describe('push notices — the words and the one morning, each wrong-able silently', () => {
     // The builder that enforces the truncation budgets lives beside the other notification rules;
     // requiring it here makes the budget assertion the REAL one rather than a re-implementation.
-    const { buildPushPayload } = require('./functions/roster-parse-helpers.js');
+    const { buildPushPayload } = require('./functions/push-notices.js');
     const M = C.deriveMilestones('2026-09-05');   // BST week — initial deadline Tue 18 Aug 12:00 London
     const WINTER = C.deriveMilestones('2027-01-16');   // GMT week, so the label is exercised on both offsets
 

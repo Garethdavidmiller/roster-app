@@ -48,10 +48,7 @@
 
 const { BLANK_CELL_TOKEN, normaliseShift, memberRows } = require('./roster-parse-helpers');
 const { matchGeometryRow } = require('./roster-geometry');
-const { isBlankReading, printsNothing } = require('./cell-day-rules');
-
-/** Sunday-first, matching `dates` everywhere in the import. `headerToDayIndex` accepts these. */
-const DAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const { isBlankReading, printsNothing, DAY_LABELS, valuesByDayKey } = require('./cell-day-rules');
 
 /**
  * THE ONE CODE TABLE. Both prompts interpolate it; `roster-prompt-parity.test.mjs` reads it from
@@ -332,14 +329,9 @@ function reviewBlankReadsOfFilledCells(safeEntries, parsedMembers, cellRows, dat
         const reply = replyFor.get(entry.memberName);
         const cells = cellsFor.get(entry.memberName);
         if (!reply || !Array.isArray(cells)) continue;
-        // The same tolerant day lookup buildSafeEntries uses, so the two cannot disagree about
-        // which value the model gave for a day.
+        // The same tolerant day lookup buildSafeEntries uses (`valuesByDayKey`).
         /** @type {Record<string, any>} */
-        const byDay = {};
-        for (const k of Object.keys(reply)) {
-            const kk = String(k).trim().toLowerCase().slice(0, 3);
-            if (!(kk in byDay)) byDay[kk] = reply[k];
-        }
+        const byDay = valuesByDayKey(reply);
         /** @type {string[]} */
         const days = [];
         for (let i = 0; i < 7; i++) {
@@ -493,7 +485,6 @@ const MODEL_REQUEST = Object.freeze({
 const DECLINED_ERROR = 'The AI declined to read this file — check it is the weekly roster PDF';
 
 module.exports = {
-    DAY_LABELS,
     SHIFT_VOCABULARY,
     buildCellTable,
     renderCellTable,

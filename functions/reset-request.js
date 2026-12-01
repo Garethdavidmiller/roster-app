@@ -22,7 +22,8 @@
 const { onRequest } = require('firebase-functions/v2/https');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
-const { nameToEmail, buildPushPayload } = require('./roster-parse-helpers');
+const { nameToEmail } = require('./roster-parse-helpers');
+const { buildPushPayload } = require('./push-notices');
 const { resolveRosterAuthConfig } = require('./account-rules');
 const { shouldRecordResetRequest, buildResetRequestNotice, shouldNotifyAdmin } = require('./reset-request-rules');
 const { setupWebPush, sendTargetedPush } = require('./push');

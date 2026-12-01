@@ -154,7 +154,31 @@ function blankCellMeaning(dayIndex, dayLabel) {
         : `UNKNOWN|no ${dayLabel || 'day'} cell was read — check the PDF`;
 }
 
+/** The week's day names, Sunday first — indexed like `dates` and every cell row in the import. */
+const DAY_LABELS = Object.freeze(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+
+/**
+ * A model reply's values keyed by the first three letters of each key, lower-cased, the first key
+ * for a day winning — the tolerant lookup the header map also uses, so "Sunday" keys beside a "Sun"
+ * header still read the cell. ONE helper, so buildSafeEntries and the review rules of
+ * roster-prompt.js cannot disagree about which value the model gave for a day. (The abbreviations
+ * sun/mon/…/sat do not collide with member keys such as name or grade.)
+ * @param {Record<string, unknown>} reply
+ * @returns {Record<string, unknown>}
+ */
+function valuesByDayKey(reply) {
+    /** @type {Record<string, unknown>} */
+    const byDay = {};
+    for (const k of Object.keys(reply)) {
+        const kk = String(k).trim().toLowerCase().slice(0, 3);
+        if (!(kk in byDay)) byDay[kk] = reply[k];
+    }
+    return byDay;
+}
+
 module.exports = {
+    DAY_LABELS,
+    valuesByDayKey,
     BLANK_CELL_TOKEN,
     LONE_DASHES,
     BLANK_READINGS,

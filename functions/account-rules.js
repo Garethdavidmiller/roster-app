@@ -275,6 +275,5 @@ module.exports = {
     claimsForTier,
     summariseSignIns,
     computeOrphanLabels,
-    MANAGED_CLAIMS,
     summariseAccountGaps,
 };

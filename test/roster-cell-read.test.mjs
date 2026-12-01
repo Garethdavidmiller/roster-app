@@ -25,8 +25,9 @@ import { createRequire } from 'node:module';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require_ = createRequire(REPO_ROOT_URL);
-const { buildCellTable, renderCellTable, buildCellPrompt, DAY_LABELS, SHIFT_VOCABULARY, reviewBlankReadsOfFilledCells, reviewRestReadsOfEmptyCells } =
+const { buildCellTable, renderCellTable, buildCellPrompt, SHIFT_VOCABULARY, reviewBlankReadsOfFilledCells, reviewRestReadsOfEmptyCells } =
     require_('./functions/roster-prompt.js');
+const { DAY_LABELS } = require_('./functions/cell-day-rules.js');
 const { buildSafeEntries, buildWeekDates } = require_('./functions/roster-parse-helpers.js');
 const { awaitGeometryWithin, settledGeometry } = require_('./functions/roster-geometry.js');
 const { printsNothing } = require_('./functions/cell-day-rules.js');
