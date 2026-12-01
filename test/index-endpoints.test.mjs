@@ -1161,8 +1161,10 @@ describe('parseRosterPDF: a left-shifted row is repaired or sent to review, neve
 // These go through the REAL `onRequest` wrapper loaded above, whose CORS middleware runs before any
 // product code, so a preflight shows exactly what the deployed endpoint would grant.
 describe('CORS: only the app\'s own origins are granted', () => {
-    const BROWSER_CALLED = ['parseRosterPDF', 'getDocumentUrl', 'setupRosterAuth',
-        'resetMemberPassword', 'requestPasswordReset', 'getSignInStats', 'getAccountSetupGaps', 'rotateDocumentLinks'];
+    // DERIVED, never listed: every HTTP endpoint index.js exports, but the one Power Automate calls server to server.
+    // A new endpoint joins this block by being exported — a hand list let one ship with nothing checking its CORS.
+    const SERVER_TO_SERVER = new Set(['ingestHuddle']);
+    const BROWSER_CALLED = Object.keys(index).filter((n) => index[n]?.__endpoint?.httpsTrigger && !SERVER_TO_SERVER.has(n));
     const APP_ORIGINS = ['https://garethdavidmiller.github.io', 'https://myb-roster.web.app', 'https://myb-roster.firebaseapp.com'];
     const preflight = (origin) => withHelpers({
         method: 'OPTIONS',
@@ -1173,8 +1175,11 @@ describe('CORS: only the app\'s own origins are granted', () => {
         return k ? out.headers[k] : undefined;
     };
 
-    test('guard the guard — every endpoint named here is one index.js really exports', () => {
-        for (const name of BROWSER_CALLED) assert.equal(typeof index[name], 'function', `${name} is not exported`);
+    test('guard the guard — the derivation finds the endpoints the browser is known to call', () => {
+        for (const name of ['parseRosterPDF', 'getDocumentUrl', 'setupRosterAuth', 'requestPasswordReset']) {
+            assert.ok(BROWSER_CALLED.includes(name), `${name} is not among the derived endpoints: ${BROWSER_CALLED}`);
+        }
+        assert.ok(index.ingestHuddle?.__endpoint?.httpsTrigger, 'ingestHuddle is no longer an HTTP endpoint — the exclusion is stale');
     });
 
     for (const name of BROWSER_CALLED) {
