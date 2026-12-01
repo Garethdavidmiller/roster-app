@@ -1,47 +1,25 @@
 /**
- * roster-prompt.js — the two roster-parse prompts, and the ONE vocabulary they share.
+ * roster-prompt.js — the two roster-parse prompts, and the ONE vocabulary they share. Tested by
+ * roster-prompt-parity.test.mjs (hygiene) and roster-cell-read.test.mjs (test:functions); contract:
+ * `.claude/rules/roster-import.md` (ROADMAP "Roster import" phase 2).
  *
- * CommonJS, like every file under functions/. Tested by roster-prompt-parity.test.mjs (hygiene) and
- * roster-cell-read.test.mjs (test:functions). The pipeline's contract is
- * `.claude/rules/roster-import.md`; this module is ROADMAP "Roster import" phase 2.
+ * WHY TWO PROMPTS: phase 1's witness refuses only **19 of 47** simulated one-day misreads (three real
+ * rosters, w/e 26/09/2026) because **23 of the 47 rows work all seven days** — no empty cell to contradict.
+ * So the second prompt removes the freedom: the PDF's grid assigns every cell to a member and day by
+ * coordinate, and the model gets cells already separated — it is never asked which day a cell is. The day
+ * comes from column position, so that order is checked against the sheet's own header (`dayHeaders`): out of
+ * order, or unread, and the PDF path runs. **A claim about CONSTRUCTION, not accuracy** — it says nothing
+ * about reading a cell's CONTENT better.
  *
- * ── WHY THERE ARE TWO PROMPTS, AND WHY THE VOCABULARY IS NOT COPIED ────────────────────────────
+ * THE VOCABULARY IS SHARED BECAUSE A SECOND COPY IS THE DEFECT WE ALREADY HAD: the prompt once told the model
+ * to ignore a cell's second line where status codes lived — discarding annual leave unnoticed for months.
+ * `roster-prompt-parity.test.mjs` pins every code `normaliseShift` accepts to `SHIFT_VOCABULARY`, the single
+ * copy both prompts interpolate (and the test reads HERE).
  *
- * Phase 1 put a WITNESS beside the model's answer: an AI day landing in a physically empty cell is
- * refused. Measured on three real rosters for week ending 26/09/2026, that witness refuses only
- * **19 of 47** simulated one-day-left misreads — because **23 of those 47 rows work all seven
- * days**, so a shifted claim never lands in an empty cell and there is nothing to contradict it.
- * The remaining 60% pass silently. No tuning fixes that; it is what a witness can see.
- *
- * So the second prompt removes the freedom instead of checking it. The PDF's drawn grid assigns
- * every cell to a member and a day by coordinate, and the model is handed the cells already
- * separated. The model cannot shift a row, because it is never asked which day a cell is. The day
- * comes from the column's position, so that order is checked against the sheet's own header row
- * (`dayHeaders`, roster-geometry.js): a header out of order, or none read, and the PDF path runs.
- *
- * **That is a claim about CONSTRUCTION, not accuracy.** It says the model cannot move a cell
- * between days. It does not say the model reads a cell's CONTENT better this way.
- *
- * ── THE VOCABULARY IS SHARED BECAUSE A SECOND COPY IS THE DEFECT WE ALREADY HAD ────────────────
- *
- * `roster-prompt-parity.test.mjs` exists because the prompt told the model to ignore a cell's
- * second line while a status code lived there — it was instructing the parser to discard annual
- * leave, and read the rest of the table perfectly, so it went unnoticed for months. That test pins
- * every code `normaliseShift` accepts to the prompt that asks for it. A second prompt carrying its
- * own copy of the code table would be a second place for that to rot, and only one of them would
- * be guarded. `SHIFT_VOCABULARY` below is the single copy; both prompts interpolate it, and the
- * parity test reads it HERE.
- *
- * ── WHAT THE GRID SETTLED ABOUT LINES, MEASURED ────────────────────────────────────────────────
- *
- * Across the three real rosters, every one of the **55 distinct values that appear on a non-first
- * line of a cell is a DUTY code** — `CEA 10`, `CEA BL 3`, `SUP 1`, `Dispatch`, `Shadow Nights`.
- * Not one status code sits on a second line. That is not luck: a non-worked day has no time line
- * above its code, so under the grid a leave cell is a ONE-LINE cell. The line-position confusion
- * that caused the original defect does not get caught here — it stops existing.
- *
- * The rule that follows is by CONTENT, not position: drop what looks like a duty code, normalise
- * what remains. "Take the first line" would be the same positional reasoning that failed before.
+ * LINES, MEASURED: every one of the **55 distinct non-first-line values** across three real rosters is a DUTY
+ * code (`CEA 10`, `SUP 1`, `Dispatch` …); a non-worked day has no time line, so a leave cell is ONE line. So
+ * the rule is by CONTENT, not position: drop what looks like a duty code, normalise the rest ("take the first
+ * line" is the positional reasoning that failed before).
  */
 
 'use strict';
@@ -105,41 +83,18 @@ Treat a cell as blank ONLY when it has no text whatsoever.`;
 // ── The already-separated cell table ──────────────────────────────────────────────────────────
 
 /**
- * Project the geometry rows onto the members this read is for.
- *
- * ── ALL OR NOTHING, PER DOCUMENT, AND THE GATE THAT THE REAL FILES CORRECTED ───────────────────
- *
- * The first draft of this gated on "every name we were asked about matched a row", which can never
- * be satisfied: `roster-members.json` spans all three roster types plus seven `hidden` Management
- * accounts with no roster row at all, so a CEA upload legitimately fails to match 26 of 51 names.
- *
- * The question that matters is narrower: can the grid speak UNAMBIGUOUSLY for the members this
- * document is about? A member the grid missed would arrive with no cells, and "no cells" is
- * indistinguishable from "a week of blanks" by the time it reaches `buildSafeEntries`. So the
- * caller passes the names it expects THIS roster to cover, and a miss among those falls the whole
- * document back to the PDF path — which still has the witness, the cross-checks and the breaker.
- * Mixing two reads of one document, half by coordinate and half by the model's eye, with nothing on
- * the review saying which row came from which, is the one shape that must not ship.
- *
- * **THE COST OF THAT, STATED SO NOBODY DEBUGS IT LATER.** A member can be legitimately absent from
- * one week's sheet — a leaver, a starter not yet on the rota, somebody printed on another roster —
- * and `parseRosterPDF` already treats exactly that as ADVISORY (`missingMembers`), not an error. The
- * gate here cannot tell that apart from "the grid missed a row that IS on the page", because both
- * look like a name with no cells. So it takes the safe reading and the whole upload falls back.
- *
- * The consequence is that phase 2 can go quiet for a roster type for as long as somebody is off the
- * sheet, and nothing will look broken. That is deliberate — the fallback is the path that ran for
- * two years — but it is why the coordinator LOGS which path it took on every parse, with the reason
- * and the unmatched count. If phase 2 seems not to be running, read that line before reading this
- * file; the answer is usually one name.
- *
- * **Two more ways the grid cannot speak unambiguously, each a fallback (review, Nov 2026).** The day
- * of every cell is its column's position, so the sheet's own header must have been read naming the
- * days Sunday to Saturday (`dayHeaders`, roster-geometry.js; a header in another order already took
- * its page's rows) — `no-day-header`. And ONE row matched by TWO members is at most one person's week
- * (`matchGeometryRow` says how it happens), so handing it to both put a colleague's week on somebody
- * absent from the sheet, pre-ticked, with nobody listed missing — `shared-row`, the names in `shared`.
- *
+ * Project the geometry rows onto the members this read is for. ALL OR NOTHING, PER DOCUMENT: "every name
+ * matched" can never hold (`roster-members.json` spans all roster types and hidden Management), so the caller
+ * passes the names THIS roster should cover, and a miss among them falls the whole document back to the PDF
+ * path (which keeps the witness, cross-checks and breaker). Half by coordinate and half by the model's eye,
+ * unlabelled on the review, is the one shape that must not ship.
+ * **THE COST, STATED SO NOBODY DEBUGS IT LATER**: a member legitimately off one week's sheet (advisory
+ * `missingMembers` in `parseRosterPDF`) looks identical to a missed row, so the upload falls back, and phase
+ * 2 can go quiet for a roster type with nothing looking broken. The coordinator LOGS the path taken, the
+ * reason and the unmatched count on every parse — read that line first; the answer is usually one name.
+ * **Two more fallbacks**: no header read naming Sunday to Saturday (`no-day-header`); and ONE row matched by
+ * TWO members (`matchGeometryRow`) — at most one person's week, so handing it to both is `shared-row`, names
+ * in `shared`.
  * @param {{ available?: boolean, rows?: Array<{ name: string, cells: string[], occupancy: boolean[] }>, dayHeaders?: number, reason?: string }|null|undefined} geometry
  * @param {string[]} memberNames
  * @returns {{ usable: boolean, reason: string, rows: Array<{ memberName: string, cells: string[] }>,
@@ -186,23 +141,10 @@ function buildCellTable(geometry, memberNames) {
 }
 
 /**
- * Render the cell table as the text the model normalises: ONE JSON OBJECT PER LINE.
- *
- * Every cell carries its day label inside its own row, so a reordered or truncated response cannot
- * be silently mis-seated — that is the one way this path could still put a value on the wrong day.
- *
- * ── WHY JSON AND NOT A DELIMITED TABLE (v24.05) ────────────────────────────────────────────────
- *
- * The first cut rendered `Name  ||  Sunday="…"  Monday="…"`, with the values JSON-quoted but the
- * ROW structure carried by `||` and two-space runs. A roster cell legitimately contains a pipe —
- * `"06:00-14:00 | CEA 1"` is the printed time line and duty line of one cell — so the delimiter and
- * the data were drawn from the same alphabet. Nothing could forge a row (the values were escaped,
- * and a hostile cell stayed one line), but a reader had to respect quoting to tell them apart, and
- * "the model will respect quoting" is the kind of assumption this whole phase exists to stop making.
- *
- * As JSON there is no bespoke structure left to be ambiguous about: the escaping and the framing are
- * the same mechanism. Found by writing the injection test, not by the code being wrong.
- *
+ * Render the cell table as ONE JSON OBJECT PER LINE, each cell carrying its own day label, so a reordered or
+ * truncated response cannot be silently mis-seated. Not a delimited table: a cell legitimately contains `|`
+ * ("06:00-14:00 | CEA 1"), and "the model will respect quoting" is the assumption this phase exists to stop
+ * making — JSON's escaping and framing are one mechanism.
  * @param {Array<{ memberName: string, cells: string[] }>} rows
  * @returns {string}
  */
@@ -429,25 +371,11 @@ function cellSaysRest(text) {
 const quoteCell = (/** @type {string} */ text) => (text.length > 40 ? `${text.slice(0, 39)}…` : text);
 
 /**
- * A day the model reported EMPTY, in a cell the grid shows holding a shift or a code, goes to the
- * review naming what the cell holds (whole-app review, H3). Geometry path only; modifies
- * `safeEntries` in place, after `buildSafeEntries`.
- *
- * `buildSafeEntries` resolves an empty read by the DAY — a rest day on Sunday, a question Mon–Sat —
- * which is right when nobody knows what the cell held. On this path somebody does: the cell table is
- * the PDF's own text for that member and day. So a Sunday read as BLANK over a cell holding a shift
- * became `RD`, compared equal to the base Sunday, and was never shown — a worked Sunday dropped in
- * silence. The witness could not see it: it refuses claims landing in EMPTY cells, and `RD` is not a
- * claim. This needs no reading of the text beyond "is it a rest marker", which is why it is not
- * phase 3.
- *
- * A cell that SAYS rest (`RD`, `OFF`, `SN`, `NA`, `NS`) is left alone: an empty read of it
- * changes nothing. Mon–Sat this only improves the review's wording — the day was already a question.
- * So is a cell printing only a dash (`printsNothing`): the vocabulary calls it blank, so an empty read
- * of it is the right answer — a dash-printed Sunday is the rest day a blank one is (review, Nov 2026).
- * Not counted as a witness refusal: one missed cell is not evidence the row is a day out, and it
- * must not feed the drift breaker.
- *
+ * A day read EMPTY in a cell the grid shows holding a shift or code goes to the review naming what the cell
+ * holds (H3). Geometry path only; in place, after `buildSafeEntries`, which resolves an empty read by the DAY
+ * — so a worked Sunday read blank became `RD`, matched the base and vanished, invisible to the witness (`RD`
+ * is not a claim). Left alone: a cell that SAYS rest (`RD`, `OFF`, `SN`, `NA`, `NS`) or prints only a dash
+ * (`printsNothing`). Not a witness refusal: it must not feed the drift breaker.
  * @param {Array<{ memberName: string, shifts: Record<string, string> }>} safeEntries
  * @param {any[]} parsedMembers   the model's raw `parsed` rows
  * @param {Array<{ memberName: string, cells: string[] }>} cellRows   `buildCellTable(...).rows`
@@ -491,24 +419,12 @@ function reviewBlankReadsOfFilledCells(safeEntries, parsedMembers, cellRows, dat
 }
 
 /**
- * The reverse case: a day the model read as a REST DAY, in a Monday-to-Saturday cell the grid shows
- * EMPTY, goes to the review (test audit, 7 Nov 2026). Geometry path only; modifies `safeEntries` in
- * place, after `buildSafeEntries`.
- *
- * Mon–Sat a blank cell is a QUESTION, never a rest day: every roster type prints its unworked days
- * (`RD`, `AL`, `SN`, `NA` …), so a blank there is a cell nobody can account for — measured, the
- * blanks belong to somebody printed on a SECOND roster who works only its Saturday, and writing `RD`
- * across their Monday to Friday would overwrite what their primary roster had just imported
- * (v22.19). `buildSafeEntries` asks that question when the model reports the cell BLANK. When it
- * reports `RD` instead, nothing asked: the witness refuses only CLAIMS landing in empty cells, and a
- * rest day is not a claim, so the import wrote the rest days in silence. On this path the server
- * knows the cell is empty, so it asks.
- *
- * Sunday is left alone: a blank Sunday IS a rest day (`blankCellMeaning`). Not counted as a witness
- * refusal — an invented rest day is not evidence the row is a day out, and must not feed the drift
- * breaker. A weekday cell printing only a dash is the blank it means (`printsNothing`), so a rest day
- * read for it is asked about too, naming the dash.
- *
+ * The reverse: a REST DAY read in a Mon–Sat cell the grid shows EMPTY goes to the review (7 Nov 2026).
+ * Geometry path only; in place. Mon–Sat a blank is a QUESTION, never rest — every roster prints its unworked
+ * days, and the blanks belong to somebody on a SECOND roster, whose primary import an `RD` would overwrite.
+ * `buildSafeEntries` asks when the read is blank; an `RD` read asked nothing (not a claim). Sunday is left
+ * alone (a blank Sunday IS rest, `blankCellMeaning`). A dash-only cell (`printsNothing`) is asked about too,
+ * naming the dash. Not a witness refusal.
  * @param {Array<{ memberName: string, shifts: Record<string, string> }>} safeEntries
  * @param {Array<{ memberName: string, cells: string[] }>} cellRows   `buildCellTable(...).rows`
  * @param {string[]} dates   7 ISO dates, Sunday first
@@ -539,17 +455,10 @@ function reviewRestReadsOfEmptyCells(safeEntries, cellRows, dates) {
 }
 
 /**
- * The members the model listed MORE THAN ONCE, of `names` and in its order (whole-app fix, Nov
- * 2026). `buildSafeEntries` keeps one row per name — `memberRows`' rule, the first that says
- * anything — and skips the rest, saying so only in its log. A real Dispatch sheet prints an empty
- * placeholder above a member's real row, so the review names the member, and the admin, who holds
- * the PDF, checks the row that stood. Not geometry-path only: the model can repeat a name on either.
- *
- * Asked of `memberRows` itself, so "listed more than once" means exactly "a row was skipped": a name
- * repeated with a stray space is one member here, as it is there. `names` is the list
- * `missingMembers` is judged against (`relevantNames`), so a name no roster lists, which is never on
- * the review, is never named.
- *
+ * The members the model listed MORE THAN ONCE, of `names`, in its order: `buildSafeEntries` keeps one row per
+ * name (`memberRows`' rule) and skips the rest, so the review names the member and the admin checks the PDF
+ * (a Dispatch sheet's empty placeholder row). Either path. Asked of `memberRows` itself, so "more than once"
+ * means exactly "a row was skipped"; `names` is `relevantNames`, so a name on no roster is never named.
  * @param {any[]} parsedMembers   the model's raw `parsed` rows
  * @param {string[]} names        the roster type's members
  * @returns {string[]}
@@ -569,43 +478,23 @@ function repeatedMembers(parsedMembers, names) {
 // ── HOW THE MODEL IS ASKED ─────────────────────────────────────────────────────────────────────────
 
 /**
- * The settings every parse request is sent with: which model, and how it may think. The prompts
- * above say WHAT the model is asked; this says HOW. It lives beside them because a change to either
- * is a change to the same reading of somebody's roster.
- *
- * **THE MODEL ID IS COMPLETE, NOT AN ALIAS WITH A DATED SNAPSHOT BEHIND IT** (checked 4 Sep 2026).
- * The v22.55 external review recommended pinning "a dated/stable model revision rather than the
- * current claude-sonnet-5 alias, if the API supports an appropriate fixed snapshot". That is
- * reasonable for an operational parser, and not available: current Anthropic model IDs carry no date
- * suffix, and appending one names a model that does not exist. If dated snapshots are ever offered,
- * pinning one is the right move and this is the line to change.
- *
- * WHAT ACTUALLY PROTECTS THE IMPORT is not the pin. A parser whose model shifts under it is caught by
- * the evidence around the model: the PDF-grid geometry witness (roster-geometry.js — the only
- * evidence the model cannot influence), the base-roster correlation in roster-alignment.js, the
- * batch-signature refusal that blocks a whole read when three members drift the same way, and the
- * human review step that no import skips. A pin would make a behaviour change ARRIVE on our
- * schedule; those layers are what make one SURVIVABLE.
- *
- * **Sonnet 5.5 since v25.28**: Sonnet 5's successor at the same price. Sonnet 5 is still served, so
- * this was an improvement and not a forced move.
- *
- * **THINKING IS OFF, as far as the model allows.** Thinking spends `max_tokens`. On Sonnet 5 it
- * truncated the roster JSON mid-object ("The AI returned an unreadable response"), and this is
- * deterministic extraction, so it stays off (`max_tokens` went 8192 → 16000 for headroom). Turning
- * it back on through streaming failed in production at v16.27 and was rolled back at v16.28;
- * OPERATIONS_REFERENCE.md → parseRosterPDF has that history. **Sonnet 5.5 has no `disabled`.** It is
- * a 400 there, which would fail every upload as "The AI service refused the request (HTTP 400)".
- * The lowest setting is `between_tools`, which does no extended thinking on a call with no tools.
- * It is accepted only alone inside `thinking` and at effort `high` or below, so the effort is stated
- * rather than left to a default a later model could move. index-endpoints.test.mjs pins each of
- * these through the real handler, because no stub raises the 400 the model would.
- *
- * **SENT THROUGH `@anthropic-ai/sdk` 1.x, ON API VERSION 2026-10-21** (v25.35; 0.x sent 2023-06-01).
- * That version refuses `temperature`, `top_p` and `top_k` outright, a `document` block in an
- * assistant turn, and `citations` on a user's text. This request sends none of them. A newer API
- * version is a migration, not a dependency bump: index-endpoints.test.mjs drives the real SDK against
- * a local server and fails when the version on the wire changes, naming the guide to read first.
+ * How every parse request is sent: which model, and how it may think — beside the prompts, as a change to
+ * either changes the reading.
+ * **THE MODEL ID IS COMPLETE, NOT AN ALIAS WITH A DATED SNAPSHOT BEHIND IT** (checked 4 Sep 2026): current
+ * Anthropic IDs carry no date suffix, so pinning a snapshot is not available; if offered, this is the line to
+ * change. What protects the import is the evidence around the model — the geometry witness, the base-roster
+ * correlation, the batch-signature refusal and the human review. A pin would only make a change ARRIVE on our
+ * schedule.
+ * **Sonnet 5.5 since v25.28** (Sonnet 5's successor at the same price).
+ * **THINKING IS OFF, as far as the model allows**: it spends `max_tokens` and truncated the JSON mid-object;
+ * this is deterministic extraction (`max_tokens` 16000 for headroom; streaming thinking failed in production
+ * — OPERATIONS_REFERENCE.md → parseRosterPDF). **Sonnet 5.5 has no `disabled`** (a 400 would fail every
+ * upload); the lowest is `between_tools` (no extended thinking without tools), accepted only alone inside
+ * `thinking` at effort `high` or below, so the effort is stated. index-endpoints.test.mjs pins each through
+ * the real handler.
+ * **SENT THROUGH `@anthropic-ai/sdk` 1.x, ON API VERSION 2026-10-21**, which refuses `temperature`, `top_p`,
+ * `top_k`, an assistant `document` block and user-text `citations` — none sent. A newer API version is a
+ * migration: index-endpoints.test.mjs fails when the wire version changes, naming the guide to read first.
  */
 const MODEL_REQUEST = Object.freeze({
     model:         'claude-sonnet-5-5',

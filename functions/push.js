@@ -1,24 +1,16 @@
 /**
- * functions/push.js — how this app puts a notification on a phone.
+ * functions/push.js — how this app puts a notification on a phone: the web-push transport (lazy `web-push`,
+ * one VAPID setup per instance), the two senders (`fanOutPush` to everyone, `sendTargetedPush` to named uids)
+ * and their shared loop (`sendToRecords`: endpoint guard, accepted count, dead-subscription cleanup). Not
+ * what a notification SAYS or when: payloads come from `buildPushPayload` (push-notices.js) under
+ * `.claude/rules/notifications.md`, which names every sender.
  *
- * Owns: the web-push transport. Lazy `web-push` require, one-per-instance VAPID setup, the two
- *   senders (`fanOutPush` to everyone, `sendTargetedPush` to named uids), and the one send loop both
- *   share (`sendToRecords`: the endpoint guard, the accepted count and the dead-subscription cleanup).
- * Does NOT own: what any notification SAYS or when. Payloads come from `buildPushPayload`
- *   (push-notices.js) against the design language in `.claude/rules/notifications.md`, and the
- *   decision to send at all stays with each feature's own module. That rules file names every sender;
- *   a second list here would only be the copy that drifts.
+ * THE TWO SENDERS ARE NOT INTERCHANGEABLE: `sendTargetedPush` **fails closed at every step** (no uids, no
+ * owner stamp, no matches → send nothing), with deliberately no fall-back-to-everyone — the reset-request
+ * notice names a member who cannot get in. Adding a notification: if not every member should read it, it is
+ * targeted (`.claude/rules/notifications.md` → the checklist).
  *
- * ── THE TWO SENDERS ARE NOT INTERCHANGEABLE ─────────────────────────────────────────────────────
- * `fanOutPush` reaches every subscribed device. `sendTargetedPush` reaches only the uids it is
- * given and **fails closed at every step** — no uids, no owner stamp, no matches all mean "send
- * nothing", and there is deliberately no fall-back-to-everyone branch. That is not a performance
- * choice: the reset-request notice names a member who cannot get in, and broadcasting it to fifty
- * colleagues would be a leak. When adding a notification, ask whether every member should read it;
- * if not, it is targeted (`.claude/rules/notifications.md` → the checklist).
- *
- * Firestore is reached here rather than passed in: `getFirestore()` resolves the same default
- * app index.js initialised, so there is no second app and no init-order coupling.
+ * `getFirestore()` resolves the default app index.js initialised — no second app, no init-order coupling.
  */
 
 const { getFirestore } = require('firebase-admin/firestore');
@@ -77,14 +69,9 @@ function getWebPush() {
 }
 
 /**
- * Configures web-push VAPID credentials once per process lifetime.
- *
- * The PUBLIC key is a parameter rather than a constant here, deliberately. It lives in
- * `functions/index.js` because `sw-asset-check.test.mjs` reads that file to assert it is identical
- * to the copy in `notif.js` — a mismatch is silent AND permanent (every existing subscription stops
- * receiving, with no error anywhere), so the guard is worth more than the tidiness of moving the
- * constant next to the code that uses it.
- *
+ * Configure web-push VAPID credentials once per process. The PUBLIC key is a parameter because it lives in
+ * `functions/index.js`, where `sw-asset-check.test.mjs` asserts it matches `notif.js` — a mismatch is silent
+ * AND permanent.
  * @param {{ value: () => string }} vapidPrivate  the defineSecret handle, read at call time
  * @param {string} vapidPublic                    VAPID_PUBLIC_KEY from index.js
  */
@@ -99,19 +86,12 @@ function setupWebPush(vapidPrivate, vapidPublic) {
 }
 
 /**
- * Send one payload to each push record given, and count the ones the push service ACCEPTED.
- *
- * ACCEPTED, not attempted: a caller that records "the admin has been told" needs to know a push
- * actually left, and a transient 500, a timeout or an endpoint whose keys have rotated would count
- * the same as a delivered notice in "attempted N". It is still not a READ receipt — the push service
- * accepting a message is not the phone showing it — so 0 is the trustworthy half of the number: it
- * means nobody was reached, and a caller may rely on that direction.
- *
- * Only to a real push service (`isAllowedPushEndpoint`): another endpoint is SKIPPED and logged, never
- * deleted. Delete ONLY a genuinely dead subscription (410/404): a 401 is a VAPID-auth misconfiguration,
- * not a dead endpoint, and deleting on it would wipe the whole collection (`shouldDeleteSubscription`,
- * push-guards.js).
- *
+ * Send one payload to each given record and count the ones the push service ACCEPTED — not attempted (a 500
+ * or rotated keys would count). Not a read receipt either, so 0 is the trustworthy direction: nobody was
+ * reached.
+ * Only to a real push service (`isAllowedPushEndpoint`; others skipped and logged, never deleted). Delete
+ * ONLY a genuinely dead subscription (410/404): a 401 is a VAPID misconfiguration, and deleting on it would
+ * wipe the collection (`shouldDeleteSubscription`, push-guards.js).
  * @param {Array<{ id: string, ref: { delete: () => Promise<unknown> }, data: () => any }>} docs
  * @param {object} payload  JSON-stringified for the push body
  * @param {object} sendOptions  pushSendOptions' answer: the timeout and the TTL
@@ -140,27 +120,15 @@ async function sendToRecords(docs, payload, sendOptions, logTag) {
 }
 
 /**
- * Send a Web Push payload to the devices of SPECIFIC identities only, never to everyone.
- *
- * This is the targeted counterpart to fanOutPush, and it exists because some notices are not
- * broadcasts — "N. Surname asked for a password reset" is addressed to the admin, and sending it to
- * all ~50 staff would leak who is locked out to the entire team.
- *
- * **It FAILS CLOSED, on purpose, in three separate places**, because every failure mode here has the
- * same consequence — telling 50 people something meant for one:
- *   1. An empty/absent `ownerUids` sends NOTHING. There is deliberately no "no targets → fall back to
- *      everyone" branch; that fallback is the exact bug this function is shaped to make unwritable.
- *   2. A subscription doc with NO `owner` field is SKIPPED, never assumed to be the target's. Those
- *      are legacy docs written before v17.76 stamped the uid. The cost is real and accepted: an admin
- *      whose device subscribed before v17.76 gets no push until they toggle the bell off and on
- *      (which re-writes the doc WITH an owner). Silence is the right failure — the alternative is
- *      guessing an identity from an unowned record.
- *   3. Zero matches logs and returns. A notification that cannot be delivered privately is not
- *      delivered at all.
- *
- * Dead-subscription cleanup matches fanOutPush exactly (410/404 delete, 401 log-only — see
- * shouldDeleteSubscription).
- *
+ * Send a payload to the devices of SPECIFIC identities only — e.g. "N. Surname asked for a password reset"
+ * for the admin; sent to ~50 staff it would leak who is locked out.
+ * **It FAILS CLOSED in three places**, each guarding against telling 50 people something meant for one:
+ *   1. Empty/absent `ownerUids` sends NOTHING — no fallback to everyone; that is the bug this shape makes
+ *      unwritable.
+ *   2. A record with NO `owner` (written before v17.76) is SKIPPED, never assumed. Accepted cost: such a
+ *      device gets nothing until its bell is toggled off and on.
+ *   3. Zero matches logs and returns: a notice that cannot go privately does not go.
+ * Dead-subscription cleanup as fanOutPush (410/404 delete, 401 log-only).
  * @param {object} payload            JSON-stringified for the push body — title, body, url, tag
  * @param {string[]} ownerUids        Firebase Auth uids allowed to receive this
  * @param {string} logTag             Short string for console log lines
@@ -213,17 +181,10 @@ async function sendTargetedPush(payload, ownerUids, logTag, opts = {}) {
 }
 
 /**
- * Delete every push record this account OWNS — the leaver sweep's last step.
- *
- * A member who simply stopped opening the app never ran Sign out, so their record kept its owner,
- * and `fanOutPush` (which reads every record and consults no owner) would go on sending every
- * broadcast to an ex-colleague's phone indefinitely. Disabling the account stops a sign-in; only this
- * stops the broadcasts. A record with no owner (written before v17.76) cannot be attributed and is
- * left to the push service's eventual 410.
- *
- * Also called when Set up accounts re-enables a disabled account, and by a lost-phone reset
- * (`lostDevice`, resetMemberPassword). An empty uid touches nothing.
- *
+ * Delete every push record this account OWNS — the leaver sweep's last step: a member who never signed out
+ * keeps an owned record, and `fanOutPush` (which consults no owner) would broadcast to an ex-colleague's
+ * phone for ever. A record with no owner is left to the push service's 410. Also called when Set up accounts
+ * re-enables an account, and by a lost-phone reset (`lostDevice`). An empty uid touches nothing.
  * @param {string} uid
  * @returns {Promise<number>} how many records were deleted
  */
@@ -235,11 +196,8 @@ async function releasePushForOwner(uid) {
 }
 
 /**
- * Fan out Web Push notifications to all subscribed devices for a given JSON payload.
- * Dead subscriptions (HTTP 410/404 — genuinely gone) are deleted from Firestore. A 401 is a
- * VAPID-AUTH failure (server misconfig, not a dead endpoint) and is logged, NEVER deleted —
- * deleting on 401 would wipe the whole collection on any VAPID key error (`sendToRecords`).
- *
+ * Fan out a payload to every subscribed device. 410/404 subscriptions are deleted; a 401 (VAPID
+ * misconfiguration) is logged, NEVER deleted (`sendToRecords`).
  * @param {object} payload   Object that will be JSON.stringify'd — must include title, body, url, tag
  * @param {string} logTag    Short string for console log lines, e.g. '[push]'
  * @returns {Promise<number>} How many subscriptions ACCEPTED the push — the same count, with the same

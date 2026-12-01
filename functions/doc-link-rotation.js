@@ -1,124 +1,66 @@
 'use strict';
 /**
- * functions/doc-link-rotation.js — give every stored Huddle, Circular and Newsletter file a NEW
- * link key, so that every copy of an old link stops opening it (ARCHITECTURE.md EXC-007;
- * AUTH_AND_SESSIONS.md → "The document files (E6)"). Run from Operations → Document links, through `rotateDocumentLinks` in
- * ./documents.js, which owns the admin check.
+ * functions/doc-link-rotation.js — give every stored Huddle, Circular and Newsletter file a NEW link key, so
+ * every copy of an old link stops opening it (ARCHITECTURE.md EXC-007; AUTH_AND_SESSIONS.md → "The document
+ * files (E6)"). Run from Operations → Document links via `rotateDocumentLinks` (./documents.js, which owns
+ * the admin check).
  *
- * ── WHAT IS BEING REPLACED ───────────────────────────────────────────────────
- * Each document file sits in Storage with a permanent download link,
- *     https://firebasestorage.googleapis.com/v0/b/<bucket>/o/<path>?alt=media&token=<key>
- * and the key is checked against the file's own `firebaseStorageDownloadTokens` metadata, NOT
- * against storage.rules: whoever holds the link opens the file. That is a BEARER link. The app
- * keeps one in each record's `storageUrl`, as the fallback for when a 15-minute signed link cannot
- * be fetched (owner, 7 Oct 2026 — DECISIONS.md). Copies of it also live wherever one was ever
- * handed out: a browser's history, a forwarded message, Microsoft's Office viewer. Replacing the
- * key kills all of them at once. The 15-minute links are signed from the file's PATH, never its
- * key (getDocumentUrl), so nothing a member normally opens is touched.
+ * WHAT IS REPLACED: each file's permanent BEARER link (`…/o/<path>?alt=media&token=<key>`), checked against
+ * the file's `firebaseStorageDownloadTokens`, NOT storage.rules. The app keeps one in `storageUrl` as the
+ * fallback when a 15-minute signed link cannot be had (owner, 7 Oct 2026 — DECISIONS.md); copies live in
+ * histories, forwards, the Office viewer. The 15-minute links are signed from the PATH (getDocumentUrl), so
+ * nothing members normally open is touched.
  *
- * ── THREE STEPS PER FILE: EXPAND, MIGRATE, CONTRACT ─────────────────────────
+ * THREE STEPS PER FILE: EXPAND, MIGRATE, CONTRACT
  *   1. EXPAND   — add the new key BESIDE the old one. Both open the file.
- *   2. MIGRATE  — point the record's stored link at the new key, in a transaction that changes it
- *                 only while the record still points at THIS file: an upload landing mid-run has
- *                 moved it to a new file with a fresh key of its own, and is left alone.
+ *   2. MIGRATE  — point the record's stored link at the new key, in a transaction that changes it only while the
+ *                 record still points at THIS file (an upload mid-run has its own fresh key, and is left alone).
  *   3. CONTRACT — keep only the new key. Every old link dies here, and only here.
- * Between any two steps the stored link still opens the file, so a member whose short-lived link
- * fails mid-run is never handed a dead fallback. The obvious two-step version (swap the key, then
- * the record) is not: between them the stored link is dead, and if the record write fails it stays
- * dead until somebody notices. A failure here stops that ONE file at the step it reached, its old
- * link still working, and is reported; running again is safe, because a run only ever issues
- * another key.
+ * Between any two steps the stored link still opens the file (swap-key-then-record leaves it dead if the
+ * record write fails). A failure stops that ONE file at its step, old link working, reported; re-running is
+ * safe.
  *
- * ── A FILE NO RECORD POINTS AT ───────────────────────────────────────────────
- * An older version, or a file a half-failed prune left behind (AUTH_AND_SESSIONS.md → "The document files (E6)" names that case as the
- * one retention can never reach). Nothing in the app opens it by link, so it LOSES its key and is
- * given none. It is not deleted: deleting is retention's decision, and a run that only ever takes
- * keys away cannot lose a document.
+ * A FILE NO RECORD POINTS AT (an older version, a half-failed prune's leftover) LOSES its key and gets none —
+ * not deleted (retention's decision).
  *
- * ── OR A NEW UPLOAD THAT NO RECORD NAMES YET (review, 13 Nov 2026) ───────────
- * Both uploaders write the file, with its key, to a path no record has named, and write the record
- * after — ingestHuddle converts a Word Huddle in between; the Operations cards save the record once
- * the file is up (documents-client.js). For those seconds a new file looks exactly like an abandoned
- * one. This used to read the records, then list the files, and take such a file for unused: its only
- * key was switched off, its record arrived holding a dead link, the run reported success, and the
- * next check saw nothing wrong. So, as `sweepHuddleOrphans` (./huddle-retention.js) does before it
- * deletes one, two checks stand between an unused file and losing its key:
- *   · AGE. A file younger than UNLINKED_MIN_AGE_MS (a day; why that long: the constant) keeps its
- *     key, and so does one whose age cannot be read; it is counted in `unlinkedTooNew`, for a run the
- *     next day.
- *   · A SECOND LOOK. Once the plan is made, and before the first write, the records are read again,
- *     and an unused file one of them names by then is left alone (`changedDuringRun`). That is for
- *     the record the age cannot see: one that arrives after its file has grown old — a phone that
- *     lost its signal between saving the file and saving the record sends the record when it next
- *     connects, which may be days later.
- * The unused files are written first, straight after that look, so the window it leaves is as short as
- * it can be. A record later still — after the key has gone — is the one case neither check reaches: it
- * arrives holding a link that no longer opens its file. The next check counts it, and Replace mends it
- * (below).
+ * OR A NEW UPLOAD THAT NO RECORD NAMES YET (13 Nov 2026): both uploaders write the file before its record, so
+ * for seconds it looks abandoned (once it lost its only key and its record arrived dead). As
+ * `sweepHuddleOrphans` does, two checks stand between an unused file and losing its key:
+ *   · AGE: younger than UNLINKED_MIN_AGE_MS (a day), or of unreadable age, keeps its key (`unlinkedTooNew`).
+ *   · A SECOND LOOK: just before the first write the records are read again; a file named by then is left
+ *   alone (`changedDuringRun`) — for a record arriving days late from a phone that lost signal.
+ * Unused files are written first, straight after that look. A record later still arrives holding a dead link;
+ * the next check counts it and Replace mends it.
  *
- * ── A STORED LINK THAT NO LONGER OPENS ITS FILE (13 Nov 2026) ────────────────
- * A record can hold a link whose key its file no longer carries, and the late record above is the one
- * way left. Two others are guarded: a browser's record write re-sent after its acknowledgement was
- * lost, which put the upload's first link back over the one a run had given it (refused by the rules
- * since 13 Nov 2026, and the upload reads that refusal as its own commit — documents-client.js), and
- * ingestHuddle's record transaction run again after a lost commit answer (./huddle-ingest.js). Members
- * still open the document, because the 15-minute link is signed from the
- * PATH — only the fallback is broken, the link a member is handed when that cannot be had. Such a
- * record is counted in `recordsDeadLink`, and only on a file a run will rotate, because a run is what
- * mends it: MIGRATE moves a dead link onto the new key exactly as it moves a working one, so the record
- * ends the run opening its file. A dead link on a HELD file is not counted: a run leaves that file
- * alone, so Replace could not mend it. A run counts, in `recordsMended`, each such record its MIGRATE
- * rewrote, so its report can say the fallback works again — once per record, after the transaction,
- * however often Firestore ran it. A record somebody else rewrote first is not counted, nor one on a
- * file the run left before its records moved: held, changed mid-run, or failed.
+ * A STORED LINK THAT NO LONGER OPENS ITS FILE (13 Nov 2026) — the late record above (a re-sent browser write
+ * is refused by the rules — documents-client.js; ingestHuddle's re-run is guarded — ./huddle-ingest.js).
+ * Members still open the document (signed from the PATH); only the fallback is broken. Counted in
+ * `recordsDeadLink` only on a file a run will rotate (MIGRATE mends it); `recordsMended` counts each record a
+ * MIGRATE rewrote, once, after the transaction — not one rewritten first by somebody else or on a file left
+ * before its records moved.
  *
- * ── EVERY FILE'S KEYS ARE READ FRESH, NEVER FROM THE LISTING ────────────────
- * The keys are read from the file itself wherever they decide anything: whether a run touches an
- * unused file at all, whether a link this cannot read may open a file, and whether each record of a
- * file in use still opens it (`recordsDeadLink`). The last decides no write — a run moves a dead link
- * exactly as it moves a working one — and the listing already carries the keys, for nothing. It is
- * read fresh all the same, for two reasons. It is the only way the admin learns that a stored link is
- * broken, and Replace is pressed on its word. And the listing carries the keys only incidentally: one
- * that arrived without them — a narrower field list, a library change — would report every stored
- * link in the app as broken, where a fresh read that fails is counted as a file it could not check.
- * The cost is one read per file per check, a few hundred at most; a run's first step still reads the
- * keys again immediately before it writes.
+ * EVERY FILE'S KEYS ARE READ FRESH, NEVER FROM THE LISTING, wherever they decide anything — and for
+ * `recordsDeadLink` too: the admin presses Replace on its word, and a listing that arrived without keys would
+ * report every link broken. One read per file; a run re-reads before it writes.
  *
- * ── EVERY WRITE IS A COMPARE-AND-SET ─────────────────────────────────────────
- * A key is written only if the file is still the object it was when its keys were read
- * (`ifGenerationMatch` + `ifMetagenerationMatch`): a new upload at the same path, or a second run in
- * another tab, makes the write fail with 412 instead of overwriting a key somebody else just issued.
- * A record moves only if its stored link is still EXACTLY the one read, token included. Either kind
- * of collision is counted in `changedDuringRun` and left for the next check — never a failure, and
- * never a guess.
+ * EVERY WRITE IS A COMPARE-AND-SET: keys only if the object is unchanged (`ifGenerationMatch` +
+ * `ifMetagenerationMatch` — else 412); records only if the stored link is EXACTLY the one read. A collision
+ * is `changedDuringRun`, never a failure or a guess.
+ * **But a refusal is not always somebody else's write**: the storage library and Firestore retry after a lost
+ * answer and are then refused. So a refused key write reads the file back (`writeKeys`) and counts as this
+ * run's when it is the same object carrying exactly these keys (nobody else knows them; no key is no key); a
+ * record already holding this run's link moved in this run.
  *
- * **But a refusal is not always somebody else's write.** The storage library retries a guarded write
- * whose answer was lost, and the retry — still naming the metageneration the first attempt moved past
- * — is refused with 412; Firestore re-runs a transaction whose commit answer was lost in the same way.
- * Read as a collision, a key that DID change was reported as left alone, and a record that DID move
- * kept its file's old key alive. So a refused key write reads the file back (`writeKeys`), and counts
- * it as this run's own when it is the same object carrying exactly the keys this run wrote: nobody
- * else knows a key this run made up, and a file with no key is cleared, whoever cleared it. A record
- * already holding the link this run is writing moved in this run's own earlier attempt, for the same
- * reason. Anything else is still a change.
+ * A PREVIEW UNLESS ASKED (`rotate: true`): the READS (records, listing, second look) are the only place this
+ * throws, all before the first write, so "could not read" means "nothing changed". Every write is caught per
+ * file (`failed`).
  *
- * ── A PREVIEW UNLESS ASKED ───────────────────────────────────────────────────
- * Without `rotate: true` this reads and counts and writes nothing, so the admin sees what a run
- * would touch before anything changes. The READS — the records, the listing, and the second look at
- * the records before a run switches an unused file's key off — are the only place this throws, and all
- * of them come before the first write: "could not read" always means "nothing changed". Every write is
- * caught per file and reported in `failed`.
+ * WHAT IT LEAVES ALONE: a record whose link it cannot read as a download link into its own folder of this
+ * bucket (`recordsUnreadable`), or with none — counted, never written. **Nor broken**: any `token` such a
+ * link carries is HELD, and a file carrying a held key is untouched (`held`).
  *
- * ── WHAT IT LEAVES ALONE ─────────────────────────────────────────────────────
- * A record whose stored link this cannot read as a download link into its own folder of this
- * bucket (`recordsUnreadable`), and one with no stored link at all. Both are counted, never
- * written: a link this code does not understand is not one it may rewrite. **Nor one it may
- * break**: such a link may still open a file — another bucket name, another host, a record in the
- * wrong folder — and that file would otherwise look unused and lose its key. So any `token` such a
- * link carries is HELD, and a file carrying a held key is not touched at all (`held`).
- *
- * Requires nothing at load time beyond ./doc-url-core.js — the bucket, Firestore and the key maker
- * are passed in — so it runs in the no-install lane against plain fakes.
+ * Needs nothing at load beyond ./doc-url-core.js (everything else injected), so it runs in the no-install
+ * lane.
  */
 
 const { DOC_KINDS } = require('./doc-url-core');
@@ -213,11 +155,9 @@ function changedUnderUs(err) {
 }
 
 /**
- * Make `keys` a file's only keys — none at all for an empty list — on the object `before` was read
- * from and nothing else. When that is refused as stale, read the file back: the same object carrying
- * exactly these keys means the write landed — the storage library RETRIED it after its answer was
- * lost, and nobody else knows a key this run made up — or, for no keys, that somebody else's clear
- * left the file just as this one would have (the header). The one place a key is written.
+ * Make `keys` a file's only keys (none for an empty list) on the object `before` was read from. Refused as
+ * stale → read back: the same object carrying exactly these keys means the write landed (a library retry);
+ * for no keys, somebody else's clear left it as this would. The one place a key is written.
  * @param {import('@google-cloud/storage').File} file
  * @param {import('@google-cloud/storage').FileMetadata} before  the object resource the write is guarded on
  * @param {string[]} keys
@@ -301,10 +241,10 @@ async function eachLimited(items, limit, fn) {
 }
 
 /**
- * Every file is counted ONCE: in one of `linked`, `unlinkedWithKey`, `unlinkedTooNew`,
- * `unlinkedWithoutKey` and `held`, or in `failed` at its `read` step — so those add up to `files`. A
- * file found held only when a run looks again is moved from `linked` to `held`. What a run then did
- * (`rotated`, `cleared`, `changedDuringRun`, a later `failed` step) is counted on top of that.
+ * Every file is counted ONCE — in `linked`, `unlinkedWithKey`, `unlinkedTooNew`, `unlinkedWithoutKey`,
+ * `held`, or `failed` at `read` — so they add up to `files` (a file found held on the second look moves from
+ * `linked` to `held`). What a run then did (`rotated`, `cleared`, `changedDuringRun`, a later `failed`) is
+ * counted on top.
  * @typedef {object} RotationReport
  * @property {boolean} rotate               false: a preview, and nothing was changed
  * @property {number}  files                files found in the three document folders

@@ -1,27 +1,18 @@
 /**
- * functions/index.js — the COMPOSITION ROOT of the MYB Roster Cloud Functions.
+ * functions/index.js — the COMPOSITION ROOT of the Cloud Functions. Its exports are the deploy surface
+ * (functions-surface.test.mjs pins every name); the Functions deploy runs `--force`, so removing an export
+ * DELETES that function.
  *
- * Its exports are the deploy surface: Firebase discovers functions from them, and
- * functions-surface.test.mjs pins every name. One endpoint is defined here:
+ * One endpoint is defined here — parseRosterPDF: the weekly roster PDF → each person's shifts for review; it
+ * writes nothing (the admin approves and the browser writes). EXECUTED by index-endpoints.test.mjs;
+ * roster-prompt-parity.test.mjs reads its PDF-path prompt (`buildPdfPrompt`) from this file. Contract:
+ * .claude/rules/roster-import.md.
  *
- * parseRosterPDF       — the admin's weekly roster PDF → each person's shifts for that week, for
- *                        review. Does NOT write to Firestore: the admin approves, then the browser writes.
+ * Every other endpoint comes from a domain builder (documents.js, auth-endpoints.js, overtime.js) given the
+ * shared infrastructure here, so no domain owns a second copy of a guarded literal.
  *
- * Removing an export is a deletion from the deploy surface: the Functions deploy runs `--force`,
- * which deletes a deployed function that is no longer exported.
- *
- * It is EXECUTED by index-endpoints.test.mjs; functions-surface.test.mjs proves only that it
- * exists. parseRosterPDF's PDF-path prompt is `buildPdfPrompt` (roster-prompt.js), and roster-prompt-parity.test.mjs
- * reads it from this file. The import's contract is .claude/rules/roster-import.md.
- *
- * Every other endpoint (ingestHuddle and the document triggers, the account endpoints, Overtime)
- * comes from a domain builder — documents.js, auth-endpoints.js, overtime.js — given the shared
- * infrastructure defined here, so no domain owns a second copy of a guarded literal.
- *
- * Secrets (Secret Manager): HUDDLE_SECRET, ANTHROPIC_API_KEY, VAPID_PRIVATE_KEY.
- *
- * Deploy:
- *   Push any change to functions/ on main — GitHub Actions deploys automatically.
+ * Secrets (Secret Manager): HUDDLE_SECRET, ANTHROPIC_API_KEY, VAPID_PRIVATE_KEY. Deploy: push to main; GitHub
+ * Actions deploys.
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -130,18 +121,12 @@ const PARSE_MODEL_DEADLINE_MS = 100_000;
  */
 const readRawBody = (req, res, logTag) => readCappedBody(req, res, logTag, MAX_RAW_BODY_BYTES);
 
-// ============================================================================
-// Document-and-notification domain — functions/documents.js (the index.js split)
-// ============================================================================
-// ./documents.js builds ingestHuddle (its handler is ./huddle-ingest.js), getDocumentUrl,
-// rotateDocumentLinks, the three onDocumentCreated notification triggers and the three scheduled
-// notices (the pay reminder, the one-off timetable reminder and the admin's Error Log notification),
-// built here with the shared infrastructure so index.js
-// stays the COMPOSITION ROOT (the VAPID public key literal and STAFF_SITE_URL keep their
-// one guarded home in this file). The re-export names are the deploy contract — Firebase
-// discovers functions from THIS module's exports, so renaming or dropping one here
-// deletes it in production. The generated roster rides in for the pay reminder, which goes to
-// CEA and CES members only — an audience that may never come from a request.
+// ── Document-and-notification domain — functions/documents.js ── builds ingestHuddle (handler:
+// ./huddle-ingest.js), getDocumentUrl, rotateDocumentLinks, the three onDocumentCreated triggers and the
+// three scheduled notices (pay reminder, timetable reminder, Error Log notification), with the shared
+// infrastructure, so the VAPID public key literal and STAFF_SITE_URL keep their one guarded home here. The
+// re-export names are the deploy contract. The generated roster rides in for the pay reminder (CEA and CES
+// only — an audience never taken from a request).
 Object.assign(exports, buildDocumentEndpoints({
     HUDDLE_SECRET, VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
     readRawBody, isRetriableFirestoreError: _isRetriableFirestoreError,
@@ -156,25 +141,16 @@ Object.assign(exports, buildDocumentEndpoints({
 // parseRosterPDF
 // ============================================================================
 /**
- * POST /parseRosterPDF
- *
- * Called from the roster upload card on operations.html (operations-roster-upload.js). Sends the model the
- * PDF itself or — where the PDF's own drawn grid places every member (roster-geometry.js) — those
- * cells, already separated, and returns each recognised staff member's shifts for the week.
- *
- * This function does NOT write anything to Firestore. It just reads and
- * returns. The admin reviews the results in the browser, then approves them,
- * at which point the browser writes the changes to Firestore directly.
+ * POST /parseRosterPDF — from the roster upload card (operations-roster-upload.js). Sends the model the PDF,
+ * or — where the PDF's drawn grid places every member (roster-geometry.js) — those cells already separated,
+ * and returns each recognised member's shifts for the week. Writes NOTHING to Firestore.
  *
  * Request headers:
  *   Authorization:    Bearer <Firebase-ID-token>  (admin custom claim required)
  *   Content-Type:     text/plain
  *   X-Week-Ending:    YYYY-MM-DD  (must be a Saturday — the last day of the roster week)
  *   X-Roster-Type:    cea | ces | dispatcher
- *
- * Request body:
- *   Raw base64-encoded PDF content (same pattern as ingestHuddle — avoids JSON size limits).
- *
+ * Request body: raw base64 PDF (as ingestHuddle — avoids JSON size limits).
  * Success response (200):
  *   {
  *     weekEnding:  "2026-04-04",
@@ -410,19 +386,11 @@ exports.parseRosterPDF = onRequest(
             return;
         }
 
-        // ---- Validate the response shape ----
-        // Each member is now an object with day-name keys rather than a rowValues array.
-        //
-        // `columnHeaders` IS REQUIRED ONLY ON THE LEGACY PATH (v24.12). `buildCellPrompt` asks for
-        // `{ parsed: [...] }` and nothing else — there was no table for the model to read headers
-        // off — so requiring them unconditionally rejected EVERY geometry-path upload with "The AI
-        // returned an unexpected format", i.e. the better the grid read, the more certain the
-        // failure. Shipped in v24.04 and invisible because the only end-to-end test hands the
-        // handler an unopenable PDF, which fails geometry open and exercises the legacy path.
-        //
-        // The headers are NOT synthesised for the geometry path. A fabricated
-        // ['Sun','Mon',...] would satisfy every check below while standing for a table nobody read,
-        // which is the shape of defect this whole pipeline exists to prevent.
+        // ---- Validate the response shape ---- (each member an object keyed by day name)
+        // `columnHeaders` IS REQUIRED ONLY ON THE LEGACY PATH: `buildCellPrompt` asks only for `{ parsed }`,
+        // and requiring headers rejected EVERY geometry-path upload — invisibly, since the only end-to-end
+        // test fails geometry open. Never synthesised: a fabricated ['Sun','Mon',…] would pass every check
+        // while standing for a table nobody read.
         const geometryPath = cellTable.usable;
         if (!parsed || !Array.isArray(parsed.parsed)
             || (!geometryPath && !Array.isArray(parsed.columnHeaders))) {
@@ -472,20 +440,13 @@ exports.parseRosterPDF = onRequest(
             return;
         }
 
-        // ---- Post-processing: cross-check the row read against the column scan ----
-        // The GENERAL day-shift defence: every cell must agree between the row read and the
-        // column-by-column re-read. A suffix ±1-day realignment is repaired deterministically
-        // (two-source consensus); any other disagreement becomes a skip-only UNREADABLE review
-        // cell — a misread can no longer be silently written. Fails open when the AI omits
-        // columnScan. ⚠️ MUST run BEFORE the Sunday corrections: a lazily-copied columnScan
-        // mirrors the raw row read, and running after would let it REVERSE a correct Case-A
-        // repair (see the helper's JSDoc). Run first, a copied scan is a harmless no-op and the
-        // validated Sunday pass lands last as the final authority.
-        //
-        // NEITHER SCAN IS READ ON THE GEOMETRY PATH (whole-app review, Oct 2026). Its prompt asks for
-        // neither, and both repairs MOVE a cell to another day — on a week whose days the PDF's own
-        // grid already placed, that is the one-day drift the path exists to remove. This said "a
-        // no-op either way", which was true only while the model never volunteered the keys.
+        // ---- Post-processing: cross-check the row read against the column scan ---- The GENERAL day-shift
+        // defence: a suffix ±1-day realignment is repaired deterministically (two-source consensus); any
+        // other disagreement becomes a skip-only UNREADABLE cell. Fails open without columnScan. ⚠️ MUST run
+        // BEFORE the Sunday corrections: a lazily copied columnScan mirrors the raw row read and, run after,
+        // would REVERSE a correct Case-A repair (see the helper's JSDoc).
+        // NEITHER SCAN IS READ ON THE GEOMETRY PATH: both repairs MOVE a cell to another day, on a week whose
+        // days the grid already placed — the drift the path removes.
         const columnScan = geometryPath ? undefined : parsed.columnScan;
         const sundayScan = geometryPath ? undefined : parsed.sundayScan;
         const _ccStats = applyColumnScanCrossCheck(safeEntries, columnScan, parsed.columnHeaders, dates);
@@ -512,37 +473,18 @@ exports.parseRosterPDF = onRequest(
         // review, and (worse) it fed the client's own circuit breaker an UNKNOWN where the strongest
         // drift evidence had been. See experiments/roster-pdf-geometry/.
 
-        // ---- THE FINAL GATE: the PDF's own grid (roster-geometry.js — ROADMAP "Roster import", phase 1) ----
-        // Runs LAST, on the row exactly as repaired above, and it is the only check in this pipeline
-        // that does not come from the model: a claim landing in a physically EMPTY cell is REFUSED —
-        // the cell becomes UNREADABLE and the row is reported so the client unticks all of it. It
-        // only ever turns a value into UNKNOWN, so it cannot reverse a repair made above. Fails open
-        // (no grid, no pdfjs, a name the PDF spells differently → no signal) and says so in the
-        // response, because a fail-open the admin cannot see is the v16.70 lesson.
-        // BOUNDED (v22.40, external review). The extraction has had the whole model call for free;
-        // what it may not have is unlimited extra time on the critical path once the answer is in.
-        // A timeout lands on `status: 'unavailable'`, which the review now states — see
-        // `awaitGeometryWithin` for why the budget is on the wait rather than on the work.
-        // ── ASK AGAIN IF THE EARLY WAIT GAVE UP, AND ONLY THEN (v24.05) ─────────────────────────
-        //
-        // Phase 2 moved the first await IN FRONT of the model call, and the first cut of that reused
-        // its result here with a comment claiming the promise had settled. It has not settled when
-        // the early wait TIMED OUT: `awaitGeometryWithin` is a `Promise.race`, so the extraction is
-        // still running and `geometryEarly` is the fail-open `wait-timeout` object.
-        //
-        // Reusing it therefore threw away a witness the PRE-PHASE-2 ordering would have had. Before,
-        // the only await happened after the model call, so a slow extraction had the model's whole
-        // latency plus the budget; after, it had the budget alone, and a PDF that overran it lost
-        // BOTH the geometry path and the phase-1 witness. That is a safety net getting smaller as a
-        // side effect of a change that was meant to add one.
-        //
-        // So: reuse the settled result, and re-ask only when it timed out — by which point the
-        // extraction has had the model call's seconds too, exactly as it used to.
-        //
-        // The witness still runs on the geometry path, where it should refuse NOTHING: a claim
-        // cannot land in an empty cell when the cell is where the claim came from. Keeping it is
-        // cheap, and a refusal there would mean the two halves disagree, which is worth hearing
-        // about rather than assuming away.
+        // ---- THE FINAL GATE: the PDF's own grid (roster-geometry.js — ROADMAP "Roster import", phase 1)
+        // ---- Runs LAST, on the repaired row; the only check not from the model. A claim in a physically
+        // EMPTY cell is REFUSED (UNREADABLE, row reported for unticking); it only ever turns a value into
+        // UNKNOWN, so it cannot reverse a repair. Fails open, and says so in the response (a fail-open the
+        // admin cannot see is the v16.70 lesson). BOUNDED (`awaitGeometryWithin` says why the budget is on
+        // the wait): a timeout is `status: 'unavailable'`, stated on the review.
+        // ASK AGAIN IF THE EARLY WAIT GAVE UP, AND ONLY THEN: phase 2 awaits before the model call, and a
+        // timed-out early wait is the fail-open `wait-timeout` object while extraction still runs — reusing
+        // it lost both the geometry path and the witness on a slow PDF. Re-asked now, it has had the model
+        // call's seconds too (`settledGeometry`).
+        // The witness still runs on the geometry path, where it should refuse NOTHING; a refusal there would
+        // mean the halves disagree — worth hearing.
         const geometry = await settledGeometry(geometryEarly, geometryPromise);
         // An early wait that gave up read no heading either, so the sheet's week is asked again too.
         if (geometry !== geometryEarly && refusedForWeek(geometry)) return;
@@ -643,19 +585,13 @@ Object.assign(exports, buildAuthEndpoints({
 }));
 
 
-// ── Overtime Availability ────────────────────────────────────────────────────
-// The OVERTIME domain — createOvertimeWindow, autoCreateOvertimeWindows,
-// getOvertimeManagerOverview, getMyOvertimeState, submitOvertimeAvailability,
-// withdrawOvertimeParticipant and purgeExpiredOvertimeWindows —
-// lives in ./overtime.js, with
-// every RULE next door in ./overtime-core.js (pure, no emulator needed). It is handed
-// the GENERATED roster rather than reading it itself: `overtimeRoster` (who exists,
-// with each member's hidden/managerOnly flags) and `maxRosterYear` are the server's own
-// copy of who is on the roster and how far ahead a window may be created, and neither may
-// ever come from a request body. WHO IS ASKED is a separate decision, made per audience in
-// overtime-core's `selectParticipants` — see its header for why it does not live here.
-// PAUSED (owner, Nov 2026): while the generated roster says `overtimeEnabled: false` only the purge is exported, so a
-// deploy removes the five endpoints and the creator, and made weeks still age out (OVERTIME_AVAILABILITY.md → "Paused").
+// ── Overtime Availability ── The OVERTIME domain (createOvertimeWindow, autoCreateOvertimeWindows,
+// getOvertimeManagerOverview, getMyOvertimeState, submitOvertimeAvailability, withdrawOvertimeParticipant,
+// purgeExpiredOvertimeWindows) lives in ./overtime.js, its RULES in ./overtime-core.js. It is handed the
+// GENERATED `overtimeRoster` and `maxRosterYear` — never from a request body; WHO IS ASKED is
+// `selectParticipants`'.
+// PAUSED (owner, Nov 2026): with `overtimeEnabled: false` only the purge is exported, so a deploy removes the
+// five endpoints and the creator (OVERTIME_AVAILABILITY.md → "Paused").
 const overtime = buildOvertimeEndpoints({
     ADMIN_FUNCTION_ORIGINS, rosterMembers,
     // The two Overtime notices (v21.47) — "you have been asked" and the deadline-morning reminder —
@@ -663,25 +599,12 @@ const overtime = buildOvertimeEndpoints({
     // in like documents.js's; STAFF_SITE_URL only seeds the deep link, which each device's service
     // worker re-bases onto its own scope.
     VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
-    // The retention purge ARMS ITSELF ON A DATE (owner decision, 19 Sep 2026) rather than on a
-    // boolean somebody remembers to flip. It walks the whole tree daily and logs exactly what it
-    // would remove; it DELETES NOTHING UNTIL 1 DECEMBER 2026, and from that date it deletes.
-    //
-    // TWO DATES, AND THEY ARE NOT THE SAME ONE — this comment said 21 Nov until v24.13, which is
-    // the FIRST EXPIRY, not the arming threshold (external review). Retention is 91 days past the
-    // week-ending Saturday and the scheduler's first run made weeks ending 22 Aug 2026, so the
-    // earliest window expires 21 Nov: before then there is nothing for a dry run to name. Arming ON
-    // that date would delete the first window the morning it appeared, with no run having logged
-    // it. 1 Dec sits ten days later, so ten daily runs name real windows and delete nothing first.
-    // The rule and the full argument are `purgeArmedAt` in ./overtime-core.js, and the two
-    // boundaries are pinned in overtime-core.test.mjs — behaviour was always right; this line was
-    // the only thing that disagreed with it.
-    //
-    // A FUNCTION, not `purgeArmedAt()` evaluated here: a warm Cloud Function instance outlives the
-    // date, so a value read at module load would leave an instance that booted on the 20th still
-    // dry-running on the 22nd. `overtime.js` resolves it per invocation.
-    //
-    // Nothing anyone SEES changes either way — both read endpoints already omit expired windows.
+    // The retention purge ARMS ITSELF ON A DATE (owner, 19 Sep 2026): it logs what it would remove and
+    // DELETES NOTHING UNTIL 1 DECEMBER 2026. Not 21 Nov — that is the FIRST EXPIRY (91 days after w/e 22
+    // Aug); arming then would delete the first window unlogged. The rule is `purgeArmedAt`
+    // (./overtime-core.js), its boundaries pinned in overtime-core.test.mjs.
+    // A FUNCTION, not a value read at module load: a warm instance outlives the date (`overtime.js` resolves
+    // it per invocation). Nothing anyone SEES changes: the read endpoints already omit expired windows.
     purgeArmed: purgeArmedAt,
 });
 Object.assign(exports, rosterMembers.overtimeEnabled === false ? { purgeExpiredOvertimeWindows: overtime.purgeExpiredOvertimeWindows } : overtime);

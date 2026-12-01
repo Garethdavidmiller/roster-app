@@ -1,36 +1,23 @@
 'use strict';
 
 /**
- * functions/overtime-core.js — every RULE the Overtime feature has, and no I/O at all.
+ * functions/overtime-core.js — every RULE the Overtime feature has, and no I/O at all: no Firebase, HTTP,
+ * secrets or clock of its own ("now" is passed in). functions/overtime.js supplies the boundaries;
+ * overtime-core.test.mjs tests it exhaustively (deadlines are money-shaped, populations privacy-shaped).
  *
- * No Firebase, no HTTP, no secrets, no clock of its own (every function that needs "now" is given
- * it). Imported by functions/overtime.js, which supplies the boundaries. Tested exhaustively by
- * overtime-core.test.mjs, because almost everything here is either a money-shaped fact (a deadline)
- * or a privacy-shaped fact (who was asked).
- *
- * ── WHAT THIS MODULE IS PROTECTING ──────────────────────────────────────────────────────────────
- *
- * 1. THE LONDON CLOCK. `londonNoonTimestamp` decides whether a submission was in time. Every
- *    deadline, phase and historical derivation stands on it, this repo has no date library and no
- *    build step, and the failure mode is silent and exactly one hour wide. It is the first thing in
- *    the file for that reason. Read its header before touching it.
- *
- * 2. FROZEN MILESTONES. `deriveMilestones` is called ONCE, at window creation, and its output is
- *    stored. Readers use the stored values. If the offsets below ever change, a 2026 window must
- *    keep the deadlines it actually ran under — which is why `POLICY_VERSION` is stamped alongside
- *    them, and why nothing here ever recomputes an existing window's dates.
- *
- * 3. WHO WAS ASKED. `selectParticipants` runs once, at creation, and its output is frozen. Response
- *    rates are only meaningful because of that: somebody who joined in October must never appear as
- *    a non-responder for August. Eligibility is the roster's own `!hidden && !managerOnly`, read
- *    from the generated server list — never a name comparison, and never the client's word. It
- *    binds every audience, so no audience can put a MANAGER in a population.
- *
- * 4. NO SILENT OVERWRITE. `decideSubmission` is the whole concurrency model — a declaration about
- *    somebody's own life must never be quietly replaced.
- *
- * 5. NO RESPONSE IS NOT UNAVAILABLE. Nothing in this module ever manufactures an answer. An absent
- *    submission is absent; `normaliseDays` refuses a partial week rather than filling the gaps.
+ * WHAT IT PROTECTS:
+ * 1. THE LONDON CLOCK. `londonNoonTimestamp` decides whether a submission was in time; everything stands on
+ *    it, there is no date library, and the failure is silent and one hour wide. Read its header before
+ *    touching it.
+ * 2. FROZEN MILESTONES. `deriveMilestones` runs ONCE at window creation and its output is stored with
+ *    `POLICY_VERSION`; nothing recomputes an existing window's dates, so a 2026 window keeps the deadlines it
+ *    ran under.
+ * 3. WHO WAS ASKED. `selectParticipants` runs once, frozen, so response rates mean something. Eligibility is
+ *    the roster's own `!hidden && !managerOnly` from the generated server list — never a name comparison or
+ *    the client's word — and binds every audience, so none can include a MANAGER.
+ * 4. NO SILENT OVERWRITE. `decideSubmission` is the whole concurrency model.
+ * 5. NO RESPONSE IS NOT UNAVAILABLE. Nothing manufactures an answer; `normaliseDays` refuses a partial week
+ *    rather than filling gaps.
  */
 
 // ── The clock this module stands on ─────────────────────────────────────────────────────────────
@@ -117,14 +104,9 @@ function londonNoonTimestamp(isoDate) {
 }
 
 /**
- * The most recent daily-scheduler boundary at or before `nowMs`.
- *
- * The horizon says a missing week "opens automatically overnight", which stays true only while the
- * overnight run works. Comparing what the run at THIS instant was due to create against what exists
- * turns a silent scheduler failure into a visible one, with no new stored state.
- *
- * The previous day is reached with `addDays` on the CALENDAR date, never by subtracting 24 hours:
- * on a clock-change day the two differ by an hour.
+ * The most recent daily-scheduler boundary at or before `nowMs`. Comparing what THIS run was due to create
+ * against what exists turns a silent scheduler failure into a visible one, with no stored state. The previous
+ * day is reached with `addDays` on the CALENDAR date, never −24h (a clock-change day differs by an hour).
  * @param {number} nowMs
  * @returns {number} epoch ms
  */
@@ -229,15 +211,10 @@ function isOpenPhase(phase) {
 }
 
 /**
- * May a participant be withdrawn from — or restored to — this week, right now?
- *
- * WHY WITHDRAWAL EXISTS: the frozen population means a member who LEAVES stays in every open week
- * as a permanent non-responder. Withdrawal stops the person being EXPECTED; nothing is deleted, and
- * the page states who was withdrawn and by whom — an exclusion nobody can see is worse.
- *
- * WHY A CLOSED WEEK REFUSES IT: a closed week is a RECORD of what was known when the roster was
- * planned; editing it afterwards would tidy a historical response rate. Expired weeks are refused too.
- *
+ * May a participant be withdrawn from — or restored to — this week now? Withdrawal exists because a LEAVER
+ * stays a permanent non-responder in a frozen population; nothing is deleted, and the page shows who withdrew
+ * whom. A CLOSED week refuses (it is a RECORD of what was known; editing would tidy a historical rate);
+ * expired weeks too.
  * @param {{initialDeadlineAt:number, finalDeadlineAt:number, retentionUntil:number}} milestones
  * @param {number} nowMs
  * @returns {{ ok:boolean, error?:string }} `error` is a stable machine code, not display copy
@@ -250,16 +227,10 @@ function canChangeParticipation(milestones, nowMs) {
 }
 
 /**
- * May this withdrawal be UNDONE? Restoring is not the mirror of withdrawing.
- *
- * Withdrawn BEFORE the initial deadline and restored after it, a member would be marked **submitted
- * after initial deadline** for a deadline they were never asked about. So this follows the rule
- * `addMissingParticipants` already keeps (no new participant after the initial deadline). A
- * withdrawal made AFTER the initial deadline is an ordinary undo and claims nothing false.
- *
- * AN UNREADABLE STAMP REFUSES: without `withdrawnAt` we cannot tell which side of the deadline it
- * fell; refusing blocks an undo (visible), allowing re-creates the false "late" marker.
- *
+ * May this withdrawal be UNDONE? Not the mirror of withdrawing: withdrawn BEFORE the initial deadline and
+ * restored after, a member would be marked **submitted after initial deadline** for a deadline never put to
+ * them — so, as `addMissingParticipants`, no restore after it. A withdrawal AFTER the deadline is an ordinary
+ * undo. AN UNREADABLE STAMP REFUSES (a blocked undo is visible; a false "late" is not).
  * @param {{initialDeadlineAt:number, finalDeadlineAt:number, retentionUntil:number}} milestones
  * @param {number|null|undefined} withdrawnAtMs when they were stood down, epoch ms
  * @param {number} nowMs
@@ -323,15 +294,9 @@ function planningWeekEndings(nowMs) {
 }
 
 /**
- * Which horizon weeks have no window yet AND could still legitimately be created.
- *
- * The scheduler's whole decision, as a pure function of the clock and the week ids that exist.
- *
- * IT IS THE `canCreate` RULE, NOT A SECOND ONE: exactly the filter behind the Manager's Create
- * button (same horizon, same `validateWeekEnding`), or the two would disagree and a week could be
- * silently created by neither. A week past its INITIAL deadline but not its FINAL is still returned —
- * a late form beats no form.
- *
+ * Which horizon weeks have no window yet AND may still be created — the scheduler's whole decision. IT IS THE
+ * `canCreate` RULE, NOT A SECOND ONE (same horizon, same `validateWeekEnding`), or a week could be created by
+ * neither. A week past its INITIAL but not FINAL deadline is returned: a late form beats none.
  * @param {number} nowMs
  * @param {Iterable<string>} existingWeekEndings week ids already in Firestore
  * @param {{ maxRosterYear: number }} ctx
@@ -345,23 +310,15 @@ function weeksNeedingWindows(nowMs, existingWeekEndings, { maxRosterYear }) {
 }
 
 /**
- * What the Manager row for one planning week should say.
- *
- * `missed` deliberately persists until the week-ending Saturday has passed rather than vanishing at
- * the deadline: a row that disappears the moment it becomes un-actionable hides the very omission
- * this horizon exists to surface.
- *
- * A CREATED WINDOW IS NOT AUTOMATICALLY AN OPEN ONE: the first row is always a week already closed
- * (`created-closed`). The phase is decided HERE, from the stored milestones and the server's clock,
- * never a phone's.
- *
- * A WEEK THAT WILL OPEN IS NOT ONE THAT ALREADY SHOULD HAVE: once a run has passed without creating
- * a week it was due to, `not-created`'s reassurance becomes the scheduler's alibi. `autoOverdue` is
- * that distinction; the caller decides it (see `lastSchedulerRun`).
- *
- * A week ending after the roster's last year can never be created (`beyond-horizon`), so
- * `beyondRoster` gives it its own state at every phase — its cause, a CONFIG year nobody raised.
- *
+ * What the Manager row for one planning week says.
+ * `missed` persists until the week-ending Saturday has passed: a row vanishing when un-actionable hides the
+ * omission the horizon exists to surface.
+ * A CREATED WINDOW IS NOT AUTOMATICALLY OPEN (the first row is always closed, `created-closed`); the phase
+ * comes from stored milestones and the SERVER's clock.
+ * A WEEK THAT WILL OPEN IS NOT ONE THAT ALREADY SHOULD HAVE: `autoOverdue` (see `lastSchedulerRun`) stops
+ * `not-created` becoming the scheduler's alibi.
+ * A week after the roster's last year can never be created: `beyondRoster` gives it its own state (a CONFIG
+ * year nobody raised).
  * @param {{ initialDeadlineAt: number, finalDeadlineAt: number }} milestones  the week's (`milestonesFor`)
  * @param {number} nowMs
  * @param {boolean} exists
@@ -400,35 +357,20 @@ function isEligibleForWeek(member, weekStart) {
 }
 
 /**
- * Freeze the participant population for a window.
- *
- * `roster` is the GENERATED server list (`overtimeRoster`) — WHO EXISTS, carrying each member's
- * `hidden` and `managerOnly` flags. It is never a client payload.
- *
- * TWO STAGES, AND THE ORDER IS THE POINT.
- *
- * Stage 1 — WHO COULD EVER BE ASKED. The roster's own flags: on this week (`startDate`), still here
- * (`!hidden`), and not a manager (`!managerOnly`). This binds EVERY audience, including ones not
- * written yet.
- *
- * Stage 2 — which of them THIS audience asks:
- *
+ * Freeze the participant population for a window. `roster` is the GENERATED server list (`overtimeRoster`)
+ * with `hidden` and `managerOnly` — never a client payload.
+ * TWO STAGES, AND THE ORDER IS THE POINT:
+ * Stage 1 — WHO COULD EVER BE ASKED: on this week (`startDate`), `!hidden`, `!managerOnly` — binding EVERY
+ * audience, present and future.
+ * Stage 2 — which THIS audience asks:
  *   restricted   the admin, plus any ordinary member named in the beta list — a TESTING population
  *                that widens a name at a time, by invitation.
  *   all          everybody stage 1 allows. The end state.
- *
- * A beta member is a PARTICIPANT and nothing else. Reviewing is the `admin`/`manager` claim, and
- * these two lists must not be allowed to converge: letting this one also decide who can LOOK would
- * hand a colleague's declarations to whoever was invited to test.
- *
- * A MANAGER IS A REVIEWER AND NEVER A PARTICIPANT — which is why the flag test is stage 1, not a
- * clause in each branch (the restricted branch selects by ENTITLEMENT, so a manager holding the admin
- * entitlement would otherwise slip through). A manager already sees every answer by claim; in the
- * frozen population they would read as a non-responder permanently. Tested against every audience
- * in `AUDIENCES`.
- *
- * Widening the beta is a one-word edit — `currentAudience()`.
- *
+ * A beta member is a PARTICIPANT and nothing else: reviewing is the `admin`/`manager` claim, and the two
+ * lists must never converge (else a tester sees colleagues' declarations).
+ * A MANAGER IS A REVIEWER AND NEVER A PARTICIPANT — hence stage 1, not a per-branch clause (the restricted
+ * branch selects by entitlement, which a manager can hold); in the population they would be a permanent
+ * non-responder. Tested against every audience in `AUDIENCES`. Widening the beta is `currentAudience()`.
  * @param {OvertimeRosterRow[]} roster
  * @param {{ weekStart:string, audience:string, adminNames?:string[], betaNames?:string[] }} ctx
  * @returns {Array<{memberName:string, grade:string, rosterOrder:number}>}
@@ -493,35 +435,18 @@ const AVAILABILITY_MODES = Object.freeze({
 });
 
 /**
- * The one field that may accompany ANY available answer (owner — the availability / willingness
- * split).
- *
- * A FIELD, NOT A MODE: "when can you work" and "how long a day would you work" are independent, so
- * they cannot share one exclusive control. "UP TO", deliberately: beside a window it grants
- * PERMISSION to build a long duty rather than committing to a 12-hour turn.
- *
- * STORED ONLY WHEN TRUE: an unticked box is the ABSENCE of a declaration, not a declared "no", so
- * older answers stay comparable and no historical answer acquires an opinion it never gave.
- *
- * It is refused on `unavailable`, which is the one mode it cannot mean anything beside.
+ * The one field that may accompany ANY available answer (owner — availability vs willingness). A FIELD, NOT A
+ * MODE: "when" and "how long a day" are independent. "UP TO": PERMISSION to build a long duty, not a 12-hour
+ * commitment. STORED ONLY WHEN TRUE: unticked is the absence of a declaration, so old answers stay
+ * comparable. Refused on `unavailable`.
  */
 const OPTIONAL_DAY_FIELDS = Object.freeze(['fullTwelve']);
 
 /**
- * ASK TO BE TAKEN OFF A ROSTERED SUNDAY (owner) — the one field that may accompany ANY answer,
- * including `unavailable`.
- *
- * Every other field is about OVERTIME; this one is about CONTRACTED work — a rostered Sunday the
- * member would like to be released from. The two are independent, so it is a field beside the
- * answer, not a mode.
- *
- * **It is a REQUEST and nothing more** (OVERTIME_AVAILABILITY.md invariant 14). It changes no roster,
- * writes no override, and consumes no annual leave; Sundays stay uncontracted for leave
- * (`SUNDAY_FORBIDDEN_TYPES`, override-utils.js). The roster team decides. The owner chose this over
- * inventing a new kind of absence: the member ASKS through the form they already fill in that week.
- *
- * ALLOWED ON EVERY MODE, UNLIKE `fullTwelve`: a member unavailable all week is exactly somebody who
- * may need to come off a Sunday. STORED ONLY WHEN TRUE, for the same reason as `fullTwelve`.
+ * ASK TO BE TAKEN OFF A ROSTERED SUNDAY (owner) — the one field allowed with ANY answer, `unavailable`
+ * included. It is about CONTRACTED work, so a field beside the answer. **It is a REQUEST and nothing more**
+ * (OVERTIME_AVAILABILITY.md invariant 14): no roster change, no override, no leave; Sundays stay uncontracted
+ * (`SUNDAY_FORBIDDEN_TYPES`). The roster team decides. STORED ONLY WHEN TRUE.
  */
 const REQUEST_DAY_FIELDS = Object.freeze(['releaseRequested']);
 
@@ -640,17 +565,11 @@ function revisionId(n) {
 }
 
 /**
- * What should a submit request DO? The whole concurrency model, as one pure decision.
- *
- * The three-way split matters because two of the outcomes look like failure and are not:
- *
- *   noop      the content already IS the stored content — a duplicate click or the retry after a
- *             timeout — so it succeeds EVEN WITH a stale `ifRevision`; refusing would report a
- *             saved, correct answer as rejected.
- *   conflict  the content differs AND the caller's baseline is stale. Never last-write-wins: the
- *             loser of a silent race believes they submitted.
+ * What should a submit DO? The whole concurrency model; two outcomes look like failure and are not:
+ *   noop      the content already IS the stored content (a duplicate click, a retry after a timeout) — succeeds
+ *             EVEN WITH a stale `ifRevision`; refusing would report a saved, correct answer as rejected.
+ *   conflict  the content differs AND the baseline is stale. Never last-write-wins: the loser believes they submitted.
  *   append    the ordinary genuine amendment.
- *
  * @param {{currentRevision:number, days:object}|null} head
  * @param {object} incomingDays already through `normaliseDays`
  * @param {number} ifRevision   0 for a first submission
@@ -682,16 +601,10 @@ function publicHead(data) {
 }
 
 /**
- * Everything the Manager needs to know about how a submission moved, derived from the immutable
- * revisions rather than stored as flags.
- *
- * `changedSinceInitial` compares the initial-cut-off state with the CURRENT state, so a member who
- * changed something and changed it back is not flagged — the current answer is the one that was
- * planned against. The revision list still proves the intermediate change if it is ever needed.
- *
- * A form that OPENED at or after the initial deadline (a week created late — a supported recovery)
- * has no initial boundary: nobody could answer before it existed, so nothing is late against it.
- *
+ * How a submission moved, derived from the immutable revisions, never stored flags. `changedSinceInitial`
+ * compares the initial-cut-off state with the CURRENT one, so a change made and undone is not flagged (the
+ * revisions still prove it). A form OPENED at or after the initial deadline (a supported late creation) has
+ * no initial boundary: nothing is late against it.
  * @param {Array<{revision:number, days:object, acceptedAt:number}>} revisions
  * @param {object|null} headDays
  * @param {number} initialDeadlineAt
@@ -757,13 +670,9 @@ function dayChangedAt(sortedRevisions) {
 const REMINDER_LOOKAHEAD_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Should THIS window's initial-deadline reminder go out now?
- *
- * `reminderSentAtMs` is the idempotency stamp (0 when never claimed): the scheduler CLAIMS it in a
- * transaction before it sends (functions/overtime.js) — written after, two overlapping runs would
- * both read "unsent" and both send — so a re-run the same morning sends nothing. Once the deadline
- * passes the phase moves and this is false for ever: the stamp only has to protect the one morning.
- *
+ * Should this window's initial-deadline reminder go out now? `reminderSentAtMs` is the idempotency stamp,
+ * CLAIMED in a transaction before the send (functions/overtime.js) — after, two overlapping runs would both
+ * send. Once the deadline passes the phase moves and this is false for ever.
  * @param {{ initialDeadlineAt: number, retentionUntil: number, weekStart: string,
  *           finalDeadlineAt: number }} milestones
  * @param {number} reminderSentAtMs
@@ -799,18 +708,10 @@ function londonDeadlineLabel(ms) {
 }
 
 /**
- * The "you have been asked" notice — sent when a member joins a window's population, whether at
- * creation or by the nightly top-up. Event grammar (headline — urgency; body carries the action),
- * calm register, inside the design language's budgets (title ≤ ~40 with the emoji, body ≤ ~80) so
- * `buildPushPayload` never has to clip it — asserted in overtime-core.test.mjs, because a clipped
- * deadline is worse than none.
- *
- * ONE notice per member per run, however many weeks they were just added to — each send buzzes.
- * The body names the SOONEST deadline, which is the one that can be missed.
- *
- * THE DEADLINE NAMED MUST BE ONE THAT IS STILL AHEAD: a window created after its initial deadline
- * is supported, so past that deadline the body names the final one.
- *
+ * The "you have been asked" notice, sent when a member joins a population (creation or the nightly top-up).
+ * Event grammar, calm, inside `buildPushPayload`'s budgets (title ≤ ~40 with emoji, body ≤ ~80 — asserted in
+ * overtime-core.test.mjs: a clipped deadline is worse than none). ONE notice per member per run. The body
+ * names the SOONEST deadline STILL AHEAD (past the initial, the final).
  * @param {{ initialDeadlineAt: number, finalDeadlineAt: number }} soonest milestones of the
  *        earliest newly-asked week
  * @param {number} nowMs the server's clock at send time
@@ -852,14 +753,10 @@ function reminderNotice(milestones) {
 const MONTH_ABB_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
- * Is the retention purge armed to DELETE, or still only reporting what it would?
- *
- * A DATE (owner, 19 Sep 2026), and deliberately NOT 21 Nov, when the first window expires: arming
- * that morning would delete it before any run had ever logged it. Ten days later leaves ten daily
- * runs naming real windows and deleting nothing — the log the evidence gate always wanted.
- *
- * Fails CLOSED, and must be asked **per invocation, never at module load** — a warm instance
- * outlives the date. OVERTIME_AVAILABILITY.md → Retention has the rest.
+ * Is the retention purge armed to DELETE, or still only reporting? A DATE (owner, 19 Sep 2026), deliberately
+ * ten days after the first window expires (21 Nov), so ten runs log real windows first. Fails CLOSED, and
+ * must be asked **per invocation, never at module load** — a warm instance outlives the date.
+ * OVERTIME_AVAILABILITY.md → Retention.
  * @param {number} [nowMs] injected so this is testable without a clock
  * @returns {boolean}
  */

@@ -1,20 +1,12 @@
 'use strict';
 
 /**
- * functions/roster-parse-helpers.js
+ * functions/roster-parse-helpers.js — pure parse and name-derivation helpers for functions/ (no Firebase,
+ * secrets or HTTP); module.exports is the list. The account rules, reset-request rules and push guards live
+ * in their own modules.
  *
- * Pure helper functions extracted from functions/index.js.
- * No Firebase, no secrets, no HTTP — fully testable with Node's built-in test runner.
- *
- * Required across functions/ — index.js and the domain modules compose its parse decisions, and the
- * senders and account modules its name derivation (`nameToEmail`, `nameToPassword`); module.exports is
- * the list. The account rules, the reset-request queue's rules and the push transport guards live in
- * modules of their own (the note above module.exports).
- *
- * ** `.claude/rules/roster-import.md` IS THE CONTRACT FOR THIS PIPELINE — read it before changing
- * anything here.** It holds the day-drift defence and why its three "layers" are not three
- * witnesses, the geometry gate, the review states, and what a blank cell means on each day.
- * Every rule in it is there because a week was written onto the wrong days, or nearly was.
+ * ** `.claude/rules/roster-import.md` IS THE CONTRACT FOR THIS PIPELINE — read it before changing anything
+ * here.** Every rule in it is there because a week was written onto the wrong days, or nearly was.
  */
 
 // ── WHAT THE MODEL WRITES FOR A PHYSICALLY EMPTY CELL ──────────────────────────────────────────
@@ -47,9 +39,7 @@ const { fieldsOf } = require('./caught');
 const CLOCK_TIME = /(?<!\d)(?:\d{1,2}[:.]\d{2}|\d{3,4})(?!\d)/g;
 
 /**
- * Normalise a shift value returned by the AI into the canonical app format.
- *
- * Handles common variations:
+ * Normalise an AI shift value into the app's canonical format:
  *   "0530-1130"   → "05:30-11:30"
  *   "05:30-11:30" → "05:30-11:30"  (already correct)
  *   "05.30-11.30" → "05:30-11:30"
@@ -59,7 +49,6 @@ const CLOCK_TIME = /(?<!\d)(?:\d{1,2}[:.]\d{2}|\d{3,4})(?!\d)/g;
  *   "RDW 14:30-22:00" → "RDW|14:30-22:00"
  *   "NA", "N/A", "NS" → "RD"  (not available — a rest day on every day)
  *   "MTG", "MEET" → "MEET"; "10:00-14:00 MTG" → "MEET 10:00-14:00"  (a meeting keeps its times)
- *
  * @param {string} raw - Shift value from Claude AI
  * @param {{ quiet?: boolean }} [opts] - `quiet` classifies without logging, for a caller that only
  *   asks what a PRINTED cell says (`cellSaysRest`), where a warning would be about a review row that
@@ -109,19 +98,14 @@ function normaliseShift(raw, { quiet = false } = {}) {
     // spellings (`N/A`, `N.A.`) for this and for the Sunday scan repair alike.
     if (isNotAvailable(s) || isNotAvailableSunday(s)) return 'RD';
 
-    // Paid-absence roster codes (owner, Jul 2026; CL added Sep 2026): HA = Hospital Appointment (a
-    // day off on full pay); OD = paid absence, often used as a blanket Mon–Fri marking for
-    // long-term sickness; SC = sick on a booked turn; ML = Maternity leave (a long paid-absence
-    // block); CL = Compassionate leave (a paid absence). All become the app's Absent day ('SICK' —
-    // the reason is never stored, GDPR, which is why the five collapse to ONE value, and why CL must
-    // never reach a staff-facing surface as itself). If the AI echoes the RAW code instead of SICK,
-    // the server must still map it. Punctuated forms ("O.D.", "O/D", "C/L") map too.
-    //
-    // ⚠️ A CODE MISSING FROM THIS LIST IS NOT A REST DAY — it falls through to UNKNOWN (the safe
-    // failure). If an absence arrives as REST, look at the deliberate base-rest-day guard in
-    // `normaliseCellValue` (roster-cell-rules.js), which rewrites SICK to RD on a base rest day.
-    //
-    // Sunday and base-rest-day normalisation happen client-side in computeCellStates.
+    // Paid-absence roster codes (owner, Jul 2026; CL Sep 2026): HA Hospital Appointment, OD paid absence
+    // (often long-term sickness), SC sick on a booked turn, ML Maternity, CL Compassionate — all the app's
+    // Absent day ('SICK'). The reason is never stored (GDPR), which is why five collapse to ONE value and CL
+    // must never reach a staff surface as itself. A raw code echoed by the AI still maps, punctuated forms
+    // too ("O.D.", "C/L").
+    // ⚠️ A CODE MISSING FROM THIS LIST IS NOT A REST DAY — it falls to UNKNOWN (safe). An absence arriving as
+    // REST is the deliberate base-rest-day guard in `normaliseCellValue` (roster-cell-rules.js). Sunday and
+    // base-rest-day normalisation are client-side (computeCellStates).
     if (['HA', 'OD', 'SC', 'ML', 'CL'].includes(_code)) return 'SICK';
 
     // Training / Induction / Assessment / Team Day / Union course / Meeting — roster-other-days.js,
@@ -342,13 +326,8 @@ function memberRows(parsedMembers) {
 }
 
 /**
- * Build safe shift entries from AI parsed output.
- *
- * The AI returns each member as an object with day-name keys.
- * A missing SUNDAY is filled with 'RD' — the one column whose blank is an answer. A missing
- * Mon–Sat day fails closed to the UNREADABLE sentinel (the reasoning is inline below).
- * Shift values are normalised via normaliseShift().
- *
+ * Build safe shift entries from the AI's day-keyed members, normalised by normaliseShift(). A missing SUNDAY
+ * is 'RD'; a missing Mon–Sat day fails closed to UNREADABLE (below).
  * @param {any[]}    parsedMembers  - AI-returned member objects (memberName + day keys). The model's
  *                                    JSON, UNVALIDATED — `any` for that reason: every field is checked
  *                                    below before it is read
@@ -372,18 +351,14 @@ function buildSafeEntries(parsedMembers, columnHeaders, dates) {
             continue;
         }
 
-        // ── SUNDAY IS THE ONE COLUMN WHOSE BLANK IS AN ANSWER ───────────────────────────────────
-        //
-        // The row read, `sundayScan` and `columnScan` are ONE model reading ONE PDF in ONE call, so
-        // they are not independent layers. And the rosters do not blank a rest day: Mon–Sat unworked
-        // days are stated explicitly (RD, AL, SC, SN, OD, HA, ML, CL, NA). The measured Mon–Sat blanks
-        // were a person on a second roster who works only its Saturday — writing RD across their
-        // Mon–Fri would silently overwrite what their PRIMARY roster's import wrote. So Sunday keeps
-        // the RD default and Mon–Sat fails closed to the UNREADABLE sentinel (roster-import.md).
-        //
-        // **Sunday's exemption does NOT depend on the Sunday COLUMN existing**: on a Mon–Sat-only
-        // roster (`hasSundayColumn`, index.js) an absent Sunday column means "not rostered on Sunday"
-        // too. A missing weekday COLUMN correctly floods — that is a broken read, not a format.
+        // ── SUNDAY IS THE ONE COLUMN WHOSE BLANK IS AN ANSWER ── The three reads are one model's, so not
+        // independent; and rosters state their Mon–Sat unworked days (RD, AL, SC, SN, OD, HA, ML, CL, NA).
+        // The measured Mon–Sat blanks were someone on a second roster who works only its Saturday — `RD`
+        // there would overwrite their PRIMARY roster's import. So Sunday defaults to RD, Mon–Sat fails closed
+        // (roster-import.md).
+        // **Sunday's exemption does NOT need the Sunday COLUMN**: on a Mon–Sat roster (`hasSundayColumn`,
+        // index.js) its absence means "not rostered on Sunday". A missing weekday COLUMN correctly floods — a
+        // broken read.
         /** @type {Record<string, string>} */
         const shifts = {};
         for (let i = 0; i < dates.length; i++) {
@@ -482,31 +457,18 @@ function reviewLabel(v) {
 }
 
 /**
- * Cross-check the row read against the column scan, cell by cell (modifies safeEntries in place).
- *
- * WHY: the ONLY way a one-day shift enters the pipeline is the AI's visual ROW read — a skipped
- * blank cell slides every later value one day. sundayScan anchors only the Sunday cell, so a
- * mid-week drift, a right-shift and a Monday-start roster pass it. The columnScan is a SECOND,
- * column-wise read of the whole table, giving a per-cell cross-check (roster-import.md, layer 2):
- *
- *   • Row and column reads AGREE on a cell → confident, keep it.
- *   • The whole disagreement realigns EXACTLY under a ±1-day shift of the row (and there are
- *     ≥ 2 disagreements with ≥ 5 signalled days) → adopt the shifted row: the shifted row and the
- *     column read then agree everywhere, which is two-source consensus — the same authority
- *     argument as the validated Sunday Case-A repair, but provable across the whole row.
- *   • Any OTHER disagreement → the cell becomes `UNKNOWN|…` (the existing skip-only UNREADABLE
- *     review state): surfaced to the admin with both readings, NEVER silently written.
- *
- * Fail-open: no columnScan / missing column / missing member / unreadable scan value → no signal
- * for that cell → today's behaviour.
- *
- * ⚠️ ORDER IS LOAD-BEARING: this MUST run BEFORE applySundayScanCorrections. The model may COPY
- * columnScan from its own drifted row read: run first, a copied scan agrees with the row (a no-op)
- * and the Sunday corrections land afterwards as the final authority; run AFTER them, a copied scan
- * would REVERSE a correct Case-A repair back to the drifted week — silently. A Case-A PARTIAL repair
- * leaves the Sunday claim for the geometry witness (roster-sunday-repair.js), and the client's
- * detectShiftedRow remains the catch when the witness cannot run.
- *
+ * Cross-check the row read against the column scan, cell by cell (in place). The ONLY entry for a one-day
+ * shift is the visual ROW read; sundayScan anchors only Sunday. The columnScan is a SECOND, column-wise read
+ * (roster-import.md, layer 2):
+ *   • Row and column AGREE → keep it.
+ *   • The whole disagreement realigns EXACTLY under a ±1-day shift (≥ 2 disagreements, ≥ 5 signalled days) → adopt the
+ *     shifted row: two-source consensus, as the validated Sunday Case-A repair.
+ *   • Any OTHER disagreement → `UNKNOWN|…` (skip-only UNREADABLE, both readings shown), NEVER silently written.
+ * Fail-open: no scan / column / member / readable value → no signal for that cell.
+ * ⚠️ ORDER IS LOAD-BEARING: BEFORE applySundayScanCorrections. A columnScan COPIED from the drifted row
+ * agrees with it (a no-op) when run first; run after, it would silently REVERSE a correct Case-A repair. A
+ * Case-A PARTIAL repair leaves the Sunday claim to the geometry witness (roster-sunday-repair.js); the
+ * client's detectShiftedRow is the catch when that cannot run.
  * @param {SafeEntry[]} safeEntries - modified in place ({ memberName, shifts: { date: value } })
  * @param {Record<string, any>|null|undefined} columnScan - { header: { memberName: rawCellValue } } from
  *                                   AI output, UNVALIDATED: each column and cell is checked as it is read
@@ -548,25 +510,13 @@ function applyColumnScanCrossCheck(safeEntries, columnScan, columnHeaders, dates
             if (isBlankReading(colObj[entry.memberName])) scanBlank.add(dates[dayIndex]);
         }
 
-        // ── WHY THE COLUMN SCAN IS NOT A WITNESS TO BLANKNESS (tried and refused, 1 Sep 2026) ──
-        //
-        // The blank-cell contract works only while the model reports an empty cell as told. The
-        // obvious hardening — flag where the column scan saw an empty weekday and the row read a rest
-        // day — was built, and the fixtures in roster-parse-helpers.test.mjs refused it.
-        //
-        // The CES case is the proof: a single real row scans as
-        //     ['blank', '06:00-14:00', 'OFF', 'blank', '07:00-15:00', '-', 'blank']
-        // against a row read of OFF for every one of those non-worked days. The scan uses 'blank',
-        // 'OFF' and '-' INTERCHANGEABLY for the same kind of cell, within one row. So a scan
-        // 'blank' is not evidence that the cell is physically empty, and a rule built on it would
-        // flag ordinary rest days across a whole CES roster — which is what that test is named for.
-        //
-        // Do not rebuild this on the column scan. The independent witness this needs is the PDF's
-        // own text geometry, where occupancy is a physical fact the model cannot influence — and on
-        // the geometry path it now exists: a rest day read for an empty weekday goes to the review
-        // (`reviewRestReadsOfEmptyCells`, roster-prompt.js). On the PDF fallback the residual is
-        // real, and documented in KNOWN_LIMITATIONS.md rather than papered over with a check that
-        // cries wolf.
+        // ── WHY THE COLUMN SCAN IS NOT A WITNESS TO BLANKNESS (tried and refused, 1 Sep 2026) ── The scan
+        // uses 'blank', 'OFF' and '-' INTERCHANGEABLY within one real CES row (['blank', '06:00-14:00',
+        // 'OFF', 'blank', '07:00-15:00', '-', 'blank'] against a row read of OFF), so a rule on it would flag
+        // ordinary rest days across a whole CES roster (the fixtures in roster-parse-helpers.test.mjs refuse
+        // it). Do not rebuild this on the column scan: the witness is the PDF's geometry
+        // (`reviewRestReadsOfEmptyCells`, roster-prompt.js). On the PDF fallback the residual is documented
+        // in KNOWN_LIMITATIONS.md.
 
         const signalDates = Object.keys(colRead);
         if (signalDates.length >= 5) stats.checked++;

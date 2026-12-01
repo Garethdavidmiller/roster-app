@@ -1,28 +1,12 @@
 /**
- * functions/auth-endpoints.js — the ACCOUNT-AND-CREDENTIAL domain of the Cloud Functions
- * (third cut of the index.js domain split; push.js v20.52, documents.js in the same pass as this).
+ * functions/auth-endpoints.js — the ACCOUNT-AND-CREDENTIAL domain of the Cloud Functions: setupRosterAuth
+ * (accounts and claim tiers from the server-owned roster) and resetMemberPassword (the admin break-glass); it
+ * also BUILDS requestPasswordReset (./reset-request.js) and the admin reads getSignInStats and
+ * getAccountSetupGaps (./account-reads.js). The staff PIN's exchange is deleted (Nov 2026).
  *
- * Owns: setupRosterAuth (provision accounts + claim tiers from the server-owned roster) and
- * resetMemberPassword (the admin break-glass); and it BUILDS requestPasswordReset (the public
- * doorbell, ./reset-request.js) and the two admin reads, getSignInStats and getAccountSetupGaps
- * (./account-reads.js), and returns them with its own. Everything ACCOUNT-shaped: who has
- * a login, what tier it carries, and how a locked-out member reaches the admin.
- *
- * The retired staff PIN's exchange, unlockCalendarViewer, lived in index.js rather than here; it
- * was deleted in the PIN's server release (Nov 2026), and the refusal to adopt its shared account in
- * the cleanup release (27 Nov 2026), once the owner had deleted that account.
- *
- * Factory rather than plain module for the reasons documented at the top of documents.js:
- * index.js stays the composition root, the static guards keep one home for the shared
- * literals, and the deps seam is what a future Node test drives fake boundaries through.
- * The pure DECISIONS in these endpoints already live in account-rules.js
- * (resolveRosterAuthConfig, claimsForTier, computeOrphanLabels; summariseAccountGaps and
- * summariseSignIns for the reads), member-identity.js and account-lifecycle.js (passwordWriteRefused,
- * unwrittenResetAnswer, elevatedClaimsLost, disabledLeaverUids, sweepAgainstPreview), and are unit-tested there —
- * this module is the ORCHESTRATION around them.
- *
- * Deploy surface: index.js re-exports the returned handlers under the SAME names, so
- * `firebase deploy` sees an unchanged function list.
+ * A factory (documents.js's header says why). The pure DECISIONS live, unit-tested, in account-rules.js,
+ * member-identity.js and account-lifecycle.js; this is the ORCHESTRATION. index.js re-exports the handlers
+ * under the SAME names (the deploy surface).
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -47,13 +31,12 @@ const { fieldsOf } = require('./caught');
 const { REGION } = require('./region');
 
 /**
- * Stamp `passwordStatus/{member}.resetAt`, the marker a device's SILENT sign-in is refused against
- * (AUTH_AND_SESSIONS.md 23). Every path that puts an account back on the surname default calls it
- * FIRST and stops if it throws (functions-core-2): the default is what a forgotten device signs itself
- * back in with, so a stamp failing after the reset let the very phone it was meant to sign out return.
- * A stamp for a reset that then fails costs one typed sign-in, which the admin asked for anyway.
- * `remember` (the admin reset) first reads the stamp being replaced, so a REFUSED password write can
- * put it back (`restoreResetAt`, sign-in audit E1); the write's time pins that restore to this stamp.
+ * Stamp `passwordStatus/{member}.resetAt`, against which a device's SILENT sign-in is refused
+ * (AUTH_AND_SESSIONS.md 23). Every path putting an account on the surname default calls it FIRST and stops if
+ * it throws (functions-core-2) — a late stamp let the very phone it targeted sign back in. A stamp for a
+ * reset that then fails costs one typed sign-in. `remember` (the admin reset) reads the stamp being replaced,
+ * so a REFUSED password write can restore it (`restoreResetAt`, sign-in audit E1), pinned to this stamp by
+ * the write's time.
  * @param {string} member
  * @param {{ remember?: boolean }} [opts]
  * @returns {Promise<{ previous: any, writeTime: any }>}  `previous` undefined when there was none or not asked
@@ -90,46 +73,31 @@ function buildAuthEndpoints({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_UR
     resetRequestAnswerFloorMs }) {
 
 /**
- * POST /setupRosterAuth
- *
- * Creates Firebase Auth accounts for all active roster members and optionally
- * disables accounts for anyone who has left. Run any time membership changes —
- * it is idempotent: an existing, enabled account that already carries claims is
- * re-claimed as it stands, and one that does not (registered from outside, or
- * disabled as a leaver's) is reset to the member's default first. Run it again too when a
- * name joins or leaves the admin, manager or designer list, so the new claims land.
- *
- * B4: the member + role (admin/manager/linksDesigner) lists are SERVER-OWNED — read from
- * roster-members.json (generated from roster-data.js by generate-roster-members.mjs), NOT the
- * request body. The client no longer sends them, so a tampered payload cannot self-promote a
- * claim tier or create/keep a rogue account. The function fails closed if the server config is
- * missing activeMembers or has an empty admin list (which would lock admin provisioning out).
- *
+ * POST /setupRosterAuth — create Firebase Auth accounts for every active member and optionally disable
+ * leavers. Idempotent: an enabled account with claims is re-claimed as it stands; one without (registered
+ * from outside, or a disabled leaver's) is first reset to the member's default. Re-run when a name joins or
+ * leaves the admin, manager or designer list.
+ * B4: member and role lists are SERVER-OWNED (roster-members.json, generated from roster-data.js) — never the
+ * request body, so a tampered payload cannot self-promote or keep a rogue account. Fails closed on missing
+ * activeMembers or an empty admin list.
  * Body (JSON) — ACTION flags only:
  *   {
  *     "removeOrphans": true,          // optional — preview which leaver accounts WOULD be disabled
  *     "confirmOrphanRemoval": true,   // optional — actually disable them (dry-run without it)
  *     "confirmUids": ["…"]            // with the confirm — the preview's `orphanUids`
  *   }
- *
- * removeOrphans: scans all @myb-roster.local accounts not in the server active set. WITHOUT
- * confirmOrphanRemoval it is a DRY RUN — returns `orphansToDisable` (a preview) and disables
- * nothing. WITH confirmOrphanRemoval it disables them AND revokes their refresh tokens — only those
- * in `confirmUids` too (`sweepAgainstPreview`, account-lifecycle.js). Disabled accounts cannot sign
- * in; they are not deleted (use the Firebase Console to delete permanently).
- *
+ * removeOrphans scans @myb-roster.local accounts outside the active set: a DRY RUN (`orphansToDisable`)
+ * unless confirmed; confirmed, it disables them and revokes their tokens — only those in `confirmUids`
+ * (`sweepAgainstPreview`). Disabled, never deleted.
  * Auth: Authorization: Bearer <Firebase ID token with admin custom claim>
- *
  * Response:
  *   { created, skipped, reclaimed, disabled, failed, demoted: string[],
  *     orphanSweepFailed?: true,
  *     orphanDryRun?: true, orphansToDisable?: string[], orphanUids?: string[],   // dry-run preview only
  *     confirmSkipped?: string[], notPreviewed?: string[],   // a confirm WITH confirmUids: uids / labels
  *     disabledLeaverPushRemoved?: number }   // a confirmed sweep: push records of leavers ALREADY disabled
- *   `reclaimed` names every member whose account this run put back on the surname default and
- *   signed out — an account registered from outside (taken back) or a disabled one re-enabled.
- *   The admin is the only person who can tell them, which is why they are named. `demoted` names
- *   every member this run took admin, manager or linksDesigner from, each signed out of every device.
+ * `reclaimed` names each member put back on the surname default and signed out (only the admin can tell
+ * them); `demoted` each member who lost admin, manager or linksDesigner, signed out everywhere.
  */
 const setupRosterAuth = onRequest(
     {
@@ -419,21 +387,13 @@ const setupRosterAuth = onRequest(
 );
 
 /**
- * resetMemberPassword — admin break-glass (AUTH_AND_SESSIONS.md → "The admin reset (break-glass)"). Stamps `passwordStatus/{member}.
- * resetAt` FIRST (Admin SDK, bypassing Firestore rules — no stamp, no reset: stampResetAt), then puts
- * ONE member's Firebase Auth password back to their surname default and signs them out on every
- * device (revokeRefreshTokens ends every session); at their next sign-in the forced overlay
- * (CONFIG.FORCE_PASSWORD_SET) has them choose their own.
- * The admin's reset of ONE named account; setupRosterAuth is the other server-side password write
- * (a new account, a take-back and a re-enable, each on the surname default). Self-service changes go
- * through the client `changeOwnPassword` (`updatePassword`) in firebase-client.js, which the server never sees.
- *
- * Admin-only (requireAdmin). Target must be a SERVER-OWNED provisioned account (roster-members.json),
- * never a raw client name.
- *
- * Body: { member: string, lostDevice?: true }. A reset ALWAYS signs the other devices out. `revoke: false`
- * belonged to the Phase-2 migration nudge the forced overlay replaced; nothing sends it, and it is ignored.
- * `lostDevice: true` — strictly the boolean — is the reset for a LOST OR STOLEN PHONE (the stage below).
+ * resetMemberPassword — admin break-glass (AUTH_AND_SESSIONS.md → "The admin reset (break-glass)"). Stamps
+ * `resetAt` FIRST (no stamp, no reset: stampResetAt), then sets ONE member's password to the surname default
+ * and revokes every session; the forced overlay (CONFIG.FORCE_PASSWORD_SET) has them choose their own at next
+ * sign-in. Self-service changes go through the client's `changeOwnPassword`, never the server.
+ * Admin-only (requireAdmin); the target must be a SERVER-OWNED provisioned account, never a raw client name.
+ * Body: { member: string, lostDevice?: true }. A reset ALWAYS signs other devices out (`revoke: false` is
+ * ignored). `lostDevice: true` — strictly the boolean — is the LOST OR STOLEN PHONE reset (below).
  */
 const resetMemberPassword = onRequest(
     // The VAPID secret is for the "your password was reset" push below: without it the key reads '' in production.
@@ -531,23 +491,13 @@ const resetMemberPassword = onRequest(
                 console.error('[resetMemberPassword] revoke failed (password WAS reset) for', member,
                               fieldsOf(revokeErr).code, revokeErr);
             }
-            // TELL THE MEMBER (v23.62, owner request). Until now the one person this is ABOUT was
-            // the only person not told: their password had become the surname default and every
-            // other device was signed out, and they learned both by failing to sign in. This
-            // closes the loop on their OWN devices.
-            //
-            // `sendTargetedPush`, never `fanOutPush`, and the rule is the CONTENT's rather than a
-            // convention: it names a person and says their credential changed.
-            // `.claude/rules/notifications.md` poses the test as "would I be happy for all 50 staff
-            // to read this?" — plainly not. The uid is the one ALREADY resolved above for the
-            // password write, so unlike the reset-request notice there is no name→uid lookup that
-            // could widen or miss the audience.
-            //
-            // A THIRD independently-reported stage, for the reason the two above it are: the
-            // credential has already changed by this line, so a push failure must never report the
-            // reset as failed. `notified` is what HAPPENED — `sendTargetedPush` returns how many
-            // subscriptions ACCEPTED the message, and a member with no subscription is a legitimate
-            // 0 rather than an error. It is the admin's cue to tell them another way.
+            // TELL THE MEMBER (owner request): they were the only person not told. `sendTargetedPush`, never
+            // `fanOutPush` — the CONTENT names a person and a credential change
+            // (`.claude/rules/notifications.md`: "would I be happy for all 50 staff to read this?"). The uid
+            // is the one already resolved for the password write, so no lookup can widen the audience.
+            // A THIRD independently-reported stage: the credential has already changed, so a push failure
+            // never reports the reset as failed. `notified` is what HAPPENED (subscriptions that ACCEPTED; 0
+            // is legitimate) — the admin's cue to tell them another way.
             let notified = false;
             // NOT for a taken-back account (v24.57, review): the subscriptions it owns are the
             // OUTSIDER's devices, and the member never had any on it. Nor for a lost phone (below).

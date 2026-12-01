@@ -1,46 +1,29 @@
 'use strict';
 
 /**
- * functions/overtime.js — the OVERTIME AVAILABILITY domain: its endpoints and the Firestore
- * orchestration behind them. Every RULE lives next door in overtime-core.js, unit-tested with no
- * emulator; this module is the boundary — auth, transactions, batches, HTTP.
+ * functions/overtime.js — the OVERTIME AVAILABILITY domain: its endpoints and Firestore orchestration (auth,
+ * transactions, batches, HTTP). Every RULE is overtime-core.js's. A factory, for the reasons in
+ * documents.js's header; overtime-endpoints.test.mjs drives a fake admin SDK through deps.
  *
- * Factory, for the reasons in documents.js's header: index.js stays the composition root, the shared
- * literals keep one guarded home, and overtime-endpoints.test.mjs drives a fake admin SDK through deps.
- *
- * ── THE ENDPOINTS, AND WHY EACH EXISTS ─────────────────────────────────────────────────────────
- *
+ * THE ENDPOINTS:
  *   createOvertimeWindow        reviewer. `dryRun: true` previews; false commits. ONE endpoint on
  *                               purpose — a separate preview would be a second code path that drifts.
  *   getOvertimeManagerOverview  reviewer. Every planning week WHETHER OR NOT a window exists — the
- *                               guard against a week nobody created, which otherwise looks exactly
- *                               like "no overtime needed this week".
- *   getMyOvertimeState          the member's ONLY read path. Firestore rules give ordinary members
- *                               nothing, deliberately, so this endpoint is where participation is
- *                               resolved — and it is also where `serverNow` comes from, because a
- *                               device clock must never decide what a member is shown.
- *   submitOvertimeAvailability  the only mutation A MEMBER makes. Transactional, revision-aware,
- *                               idempotent.
- *   purgeExpiredOvertimeWindows scheduled. The only irreversible thing here, so it reports what it
- *                               would remove until it ARMS ITSELF on a date (overtime-core.js).
+ *                               guard against a week nobody created ("no overtime needed" lookalike).
+ *   getMyOvertimeState          the member's ONLY read path (the rules give members nothing), and the
+ *                               source of `serverNow` — a device clock never decides what is shown.
+ *   submitOvertimeAvailability  the only mutation A MEMBER makes. Transactional, revision-aware, idempotent.
+ *   purgeExpiredOvertimeWindows scheduled; the only irreversible thing, so it reports until it ARMS on a date.
  *   autoCreateOvertimeWindows   scheduled, daily. Creates every horizon week nobody made, via createWindow.
- *   withdrawOvertimeParticipant reviewer. Stops a week EXPECTING one person — a leaver otherwise
- *                               stays a permanent non-responder in every open week. A flag, never
- *                               a delete: it changes what is expected, not what happened.
+ *   withdrawOvertimeParticipant reviewer. Stops a week EXPECTING one person (a leaver). A flag, never a delete.
  *
- * ── IDENTITY IS THE TOKEN, NEVER THE BODY ──────────────────────────────────────────────────────
- * Every endpoint verifies with `checkRevoked: true` and takes the member from
- * `memberNameFromClaims(decoded)` — the `name` claim `setupRosterAuth` sets from the server-owned
- * roster, believed only on the member's own password account (member-identity.js), never
- * `decoded.name` alone. A body-supplied member name would be
- * an impersonation path, and Master Admin must not have one either: oversight is not permission to
- * submit somebody else's declaration about their own life.
+ * IDENTITY IS THE TOKEN, NEVER THE BODY: `checkRevoked: true`, and the member is
+ * `memberNameFromClaims(decoded)` (the server-set claim on the member's own password account,
+ * member-identity.js), never `decoded.name` alone. A body-supplied name would be an impersonation path —
+ * Master Admin included: oversight is not permission to submit somebody's declaration.
  *
- * ── RETENTION IS ENFORCED HERE, NOT IN THE RULES ───────────────────────────────────────────────
- * Both read endpoints omit windows past `retentionUntil`, so behaviour never depends on when the
- * purge last ran. It is deliberately not a Firestore rule: rules are not filters (one expired
- * document would fail a Manager's whole query rather than drop a row), and the only client reader
- * is the reviewer, who is entitled to the data anyway.
+ * RETENTION IS ENFORCED HERE, NOT IN THE RULES: both reads omit windows past `retentionUntil`, whenever the
+ * purge last ran. Rules are not filters (one expired document would fail a Manager's whole query).
  */
 
 const { onRequest } = require('firebase-functions/v2/https');
@@ -154,14 +137,11 @@ function buildOvertimeEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers, purgeAr
     }
 
     /**
-     * The deadline-morning reminder — participants of an INITIAL_OPEN window who have submitted
-     * NOTHING, on the morning their answers are due (the 05:00 run; `reminderDue` selects the one
-     * morning within 24h of the noon deadline). Somebody who answered has nothing to be reminded
-     * of, and a withdrawn participant is no longer asked.
-     *
-     * `reminderSentAt` is CLAIMED in a transaction before the send, whatever the count — two
-     * overlapping runs both read "unsent" when it was stamped after. Anybody this same run has just
-     * ASKED is left out: "answers due today" seconds after "form open" reads as a failure to act.
+     * The deadline-morning reminder: participants of an INITIAL_OPEN window who submitted NOTHING, on the
+     * morning answers are due (the 05:00 run; `reminderDue`). Withdrawn participants are not asked.
+     * `reminderSentAt` is CLAIMED in a transaction before the send (stamped after, two runs both sent).
+     * Anybody this run has just ASKED is left out ("answers due today" seconds after "form open" reads as a
+     * failure).
      * @param {number} nowMs
      * @param {Array<{ milestones: any, names: string[] }>} [justAsked]
      */
@@ -225,15 +205,10 @@ function buildOvertimeEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers, purgeAr
     }
 
     /**
-     * Is the retention purge allowed to DELETE, or only to report what it would delete?
-     *
-     * Built disarmed, so dry runs exercise the walk on real documents while its mistakes are still
-     * log lines. It arms ITSELF — `index.js` passes `purgeArmedAt` (overtime-core.js) — and gates ONE
-     * statement, so what the log described is what the armed run does. A dependency rather than a
-     * constant, so a test drives both sides without editing source.
-     *
-     * RESOLVED PER RUN: a warm instance outlives the date. The answer is threaded into `purgeWindow`,
-     * one decision for a run's log line and its deletes. A plain boolean is accepted for the tests.
+     * Is the retention purge allowed to DELETE, or only report? Built disarmed; it arms ITSELF (`index.js`
+     * passes `purgeArmedAt`) and gates ONE statement, so the log describes what the armed run does. A
+     * dependency, so a test drives both sides. RESOLVED PER RUN (a warm instance outlives the date) and
+     * threaded into `purgeWindow`; a plain boolean is accepted for tests.
      * @param {boolean | (() => boolean)} flag
      */
     const resolveArmed = (flag) => (typeof flag === 'function' ? flag() === true : flag === true);
@@ -475,19 +450,11 @@ function buildOvertimeEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers, purgeAr
     }
 
     /**
-     * Top an OPEN window's frozen population up to the current audience. Add-only.
-     *
-     * WHY THE FREEZE NEEDS THIS EXCEPTION: the scheduler pre-creates the whole horizon, so without a
-     * top-up an audience change would never reach a week anybody could answer. The rule that keeps
-     * the freeze: **you may join a window whose FIRST deadline you can still meet.**
-     *
-     * WHY `INITIAL_OPEN` AND NOT `isOpenPhase`: added during FINAL_OPEN, a member would sit under **No
-     * response** for a deadline that pre-dates their invitation, then be labelled **Submitted after
-     * the initial deadline** — the data a clerk judges reliability by, wrong. They join from the next
-     * week instead; a later start beats a permanently inaccurate record.
-     *
-     * Nobody is ever REMOVED, at any phase: a population only grows.
-     *
+     * Top an OPEN window's frozen population up to the current audience — add-only. Needed because the
+     * scheduler pre-creates the whole horizon. **You may join a window whose FIRST deadline you can still
+     * meet**: INITIAL_OPEN only, not `isOpenPhase` — joined in FINAL_OPEN, a member would read as No response
+     * and then "Submitted after the initial deadline", data a clerk judges reliability by. Nobody is ever
+     * REMOVED.
      * @param {import('firebase-admin/firestore').DocumentReference} ref  the window @param {number} nowMs
      * @param {import('firebase-admin/firestore').DocumentData} data  the window as stored
      * @param {boolean} [retried] set on the one re-read after another writer got there first
@@ -538,18 +505,10 @@ function buildOvertimeEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers, purgeAr
 
     /**
      * Stop expecting an answer from one person for one week — or put them back. Reviewer only.
-     *
      * Body: `{ weekEnding: 'YYYY-MM-DD', memberName: string, withdrawn: boolean }`
-     *
-     * IT IS A FLAG, NEVER A DELETE: the participant document, any submission and every revision stay.
-     * Withdrawal changes what the week EXPECTS; it does not edit what happened.
-     *
-     * Restoring is the same call with `withdrawn: false`, and it removes the three fields rather
-     * than writing `withdrawn: false` — see `OT.isWithdrawn` for why a written false would be
-     * worse than useless here.
-     *
-     * The window's phase is checked from the STORED milestones, like everything else: a week that
-     * has closed is a record, and this endpoint refuses to edit one.
+     * A FLAG, NEVER A DELETE: participant, submissions and revisions stay. Restoring (`withdrawn: false`)
+     * REMOVES the three fields rather than writing `false` (`OT.isWithdrawn` says why). The phase comes from
+     * the STORED milestones; a closed week is a record and is refused.
      */
     const withdrawOvertimeParticipant = onRequest(
         { region: REGION, timeoutSeconds: 60, cors: ADMIN_FUNCTION_ORIGINS },

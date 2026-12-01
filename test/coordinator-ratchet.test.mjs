@@ -730,7 +730,7 @@ const CAPS = {
     // functions/reset-request-rules.js and the push transport guards for functions/push-guards.js
     // (962 measured after). Brought down with the code, measured + ~30 rather than the usual round
     // fifty, so the room the split made is not banked as headroom for the next rule to land here.
-    'functions/roster-parse-helpers.js':  820,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
+    'functions/roster-parse-helpers.js':  800,   // ← 1,351 when capped (1,312 in Nov 2026), named "helpers", and the
                                                  //   day-drift defence is among them. The clearest
                                                  //   candidate in this block for a rule to leave.
     // 1400 → 1250 (26 Nov 2026): comments trimmed; measured 1,199, plus 50, rounded up to the next 50.
@@ -750,14 +750,14 @@ const CAPS = {
     // It was the headroom, which goes from 0 to 74 — back inside the 50–99 band this file's header
     // says every capped module is owed, so the next one-line Overtime fix no longer fails here.
     // 1150 → 1000 (26 Nov 2026): comments trimmed; measured 950, plus 50, rounded up to the next 50.
-    'functions/overtime-core.js':        1000,   // every Overtime RULE, already pure and tested
+    'functions/overtime-core.js':        900,   // every Overtime RULE, already pure and tested
     // Stays at 1100 in Nov 2026 (review fixes), measured 1,048 from 1,097: the throttle sweep left for
     // functions/pin-lockout.js with the PIN lockout's alert, and the streamed body reader for
     // request-helpers.js, so the alert's hook landed with headroom to spare rather than a raise.
     // 1100 → 900 in the staff PIN's server release (Nov 2026): `unlockCalendarViewer` went, and with it
     // a quarter of the file (806 measured after). Brought down with the code — measured + 50, to the
     // next 50 — and kept rather than dropped, so crossing LARGE_THRESHOLD again is still a decision.
-    'functions/index.js':                 720,   // the composition root; its exports ARE the deploy surface
+    'functions/index.js':                 700,   // the composition root; its exports ARE the deploy surface
     // NEW at the v24.28 review, three lines under LARGE_THRESHOLD (897): the auth endpoints — the
     // password reset, account set-up — are the security-sensitive half of the
     // Functions, and a module that close to the line would otherwise cross it with nobody deciding
@@ -770,7 +770,7 @@ const CAPS = {
     // 750 → 660 in Nov 2026 (review fixes), a SPLIT at 743 of 750 with a field still to add: the two
     // admin READS — getSignInStats and getAccountSetupGaps, which change nothing — left for
     // functions/account-reads.js with the account-list loop the file wrote out three times. 607 after.
-    'functions/auth-endpoints.js':        660,
+    'functions/auth-endpoints.js':        650,
     // NEW at v25.88, when the document-link rotation's door joined (885 → 937). Its RULES left for
     // functions/doc-link-rotation.js before they arrived — pure, and tested in the no-install lane —
     // so what crossed the line is an endpoint: method, admin check, body, the 503, one log line. The
