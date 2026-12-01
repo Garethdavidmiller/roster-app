@@ -561,7 +561,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports of `trains-tips.js`:** `CARD_TIPS` · `tipsOn`
 - **Exports of `trains-grid-mirror.js`:** `syncGridMirror`
 - **Exports of `trains-status.js`:** `sayLookup` · `lookupLine` · `announce` · `statusLine` · `matchesLine`
-- **Exports of `trains-journey.js`:** `parseQuestion` · `parseJourney` · `questionText` · `findStation` · `dayKindOf` · `isoDate` · `addDays` · `journeyDate` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `departures` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
+- **Exports of `trains-journey.js`:** `dayDate` · `parseQuestion` · `parseJourney` · `questionText` · `findStation` · `dayKindOf` · `isoDate` · `addDays` · `journeyDate` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `departures` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
 - **Exports of `trains-render-journey.js`:** `holidayOf` · `NO_TRAINS_CHRISTMAS` · `DAY_WORDS` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `renderJourney` · `renderNoStation`
 
 ### `overflow-hint.js`

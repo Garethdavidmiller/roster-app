@@ -18,7 +18,7 @@
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, JOURNEY_PLANNER_URL } from './trains-change.js';
-import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate } from './trains-journey.js';
+import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate } from './trains-journey.js';
 import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
@@ -192,8 +192,8 @@ const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinu
  * (trains-journey.js, trains-render-journey.js → `renderJourney`). A TIME ALONE is answered as it always was, "what happens
  * to the 17:15?", the two timetables side by side for the day chosen (`lookupHtml`).
  *
- * The journey is for a DATE: today's railway day while the day chosen is today's kind, else the next date of the
- * kind chosen (`journeyDate`) — and from now, today, when no time is given. In the small hours a time typed that
+ * The journey is for a DATE: the day the question names ("tomorrow", "on Saturday": `dayDate`), else today's railway
+ * day while the day chosen is today's kind, else the next date of the kind chosen (`journeyDate`) — and from now, today, when no time is given. In the small hours a time typed that
  * has gone on the railway day is the next one to come (`journeyDateAt`): at 01:00, "after 08:00" is this morning's.
  *
  * "THE NEXT TRAIN" COUNTS THE MINUTE NOW: a train leaving at 17:30 is still the answer at 17:30:40 — it may be at
@@ -232,17 +232,20 @@ function answerLookup(state, submit) {
     }
     lookupDay = state.day;
     answeredFor = typed;
-    const ask = parseQuestion(typed);
-    const by = ask.cue === 'by' || ask.cue === 'leaveBy';   // a deadline: to arrive by, or to leave by
     const now = londonNow(), today = railwayToday(now);
-    const date = journeyDateAt(now, state.day, ask.time, by);
+    // A 12-hour time is read as the next to come from now (`readTime`), and its date is the one it comes round on.
+    const ask = parseQuestion(typed, now);
+    const by = ask.cue === 'by' || ask.cue === 'leaveBy';   // a deadline: to arrive by, or to leave by
+    // A day the question names ("tomorrow", "on Saturday") is the date, whatever the tab (`dayDate`).
+    const named = dayDate(ask.day, now);
+    const date = named ?? journeyDateAt(now, state.day, ask.time, by || ask.clock);
     const isToday = isoDate(date) === isoDate(today);
     // A deadline gone today is tomorrow's question (`journeyDateAt`), and the answer says so.
-    const passed = by && isoDate(date) !== isoDate(journeyDateAt(now, state.day, ask.time));
+    const passed = !named && by && !ask.clock && isoDate(date) !== isoDate(journeyDateAt(now, state.day, ask.time));
     const p = phase();
     // The calendar date too: "today" and "tomorrow" are the calendar's (`dayWord`), and turn at midnight. The minute, for
     // the next train from now, and for a deadline today, whose trains go as they leave.
-    const key = JSON.stringify([typed, state.day, isoDate(today), isoDate(now), isoDate(date), p.phase, ask.place && (!ask.time || by) && isToday ? hhmm(now) : '']);
+    const key = JSON.stringify([typed, state.day, isoDate(today), isoDate(now), isoDate(date), p.phase, ask.time, ask.place && (!ask.time || by || ask.last) && isToday ? hhmm(now) : '']);
     if (key === lookupKey) return;   // nothing it answers from has changed: the answer on screen stands
     lookupKey = key;
     if (!typed) { setHTML(result, ''); return; }
@@ -257,23 +260,25 @@ function answerLookup(state, submit) {
     const found = findStation(ask.place, STATIONS, busiestStations(TIMETABLES[p.started ? 'dec' : 'now'].SX.dep, Infinity));
     if (!found.crs) { setHTML(result, renderNoStation(ask.place, found.closest, STATIONS)); return; }
     if (ask.timeText && !ask.time) { setHTML(result, timeHint(ask.timeText)); return; }
-    const at = ask.time ?? (isToday ? hhmm(now) : null);
+    const at = ask.time ?? (isToday && !ask.last ? hhmm(now) : null);
     // Which way and what the time is, as typed (trains-journey.js → `parseQuestion`): "from Aylesbury" comes back to
     // Marylebone, "by 17:15" is a deadline to arrive by, "leaving by 17:15" one to leave by, and a bare "before 17:15" is
     // answered as arriving by with leaving by offered (`either`). Leaf fall is the page's own (`LEAF_FALL`), as the station
     // card's is. On today's railway day a deadline offers only trains still to leave (`leaving`: the clock now).
     const j = journey({ crs: found.crs, at, date, timetables: TIMETABLES, dates: DATES, dir: ask.dir, by: ask.cue === 'by', leaveBy: ask.cue === 'leaveBy',
-        leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL });
+        last: ask.last, leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL });
     setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time ? 'time' : isToday ? 'now' : 'day', now,
-        others: found.others, unused: found.unused, guessed: ask.cue === 'guess', passed, either: !!ask.either }));
+        others: found.others, unused: found.unused, guessed: ask.cue === 'guess', passed, either: !!ask.either,
+        readAs: ask.readAs, dayAsked: named ? ask.dayText : '' }));
 }
 
 /** Whether the lookup's answer moves on with the minute: "the next train from now" — a station with no time — and a
  *  deadline, whose trains go as they leave and whose date turns once it has passed; and, in the small hours, a station
- *  with a time, whose date turns once that time has passed (`journeyDateAt`). */
+ *  with a time, whose date turns once that time has passed (`journeyDateAt`); and a 12-hour time read from the clock,
+ *  whose reading turns as the clock passes it (`readTime`), and the last trains, which go as they leave. */
 export function lookupFollowsClock() {
     const ask = parseQuestion(/** @type {HTMLInputElement|null} */ (el('trLookupInput'))?.value ?? '');
-    return !!ask.place && (!ask.timeText || ask.cue === 'by' || ask.cue === 'leaveBy' || londonNow().getHours() < 3);
+    return !!ask.place && (!ask.timeText || ask.cue === 'by' || ask.cue === 'leaveBy' || ask.clock || ask.last || londonNow().getHours() < 3);
 }
 
 /**

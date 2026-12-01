@@ -2119,7 +2119,7 @@ test.describe('trains — Find a train', () => {
     // The note on words it does not read opens the answer: it ran straight into the date beneath it (29 Nov 2026 polish).
     test('the note on words the box does not read is spaced from the date beneath it', async ({ page }) => {
         await open(page, '2026-11-27T09:00:00');
-        await ask(page, 'Aylesbury tomorrow');
+        await ask(page, 'Aylesbury at the weekend');
         const result = page.locator('#trLookupResult');
         await expect(result.locator('.tr-unread')).toBeVisible();
         const gap = await result.evaluate((r) => {
@@ -2142,10 +2142,22 @@ test.describe('trains — Find a train', () => {
         await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('17:30');
         await expect(result).toContainText('“via Amersham” is not part of this answer. This answer takes trains by either route, and each one says which it takes.');
         await expect(result).not.toContainText('For another day');
-        await ask(page, 'Aylesbury tomorrow');
+        await ask(page, 'Aylesbury at the weekend');
         await expect(result).not.toContainText('No station matches');
-        await expect(result).toContainText('“tomorrow” is not part of this answer. For another day, press Weekdays, Saturdays or Sundays. '
+        await expect(result).toContainText('“at the weekend” is not part of this answer. For another day, type “tomorrow” or the day, such as “Saturday”, or press Weekdays, Saturdays or Sundays. '
             + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. For any other date, check the journey planner.');
+        // A day named is read, and said first: Saturday's own trains, not today's (owner, 30 Nov 2026).
+        await ask(page, 'Aylesbury after 17:15 on Saturday');
+        await expect(result.locator('.tr-readas')).toHaveText('“on Saturday” is read as Saturday 28 November.');
+        await expect(result.locator('.tr-jr-meta').first()).toContainText('Saturday 28 November');
+        await expect(result.locator('.tr-unread')).toHaveCount(0);
+        // A 12-hour time with no a.m. or p.m. is the next to come, and the answer says which it took.
+        await ask(page, 'Aylesbury 5.15');
+        await expect(result.locator('.tr-readas')).toHaveText('“5.15” is read as 17:15. For 05:15, type “05:15”.');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Aylesbury after 17:15');
+        await ask(page, 'last train to Aylesbury');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('Last train to Aylesbury');
+        await expect(result.locator('.tr-jr-then')).toHaveText('Earlier trains');
     });
 
     // The redraw came every 60 s from whenever the page opened, so a train that had gone stayed up to two minutes. It
@@ -2325,8 +2337,9 @@ test.describe('trains — Find a train', () => {
         // The reviewer's keys: the question replaced, and Enter at once, inside the typing pause.
         await box.fill('Banbury 5.15 ');
         await box.press('Enter');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 05:15');
-        await expect(result.locator('.tr-reading')).toContainText('Answering for trains from London Marylebone to Banbury, leaving at 05:15 or later.');
+        // At 12:00 the next 5.15 to come is 17:15 (trains-journey.js → `readTime`).
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 17:15');
+        await expect(result.locator('.tr-reading')).toContainText('Answering for trains from London Marylebone to Banbury, leaving at 17:15 or later.');
         // Without Enter, once the pause is over, Aylesbury's answer is not left beneath a question about Banbury.
         await ask(page, 'Aylesbury');
         await expect(result.locator('.tr-jr-ask')).toHaveText('Next train to Aylesbury');
@@ -2334,7 +2347,7 @@ test.describe('trains — Find a train', () => {
         await page.waitForTimeout(400);   // past the typing pause: what stands is what the box decided
         await expect(result).not.toContainText('Aylesbury');
         await box.press('Enter');
-        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 05:15');
+        await expect(result.locator('.tr-jr-ask')).toHaveText('First train to Banbury after 17:15');
         // The answer it does keep is the same question's: "pm" still to come after "Banbury 5.15".
         const held = await result.innerHTML();
         await box.fill('Banbury 5.15 ');

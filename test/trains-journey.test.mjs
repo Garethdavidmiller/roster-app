@@ -299,15 +299,15 @@ describe('parseJourney and findStation — the gaps', () => {
     });
 
     test('a station\'s full name, then words the box does not read: the station, with those words said', () => {
-        assert.deepEqual(findStation(parseJourney('Aylesbury tomorrow').place, STATIONS), { crs: 'AYS', others: ['AVP'], closest: [], unused: 'tomorrow' });
+        assert.deepEqual(findStation(parseJourney('Aylesbury at the weekend').place, STATIONS), { crs: 'AYS', others: ['AVP'], closest: [], unused: 'at the weekend' });
         const via = parseJourney('Aylesbury after 17:15 via Amersham');
         assert.equal(via.time, '17:15');
         assert.equal(findStation(via.place, STATIONS).unused, 'via Amersham');
         assert.equal(findStation('AYS tomorrow', STATIONS).crs, 'AYS');
         assert.equal(findStation('west ruislop', STATIONS).crs, null, 'only a full name: a slip is not taken for a station');
         const j = ask('AYS', null, day(11, 27));
-        const html = words(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'day', now: day(11, 27), unused: 'tomorrow' }));
-        assert.ok(html.startsWith('This box reads a station and a time, so “tomorrow” is not part of this answer. For another day, press Weekdays, Saturdays or Sundays. '
+        const html = words(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'day', now: day(11, 27), unused: 'at the weekend' }));
+        assert.ok(html.startsWith('This box reads a station and a time, so “at the weekend” is not part of this answer. For another day, type “tomorrow” or the day, such as “Saturday”, or press Weekdays, Saturdays or Sundays. '
             + 'Weekdays answers for today, or the next weekday at a weekend; Saturdays and Sundays for the next one. For any other date, check the journey planner . Friday 27 November'), html);
         assert.doesNotMatch(renderJourney(j, { crs: 'AYS', stations: STATIONS, asked: 'day', now: day(11, 27) }), /This box reads/);
     });
@@ -322,7 +322,7 @@ describe('parseJourney and findStation — the gaps', () => {
         assert.equal(unread('GER', 'via Amersham'), 'This box reads a station and a time, so “via Amersham” is not part of this answer. ',
             'Gerrards Cross\'s trains say no route, so the sentence would not be true');
         assert.equal(unread('AYS', 'please hurry'), 'This box reads a station and a time, so “please hurry” is not part of this answer. ');
-        assert.match(unread('AYS', 'on Saturday'), /For another day, press/);
+        assert.match(unread('AYS', 'on Saturdays and Sundays'), /For another day, type “tomorrow” or the day, such as “Saturday”, or press/);
         for (const w of ['tomorrow', 'Monday', 'sat', 'weekend', 'Sundays', 'thurs']) assert.match(w, DAY_WORDS, w);
         for (const w of ['via Amersham', 'Sunbury', 'satnav', 'monument']) assert.doesNotMatch(w, DAY_WORDS, w);
     });
@@ -900,5 +900,44 @@ describe('a bare "before", "until" or "till": answered as arriving by, with leav
         assert.deepEqual([...back.html.matchAll(/data-ask="([^"]+)"/g)].map(m => m[1]), ['from Aylesbury, leaving by 09:00', 'from Aylesbury, arriving by 09:00']);
         // "By" alone is arriving by, as people say it: no choice.
         assert.ok(!(await onPage(t, 'Aylesbury by 17:15', '2026-11-30T12:00:00Z')).html.includes('data-ask'));
+    });
+});
+
+// ── The ways a question is put (owner, 30 Nov 2026), as the PAGE answers them ───────────────────────────────────────
+// Each reading is in test/trains-questions.mjs; here the answer the page draws from it: what it says it read, the date
+// it answers for, and the train. Each instant is UTC: in November and December, London's own clock.
+describe('Find a train — a 12-hour time, a day, "last train", said as read', () => {
+    test('"Aylesbury 5.15" is the next 5.15 to come, and the answer says which it took and how to ask for the other', async (t) => {
+        const pm = await onPage(t, 'Aylesbury 5.15', '2026-11-30T14:00:00Z');
+        assert.match(pm.text, /^“5\.15” is read as 17:15\. For 05:15, type “05:15”\. Answering for trains .* Monday 30 November .* First train to Aylesbury after 17:15 17:30 /);
+        assert.equal(pm.follows, true, 'the reading turns as the clock passes 17:15, so the page redraws it each minute');
+        const am = await onPage(t, 'Aylesbury 5.15', '2026-11-30T04:00:00Z');
+        assert.match(am.text, /^“5\.15” is read as 05:15\. For 17:15, type “17:15”\. .* First train to Aylesbury after 05:15 06:35 /);
+        // Gone today: the next one is tomorrow morning's, from tomorrow's trains, and said so.
+        assert.match((await onPage(t, 'Aylesbury 5.15', '2026-11-30T23:00:00Z')).text, /^“5\.15” is read as 05:15 tomorrow\. .* Tuesday 1 December /);
+        // Exact forms say nothing: a leading zero, a p.m., the 24-hour clock.
+        for (const typed of ['Aylesbury 05:15', 'Aylesbury 5.15pm', 'Aylesbury 17:15']) {
+            assert.ok(!(await onPage(t, typed, '2026-11-30T14:00:00Z')).html.includes('tr-readas'), typed);
+        }
+    });
+    test('a time in words is read and said back; "tonight" makes it the evening\'s', async (t) => {
+        assert.match((await onPage(t, 'Aylesbury half five', '2026-11-30T12:00:00Z')).text, /^“half five” is read as 17:30\. For 05:30, type “05:30”\. .* 17:30 to Aylesbury/);
+        assert.match((await onPage(t, 'Aylesbury 9.15 tonight', '2026-11-30T12:00:00Z')).text, /^“9\.15” is read as 21:15\. .* First train to Aylesbury after 21:15 21:27 /);
+    });
+    test('a day named is the date answered for, said first — and past the books\' last day, no train', async (t) => {
+        const sat = await onPage(t, 'Aylesbury after 17:15 on Saturday', '2026-11-30T12:00:00Z');
+        assert.match(sat.text, /^“on Saturday” is read as Saturday 5 December\. Saturday 5 December .* First train to Aylesbury after 17:15 17:27 /);
+        assert.match((await onPage(t, 'Aylesbury tomorrow', '2026-11-30T12:00:00Z')).text, /^“tomorrow” is read as Tuesday 1 December\. Tuesday 1 December .* First train to Aylesbury 06:35 /);
+        const beyond = await onPage(t, 'Aylesbury on Saturday', '2027-05-17T12:00:00Z');
+        assert.match(beyond.text, /^“on Saturday” is read as Saturday 22 May\. The timetables on this page end on Saturday 15 May, so they have no trains for Saturday 22 May\./);
+        // The chips for a bare "before" keep the day.
+        assert.deepEqual([...(await onPage(t, 'Aylesbury before 17:15 tomorrow', '2026-11-30T12:00:00Z')).html.matchAll(/data-ask="([^"]+)"/g)].map(m => m[1]),
+            ['Aylesbury, leaving by 17:15, tomorrow', 'Aylesbury, arriving by 17:15, tomorrow']);
+    });
+    test('"last train to Aylesbury" is the day\'s last, then the ones before it', async (t) => {
+        const { text } = await onPage(t, 'last train to Aylesbury', '2026-11-30T12:00:00Z');
+        assert.match(text, /Last train to Aylesbury 00:10 to Aylesbury , via High Wycombe .* Earlier trains 23:57 .* 23:16 /);
+        assert.match((await onPage(t, 'last train from Aylesbury', '2026-11-30T12:00:00Z')).text, /Last train from Aylesbury to London Marylebone 22:45 /);
+        assert.equal(questionText('Aylesbury', parseQuestion('last train from aylsbury')), 'last train from Aylesbury');
     });
 });
