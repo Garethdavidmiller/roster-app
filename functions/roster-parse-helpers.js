@@ -154,12 +154,9 @@ function normaliseShift(raw, { quiet = false } = {}) {
         return time;
     }
 
-    // ⚠️ A BLANK CELL IS NOT A REST DAY, AND THIS LINE IS NOT WHERE THAT IS DECIDED.
-    //
-    // `buildSafeEntries` intercepts physical blanks BEFORE this function and applies the day rule —
-    // a blank Sunday is a rest day, a blank Mon–Sat a cell NOBODY READ (an UNREADABLE review row).
-    // This branch is a defensive fallback for a DIRECT caller only. Do not route physical blanks
-    // here; do not delete the guards in `buildSafeEntries` on the strength of this line.
+    // ⚠️ A BLANK CELL IS NOT A REST DAY, AND THIS LINE IS NOT WHERE THAT IS DECIDED: `buildSafeEntries`
+    // applies the day rule to physical blanks BEFORE this function. A defensive fallback for a DIRECT
+    // caller only — do not route blanks here, nor delete those guards on the strength of this line.
     if (s === '') return 'RD';
 
     // Non-empty but unrecognised. Do NOT default to 'RD': over a base RD it would MATCH and the real
@@ -201,13 +198,11 @@ function extractAIJson(text) {
         throw new SyntaxError('No JSON object found in AI response');
     }
     // Walk from each candidate '{', tracking brace depth while respecting string literals (and
-    // escapes), and stop at the matching close — robust to braces in prose and to a balanced but
-    // invalid span (keep scanning). Defence-in-depth for a chatty model.
-    // A span that PARSES is not necessarily the payload ("blank cells are {} in this output"), so
-    // recognise the payload by its required shape, keep scanning past a parsed-but-unusable span,
-    // and fall back to the first parsed object only if nothing better turns up.
-    // The geometry-path prompt asks for `{ parsed }` ALONE, so a span with parsed[] is the payload
-    // too — second-best to the full legacy shape, which the caller still requires on that path.
+    // escapes) — robust to braces in prose and to a balanced but invalid span (keep scanning).
+    // A span that PARSES is not necessarily the payload ("blank cells are {} in this output"), so the
+    // payload is recognised by its shape, with the first parsed object only a last resort. The
+    // geometry-path prompt asks for `{ parsed }` ALONE, so a span with parsed[] is second-best to the
+    // full legacy shape.
     const hasParsed = (/** @type {any} */ v) => !!v && typeof v === 'object' && !Array.isArray(v) && Array.isArray(v.parsed);
     const looksLikeRoster = (/** @type {any} */ v) => hasParsed(v) && Array.isArray(v.columnHeaders);
     let fallback = null, haveFallback = false, parsedOnly = null;
@@ -368,13 +363,9 @@ function buildSafeEntries(parsedMembers, columnHeaders, dates) {
         // Tolerant member-cell lookup (`valuesByDayKey`), so "Sunday" keys beside a "Sun" header still read the cell.
         const entryByDay = valuesByDayKey(entry);
 
-        // TWO DIFFERENT FACTS, and the warning tells them apart. The prompt requires a key for EVERY
-        // column header, with "BLANK" for an empty cell, so:
-        //   · reportedBlank — the model looked and said the cell was empty. Evidence.
-        //   · absentKey     — the model did not answer for this day: a READ FAILURE, not evidence
-        //                     the member was off.
-        // They take the same branch below; whether an absent key should go to review needs the
-        // compliance rate these separate log lines measure.
+        // TWO DIFFERENT FACTS, told apart in the warning: a reported blank (the model looked and said
+        // the cell was empty — evidence) and an absent key (no answer — a READ FAILURE). They take the
+        // same branch; whether an absent key should go to review needs the rate these log lines measure.
         /** @type {string[]} */
         const blankKeys = [];
         /** @type {string[]} */
@@ -510,13 +501,11 @@ function applyColumnScanCrossCheck(safeEntries, columnScan, columnHeaders, dates
             if (isBlankReading(colObj[entry.memberName])) scanBlank.add(dates[dayIndex]);
         }
 
-        // ── WHY THE COLUMN SCAN IS NOT A WITNESS TO BLANKNESS (tried and refused, 1 Sep 2026) ── The scan
-        // uses 'blank', 'OFF' and '-' INTERCHANGEABLY within one real CES row (['blank', '06:00-14:00',
-        // 'OFF', 'blank', '07:00-15:00', '-', 'blank'] against a row read of OFF), so a rule on it would flag
-        // ordinary rest days across a whole CES roster (the fixtures in roster-parse-helpers.test.mjs refuse
-        // it). Do not rebuild this on the column scan: the witness is the PDF's geometry
-        // (`reviewRestReadsOfEmptyCells`, roster-prompt.js). On the PDF fallback the residual is documented
-        // in KNOWN_LIMITATIONS.md.
+        // ── THE COLUMN SCAN IS NOT A WITNESS TO BLANKNESS (tried and refused) ── It uses 'blank', 'OFF'
+        // and '-' INTERCHANGEABLY within one real CES row, so a rule on it would flag ordinary rest days
+        // across a whole CES roster (the fixtures in roster-parse-helpers.test.mjs refuse it). The
+        // witness is the PDF's geometry (`reviewRestReadsOfEmptyCells`, roster-prompt.js); the PDF
+        // fallback's residual is in KNOWN_LIMITATIONS.md.
 
         const signalDates = Object.keys(colRead);
         if (signalDates.length >= 5) stats.checked++;
@@ -548,16 +537,14 @@ function applyColumnScanCrossCheck(safeEntries, columnScan, columnHeaders, dates
             && !cellsAgree(entry.shifts[d], colRead[d]));
         if (disagree.length === 0) continue;
 
-        // Provable realignment. A dropped blank cell shifts only the SUFFIX of the row after it
-        // (a drop at Sunday = the classic full-row drift; a drop mid-week leaves the head aligned).
+        // Provable realignment. A dropped blank cell shifts only the SUFFIX of the row after it.
         // Anchor at the FIRST disagreeing day k and try both one-day suffix shifts:
         //   delta +1 (undo a DROPPED cell): days after k take the row value one slot earlier, and
-        //            day k — VACATED, no row value left for it — takes the column scan's reading.
+        //            day k — VACATED — takes the column scan's reading.
         //   delta -1 (undo an INSERTED/ghost cell): days from k take the row value one slot later,
         //            and the vacated Saturday takes the column scan's reading.
         // Adopt ONLY if the repaired row then agrees with the column scan on EVERY signalled day —
-        // i.e. two-source consensus on the realigned row (a non-drift disagreement scrambles the
-        // agreeing tail under either shift and fails this verification).
+        // two-source consensus (a non-drift disagreement scrambles the tail and fails this).
         let repaired = false;
         if (disagree.length >= 2 && signalDates.length >= 5) {
             const k = dates.findIndex(d => disagree.includes(d));
@@ -650,8 +637,7 @@ function isPayCutoffDay(date) {
     // Cutoff is 6 days before payday (Saturday before a Friday)
     const candidate = dayNoonUtc + 6 * MS_PER_DAY;
     const diff = candidate - FIRST_PAYDAY_MS;
-    // Use abs so the cycle is detected in both directions from the anchor (before it too): a
-    // `diff < 0` guard wrongly excluded the cut-off 6 days before a payday one cycle before the anchor.
+    // abs, so the cycle is detected in both directions from the anchor (before it too).
     return Math.round(Math.abs(diff) / MS_PER_DAY) % INTERVAL_DAYS === 0;
 }
 
@@ -711,10 +697,8 @@ function fileSignatureMatches(buf, fileType) {
     return false;
 }
 
-// ── Moved out ───────────────────────────────────────────────────────────────────────────────────────
-// The account rules → ./account-rules.js; the reset-request queue's rules → ./reset-request-rules.js;
-// the push transport guards → ./push-guards.js; the notification table and its one builder →
-// ./push-notices.js. Nothing is re-exported, so no name has two homes.
+// The account rules, reset-request rules, push guards and notification builder have their own modules;
+// nothing is re-exported, so no name has two homes.
 
 module.exports = {
     normaliseShift,

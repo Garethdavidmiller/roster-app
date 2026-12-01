@@ -4,20 +4,19 @@
  * functions/roster-week-heading.js — the week the roster SAYS it is for, and the refusal when that is
  * not the week chosen on the upload form (import-server-2; the owner supplied a real sheet, 10 Nov 2026).
  *
- * CommonJS, like every file under functions/. Requires `london-clock.js` only. `roster-geometry.js`
- * collects the headings from the text runs it already reads, and `functions/index.js` checks them
- * before the model is asked anything — or, when its early wait on that read gave up, once the read
- * settles, as the geometry witness is re-asked. Tested by roster-geometry.test.mjs and, through the
- * handler, index-endpoints.test.mjs. The import's contract is `.claude/rules/roster-import.md`.
+ * `roster-geometry.js` collects the headings from the text runs it already reads, and
+ * `functions/index.js` checks them before the model is asked anything — or, when its early wait on
+ * that read gave up, once the read settles, as the geometry witness is re-asked. Tested by
+ * roster-geometry.test.mjs and, through the handler, index-endpoints.test.mjs. The import's contract
+ * is `.claude/rules/roster-import.md`.
  *
  * ── A WHOLE WEEK OUT, WHICH NOTHING ELSE CAN SEE ────────────────────────────────────────────────
  *
  * Every date an import writes comes from the week chosen on the form. A sheet read against the wrong
  * week lands every row seven days out, and the day-drift defences cannot see it: they compare one day
- * either way. The sheet says which week it is. Measured on a real CEA roster: page 1 prints the label
- * `Week Ending:` and a `DD/MM/YYYY` date above the drawn grid, as two text runs on one line, and the
- * continuation pages do not repeat it. That is the PDF's own text, not the model's reading of it, so
- * this check — layer 4 of the day-drift defence — does not depend on the model at all.
+ * either way. Measured on a real CEA roster: page 1 prints `Week Ending:` and a `DD/MM/YYYY` date
+ * above the drawn grid, as two text runs on one line; continuation pages do not repeat it. That is the
+ * PDF's own text, so this check — layer 4 of the day-drift defence — does not depend on the model.
  *
  * ── NEVER GUESS, IN EITHER DIRECTION ────────────────────────────────────────────────────────────
  *
