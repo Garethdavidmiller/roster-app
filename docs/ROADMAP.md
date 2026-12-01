@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: November 2026 — v27.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v27.80 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -660,7 +660,9 @@ had to change.
 **Progress:** `link-designer-app.js` was split in v26.50, inside the Link Designer review that changed its rules: 2,742
 lines to about 1,860, with the Build press, one shared analysis, the grid cells, today's link and print
 preparation each in a Node-tested module of its own (`FILE_INDEX.md`). Its ratchet cap moved down with it.
-`admin-app.js` and `paycalc-app.js` remain, each for its own next change.
+`admin-app.js` and `paycalc-app.js` each lost a second seam in v27.72, split at their size caps with no
+behaviour change: Admin's leave banner (`admin-al-banner.js`) and one press of Save (`admin-week-save-flow.js`),
+and Pay's payslip header (`paycalc-payslip-header.js`). Both remain, each for its own next change.
 
 ### Build tooling — trigger-based; no action currently
 **Status:** Conditional · **Do nothing until a trigger occurs**

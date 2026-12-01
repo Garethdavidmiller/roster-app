@@ -1,6 +1,6 @@
 # Operations Reference — MYB Roster App
 
-*Last updated: November 2026 — v27.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v27.80 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -808,7 +808,8 @@ quietly has nobody on their line.
 
 **2. Set `hidden: true`** on their `teamMembers` entry in `roster-member-data.js`. There is no end-date
 field, so until this lands their base roster keeps producing shifts in the Calendar and Team Week View.
-Do it promptly once step 1 is done.
+Do it promptly once step 1 is done. **Add no comment saying when or why they went**: the file is
+world-readable, comments included (`public-data-classification.test.mjs` fails on a date or history there).
 
 - **An Other Staff login (`otherStaff`): remove the ROW** — it is hidden already and holds no role list.
 - **A manager or clerk (`managerOnly`): remove the ROW**, and take them out of `CONFIG.MANAGER_NAMES` in
@@ -1097,9 +1098,10 @@ at all when the file is over 14 days old or undated, when a **newer copy has alr
 record of earlier Saves cannot be read, or when you are not signed in as yourself.
 
 **The log and the Undo.** Each Save is recorded (`alUploads`, admin only — DATA_MODEL.md): which copy, who,
-and which days it added and removed; a Save that landed nothing records nothing. If the record cannot be written or
+when it began, which days it added and removed and which allowances it set — a Save that only removed leave
+or only set allowances is recorded too; a Save that landed nothing records nothing. If the record cannot be written or
 read back, the receipt says so and the **next check of the same file** records it. The latest Save of the
-year that added or removed leave has an **Undo**, which takes back only its days nobody has changed since
+year that added or removed leave, or set an allowance, has an **Undo**, which takes back only its days nobody has changed since
 (each record carries the Save's mark, removed by any later save of that day), keeping and naming the
 rest, and **puts back each day it removed** that still holds nothing — as leave, written by you, over
 the swap or change it had been recorded over, where it had one (the log's `removedReplaced`).
