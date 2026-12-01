@@ -31,7 +31,7 @@ export function emptyStateStatus(msg, kind) {
 }
 
 /**
- * @param {any} updatedBy
+ * @param {string|null|undefined} updatedBy
  * @param {Date|null} savedTime  from `lastSaveTime` — the reading the masthead pill takes too, so the
  *                          two surfaces cannot state two different save times at once
  */

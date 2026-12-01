@@ -32,7 +32,7 @@ export function wireBackPayInputs() {
         /** @type {HTMLElement} */ (document.getElementById(id)).addEventListener('input', applyBpRisePct);
     });
     // Amount-source toggle + manual amount.
-    document.getElementsByName('bpMode').forEach(/** @param {any} r */ r =>
+    document.getElementsByName('bpMode').forEach(/** @param {HTMLElement} r */ r =>
         r.addEventListener('change', () => { applyBpMode(); runCalcBackPay(); }));
     document.getElementById('bpManualAmt')?.addEventListener('input', runCalcBackPay);
 
@@ -50,7 +50,7 @@ export function wireHppInputs({ calculate }) {
         const _hp = viewedPeriod();
         saveHppState(taxYearForPeriod(_hp));
     };
-    document.getElementsByName('hppMode').forEach(/** @param {any} r */ r =>
+    document.getElementsByName('hppMode').forEach(/** @param {HTMLElement} r */ r =>
         r.addEventListener('change', () => { applyHppMode(); _saveHppForViewedYear(); calculate(); }));
     // 'ytd' mode reads the Year to Date card, whose edits already re-run calculate(). Only 'exact' has an input.
     document.getElementById('hppExactAmt')?.addEventListener('input', () => { _saveHppForViewedYear(); calculate(); });

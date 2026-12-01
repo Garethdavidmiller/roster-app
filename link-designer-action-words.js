@@ -90,7 +90,7 @@ export function overwriteQuestion(c, currentUser) {
 /**
  * The question when a save finds its design deleted by somebody else: binned (`data`, its deleted document), or
  * removed for good (null). The work is offered as a NEW design, never written over their delete.
- * @param {any} data
+ * @param {{ deletedBy?: string } | null | undefined} data
  * @returns {{ title: string, message: string, confirmLabel: string, cancelLabel: string }}
  */
 export function deletedElsewhereQuestion(data) {
