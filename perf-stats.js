@@ -156,21 +156,10 @@ export function summarisePerf(samples, { metric = 'domReady' } = {}) {
     return { total, overall: _withPct(overall), byPage };
 }
 
-// ── WHY a page is slow, not just THAT it is ─────────────────────────────────────────────────────
-//
-// Every sample already carries three dimensions beyond page/metric/bucket — app VERSION, PWA MODE
-// (installed app vs browser tab) and CONNECTION class — because `perfSampleKey` has written them
-// since Project 0 shipped. `summarisePerf` destructured `{ page, metric, bucket }` and dropped the
-// rest on the floor, so the card could say the Calendar was slower than every other page and had
-// nothing whatever to say about why.
-//
-// That gap mattered because the candidate fixes are wildly different in cost — vendoring the
-// Firebase SDK off the cold path is a large change that bumps into the no-bundler rule, trimming
-// network before first paint is a targeted one, and a version regression is a bisect — and the
-// only thing that distinguishes them is a breakdown of samples that were ALREADY BEING COLLECTED.
-//
-// Read-side only. Nothing new is recorded, so this adds no privacy surface: the dimensions are
-// coarse, non-identifying, and were chosen for exactly this at the time.
+// ── WHY a page is slow, not just THAT it is ── Every sample carries VERSION, PWA MODE and CONNECTION class
+// (`perfSampleKey`); breaking a page down by them distinguishes fixes of very different cost (vendoring the
+// SDK, trimming the network before first paint, bisecting a release). Read-side only: nothing new is
+// recorded, so no new privacy surface — the dimensions are coarse and non-identifying.
 
 /** The dimensions a breakdown can group by, and how each renders for a non-technical reader. */
 export const PERF_DIMENSIONS = {
@@ -199,16 +188,10 @@ export const PERF_DIMENSIONS = {
 };
 
 /**
- * Break ONE page's samples down by one dimension.
- *
- * The counterpart to `summarisePerf`'s `byPage`: that answers "which page is slow", this answers
- * "slow for whom". Same three speed bands, same shape per row, so the card renders both with one
- * bar builder.
- *
- * **Rows carry their own `total` and the card must show it.** A dimension value with four samples
- * can read 100% slow and mean nothing, and a breakdown that displayed only percentages would
- * present that with exactly the confidence of a real finding.
- *
+ * Break ONE page's samples down by one dimension ("slow for whom"; `summarisePerf`'s `byPage` is "which
+ * page"). Same three bands and row shape, so one bar builder renders both.
+ * **Rows carry their own `total` and the card must show it**: four samples can read 100% slow and mean
+ * nothing.
  * @param {Record<string, number>} samples raw `analytics/perf_<month>.samples`
  * @param {{ page: string, metric?: string, dimension?: 'conn'|'mode'|'version', minSamples?: number, splitAt?: string }} opts
  *   `minSamples` and `splitAt` only affect `version` — see `_bucketVersions`.
@@ -259,29 +242,12 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension 
 }
 
 /**
- * Roll the version dimension into buckets big enough to mean something.
- *
- * **Listing versions individually does not work here, and shipping it that way proved it.** The
- * version bumps by 0.01 on every change, so a month spans ~30 releases and 480 samples spread
- * across them gives rows of 1–9 loads each — every one flagged "(few)", none comparable to any
- * other, and the dimension that was supposed to answer "did a release make this worse" answering
- * nothing at all while occupying more screen than the other two dimensions combined.
- *
- * So: walk newest→oldest, accumulating into a bucket, and close it once it holds enough samples to
- * be worth reading. That yields a handful of contiguous ranges — `v20.10–v20.19` — which is the
- * shape the question actually has ("recent releases vs before"), since nobody cares whether it was
- * v20.14 or v20.15 specifically. Newest-first accumulation matters: the current release must not be
- * diluted by being averaged into a bucket with old ones, because it is the one being judged.
- *
- * The oldest remainder is MERGED into the previous bucket rather than emitted as a thin row — a
- * trailing "(few)" row is exactly what this exists to remove. Unless it is the only bucket, in
- * which case it is shown as-is: a month with barely any data should look like one.
- *
- * NO ROW CROSSES `splitAt` (App Speed review, Oct 2026). From that version the timings are taken a
- * different way (CLEAN_TIMINGS_FROM), and a row holding versions from both sides would average two
- * measurements into a figure that is neither. So a bucket closes at the split even when thin, and
- * the remainder is never merged across it; each row then says which side it is on (`afterSplit`).
- *
+ * Roll the version dimension into buckets big enough to mean something — individual versions (0.01 per
+ * change, ~30 a month) gave rows of 1–9 loads, all "(few)". Walk newest→oldest, closing a bucket once it
+ * holds enough (`v20.10–v20.19`); newest-first so the release being judged is not diluted by old ones. The
+ * oldest remainder MERGES into the previous bucket (no trailing "(few)" row), unless it is the only bucket.
+ * NO ROW CROSSES `splitAt` (Oct 2026): timings are taken differently from CLEAN_TIMINGS_FROM, so a bucket
+ * closes at the split even when thin, never merged across it, and each row says its side (`afterSplit`).
  * @param {Record<string, {quick:number, ok:number, slow:number}>} groups
  * @param {number} minSamples
  * @param {string} [splitAt] a version; '' for none
@@ -434,19 +400,11 @@ export function earlyRosterShareLabel(samples, { page }) {
 }
 
 /**
- * AFTER A RELEASE — how long a person waited for a page an update had just reloaded (v22.92; timed
- * as the WAIT since Oct 2026).
- *
- * The Calendar reloads onto an update while nobody is looking (sw-register.js, `deferWhileVisible`),
- * so the load itself kept nobody waiting and its full time was a background figure. From
- * UPDATE_OPENS_FROM such a reload is timed as the wait the member actually had — from coming back to
- * the page until it was usable. A release reload somebody watched from its start (a page that asked
- * first, or reloaded while idle in view) is timed from the start, as any open is, so it is counted in
- * "Usable" too. Older versions timed the background load itself, so the block reads only from this
- * version on: two different measurements in one bar would be neither.
- *
- * No share of all opens any more: a background reload is not in `ready` (nobody was watching it),
- * so the two counts are different populations and their ratio would mean nothing.
+ * AFTER A RELEASE — how long a person waited for a page an update had just reloaded. The Calendar reloads
+ * onto an update while nobody looks (`deferWhileVisible`), so from UPDATE_OPENS_FROM such a reload is timed
+ * from coming back to the page until usable; one watched from its start is timed as any open and also counts
+ * in "Usable". Earlier versions timed the background load, so the block reads only from this version on. No
+ * share of all opens: a background reload is not in `ready`, so the ratio would mean nothing.
  */
 export const UPDATE_OPENS = /** @type {const} */ ([
     { metric: 'readyUpdate', label: 'Until usable', sub: 'from coming back to the page, or from the reload if somebody watched it' },
@@ -565,24 +523,12 @@ function _summariseMetricRows(samples, page, wanted) {
 }
 
 /**
- * Plain-English verdict copy per journey:
- *   'login' = signing in · 'fcp' = a page first appearing on screen · 'pages' = the page's CODE
- *   finishing (DOMContentLoaded) · 'ready' = the page's own content actually on screen.
- *
- * `ok` is a wide band — under a fifth slow and not green — so it carries several sentences, chosen by
- * which band is larger and whether quick is a majority (`perfVerdict`; v24.85, v24.96, Oct 2026). With
- * one, a month of 8% quick, 79% "a moment" and 13% slow read "Signing in mostly feels quick" directly
- * beside its own 8%. `mixed` is quick as the largest band without being half; `moment` is worded "most
- * often" because the larger band can be anything above 40%; `momentSlow` adds the tail only when
- * something actually was slow, so a sentence never mentions slower loads there were none of.
- *
- * `none` and `thin` name no month (Oct 2026): the headline renders in the Last-month view too, where
- * "not enough data yet — this builds up as staff use the app" described a month that was over.
- *
- * `pages` and `ready` used to be the same claim and are not (v20.80). DCL fires when the module
- * scripts finish; the Calendar's access decision is asynchronous, so it can land while the page is
- * still blank. The copy below therefore stops calling `pages` "fully ready" — that phrase now
- * belongs to `ready` and to nothing else.
+ * Plain-English verdict copy per journey: 'login' signing in · 'fcp' first appearing · 'pages' the CODE
+ * finishing (DOMContentLoaded) · 'ready' the page's own content on screen. `pages` is not "fully ready" —
+ * that phrase belongs to `ready` (the Calendar's access decision can land after DCL on a blank page).
+ * `ok` is a wide band, so it has several sentences, chosen by `perfVerdict` (one sentence once read "mostly
+ * feels quick" beside its own 8% quick); `momentSlow` mentions slower loads only when there were some. `none`
+ * and `thin` name no month: the headline also renders for a finished month.
  */
 const VERDICT_TEXT = {
     pages: {
@@ -644,23 +590,13 @@ const VERDICT_TEXT = {
 export const THIN_SAMPLE = 20;
 
 /**
- * One-line plain-English verdict for the overall speed, with a status tone for colour. Thresholds:
- * ≥20% slow → bad; else ≥80% quick AND under 10% slow → good; else ok, with one of THREE sentences:
- *   · `ok` ("mostly quick") only when quick is the larger band AND at least half (v24.96 — at
- *     41 / 40 / 19 it read "mostly feels quick" over 59% of opens taking longer than a second);
- *   · `mixed` when quick is the larger band but under half (Oct 2026 — those fell to "most often take
- *     a moment", so 124 / 100 / 26 and 50 / 40 / 10 showed the same 50% · 40% · 10% under two
- *     different sentences, the first of them false);
+ * One-line verdict with a status tone. ≥20% slow → bad; else ≥80% quick AND under 10% slow → good (GREEN
+ * NEEDS THE TAIL SMALL TOO: 81/0/19 was green beside a red 80/0/20); else ok, one of THREE sentences:
+ *   · `ok` ("mostly quick") only when quick is the larger band AND at least half;
+ *   · `mixed` when quick is the larger band but under half;
  *   · `moment` when "a moment" is at least as common as quick.
- * Raw counts decide the bands, because rounded percentages can tie (99 / 100 / 1).
- *
- * GREEN NEEDS THE TAIL SMALL TOO (Oct 2026): 81 / 0 / 19 was "quick for staff" in green while 80 / 0
- * / 20 was red — one point between the two ends of the scale, with nearly a fifth of opens over three
- * seconds under the green one. Empty → `none`.
- *
- * A total below `THIN_SAMPLE` short-circuits to `thin` BEFORE any of those, because a verdict is a
- * claim and there is not enough here to make one. The percentage is still shown beside it — the
- * reader loses the assertion, not the number.
+ * Raw counts decide the bands (rounded percentages can tie). Empty → `none`. Below `THIN_SAMPLE` → `thin`
+ * before any of those: a verdict is a claim, and the percentage still shows.
  * @param {ReturnType<typeof _withPct>} overall
  * @param {'pages'|'login'|'fcp'|'ready'} [kind]  which journey the copy describes
  * @returns {{ tone: 'good'|'ok'|'bad'|'none'|'thin', text: string }}

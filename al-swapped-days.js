@@ -1,41 +1,23 @@
 // @ts-check
 // al-swapped-days.js — which days of leave fall on a REST day the booking must settle, and what to write.
 //
-// ── THE PROBLEM THIS EXISTS FOR ────────────────────────────────────────────────────────────────
+// AL on a base rest day costs nothing — right for a stray booking or declined overtime — except when the
+// member SWAPPED and booked the swapped-in day off; the only record is `replacedType: 'shift'`, and only the
+// person booking knows. A silent default lost three days of one member's leave (owner, 14 Sep 2026).
 //
-// Annual Leave on a day the base roster calls REST does not consume entitlement, and that is right:
-// it stops a stray booking and a declined overtime day from costing somebody a day they never spent.
-// But one case IS real leave — the member SWAPPED working days and booked the swapped-in day off — and
-// the app's only record of it is `replacedType: 'shift'` on the leave record. Only the person booking
-// knows whether a swap happened, so no default can be right: a silent default is how three days of one
-// member's leave went missing from the app until the depot's workbook disagreed (owner, 14 Sep 2026).
+// The days are exactly those where `consumesEntitlement` falls through to the base roster AND finds rest
+// (same helpers, so no drift): not an `rdw` day (declining overtime is not leave — `VOLUNTARY_WORK_TYPES`),
+// not a `shift` day (already counts), never a Sunday.
 //
-// ── WHY "REST DAY" IS NOT THE WHOLE TEST ───────────────────────────────────────────────────────
-//
-// The question is only meaningful when the BASE ROSTER is what makes the day free. A day carrying an
-// `rdw` override is voluntary work, and declining it is not leave (`VOLUNTARY_WORK_TYPES`) — asking
-// "were you swapped onto this?" there would invite an admin to charge somebody for giving back
-// overtime. A day carrying a `shift` override is already contracted and already counts, so there is
-// nothing to ask. Sundays are uncontracted for every grade and cannot hold AL at all. So the days are
-// exactly those where `consumesEntitlement` would fall through to the base roster AND find a rest day
-// — the same condition, read from the same helpers, so the two can never drift apart.
-//
-// ── WHAT EACH SURFACE DOES WITH THEM (owner, 30 Nov 2026) ──────────────────────────────────────
-//
-//   · THE RANGE CARD SKIPS every such day — nothing is written, and the preview and the receipt name
-//     each one (`projectAlBooking`'s `skipRestDays`).
-//   · THE WEEK GRID WARNS on one day — "this is a rest day; leave here uses a leave day" — with ONE
-//     answer, “Use a leave day”, which writes the leave as counting (`replacedType: 'shift'`).
-//     Unaccepted, the day is not saved. Its days are `restDayLeaveDates`: these, AND a rest day
-//     RECORDED on the day (a `correction`), because the Calendar shows that day as rest too.
-//   · THE ROSTER IMPORT records leave the PDF shows on a base rest day as leave that counts, unasked
-//     (roster-import-save.js). The sheet said it was leave; nobody is left to ask.
-//   · THE LEAVE SHEET UPLOADER keeps its question (al-leave-compare.js reads `swapDecisionDates` through
-//     `projectAlBooking`'s `asked`), so neither function's default answer moved.
-//
-// A question that appears must be ANSWERED — no default; the save waits. And a surface never offers a
-// choice it cannot honour: `replacedTypeForSwap` keeps a stronger record than its own reconstruction,
-// so a day an existing `replacedType: 'shift'` has already settled is not asked about again.
+// WHAT EACH SURFACE DOES (owner, 30 Nov 2026):
+//   · THE RANGE CARD SKIPS every such day, naming each in preview and receipt (`skipRestDays`).
+//   · THE WEEK GRID WARNS on one day with ONE answer, "Use a leave day" (writes `replacedType: 'shift'`);
+//   unaccepted, it is not saved. Its days are `restDayLeaveDates`: these AND a recorded rest day
+//   (`correction`).
+//   · THE ROSTER IMPORT records leave on a base rest day as counting, unasked (roster-import-save.js).
+//   · THE LEAVE SHEET UPLOADER keeps its question (`swapDecisionDates` via `projectAlBooking`'s `asked`).
+// A question that appears must be ANSWERED — no default. A surface never offers a choice it cannot honour: a
+// day an existing `replacedType: 'shift'` settles is not asked again.
 
 import { isSunday, getBaseShift, parseISODate } from './roster-data.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
@@ -79,18 +61,11 @@ export function swapDecisionDates({ dates, memberObj, ovByDate = null }) {
 }
 
 /**
- * The days the WEEK GRID warns about before it writes leave (owner, 30 Nov 2026): every day the Calendar
- * shows as a rest day. That is `swapDecisionDates` — a base rest day with nothing on record that settles
- * it — AND a rest day recorded on the day (a `correction`), on a base working day or a base rest day
- * alike. Leave written over the second carried `replacedType: 'correction'` and cost nothing, with no
- * word on screen; accepted now, it records contracted work and counts (`replacedTypeForSwap` turns a
- * carried `correction` into `shift`).
- *
- * The same exclusions as the question, and for the same reasons: never a Sunday, a day before the
- * member's start date, or Christmas Day or Boxing Day. A rest day holding RDW, an Other day or a Spare
- * turn is settled by its record and not warned about. NOT the range card's or the leave sheet's set:
- * the range skips `swapDecisionDates`' days and the leave sheet asks about them.
- *
+ * The days the WEEK GRID warns about (owner, 30 Nov 2026): every day the Calendar shows as rest —
+ * `swapDecisionDates` AND a `correction` recorded on the day (leave over one once cost nothing silently;
+ * accepted now it counts, as `replacedTypeForSwap` turns `correction` into `shift`). Same exclusions as the
+ * question: never a Sunday, before the start date, or 25/26 December; RDW, Other or Spare on a rest day is
+ * settled by its record.
  * @param {{ dates: string[], memberObj: any, ovByDate?: Map<string, any>|null }} args as `swapDecisionDates`
  * @returns {string[]} ISO dates, ascending
  */
@@ -106,19 +81,11 @@ export function restDayLeaveDates({ dates, memberObj, ovByDate = null }) {
 }
 
 /**
- * What `replacedType` to write for a day the admin has declared a SWAPPED working day.
- *
- * Normally `replacedType` carries forward whatever the write replaced. Here there is usually nothing
- * to carry — the day held no override, or held one that says nothing about the contract — and the
- * whole point is to record that the member WAS contracted. So it falls back to `'shift'`, which is
- * the type a swapped-in day would have had if anybody had recorded the swap.
- *
- * An existing chain that already names contracted work is kept rather than overwritten: it is a
- * stronger record than our reconstruction (a retired `swap` or `allocated` stays itself). Kept only
- * if it is contracted work ON A REST DAY, though, because a declared swap always is one — only a rest
- * day is asked about. An Other day or a Spare turn is not, there (owner, 10 Nov 2026: leave over one
- * is free, like RDW), so carrying `other` or `spare_shift` would leave the declared swap free.
- *
+ * The `replacedType` for a day declared a SWAPPED working day: usually nothing to carry, and the point is to
+ * record that the member WAS contracted, so it falls back to `'shift'`. An existing chain naming contracted
+ * work ON A REST DAY is kept (a stronger record — a retired `swap`/`allocated` stays itself); `other` or
+ * `spare_shift` is not carried, as leave over those is free there (owner, 10 Nov 2026) and would leave the
+ * swap free.
  * @param {any} existing the override currently on the date, if any
  * @param {string} newType the type being written (`annual_leave`)
  * @returns {string} a member of the `replacedType` vocabulary the Firestore rules allow
@@ -146,24 +113,14 @@ export function replacedTypeOnWrite(existing, newType, swapped = false) {
 const ABSENT = { type: 'sick', value: 'SICK' };
 
 /**
- * The days of an ABSENCE range where the absence would HIDE what the day holds — a record the Calendar
- * shows, replaced by one it never shows — so the range leaves them as they are (review, Nov 2026).
- *
- * The Calendar hides an absence on a base rest day unless what it replaced was contracted work — a
- * swapped-in shift, an Other day or a Spare turn (`isOverrideDisplaySuppressed`, override-utils.js:
- * being off on a day you were not due in is not an absence). The range's filter was `isWorkingDate`,
- * which reads a record's VALUE, so a rest day holding RDW, or leave that cost nothing, passed it: the
- * absence replaced a record that showed with one that never does, while the preview and the receipt
- * counted it as an absence day. Rest showed where 🏖️ or the RDW had been. The card names each such
- * day, so the manager can deal with it in Change a Shift (`projectAbsenceRange`).
- *
- * ONE KIND OF SUCH DAY IS STILL WRITTEN: work that earned a day in lieu — a worked Boxing Day. The absence there takes the day back (`lowersAllowance`), which
- * the card names and checks against the allowance (review of v26.22, `projectAbsenceRange`); what the
- * Calendar shows there is unchanged by this. Nor is a rest day already holding a hidden absence left
- * out: nothing on it shows, before or after.
- *
- * Only absences: leave on a rest day shows, and which days the leave paths treat as rest days is `swapDecisionDates`'s
- * (the range skips them; the leave sheet asks) and `restDayLeaveDates`' (the week grid warns).
+ * The days of an ABSENCE range where the absence would HIDE what the day holds — a record the Calendar shows
+ * replaced by one it never shows — left as they are. The Calendar hides a rest-day absence unless it replaced
+ * contracted work (`isOverrideDisplaySuppressed`), and the old `isWorkingDate` filter let an absence replace
+ * a visible RDW or free leave while preview and receipt counted it. The card names each
+ * (`projectAbsenceRange`).
+ * STILL WRITTEN: work that earned a day in lieu (a worked Boxing Day) — the absence takes it back
+ * (`lowersAllowance`), named and checked. A rest day already holding a hidden absence is not left out
+ * (nothing shows either way). Only absences: leave days are `swapDecisionDates`' and `restDayLeaveDates`'.
  * @param {{ dates: string[], memberObj: any, ovByDate?: Map<string, any>|null }} args
  * @returns {string[]} the dates, in the order given
  */
@@ -182,17 +139,11 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
 }
 
 /**
- * Which dates of a RANGE booking are written — the range writer's filter (`recordRangeOverrides`).
- *
- * A date this module asks about is written ONLY when declared "swapped" (review A2) — and since 30 Nov 2026
- * the leave card declares none (owner: the range skips rest days), so it is never written from there. The
- * old filter was `isWorkingDate`, which reads the override's VALUE: a rest day holding an absence ('SICK')
- * is not a rest value, so it passed, and leave was written over the absence on a day meant to be left alone.
- * Every other date is `isWorkingDate`'s, as before (Sundays never) — less, for an absence, a day where
- * it would never show (`absenceHiddenDates`). Absence is never asked about. A date before the member's
- * start date is never written, for either type — the Calendar shows nothing there (whole-app check,
- * 10 Nov 2026; admin-1-11).
- *
+ * Which dates of a RANGE booking are written (`recordRangeOverrides`'s filter). A date this module asks about
+ * is written ONLY when declared "swapped" — and since 30 Nov 2026 the leave card declares none (owner: the
+ * range skips rest days). Every other date is `isWorkingDate`'s (Sundays never; it once let leave overwrite
+ * an absence on a rest day), less for an absence its `absenceHiddenDates`. Never before the start date, for
+ * either type (admin-1-11).
  * @param {object} args
  * @param {string} args.type `'annual_leave'` | `'sick'`
  * @param {string[]} args.dates every date in the range
