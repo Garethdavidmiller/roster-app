@@ -5,35 +5,27 @@
  * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins.
  *
  * ── THE CAVEATS LIVE HERE ───────────────────────────────────────────────────────────────────────
- *
- * Every other page keeps the depth of its limits behind its cards' `?`, so the page's do too. None stands beneath the
- * tabs (owner, 2 Nov 2026; trains-change.js → JOURNEY_PLANNER_URL): the journey planner's link is the overview panel's,
- * so the planner is still one tap from the page.
+ * Every page keeps the depth of its limits behind its cards' `?`, and so does this one: none stands beneath
+ * the tabs (owner, 2 Nov 2026; trains-change.js → JOURNEY_PLANNER_URL). The journey planner's link is the
+ * overview panel's, still one tap from the page.
  *
  * ── EVERY LINE HOLDS ON BOTH SIDES OF THE CHANGE ────────────────────────────────────────────────
- *
- * These panels are built once, at import, with no phase — so a sentence true only before the change
- * ("December times can still change", "today's leaf-fall timetable", "Chiltern says it will…") went
- * on saying it for the four months after (whole-app review, Oct 2026). Name the columns and dates
- * rather than "today", and quote a chip in both of its tenses.
+ * These panels are built once, at import, with no phase, so a sentence true only before the change ("December
+ * times can still change", "today's leaf-fall timetable") would be said for the four months after. Name the
+ * columns and dates rather than "today", and quote a chip in both of its tenses.
  *
  * ── WHAT TURNS, AND WHEN ────────────────────────────────────────────────────────────────────────
- *
- * Two things cannot hold on both sides, so `tipsOn` gives the panels as they read on a railway day,
- * and trains-app.js asks it as each panel opens — so a page left open across 03:00 opens it in that
- * day's words. The changes panel's title is the name of a view that turns at the change. And an
- * item dated `until` describes weeks that end on that day — Chiltern's further changes, the leaf-fall
- * timetable — so it goes from the next railway day, as the page's own note for those weeks does (the
- * overview's Christmas line, a station card's leaf-fall note). Without that, both went on in the
- * present tense from 11 January to the end of the books.
+ * Two things cannot hold on both sides, so `tipsOn` gives the panels as they read on a railway day, and
+ * trains-app.js asks it as each panel opens — a page left open across 03:00 opens it in that day's words. The
+ * changes panel's title is the name of a view that turns at the change. And an item dated `until` describes
+ * weeks that end on that day (Chiltern's further changes, the leaf-fall timetable), so it goes from the next
+ * railway day, as the page's own notes for those weeks do.
  *
  * ── NOTHING HERE IS TYPED TWICE ─────────────────────────────────────────────────────────────────
- *
- * Every date, window and threshold is read from where the page's own code reads it — the change
- * date, the books' validity, the daytime hours, the 20-minute "same train" rule, the lookup's 15
- * minutes (v24.83: each was written out by hand, and a change to any of them left these panels
- * saying the old one with every test green). What is left to go stale is the prose; when the
- * timetable data or the page's rules change, read it.
+ * Every date, window and threshold is read from where the page's own code reads it — the change date, the
+ * books' validity, the daytime hours, the 20-minute "same train" rule, the lookup's 15 minutes — so changing
+ * one cannot leave these panels saying the old with every test green. What can go stale is the prose; when
+ * the timetable data or the page's rules change, read it.
  */
 
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';

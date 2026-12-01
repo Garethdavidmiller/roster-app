@@ -2,12 +2,10 @@
 /**
  * trains-render-journey.js — Find a train's answer, as HTML strings, from trains-journey.js's `journey`.
  *
- * Pure: no DOM, no state, as trains-render.js is. It left that file (Nov 2026) because the journey box had
- * become a subject of its own — the answer to "Aylesbury, after 17:15" with its deadlines, its Christmas
- * days, leaf fall and the "leave by or arrive by" chips — and trains-render.js, which draws the station
- * cards, the grid and the overview, had been squeezing lines to stay under the size guard
- * (coordinator-ratchet.test.mjs). What the journey box SAYS lives here: the answer (`renderJourney`), a place
- * it cannot find (`renderNoStation`), a time it cannot read (`timeHint`) and the words those share.
+ * Pure: no DOM, no state, as trains-render.js is; a file of its own because the journey box is a subject of
+ * its own — the answer to "Aylesbury, after 17:15" with its deadlines, its Christmas days, leaf fall and the
+ * "leave by or arrive by" chips. What the box SAYS lives here: the answer (`renderJourney`), a place it
+ * cannot find (`renderNoStation`), a time it cannot read (`timeHint`) and the words those share.
  *
  * It borrows two things from trains-render.js, which never imports this file: the day tabs' names
  * (`DAY_NAMES`) and the overview's Christmas line (`renderFurtherChanges`), so each is still written once.
@@ -34,9 +32,9 @@ export const NO_TRAINS_CHRISTMAS = 'No Chiltern trains run on Christmas Day.';
 export const DAY_WORDS = new RegExp(`\\b(?:${[...Object.keys(NAMED_DAYS), 'yesterday', 'weekends?', 'weekdays?', 'christmas', 'boxing'].join('|')})\\b`, 'i');
 
 /**
- * What the box says of a time it cannot read (trains-cards.js → `renderLookup`). A bare hour — "Gerrards Cross for 9" —
- * is never guessed at (`parseTypedTime`), but answered with the ways to write it: "9" could be 09:00 or 21:00, and the
- * box's general example did not say why "9" failed. Anything else, the example.
+ * What the box says of a time it cannot read (trains-cards.js → `renderLookup`). A bare hour — "Gerrards
+ * Cross for 9" — is never guessed at (`parseTypedTime`), but answered with the ways to write it, since "9"
+ * could be 09:00 or 21:00. Anything else, the example.
  * @param {string} typed  the time as typed
  * @returns {string} HTML
  */
@@ -54,9 +52,9 @@ export const MARYLEBONE_HINT = 'Every train on this page starts or ends at Londo
 export const JOURNEY_HINT = 'Type a station, a time like 17:15, 1715 or 5.15pm, or both: Aylesbury, after 17:15.';
 
 /**
- * "Aylesbury, after 17:15" answered (trains-journey.js → `journey`): the first train from Marylebone that stops
- * there, in a box of its own, then the next two — each with when it leaves, where it ends, its route where
- * the data tells two apart, when it gets there, and where it stops on tap.
+ * "Aylesbury, after 17:15" answered (trains-journey.js → `journey`): the first train from Marylebone that
+ * stops there, in a box of its own, then the next two — each with when it leaves, where it ends, its route
+ * where the data tells two apart, when it gets there, and where it stops on tap.
  *
  * THE PLAN, NOT THE BOARDS. Above the answer: the date it is for and the timetable it comes from, by name
  * ("Timetable from Sunday 13 December"), and the word "Scheduled", because the time is the published one and
@@ -67,32 +65,32 @@ export const JOURNEY_HINT = 'Type a station, a time like 17:15, 1715 or 5.15pm, 
  * either, the journey planner, which finds a route with a change of train. "Today", "tomorrow" and "tonight"
  * are the CALENDAR's (`dayWord`): at 00:30 on a Tuesday, its 06:35 is "First train today", not "tomorrow".
  *
- * CHRISTMAS IS NOT HERE. A date in the weeks Chiltern is still changing (`timetable.festive`, the window the
- * overview's `#trFestive` line is shown for) carries that line too: the answer names the date and says
- * "Scheduled", and without it read as the time to tell a customer for Christmas Eve. On 25 and 26 December
- * (`holidayOf`) even that was too little: the books hold an ordinary Friday's trains for Christmas Day, and a
- * boxed 08:27 marked "Scheduled" was a train that does not run. NO CHILTERN TRAIN RUNS ON CHRISTMAS DAY (owner,
- * 28 Nov 2026), so that day answers with that sentence and no train, and a late question on Christmas Eve says it
- * of the next day too. Boxing Day's answer drops "Scheduled" and leads with what the trains are — an ordinary
- * day's — and the planner, which has the day's own.
+ * CHRISTMAS IS NOT HERE. A date in the weeks Chiltern is still changing (`timetable.festive`, the window of
+ * the overview's `#trFestive` line) carries that line too, or "Scheduled" reads as the time to tell a
+ * customer for Christmas Eve. On 25 and 26 December (`holidayOf`) the books hold an ordinary Friday's trains,
+ * so a boxed "Scheduled" 08:27 is a train that does not run: NO CHILTERN TRAIN RUNS ON CHRISTMAS DAY (owner,
+ * 28 Nov 2026), so that day answers with that sentence and no train, and a late question on Christmas Eve
+ * says it of the next day too. Boxing Day's answer drops "Scheduled" and leads with what the trains are — an
+ * ordinary day's — and the planner, which has the day's own.
  *
- * WORDS IT DID NOT READ ("Aylesbury tomorrow", `unused`) are said first, so the answer is not taken for them —
- * with how to ask for another day only when they name one (`DAY_WORDS`), and, for "via Amersham", what the
+ * WORDS IT DID NOT READ ("Aylesbury tomorrow", `unused`) are said first, so the answer is not taken for them
+ * — with how to ask for another day only when they name one (`DAY_WORDS`), and, for "via Amersham", what the
  * answer does with a route.
  *
- * THE QUESTION AS ASKED, OR NONE: "by 17:15" (`j.by`) is the last train that arrives
- * by then, "leaving by 17:15" (`j.leaveBy`) the last that leaves by then, "from Aylesbury" (`j.dir === 'in'`) a
- * train coming back; where the books cannot answer (`j.missing`) or have ended (`j.beyond`), it says so, with the
- * planner — never another question's train. A time no word explains (`guessed`) opens the answer with how it was
- * taken, and how to ask the other ways; a bare "before 17:15" (`either`), answered as arriving by, with both
+ * THE QUESTION AS ASKED, OR NONE: "by 17:15" (`j.by`) is the last train that arrives by then, "leaving by
+ * 17:15" (`j.leaveBy`) the last that leaves by then, "from Aylesbury" (`j.dir === 'in'`) a train coming back;
+ * where the books cannot answer (`j.missing`) or have ended (`j.beyond`), it says so, with the planner —
+ * never another question's train. A time no word explains (`guessed`) opens the answer with how it was taken,
+ * and how to ask the other ways; a bare "before 17:15" (`either`), answered as arriving by, with both
  * readings as chips that ask again (`data-ask`), as "Or did you mean" does. Leaf fall is said.
  *
- * A deadline today offers only trains still to leave (`j.leaving`), else the next to leave; one gone today is for
- * tomorrow (`passed`), said first.
+ * A deadline today offers only trains still to leave (`j.leaving`), else the next to leave; one gone today is
+ * for tomorrow (`passed`), said first.
  *
- * WHAT IT READ, WHERE IT CHOSE (`readAs`, `dayAsked`; owner, 30 Nov 2026): a 12-hour time read as the next to come, a time
- * said in words and a day named are each said first — "“5.15” is read as 17:15. For 05:15, type “05:15”." — so a wrong
- * reading shows, with how to ask the other. "Last train to Aylesbury" (`j.last`) is the day's last, then the ones before.
+ * WHAT IT READ, WHERE IT CHOSE (`readAs`, `dayAsked`; owner, 30 Nov 2026): a 12-hour time read as the next to
+ * come, a time said in words and a day named are each said first — "“5.15” is read as 17:15. For 05:15, type
+ * “05:15”." — so a wrong reading shows, with how to ask the other. "Last train to Aylesbury" (`j.last`) is
+ * the day's last, then the ones before.
  * @param {ReturnType<typeof import('./trains-journey.js').journey>} j
  * @param {{ crs: string, stations: Readonly<Record<string, string>>, asked: 'time'|'now'|'day', now: Date, others?: string[], unused?: string,
  *   guessed?: boolean, passed?: boolean, either?: boolean, readAs?: string, dayAsked?: string }} o

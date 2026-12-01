@@ -2,54 +2,46 @@
 /**
  * trains-app.js — coordinator for trains.html: what changes at Marylebone on 13 December 2026.
  *
- * Owns: what its access gate waits for before the sign-in (the gate is page-start.js's), and which
- * view is on screen — the day, the question and the chosen station. Every judgement about the
- * timetables is `trains-change.js`, `trains-stations.js` (with `trains-weekdays.js`, `trains-verdict.js`)
- * and `trains-headlines.js`; HTML is `trains-render.js`, painted by `trains-cards.js`; the timetables are
- * the generated `trains-data.js`. Nothing here reads the network: once opened, the page works offline.
+ * Owns: what its access gate waits for before the sign-in (the gate is page-start.js's), and which view is on
+ * screen — the day, the question and the chosen station. Every judgement about the timetables is
+ * `trains-change.js`, `trains-stations.js` (with `trains-weekdays.js`, `trains-verdict.js`) and
+ * `trains-headlines.js`; HTML is `trains-render.js`, painted by `trains-cards.js`; the timetables are the
+ * generated `trains-data.js`. Nothing here reads the network: once opened, the page works offline.
  *
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
- *
- * Every signed-in member (owner, 20 Oct 2026). The sign-in is the app's ordinary front door, not a
- * boundary: the timetable is public and `trains-data.js` is served to anyone. Narrowing it again is
- * one line in `auth-policy.js` and one flag in `nav-panel.js`, which page-contract-parity moves together.
+ * Every signed-in member (owner, 20 Oct 2026). The sign-in is the app's ordinary front door, not a boundary:
+ * the timetable is public and `trains-data.js` is served to anyone. Narrowing it again is one line in
+ * `auth-policy.js` and one flag in `nav-panel.js`, which page-contract-parity moves together.
  *
  * ── TEACH THE CHANGE, NOT THE TIMETABLE ────────────────────────────────────────────────────────
- *
- * The page is read in the weeks BEFORE the change by staff who will be asked about it — "how do I
- * get to Gerrards Cross?", not "what is the 10:10's terminus?". So it is organised by the STATION a
- * customer is going to, answers in a sentence before it shows a table, and keeps the basic hour as
- * one picture, because that is the thing worth memorising (owner brief, 7 Oct 2026).
+ * Read in the weeks BEFORE the change by staff who will be asked about it — "how do I get to Gerrards
+ * Cross?", not "what is the 10:10's terminus?" — so the page is organised by the STATION a customer is going
+ * to, answers in a sentence before it shows a table, and keeps the basic hour as one picture, the thing worth
+ * memorising (owner brief, 7 Oct 2026).
  *
  * ── OPEN ON THE ANSWERS ────────────────────────────────────────────────────────────────────────
- *
- * On a phone the answers sat under the overview's prose. So the overview opens collapsed from the
- * second visit (`OVERVIEW_SEEN_KEY`; the Christmas caveat, `#trFestive`, sits OUTSIDE the fold, so a
- * folded card still shows it), the station picker folds away once a station is chosen (`pickerOpen`),
- * and a grid column tap shows one train's stops alone (`gridCol`).
+ * On a phone the answers must not sit under the overview's prose: the overview opens collapsed from the
+ * second visit (`OVERVIEW_SEEN_KEY`; the Christmas caveat, `#trFestive`, sits OUTSIDE the fold, so a folded
+ * card still shows it), the station picker folds away once a station is chosen (`pickerOpen`), and a grid
+ * column tap shows one train's stops alone (`gridCol`).
  *
  * ── FIND A TRAIN COMES FIRST (owner, Nov 2026) ─────────────────────────────────────────────────
- *
- * At the gateline, the lookup comes first: "Find a train" is OPEN, above the tabs, on every view and
- * at every width — one box for "Aylesbury, after 17:15" (the first train there and the next two) or a
- * time alone (trains-cards.js → `renderLookup`). It follows the day tabs and the clock (a station with
- * no time is "the next train", redrawn as the minute turns — `lookupFollowsClock`), and an "Or did you
- * mean" chip puts that station in the box (`chooseJourneyStation`), and a "Leave by or arrive by?" chip that reading of
- * the question (`askJourney`). Its chevron puts the cursor in the box.
+ * At the gateline the lookup comes first: "Find a train" is OPEN, above the tabs, on every view and width —
+ * one box for "Aylesbury, after 17:15" (the first train there and the next two) or a time alone
+ * (trains-cards.js → `renderLookup`). It follows the day tabs and the clock (a station with no time is "the
+ * next train", redrawn as the minute turns — `lookupFollowsClock`); an "Or did you mean" chip puts that
+ * station in the box (`chooseJourneyStation`), and a "Leave by or arrive by?" chip that reading of the
+ * question (`askJourney`). Its chevron puts the cursor in the box.
  *
  * ── ON AND AFTER THE CHANGE ─────────────────────────────────────────────────────────────────────
+ * The page does not stop at 13 December. `timetablePhase` (trains-change.js) decides from the clock what the
+ * first column is called ("Now", then "Until 12 Dec"), which timetable "the 17:15" means in the lookup, and
+ * when both have ended — read fresh on every render, so a page left open over the change turns with it.
+ * A page left open IN VIEW turns too (a station computer's tab is never hidden): once a minute, and before a
+ * key in either box redraws one card, the page asks whether the railway day, or at midnight the calendar
+ * date, has turned (`turnIfNewDay`).
  *
- * The page does not stop at 13 December. `timetablePhase` (trains-change.js) decides, from the clock,
- * what the first column is called ("Now", then "Until 12 Dec"), which timetable "the 17:15" means in
- * the lookup, and when both timetables have ended — read fresh on every render, so a page left open
- * over the change turns with it.
- *
- * And a page left open IN VIEW turns too (a station computer's tab is never hidden, so it would keep
- * yesterday's kind of day): once a minute, and before a key in either box redraws one card, the page
- * asks whether the railway day, or at midnight the calendar date, has turned (`turnIfNewDay`).
- *
- * What comes after the preview — the teaching extras, and the at-a-glance page it becomes on
- * 13 December: docs/ROADMAP.md → "Trains page — what comes after the preview".
+ * What comes after the preview: docs/ROADMAP.md → "Trains page — what comes after the preview".
  */
 
 import { SHARED_SCREEN } from './login-core.js';
@@ -307,9 +299,9 @@ function wire(state) {
         state.view = entryFrom;
         render(state);
     });
-    // A key redraws its own card — unless the railway day has turned since the page was drawn, when the
-    // whole page turns first and the answer is that day's, not the one the page was opened on. The lookup
-    // waits for typing to pause: "5.15pm" passed through 05:15 on its way, and a screen reader heard each.
+    // A key redraws its own card — unless the railway day has turned since the page was drawn, when the whole
+    // page turns first and the answer is that day's. The lookup waits for typing to pause: "5.15pm" passes
+    // through 05:15 on its way, and a screen reader would hear each.
     const SETTLE_MS = 300;
     let settle = 0, counted = 0;
     // Enter answers the box as it stands, trimmed, at once: it never waits for an a.m. or p.m. (`submit`; external review,
