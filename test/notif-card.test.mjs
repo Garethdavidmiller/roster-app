@@ -110,6 +110,9 @@ function installDom() {
 
 /** Let every pending promise and zero-delay timer run. */
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0)); };
+/** Waits until `done()` holds — the ask limit's timer is real, and a loaded machine runs it late — up to two seconds.
+ *  @param {() => boolean} done */
+const until = async (done) => { for (const end = Date.now() + 2000; !done() && Date.now() < end;) { await new Promise(r => setTimeout(r, 10)); await settle(); } };
 
 const { initNotificationsCard } = await import('../notif-card.js');
 const { STILL_ASKING_LINE } = await import('../notif-card-core.js');
@@ -241,8 +244,7 @@ describe('a permission question that never settles does not hold the button', ()
         els.notifEnableBtn.click();
         await settle();
         assert.equal(els.notifEnableBtn.textContent, 'Turning on…', 'premise: waiting on the browser');
-        await new Promise(r => setTimeout(r, 40));
-        await settle();
+        await until(() => els.notifEnableBtn.textContent !== 'Turning on…');
         assert.equal(els.notifEnableBtn.textContent, 'Turn on notifications');
         assert.equal(els.notifEnableBtn.disabled, false);
         assert.equal(els.notifStatusMsg.textContent, STILL_ASKING_LINE);
@@ -252,8 +254,7 @@ describe('a permission question that never settles does not hold the button', ()
         env.enableHold = new Promise(r => { release = () => r(); });
         await openCard({ askLimitMs: 20 });
         const first = els.notifEnableBtn.click();
-        await new Promise(r => setTimeout(r, 40));
-        await settle();
+        await until(() => !els.notifEnableBtn.disabled);
         assert.equal(els.notifEnableBtn.disabled, false, 'premise: the button is back past the ask limit');
         const second = els.notifEnableBtn.click();
         assert.equal(env.enables, 1, 'a second tap asked for permission again, alongside the first');
