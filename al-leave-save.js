@@ -391,6 +391,47 @@ export async function pruneUploadLogs(keepFrom) {
 }
 
 /**
+ * An Undo's sender: items go person by person, in checked parts (`commitChecked`). A part refused because a day
+ * changed keeps that day — its key goes to `kept` — and sends the rest again; a refusal naming no day of the part
+ * keeps it all. Deletes and writes differ only in what a part does (`fill`) and what it checks (`check`).
+ * @param {string[]} kept the Undo's kept keys, added to
+ * @param {{ commitChecked: Function, DELETE_REFUSED: string }} store Admin's checked commit, loaded when the Undo starts (`adminStore`)
+ * @returns {(items: any[], how: { nameOf: (it: any) => string, fill: (w: any, these: any[]) => void,
+ *   check: (these: any[]) => { shownFor: (name: string, date: string) => any, removed: any[] } }) => Promise<string[]>}
+ *   the keys sent
+ */
+function partsSender(kept, { commitChecked, DELETE_REFUSED }) {
+    return async (items, { nameOf, fill, check }) => {
+        /** @type {string[]} */ const done = [];
+        /** @type {Map<string, any[]>} */ const byName = new Map();
+        for (const it of items) byName.set(nameOf(it), [...(byName.get(nameOf(it)) ?? []), it]);
+        for (const [name, list] of byName) {
+            for (let part of chunkByWrites(list, () => 1)) {
+                while (part.length) {
+                    try {
+                        const these = part;
+                        await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked((/** @type {any} */ w) => fill(w, these),
+                            { ...check(these), line: REFUSED_LINE, holdOffline: false })), { batched: true, held: false });
+                        done.push(...these.map(it => dayKey(name, it.date)));
+                        break;
+                    } catch (err) {
+                        const e = /** @type {any} */ (err);
+                        if (e?.code !== DELETE_REFUSED) throw err;
+                        const changed = new Set(Array.isArray(e.dates) ? e.dates : []);
+                        const rest = part.filter(it => !changed.has(it.date));
+                        // Keep what changed; send the rest again. A refusal that names no day of this part keeps it all.
+                        const keep = rest.length < part.length ? part.filter(it => changed.has(it.date)) : part;
+                        kept.push(...keep.map(it => dayKey(name, it.date)));
+                        part = rest.length < part.length ? rest : [];
+                    }
+                }
+            }
+        }
+        return done;
+    };
+}
+
+/**
  * Undo one Save (header; al-leave-log.js header): delete each day it ADDED that is still its own, and put
  * back each day it REMOVED that nobody has written since — person by person, each part checked, a refused
  * day kept and the rest sent again — then mark the log, once: taken back, every day of the Save's now gone,
@@ -425,31 +466,12 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
     if (now && 'undoneAt' in now) return { removed: [], kept: [], gone: [], restored: [], reabsent: [], reshifted: [], allowancesBack: [], allowancesKept: [], logged: 'already' };
     /** @type {string[]} */ const removed = [];
     /** @type {string[]} */ const kept = [...plan.kept];
-    /** @type {Map<string, any[]>} */ const byPerson = new Map();
-    for (const r of plan.remove) byPerson.set(r.memberName, [...(byPerson.get(r.memberName) ?? []), r]);
-    for (const rows of byPerson.values()) {
-        for (let part of chunkByWrites(rows, () => 1)) {
-            while (part.length) {
-                try {
-                    const these = part;
-                    await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked(
-                        (/** @type {any} */ w) => { for (const r of these) w.delete(doc(db, COLLECTIONS.overrides, r.id)); },
-                        { shownFor: () => null, removed: these, line: REFUSED_LINE, holdOffline: false })), { batched: true, held: false });
-                    removed.push(...these.map(r => dayKey(r.memberName, r.date)));
-                    break;
-                } catch (err) {
-                    const e = /** @type {any} */ (err);
-                    if (e?.code !== DELETE_REFUSED) throw err;
-                    const changed = new Set(Array.isArray(e.dates) ? e.dates : []);
-                    const rest = part.filter(r => !changed.has(r.date));
-                    // Keep what changed; send the rest again. A refusal that names no day of this part keeps it all.
-                    const keep = rest.length < part.length ? part.filter(r => changed.has(r.date)) : part;
-                    kept.push(...keep.map(r => dayKey(r.memberName, r.date)));
-                    part = rest.length < part.length ? rest : [];
-                }
-            }
-        }
-    }
+    const sendParts = partsSender(kept, { commitChecked, DELETE_REFUSED });
+    removed.push(...await sendParts(plan.remove, {
+        nameOf: r => r.memberName,
+        fill: (w, these) => { for (const r of these) w.delete(doc(db, COLLECTIONS.overrides, r.id)); },
+        check: these => ({ shownFor: () => null, removed: these }),
+    }));
     // The days the Save removed, put back where nothing has been written since (al-leave-log.js →
     // `planUndo`): a write to a day that held nothing is checked to find nothing still, like a Save's add.
     // Each carries the log's mark, so a press after one cut short knows it for its own (header); the days
@@ -462,38 +484,14 @@ export async function undoUpload(log, { recordsByName, undoneBy }) {
      * @param {import('./al-leave-plan.js').PlannedWrite[]} writes @param {string|null} mark the `uploadId`, or none
      * @returns {Promise<string[]>}
      */
-    const sendWrites = async (writes, mark) => {
-        /** @type {string[]} */ const done = [];
-        /** @type {Map<string, import('./al-leave-plan.js').PlannedWrite[]>} */ const byName = new Map();
-        for (const w of writes) {
-            const name = /** @type {any} */ (w.fields).memberName;
-            byName.set(name, [...(byName.get(name) ?? []), w]);
-        }
-        for (const [name, list] of byName) {
-            for (let part of chunkByWrites(list, () => 1)) {
-                while (part.length) {
-                    try {
-                        const these = part;
-                        const shownByDate = new Map(these.map(w => [w.date, w.shown]));
-                        await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked(
-                            (/** @type {any} */ w) => { for (const pw of these) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(/** @type {any} */ (pw.fields), serverTimestamp(), { uploadId: mark })); },
-                            { shownFor: (/** @type {string} */ _n, /** @type {string} */ date) => shownByDate.get(date) ?? null, removed: [], line: REFUSED_LINE, holdOffline: false })), { batched: true, held: false });
-                        done.push(...these.map(w => dayKey(name, w.date)));
-                        break;
-                    } catch (err) {
-                        const e = /** @type {any} */ (err);
-                        if (e?.code !== DELETE_REFUSED) throw err;
-                        const changed = new Set(Array.isArray(e.dates) ? e.dates : []);
-                        const rest = part.filter(w => !changed.has(w.date));
-                        const keep = rest.length < part.length ? part.filter(w => changed.has(w.date)) : part;
-                        kept.push(...keep.map(w => dayKey(name, w.date)));
-                        part = rest.length < part.length ? rest : [];
-                    }
-                }
-            }
-        }
-        return done;
-    };
+    const sendWrites = (writes, mark) => sendParts(writes, {
+        nameOf: w => /** @type {any} */ (w.fields).memberName,
+        fill: (w, these) => { for (const pw of these) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(/** @type {any} */ (pw.fields), serverTimestamp(), { uploadId: mark })); },
+        check: these => {
+            const shownByDate = new Map(these.map(pw => [pw.date, pw.shown]));
+            return { shownFor: (/** @type {string} */ _n, /** @type {string} */ date) => shownByDate.get(date) ?? null, removed: [] };
+        },
+    });
     restored.push(...await sendWrites(plan.restore, log.id));
     // Leave the Save wrote over an absence goes back to the absence (al-leave-log.js → `planUndo`): a
     // rewrite at the fixed id, checked to find the Save's leave row still there, unchanged — so a change
