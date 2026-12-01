@@ -2,30 +2,27 @@
 /**
  * operations-speed.js — the App Speed card on operations.html (Project 0 latency).
  *
- * One of the three reporting cards split out of operations-reports.js at v21.32 — see that
- * module's header for why. It awaits `sessionReady`, reads Firestore, and renders into its own
- * card by id; it touches no coordinator state and no other card.
+ * One of the three reporting cards (operations-reports.js's header says why they are split). It awaits
+ * `sessionReady`, reads Firestore, and renders into its own card by id; it touches no coordinator state and
+ * no other card.
  *
- * ── WHAT IT SHOWS, AND WHAT IT STOPPED SHOWING (App Speed review, Oct 2026) ──────────────────────
+ * ── WHAT IT SHOWS ─────────────────────────────────────────────────────────────────────────────────
  *
- * Three sections: Signing in; Opening pages — three moments, then each page's bars; and a closer
- * look at the busiest page — the stored copy of a member's own roster, the wait after a release, and
- * "Usable" by app version and by how the page was opened. Those four have a live question behind
- * them. Everything else the old "Why some are slower" section carried (the boot stages, the start
- * ladder, the saved-copy/server split, the retired fast path, the service worker's file count and
- * the connection comparisons) served the sign-in speed investigation `LATENCY.md` closed on 19
- * September, and went — with its writes (perf-reporter.js), except the connection class, which is
- * part of every sample's key rather than a write of its own. It was about two thirds of the card.
+ * Three sections: Signing in; Opening pages — three moments, then each page's bars; and a closer look at the
+ * busiest page — the stored copy of a member's own roster, the wait after a release, and "Usable" by app
+ * version and by how the page was opened. Each has a live question behind it; what served only the closed
+ * sign-in speed investigation (`LATENCY.md`) went, with its writes (perf-reporter.js), except the connection
+ * class, which is part of every sample's key.
  *
  * ── FOUR RULES EVERY FIGURE KEEPS ─────────────────────────────────────────────────────────────────
  *
  *   · A NUMBER SAYS WHAT IT IS. The big figure on each panel is the share that was QUICK, while its
  *     colour comes from the slow share — so it carries the word "quick" under it. A red "46%" was
- *     read as "46% bad", by the author of a review of this card among others.
+ *     read as "46% bad".
  *   · NOTHING IN COLOUR ALONE. The slow segment is striped as well as red (operations.css), and every
  *     bar's figures are in its label: to red-green colour blindness the green and the red are close.
- *   · AN EXPLANATION IS ON SCREEN. A row's one-line description is drawn beneath it. Until Oct 2026 it
- *     went into the screen-reader label alone, and a sighted reader met bare labels.
+ *   · AN EXPLANATION IS ON SCREEN. A row's one-line description is drawn beneath it, never in the
+ *     screen-reader label alone.
  *   · A SHARE NEVER ROUNDS TO A LIE. A real share under 1% reads "<1%", not "0%"; one short of the
  *     whole reads ">99%", not "100%" (`compactPct`).
  */
@@ -39,10 +36,12 @@ import {
 import { escapeHtml } from './roster-data.js';
 import { PRIVACY_FOOTER, PAGE_META, _cardLoadError, _monthToggle, _usageMonthLabel } from './operations-reports.js';
 
-/** WHEN THE TIMING CHANGED, in the card's words: v24.98, the release `CLEAN_TIMINGS_FROM` and `UPDATE_OPENS_FROM`
- *  name, shipped on 26 October 2026. The card says the time rather than the version, which is developer-speak that
- *  goes stale (operations-usage.js says why); only the version split keeps the number, because its rows are
- *  versions. A new value for either constant needs new words here — perf-stats.test.mjs pins it and says so. */
+/**
+ * WHEN THE TIMING CHANGED, in the card's words: the release `CLEAN_TIMINGS_FROM` and `UPDATE_OPENS_FROM`
+ * name, shipped on 26 October 2026. The card says the time rather than the version, which is developer-speak
+ * that goes stale; only the version split keeps the number, because its rows are versions. A new value for
+ * either constant needs new words here — perf-stats.test.mjs pins it and says so.
+ */
 const TIMING_CHANGED = 'late October 2026';
 
 /** @typedef {{ quick: number, ok: number, slow: number, total: number, pctQuick: number, pctOk: number, pctSlow: number }} Bands */
@@ -85,19 +84,23 @@ async function initPageSpeedCard() {
                `<span class="speed-seg speed-seg--bad"  style="width:${w(b.slow)}%"></span>`;
     };
 
-    /** A section heading — 🔑 Signing in, 📄 Opening pages, 🔍 A closer look. An `h3` under the card's
-     *  `h2`, so a screen-reader user can move between the sections of a long card; they were
-     *  paragraphs until Oct 2026. `rule` draws a divider above, as the Usage card separates its
-     *  groups. @param {string} emoji @param {string} label trusted HTML @param {boolean} [rule] */
+    /**
+     * A section heading — 🔑 Signing in, 📄 Opening pages, 🔍 A closer look. An `h3` under the card's `h2`,
+     * so a screen-reader user can move between the sections of a long card. `rule` draws a divider above, as
+     * the Usage card separates its groups.
+     * @param {string} emoji @param {string} label trusted HTML @param {boolean} [rule]
+     */
     const sectionHeading = (emoji, label, rule = false) => {
         const h = document.createElement('h3');
         h.className = 'speed-subhead' + (rule ? ' speed-subhead--rule' : '');
         h.innerHTML = `<span aria-hidden="true">${emoji}</span> ${label}`;
         return h;
     };
-    /** A heading one rank down: the three moments and "By page" under Opening pages. One builder for
-     *  this rank on purpose — "By page" spent three releases at the section rank, announcing itself as
-     *  a peer of its own parent, because it was assembled by hand. @param {string} emoji @param {string} label */
+    /**
+     * A heading one rank down: the three moments and "By page" under Opening pages. One builder for this rank
+     * on purpose — assembled by hand, "By page" once announced itself as a peer of its own parent.
+     * @param {string} emoji @param {string} label
+     */
     const subHeading = (emoji, label) => {
         const h = document.createElement('h4');
         h.className = 'speed-subhead speed-subhead--sub';
@@ -149,14 +152,12 @@ async function initPageSpeedCard() {
     const verdictBanner = (verdict, overall, total, unit, windowLabel, fillHint = false) => {
         const div = document.createElement('div');
         div.className = `speed-verdict speed-verdict--${TONE_CLASS[verdict.tone]}`;
-        // NO "(few)" MARKER HERE, deliberately — `perfVerdict` already returns a whole sentence
-        // saying it ("Too few sign-ins to read as a trend"), directly above this line.
-        // ALL THREE BANDS, not just the headline one: the panel's COLOUR is driven by the
-        // slow share and its big number by the quick share, so naming the split removes the
-        // ambiguity at the point it arises, which no legend further up the card can do.
-        // EACH FIGURE WRAPS WHOLE (polish pass, Oct 2026). On a phone this line ran into a leading
-        // "· 1,859 page opens" and split "this / month" at 320px; each figure now carries its own "·"
-        // and breaks only between figures, and the count takes a line of its own below 480px
+        // NO "(few)" MARKER HERE, deliberately — `perfVerdict` already returns a whole sentence saying it
+        // ("Too few sign-ins to read as a trend"), directly above this line.
+        // ALL THREE BANDS, not just the headline one: the panel's COLOUR is driven by the slow share and its
+        // big number by the quick share, so naming the split removes the ambiguity where it arises.
+        // EACH FIGURE WRAPS WHOLE: each figure carries its own "·" and breaks only between figures (never
+        // "this / month" at 320px), and the count takes a line of its own below 480px
         // (`.speed-verdict-count`), where it is a different kind of number from the split.
         const nowrap = (/** @type {string} */ t) => `<span class="speed-nowrap">${escapeHtml(t)}</span>`;
         const sub = total
@@ -165,8 +166,8 @@ async function initPageSpeedCard() {
                `${compactPct(overall.pctSlow, overall.slow, total)} over 3s`].map(nowrap).join(' ')
               + `<span class="speed-verdict-count"><span class="speed-sep"> · </span>${nowrap(`${total.toLocaleString('en-GB')} ${unit} ${windowLabel}`)}</span>`
             : (fillHint ? escapeHtml('Fills in as staff use the app over the coming days.') : '');
-        // The WORD under the number (App Speed review, Oct 2026). A red "46%" read as "46% bad"; it
-        // is 46% QUICK, under a panel coloured by how many were slow.
+        // The WORD under the number: a red "46%" read as "46% bad"; it is 46% QUICK, under a panel coloured
+        // by how many were slow.
         const num = total
             ? `<span class="speed-verdict-figure">${escapeHtml(compactPct(overall.pctQuick, overall.quick, total))}</span>`
               + '<span class="speed-verdict-cap">quick</span>'
@@ -214,16 +215,15 @@ async function initPageSpeedCard() {
         return list;
     };
 
-    /** Each page's three moments side by side, so one page's stages scan against every other's
-     * .
+    /**
+     * Each page's three moments side by side, so one page's stages scan against every other's.
      *
-     *  EACH BAR ANSWERS FOR ITSELF (App Speed review, Oct 2026). The row's "(few)" came from the
-     *  code-loaded count, so a Usable bar built from 6 opens beside 500 code-loaded ones wore no
-     *  marker and read as a finding; and a page with no figure for a moment drew an empty track,
-     *  which reads as 0%. Now a thin bar carries "(few)" beneath it and its label names its own
-     *  count, and every missing moment is a dash. The "opens" column is the page's code-loaded
-     *  count: every watched open records that moment.
-     *  @param {Array<any>} fcpByPage @param {Array<any>} pagesByPage @param {Array<any>} readyByPage @param {string} month */
+     * EACH BAR ANSWERS FOR ITSELF: a thin bar carries "(few)" beneath it and its label names its own count —
+     * a row-wide marker from the code-loaded count let a Usable bar of 6 opens beside 500 read as a finding —
+     * and every missing moment is a dash, never an empty track that reads as 0%. The "opens" column is the
+     * page's code-loaded count: every watched open records that moment.
+     *  @param {Array<any>} fcpByPage @param {Array<any>} pagesByPage @param {Array<any>} readyByPage @param {string} month
+     */
     const byPageRows = (fcpByPage, pagesByPage, readyByPage, month) => {
         const frag = document.createDocumentFragment();
         frag.appendChild(subHeading('📑', `By page — ${_usageMonthLabel(month)}`));
@@ -272,12 +272,14 @@ async function initPageSpeedCard() {
         return frag;
     };
 
-    /** BEFORE THE SIGN-IN CHECK — when a member first sees their shifts, from the copy of
-     *  their own roster kept on their phone (calendar-snapshot.js). "Usable" times the grid AFTER the
-     *  check, so it cannot say whether the copy is doing its job; this row can, and the share says how
-     *  often it had the chance. The share is against "Usable" on the versions that can record a copy
-     *  (`earlyRosterShareLabel`) — every version's printed 19% for a true 60% in the month it shipped.
-     *  @param {Record<string, number>} samples @param {string} page @param {string} windowLabel */
+    /**
+     * BEFORE THE SIGN-IN CHECK — when a member first sees their shifts, from the copy of their own roster
+     * kept on their phone (calendar-snapshot.js). "Usable" times the grid AFTER the check, so it cannot say
+     * whether the copy is doing its job; this row can, and the share says how often it had the chance. The
+     * share is against "Usable" on the versions that can record a copy (`earlyRosterShareLabel`) — against
+     * every version it printed 19% for a true 60%.
+     *  @param {Record<string, number>} samples @param {string} page @param {string} windowLabel
+     */
     const earlyRosterRows = (samples, page, windowLabel) => {
         const { rows } = summariseEarlyRoster(samples, { page });
         if (!rows.length) return null;
@@ -292,12 +294,14 @@ async function initPageSpeedCard() {
         return frag;
     };
 
-    /** AFTER A RELEASE (v22.92; the WAIT since Oct 2026). The Calendar reloads onto an update while
-     *  nobody is looking, so the load itself kept nobody waiting; what is timed is the wait somebody
-     *  then had (perf-reporter.js). Older versions timed the background load, so the block reads only
-     *  from UPDATE_OPENS_FROM (`summariseUpdateOpens`) and says so. No share of the opens above: a
-     *  reload nobody watched is not in "Usable", so the two counts are different populations.
-     *  @param {Record<string, number>} samples @param {string} page */
+    /**
+     * AFTER A RELEASE: the Calendar reloads onto an update while nobody is looking, so the load itself kept
+     * nobody waiting; what is timed is the wait somebody then had (perf-reporter.js). Older versions timed
+     * the background load, so the block reads only from UPDATE_OPENS_FROM (`summariseUpdateOpens`) and says
+     * so. No share of the opens above: a reload nobody watched is not in "Usable", so the two counts are
+     * different populations.
+     *  @param {Record<string, number>} samples @param {string} page
+     */
     const updateOpenRows = (samples, page) => {
         const { rows } = summariseUpdateOpens(samples, { page });
         if (!rows.length) return null;
@@ -309,11 +313,12 @@ async function initPageSpeedCard() {
         return frag;
     };
 
-    /** One page's "Usable" opens split by app version or by how the page was opened. Usable, not
-     *  "Code loaded", since Oct 2026: the splits ran on code loading while their readers took them
-     *  for the whole load, and LATENCY.md read "newer versions are slower" off rows that measured only
-     *  the app's code arriving — which the fresh download after every update explains on its own.
-     *  @param {Record<string, number>} samples @param {string} page @param {'mode'|'version'} dimension */
+    /**
+     * One page's "Usable" opens split by app version or by how the page was opened. Usable, not "Code
+     * loaded": split on code loading, readers took the rows for the whole load and read "newer versions are
+     * slower" off the fresh download every update brings.
+     *  @param {Record<string, number>} samples @param {string} page @param {'mode'|'version'} dimension
+     */
     const breakdownRows = (samples, page, dimension) => {
         const { rows } = summarisePerfBy(samples, { page, metric: 'ready', dimension, minSamples: THIN_SAMPLE, splitAt: CLEAN_TIMINGS_FROM });
         if (rows.length < 2) return null;   // one group explains nothing — it IS the page total

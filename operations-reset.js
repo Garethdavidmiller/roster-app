@@ -1,35 +1,37 @@
 // @ts-check
 /**
- * operations-reset.js — what Operations → Account status → Reset ASKS, and every sentence it says about the answer.
+ * operations-reset.js — what Operations → Account status → Reset ASKS, and every sentence it says about the
+ * answer.
  *
- * Not the Password Reset Requests card (the queue members file from the sign-in screen): this is the break-glass Reset
- * on each member's row, which puts their password back to the surname default through the `resetMemberPassword`
- * endpoint (functions/auth-endpoints.js). The coordinator (operations-app.js) owns the row's button, the request and
- * the re-read after a reset; this owns the words, and is pure — it imports only fetch-timeout.js and one constant of
- * account-calls.js — so a reader can check every outcome without a page. The outcomes are driven on the real page by
- * e2e/operations.spec.js.
+ * Not the Password Reset Requests card (the queue members file from the sign-in screen): this is the
+ * break-glass Reset on each member's row, which puts their password back to the surname default through the
+ * `resetMemberPassword` endpoint (functions/auth-endpoints.js). The coordinator (operations-app.js) owns the
+ * row's button, the request and the re-read after a reset; this owns the words, and is pure — it imports only
+ * fetch-timeout.js and one constant of account-calls.js — so a reader can check every outcome without a page.
+ * The outcomes are driven on the real page by e2e/operations.spec.js.
  *
- * ── THE LOST PHONE (sign-in audit D1/A1, Nov 2026) ─────────────────────────────────────────────────────────────────
+ * ── THE LOST PHONE ──────────────────────────────────────────────────────────────────────────────────────────────────
  *
- * A reset tells the member on their own devices — "🔑 Password reset — set a new one" (notifications.md). For a phone
- * that has been lost or stolen that notice lands on the lock screen of the very phone, while the sign-in card's hint
- * says the default password is the surname; and the phone goes on receiving the member's notices. So the dialog asks,
- * with a box that starts UNTICKED (`LOST_PHONE`), and a ticked box asks the server for `lostDevice: true`: no notice,
- * and every push record the member owns deleted. The answer says `lostDevice: true` when that ran, with `pushReleased`
- * or `pushReleaseFailed`. An answer WITHOUT it after the box was ticked came from a server that does not know the step
- * yet — minutes, while a deploy lands: the reset happened, the lost-phone step did not, and the admin is told to reset
- * again with the box ticked. No notice was sent means the member was not told, so the admin always is.
+ * A reset tells the member on their own devices — "🔑 Password reset — set a new one" (notifications.md). For
+ * a lost or stolen phone that notice lands on the lock screen of the very phone, while the sign-in card's
+ * hint says the default password is the surname; and the phone goes on receiving the member's notices. So the
+ * dialog asks, with a box that starts UNTICKED (`LOST_PHONE`), and a ticked box asks the server for
+ * `lostDevice: true`: no notice, and every push record the member owns deleted. The answer says
+ * `lostDevice: true` when that ran, with `pushReleased` or `pushReleaseFailed`. An answer WITHOUT it after
+ * the box was ticked came from a server that does not know the step yet — minutes, while a deploy lands: the
+ * reset happened, the lost-phone step did not, and the admin is told to reset again with the box ticked. No
+ * notice sent means the member was not told, so the admin always is.
  *
  * ── A REPORT BUILT FROM WHAT HAPPENED ─────────────────────────────────────────────────────────────────────
  *
- * The endpoint reports each stage on its own, because the password change is the irreversible one: once it lands the
- * account IS on the surname default, whatever else failed, and telling the admin otherwise invites them to reset again
- * or to tell the member their old password still works. So every message is assembled from the stages the answer
- * reports, never asserted: a sign-out that failed, an account taken back from outside the app, a member no
- * notice reached (v23.62 — `notified` is what HAPPENED, so a member with no notifications lands there, which is the
- * point). A sign-out that failed is not left standing either (sign-in audit E2): the password change still ends the
- * member's sign-ins when they next renew, within the hour, so the line says that and offers the reset that ends
- * them now — and it no longer hides that the member was not told.
+ * The endpoint reports each stage on its own, because the password change is the irreversible one: once it
+ * lands the account IS on the surname default, whatever else failed, and telling the admin otherwise invites
+ * them to reset again or to tell the member their old password still works. So every message is assembled
+ * from the stages the answer reports, never asserted: a sign-out that failed, an account taken back from
+ * outside the app, a member no notice reached (`notified` is what HAPPENED, so a member with no notifications
+ * lands there too). A failed sign-out still ends the member's sign-ins when they next renew, within the hour,
+ * so the line says that and offers the reset that ends them now — and does not hide that the member was not
+ * told.
  *
  * ── WHAT A FAILURE MAY CLAIM ───────────────────────────────────────────────────────────────────────────────────────
  *
@@ -38,12 +40,12 @@
  *    Retry — it would describe an outcome nobody knows.
  *  - A REFUSAL (4xx) comes before anything changes, names its reason, and offers no Retry: retrying cannot change it.
  *  - A 503 is the server saying, before it changed anything, that it could not record the reset (no stamp, no reset —
- *    functions-core-2), and its sentence says nothing changed. A 500 carries a sentence too (sign-in audit, Nov 2026):
- *    that it is not known whether the password changed, or that nothing did. Each is shown as written, under a title
- *    that claims neither, beside Retry.
+ *    functions-core-2), and its sentence says nothing changed. A 500 carries a sentence too: that it is not known
+ *    whether the password changed, or that nothing did. Each is shown as written, under a title that claims neither,
+ *    beside Retry.
  *  - A body that is MARKUP — an HTML error page from in front of the function — is never shown as a reason.
  *  - A failure BEFORE ANYTHING WAS SENT — the admin's own sign-in could not be renewed (`RESET_NOT_SENT`) — is the one
- *    that knows nothing changed, so it says so beside Retry (18 Nov 2026: it was a bare Retry with no reason).
+ *    that knows nothing changed, so it says so beside Retry, never a bare Retry with no reason.
  */
 import { isFetchTimeout, serverRefusal } from './fetch-timeout.js';
 import { RESET_NOT_SENT } from './account-calls.js';
@@ -60,15 +62,15 @@ export const LOST_PHONE = Object.freeze({
 });
 
 /**
- * The Reset dialog for one member — `confirmWithOption`'s options, the lost-phone box included. The message tracks the
- * FORCED overlay: `CONFIG.FORCE_PASSWORD_SET` is on, so a reset member is made to choose a new password at
- * their next sign-in.
+ * The Reset dialog for one member — `confirmWithOption`'s options, the lost-phone box included. The message
+ * tracks the FORCED overlay: `CONFIG.FORCE_PASSWORD_SET` is on, so a reset member is made to choose a new
+ * password at their next sign-in.
  *
- * WHAT THE SERVER DOES, IN THE ORDER IT DOES IT (confirm review, Nov 2026; `resetMemberPassword`,
- * functions/auth-endpoints.js): the password is written first, so the old one stops working at once; then every
- * device is signed out; then, unless the box is ticked or the account is taken back, a notice goes to the member's own
- * devices. The question used to say none of the first or the third, and told the admin to "tell them", which the
- * default path already does — the outcome (`resetOutcome`) says when a notice did not reach them.
+ * WHAT THE SERVER DOES, IN THE ORDER IT DOES IT (`resetMemberPassword`, functions/auth-endpoints.js): the
+ * password is written first, so the old one stops working at once; then every device is signed out; then,
+ * unless the box is ticked or the account is taken back, a notice goes to the member's own devices. So it
+ * never tells the admin to "tell them", which the default path already does — the outcome (`resetOutcome`)
+ * says when a notice did not reach them.
  * @param {string} name
  */
 export function resetQuestion(name) {
@@ -101,8 +103,8 @@ function endpointSentence(body) {
  * @returns {{ retry: boolean, note: ResetNote|null }}
  */
 export function resetFailure(name, err) {
-    // Nobody is signed in on this page any more (another tab signed out): no signal is not the cause, and Retry
-    // would fail the same way, so the admin is told to sign in again (review of v26.72).
+    // Nobody is signed in on this page any more (another tab signed out): no signal is not the cause, and
+    // Retry would fail the same way, so the admin is told to sign in again.
     if (err?.code === RESET_NOT_SENT && err?.signedOut) {
         return { retry: false, note: {
             title: 'The reset wasn’t sent',
@@ -157,8 +159,8 @@ export function resetOutcome(name, result, { lostDevice: askedLost = false } = {
     const signedOut = !revokeFailed;
     const parts = [`${name}’s password was reset to their surname.`];
     if (revokeFailed) {
-        // NOT "other devices" (confirm review, Nov 2026): `revokeFailed` is the member's whole sign-out failing, and the
-        // admin's device was never one of theirs, so "other" had nothing to be other than.
+        // NOT "other devices": `revokeFailed` is the member's whole sign-out failing, and the admin's device
+        // was never one of theirs.
         parts.push('They couldn’t be signed out of their devices straight away. The password change still ends every sign-in when it next renews, within the hour — reset again to sign them out now.');
     } else {
         parts.push(lost ? 'They are signed out on every device, the lost phone included.' : 'They are signed out on every device.');
@@ -182,8 +184,8 @@ export function resetOutcome(name, result, { lostDevice: askedLost = false } = {
     }
     if (untold) {
         // WHAT HAPPENED, NOT WHY. `notified: false` comes back for a member with no notifications on this
-        // app, and just as much for a send that failed or that no push service accepted — so the line said the member
-        // had none when the fault was the server's. The admin's errand is the same either way.
+        // app, and just as much for a send that failed or that no push service accepted. The admin's errand
+        // is the same either way.
         parts.push(`No reset notice reached ${name}’s devices, so they have not been told. Let them know their password is now their surname${signedOut ? ' and they are signed out' : ''}.`);
     }
     parts.push('Resetting again is safe.');

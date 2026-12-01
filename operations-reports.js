@@ -7,21 +7,15 @@
  * Does NOT own: any card. Error Log is `operations-errors.js`, Usage is `operations-usage.js`,
  *   App Speed is `operations-speed.js`, and each is imported DIRECTLY by `operations-app.js`.
  *
- * There is deliberately no re-export barrel here. The first cut had one, and `import-graph.test.mjs`
- * refused it immediately: a barrel that re-exports the cards while the cards import the shared
- * helpers from it is a cycle, however tidily it reads. One import line saved is not worth a cycle
- * in the module every page's Operations card depends on.
+ * There is deliberately no re-export barrel here: a barrel that re-exports the cards while the cards import
+ * the shared helpers from it is a cycle, however tidily it reads (`import-graph.test.mjs` refuses it).
  *
  * ── WHY THE SPLIT ──────────────────────────────────────────────────────────────────────
  *
- * This was one 1,137-line module holding three cards, and the coordinator ratchet was one edit from
- * refusing it. The response was SPLIT rather than EXTRACT because no RULE was in here to take out —
- * the maths already lives in `perf-stats.js`, `usage-stats.js` and `client-errors.js`, and what
- * remained was three unrelated jobs sharing a file. Three subjects, three files.
- *
- * They were always independent: each awaits `sessionReady`, reads Firestore, and renders into its
- * own card by id, and none touches coordinator state. That is what made the split mechanical rather
- * than a redesign — and it is why the shared surface below is four small things and no logic.
+ * Three cards are three unrelated jobs, not a rule to extract — the maths already lives in `perf-stats.js`,
+ * `usage-stats.js` and `client-errors.js`. Each card awaits `sessionReady`, reads Firestore, and renders into
+ * its own card by id, and none touches coordinator state, which is why the shared surface below is four small
+ * things and no logic.
  */
 import { formatDayMonth, formatClock } from './date-format.js';
 import { NAV_PAGES, pageName } from './nav-destinations.js';
@@ -29,16 +23,12 @@ import { CONFIG } from './roster-data.js';
 import { linkDesignerEnabled, overtimeEnabled } from './auth-policy.js';
 
 /**
- * The privacy footer both reporting cards end on — ONE declaration, two consumers.
- *
- * It was written twice, and the two copies had drifted into saying the same two things in the
- * opposite order and slightly different words. That matters more here than ordinary duplication:
- * it is the app's most-repeated promise to staff, and a promise phrased differently each time it
- * appears reads as approximate. Exclusion first, anonymity last, so both cards close on the
- * stronger claim.
+ * The privacy footer both reporting cards end on — ONE declaration, two consumers. It is the app's
+ * most-repeated promise to staff, and a promise phrased differently each time it appears reads as
+ * approximate. Exclusion first, anonymity last, so both cards close on the stronger claim.
  */
-// "while signed in as admin" since v25.00: both cards leave out only a SIGNED-IN admin, never a selected
-// row (usage-reporter.js header says why), so "your own opens" alone would promise more than either does.
+// "while signed in as admin": both cards leave out only a SIGNED-IN admin, never a selected row
+// (usage-reporter.js header says why), so "your own opens" alone would promise more than either does.
 const PRIVACY_FOOTER = 'Your own opens while signed in as admin are excluded. Anonymous — we never record who.';
 
 /**
@@ -46,11 +36,10 @@ const PRIVACY_FOOTER = 'Your own opens while signed in as admin are excluded. An
  *
  * ── READ FROM THE DRAWER, NOT KEPT BESIDE IT ──────────────────────────────────────
  *
- * This was a hand-kept table, and a missing entry was invisible until the page had traffic: both
- * cards fall back to the raw id and a generic 📄, so `overtime` rendered lower-case beside six
- * title-case names for twenty-five releases. Every emoji was already the page's own nav pill
- * (`NAV_PAGES`), so the table is now read from there — a page with a pill has a row here. The one
- * name that differs is the Pay Calculator, whose pill is the short "Pay": its `name` says so.
+ * A hand-kept table hides a missing entry until the page has traffic: both cards fall back to the raw id and
+ * a generic 📄 (`overtime` once rendered lower-case beside six title-case names). Every emoji is already the
+ * page's own nav pill (`NAV_PAGES`), so the table is read from there — a page with a pill has a row here. The
+ * one name that differs is the Pay Calculator, whose pill is the short "Pay": its `name` says so.
  * `page-contract-parity.test.mjs` still fails when a served page has no entry.
  * @type {Record<string, { emoji: string, label: string }>}
  */
@@ -59,13 +48,12 @@ const PAGE_META = Object.fromEntries(NAV_PAGES.map((page) => [page.id, {
 }]));
 
 /**
- * The pages OPEN TO STAFF, whose row the Usage card shows even at 0 (owner, 28 Nov 2026: "Links Selector should appear
- * on the usage page"). The card listed only a page somebody had opened, and the admin's own opens are never counted, so a
- * page that had just opened — the Links Selector — was simply absent, which reads as "not counted" rather than "nobody
- * yet". Every drawer page but two kinds: the admin's own (Operations: its every open is an admin's, never counted, so it
- * would always say 0), and a page that is PAUSED or still the admin's beta, read from the switch its drawer pill obeys —
- * through auth-policy.js's one client reading of each pause (`linkDesignerEnabled`, `overtimeEnabled`), so its e2e seam
- * reaches this list too.
+ * The pages OPEN TO STAFF, whose row the Usage card shows even at 0 (owner, 28 Nov 2026: "Links Selector
+ * should appear on the usage page") — an unopened page simply absent reads as "not counted" rather than
+ * "nobody yet". Every drawer page but two kinds: the admin's own (Operations: its every open is an admin's,
+ * never counted, so it would always say 0), and a page that is PAUSED or still the admin's beta, read from
+ * the switch its drawer pill obeys — through auth-policy.js's one client reading of each pause
+ * (`linkDesignerEnabled`, `overtimeEnabled`), so its e2e seam reaches this list too.
  * @param {{ linkDesigner?: boolean, overtime?: boolean, selector?: boolean }} [switches] each defaults to the live switch
  * @returns {string[]}
  */
@@ -99,10 +87,9 @@ const OPEN_META = {
     'huddle':         { emoji: '📋', label: 'Daily Huddle' },
     'circular':       { emoji: '📰', label: 'Weekly Retail Circular' },
     'newsletter':     { emoji: '🗞️', label: 'Marylebone Newsletter' },
-    // Every guide, not two (v19.95; five now, one per NAV_GUIDES entry). The Staff & Admin Guide and the Pay Calculator Guide are
-    // the two most likely to answer a question staff would otherwise ask a manager, and they were
-    // the two with no counter at all — so the group answered "which of the two REFERENCE guides is
-    // read more" while reading as "which guides are read". Emojis match NAV_GUIDES.
+    // Every guide, one per NAV_GUIDES entry: the Staff & Admin Guide and the Pay Calculator Guide are the two
+    // most likely to answer a question staff would otherwise ask a manager, and a partial set reads as "which
+    // guides are read" while answering less. Emojis match NAV_GUIDES.
     'guide-staff':    { emoji: '📘', label: 'Staff & Admin Guide' },
     'guide-paycalc':  { emoji: '💷', label: 'Pay Calculator Guide' },
     'guide-railcard': { emoji: '🎫', label: 'Railcard Guide' },
@@ -111,10 +98,9 @@ const OPEN_META = {
 };
 
 /**
- * Render a monitoring-card load failure with a "Try again" button that re-runs JUST this card
- * (B2). Previously each card's catch told the admin to "reload" — a full page reload that re-runs
- * every other card too, for a blip on one. The button clears the card and re-invokes its own init
- * function, so a transient failure costs one tap, not a whole-page refresh.
+ * Render a monitoring-card load failure with a "Try again" button that re-runs JUST this card: it clears the
+ * card and re-invokes its own init function, so a transient failure costs one tap, not a whole-page reload
+ * that re-runs every other card too.
  * @param {HTMLElement} content   the card's content container
  * @param {string} message        the failure message (no "reload" wording — the button IS the retry)
  * @param {() => void} retryFn     the card's own init function
@@ -182,8 +168,8 @@ function _relativeTime(/** @type {Date} */ date) {
     const secs = Math.floor((Date.now() - date.getTime()) / 1000);
     const exact = `${formatDayMonth(date)}, ${formatClock(date)}`;
     let rel;
-    // Both callers pass SERVER stamps, which run ahead of a device whose clock is slow — and "-90s ago"
-    // is not a time. Anything this device does not yet see as past reads "just now" (Nov 2026 review).
+    // Both callers pass SERVER stamps, which run ahead of a device whose clock is slow — and "-90s ago" is
+    // not a time. Anything this device does not yet see as past reads "just now".
     if (secs < 1)          rel = 'just now';
     else if (secs < 60)    rel = `${secs}s ago`;
     else if (secs < 3600)  rel = `${Math.floor(secs / 60)}m ago`;
