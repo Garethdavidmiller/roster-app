@@ -189,7 +189,7 @@ const redraw = createRedrawScheduler({
     teamViewOn: () => teamView.isTeamViewMode(),
     drawCalendar: renderCalendar,
     drawTeam: () => teamView.refreshFromCache(),
-    // Read live, so a second pick made during the wait is the one saved (v16.19).
+    // Read live, so a second pick made during the wait is the one saved.
     saveName: () => saveSelectedMember(parseInt(_teamMemberSelect.value, 10)),
     nameApplied: () => closeALLightbox?.(),   // its figures would be the previous name's
 });

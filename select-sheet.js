@@ -34,12 +34,12 @@
  * takes the classes the page already gives its fields, so each page keeps its own field
  * design and this module owns only the popup — the part that was never ours before.
  *
- * TWO ENTRY POINTS, ONE SHEET (v23.38): `enhanceSelect` for a control backed by a real
+ * TWO ENTRY POINTS, ONE SHEET: `enhanceSelect` for a control backed by a real
  * `<select>`, `openOptionSheet` for a caller that holds the value itself — the Link Designer grid's
  * cell editor, whose control is a grid cell. The second is the first's own popup, lifted out
  * rather than copied, so there is still exactly one dropdown in this app.
  *
- * A LONG SHEET EARNS A FILTER (v23.68). From 16 options the sheet grows a search box; below that
+ * A LONG SHEET EARNS A FILTER. From 16 options the sheet grows a search box; below that
  * it does not, because a four-item list is better without one. The rules, the threshold and the
  * reasons — including why it is deliberately not `guide-search.js`, and why it never takes focus —
  * are in the block above `SEARCH_FROM`, beside the code.
@@ -85,7 +85,7 @@ export function readGroups(select) {
     });
     // A `hidden` option is one the native list never shows — Admin's "— Select member —" is
     // `disabled hidden`, a value holder for "nothing chosen yet", not a row to offer. The sheet drew
-    // it anyway, as a greyed row above the first grade heading (polish pass, Sep 2026). A merely
+    // it anyway, as a greyed row above the first grade heading. A merely
     // DISABLED option is still drawn: the calendar's first-run "— Choose your name —" relies on it.
     const shown = (/** @type {any} */ o) => !o.hidden;
     for (const child of Array.from(select.children || [])) {
@@ -188,7 +188,7 @@ let _sheet = null;
    sometimes grabs focus is harder to trust than one that never does. The list is browsable the
    instant it opens, which is what it was before; the box is one tap away for anyone who wants it.
 
-   Once it IS tapped, the keyboard is the problem (iPhone audit, 7 Nov 2026): a sheet with a box
+   Once it IS tapped, the keyboard is the problem: a sheet with a box
    opens at the top of the screen rather than centred, so a shrinking list cannot slide the box and
    its matches down under the keyboard, and the keyboard's Search key puts the keyboard away. Both
    are beside the code, in `openOptionSheet` and `ensureSheet`.
@@ -220,7 +220,7 @@ export function shouldOfferSearch(count) { return count >= SEARCH_FROM; }
  * what a person would say. A title that is already a noun ("Tax year") is left alone; the rule only
  * fires on a recognised opener, because inventing a name is worse than repeating one.
  *
- * AND ONLY A NOUN IS WELDED ON (whole-app check, Nov 2026). The titles the app really passes are
+ * AND ONLY A NOUN IS WELDED ON. The titles the app really passes are
  * mostly QUESTIONS, and "Search whose roster are you reading?" is the same defect again; the Link Designer
  * cell editor's "Line 3 · Mon" is no better. A title that is not plain words has no noun to keep, so
  * its box is called "Search" — and a caller that can say what the list holds passes `searchLabel`
@@ -299,7 +299,7 @@ function ensureSheet() {
     input.spellcheck = false;
     input.setAttribute('autocapitalize', 'none');
     input.setAttribute('autocorrect', 'off');
-    // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY (iPhone audit, 7 Nov 2026). The list filters
+    // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY. The list filters
     // as you type, so there is nothing to submit — the key's only useful meaning is "done typing,
     // let me see the matches", and on an iPhone the keyboard is what is covering them. Focus goes to
     // the PANEL, not to nothing: the member stays inside the dialog, and Tab carries on from its top.
@@ -337,7 +337,7 @@ function ensureSheet() {
  * Enhance one `<select>`. Returns a `refresh()` the caller can use when it has rebuilt
  * the options itself and wants the trigger's face brought back into step immediately
  * (the `change` listener already covers the ordinary case).
- * `focusOnPick` (iPhone audit, 7 Nov 2026) names the field the member types into NEXT, for a
+ * `focusOnPick` names the field the member types into NEXT, for a
  * caller whose `change` handler would otherwise focus it — see `openOptionSheet`, which is where
  * the timing that makes it necessary lives.
  * @param {HTMLSelectElement|null} select
@@ -396,7 +396,7 @@ export function enhanceSelect(select, opts = {}) {
     // name picker changed width as you switched member and the whole control row re-centred
     // around it — the arrows moving in and out under your thumb. That was recorded in index.css
     // as "the change not a regression"; the owner's call is that consistency is the point
-    // (9 Sep 2026), and they are right: a control that resizes when its VALUE changes is not the
+    // and they are right: a control that resizes when its VALUE changes is not the
     // control this replaced.
     //
     // So the button carries a hidden copy of the widest option and is laid out as a grid with
@@ -466,7 +466,7 @@ export function enhanceSelect(select, opts = {}) {
             searchLabel: opts.searchLabel,
             groups: readGroups(select),
             current: select.value,
-            // THE FACE MOVES ON THE TAP (v23.61). The value below waits for the sheet's close to land,
+            // THE FACE MOVES ON THE TAP. The value below waits for the sheet's close to land,
             // so with nothing here the trigger kept the old name for the whole fade and the pick
             // read as laggy. The face is shown the chosen row's own label the instant it is tapped;
             // `paint()` then repaints from the select on `input`, so if a consumer normalises the
@@ -491,7 +491,7 @@ export function enhanceSelect(select, opts = {}) {
 /**
  * Open the shared sheet over an arbitrary set of options and report the pick.
  *
- * Exported (v23.38) for the caller that has NO persistent `<select>` to enhance — the Link Designer
+ * Exported for the caller that has NO persistent `<select>` to enhance — the Link Designer
  * grid's cell editor, where the control is a grid cell and the old dropdown was created,
  * focused and destroyed per edit. `enhanceSelect` is the case where a select exists and holds
  * the value; this is the case where the caller holds it. Both draw the same sheet, which is the
@@ -575,7 +575,7 @@ export function openOptionSheet(opts) {
     };
 
     sheet.search.hidden = !searchable;
-    // A SHEET WITH A SEARCH BOX OPENS AT THE TOP, AND STAYS THERE (iPhone audit, 7 Nov 2026). Centred,
+    // A SHEET WITH A SEARCH BOX OPENS AT THE TOP, AND STAYS THERE. Centred,
     // every keystroke that shortened the list re-centred the panel, so the box and the matches slid
     // DOWN the screen — towards the keyboard, which on an iPhone does not resize the page and so
     // covers whatever is beneath it. shared.css → `.picker-sheet-overlay--search`.
@@ -612,7 +612,7 @@ export function openOptionSheet(opts) {
 }
 
 /**
- * THE CHOSEN ROW IS IN VIEW WHEN THE SHEET OPENS (desktop audit, 7 Nov 2026) — as a native `<select>`
+ * THE CHOSEN ROW IS IN VIEW WHEN THE SHEET OPENS — as a native `<select>`
  * opens on its selected option. The pay-period sheet opened at April 2025 with the payslip on screen
  * ~17 rows down and out of sight, so the one row the member had come to move from was the one they
  * could not see. It is centred in the panel; a short list, or a current row near the top, stays put

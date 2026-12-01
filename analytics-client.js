@@ -30,7 +30,7 @@
  *     prune (housekeeping runs again on the next read). What a card SHOWS still reads this device's
  *     clock: a wrong figure on screen is visible and costs nothing, a wrong deletion is neither.
  *
- * ── WHY A FACTORY (v24.64) ─────────────────────────────────────────────────────────────────────
+ * ── WHY A FACTORY ─────────────────────────────────────────────────────────────────────
  *
  * The same reason as `documents-client.js`: `firebase-client.js` re-exports these, so importing `db`
  * back would be a cycle, and with every Firebase handle INJECTED this file imports nothing from the
@@ -118,7 +118,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
      * app's no-silent-caps rule). We query `CAP + 1` and set `truncated` only when the extra row
      * comes back (i.e. > 100 actually exist) — exactly 100 with none hidden is NOT truncated.
      *
-     * THE RESOLVED READ HAS THE SAME CAP, AND NOW SAYS SO (Nov 2026). It is unordered too, so past
+     * THE RESOLVED READ HAS THE SAME CAP, AND NOW SAYS SO. It is unordered too, so past
      * 200 the "recently resolved" rows are 30 of an arbitrary 200 — `resolvedTruncated` tells the card.
      * And the prune no longer rides on that window: an expired record outside it was never deleted.
      * It asks for expired records itself, by `resolvedAt` alone (a single-field range, auto-indexed).
@@ -220,7 +220,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
     }
 
     /**
-     * Increment the anonymous per-ADDRESS counters (v19.23) — `analytics/origins` = `{ daily: {…} }`,
+     * Increment the anonymous per-ADDRESS counters — `analytics/origins` = `{ daily: {…} }`,
      * keyed `YYYY-MM-DD|<origin>` and `YYYY-MM-DD|<origin>|pwa`. Answers "how far through the move off
      * the GitHub Pages mirror are we", which nothing recorded before. No identity: uniqueness is deduped
      * client-side in usage-reporter.js, so the server only ever sees "+1".
@@ -235,7 +235,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
      * The two counters are gated INDEPENDENTLY by the caller: `countVisit` false with `installed` true
      * is the real case where an account whose visit is already on today has now opened the installed
      * app. Incrementing the visit again there would break the "unique accounts" guarantee the whole
-     * metric rests on. Each counter MOVES (v25.00): `fromDay` / `fromPwaDay` is the day its count
+     * metric rests on. Each counter MOVES: `fromDay` / `fromPwaDay` is the day its count
      * leaves, taking a -1 in the same write — see `recordActiveAccount`.
      *
      * @param {{ day: string, origin: string, installed?: boolean, countVisit?: boolean, fromDay?: string|null, fromPwaDay?: string|null }} o

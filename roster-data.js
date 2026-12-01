@@ -389,7 +389,7 @@ export function isEasterSunday(date) {
 // Cache and calculator for paydays + cutoff dates.
 // _paydaySetCache / _cutoffSetCache store Sets of ISO strings for O(1) lookup.
 // A year's list holds the paydays that FALL in it, each with its cut-off — and from payday 6 Jan 2034
-// that cut-off is in the year BEFORE (31 Dec 2033), where isCutoffDate and paydayForCutoff, which look
+// that cut-off is in the year BEFORE, where isCutoffDate and paydayForCutoff, which look
 // only in the date's own year, cannot see it. Beyond MAX_YEAR, so left alone and pinned by
 // roster-data.test.mjs, which fails the day MAX_YEAR reaches 2033.
 const _paydayCache = new Map();

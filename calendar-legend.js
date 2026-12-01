@@ -79,7 +79,7 @@ export function legendVisibility({ types, isDispatcher, displayMonth, easterMont
  * Is the member on the DISPATCHER roster on any day of this month? PURE. Asked per DAY because a
  * scheduled roster move (`rosterChanges`) can start or end mid-month — the member's base
  * `rosterType` kept the Night key up for months after a move away from Dispatch, and down after a
- * move onto it (whole-app review, Oct 2026).
+ * move onto it.
  *
  * @param {any} member @param {number} year @param {number} month 0-11
  * @param {(member: any, date: Date) => any} resolve  `resolveMemberRoster`, injected (rule 4)
@@ -105,7 +105,7 @@ export function onDispatcherRosterIn(member, year, month, resolve) {
  * the element. Leaving Team View calls `renderCalendar`, which comes back through here and settles
  * the real answer.
  *
- * A FIRST RUN HIDES IT (10 Nov 2026): nobody has picked a name, so the grid is the choose-your-name
+ * A FIRST RUN HIDES IT: nobody has picked a name, so the grid is the choose-your-name
  * prompt — a key there would describe the default member's month, which nobody chose.
  *
  * @param {string} display   the `decideDisplay` verdict for the displayed month

@@ -40,10 +40,10 @@
  * whether the answer itself moved. The two gates want different halves of that, which is why one
  * flag could not serve both:
  *   · the roster reads start afresh on EVERY grant — a month claimed under one grant is not read
- *     under the next (v20.41), and a read's ticket is the number of the grant it was issued under
+ *     under the next, and a read's ticket is the number of the grant it was issued under
  *     (calendar-overrides.js → THE READ TICKET);
  *   · the documents are told only when the answer CHANGES, or a Huddle subscription already
- *     listening would be attached a second time (v23.17).
+ *     listening would be attached a second time.
  *
  * No imports. Both gates load in Node for their tests, and neither they nor this module may come to
  * depend on the sign-in code they exist to back up.
@@ -74,7 +74,7 @@ export function grantNumber() { return _grant; }
  * The answer is written FIRST and listeners told after (property 3). One that throws is logged and
  * the rest are still told: a broken listener must not leave another believing access is still held.
  *
- * ONE NAME. No gate re-exports this under a name of its own (v25.76). A second name reads as a
+ * ONE NAME. No gate re-exports this under a name of its own. A second name reads as a
  * narrower act than it is: "shut the documents" would lock the whole Calendar, and "open the roster
  * reads" would open the documents with them.
  *

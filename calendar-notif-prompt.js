@@ -8,7 +8,7 @@
  *   · permission never ASKED → show the one-off `#notifPrompt` strip on the Calendar, once per
  *     device, and never again once it has been answered either way.
  *
- * ── WHY IT LEFT THE COORDINATOR (v23.16) ────────────────────────────────────────────────────────
+ * ── WHY IT LEFT THE COORDINATOR ────────────────────────────────────────────────────────
  *
  * Because calendar-app.js stood four lines under its ratchet and this was the largest self-contained
  * thing in it: an IIFE that closed over nothing the coordinator owns — it needed notif.js, ls.js,
@@ -18,7 +18,7 @@
  *
  * ── THE TWO ACCESS RULES ─────────────────────────────────────────────────────────────────────────
  *
- * Both halves run for `named` access only (v20.12):
+ * Both halves run for `named` access only:
  *   1. RENEWAL re-stamps the subscription's `owner` with the current Firebase uid, so it runs only
  *      as a member whose own subscription it is.
  *   2. THE PROMPT is offered to a member signed in by name: somebody who wants notifications wants
@@ -34,7 +34,7 @@
  * — reading it unguarded threw at module top level and took the nav panel, error reporter and
  * keyboard navigation down with it. And `requestPermission()` runs INSIDE the tap, before any await:
  * iOS/WebKit silently rejects a request outside a user gesture and Chrome demotes it to the quiet
- * UI (v16.23). Only the Firestore subscription SAVE needs auth, and that comes after.
+ * UI. Only the Firestore subscription SAVE needs auth, and that comes after.
  *
  * The coordinator wires this BEFORE install-prompt.js, which hides this strip when it shows its
  * own — one ask at a time, install first. That precedence is install-prompt.js's to argue.
@@ -50,7 +50,7 @@ import { sentPayReminder } from './pay-audience.js';
 /**
  * Say what the strip will bring THIS member: the pay reminder goes to CEA and CES only
  * (`sentPayReminder`, pay-audience.js — the server's own rule, which Settings asks too), and the offer
- * promised it to everybody (whole-app check, 17 Nov 2026). Its ending is index.html's; this shows it or
+ * promised it to everybody. Its ending is index.html's; this shows it or
  * not. Asked when the strip is shown, because a member signing in at the front door has no session before then.
  */
 function sayWhatItBrings() {
@@ -89,7 +89,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
     // Already granted — getNotifState() handles VAPID rotation and keeps the
     // subscription fresh. Early-return avoids showing the prompt.
     if (Notification.permission === 'granted') {
-        // NAMED sessions only (v20.12): this renews the subscription and re-stamps its `owner` with
+        // NAMED sessions only: this renews the subscription and re-stamps its `owner` with
         // the current Firebase uid (the header says why).
         authReady
             // Gated on AUTH rather than access: a lapsed subscription re-subscribes, which is a
@@ -113,7 +113,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
     if (!prompt || !enableBtn || !dismissBtn) return;
     const _prompt = /** @type {HTMLElement} */ (prompt);
 
-    // Offered to NAMED sessions only, and only once access is settled (v20.12): a staff member who
+    // Offered to NAMED sessions only, and only once access is settled: a staff member who
     // wants notifications wants them on their own phone, where they are signed in.
     authReady.then(() => {
         // Same rule as the renewal above: a named member only — and not once the install notice has
@@ -132,7 +132,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
     });
 
     /**
-     * GRANTED, BUT NOT SWITCHED ON (whole-app review, 10 Nov 2026). The system said yes and the
+     * GRANTED, BUT NOT SWITCHED ON. The system said yes and the
      * subscription still failed — no signal (the Calendar works offline), or a push service that
      * would not register — and `enableNotifications` answers 'off-lapsed'. The strip had already
      * gone, and with permission now 'granted' it is never offered again (the granted branch above
@@ -159,7 +159,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
     enableBtn.addEventListener('click', async () => {
         hide();
         try {
-            // Request the permission FIRST, inside the click's transient user activation (v16.23).
+            // Request the permission FIRST, inside the click's transient user activation.
             // Awaiting an auth round-trip first ran requestPermission outside the gesture:
             // iOS/WebKit silently rejects a no-gesture request and Chrome demotes it to the quiet
             // UI, so the tap did nothing. Only the Firestore subscription SAVE needs auth.

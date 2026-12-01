@@ -49,7 +49,7 @@
  * matches, and a button is announced once on focus rather than interrupting whatever the user was
  * reading. Different problem, different risk, decided separately.
  *
- * ── AND WHEN A LINE IS HEARD AT ALL: `speakAfterMount` (17 Nov 2026) ──────────────────────────────
+ * ── AND WHEN A LINE IS HEARD AT ALL: `speakAfterMount` ──────────────────────────────
  *
  * A live region announces what CHANGES while it is in the accessibility tree, and the tree catches
  * up between tasks, never inside one. So a region put on the page and filled in the same task is a

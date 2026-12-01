@@ -203,8 +203,8 @@ export function notifCardWords(d) {
             steps: blockedSteps(d) };
     }
     if (d.offByChoice) {
-        // Switched off HERE, on purpose (Sep 2026 review): `ok` to the summary, nothing to do — but
-        // not good news, so the chip is not green (v25.14).
+        // Switched off HERE, on purpose: `ok` to the summary, nothing to do — but
+        // not good news, so the chip is not green.
         return { report: 'ok', chip: 'Off', tone: 'plain', button: 'enable', steps: null, kinds: 'shown',
             status: 'Notifications are off on this device. Select “Turn on notifications” to start them again.' };
     }
@@ -220,14 +220,14 @@ export function notifCardWords(d) {
  */
 function blockedSteps(d) {
     // An installed web app's permission lives in the phone's Settings under the name under its icon, not
-    // under a browser (whole-app review, Oct 2026) — named, when the page can read it. Android draws the
+    // under a browser — named, when the page can read it. Android draws the
     // manifest's `short_name` there, the same name as the iOS title meta that `appLabel` reads.
     const app = d.appLabel ? `${d.appLabel} (the name under its icon)` : 'this app by the name under its icon';
     if (d.ios) {
         return { text: `On iPhone or iPad: open Settings → Notifications, find ${app}, and turn on Allow Notifications.${COME_BACK}` };
     }
     if (d.android) {
-        // The INSTALLED app has no address bar, so no icon there to tap (17 Nov 2026). In a tab the icon
+        // The INSTALLED app has no address bar, so no icon there to tap. In a tab the icon
         // is DESCRIBED, not named a padlock: Chrome draws "two sliders" since 2023, an older one the
         // padlock — and the address bar is the browser's, whichever browser it is.
         return { text: d.installed
@@ -235,7 +235,7 @@ function blockedSteps(d) {
             : `On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow.${COME_BACK}` };
     }
     // A computer. The route is one unit (`.nav-path`), and the arrow into it keeps to the word before
-    // it (a no-break space): a line that starts "→" reads as broken punctuation (13 Nov 2026).
+    // it (a no-break space): a line that starts "→" reads as broken punctuation.
     return { lead: 'In Chrome: click the icon at the left of the address bar (a padlock or two sliders) → ',
         route: 'Site settings → Notifications → Allow',
         tail: `. In another browser, look in its settings for this site’s notifications.${COME_BACK}` };

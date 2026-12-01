@@ -104,7 +104,7 @@ export function getSelectedMemberIndex() {
         // signed-in member (their OWN calendar) over the default before falling back — otherwise
         // this call returns the default (marking the dropdown option) while the next call, now that
         // SELECTED_MEMBER is deleted, resolves to the session member for the grid + banner: the
-        // dropdown and the rendered calendar then showed two different people. (v17.41 review fix)
+        // dropdown and the rendered calendar then showed two different people.
         _staleMemberName = savedName;
         lsDel(SELECTED_MEMBER);
         const staleSessIdx = _sessionMemberIndex();
@@ -242,7 +242,7 @@ export function validateTeamMembers() {
     const grades = /** @type {string[]|undefined} */ (CONFIG.GRADE_ORDER);
     const knownType = (/** @type {any} */ t) => Object.prototype.hasOwnProperty.call(cycle, t);
     // A FIXED member's currentWeek names a `fixedRoster` pattern, not a week of a cycle, so it is bounded
-    // by the patterns that exist — unchecked, a missing one drew every day blank (whole-app review, 24 Nov 2026).
+    // by the patterns that exist — unchecked, a missing one drew every day blank.
     const fixedPatterns = new Set(Object.keys(fixedRoster ?? {}));
     const fixedWeekOk = (/** @type {any} */ type, /** @type {any} */ week) => type !== 'fixed' || fixedPatterns.has(String(week));
     // One name, one member: `memberName` keys every override, so a second row of a name shares the first's.
@@ -270,7 +270,7 @@ export function validateTeamMembers() {
         }
         // `lieuDays` is a Dispatcher's days in lieu as the clerks credit them (al-contract.js); only a year whose
         // allowance is a Dispatcher's reads it (`allowanceRole`), so a year of anybody else's would be a figure
-        // nothing shows — refused rather than ignored. Asked per YEAR (review, 30 Nov 2026): "ever a Dispatcher"
+        // nothing shows — refused rather than ignored. Asked per YEAR: "ever a Dispatcher"
         // let a former Dispatcher's later year through, where it was silently dropped.
         if (member.lieuDays !== undefined) {
             const entries = member.lieuDays && !Array.isArray(member.lieuDays) && typeof member.lieuDays === 'object' ? Object.entries(member.lieuDays) : null;

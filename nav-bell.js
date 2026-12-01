@@ -3,7 +3,7 @@
  * nav-bell.js — The drawer footer's notification bell (🔔/🔕): its paint, its refresh on every drawer open,
  * and its tap. Every line of push logic is notif.js's; this only renders, refreshes and toggles.
  *
- * Moved out of nav-panel.js (25 Nov 2026). nav-panel-markup.js draws the button (signed-in only, and only
+ * Moved out of nav-panel.js. nav-panel-markup.js draws the button (signed-in only, and only
  * where `notifSupported()`); nav-panel.js calls `wireNavBell` once per `initNavPanel` and the refresh it
  * returns on every open. The decisions — a COMPACT icon beside Sign out, never a labelled row (owner,
  * reverted twice); `aria-pressed` the only state; a blocked bell's tap explaining itself in the drawer's
@@ -18,7 +18,7 @@ import { currentUserAfterBoot } from './firebase-client.js';
 /**
  * What a tap on a BLOCKED bell says (its title and icon are the bell's `data-cs-*`). On Settings the card it sends
  * the reader to is on the page under the drawer, so it says so rather than giving the menu route to the page they
- * are already reading (18 Nov 2026).
+ * are already reading.
  * @param {string} currentPage
  */
 const blockedBellText = (currentPage) => 'Notifications are blocked for this app in your phone’s or browser’s settings, so the bell can’t switch '
@@ -65,11 +65,11 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
     const bell      = /** @type {HTMLButtonElement|null} */ (document.getElementById('navNotifBell'));
     const bellIcon  = document.getElementById('navNotifIcon');
     let _bellBusy   = false;
-    // A REFRESH ANSWERS ONLY IF NOTHING NEWER HAS STARTED (review, 21 Nov 2026). Each open starts a
+    // A REFRESH ANSWERS ONLY IF NOTHING NEWER HAS STARTED. Each open starts a
     // refresh it does not wait for; a tap while that refresh was still reading repainted the bell, when
     // it answered, with the state it read BEFORE the tap — 🔕 "off" on a device just subscribed. Every
     // refresh and every tap takes the next number, and a refresh paints only while its number is current.
-    // …AND NEVER WHILE A TAP IS IN FLIGHT, NOR AFTER ITS ANSWER (24-hour check, 22 Nov 2026): the drawer
+    // …AND NEVER WHILE A TAP IS IN FLIGHT, NOR AFTER ITS ANSWER: the drawer
     // closed and reopened during a slow toggle (up to ~8 s) started a refresh with a HIGHER number than
     // the tap's, whose read — begun before the toggle settled — then painted the old 🔕 over the tap's 🔔.
     // So a refresh that finds a tap in flight after its first wait stands aside (`_bellBusy`): one that
@@ -88,7 +88,7 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         // never 🔔, which only ever means genuinely on. Compact icon: the aria-label carries the state.
         if (bellIcon)  bellIcon.textContent  = state === 'loading' ? '🔄' : on ? '🔔' : '🔕';
         bell.dataset.notifState = state;
-        // A TOGGLE SAYS ITS STATE ONCE (review, 21 Nov 2026): `aria-pressed` is the state, so the name
+        // A TOGGLE SAYS ITS STATE ONCE: `aria-pressed` is the state, so the name
         // stays "Notifications" — the name used to say it too ("on — tap to turn off, toggle button,
         // pressed"). Checking and blocked are not on/off, so they drop `aria-pressed` and say what
         // they are; a blocked bell's tap explains how to allow them, and its name says so.
@@ -137,7 +137,7 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         const state = bell.dataset.notifState;
         // Browser-blocked: the browser will not ask again, so the tap SAYS where it is fixed — in the
         // drawer's info panel, as a document that cannot open does. It did nothing at all, under a 🔕
-        // that looks exactly like "off" (whole-app check, 17 Nov 2026); the aria-label said "blocked"
+        // that looks exactly like "off"; the aria-label said "blocked"
         // to a screen reader only. Settings' card has each phone's own steps. 'loading' is a no-op:
         // toggling then would re-subscribe a device that may already be subscribed.
         if (state === 'denied') { _closePanelVisualOnly(); _openComingSoon(bell, blockedBellText(currentPage)); return; }

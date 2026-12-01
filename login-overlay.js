@@ -123,7 +123,7 @@ function overlayHtml(pageLabel, alternative, about, showBackLink = true) {
         <div class="login-subtitle" id="loginSubtitle">${pageLabel} · Sign in</div>
         ${about ? '<div class="login-about" id="loginAbout"></div>' : ''}
         <p class="login-hint login-notice" id="loginNotice" role="status"></p>
-        <!-- A REAL FORM, for the password manager (Oct 2026 review). With no <form> and no username
+        <!-- A REAL FORM, for the password manager. With no <form> and no username
              field, Safari, Chrome and Android saved the password with no account attached — so it
              was offered on nobody's name. The username is the member's roster name, set from the
              name picker; the form never submits anywhere (the submit handler prevents it) and is
@@ -625,7 +625,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         _statusTimers.push(setTimeout(() => setLoginStatus('Still checking — almost there…'), 1500));
         _statusTimers.push(setTimeout(() => setLoginStatus('Still working — this can happen after an app update or on weak signal.'), 4000));
         // 8 SECONDS IS "LONGER THAN USUAL", NOT A FAILURE: the attempt goes on to an answer, or to
-        // `SIGN_IN_GIVE_UP_MS` (login-core.js). The owner's wording (24 Nov 2026).
+        // `SIGN_IN_GIVE_UP_MS` (login-core.js). The owner's wording.
         _statusTimers.push(setTimeout(() => setLoginStatus(SIGN_IN_SLOW_LINE), AUTH_RESTORE_TIMEOUT_MS));
     }
     function clearStatusProgress() { _statusTimers.forEach(clearTimeout); _statusTimers = []; setLoginStatus(''); }

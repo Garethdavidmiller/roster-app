@@ -6,7 +6,7 @@
  *
  * Handed the mode, never holding it: calendar-team-view.js owns whether Team View is on and calls
  * `applyTeamViewChrome` each time that changes (the toggle, a relaunch into the grid, "Who’s on with me").
- * It left that file (Nov 2026) because none of it reads the week, the grade or the shared cache.
+ * It left that file because none of it reads the week, the grade or the shared cache.
  */
 
 /**
@@ -43,10 +43,10 @@ export function applyTeamViewChrome(teamViewMode) {
     const teamBtn = document.getElementById('teamViewBtn');
     const legend  = document.querySelector('.legend');
     if (teamBtn) {
-        // AN ACTION IN BOTH VIEWS, NOT A TOGGLE (desktop audit, Nov 2026). In Team view it names
+        // AN ACTION IN BOTH VIEWS, NOT A TOGGLE. In Team view it names
         // the view it goes BACK to, so it is neither chosen nor pressed: it wore the chosen gold
         // and announced "pressed" while saying "Month". No `.active`, no `aria-pressed`.
-        // innerHTML, not textContent (v22.87): the icon is a span the compact form hides, and a
+        // innerHTML, not textContent: the icon is a span the compact form hides, and a
         // plain string here would put the raw emoji back the moment the view toggled. Static
         // markup, no data — nothing here comes from a user or a document.
         teamBtn.innerHTML = teamViewMode

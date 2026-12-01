@@ -31,7 +31,7 @@
  *      and never rejects: only the migration record (a monitoring signal, not a security control) is
  *      missing until the next successful set. It is counted until it lands (`trackBackgroundWrite`), so
  *      no page's update reload can drop it.
- *   3. IT IS THE PAGE MEMBER'S OWN ACCOUNT, OR NOTHING IS SENT (sign-in audit A3/B4, Nov 2026). Both act on
+ *   3. IT IS THE PAGE MEMBER'S OWN ACCOUNT, OR NOTHING IS SENT. Both act on
  *      `auth.currentUser`, which another tab on a shared browser can change, while the page's member comes
  *      from its local session. Only the cross-tab reload stood between the two — and the forced change
  *      calls `updatePassword` with no re-authentication, so a colleague signed in from another tab could
@@ -113,7 +113,7 @@ export function buildPasswordClient({ auth, reauthenticateWithCredential, EmailA
     return { reauthenticateWithPassword, changeOwnPassword };
 }
 
-// ── THE SAVE SEQUENCE BOTH SURFACES RUN (settings review, Nov 2026) ─────────────────────────────────
+// ── THE SAVE SEQUENCE BOTH SURFACES RUN ─────────────────────────────────
 // Settings → Password and the forced change (password-force.js) each wrote the same steps out —
 // re-authenticate inside a deadline, change the password inside a SEPARATE deadline that may answer
 // "we don't know", and say which stage a failure came from — with `SAVE_TIMEOUT_MS` declared twice.
@@ -128,7 +128,7 @@ export const SAVE_TIMEOUT_MS = 8000;
  * Reject `promise` if it hasn't settled in `ms`. Load-bearing, not defensive padding: a promise that
  * never settles reaches neither `catch` nor `finally`, so without this a dead-air mobile connection left
  * the MANDATORY overlay on "Saving…" with its escape hidden — a member who could neither satisfy it nor
- * dismiss it (v18.94) — and Settings' button disabled on "Saving…" until a reload (v18.95).
+ * dismiss it — and Settings' button disabled on "Saving…" until a reload.
  *
  * **Use this only for operations that change NOTHING** — a read, or an idempotent re-auth. For a
  * STATE-CHANGING call, use `settleOrTimeout` below: this one reports a timeout as a rejection, and a
@@ -149,7 +149,7 @@ export function withTimeout(promise, ms) {
  * `Promise.race` stops *waiting*, it does not *cancel* — Firebase's `updatePassword` keeps going and can
  * succeed a second after the member was told it failed. They then believe their old password still
  * works, retry against a credential that has already changed, or walk away from a compulsory overlay
- * mis-informed: a route into a genuine lockout, caused by the guard added to prevent one (v18.96).
+ * mis-informed: a route into a genuine lockout, caused by the guard added to prevent one.
  *
  * So this reports THREE outcomes, and hands back a handle on the original work:
  *   { status: 'ok', value }        — settled in time

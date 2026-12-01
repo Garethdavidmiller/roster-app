@@ -10,7 +10,7 @@
  * continuation, re-establish the member's Firebase session, start the error reporter and the usage
  * counts once the session is ready. A real defect came from one page writing it differently: Admin
  * decided "not for this login" only at load, so an Other Staff login made on Admin's OWN card got the
- * whole page (v26.85). And its refusal path had dropped the session step twice over — no `sessionReady`
+ * whole page. And its refusal path had dropped the session step twice over — no `sessionReady`
  * until v26.72, and never the forced set-password step. A skeleton cannot forget a step on one path.
  *
  * ── THE ORDER (what `startPage` does, and nothing a page may reorder) ─────────────────────────────

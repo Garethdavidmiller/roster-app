@@ -26,7 +26,7 @@ let _swipeCooldown = false;
 // True from pointerdown until the gesture RESOLVES (tap / abandon / commit-restore / snap-back /
 // cancel). Broader than _swipeCooldown, which only turns on once horizontal INTENT is confirmed
 // mid-pointermove — background code gating on the cooldown alone could still wipe the carousel
-// DOM inside the pre-intent window (finger down, <5px moved). (v16.23)
+// DOM inside the pre-intent window (finger down, <5px moved).
 let _gestureActive = false;
 
 /** Returns true while a swipe animation is in progress. */
@@ -35,8 +35,8 @@ export function isSwipeCooldown() { return _swipeCooldown; }
 /** True while a pointer gesture is live on the calendar OR its commit animation is settling.
  *  Background re-renders (a read landing, the date turning, a held change of name) must wait on
  *  THIS — renderCalendar wipes #calendarDisplay, detaching the carousel panels mid-gesture and
- *  leaving the grid frozen on the old month while title/state advance (v16.23). ONE place asks it:
- *  calendar-redraw.js, which holds whatever has to wait behind a single poll (v25.75). */
+ *  leaving the grid frozen on the old month while title/state advance. ONE place asks it:
+ *  calendar-redraw.js, which holds whatever has to wait behind a single poll. */
 export function isSwipeGestureActive() { return _gestureActive || _swipeCooldown; }
 
 /**
@@ -63,7 +63,7 @@ export function isSwipeGestureActive() { return _gestureActive || _swipeCooldown
  *   month read once a swipe settles. Given, the gesture is the same code and nothing of the Calendar's is touched — no
  *   display month moved, no month read started, no "last month viewed" overwritten.
  *   announceMonthChange — says the new month in #ariaAnnouncer, as Prev, Next, Today, the keys and
- *   the month picker do (18 Nov 2026): the gesture people use most changed the month in silence.
+ *   the month picker do: the gesture people use most changed the month in silence.
  *   renderCalendar — the repaint for a month read that lands after the swipe. It must repaint
  *   whichever surface is live (it is the coordinator's shared month-read callback), and is passed
  *   straight through so it dedupes with the coordinator's own wait on the same month.
@@ -117,7 +117,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         // Shared rollover + boundary clamp (calendar-state.js) — same arithmetic as changeDisplay.
         const { month: m, year: y } = addMonths(getDisplayMonth(), getDisplayYear(), monthDelta);
         // The same two rules renderCalendar applies while the first 3-month read is running
-        // (whole-app review, Nov 2026): no Try again — a retry then started no read, leaving a
+        // no Try again — a retry then started no read, leaving a
         // "Checking" panel with nothing behind it — and no "couldn't check", which was not true.
         return buildCalendarContainer(m, y, {
             onDayDetail: openDayDetail ?? undefined,
@@ -156,7 +156,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (!e.isPrimary || _swipeCooldown || isTeamViewMode()) return;
         // NO left-edge guard here, and the asymmetry with admin-week-swipe.js is deliberate
-        // (v22.12). That module skips `e.clientX < 24` to stay clear of the iOS back-swipe region,
+        // That module skips `e.clientX < 24` to stay clear of the iOS back-swipe region,
         // and copying it looked like an obvious parity fix — but the two grids sit differently.
         // MEASURED at 390px: `.week-grid` starts at x=26, so the guard costs admin nothing;
         // `#calendarDisplay` starts at x=3, so the same 24px would swallow 21px of real grid —
@@ -180,7 +180,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         isListening    = true;
         isDragging     = false;
         hapticFired    = false;
-        _gestureActive = true;   // live from pointerdown — see isSwipeGestureActive (v16.23)
+        _gestureActive = true;   // live from pointerdown — see isSwipeGestureActive
 
         // Measure width now — avoids a forced layout reflow mid-gesture.
         // Math.ceil eliminates sub-pixel seam on high-DPI screens — do not remove.
@@ -329,7 +329,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
                 // Idempotent: the safety timer AND a late transitionend must not both run. A late
                 // transitionend (backgrounded/janky tab, firing >50ms after the safety timer) would
                 // otherwise re-null the SHARED prev/next/gestureCurrentPanel — wiping the state of a
-                // NEW gesture the user has already started, silently dropping that swipe (v16.21).
+                // NEW gesture the user has already started, silently dropping that swipe.
                 if (_restored) return;
                 _restored = true;
                 incomingPanel?.removeEventListener('transitionend', onEnd);
@@ -359,7 +359,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
             const safetyTimer = setTimeout(restoreIncoming, TRANSITION_DURATION_MS + 50);
             // transitionend BUBBLES — a descendant element finishing any transition would fire this
             // early and snap the slide into place. Only the incoming panel's own `transform` ending
-            // counts (v16.21). (Not {once:true}: a filtered-out descendant event must not consume it.)
+            // counts. (Not {once:true}: a filtered-out descendant event must not consume it.)
             /** @param {TransitionEvent} ev */
             function onEnd(ev) {
                 if (ev.target !== incomingPanel || ev.propertyName !== 'transform') return;
@@ -384,7 +384,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         }
     });
 
-    // Pre-intent abandon fallback (v16.23): before horizontal intent confirms there is NO pointer
+    // Pre-intent abandon fallback: before horizontal intent confirms there is NO pointer
     // capture, so a pointerup/pointercancel landing OUTSIDE #calendarDisplay never reaches the
     // element handlers — _gestureActive would stay true forever, permanently blocking the deferred
     // background renders and member applies that gate on it. Document-level (bubble phase, so the
@@ -420,7 +420,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         discardPanels();
     });
 
-    // A LONG PRESS OPENS NO MENU; A RIGHT-CLICK DOES (desktop audit, Nov 2026). On a touch screen the
+    // A LONG PRESS OPENS NO MENU; A RIGHT-CLICK DOES. On a touch screen the
     // long-press menu (copy, share, select) lands in the middle of the app's signature gesture, so
     // it is cancelled. On a desktop the right-click menu is the browser's own, and cancelling it for
     // every pointer took it away from the month entirely. The event's own pointer type where the

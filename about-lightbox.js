@@ -14,7 +14,7 @@
  *   to the returned `.open` (pages differ: the calendar header logo opens About;
  *   sub-page header logos navigate back to the calendar and only the drawer logo
  *   opens About). Store `.open`, never the returned object: Trains stored the
- *   object and called it, so its About panel never opened (v24.71 → v25.06).
+ *   object and called it, so its About panel never opened.
  *
  * @module about-lightbox
  */
@@ -82,7 +82,7 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         const date  = new Date().toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
         const user  = getUserName?.();
         const more  = getReportLines?.() ?? [];
-        // TWO THINGS AN iPHONE'S REPORT CANNOT SAY FOR ITSELF (iPhone audit, 7 Nov 2026). Whether it came
+        // TWO THINGS AN iPHONE'S REPORT CANNOT SAY FOR ITSELF. Whether it came
         // from the home-screen app — half the iOS behaviour differs there, and the user agent is the same
         // either way — and which iOS: from iOS 26 Safari freezes the version in the user agent at 18_7,
         // so the line below would report every newer iPhone as 18.7. The first is read here; the second
@@ -117,7 +117,7 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         },
     });
 
-    // A PAGE LINK REPLACES THE PANEL'S HISTORY ENTRY (18 Nov 2026) — "Calendar" (it read "View staff roster" until 21 Nov 2026), a guide, Admin,
+    // A PAGE LINK REPLACES THE PANEL'S HISTORY ENTRY — "Calendar" (it read "View staff roster" until 21 Nov 2026), a guide, Admin,
     // Operations: followed as plain links, the page they opened sat on top of the panel's own entry, and one
     // Back from it landed on a step of this page that nothing answered (`followLinkOutOf`, overlay.js, says
     // why). On the PANEL, so every page's links are covered. The unsaved-work question still comes first: it
@@ -127,10 +127,10 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
 
     // Optional print button — close first so the lightbox doesn't appear in the output, then print
     // once the close has LANDED: `lb.close()` resolves when the fade (or its fallback, or the
-    // reduced-motion finish) AND the Back echo are both done (lightbox review R1-11, 22 Nov 2026).
+    // reduced-motion finish) AND the Back echo are both done.
     // A fixed 500 ms timer did that job before the promise existed, and made reduced-motion users
     // wait half a second for a close that had finished at once.
-    // Through the print guard (v24.61): in a home-screen app on iOS 27 `window.print()` does nothing,
+    // Through the print guard: in a home-screen app on iOS 27 `window.print()` does nothing,
     // so the tap explains and offers Safari instead — on every page that has this button.
     const printBtn = document.getElementById('lightboxPrintBtn');
     if (printBtn) printBtn.addEventListener('click', () => {
@@ -177,7 +177,7 @@ function fitHeaderBadge() {
 /**
  * The sub-page header logo is a BACK-TO-CALENDAR control (v11.21 — About lives on the drawer logo).
  *
- * ONE copy, because the copies were the bug (whole-app review, Nov 2026): five pages each carried
+ * ONE copy, because the copies were the bug: five pages each carried
  * the same nine lines, and the two pages that arrived later — Trains and Overtime — shipped the
  * `#appIcon` labelled "Back to calendar" with nobody wiring it, so tapping it did nothing. Idempotent
  * (`data-wired`) because Overtime's start() re-runs on an in-place sign-in. The only module allowed to

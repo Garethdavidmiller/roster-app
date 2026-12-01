@@ -48,7 +48,7 @@
        where no token reaches, so copies would diverge. Sized by the consumer. */
     --caret-chevron: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23001e3c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
     /* Its smaller twin, 12×7 and lighter-stroked: the arrow on the plain selects (Admin, Operations, the
-       sign-in card). Three copies were written out inline until the test audit (7 Nov 2026), alongside
+       sign-in card). Three copies were written out inline until the test audit, alongside
        five of the one above — the copying this token was made to end. */
     --caret-chevron-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7' viewBox='0 0 12 7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23001e3c' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     /* ── Typeface ────────────────────────────────────────────────
@@ -285,7 +285,7 @@
 
     --border-light: oklch(93.1% 0 0);
     --border-mid:   oklch(84.5% 0 0);
-    /* The resting edge of a CONTROL a reader must find (Oct 2026 review). WCAG 1.4.11 asks 3:1 for a
+    /* The resting edge of a CONTROL a reader must find. WCAG 1.4.11 asks 3:1 for a
        component's boundary; --border-mid is a divider at ~1.5:1 on a card, which left an unticked
        checkbox the faintest thing on the screen. 62% L clears 3:1 on white, the card and --field-bg. */
     --border-control: oklch(62.0% 0 0);
@@ -310,7 +310,7 @@
     --surface-sunken:    oklch(96.3% 0.006 250deg);
     --field-bg:          var(--surface-sunken);
     --field-bg-disabled: oklch(92.8% 0 0);
-    /* The edge every text field, select and picker trigger on a card wears (v25.12). It was already
+    /* The edge every text field, select and picker trigger on a card wears. It was already
        the majority recipe, written out ~20 times; three fields had drifted to a fainter 1–1.5px
        hairline (the Settings work email, the Trains station box and Overtime's own-times boxes), so
        the one control a member types into on those pages read as a lighter kind of field. */
@@ -345,7 +345,7 @@
        Circular/Newsletter viewer) and the Calendar's see-through team info — and full navy GLASS SHEETS
        (About, notices, day detail, AL) at 24px. A dialog is never on --radius-lg, the CARD radius. */
     --radius-panel: 24px;   /* navy glass overlay sheets */
-    --radius-pill:  999px;  /* fully-rounded pills/chips (v17.72) */
+    --radius-pill:  999px;  /* fully-rounded pills/chips */
 
     /* ── Spacing — a CARD rhythm, not a general scale ── In this file they name the card-body padding
        and the drawer's gaps; a general sweep is a won't-do (css-tokens.md → Spacing has the numbers).
@@ -369,7 +369,7 @@
 
     /* Letter-tracking, em-based so it scales WITH the size — px tracking does
        not: a -0.5px value that's right at 24px is too tight at the 16px
-       narrow override. Adopt on display headings in place of ad-hoc px (v17.45).
+       narrow override. Adopt on display headings in place of ad-hoc px.
        The big bespoke £ numerals keep their own hand-tuned px tracking. */
     --track-tight:  -0.02em;  /* display headings (24px+) */
 
@@ -449,7 +449,7 @@
     --focus-outline-gold: 2px solid var(--accent-gold);
     --focus-outline-light: 2px solid rgba(255, 255, 255, 0.85);
 
-    /* ── Motion (v11.56) ──────────────────────────────────────────
+    /* ── Motion ──────────────────────────────────────────
        One vocabulary for the whole app instead of cubic-beziers
        scattered inline. --press-scale is the unified tactile 'push'
        every primary button gets on :active; it is forced to 1 under
@@ -466,11 +466,11 @@
                            The scale previously stopped at 0.25s, so every reveal on the page had to
                            hardcode its own longer value and they drifted apart (0.3s / 0.35s / 0.4s). */
 
-    /* Stacking order (v17.72). The overlay layer was hand-picked magic numbers; the login overlay
+    /* Stacking order. The overlay layer was hand-picked magic numbers; the login overlay
        and the paycalc one-time notices both sat at 9000 (a tie resolved only by source order). */
     --z-drawer:   7800;   /* the nav drawer — above every fixed bottom bar (Admin's staged changes 7400,
                              --z-toast, the AL confirm bar 7600), which at 300 covered its footer and
-                             Sign out (v24.52); below every lightbox, dialog and sheet it opens */
+                             Sign out; below every lightbox, dialog and sheet it opens */
     --z-toast:    7500;   /* the save toast (admin.css) and slow-save notice, under the AL confirm bar */
     --z-lightbox: 8000;   /* .lb-overlay base (About, Tips, dialogs, the date picker, one-time notices);
                              a confirm dialog opened over a higher layer lifts above it (overlay.js) */
@@ -480,7 +480,7 @@
     --z-splash:   9999;   /* splash-watchdog recovery panel + hover tooltip (top of everything) */
     --press-scale: 0.97;
 
-    /* ── App-drawn checkbox + radio (v23.50) ─────────────────────
+    /* ── App-drawn checkbox + radio ─────────────────────
        The two tokens a SITE may set to recolour the control without restating the recipe —
        `--check-fill` is the checked fill and tick/dot contrast partner; `--check-border` the
        resting border. The recipe itself lives under "NATIVE CONTROLS THE APP DRAWS" below. */
@@ -515,7 +515,7 @@
     padding: 0;
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent; /* removes grey flash on tap in iOS Safari */
-    /* Scrollbars in the app's own idiom (v23.50): thin, brand-grey thumb, no track. The standard
+    /* Scrollbars in the app's own idiom: thin, brand-grey thumb, no track. The standard
        pair is what Chrome/Firefox/Safari 18.2+ honour; the `::-webkit-scrollbar` rules below serve
        older WebKit and are IGNORED by an engine that took the standard pair, so the two never
        fight. Phones draw overlay scrollbars that vanish, so this is a desktop-visible change. */
@@ -525,7 +525,7 @@
 
 /* A form control does not inherit the page's typeface: the browser gives it its own (Arial on Windows),
    so every control without a font rule — the burger, the date picker's arrows, the prompt's field, Pay's
-   hours fields — was not Inter (whole-app review, Nov 2026). A class naming a face of its own still wins. */
+   hours fields — was not Inter. A class naming a face of its own still wins. */
 button, input, select, textarea { font-family: inherit; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -751,7 +751,7 @@ input[type="checkbox"]:disabled:indeterminate { background-color: var(--check-fi
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }
-    /* …and STILL SHOWS FOCUS (whole-app review, Nov 2026). The ring above out-ranks the focus fallback and the
+    /* …and STILL SHOWS FOCUS. The ring above out-ranks the focus fallback and the
        theme drops box-shadows, so a focused chosen control looked unfocused. Focused, it draws a DOUBLE line:
        the chosen ring inside, a focus ring outside — both states at once. */
     :is(button, a, [role="button"], [role="tab"], [role="radio"], [role="option"]):is(
@@ -854,7 +854,7 @@ html {
 :where(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
 p { text-wrap: pretty; }
 
-/* Focus-visible safety net (v14.54): a ring for any interactive element without a focus rule of its own.
+/* Focus-visible safety net: a ring for any interactive element without a focus rule of its own.
    Its weight is (0,1,0), NOT zero — the `:focus-visible` sits outside the `:where()` — so a component's
    `.x:focus-visible` (0,2,0) beats it, but a later single-class rule setting `outline` on the component
    itself ties it and wins on order, and that component needs a focus rule of its own (Link Designer's paint chips,
@@ -1278,7 +1278,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 }
 
 /* The page's badge — its drawer pill's emoji and name ("📝 Admin", "💷 Pay"; page-identity-parity),
-   on a pale tint of the page's colour. THE TEXT IS --page-accent-text, NOT THE ACCENT (v25.12): brand
+   on a pale tint of the page's colour. THE TEXT IS --page-accent-text, NOT THE ACCENT: brand
    gold on its own tint is 1.49:1 and bright orange 1.93:1 — colours to see, not to read. axe scans
    every page's About panel (e2e/axe.spec.js). */
 .lightbox-badge {
@@ -1293,13 +1293,13 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 }
 
 /* The About panel's link rows (a guide, Report a bug): soft tinted rows separated by spacing, not a
-   ledger of dividers (v18.70). */
+   ledger of dividers. */
 .lightbox-bug-link {
     display: block;
     box-sizing: border-box;
     margin-top: 8px;
     padding: 9px 12px;
-    border-radius: var(--radius-button);   /* the Print button's corner too (desktop audit, Nov 2026) */
+    border-radius: var(--radius-button);   /* the Print button's corner too */
     background: rgba(255,255,255,0.05);
     width: 100%;
     text-align: center;
@@ -1331,7 +1331,7 @@ button.lightbox-bug-link {
    login-overlay visual family above — only two elements are its own. */
 /* This overlay's subtitle is four lines of PROSE, not the login overlay's one-line "Settings · Sign
    in" — so it follows the v18.89 rule and left-aligns. The title above it stays centred (masthead). */
-#pwForceContent .login-subtitle { text-align: left; text-wrap: pretty; margin-top: 10px; line-height: 1.45; }   /* a paragraph under a two-line title, not a caption tight beneath it (polish, 29 Nov 2026) */
+#pwForceContent .login-subtitle { text-align: left; text-wrap: pretty; margin-top: 10px; line-height: 1.45; }   /* a paragraph under a two-line title, not a caption tight beneath it */
 
 /* The escape hatch. Deliberately QUIET and hidden until a failure the member cannot type their way
    out of reveals it (rate-limit / offline / three failures) — it must never read as an equal choice
@@ -1351,7 +1351,7 @@ button.lightbox-bug-link {
     padding: 6px;
 }
 .pwf-escape:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-/* MUST out-specify the `display: block` above (v18.92). The HTML `hidden` attribute works through a
+/* MUST out-specify the `display: block` above. The HTML `hidden` attribute works through a
    UA `display: none`, which any author display rule silently beats — so without this the escape hatch
    rendered from the moment the overlay opened and the "mandatory" overlay was dismissible on sight,
    i.e. the compel had no teeth at all. Caught by the e2e; it is invisible to code reading. */
@@ -1375,7 +1375,7 @@ button.lightbox-bug-link {
     cursor: pointer;
     padding: 6px;
     /* The label runs to two lines in the 340px card, and centred+underlined it left a single orphaned
-       word on line 2 (v18.95). Balance evens the two lines instead of shortening the wording — the
+       word on line 2. Balance evens the two lines instead of shortening the wording — the
        sentence has to stay explicit about what tapping it does, because it messages a real person. */
     text-wrap: balance;
 }
@@ -1486,7 +1486,7 @@ button.lightbox-bug-link {
    behind the card. Nothing else fixed lives below `--z-splash`, bar a confirm dialog lifted over the top layer at run
    time (overlay.js, `_openDialog`): it holds the keyboard. */
 .picker-sheet-overlay { z-index: var(--z-picker); }
-/* A SHEET WITH A SEARCH BOX SITS AT THE TOP (iPhone audit, 7 Nov 2026): centred, every keystroke that shortened the
+/* A SHEET WITH A SEARCH BOX SITS AT THE TOP: centred, every keystroke that shortened the
    list slid the box and its matches DOWN, under the keyboard, which does not resize the page. The margin clears the
    notch. On a phone it is a bottom sheet of one height instead (`.lb-sheet`, above). */
 .picker-sheet-overlay--search { align-items: flex-start; }
@@ -1503,7 +1503,7 @@ button.lightbox-bug-link {
     text-align: left;
     overflow-y: auto;
 }
-/* 52px on the right (v24.30): the 44px ✕ at `right: 14px` takes the panel's last 58px, and a title ran 9px under it
+/* 52px on the right: the 44px ✕ at `right: 14px` takes the panel's last 58px, and a title ran 9px under it
    at 40. A title that no longer fits takes a second, balanced line. */
 .picker-head { padding: 12px 52px 12px 12px; border-bottom: 1px solid var(--border-light); }
 /* Every panel title's size and weight, --type-large at 700 (lightbox review R1-12): the sheet's was 16px at 800. */
@@ -1513,7 +1513,7 @@ button.lightbox-bug-link {
    the ✕: a box that scrolls away at row six must be scrolled back to. The head drops its rule while the box shows —
    two hairlines 50px apart read as a mis-drawn box. */
 .picker-head:has(+ .picker-search:not([hidden])) { border-bottom: 0; }
-/* One block (desktop audit, Nov 2026): the sheet opens on its chosen row, which scrolled the title and ✕ of a
+/* One block: the sheet opens on its chosen row, which scrolled the title and ✕ of a
    long list away. 6px is the ✕'s 14 less the panel's 8 padding, so it stays where it was. */
 .picker-top { position: sticky; top: 0; z-index: 1; background: white; }
 .picker-top > .lb-close { top: 6px; right: 6px; }
@@ -1560,7 +1560,7 @@ button.lightbox-bug-link {
     border-radius: var(--radius); font-family: inherit; cursor: pointer;
     transition: background var(--dur-fast) var(--ease-standard);
 }
-/* Hover never repaints the CURRENT row (v25.20): at (0,3,0) this beat `.is-current`'s (0,2,0) tint below,
+/* Hover never repaints the CURRENT row: at (0,3,0) this beat `.is-current`'s (0,2,0) tint below,
    so pointing at the ticked row turned it grey — the page's colour gone from the one row that wears it. */
 @media (hover: hover) and (pointer: fine) { .picker-opt:hover:not(:disabled):not(.is-current) { background: var(--surface-sunken); } }
 .picker-opt:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
@@ -1595,7 +1595,7 @@ button.lightbox-bug-link {
     font-family: inherit;
     /* 14px matches the sibling "Choose file" label — a button, so the 16px iOS-focus-zoom rule
        for text inputs doesn't apply. nowrap keeps the date on one line so the box height matches
-       the file button instead of wrapping to two lines (v17.39). */
+       the file button instead of wrapping to two lines. */
     font-size: var(--type-body);
     white-space: nowrap;
     text-align: left;
@@ -1641,7 +1641,7 @@ button.lightbox-bug-link {
     -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) and (pointer: fine) { .dp-nav-btn:hover { background: var(--bg-light); } }
-/* The light-surface ring, as the days below have had since v25.21 (desktop audit, Nov 2026): the
+/* The light-surface ring, as the days below have had since v25.21: the
    arrows sit on the white panel, where gold is ~1.5:1. */
 .dp-nav-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 .dp-month { font-size: var(--type-body); font-weight: 700; color: var(--text-dark); }
@@ -1722,7 +1722,7 @@ button.lightbox-bug-link {
 .notice-badge--calendar { background: var(--accent-gold); color: var(--primary-blue); }
 .notice-badge--trains   { background: var(--raspberry);   color: white; }
 /* The New link pill's teal under white type, as the drawer wears it (5.19:1 — css-tokens.md); first worn by
-   `newlink-2026` (v25.61). */
+   `newlink-2026`. */
 .notice-badge--newlink  { background: var(--al);          color: white; }
 .notice-badge--selector { background: var(--blue-sky);    color: white; }   /* the Links Selector pill's, as the drawer wears it */
 
@@ -1851,7 +1851,7 @@ button.lightbox-bug-link {
 /* Notice titles are informational, not a hero app-name — use a tighter card scale.
    Context rule keeps the About lightbox .lightbox-app-name at its full 22px. */
 .notice-lb-content .lightbox-app-name {
-    font-size: var(--type-large);   /* content-panel title role — unified across overlays (v18.29) */
+    font-size: var(--type-large);   /* content-panel title role — unified across overlays */
     letter-spacing: -0.2px;
     line-height: 1.25;
 }
@@ -1866,7 +1866,7 @@ button.lightbox-bug-link {
     margin-top: -4px;   /* pulls it under the title as one block, inside the header's own 12px gap */
 }
 
-/* Body copy — LEFT-ALIGNED, soft white (v18.89). It was centred, which is fine for a line or two
+/* Body copy — LEFT-ALIGNED, soft white. It was centred, which is fine for a line or two
    and works against the reader beyond that: every line starts at a different x, so the eye has to
    re-find the beginning of each one. Notice bodies routinely run 3–5 lines. */
 .notice-body {
@@ -1911,7 +1911,7 @@ button.lightbox-bug-link {
 .notice-lb-content .btn-primary:active { background-color: var(--accent-gold-dark); }
 @media (hover: hover) and (pointer: fine) { .notice-lb-content .btn-primary:hover { background-color: var(--accent-gold-dark); } }
 
-/* A secondary button on the sheet is an outline (24 Nov 2026): white, Pay's "No — delete it" outshone the gold "Yes". */
+/* A secondary button on the sheet is an outline: white, Pay's "No — delete it" outshone the gold "Yes". */
 .notice-lb-content .btn-secondary { background-color: transparent; color: white; border-color: var(--on-navy-muted); }   /* an edge 3:1 or more */
 .notice-lb-content .btn-secondary:active:not(:disabled) { background-color: var(--on-navy-raised); }
 @media (hover: hover) and (pointer: fine) { .notice-lb-content .btn-secondary:hover:not(:disabled) { background-color: var(--on-navy-raised); } }
@@ -1927,7 +1927,7 @@ button.lightbox-bug-link {
     line-height: 1;
     cursor: pointer;
     padding: 12px 8px;
-    min-height: 44px;   /* the touch target: padding and one line made 38px (24 Nov 2026) */
+    min-height: 44px;   /* the touch target: padding and one line made 38px */
     border-radius: var(--radius-button);
     touch-action: manipulation;
     transition: color var(--dur-fast) var(--ease-standard);
@@ -1940,11 +1940,11 @@ button.lightbox-bug-link {
     .notice-later { transition: none; }
 }
 
-/* High contrast repaints a fill as the page, so a notice's button and badge lost their edges (24 Nov 2026).
+/* High contrast repaints a fill as the page, so a notice's button and badge lost their edges.
    System colours only: a `var(--…)` here would paint over the reader's theme. */
 @media (forced-colors: active) { .notice-cta { border: 2px solid ButtonText; } .notice-badge { border: 1px solid CanvasText; } }
 
-/* Focus on the navy sheet (desktop audit, Nov 2026): the fallback ring is navy, invisible here. Gold,
+/* Focus on the navy sheet: the fallback ring is navy, invisible here. Gold,
    as in the drawer; the 2px offset puts it on the navy, so it serves the gold CTA too. The ✕ only on
    the sheet — a white dialog's keeps its navy ring. e2e/pages.spec.js reads each computed ring. */
 .notice-lb-content .lb-close:focus-visible, #iconLightboxClose:focus-visible, #navNoticesClose:focus-visible,
@@ -2016,7 +2016,7 @@ button.lightbox-bug-link {
     width: 100%;
 }
 .lightbox-print-btn:active { background: rgba(255,255,255,0.2); }
-/* 44px rows on touch (29 Nov 2026), by line-height (a flex row drops the space after an emoji); a short phone pays from the icon. */
+/* 44px rows on touch, by line-height (a flex row drops the space after an emoji); a short phone pays from the icon. */
 @media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { padding-block: 13px; line-height: 18px; } .lightbox-print-btn { min-height: 44px; } }
 @media (pointer: coarse) and (max-height: 700px) { #iconLightboxContent img { width: 88px; height: 88px; border-radius: 19px; } }
 @media (hover: hover) and (pointer: fine) {
@@ -2039,7 +2039,7 @@ button.lightbox-bug-link {
     padding: 14px 18px;
     display: flex;
     align-items: center;
-    /* A gap each side of the name (22 Nov 2026): an ellipsised "Mary…" met the badge with 0px between
+    /* A gap each side of the name: an ellipsised "Mary…" met the badge with 0px between
        them at 320px. Both sides, so the name stays centred; from 1024px the name is placed absolutely. */
     gap: 8px;
 }
@@ -2069,10 +2069,10 @@ button.lightbox-bug-link {
     flex-shrink: 0;
     object-fit: cover;
     pointer-events: auto;
-    /* Subtle ring (v16.73): the icon's own dark tile nearly vanished against the navy
+    /* Subtle ring: the icon's own dark tile nearly vanished against the navy
        header — a faint white ring anchors it without competing with the title. */
     box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.22);
-    /* IT IS A CONTROL, NOT A PICTURE (iPhone audit, 7 Nov 2026). On a sub-page this logo is the
+    /* IT IS A CONTROL, NOT A PICTURE. On a sub-page this logo is the
        installed app's way back to the calendar — iOS gives a home-screen app no Back — and holding it
        opened iOS's image menu (Save to Photos, Copy, Share) over the page instead. No callout, and no
        text selection starting on it. `-webkit-touch-callout` is iOS's own property; nothing else reads it. */
@@ -2081,7 +2081,7 @@ button.lightbox-bug-link {
     user-select: none;
     transition: transform var(--dur-fast) var(--ease-standard);
 }
-/* The logo is a control (desktop audit, Nov 2026): the burger's light ring, not the fallback's navy
+/* The logo is a control: the burger's light ring, not the fallback's navy
    on navy, and the Calendar's own logo's grow and press (`.title-icon`, index.css). */
 .app-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
@@ -2184,7 +2184,7 @@ button.lightbox-bug-link {
         padding: 5px 12px;
     }
 }
-/* THE NAME STAYS PUT ON A HOP (laptop polish, 13 Nov 2026). Centred in the room the badge left, it sat
+/* THE NAME STAYS PUT ON A HOP. Centred in the room the badge left, it sat
    16–43px left of centre, by a different amount on every page. From 1024px every header shares one band,
    so the name is centred on the header, as the Calendar's is; not below, where a narrower header put
    large text (1.6×) into the badge. The zero margin undoes the focus-ring trick above, which offsets it. */
@@ -2270,7 +2270,7 @@ button.lightbox-bug-link {
 /* A 44px TAP AREA round the same glyph (owner, 10 Nov 2026): the button draws about 34×30px. */
 .btn-burger::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 
-/* A quiet hover — the drawer's own raised rung (desktop audit, Nov 2026); it had only a press. */
+/* A quiet hover — the drawer's own raised rung; it had only a press. */
 @media (hover: hover) and (pointer: fine) {
     .btn-burger:hover { background-color: var(--on-navy-raised); }
 }
@@ -2332,7 +2332,7 @@ button.lightbox-bug-link {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: 4px 0 24px rgba(0, 22, 48, 0.28);  /* navy-tinted to match the elevation material (v17.45); directional — a side drawer casts sideways */
+    box-shadow: 4px 0 24px rgba(0, 22, 48, 0.28);  /* navy-tinted to match the elevation material; directional — a side drawer casts sideways */
     /* Respect the left safe-area inset on notched phones held in landscape */
     padding-left: env(safe-area-inset-left);
 }
@@ -2520,7 +2520,7 @@ button.lightbox-bug-link {
     .nav-panel-pill--overtime:hover   { background: color-mix(in oklch, var(--ot) 91%, black); }
 }
 
-/* The collapsed Reference count (v20.06) — quiet-status tier (600), the weight css-tokens.md
+/* The collapsed Reference count — quiet-status tier (600), the weight css-tokens.md
    reserves for "a reading, not a label to scan". It must not compete with the heading beside it;
    its whole job is to say the section has contents. */
 .nav-panel-guides-count {
@@ -2588,7 +2588,7 @@ button.lightbox-bug-link {
     cursor: pointer;
     touch-action: manipulation;
 }
-/* Same heading RANK as .nav-panel-section-heading (v18.18): the two sibling sections used to wear
+/* Same heading RANK as .nav-panel-section-heading: the two sibling sections used to wear
    different grammars — INFORMATION a caps eyebrow, Guides a sentence-case link-like label — the
    drawer's one "two generations" note. One eyebrow rank for both; the gold chevron still marks
    this one as collapsible, and the button keeps its full tap target. */
@@ -2637,12 +2637,12 @@ button.lightbox-bug-link {
 }
 /* `display: flex` above beats the UA's [hidden] rule, so a hidden drawer link still rendered — the
    document hand-off link nav-panel.js builds showed as an empty, focusable, unnamed row under the
-   footer (48-hour review, Nov 2026). An author `display` needs its own [hidden] counterpart. */
+   footer. An author `display` needs its own [hidden] counterpart. */
 .nav-panel-link[hidden] { display: none; }
 /* A document row's latest date under its name (doc-dates.js, owner, 27 Nov 2026); empty while unknown. */
 .nav-doc-text { display: flex; flex-direction: column; min-width: 0; }
 .nav-doc-date { font-size: var(--type-small); color: var(--nav-text-muted); } .nav-doc-date:empty { display: none; }
-/* Fixed-width icon slot (v18.18): emojis have varying natural widths, so without this the label
+/* Fixed-width icon slot: emojis have varying natural widths, so without this the label
    text edges wobble a few px row to row. Centring each icon in a 22px slot puts every label on
    one clean left edge (the aria-hidden span already wraps every row's icon). */
 .nav-panel-link > span[aria-hidden="true"] {
@@ -2656,7 +2656,7 @@ button.lightbox-bug-link {
    quiet "Opening…" so the tap has visible feedback instead of a silent wait. */
 .nav-panel-link--loading { opacity: 0.75; }
 
-/* ── Cross-guide search (v22.02) ─────────────────────────────────────────────────────────────
+/* ── Cross-guide search ─────────────────────────────────────────────────────────────
    The box at the top of the Reference zone. Result rows reuse .nav-panel-link (same delegated
    handler, same hover states); everything below only adds the two-line text layout and the
    evidence chips. Colours are the drawer's scoped tokens — nothing hardcoded. */
@@ -2678,7 +2678,7 @@ button.lightbox-bug-link {
     font-size: var(--type-medium); /* >=16px — never trip iOS focus-zoom on a focusable field */
 }
 .nav-gs-input::placeholder { color: var(--nav-text-faint); }
-/* The one text field on a NAVY surface, so it opts out of the app-wide navy caret (v23.51). */
+/* The one text field on a NAVY surface, so it opts out of the app-wide navy caret. */
 .nav-gs-input { caret-color: var(--accent-gold); }
 .nav-gs-input:focus-visible { outline: var(--focus-outline-gold); outline-offset: 1px; }
 /* WebKit draws its own ✕ clear control in a search field; on navy it renders as a dark smudge.
@@ -2747,7 +2747,7 @@ button.nav-panel-link--notices {
 }
 .nav-cs-icon  { font-size: 52px; line-height: 1; }
 .nav-cs-title { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.3px; }
-.nav-cs-body  { color: var(--on-navy-muted); font-size: var(--type-body); text-wrap: balance; }   /* centred: "…Weekly Retail / Circular." left one word alone (polish, 29 Nov 2026) */
+.nav-cs-body  { color: var(--on-navy-muted); font-size: var(--type-body); text-wrap: balance; }   /* centred: "…Weekly Retail / Circular." left one word alone */
 
 /* App Notices archive lightbox — layout only; its surface is the opaque navy sheet (above). */
 #navNoticesContent {
@@ -2765,9 +2765,9 @@ button.nav-panel-link--notices {
 }
 /* Centre the heading; list items below it are left-aligned */
 #navNoticesContent > .nav-cs-title { text-align: center; padding-inline: 36px; }   /* clear of the ✕ at any text size, and still centred */
-/* What the panel is for, and whose list it is — this device's, not the person's (24 Nov 2026). */
+/* What the panel is for, and whose list it is — this device's, not the person's. */
 .nav-notices-intro { margin: 0; color: var(--on-navy-muted); font-size: var(--type-label); line-height: 1.45; text-align: center; text-wrap: balance; }
-/* Balanced, as centred lines must be: "…appear / here." left one word alone at every phone width (polish, 29 Nov 2026). */
+/* Balanced, as centred lines must be: "…appear / here." left one word alone at every phone width. */
 .nav-notices-empty {
     color: var(--on-navy-muted);   /* the sheet's secondary text: 6.6:1 at its lit top, where white 50% was 4.18:1 */
     font-size: var(--type-label);
@@ -2788,7 +2788,7 @@ button.nav-panel-link--notices {
     overscroll-behavior: contain;
 }
 /* `display: flex` beats the UA's `[hidden]`, so an EMPTY archive's list stayed: a 0px box taking the gap
-   twice, still read out as an empty group (whole-app review, Nov 2026). */
+   twice, still read out as an empty group. */
 .nav-notices-list[hidden] { display: none; }
 /* The on-navy rungs, not literals: the raised fill and hairline the drawer's own chips use, and the
    app's discrete-card corner (`--radius`). Each a step firmer than the 7%/10% it replaced. */
@@ -2946,7 +2946,7 @@ button.nav-panel-link--notices {
     line-clamp: 2;
     overflow: hidden;
     /* At a hyphen or space first, and inside a word only when one alone is too long: breaking anywhere
-       read "R. Forrester-B / lackstock" where this reads "R. Forrester- / Blackstock" (21 Nov 2026). */
+       read "R. Forrester-B / lackstock" where this reads "R. Forrester- / Blackstock". */
     overflow-wrap: anywhere;
     min-width: 0;
 }
@@ -3056,7 +3056,7 @@ button.nav-panel-link--notices {
    over what happened), then the REASON — prose past two lines, so left-aligned (css-tokens.md). */
 .role-card-icon { font-size: 40px; line-height: 1; margin-bottom: 12px; }
 /* A short laptop window drops it, as the sign-in card drops its logo: its way back was under the fold at
-   1280×593 (laptop polish, 13 Nov 2026). It is decoration — the header badge carries the emoji. */
+   1280×593. It is decoration — the header badge carries the emoji. */
 @media (min-width: 1024px) and (max-height: 820px) { .role-card-icon { display: none; } }
 .role-card-title {
     font-size: var(--type-large); font-weight: 700; line-height: 1.3;
@@ -3170,7 +3170,7 @@ button.nav-panel-link--notices {
 /* Login overlay form fields — styled HERE in shared.css so every page's login renders them
    identically. Previously only pages with a generic `select, input {}` rule (admin/operations)
    styled these; settings fell back to raw browser controls — the "settings login looks weird on
-   desktop" report. Scoped to `.login-field` so it touches only the login overlay. (v14.43) */
+   desktop" report. Scoped to `.login-field` so it touches only the login overlay. */
 .login-field select,
 .login-field .fieldpick,
 .login-field input:not([type="checkbox"]):not([type="radio"]) {
@@ -3192,14 +3192,14 @@ button.nav-panel-link--notices {
     /* Restore the dropdown arrow that appearance:none removes. */
     background-image: var(--caret-chevron-small);
     background-repeat: no-repeat;
-    background-size: 0.75em auto;   /* its own 12px on a 16px field, in em so it grows with the phone's text (polish review, 26 Nov 2026) */
+    background-size: 0.75em auto;   /* its own 12px on a 16px field, in em so it grows with the phone's text */
     background-position: right 10px center;
     padding-right: 30px;
     text-align: center;
     text-align-last: center;
 }
 /* …and the 4px ring every field wears: without it here the card borrowed one from Admin's and Operations'
-   field rules and had none on the seven other pages (whole-app review, Nov 2026). */
+   field rules and had none on the seven other pages. */
 .login-field select:focus-visible,
 .login-field .fieldpick:focus-visible,
 .login-field input:not([type="checkbox"]):not([type="radio"]):focus-visible {
@@ -3265,7 +3265,7 @@ button.nav-panel-link--notices {
     cursor: default;
     opacity: 1;
 }
-/* The refusal card's way out has a class of its own: sharing `.login-back` put two on Admin (whole-app review, 24 Nov 2026). */
+/* The refusal card's way out has a class of its own: sharing `.login-back` put two on Admin. */
 .login-back, .role-card-back {
     font-size: var(--type-label);
     color: var(--text-light);
@@ -3276,7 +3276,7 @@ button.nav-panel-link--notices {
 @media (hover: hover) and (pointer: fine) { .login-back:hover { color: var(--text-dark); } .role-card-back:hover { text-decoration-thickness: 2px; } }
 .role-card-back { color: var(--primary-blue); font-weight: 600; font-size: var(--type-body); text-decoration: underline; text-underline-offset: 2px; }   /* the card's ONLY way out: its strongest link (owner, 26 Nov 2026) */
 /* "← Back to calendar" is a signed-out visitor's way out (an installed iPhone has no Back) and drew 17px tall; on touch
-   it takes the 44px its button form has (polish, 29 Nov 2026). */
+   it takes the 44px its button form has. */
 @media (pointer: coarse) { a.login-back { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; } }
 /* [hidden] must beat the inline-block above: the Calendar's own front door hides its link (login-overlay.js). */
 .login-back[hidden] { display: none; }
@@ -3290,7 +3290,7 @@ button.nav-panel-link--notices {
 button.login-back {
     background: none;
     border: none;
-    padding: 10px 8px; min-height: 44px;   /* the padding alone drew 36px (sign-in check, 11 Nov 2026) */
+    padding: 10px 8px; min-height: 44px;   /* the padding alone drew 36px */
     font-family: inherit;
     font-weight: 600;
     text-decoration: underline;
@@ -3346,14 +3346,14 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
 /* Persistent "can't get in?" signpost so a forgotten-surname / not-in-list / rate-limited user
    is never a dead-end — account matters route to "the admin" per the wording conventions. */
 .login-help {
-    text-wrap: balance;   /* two even lines, not one word alone on the second (polish review, 26 Nov 2026) */
+    text-wrap: balance;   /* two even lines, not one word alone on the second */
     font-size: var(--type-small);
     color: var(--text-light);
     margin-top: 16px;
     line-height: 1.35;
 }
 
-/* A SHORT DESKTOP WINDOW (desktop audit, Nov 2026): a laptop's window is ~600–650px tall, and Pay's
+/* A SHORT DESKTOP WINDOW: a laptop's window is ~600–650px tall, and Pay's
    card (894px) put "Sign in →" under the fold. Here the card drops its logo and tightens — ~150px
    back, the button on screen at 600px on every page; the words and their order stay. Wide AND short
    only: a phone scrolls a tall card. e2e/auth.spec.js → "on a short laptop window…". */
@@ -3365,7 +3365,7 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
     .login-about { padding: 10px 14px; margin-bottom: 16px; }
     .login-about-line { line-height: 1.4; }
     .login-field { margin-bottom: 10px; }
-    /* About is read whole, as the sign-in card is (laptop polish, 13 Nov 2026): at 80% of the window it
+    /* About is read whole, as the sign-in card is: at 80% of the window it
        scrolled inside itself at every laptop size, with "Report a bug" below its fold. */
     #iconLightboxContent { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding-top: 28px; padding-bottom: 24px; }
     #iconLightboxContent img { width: 64px; height: 64px; border-radius: 15px; margin-bottom: 4px; }
@@ -3456,12 +3456,12 @@ body.auth-ready .boot-placeholder { display: none; }
     align-items: baseline;
     gap: 0.25em;
 }
-/* `pretty`: a wrapped hint no longer ends on one word alone (22 Nov 2026). */
+/* `pretty`: a wrapped hint no longer ends on one word alone. */
 .card-header .hint { font-size: var(--type-small); color: var(--text-light); display: block; text-wrap: pretty; }
 /* A "☰ → Daily Huddle" path told to staff is one token, not three words: without this the wrap
    could land between the burger glyph and the arrow, leaving a line starting "→ Daily Huddle" that
-   reads as broken punctuation rather than a route. (v18.86) A web address told to staff is the same
-   kind of token — "myb-" ending one line of the install notice read as a typo (v24.91). */
+   reads as broken punctuation rather than a route. A web address told to staff is the same
+   kind of token — "myb-" ending one line of the install notice read as a typo. */
 .nav-path, .notice-address { white-space: nowrap; }   /* a menu route, and a web address, read whole: "myb-" alone is not one */
 .card-body { padding: var(--space-3) var(--space-4); }
 
@@ -3499,7 +3499,7 @@ body.auth-ready .boot-placeholder { display: none; }
    shrinks the min-content and keeps the address readable; `min-width: 0` (below) covers the h2. */
 .card-header .hint { overflow-wrap: anywhere; }
 
-/* ── LARGER TEXT: A CHIP NEVER SITS ON ITS TITLE (22 Nov 2026) ───────────────────────────────────
+/* ── LARGER TEXT: A CHIP NEVER SITS ON ITS TITLE ───────────────────────────────────
    The cluster keeps its width (`flex-shrink: 0`, chip `nowrap`), so under larger text the title shrank
    beneath it ("Password" read "Pas" at 320px from 1.15 times). So the header asks its own width in em
    (css-tokens.md → "Larger text"). 18em, MEASURED: a 320px phone at 1 times is 19.1em; the widest
@@ -3512,7 +3512,7 @@ body.auth-ready .boot-placeholder { display: none; }
     :is(.card-header-toggle, .card-header--row):has(> .card-header-actions .card-year-chip:not(:empty):not([hidden])) > :first-child { flex-basis: 100%; }
     :is(.card-header-toggle, .card-header--row) > .card-header-actions { margin-left: auto; }
 }
-/* A CHIP SHARES THE TITLE'S ROW, NOT THE HINT'S (28 Nov 2026): beside a chip, `?` and arrow a hint ran to five
+/* A CHIP SHARES THE TITLE'S ROW, NOT THE HINT'S: beside a chip, `?` and arrow a hint ran to five
    lines at 375px. From 18em to 30em (MEASURED: every phone, and the 400–420px columns at 1280px, never a 640px
    card) the title block's plain div lets its box go — h2 and hint keep their roles — so the hint takes row 2
    at full width. The `?` hangs 2px over its row, making it 20px, not 26. e2e/pages.spec.js pins it. */
@@ -3563,7 +3563,7 @@ body.auth-ready .boot-placeholder { display: none; }
     margin-bottom: 12px;
 }
 /* A link in prose — an explainer or a Tips panel. Nothing styled one, so Trains' two journey-planner links
-   were the browser's own blue, purple once followed (Nov 2026). Navy at 600, as the guides' links are. */
+   were the browser's own blue, purple once followed. Navy at 600, as the guides' links are. */
 #tipsLightboxContent a, .card-explainer a { color: var(--primary-blue); font-weight: 600; text-underline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { #tipsLightboxContent a:hover, .card-explainer a:hover { text-decoration-thickness: 2px; } }
 
@@ -3597,7 +3597,7 @@ body.auth-ready .boot-placeholder { display: none; }
 /* `display: inline-flex` out-specifies the UA's `[hidden] { display: none }`, so a button the
    code has hidden by ATTRIBUTE would otherwise render in full while every line around it believes
    it is gone — no error, no warning. Found by page-visibility-parity.test.mjs the first time an
-   install button was hidden that way (v22.40). */
+   install button was hidden that way. */
 .btn-action[hidden] { display: none !important; }
 
 .btn-action {
@@ -3643,7 +3643,7 @@ body.auth-ready .boot-placeholder { display: none; }
     border: none;
     border-radius: var(--radius-button);
     font-size: var(--type-button);
-    font-weight: 700;   /* was 800 — the one primary button heavier than the rest (v25.12) */
+    font-weight: 700;   /* was 800 — the one primary button heavier than the rest */
     cursor: pointer;
     letter-spacing: 0.2px;
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
@@ -3692,7 +3692,7 @@ body.auth-ready .boot-placeholder { display: none; }
 #tipsLightbox { padding: 20px; }
 #tipsLightboxContent {
     background: white;
-    /* Compact-dialog family, not the card radius (v18.90). */
+    /* Compact-dialog family, not the card radius. */
     border-radius: var(--radius-xl);
     padding: 28px 28px 24px;
     /* The dialogs' width, not the forms': a Tips panel is prose to read (owner, 29 Nov 2026), and at 340px Pay's
@@ -3702,16 +3702,16 @@ body.auth-ready .boot-placeholder { display: none; }
     box-shadow: var(--shadow-3);
 }
 .tips-lb-title {
-    font-size: var(--type-large);   /* content-panel title role — unified across overlays (v18.29) */
+    font-size: var(--type-large);   /* content-panel title role — unified across overlays */
     font-weight: 700;               /* every panel title's weight; 800 was the Tips' alone (lightbox review R1-12) */
     color: var(--primary-blue);
     margin-bottom: 16px;
-    text-wrap: balance;   /* a div, so the heading rule's balance missed it: "How to read the Links / Selector" (polish, 29 Nov 2026) */
+    text-wrap: balance;   /* a div, so the heading rule's balance missed it: "How to read the Links / Selector" */
     /* Clear of the ✕, as `.picker-head` is: the 44px `.lb-close` at `right: 14px` takes the panel's last 58px,
-       and 28px of padding + 32 = 60. "🙋 Password Reset Requests" ran 8px under it at 360px (Nov 2026). */
+       and 28px of padding + 32 = 60. "🙋 Password Reset Requests" ran 8px under it at 360px. */
     padding-right: 32px;
 }
-/* THE ✕ AND THE TITLE STAY WHILE THE TIPS SCROLL (laptop polish, 13 Nov 2026), as `.picker-top` does: a
+/* THE ✕ AND THE TITLE STAY WHILE THE TIPS SCROLL, as `.picker-top` does: a
    long panel scrolled them away. The block fills the panel's top padding, and `top` is minus that padding,
    because a sticky box stops at the scroller's padding edge: at rest and stuck, nothing moves. */
 .tips-lb-top { position: sticky; top: -28px; z-index: 1; display: flow-root; background: white; margin: -28px -28px 0; padding: 28px 28px 0; }
@@ -3733,7 +3733,7 @@ body.auth-ready .boot-placeholder { display: none; }
     /* Per-row hairline dividers dropped (v18.69 light-polish): a divider under every row read as a
        dense ledger. The icon tint-chip column + row spacing separate the rows more calmly now. */
 }
-.tips-lb-item > span:last-child { text-wrap: pretty; }   /* out of the global p rule's reach: lines ended on one word (26 Nov 2026) */
+.tips-lb-item > span:last-child { text-wrap: pretty; }   /* out of the global p rule's reach: lines ended on one word */
 /* Each emoji sits in a soft rounded tint chip — anchors the icon column and gives the panel
    structure, matching the Account-status pills. Neutral container; the emoji carries its own colour. */
 .tips-lb-icon {
@@ -3764,7 +3764,7 @@ body.auth-ready .boot-placeholder { display: none; }
    is up). Navy like the toast, but not a pill nor nowrap: a sentence to read to the end, three lines at 375px. */
 #slowSaveNotice {
     position: fixed;
-    /* the side insets too — in landscape the Dynamic Island takes one edge (v24.61) */
+    /* the side insets too — in landscape the Dynamic Island takes one edge */
     left: max(16px, env(safe-area-inset-left));
     right: max(16px, env(safe-area-inset-right));
     bottom: calc(max(24px, env(safe-area-inset-bottom)) + 52px);

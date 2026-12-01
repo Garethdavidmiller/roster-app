@@ -21,7 +21,7 @@ export const SELECTED_MEMBER = 'myb_roster_selected_member';
 
 /** Whether the Calendar is in TEAM WEEK VIEW — written by calendar-team-view.js on every toggle,
  *  and read back at boot by calendar-app.js (which surface to build). calendar-access.js read it too
- *  until the provisional paint was retired (26 Sep 2026).
+ *  until the provisional paint was retired.
  *
  *  It joined this file at v23.46, having been three bare literals in three modules since it shipped.
  *  Nothing was wrong with them — all three spellings matched — but the failure mode is the one this
@@ -29,7 +29,7 @@ export const SELECTED_MEMBER = 'myb_roster_selected_member';
  *  `=== '1'` is false, and a Team View member silently boots into the month grid instead. */
 export const TEAM_VIEW = 'myb_team_view';
 
-/** The member's OWN roster, kept so the Calendar opens instantly (v24.59). Written and read only
+/** The member's OWN roster, kept so the Calendar opens instantly. Written and read only
  *  by calendar-snapshot.js; DELETED by session.js `clearSession()`, which is every sign-out — two
  *  modules, one spelling, and a typo here would leave a member's shifts on a shared device. */
 export const CALENDAR_SNAPSHOT = 'myb_cal_snapshot';

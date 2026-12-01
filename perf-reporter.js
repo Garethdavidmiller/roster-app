@@ -86,7 +86,7 @@ let _followedRelease = null;
 /**
  * Did a RELEASE cause this page load? Read once per load and remembered, because two reporters need
  * the answer and the marker can only be consumed once: App Speed labels the load's wait `readyUpdate`,
- * and the Usage card does not count it as a page view at all (v25.00) — a reload the app did to itself
+ * and the Usage card does not count it as a page view at all — a reload the app did to itself
  * is not somebody opening a page, and in September it was about one Calendar open in seven.
  * `recordUsage` runs before `recordPageLatency` on every page, so before this was shared the first
  * reader would have taken the marker from the second. Best-effort; never throws.
@@ -111,7 +111,7 @@ const PAGE_READY_MARK = 'myb-page-ready';
 
 /**
  * Resolves with the `ready` timestamp the moment `markPageReady` stamps — the fix for a metric that
- * was silently sampling a fifth of its own population (v21.16).
+ * was silently sampling a fifth of its own population.
  *
  * `recordPageLatency` used to read the mark table at the instant it was called, and recorded `ready`
  * only if the mark was already there. On the Calendar those two sit on separate promise chains, so
@@ -207,12 +207,12 @@ function _loadStartEpoch() {
     } catch { return Date.now(); }
 }
 
-/** milestone id → performance.mark name. `rosterSnapshot` (v24.85) is the Calendar painting a member's
+/** milestone id → performance.mark name. `rosterSnapshot` is the Calendar painting a member's
  *  own stored roster before the sign-in check answers (calendar-snapshot.js) — the moment they first
  *  SEE their shifts, which `ready` does not time: that is the grid after the check. It reports only
  *  when it happened, so an open with no stored copy gives it no time. The other rungs it shared this
  *  table with (`authBoot`, `access`, `rosterCached`, `rosterLive`) were retired with the card blocks
- *  that read them (Oct 2026).
+ *  that read them.
  *  @type {Record<string, string>} */
 const MILESTONE_MARKS = { rosterSnapshot: 'myb-roster-snapshot' };
 /** @type {Record<string, (t: number) => void>} */
@@ -246,7 +246,7 @@ let _readyRequested = false;
 /**
  * Mark the instant this page's MAIN CONTENT is on screen and usable.
  *
- * ── WHY THIS EXISTS (v20.80) ────────────────────────────────────────────────────────────────────
+ * ── WHY THIS EXISTS ────────────────────────────────────────────────────────────────────
  *
  * `fcp` is the first pixel painted, which on the Calendar is the SPLASH, and `domReady` fires when
  * the module scripts finish, while the Calendar can still be blank (measured with the auth restore
@@ -254,7 +254,7 @@ let _readyRequested = false;
  * moment its own content is genuinely usable — the Calendar's first grid render, and the pages whose
  * `.container` is hidden until `body.auth-ready`.
  *
- * ── STAMPED AFTER THE FRAME THAT SHOWS IT (Oct 2026) ────────────────────────────────────────────
+ * ── STAMPED AFTER THE FRAME THAT SHOWS IT ────────────────────────────────────────────
  *
  * Callers mark at the end of their own setup, and on four pages synchronous work still followed in
  * the same task, so the mark landed before the screen did. The stamp now waits for the next frame

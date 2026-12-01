@@ -7,7 +7,7 @@
  * ── THE FACT ────────────────────────────────────────────────────────────────────────────────────
  *
  * In a home-screen web app on iOS 27, `window.print()` does nothing: no sheet, no error, no
- * `beforeprint`. The same tap in a Safari tab prints. WebKit bug 325259 (25 Sep 2026) places the
+ * `beforeprint`. The same tap in a Safari tab prints. WebKit bug 325259 places the
  * fault "in web app support code outside WebKit", tracked by Apple internally; it is not fixed in
  * 27.0.1 and there is no page-side workaround. This app has FIVE print controls — the Calendar's
  * About panel and its `p` key, the five guides' ⤓ PDF buttons (and the FIP guide's per-country

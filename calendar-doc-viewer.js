@@ -40,7 +40,7 @@ const DOCS = {
 /**
  * A document that IS uploaded but whose link this app will not open (`isSafeStorageUrl`). It was
  * worded as `empty` — "No … has been uploaded yet" — which sent the reader away believing there was
- * nothing to read, and the admin never heard of a broken link (whole-app check, 17 Nov 2026).
+ * nothing to read, and the admin never heard of a broken link.
  * @param {{ label: string }} d
  */
 const unopenableText = (d) => `The latest ${d.label} can’t be opened — please tell the admin.`;
@@ -137,7 +137,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     const titleEl  = /** @type {HTMLElement} */ (document.getElementById('docViewerTitle'));
     const bodyEl   = /** @type {HTMLElement} */ (document.getElementById('docViewerBody'));
     const closeBtn = /** @type {HTMLElement} */ (document.getElementById('docViewerClose'));
-    // ── THE OUTCOME IS SPOKEN (whole-app review, 10 Nov 2026) ─────────────────────────────────────────
+    // ── THE OUTCOME IS SPOKEN ─────────────────────────────────────────
     // "Loading…" became "No … uploaded yet" or "Sign in to read…" with no focus move
     // and no live region, so a screen-reader user heard the dialog open and then nothing. Every
     // message now goes into ONE status line that stays in the body (index.html), so the change itself
@@ -171,7 +171,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
 
     const lb = createLightbox({
         overlay, content, closeBtn,
-        // ── OPENED OVER THE HUDDLE VIEWER, IT IS DRAWN OVER IT (whole-app review, 10 Nov 2026) ──────
+        // ── OPENED OVER THE HUDDLE VIEWER, IT IS DRAWN OVER IT ──────
         // The Huddle viewer is a full-bleed panel in the notice band (index.css, `--z-notice`); this is
         // an ordinary lightbox in the band below it. A document tap no longer closes the Huddle (the
         // tap is not a Back press — the interceptor below), so opened while it is up this one would sit
@@ -188,7 +188,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         // `_pendingKey`. Closed while it still said "Loading…", before access was decided, it IS:
         // the reader had not been asked for anything, so closing was "not now", and the grant that
         // follows a moment later re-opened the viewer by itself over whatever they had gone back to
-        // (whole-app check, 17 Nov 2026). calendar-huddle-viewer.js gives such a tap up the same way.
+        // calendar-huddle-viewer.js gives such a tap up the same way.
         onClose: () => {
             if (!_decided && _waitingSeq === _openSeq) _pendingKey = null;
             _openSeq++; _viewing = null;
@@ -201,7 +201,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     // THE GRANT FINISHES A TAP THE LOCK HELD BACK — whoever signed in is entitled to
     // the document, and it is the one they came for. A later tap on another document replaces it.
     docAccess.onChange((open) => {
-        // A LOCK WHILE A DOCUMENT IS OPEN OR LOADING (v24.56, auth review) — as the Huddle viewer
+        // A LOCK WHILE A DOCUMENT IS OPEN OR LOADING — as the Huddle viewer
         // does: invalidate the read in flight, so it cannot render an "Open" button for a reader no
         // longer entitled to it, and say what unlocks it instead of leaving the document up.
         if (!open && _viewing) {
@@ -216,7 +216,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         openDoc(key);
     });
 
-    // A TAP THE LOCK HELD SURVIVES A RELOAD (whole-app review, 10 Nov 2026). A sign-in on a locked
+    // A TAP THE LOCK HELD SURVIVES A RELOAD. A sign-in on a locked
     // Calendar reloaded the page until v26.40 (now only on a page granted before, `finishSignIn`), and
     // the hash was consumed at the tap — so "or sign in" brought the member back to a Calendar with no
     // document. The held tap is written down as the page unloads and taken back at the foot of this
@@ -312,7 +312,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
                     showMessage(unopenableText(d), 'doc-viewer-empty'); return;
                 }
                 showMessage('', 'doc-viewer-loading');   // the button speaks for itself, and takes focus
-                // A COPY THIS DEVICE COULD NOT CHECK IS LABELLED (v26.60 review, D-L1). Offline, the read
+                // A COPY THIS DEVICE COULD NOT CHECK IS LABELLED. Offline, the read
                 // answers from this device's cache, and an older issue it holds came back as "the latest"
                 // with nothing to say so — a "Latest Retail Circular" notification tapped on a weak signal
                 // opened last week's. The Huddle viewer and the month grid say it in these words and this
@@ -366,7 +366,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         }
     }
 
-    // ── A TAP IS NOT A BACK PRESS, AND LEAVES NO DEAD ENTRY (whole-app review, 10 Nov 2026) ─────────
+    // ── A TAP IS NOT A BACK PRESS, AND LEAVES NO DEAD ENTRY ─────────
     // A hash navigation fires `popstate` before `hashchange`, and overlay.js reads every popstate as
     // Android Back — so a document tap closed whatever was open (the Huddle viewer included) and left
     // that overlay's history entry behind it. Claimed here, the tap closes nothing. And the entry it
