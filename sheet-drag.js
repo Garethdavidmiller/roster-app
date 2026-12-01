@@ -7,34 +7,31 @@
  * Owns: whether a panel is a sheet NOW (`isSheet`), the drag (`wireSheetDrag`) and the decision it makes as a
  * pure function (`dragOutcome`, for sheet-drag.test.mjs).
  * Does NOT own: the sheets' SHAPE and slide (shared.css, "BOTTOM SHEETS ON A PHONE", `.lb-sheet`), a panel's
- * content, its lifecycle (`createLightbox`, overlay.js, never bypassed), or the day panel's lift of the tapped
- * day (calendar-day-sheet.js, the one sheet that moves the page).
- * Every page may import it: no imports, nothing touched at import, so a module unit-tested in Node
- * (select-sheet.js) can load it.
+ * content, its lifecycle (`createLightbox`, overlay.js, never bypassed), or the day panel's lift of the
+ * tapped day (calendar-day-sheet.js, the one sheet that moves the page).
+ * No imports, nothing touched at import, so a module unit-tested in Node (select-sheet.js) can load it.
  *
  * ONE DRAG FOR EVERY SHEET. `wireSheetDrag` takes the panel's own parts — its handle, its `.lb-content` and
- * its lightbox's close — and keeps no state outside the call, so each sheet is one call with its own
- * elements and no two sheets can come to feel different. A new sheet is an `.lb-sheet` overlay, an
- * `.lb-sheet-grab` handle in its panel and one more call, never a copy of this file.
+ * its lightbox's close — and keeps no state outside the call, so no two sheets can come to feel different. A
+ * new sheet is an `.lb-sheet` overlay, an `.lb-sheet-grab` handle and one more call, never a copy of this
+ * file.
  *
- * WHETHER IT IS A SHEET IS THE STYLESHEET'S ANSWER. shared.css's phone query sets `--lb-sheet: 1` on every
- * sheet's panel, and this module reads that rather than a width of its own: the breakpoint lives in the CSS,
- * so the drag cannot act on a centred panel the CSS has not made a sheet.
+ * WHETHER IT IS A SHEET IS THE STYLESHEET'S ANSWER: shared.css's phone query sets `--lb-sheet: 1` on every
+ * sheet's panel and this reads that, so the drag cannot act on a centred panel the CSS has not made a sheet.
  *
- * A DRAG ENDS IN THE LIGHTBOX'S OWN CLOSE, never a hand-rolled hide: the close is what takes the Back entry
- * off, gives focus back to the control that opened the panel and unlocks the page, so a panel dragged away
- * leaves the history exactly as the ✕ (or Cancel) does — and a picker dragged away has picked nothing. The
- * drag only moves the panel (`--sheet-drag`, which the open rule's transform reads) and decides; while a
- * finger is down the panel wears `.is-dragging`, which takes its transition away so it follows the finger,
- * and giving it back on release is what animates the snap or the slide away. Pointer Events, so a finger, a
- * mouse and a pen are one handler (CLAUDE.md); a handle is never inside the Calendar's `#calendarDisplay`,
+ * A DRAG ENDS IN THE LIGHTBOX'S OWN CLOSE, never a hand-rolled hide: the close takes the Back entry off,
+ * gives focus back and unlocks the page, so a panel dragged away leaves history exactly as the ✕ does — and a
+ * picker dragged away has picked nothing. The drag only moves the panel (`--sheet-drag`, which the open
+ * rule's transform reads) and decides; while a finger is down the panel wears `.is-dragging`, which removes
+ * its transition so it follows the finger, and giving it back on release animates the snap or slide. Pointer
+ * Events, so finger, mouse and pen are one handler (CLAUDE.md); a handle is never inside `#calendarDisplay`,
  * so the month swipe (calendar-swipe.js) never sees the gesture.
  *
- * THE HANDLE IS FOR A POINTER ONLY; THE ✕ IS THE CLOSE (owner, 29 Nov 2026). Named "Close" beside the ✕, a
- * screen reader heard two closes in one dialog, and Tab stopped on both. So every handle is `aria-hidden`
- * and `tabindex="-1"`: never announced, never a Tab stop, and its press takes no focus (`preventDefault` on
- * `pointerdown`), so focus never lands on a control the accessibility tree does not have. A tap on it still
- * closes, and a drag still drags; the ✕ (the month picker's Cancel) answers Enter, Space and Escape as before.
+ * THE HANDLE IS FOR A POINTER ONLY; THE ✕ IS THE CLOSE (owner, 29 Nov 2026): a second "Close" was heard twice
+ * and stopped Tab twice. So every handle is `aria-hidden` and `tabindex="-1"`, and its press takes no focus
+ * (`preventDefault` on `pointerdown`), so focus never lands on a control the accessibility tree does not
+ * have. A tap still closes and a drag still drags; the ✕ (the month picker's Cancel) answers Enter, Space and
+ * Escape.
  */
 
 /** Past this fraction of the sheet's height, a release closes it. */

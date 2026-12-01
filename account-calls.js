@@ -1,35 +1,37 @@
 // @ts-check
 /**
  * account-calls.js — the browser's side of three ACCOUNT endpoints: the admin's Reset
- * (`resetMemberPassword`), the admin's provisioning audit (`getAccountSetupGaps`) and the
- * locked-out member's reset request
- * (`requestPasswordReset`).
+ * (`resetMemberPassword`), the admin's provisioning audit (`getAccountSetupGaps`) and the locked-out member's
+ * reset request (`requestPasswordReset`).
  *
- * A factory with the one Firebase handle it needs injected (`auth`) — the shape own-password.js took,
- * for the same reason: it left firebase-client.js when that reached its size cap
- * (coordinator-ratchet.test.mjs), and firebase-client.js builds it once and re-exports the three under
- * their old names, so no caller changed and firebase-client.test.mjs still drives them through the real
- * module. Imports nothing from firebase-client.js, so the two make no cycle (import-graph.test.mjs).
+ * A factory with the one Firebase handle it needs injected (`auth`), as own-password.js: firebase-client.js
+ * builds it once and re-exports the three under their old names, so firebase-client.test.mjs drives them
+ * through the real module. Imports nothing from firebase-client.js, so the two make no cycle
+ * (import-graph.test.mjs).
  *
- * The one rule all three keep: a deadline ABOVE the endpoint's own ceiling (fetch-timeout.js), and a
- * WRITE that times out says it may still have happened — the server can finish after we stop waiting.
+ * The one rule all three keep: a deadline ABOVE the endpoint's own ceiling (fetch-timeout.js), and a WRITE
+ * that times out says it may still have happened — the server can finish after we stop waiting.
  */
 
 import { fetchWithTimeout, isFetchTimeout } from './fetch-timeout.js';
 import { functionUrl } from './function-url.js';
 
-/** The code `resetMemberPassword` gives a failure BEFORE anything was sent: the admin's sign-in could not be renewed
- *  (offline, most often), so the request never left this device and nothing was reset — the one failure that knows
- *  that for certain, which Operations says beside Retry (operations-reset.js `resetFailure`). */
+/**
+ * The code `resetMemberPassword` gives a failure BEFORE anything was sent: the admin's sign-in could not be
+ * renewed (offline, most often), so nothing was reset — the one failure that knows that for certain, which
+ * Operations says beside Retry (operations-reset.js `resetFailure`).
+ */
 export const RESET_NOT_SENT = 'reset/not-sent';
 
 /**
  * @param {{ auth: { currentUser: any } }} deps
  */
 export function buildAccountCalls({ auth }) {
-    /** Admin-only Cloud Function that resets a member's Firebase password back to their surname default
-     *  and stamps `passwordStatus.resetAt` (server-side). Mirrors operations-account-setup.js's setupRosterAuth caller:
-     *  a FRESH admin ID token as a Bearer header on every call. */
+    /**
+     * Admin-only Cloud Function that resets a member's Firebase password back to their surname default and
+     * stamps `passwordStatus.resetAt` (server-side). As operations-account-setup.js's setupRosterAuth caller:
+     * a FRESH admin ID token as a Bearer header on every call.
+     */
     const RESET_PASSWORD_URL = functionUrl('resetMemberPassword');
 
     /**
@@ -40,9 +42,9 @@ export function buildAccountCalls({ auth }) {
      */
     async function resetMemberPassword(memberName, { lostDevice = false } = {}) {
         const user = auth.currentUser;
-        // NOTHING HAS BEEN SENT YET, and with no admin signed in nothing can be (whole-app review, 24 Nov 2026): marked as
-        // the renewal failure below is, the row says nothing changed rather than a bare "Retry".
-        // `signedOut`: no signal is not the cause here, and Retry cannot mend it (review of v26.72).
+        // NOTHING HAS BEEN SENT YET, and with no admin signed in nothing can be: marked as the renewal
+        // failure below is, so the row says nothing changed rather than a bare "Retry". `signedOut`: no
+        // signal is not the cause here, and Retry cannot mend it.
         if (!user) throw Object.assign(new Error('No admin is signed in here, so the reset was not sent'), { code: RESET_NOT_SENT, signedOut: true });
         // NOTHING HAS BEEN SENT YET (18 Nov 2026). A renewal that fails here meant the request never left this device,
         // and it reached the page as an unmarked error: a bare "Retry" with no reason. Marked, it says nothing changed.
@@ -79,17 +81,12 @@ export function buildAccountCalls({ auth }) {
      * Which roster members are not properly set up, and which leavers still can sign in (admin only —
      * enforced server-side). A pure read: nothing is created, disabled or re-claimed by asking.
      *
-     * Unlike `getSignInStats` this one returns NAMES, deliberately — a count of provisioning gaps the
-     * admin cannot act on is worse than no count at all. Both groups are named after the button that
-     * fixes them rather than after what went wrong: everything in `setUp` is fixed by Set up accounts,
-     * `leavers` needs the separate confirmed disable sweep.
+     * Unlike `getSignInStats` this returns NAMES, deliberately — a count of gaps the admin cannot act on is
+     * worse than none. Both groups are named after the button that fixes them: everything in `setUp` is fixed
+     * by Set up accounts; `leavers` needs the separate confirmed disable sweep.
      *
-     * `refused` present means the server could not see the roster's accounts at all and declined to
-     * answer — **which is not the same as "no gaps"** and must never be rendered as one.
-     *
-     * (A `pinLockout` field — the retired staff PIN's station-wide block — rode on this answer until
-     * the PIN's server release, Nov 2026. Nothing reads it any more.)
-     *
+     * `refused` present means the server could not see the roster's accounts and declined to answer — **which
+     * is not the same as "no gaps"** and must never be rendered as one.
      * @returns {Promise<{ refused?: string, setUp: {name: string, why: 'no-account'|'other-member'|'disabled'|'claims'|'unstamped'}[], leavers: string[] }>}
      */
     async function getAccountSetupGaps() {
@@ -109,12 +106,10 @@ export function buildAccountCalls({ auth }) {
     const REQUEST_RESET_URL = functionUrl('requestPasswordReset');
 
     /**
-     * Ask the admin to reset a member's password. Called from the LOGIN OVERLAY, by someone who is
-     * therefore NOT signed in — so unlike every other function caller here it sends **no auth token**.
-     * That is the whole reason this route exists as a server endpoint: a locked-out member has no Firebase
-     * identity, so they cannot write to Firestore at all (the `resetRequests` rules deny every client
-     * write). The endpoint validates the name against the server-owned roster and records a request; it
-     * never resets anything.
+     * Ask the admin to reset a member's password. Called from the LOGIN OVERLAY by someone NOT signed in, so
+     * it sends **no auth token** — the reason this route is a server endpoint: a locked-out member cannot
+     * write to Firestore at all (the `resetRequests` rules deny every client write). The endpoint validates
+     * the name against the server-owned roster and records a request; it never resets anything.
      * @param {string} memberName  the name the member picked in the login dropdown (never free-typed)
      * @returns {Promise<any>}
      */
@@ -133,8 +128,8 @@ export function buildAccountCalls({ auth }) {
             return await r.json();
         } catch (err) {
             // The request MAY have been recorded — the server writes the row before responding. So the
-            // login overlay's copy for this case says "couldn't confirm", never "not sent"; a member
-            // told it failed would ask again, and the throttle would then silently drop the repeat.
+            // overlay says "couldn't confirm", never "not sent": a member told it failed would ask again, and
+            // the throttle would silently drop the repeat.
             if (isFetchTimeout(err)) throw new Error('Timed out waiting for the server — your request may still have been sent.', { cause: err });
             throw err;
         }
