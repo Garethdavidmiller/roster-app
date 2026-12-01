@@ -63,14 +63,10 @@ export function fmtHrsMins(h) {
 }
 
 /**
- * Build the estimate summary rows (#summary): Regular/Total pay → back pay → HPP → pension →
- * tax → NI → Student Loan → estimated take-home. `slLines` is the loan rows, from `buildLoanLines`.
- * `taxCode` and `taxCodeRecognised` are what `computeTax` read and whether it knew it: an unknown code
- * gets a line under Income Tax saying the figure is on the standard allowance (`taxCodeNotRecognised`).
- * `taxPayLimited` is `computeTax`'s `payLimited`: the Year to Date figures asked for more tax than the
- * payslip pays, which only a mistyped figure does, so the row says to check them. `taxYtdMisfit` is
- * its `ytdMisfit` — figures that do not fit the code, and so were not used — and `ytdFrom` the payday
- * of the payslip they came from ("23 Oct"), for the line that says so (`ytdMisfitNote`).
+ * The estimate summary rows (#summary): pay → back pay → HPP → pension → tax → NI → Student Loan → take-home.
+ * `slLines` from `buildLoanLines`. `taxCodeRecognised` false → a line saying the figure is on the standard
+ * allowance. `taxPayLimited` (`payLimited`) → check the figures. `taxYtdMisfit` (`ytdMisfit`) with `ytdFrom`
+ * → the figures did not fit the code and were not used (`ytdMisfitNote`).
  * @param {{
  *   _bpThisPeriod:number, _hppForPeriod:number, gross:number, grossWithBp:number,
  *   _bpIsEstimate:boolean, _hppIsEstimate:boolean, pension:number, sacGross:number,
@@ -106,19 +102,12 @@ export function buildSummaryRows(d) {
 }
 
 /**
- * The Student Loan and Postgraduate Loan rows of the summary — `slLines` above. NEVER SILENT while a
- * loan is active: a £0 always says why. One line builder serves both loans so the two rows cannot
- * drift (the Postgraduate row once lost the "only just above the threshold" case and called pay ABOVE
- * its threshold "under" it). Per loan: a deduction; £0 because Plan 5 is not repayable that tax year;
- * £0 under the threshold; or £0 because pay only just exceeds it, so the 9%/6% rounds under £1.
- *
- * The stop-deducting payslip outranks the per-period skip (a loan that has stopped is the stronger
- * fact), and either one covers BOTH loans, so it is ONE row, like the single breakdown line. Its words
- * are what the payslip shows, never "repaid in full": moved to direct debit with a balance still owed
- * is the Student Loans Company's normal endgame (.claude/rules/paycalc.md → Deductions STOP).
- *
- * A threshold is penny-floored for DISPLAY exactly as `computeSL` floors it, or the figure in brackets
- * could read 1p above the one the deduction was worked out against.
+ * The Student Loan and Postgraduate Loan rows. NEVER SILENT while a loan is active: a £0 always says why
+ * (Plan 5 not repayable that year; under the threshold; or only just above, so the deduction rounds under
+ * £1). One builder for both loans, so they cannot drift.
+ * The stop-deducting payslip outranks the per-period skip; either covers BOTH loans, so ONE row. Its words
+ * are what the payslip shows, never "repaid in full" (.claude/rules/paycalc.md → Deductions STOP).
+ * The threshold is penny-floored for DISPLAY exactly as `computeSL` floors it.
  * @param {{ sacGross:number, plan:string, planLabel:string, pgLoan:boolean, slUnder:number,
  *   slPost:number, slSkip:boolean, slPaidOff:boolean, paidOffDay?:string, sl:Record<string, any>,
  *   tyLabel:string }} d  `sl` is the tax year's loan table (`getThresholds(…).sl`), which also says
@@ -188,18 +177,9 @@ export function ytdMisfitNote(misfit, code, from = '') {
 }
 
 /**
- * The qualifier under the take-home figure when it carries more than the regular period.
- *
- * A SECOND LINE, not a parenthetical, since v20.53. As a suffix it made the app's most-read label
- * ("Estimated take-home pay (inc. estimated back pay & HPP)") wrap to two lines and then, because
- * `.sum-row` is `space-between` with no gap, run straight into the £ figure beside it — reported from
- * a real phone. The fix is two-part and both halves matter: the `gap` in paycalc.css stops ANY long
- * label touching its figure, and this keeps the qualifier off the headline so the row reads as one
- * line plus a note rather than a wrapped sentence with a number embedded in it.
- *
- * It also states BOTH estimate flags. The old nested ternary took `_bpIsEstimate` for the combined
- * case, so an estimated HPP alongside a confirmed back pay was silently described as confirmed.
- *
+ * The qualifier under the take-home figure when it carries more than the regular period. A SECOND LINE, not a
+ * parenthetical: as a suffix the label wrapped into the £ figure on a real phone (paycalc.css's `gap` is the
+ * other half). States BOTH estimate flags (one ternary once called an estimated HPP confirmed).
  * @param {{ _bpThisPeriod:number, _hppForPeriod:number, _bpIsEstimate:boolean, _hppIsEstimate:boolean }} d
  * @returns {string} '' when the figure is just the period's own pay
  */
@@ -280,59 +260,22 @@ export function buildBreakdownRows(d) {
 }
 
 /**
- * The "check against your payslip" verdict line (v18.42 — review item 3): the member types the
- * take-home printed on a PAID payslip and this states, calmly, how close the estimate is —
- * self-serve trust in the maths, and a way to catch their own entry mistakes. Pure; returns ''
- * with no figure entered (quiet default).
- *
- * Bands (|actual − estimated|):
+ * The "check against your payslip" line: the member types a PAID payslip's take-home and this says calmly how
+ * close the estimate is. Pure; '' with no figure.
  *   < 1p   → exact match
- *   ≤ £2   → within the expected cumulative-PAYE rounding (the payslip-regression tolerance —
- *            payroll computes tax cumulatively, the estimate per period)
+ *   ≤ £2   → within cumulative-PAYE rounding (the payslip-regression tolerance)
  *   ≤ £25  → close; the TAX CODE first, then the Year to Date card
- *   larger → the TAX CODE and the PENSION first, then hours / absence / back pay / payroll
- *            corrections / a student loan that was NOT deducted on that payslip (the documented
- *            less-accurate cases from the result card's own caveat)
- *
- * ── THE ESTIMATE'S OWN SETTINGS COME FIRST ─────────────────────────────────────────────
- *
- * A colleague's estimate ran £111.51 over her payslip with every hour right: the calculator was
- * taking no pension and the default tax code where her payslip shows £151.86 and 1182L. This line
- * sent her to her hours, absence and back pay — every one a dead end — and named neither setting.
- * Those two are the likeliest cause of a large gap and the quickest to check, so the line now
- * states what THIS estimate used before anything else. It still guesses nothing about the payslip:
- * they are facts about the estimate's own inputs, and the member compares them with the paper.
- *
- * The close band names the code alone — a pension is never that small a gap, and a wrong code is
- * exactly that size (£23.20 on hers). It comes BEFORE the Year to Date advice on purpose: Year to
- * Date figures make a wrong code WORSE, because the cumulative method applies the wrong allowance
- * to every payslip of the year at once. Measured on her figures, the next payslip: £23.20 out
- * without them, £207.60 with them.
- *
- * Only a plain code — letters and digits, which is every real PAYE code — is quoted. Anything else
- * is described instead, so nothing typed into the Tax Code box is written into the page as markup.
- *
- * ── A CODE THE CALCULATOR DOES NOT RECOGNISE IS NEVER QUOTED AS APPLIED ─────────────────
- *
- * Anything `computeTax` cannot read — "OT" typed with a letter O for the payslip's 0T, "1182" with
- * no letter, "DO" — is priced on the standard allowance. v24.87 still said "this estimate uses tax
- * code OT", which was false, and worse than silence: "OT" and "0T" look alike, so the member read
- * the settings as matching the payslip and was sent on to their hours — measured £233.40 out on an
- * emergency-coded payslip. 0T is what a new starter is given, the person the Year to Date notice was
- * written for. So an unrecognised code is named as unrecognised, with the zero-not-O hint when the
- * typed code holds an O, and the Year to Date advice is held back: with a wrong code those figures
- * make the estimate worse.
- *
- * ── WHERE YEAR TO DATE FIGURES ARE IN USE, THE LINE NAMES THE PAYSLIP THEY COUNT FROM ──
- *
- * The card stamps a first entry with the latest PAID payslip, and between a payslip's cut-off and
- * its payday a member may already hold the next one and copy from it: the estimate then counts that
- * payslip's pay twice — £193.40 out on 22 Oct, the day the Calendar's Year to Date notice first
- * asked members to copy the figures. The card names its payslip, but a member chasing a gap reads
- * THIS line, so a large gap names it too, after the two settings. A close gap is never this cause
- * (a payslip's whole pay counted twice is not £25), and it drops the advice to enter the figures,
- * which are already in.
- *
+ *   larger → the TAX CODE and the PENSION first, then hours / absence / back pay / corrections / an undeducted loan
+ * THE ESTIMATE'S OWN SETTINGS COME FIRST: a colleague £111.51 out with every hour right had no pension and
+ * the default code set, and the line sent her to dead ends. They are facts about the estimate's inputs, not
+ * guesses. The close band names the code alone, BEFORE the Year to Date advice: Year to Date figures make a
+ * wrong code WORSE (£23.20 out without, £207.60 with). Only a plain alphanumeric code is quoted — nothing
+ * typed becomes markup.
+ * A CODE THE CALCULATOR DOES NOT RECOGNISE IS NEVER QUOTED AS APPLIED (priced on the standard allowance):
+ * "OT" said as applied looked like 0T and sent a member to their hours, £233.40 out. Named as unrecognised,
+ * with the zero-not-O hint when it holds an O, and no Year to Date advice.
+ * WHERE YEAR TO DATE FIGURES ARE IN USE, A LARGE GAP NAMES THE PAYSLIP THEY COUNT FROM: copied from a payslip
+ * after the one stamped, that pay counts twice (£193.40 out). A close gap is never this cause.
  * @param {number} actual    take-home printed on the payslip (0/absent → '')
  * @param {number} estimated the app's take-home for the same payslip
  * @param {{ taxCode?: string, recognised?: boolean, pension?: number, ytdFrom?: string }} [used] what
@@ -396,21 +339,13 @@ export function buildActualCheck(actual, estimated, used = {}) {
 }
 
 /**
- * The estimate-vs-payslip comparison table — the four other payslip lines beside the
- * long-standing net check. One row per line the member has actually typed; a line left blank
- * renders nothing, because an absent figure is not a £0 claim.
- *
- * THE DIFFERENCE STATES ITSELF AND EXPLAINS NOTHING. A row says the payslip's tax is £1.40 more
- * — it never guesses why, because a confident wrong cause is worse than an honest gap. The one
- * place causes are (carefully) discussed stays the net verdict line, which has owned that wording
- * since v18.42.
- *
- * LIKE WITH LIKE. `gross` is the payslip's pay figure, its "Taxable Pay" line, and that comes AFTER
- * the pension (paycalc.md → payslip line names; the breakdown's own note says the payslip's figure is
- * lower than the Total pay row by the pension). So the estimate's `gross` is its pay after the
- * pension — the summary's "Pay after pension deduction" — and the row carries the payslip's name for
- * it. Set against the Total pay row, a perfect estimate showed the whole pension as a difference.
- *
+ * The estimate-vs-payslip comparison table: one row per line the member typed (blank renders nothing — absent
+ * is not a £0 claim).
+ * THE DIFFERENCE STATES ITSELF AND EXPLAINS NOTHING: a confident wrong cause is worse than an honest gap;
+ * causes are discussed only in the net verdict line.
+ * LIKE WITH LIKE: the payslip's "Taxable Pay" comes AFTER the pension (paycalc.md → payslip line names), so
+ * the estimate's `gross` is "Pay after pension deduction" — against Total pay, a perfect estimate showed the
+ * whole pension as a difference.
  * @param {{ actual: {gross: number|null, pension: number|null, tax: number|null,
  *   ni: number|null, net: number|null},
  *   estimate: {gross: number, pension: number, tax: number, ni: number, net: number} }} d

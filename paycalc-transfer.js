@@ -1,21 +1,13 @@
 // @ts-check
 /**
- * paycalc-transfer.js — back up and restore the pay calculator's device-local data.
+ * paycalc-transfer.js — back up and restore the pay calculator's device-local data: the backup FORMAT, key
+ * selection, the import validation ladder and re-keying. Storage, files and clipboard are
+ * paycalc-transfer-card.js's; the key builders paycalc-migrations.js's.
  *
- * Owns: the backup FORMAT, key selection, the import validation ladder, and re-keying.
- * Does NOT own: reading/writing localStorage, files, or the clipboard (paycalc-transfer-card.js),
- *   or the key builders themselves (paycalc-migrations.js).
- * Edit here for: the blob schema, what is eligible for backup, or an import rule.
- *
- * WHY THIS EXISTS. Pay calculator data lives in localStorage, which is per-ORIGIN — so it does not
- * follow the member between `garethdavidmiller.github.io` and `myb-roster.web.app`, and it does not
- * survive a new phone or cleared browser data. Everything else the app holds is in Firestore and
- * moves with the account; this is the one thing that does not, deliberately (pay data is kept off
- * the server — see .claude/rules/paycalc.md → Example payslips).
- *
- * Every function here is PURE. That is the point: the import path decides whether to overwrite a
- * member's entire pay history, so its rules have to be testable without a browser, a file picker,
- * or a live localStorage.
+ * Pay data lives in per-ORIGIN localStorage, deliberately off the server (.claude/rules/paycalc.md → Example
+ * payslips), so it does not follow a member between the two addresses or to a new phone. Every function is
+ * PURE: the import decides whether to overwrite a member's whole pay history, so its rules must be testable
+ * without a browser.
  */
 
 import { DEVICE_KEYS, memberSlug, PAY_DATA_GENERATION, keyOwnerSlug } from './paycalc-migrations.js';
@@ -78,21 +70,10 @@ export function selectBackupKeys(allKeys, prefix) {
 }
 
 /**
- * Read everything a backup will carry — or say exactly what could not be read, and carry nothing.
- *
- * A BACKUP IS WHOLE OR IT IS NOT MADE (Nov 2026). The card read each value with `lsGet`, which answers
- * null both for "nothing there" and for "storage would not answer", and skipped the nulls — so a
- * device holding two payslips whose second read was refused downloaded the first alone, counted one
- * payslip, and showed the ordinary download line. A member keeps that file as THE copy of their pay
- * history. So the list of keys and every value are CHECKED reads (`lsKeysChecked` / `lsGetChecked`,
- * ls.js): one that fails means no file at all, and the card names what it could not read.
- *
- * A key the list named that then reads back ABSENT (removed in another tab between the two) is simply
- * not there any more, and is left out: that read worked.
- *
- * The reads are injected, like `applyRestore`'s, so the refusal is testable against a storage that
- * fails on demand.
- *
+ * Read everything a backup will carry — or name what could not be read, and carry nothing. A BACKUP IS WHOLE
+ * OR IT IS NOT MADE (Nov 2026): skipping refused reads produced a partial file the member kept as THE copy.
+ * Keys and values are CHECKED reads (`lsKeysChecked` / `lsGetChecked`); a key that reads back ABSENT (removed
+ * in another tab) is simply left out. Reads are injected, so refusal is testable.
  * @param {object} io
  * @param {() => { ok: boolean, keys: string[] }} io.listKeys  `lsKeysChecked`
  * @param {(k: string) => { ok: boolean, value: string|null }} io.read  `lsGetChecked`
@@ -160,17 +141,10 @@ export function unreadableBackupLine(failure, prefix, button, nothing) {
 }
 
 /**
- * Summarise a set of keys in terms a member recognises — payslips and tax years, not key counts.
- *
- * Delegates to `inventoryOf`, which classifies against the ONE key table. Until v22.14 this
- * counted tax years from a hand-written regex naming five of the nine per-year key types, so a
- * year whose only data was a confirmed setup, a recorded HPP or a Year-to-Date source simply did
- * not appear — an undercount on the card that exists to say what you are carrying to a new phone.
- *
- * The RETURN SHAPE is deliberately the flat one it has always been (`taxYears` a count, not a
- * list): it is written into every backup blob as `counts`, and a blob field is read by app
- * versions that do not exist yet. The card asks `inventoryOf` directly for the rich form.
- *
+ * Summarise keys as payslips and tax years, via `inventoryOf` and the ONE key table (a hand-written regex
+ * once missed four of nine per-year key types). The RETURN SHAPE stays flat (`taxYears` a count): it is
+ * written into every blob as `counts`, read by future versions. The card asks `inventoryOf` for the rich
+ * form.
  * @param {string[]} keys
  * @param {string} prefix
  */
@@ -203,12 +177,8 @@ export function buildBackup({ entries, member, slug, appVersion, exportedAt, pre
 }
 
 /**
- * The import validation ladder. Nothing is written until this returns ok — a half-applied restore
- * over someone's pay history is the worst outcome available here.
- *
- * Returns a RESULT rather than throwing, so the card can render each refusal in the member's own
- * terms instead of surfacing an exception.
- *
+ * The import validation ladder: nothing is written until this returns ok (a half-applied restore is the worst
+ * outcome). Returns a RESULT, so the card words each refusal for the member.
  * @param {string} text the pasted or uploaded file contents
  * @param {{ currentSlug: string }} ctx the namespace of the member doing the importing
  * @returns {{ ok: false, error: string }
@@ -406,62 +376,22 @@ export function backupFilename(member, when) {
 
 /**
  * Apply a restore as an all-or-nothing REPLACE over a storage that cannot do transactions.
- *
- * ── WHY THIS IS A MODULE AND NOT A LOOP IN THE CARD ───────────────
- *
- * The previous ladder lived inline in `paycalc-transfer-card.js` and had a hole that its own
- * comments show it was trying to avoid. It snapshotted only the keys that ALREADY EXISTED, so:
- *
- *   device holds        : old-period
- *   backup contains     : old-period, new-period-1, new-period-2
- *   storage fills up on : new-period-2
- *
- * Rollback restored `old-period` — and left `new-period-1` behind, because a key that did not
- * exist before was in neither the snapshot nor the rollback. The integrity check then looked at
- * the same original-keys-only snapshot, found it intact, and told the member **"nothing was
- * changed"** over a pay history that had just silently gained a period. That is precisely the
- * half-merged state the card's comments call the worst outcome, produced by the code meant to
- * prevent it.
- *
- * The fix is that the unit of work is the UNION of what is there and what is arriving — never
- * just one side. Rolling back a creation means DELETING it, not restoring a value it never had.
- *
- * ── THE SECOND HALF: A DELETE THAT FAILS IS ALSO A FAILED REPLACE ──────────────────────────────
- *
- * Surplus keys — present on the device, absent from the backup — must genuinely disappear, or the
- * "replace" is a merge wearing a replace's label. `lsDel` swallows storage errors exactly like
- * `lsSet` does, so the removals have to be READ BACK too. They were not, so a restore could report
- * success with the member's old periods still sitting underneath the new ones.
- *
- * ── DEPENDENCIES ARE INJECTED, DELIBERATELY ────────────────────────────────────────────────────
- *
- * `get`/`set`/`del` are passed in rather than imported from ls.js. This is the module that decides
- * whether somebody's entire pay history is overwritten, so its rules have to be testable against a
- * storage that FAILS ON DEMAND — which a real browser will not do to order, and which is the only
- * interesting case here. Every failure path below is exercised in paycalc-transfer.test.mjs.
- *
- * Ordering is load-bearing and unchanged from v19.17: WRITE first, verify, then delete the surplus.
- * The obvious wipe-then-write order makes the common failure catastrophic, because a swallowed
- * write error on a device that has stopped accepting writes leaves the member wiped and told
- * "Restored".
- *
- * ── THE THIRD HALF: A READ THAT FAILS IS NOT AN ABSENT KEY (Nov 2026) ──────────────────────────
- *
- * The snapshot of what was here used to be taken with `lsGet`, which answers null for a refused read
- * exactly as for a key that is not there. One refused read of an existing payslip, then one refused
- * write, and the rollback "put back" that payslip by DELETING it — and with the snapshot saying null
- * and the key now gone, the check agreed and the card said "nothing was changed". So every read here
- * is CHECKED (`lsGetChecked`):
- *
- *   · Before the first write, every original the restore will touch is read. Absent is recorded as
- *     CONFIRMED absence; a read that fails stops the restore with nothing written ('unreadable').
+ * THE UNIT OF WORK IS THE UNION of what is there and what is arriving: a snapshot of existing keys only left
+ * a newly created key behind on rollback and then said "nothing was changed". Rolling back a creation means
+ * DELETING it.
+ * A DELETE THAT FAILS IS ALSO A FAILED REPLACE: surplus keys must genuinely go, read back (`lsDel` swallows
+ * errors like `lsSet`), or the "replace" is a merge.
+ * DEPENDENCIES ARE INJECTED so every failure path is exercised against a storage that FAILS ON DEMAND
+ * (paycalc-transfer.test.mjs).
+ * ORDER IS LOAD-BEARING: WRITE first, verify, then delete the surplus — wipe-then-write leaves a member wiped
+ * and told "Restored" when writes are being swallowed.
+ * A READ THAT FAILS IS NOT AN ABSENT KEY (Nov 2026) — every read is CHECKED (`lsGetChecked`):
+ *   · Before the first write, every original to be touched is read; absent is CONFIRMED absence; a failed
+ *   read stops with nothing written ('unreadable').
  *   · A write is verified only by a read that worked and matches.
- *   · A rollback puts each original back exactly — rewrites what had a value, deletes what was
- *     confirmed absent — and is then VERIFIED, key by key, with checked reads. `restored: true` only
- *     when every key reads back as it was; otherwise 'part-restored', which the card words as what it
- *     is: some of this device's pay data may now be the backup's.
- *   · A surplus key is gone only when a read that worked finds nothing.
- *
+ *   · A rollback restores each original exactly and is VERIFIED key by key: `restored: true` only if all read
+ *   back; else 'part-restored', which the card words as what it is.
+ *   · A surplus key is gone only when a working read finds nothing.
  * @param {object} io
  * @param {(k: string) => { ok: boolean, value: string|null }} io.read - a CHECKED read (`lsGetChecked`)
  * @param {(k: string, v: string) => void} io.set

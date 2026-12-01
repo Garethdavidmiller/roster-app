@@ -2,20 +2,14 @@
 /**
  * paycalc-backpay-accrual.js — what a pay award owes, period by period. PURE: no DOM, no storage.
  *
- * Owns: the award arithmetic — `awardWindow` (which payslips an award covers), `_accrueBackPayPeriod`
- *   (one period's arrears), `awardWindowFactor`
- *   (the April fraction of the first period), `_awardBackdateDate` (1 April), `paidInPeriodNum`
- *   (the payslip a decided award lands on) — and `awardLumpNonPremium`, the share of that lump that
- *   is basic and London Allowance rather than premium pay.
- * Does NOT own: the back-pay CARD (paycalc-backpay.js; it, paycalc-hpp.js, paycalc-settings.js
- *   and the tests all import from here, never through the card), or which figure sits in which box
- *   (paycalc-backpay-state.js).
+ * Owns: `awardWindow` (which payslips an award covers), `_accrueBackPayPeriod` (one period's arrears),
+ * `awardWindowFactor` (the April fraction of the first period), `_awardBackdateDate` (1 April),
+ * `paidInPeriodNum` (the payslip a decided award lands on) and `awardLumpNonPremium` (the lump's basic +
+ * London share). Not the card (paycalc-backpay.js — it, paycalc-hpp.js, paycalc-settings.js and the tests
+ * import from here) or which figure sits in which box (paycalc-backpay-state.js).
  *
- * WHY IT IS A MODULE OF ITS OWN (moved from paycalc-backpay.js, Nov 2026). The Holiday Pay
- * Premium's rough Year to Date estimate has to take the lump's non-premium share OUT of a member's
- * Taxable Pay (owner, 10 Nov 2026), and it must reuse this arithmetic rather than keep a second copy
- * of it. paycalc-backpay.js already imports paycalc-hpp.js, so the premium module could not import
- * the card without a cycle. The arithmetic never needed the card; this is the seam.
+ * Its own module because the HPP rough estimate needs `awardLumpNonPremium` (owner, 10 Nov 2026) and
+ * paycalc-backpay.js already imports paycalc-hpp.js — a cycle otherwise.
  */
 
 import { RATE_125, RATE_150, RATE_300, capHours, awardFromForYear } from './paycalc-calc.js';
@@ -47,16 +41,10 @@ export function paidInPeriodNum(periods, awardFrom) {
 // ── THE AWARD WINDOW ──────────────────────────────────────────────────────────
 
 /**
- * The payslips an award's back pay covers — the ONE definition (Nov 2026 debt pass; the back-pay
- * card, `awardGrade` and the Holiday Pay Premium's rough Year to Date figure each wrote it out): the
- * award tax year's own payslips, from its first, that were paid BEFORE the award was applied (a
- * decided award's `londonAllowFrom` — on and after it the payslip already carries the new rate; an
- * undecided award has no date, so the whole year), and none after `capNum`.
- *
- * The cap is the CALLER's, and the callers differ on purpose or by history — each passes exactly what
- * it applied before: the card stops at the payslip before the one the lump is paid in and at today's
- * (`calcBackPay`); `awardGrade` at today's; the premium's lump split at none, because a decided
- * award's payslips before its date have all been paid.
+ * The payslips an award's back pay covers — the ONE definition: the award year's payslips, from its first,
+ * paid BEFORE the award was applied (a decided award's `londonAllowFrom`; undecided → the whole year), none
+ * after `capNum`. The cap is the CALLER's: the card stops before the lump's payslip and at today's
+ * (`calcBackPay`); `awardGrade` at today's; the premium's lump split at none.
  * @param {Array<{num:number, payday:Date}>} periods  - getPeriods()
  * @param {{label:string, first:number, last:number}|null|undefined} awardTy - a TAX_YEARS entry
  * @param {{ capNum?: number, awardFrom?: Date|null }} [opts]
@@ -87,43 +75,17 @@ export function _awardBackdateDate(awardTy) {
 }
 
 /**
- * How much of a period's SHIFT WINDOW falls on or after the award's backdate — 0…1 (v21.79).
- *
- * ── WHY THIS EXISTS: THE APP WAS 19% HIGH ───────────────────────────────────────────────────────
- *
- * A period is 28 days of SHIFTS paid six days after its cut-off, so the first period of a tax year
- * covers work done largely in MARCH. The award is backdated to 1 April, and the accrual used to
- * include that whole period — charging the rise against three weeks of work the award does not
- * cover.
- *
- * Measured against the real 28 Aug 2026 payslip (VAL-PAY-001, settled): the app estimated £977.69
- * where payroll paid £821.68. The first period in the window (paid 10 Apr 2026, shifts 8 Mar –
- * 4 Apr) is only 4 days in scope, and the app counted all 28.
- *
- * ── THE EVIDENCE THAT THIS IS THE RIGHT SHAPE ───────────────────────────────────────────────────
- *
- * The London Allowance settles it exactly. Its uplift is a flat £9.94 a period with no hours in it,
- * so it isolates the WINDOW from everything else: 4/28 + 4 whole periods × £9.94 = £41.18, and the
- * arrears inside that payslip's London line are £41.18 to the penny. The basic component agrees to
- * within £2.30 (0.5%) and the premiums to within a few pounds — close enough for a figure the card
- * calls "roughly", and the residual is payroll's own daily rounding, not a different rule.
- *
- * ── WHAT IT DELIBERATELY DOES NOT DO ────────────────────────────────────────────────────────────
- *
- * It scales the period's WHOLE accrual, premiums included, even though payroll paid the premiums of
- * the part-week ending 4 April in full. Splitting premiums by week is impossible here: hours are
- * stored per PERIOD, not per week, so there is nothing finer to apportion. The approximation costs
- * a few pounds on one period a year and is stated as an estimate; inventing a weekly split from
- * period totals would look more precise and be less true.
- *
- * It also MULTIPLIES with a joiner's pro-rate rather than taking the longer of the two. Both are
- * suffixes of the same period — employment starts mid-period and runs to the end, and so does the
- * award window — so the exact answer is the shorter suffix, not the product, and the product
- * under-counts. It is left as a product because reaching `min` from here means unpicking the
- * pro-rate already baked into `effContr`, and no member can currently hit it: the earliest start
- * date on the roster is 20 Apr 2026, well clear of the one period a year where the two overlap.
- * Fix it properly if a March joiner ever appears, and not before.
- *
+ * How much of a period's SHIFT WINDOW falls on or after the award's backdate — 0…1.
+ * WHY: the first period of a tax year is mostly MARCH shifts, and counting it whole made the app 19% high
+ * against the real 28 Aug 2026 payslip (VAL-PAY-001: £977.69 vs £821.68; that period has only 4 days in
+ * scope).
+ * THE EVIDENCE: the London uplift (flat £9.94 a period, no hours) isolates the window — 4/28 + 4 × £9.94 =
+ * £41.18, the payslip's arrears to the penny; basic agrees within 0.5%, the residual being payroll's daily
+ * rounding.
+ * NOT DONE: premiums are scaled too, though payroll paid that part-week's in full — hours are stored per
+ * PERIOD, so a weekly split would be invented precision (a few pounds, stated as an estimate). And it
+ * MULTIPLIES with a joiner's pro-rate where the exact answer is the shorter suffix: unreachable today
+ * (earliest start 20 Apr 2026); fix it if a March joiner appears, not before.
  * @param {{start?: Date, cutoff?: Date}} p a period from getPeriods()
  * @param {Date|null} backdatedFrom
  * @param {number} [periodDays]
@@ -143,17 +105,12 @@ export function awardWindowFactor(p, backdatedFrom, periodDays = PERIOD_CONFIG.P
 // ── ONE PERIOD'S ARREARS ──────────────────────────────────────────────────────
 
 /**
- * PURE per-period back-pay arithmetic — no DOM, no storage. Extracted from calcBackPay so the
- * money maths is unit-testable (paycalc-periods.test.mjs); calcBackPay maps DOM/storage to these
- * numbers and renders. Mirrors calculate()'s hour capping: Saturday hours cap at contracted,
- * bank-holiday hours cap at the remaining normal hours.
- *
- * PRECONDITION: rateDiff/londonDiff are ≥ 0 (calcBackPay zeroes an invalid pair before calling).
- *
+ * PURE per-period back-pay arithmetic (unit-tested in paycalc-periods.test.mjs; calcBackPay maps DOM/storage
+ * to these numbers). Mirrors calculate()'s capping: Saturday hours cap at contracted, bank-holiday at the
+ * remaining normal hours.
+ * PRECONDITION: rateDiff/londonDiff are ≥ 0 (calcBackPay zeroes an invalid pair).
  * backPay = contracted basic diff + premium-bucket diffs + peer diff + pro-rated London diff.
- * varPay  = the HPP-accruing portion — premium buckets only (contracted basic, peer pay and the
- *           London diff are excluded, mirroring _varPayForPeriod).
- *
+ * varPay  = the HPP-accruing portion — premium buckets only (as _varPayForPeriod).
  * @param {{ effContr: number, proRateFactor: number, peer?: number, rateDiff: number, londonDiff: number,
  *           windowFactor?: number,
  *           hours: { satHrs?: number, bhHrs?: number, bhOtHrs?: number, otHrs?: number,
@@ -188,20 +145,13 @@ export function _accrueBackPayPeriod(i) {
 // ── THE LUMP'S NON-PREMIUM SHARE ──────────────────────────────────────────────
 
 /**
- * The share of a decided award's back-pay lump that is NOT premium pay: the basic arrears on
- * contracted hours and peer-training days, and the London Allowance arrears, each scaled by the
- * award window — every rate from the RECORD, never from the card's boxes (owner, 10 Nov 2026).
- *
- * The rough Year to Date estimate of the Holiday Pay Premium takes 7.69% of whatever premium pay is
- * inside a Taxable Pay figure, and once the payslip carrying the lump is covered, the lump is inside
- * it too. Its premium arrears are premium pay and stay in; this is what comes out. It is the card's
- * own accrual with no hours in it — the premium terms are exactly the ones that need hours — summed
- * from penny-rounded rows as the card sums them, so for a member with no premium pay it equals the
+ * The share of a decided award's lump that is NOT premium pay — basic arrears on contracted hours and peer
+ * days, and London arrears, each scaled by the window, every rate from the RECORD (owner, 10 Nov 2026). The
+ * HPP rough estimate takes 7.69% of the premium pay inside Taxable Pay, which then includes the lump; this is
+ * what comes out. Summed from penny-rounded rows as the card sums them, so with no premium pay it equals the
  * card's lump to the penny.
- *
- * Returns null when any rate it needs is not on record (the CES 2025/26 award's old rate): a figure
- * not on record is never guessed (invariant 1), and the caller says the estimate may include it.
- *
+ * Null when a needed rate is not on record (CES 2025/26's old rate): never guessed (invariant 1); the caller
+ * says the estimate may include it.
  * @param {{ window: any[], auth: Record<string, number|null>, backdate: Date|null,
  *           effContr: (p: any) => number, proRateFactor: (p: any) => number, peerDays: (p: any) => number }} a
  *   `window` — the award's own payslips paid before it was applied; `auth` — resolveAuthoritativeRates.
