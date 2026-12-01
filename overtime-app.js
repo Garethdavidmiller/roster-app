@@ -1,19 +1,12 @@
 // @ts-check
 /**
- * overtime-app.js — coordinator for overtime.html.
+ * overtime-app.js — coordinator for overtime.html: the access gate, session/login wiring, the tab surfaces
+ * and the member's own forms. The reviewer's side is overtime-review-controller.js; every RULE is the
+ * server's (functions/overtime-core.js), every WORD overtime-format.js's, the network overtime-data.js's.
  *
- * Owns: the access gate, the session/login wiring, the tab surfaces and the member's own forms. The
- * reviewer's side — the planning horizon, week selection and workspace — is
- * overtime-review-controller.js, whose header says why the horizon is the point of this page. Every
- * RULE is the server's (functions/overtime-core.js), every WORD overtime-format.js's; the network
- * lives in overtime-data.js.
- *
- * ── BETA ACCESS IS A CLIENT COURTESY, NOT THE BOUNDARY ──────────────────────────────────────────
- *
- * The gate below decides what to RENDER. The real controls are elsewhere and are unaffected by it:
- * Firestore gives ordinary members nothing, and every endpoint re-checks the claim server-side.
- * Someone who types the URL sees a short "not available" panel because that is kinder than a blank
- * page — not because it stops them.
+ * BETA ACCESS IS A CLIENT COURTESY, NOT THE BOUNDARY: the gate decides what to RENDER; Firestore gives
+ * members nothing and every endpoint re-checks the claim. A typed URL gets a short "not available" panel
+ * because that is kinder than a blank page.
  */
 
 import { CONFIG, escapeHtml as esc } from './roster-data.js';   // esc: every innerHTML value goes through it
@@ -133,23 +126,12 @@ export function init() {
 
     // ── Access gate — the start-up every card-opening page shares (page-start.js) ─────────────────────
 
-    // DECIDE FROM THE LOCAL SESSION, not from `getAuthSnapshot()` — which is what the start-up does.
-    //
-    // The auth store is often still `initialising` when a coordinator runs, and `requirePageAuth`
-    // maps that to `pending` — which every other page can treat as "carry on", because they admit
-    // any named member. This page has a ROLE requirement, so pending-as-allow rendered the whole
-    // workspace to an ordinary member for as long as the store took to settle. The data was never
-    // at risk (Firestore gives them nothing and every endpoint re-checks the claim) but they were
-    // shown a form they could not submit, which is worse than a clear "not yet".
-    //
-    // The local session is the client's own identity assertion and is available synchronously.
-    // `auth-policy` is explicitly CLIENT UX rather than a boundary, so feeding it that is honest —
-    // and it produces an answer immediately, which is the whole difficulty here.
-    //
-    // PAUSED (owner, Nov 2026; OVERTIME_AVAILABILITY.md → Paused) is decided FIRST, so everyone gets the same answer,
-    // signed in or not: a refusal for every visitor. Nothing is queried and no sign-in is offered: the endpoints are
-    // undeployed while it is off. A refusal leaves `sessionReady` settled `false` (the start-up's), because nothing on
-    // this path needs Firebase but other modules await that one-shot promise.
+    // DECIDE FROM THE LOCAL SESSION, not `getAuthSnapshot()`: the store is often still `initialising` →
+    // `pending`, and this page's ROLE requirement made pending-as-allow show an ordinary member a form they
+    // could not submit. The local session is synchronous, and `auth-policy` is client UX, not a boundary.
+    // PAUSED (owner, Nov 2026; OVERTIME_AVAILABILITY.md → Paused) is decided FIRST, for everyone: a refusal,
+    // nothing queried, no sign-in (the endpoints are undeployed). `sessionReady` stays settled `false`, as
+    // other modules await it.
     startPage({ page: 'overtime', label: 'Overtime',
         decide: (_session, byPolicy) => (overtimeEnabled() ? byPolicy() : PAUSED),
         // Signed out: the drawer first (so an unauthorised visitor can leave), then the card. After the sign-in the
@@ -280,23 +262,13 @@ export function init() {
     }
 
     /**
-     * Keep the page honest across a deadline it sat open through.
-     *
-     * The realistic failure is a phone pocketed and re-woken — a form opened at 11:50 still said
-     * "open" at 12:05 — so the trigger is the page BECOMING VISIBLE near a deadline, or after one has
-     * passed since the screen was read (`shouldResyncClock`), never a timer: a timer burns battery
-     * all afternoon to catch a case that, when it matters, always arrives through this event.
-     *
-     * ── IT RE-RENDERS ONLY WHEN A PHASE ACTUALLY CHANGED, AND THEN ONLY IF IT MUST ──────────────
-     *
-     * Reloading the card near every deadline would WIPE a half-filled form under the member's thumb,
-     * which is worse than the stale line it fixes. So this re-reads state (which also refreshes the
-     * clock offset `submitDisposition` uses) and compares phases. A rebuild is right for
-     * `FINAL_OPEN → CLOSED`, whose picks the server would refuse anyway, and wrong for
-     * `INITIAL_OPEN → FINAL_OPEN`, where the form stays submittable — answering at 11:58 and
-     * reopening at 12:02 lost five days' answers until v20.86. So a still-open move is handed to the
-     * form to absorb (`setPhase` repaints the head and touches nothing else); only a form that must
-     * lose its controls is rebuilt.
+     * Keep the page honest across a deadline it sat open through (a phone pocketed at 11:50 still said "open"
+     * at 12:05). The trigger is the page BECOMING VISIBLE near or past a deadline (`shouldResyncClock`),
+     * never a battery-burning timer.
+     * IT RE-RENDERS ONLY WHEN A PHASE CHANGED, AND THEN ONLY IF IT MUST: a reload would WIPE a half-filled
+     * form. It re-reads state (refreshing the clock offset) and compares phases: `FINAL_OPEN → CLOSED`
+     * rebuilds; `INITIAL_OPEN → FINAL_OPEN` is absorbed by the form (`setPhase` repaints the head only) —
+     * rebuilding there once lost five days' answers.
      */
     function wireDeadlineResync() {
         document.addEventListener('visibilitychange', async () => {
@@ -335,21 +307,13 @@ export function init() {
     }
 
     /**
-     * Ask before throwing away answers the member has not submitted.
-     *
-     * Everything on this page that shows a form REPLACES the card body to do it — opening another
-     * week, going back to the list, a resync that has to rebuild. None of them could see that the
-     * form held unsaved work, because the answers live inside `renderWeekForm`'s closure; the handle
-     * it now returns is what makes the question askable at all.
-     *
-     * Deliberately NOT persisted. A draft in localStorage would be a second, invisible copy of a
-     * declaration about somebody's own availability, surviving sign-out on a shared station PC and
-     * capable of disagreeing with the server. In-session is the whole requirement: the loss this
-     * prevents happens seconds later, on the same page.
-     *
-     * THE LEAVE QUESTION'S TITLE AND BUTTONS (confirm review, Nov 2026): the drawer on this page asked
-     * page-session's question while this asked its own, under "Leave" and "Stay on this form", so one
-     * act had two wordings. Only the line is this page's, because "submitted" is this form's word.
+     * Ask before throwing away unsubmitted answers: every form-showing action REPLACES the card body, and
+     * only the handle `renderWeekForm` returns can see its answers.
+     * Deliberately NOT persisted: a localStorage draft of somebody's availability would survive sign-out on a
+     * shared PC and could disagree with the server; the loss prevented happens seconds later on the same
+     * page.
+     * Only the line is this page's ("submitted" is this form's word); the title and buttons are
+     * page-session's, so one act has one wording.
      * @returns {Promise<boolean>} true when it is safe to proceed
      */
     async function confirmDiscard() {
@@ -365,25 +329,12 @@ export function init() {
         // the member's own side FAILED and its error is worth being able to return to. Drawing it
         // from the CONFIG guess would flash a tab at a reviewer who turns out to have no form.
         setTabStrip(canReview && (canSubmit || mineFailed));
-        // Switch a reviewer to the workspace only when their own side genuinely has nothing —
-        // never when it FAILED. Switching on failure hides the error the member is looking at and
-        // replaces it with a different card, which reads as the page ignoring them.
-        //
-        // ── THE TAB STRIP ABOVE IS WHAT MAKES THAT SAFE ────────────────────────────────
-        //
-        // It used to appear only when BOTH surfaces existed, and that combination was a trap: a
-        // reviewer during the restricted beta has no form (`canSubmit` false), so a failed
-        // `getMyOvertimeState` — an endpoint for a surface they do not use — left them with a
-        // single "Couldn't load · Try again" card and NO ROUTE ANYWHERE. `otAllPanel` and `otTabs`
-        // both start `hidden` in overtime.html and `showPanel` is the only thing that unhides the
-        // panel, so Try again just re-reached the same state. Meanwhile `loadHorizon()` handles its
-        // own failure and resolves, so the horizon had very likely painted perfectly into a panel
-        // nobody could see — and the horizon is the one surface that shows a week NOBODY CREATED,
-        // which this module's header names as the feature's single catastrophic failure.
-        //
-        // Showing the tab strip on a failed member load fixes that without touching the rule above:
-        // the error keeps the screen it is on, and the workspace is one tap away rather than
-        // unreachable.
+        // Switch a reviewer to the workspace only when their own side genuinely has nothing — never when it
+        // FAILED (hiding the error reads as being ignored).
+        // THE TAB STRIP ABOVE IS WHAT MAKES THAT SAFE: shown on a failed member load too. Before, a beta
+        // reviewer with no form whose `getMyOvertimeState` failed had one "Couldn't load" card and NO ROUTE
+        // ANYWHERE, while the horizon — the surface showing a week NOBODY CREATED — painted into a hidden
+        // panel.
         if (canReview && !canSubmit && !mineFailed) showPanel('all');
     }
 
@@ -421,36 +372,12 @@ export function init() {
     }
 
     /**
-     * The member lands IN a form, never on a list of forms.
-     *
-     * ── WHY THIS IS NOT A PICKER ────────────────────────────────────────────────────────────────
-     *
-     * This used to open a form directly only when exactly ONE window was open, and show a
-     * tap-through list otherwise — reasonable when a reviewer created one week at a time, so one
-     * open window was the ordinary case and a list meant a genuine choice.
-     *
-     * Automatic creation fills the whole planning horizon, and a window stays open until
-     * eleven days before its week, so **several are open simultaneously, permanently**. The
-     * list stopped being the exception and became the only path: every member, every visit, tapped
-     * through an index before reaching anything they could fill in. That is a step that exists
-     * because of how the weeks are made, which is not a fact the member should have to care about.
-     *
-     * So a form is rendered directly, the other open weeks are listed beneath it for anyone who
-     * wants to answer further ahead, and closed weeks below that as history. Nothing is hidden; the
-     * ordering just matches the urgency.
-     *
-     * ── SOONEST-CLOSING, BUT ONLY AMONG THE ONES STILL TO DO ───────────────────────────
-     *
-     * It was the soonest-closing OPEN week full stop, which lands on a form that is already
-     * submitted whenever the nearest deadline belongs to a week the member has dealt with. The
-     * question the page is answering is "what do I need to do?", and a completed form is not an
-     * answer to it — so the member arrives at a green screen with the outstanding week one tap away
-     * in a list, which costs response rate for no reason.
-     *
-     * The fallback order still matters: an all-submitted member lands on the soonest-closing form
-     * (their most recent work, and the one they might still amend), and a member with nothing open
-     * lands on the newest closed week, read-only. Neither is a dead end.
-     *
+     * The member lands IN a form, never on a list of forms: automatic creation keeps several windows open at
+     * once, so a list made every visit a tap-through. A form is rendered directly, the other open weeks
+     * beneath it, closed weeks below as history.
+     * SOONEST-CLOSING, BUT ONLY AMONG THE ONES STILL TO DO ("what do I need to do?" — not an
+     * already-submitted form). Fallbacks: all submitted → the soonest-closing form (still amendable); nothing
+     * open → the newest closed week, read-only. Neither is a dead end.
      * @param {HTMLElement} host @param {any[]} windows
      */
     async function renderMine(host, windows) {
