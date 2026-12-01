@@ -141,7 +141,7 @@ test('paycalc: a CES promoted into management keeps the CES payslips — and a p
     await expect(page.locator('#badge-ot')).toContainText('£');
     // …and for the Year to Date card: figures typed here are said to be from this payslip, so not in use
     // on it. A payslip with no estimate has nothing for them to sharpen (18 Nov 2026).
-    await page.locator('#payslipCardToggle .card-toggle-arrow').click();
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
     await page.fill('#ytdPay', '12000');
     await page.dispatchEvent('#ytdPay', 'input');
     await page.fill('#ytdTax', '1500');
@@ -412,7 +412,7 @@ test('paycalc: the change of grade is said once — before the day, then never a
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await expect(note, 'said once: this device has been told').toBeHidden();
     // The dates stay where the note said they would be.
-    await page.locator('#settingsToggle .card-toggle-arrow').click();
+    await page.locator('#settingsToggle .collapse-chevron').click();
     await expect(page.locator('#gradeRosterLine')).toHaveText('The roster lists you as CEA until 21 November 2026, then CES from 22 November 2026.');
     expect(errors).toHaveLength(0);
 });
@@ -476,7 +476,7 @@ test('paycalc: a grade chosen by hand covers whole payslips from the one named; 
     await expect(page.locator('#gradeNote'), 'a chosen grade is the question\'s business, not the note\'s').toBeHidden();
 
     // And choosing it is done in Settings: CES from the payslip on screen.
-    await page.locator('#settingsToggle .card-toggle-arrow').click();
+    await page.locator('#settingsToggle .collapse-chevron').click();
     await expect(page.locator('#gradeFromField')).toBeVisible();
     await expect(page.locator('#gradeFrom')).toHaveValue('60');
     await page.locator('#gradeSelect').selectOption('roster');
@@ -502,7 +502,7 @@ test('paycalc: a grade chosen by hand starts from the payslip on screen', async 
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     const onScreen = await page.locator('#periodSelect').inputValue();
     await expect(page.locator('#hourlyRate'), 'premise: priced as the roster\'s CEA').toHaveValue(GRADES.cea.rate.toFixed(2));
-    await page.locator('#settingsToggle .card-toggle-arrow').click();
+    await page.locator('#settingsToggle .collapse-chevron').click();
     await page.locator('#gradeSelect').selectOption('ces');
     await expect(page.locator('#gradeFromField')).toBeVisible();
     await expect(page.locator('#gradeFrom'), 'the box names the payslip on screen').toHaveValue(onScreen);

@@ -79,8 +79,9 @@ const _els = {};
 };
 
 const { SK, periodKey, hppEstKey, ytdSrcKey } = await import('../paycalc-migrations.js');
-const { periodRate, getContr, settledRate, settledRateFor, awardGrade, gradeDaysFor, getEffectiveContr,
+const { periodRate, settledRate, settledRateFor, awardGrade, getEffectiveContr,
     isPeriodPriced, unpricedLineFor, settingsSummary } = await import('../paycalc-settings.js');
+const { getContr, gradeDaysFor } = await import('../paycalc-grade-setting.js');
 const { GRADES, AWARD_RATES, TAX_YEARS, awardRatesFor, awardFromForYear, getRateForPeriod, isPreAwardPeriod, taxYearForPeriod,
     computeGross, getLondonAllowanceForPeriod, HPP_FRACTION } = await import('../paycalc-calc.js');
 const { getPeriods } = await import('../paycalc-periods.js');

@@ -27,7 +27,7 @@ import { lsGet, lsGetChecked } from './ls.js';
 import { paySet, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
-import { fd, fdShort, fdLong, fdList, fmt, isDataEmpty } from './paycalc-format.js';
+import { fdShort, fdLong, fdList, fmt, isDataEmpty } from './paycalc-format.js';
 import { skippedAdvice } from './paycalc-unread.js';
 import { numVal } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade } from './paycalc-backpay-state.js';
@@ -564,7 +564,7 @@ export function calcBackPay() {
     _ratesLine.style.display = _allLocked ? '' : 'none';
     if (_allLocked) _ratesLine.innerHTML =
       `🔒 On record — hourly rate <strong>${fmt(/** @type {number} */ (_auth.oldRate))} → ${fmt(/** @type {number} */ (_auth.newRateInput))}</strong> · ` +
-      `London Allowance <strong>${fmt(/** @type {number} */ (_auth.oldLondon))} → ${fmt(/** @type {number} */ (_auth.newLondon))}</strong> per period`;
+      `London Allowance <strong>${fmt(/** @type {number} */ (_auth.oldLondon))} → ${fmt(/** @type {number} */ (_auth.newLondon))}</strong> a payslip`;
   }
 
   const oldRate   = parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById('oldRate')).value);
@@ -722,7 +722,7 @@ export function calcBackPay() {
         grandVarTotal += varPay;
         pCount++;
         rows += `<div class="bp-row">
-          <span class="bp-lbl">${fd(p.payday)} · P${payslipPeriodNum(p)}</span>
+          <span class="bp-lbl">${fdShort(p.payday)} · P${payslipPeriodNum(p)}</span>
           <span class="bp-val">${fmt(bpRow)}</span>
         </div>`;
       }
@@ -744,12 +744,12 @@ export function calcBackPay() {
     }
     // When the "On record" line already states the rates (_allLocked), the basis carries the count only.
     if (_allLocked) {
-      totalBasEl.textContent = `${pCount} period${pCount > 1 ? 's' : ''} backdated at the rates on record`;
+      totalBasEl.textContent = `${pCount} payslip${pCount > 1 ? 's' : ''} backdated at the rates on record`;
     } else {
       const parts = [];
       if (hasRate)   parts.push(`rate ${fmt(oldRate)} → ${fmt(newRate)}`);
       if (hasLondon) parts.push(`London Allowance ${fmt(oldLondon)} → ${fmt(newLondon)}`);
-      totalBasEl.textContent = `${pCount} period${pCount > 1 ? 's' : ''} backdated · ${parts.join(' · ')}`;
+      totalBasEl.textContent = `${pCount} payslip${pCount > 1 ? 's' : ''} backdated · ${parts.join(' · ')}`;
     }
 
     if (periodWrap) periodWrap.style.display = _periodDisplay;
@@ -786,7 +786,7 @@ export function calcBackPay() {
     noticeEl.style.display = 'block';
     setStatus(noticeEl, _joinedAfter
       ? 'ℹ️ You started after the period this award covers, so there is nothing to backdate for you.'
-      : 'ℹ️ Nothing to backdate yet — there are no paid periods between April and the selected payslip.');
+      : 'ℹ️ Nothing to backdate yet — there are no paid payslips between April and the selected payslip.');
     rowsEl.innerHTML = '';
     _resetBreakdown(rowsEl, breakdownBtn);
   }

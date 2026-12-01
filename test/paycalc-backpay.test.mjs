@@ -198,7 +198,7 @@ const { _accrueBackPayPeriod, awardWindowFactor, _awardBackdateDate, paidInPerio
     await import('../paycalc-backpay-accrual.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
 const { _decodeHours } = await import('../paycalc-hpp-reads.js');
-const { fd } = await import('../paycalc-format.js');
+const { fdShort: fd } = await import('../paycalc-format.js');
 
 // ── the 2026/27 award ───────────────────────────────────────────────────────────────────────────
 const TY = PERIOD_CONFIG.TAX_YEARS.find(/** @param {any} t */ t => t.label === '2026/27');

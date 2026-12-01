@@ -19,7 +19,7 @@
 import { printedStamp, formatClock } from './date-format.js';
 import { CONFIG, periodByNum, todaysPeriodNum, payslipPeriodNum, hasBoxingDay, jumpToTaxYear, isTaxYearVisible, visiblePeriods } from './paycalc-periods.js';
 import { wireIosTap } from './paycalc-inputs.js';
-import { fdShort, fdLong } from './paycalc-format.js';
+import { fdShort, fdLong, fdRange } from './paycalc-format.js';
 
 /**
  * Paint the header for payslip `p` (number `pNum`, tax year `ty`). onPeriodChange() calls it on every
@@ -37,11 +37,11 @@ export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeri
   prevBtn.disabled = (idx <= 0);
   nextBtn.disabled = (idx >= _navPeriods.length - 1);
   prevBtn.setAttribute('aria-label', idx <= 0
-    ? 'No earlier period available — this is the first one'
-    : 'View earlier period');
+    ? 'No earlier payslip available — this is the first one'
+    : 'View earlier payslip');
   nextBtn.setAttribute('aria-label', idx >= _navPeriods.length - 1
-    ? 'No later period available — this is the last one'
-    : 'View later period');
+    ? 'No later payslip available — this is the last one'
+    : 'View later payslip');
 
   // Show the ● today-period button only when not on the default (current) period
   const todayPeriodBtn = document.getElementById('todayPeriodBtn');
@@ -49,15 +49,13 @@ export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeri
     todayPeriodBtn.classList.toggle('hidden', pNum === _defaultPeriodNum);
   }
 
-  const startStr = fdShort(p.start);
-  const cutLongStr = fdLong(p.cutoff);
   // The payday is NOT repeated here (the select already reads "Paid 31 July 2026 · P20"): the meta
   // row carries the shift window, LABELLED "Hours worked", and the tax year; the P-badge cross-checks.
-  /** @type {HTMLElement} */ (document.getElementById('pmRange')).textContent   = `Hours worked ${startStr} – ${cutLongStr}`;
+  /** @type {HTMLElement} */ (document.getElementById('pmRange')).textContent   = `Hours worked ${fdRange(p.start, p.cutoff)}`;
   /** @type {HTMLElement} */ (document.getElementById('pmSub')).textContent     = `Tax year ${ty.label}`;
   /** @type {HTMLElement} */ (document.getElementById('periodBadge')).textContent = `P${payslipPeriodNum(p)}`;
-  // fdLong, not fd: the picker above says "Paid 28 August 2026", and the most-read line of the page
-  // must not spell the same date "28 Aug 26" a foot below it.
+  // fdLong: the picker above says "Paid 28 August 2026", and the most-read line of the page must not
+  // spell the same date another way a foot below it.
   /** @type {HTMLElement} */ (document.getElementById('netPeriod')).textContent   = `Paid ${fdLong(p.payday)}`;
 
   const boxing = hasBoxingDay(p);

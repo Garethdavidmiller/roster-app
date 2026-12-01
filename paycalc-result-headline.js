@@ -40,10 +40,11 @@
  * makes no decision about who may see it — the gate stays with the caller, where the identity is.
  */
 
-import { fmt, fdShort } from './paycalc-format.js';
+import { fmt, fdShort, estimated } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { parseSmartFloat } from './roster-data.js';
 import { buildActualCheck, buildActualComparison } from './paycalc-breakdown.js';
+import { openCard } from './card-collapse.js';
 
 /**
  * The words, with no DOM and no money maths. One object per render, so a test can hold both
@@ -87,11 +88,12 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
     // What the estimate INCLUDES, when it includes something a member would otherwise not expect.
     // Only on the card: the sticky strip stays compact, and it is the payslip identity that has to
     // survive scrolling, not the composition.
-    const suffix = bpThisPeriod > 0 && hppForPeriod > 0
-        ? `inc. ${bpIsEstimate ? 'est. ' : ''}back pay & HPP`
-        : bpThisPeriod > 0 ? `inc. ${bpIsEstimate ? 'est. ' : ''}back pay`
-        : hppForPeriod > 0 ? `inc. HPP${hppIsEstimate ? ' estimate' : ''}`
-        : null;
+    // Each part hedged by its OWN flag: the combined case once took back pay's for both.
+    const parts = [
+        ...(bpThisPeriod > 0 ? [estimated('back pay', bpIsEstimate)] : []),
+        ...(hppForPeriod > 0 ? [estimated('HPP', hppIsEstimate)] : []),
+    ];
+    const suffix = parts.length ? `inc. ${parts.join(' & ')}` : null;
 
     return {
         netLabel: suffix ? `💷 Estimated take-home pay (${suffix})` : '💷 Estimated take-home pay',
@@ -258,16 +260,9 @@ export function renderYtdLine(from) {
 
 /**
  * The line's button opens the Year to Date card, brings it into view and puts the cursor in its
- * first box. The card is opened through its header, as the `#payslipCard` deep link does
- * (overlay.js → openCardNamedByHash), so the card's own open state and arrow follow.
+ * first box, through card-collapse.js → openCard, as the `#payslipCard` deep link does.
  */
 export function wireYtdLine() {
-  document.getElementById('netYtdNudgeBtn')?.addEventListener('click', () => {
-    const body = document.getElementById('payslipCardBody');
-    if (body && !body.classList.contains('open')) {
-      document.getElementById('payslipCardToggle')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    }
-    document.getElementById('payslipCard')?.scrollIntoView({ block: 'start' });
-    /** @type {HTMLInputElement | null} */ (document.getElementById('ytdPay'))?.focus({ preventScroll: true });
-  });
+  document.getElementById('netYtdNudgeBtn')?.addEventListener('click',
+    () => openCard('payslipCard', 'payslipCardBody', 'payslipCardToggle', { focusId: 'ytdPay' }));
 }

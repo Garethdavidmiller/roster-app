@@ -233,10 +233,8 @@ export function updatePriorHpp(ty, { hold = false } = {}) {
     if (document.activeElement !== input) /** @type {HTMLInputElement} */ (input).value = stored;
     /** @type {HTMLInputElement} */ (input).disabled = hold || (!inHand && !_anyStored);
   }
-  // The entry apparatus must not go stale once a figure is confirmed: the "enter when the
-  // payslip arrives" note only shows while EMPTY, and the hint flips to how to undo.
-  const actNote = document.getElementById('priorHppActualNote');
-  if (actNote) actNote.classList.toggle('hidden', hasActual);
+  // The entry apparatus must not go stale once a figure is confirmed: the hint says when the box
+  // opens while it is EMPTY, and flips to how to undo once a figure is in it.
   const actHint = document.getElementById('priorHppActualHint');
   // The premium joins a take-home only through the opt-in tick in that payslip's green note, so the
   // hint says where that is rather than promising the take-home changes on its own.

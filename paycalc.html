@@ -277,8 +277,8 @@
       </div>
       <div class="card-header-actions">
         <span class="card-year-chip" id="settingsPeriodChip"></span>
-        <button type="button" class="help-btn" data-help="settings" aria-label="Help: Settings">?</button>
-        <span class="card-toggle-arrow">▼</span>
+        <button type="button" class="btn-card-tips" data-card="settings" aria-label="Help: Settings">?</button>
+        <span class="collapse-chevron" id="settingsChevron">▾</span>
       </div>
     </div>
     <div class="card-body collapsible-body" id="settingsBody">
@@ -468,7 +468,7 @@
              so the peek line was pure duplication. -->
 
       </div>
-      <button type="button" class="help-btn" data-help="hours" aria-label="Help: Your Hours">?</button>
+      <button type="button" class="btn-card-tips" data-card="hours" aria-label="Help: Your Hours">?</button>
     </div>
     <div class="card-body">
 
@@ -865,8 +865,8 @@
              visible even while the card is collapsed. Written by _updateYtdNote. -->
         <span class="card-year-chip ytd-status-chip" id="ytdStatusChip"></span>
         <span class="card-year-chip" id="ytdYearChip"></span>
-        <button type="button" class="help-btn" data-help="accuracy" aria-label="Help: Year to Date Figures">?</button>
-        <span class="card-toggle-arrow">▼</span>
+        <button type="button" class="btn-card-tips" data-card="accuracy" aria-label="Help: Year to Date Figures">?</button>
+        <span class="collapse-chevron" id="payslipCardChevron">▾</span>
       </div>
     </div>
     <div class="card-body collapsible-body" id="payslipCardBody">
@@ -918,8 +918,8 @@
       </div>
       <div class="card-header-actions">
         <span class="card-year-chip" id="hppYearChip"></span>
-        <button type="button" class="help-btn" data-help="hpp" aria-label="Help: Holiday Pay Premium">?</button>
-        <span class="card-toggle-arrow">▼</span>
+        <button type="button" class="btn-card-tips" data-card="hpp" aria-label="Help: Holiday Pay Premium">?</button>
+        <span class="collapse-chevron" id="hppCardChevron">▾</span>
       </div>
     </div>
     <div class="card-body collapsible-body" id="hppCardBody">
@@ -939,7 +939,7 @@
           <div class="hpp-basis" id="priorHppBasis"></div>
         </div>
         <div class="field" style="margin-bottom:12px">
-          <label for="priorHppActualInput">Confirmed amount — January payslip <span class="note note-block" id="priorHppActualNote">enter when the payslip arrives</span></label>
+          <label for="priorHppActualInput">Confirmed amount — January payslip</label>
           <div class="pfx">
             <span class="pfx-sym">£</span>
             <input type="text" id="priorHppActualInput" placeholder="e.g. 1,500.00" inputmode="decimal" autocomplete="off" enterkeyhint="done">
@@ -1004,8 +1004,8 @@
       </div>
       <div class="card-header-actions">
         <span class="card-year-chip" id="bpYearChip"></span>
-        <button type="button" class="help-btn" data-help="backpay" aria-label="Help: Back Pay">?</button>
-        <span class="card-toggle-arrow">▼</span>
+        <button type="button" class="btn-card-tips" data-card="backpay" aria-label="Help: Back Pay">?</button>
+        <span class="collapse-chevron" id="backPayCardChevron">▾</span>
       </div>
     </div>
     <div class="card-body collapsible-body" id="backPayBody">
@@ -1128,7 +1128,7 @@
         <span class="hint">Turn a payslip decimal into hours and minutes</span>
       </div>
       <div class="card-header-actions">
-        <span class="card-toggle-arrow">▼</span>
+        <span class="collapse-chevron" id="decimalConverterChevron">▾</span>
       </div>
     </div>
     <div class="card-body collapsible-body" id="decimalConverterBody">
@@ -1154,7 +1154,7 @@
         <span class="hint">Keep a copy, or move it to a new phone or web address</span>
       </div>
       <div class="card-header-actions">
-        <span class="card-toggle-arrow">▼</span>
+        <span class="collapse-chevron" id="payTransferChevron">▾</span>
       </div>
     </div>
     <div class="card-body collapsible-body" id="payTransferBody">
@@ -1233,7 +1233,7 @@
 </div>
 
 <!-- The ? panels: the shared Tips panel every page's ? opens (tips-lightbox.js), filled from
-     paycalc-help.js by each card's .help-btn[data-help]. Not a glass sheet of its own any more (Nov 2026). -->
+     paycalc-help.js by each card's .btn-card-tips[data-card]. Not a glass sheet of its own any more (Nov 2026). -->
 <div id="tipsLightbox" class="lb-overlay" role="dialog" aria-label="Tips" aria-modal="true">
   <div id="tipsLightboxContent" class="lb-content">
     <div class="tips-lb-top">

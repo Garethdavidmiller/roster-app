@@ -45,7 +45,7 @@ test('paycalc: the January premium pointer waits for the payslip, then points at
     await page.locator('#periodSelect').selectOption('60');
     await expect(page.locator('#priorHppActualInput')).toBeEnabled();
     await expect(page.locator('#ytdJanHppHint')).toHaveJSProperty('hidden', false);
-    await page.locator('#payslipCardToggle .card-toggle-arrow').click();
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
     await expect(page.locator('#ytdJanHppHint')).toBeVisible();
 
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
@@ -289,7 +289,7 @@ test('paycalc: the premium notice\'s link opens the last 2025/26 payslip, and it
     // The two steps it names: the Taxable Pay into the Year to Date card, then the rough estimate.
     await page.fill('#ytdPay', '45000');
     await page.dispatchEvent('#ytdPay', 'input');
-    await page.locator('#hppCardToggle .card-toggle-arrow').click();
+    await page.locator('#hppCardToggle .collapse-chevron').click();
     await expect(page.locator('#hppCardBody')).toHaveCSS('visibility', 'visible');
     await page.locator('#hppModeYtd').check();
     const amount = page.locator('#hppAmount');
@@ -301,7 +301,7 @@ test('paycalc: the premium notice\'s link opens the last 2025/26 payslip, and it
     // Back on this year's payslip, "Last year (2025/26)" carries that figure to January, and names it.
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    await page.locator('#hppCardToggle .card-toggle-arrow').click();
+    await page.locator('#hppCardToggle .collapse-chevron').click();
     await expect(page.locator('#priorHppTitle')).toHaveText('Last year (2025/26)');
     await expect(page.locator('#priorHppAmt')).toHaveText(figure);
     await expect(page.locator('#priorHppBasis')).toContainText('Rough estimate from your 2025/26 Year to Date pay · due January 2027');
@@ -552,7 +552,7 @@ test('paycalc: joiner ytd-mode HPP excludes pre-employment non-premium pay', asy
         ((await page.locator('#hppModeYtdAmt').textContent()) || '').replace(/[^0-9.]/g, '')) || 0;
     expect(await ytdFigure(), 'premise: no Year to Date figure, no estimate from it').toBe(0);
     // Opened first: a closed card's fields are out of reach (paycalc.css → `.collapsible-body`).
-    await page.locator('#payslipCardToggle .card-toggle-arrow').click();
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
     await page.fill('#ytdPay','3050');
     await page.dispatchEvent('#ytdPay','input');
     // Polled, where this read once after a 400ms sleep: the estimate is drawn by the recalculation

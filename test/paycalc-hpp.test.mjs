@@ -139,7 +139,7 @@ function _node(/** @type {string} */ id) {
 }
 const _CARD_IDS = [
     'priorHppSection', 'priorHppTitle', 'currentHppTitle', 'priorHppDueBadge', 'priorHppAmtLabel',
-    'priorHppAmt', 'priorHppBasis', 'priorHppActualInput', 'priorHppActualNote', 'priorHppActualHint',
+    'priorHppAmt', 'priorHppBasis', 'priorHppActualInput', 'priorHppActualHint',
     'hppLabel', 'hppNote', 'hppAmount', 'hppBasis', 'hppModeHoursAmt', 'hppModeYtdAmt', 'hppModeExactAmt',
     'hppYtdWrap', 'hppExactWrap', 'hppExactAmt', 'ytdPay',
 ];

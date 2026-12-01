@@ -12,7 +12,7 @@
  * this was a mechanical extraction to gain testability, not a redesign of the breakdown.
  */
 
-import { fmt, fmtRate, decimalToHM } from './paycalc-format.js';
+import { fmt, fmtRate, decimalToHM, estimated } from './paycalc-format.js';
 import { readTaxCode } from './paycalc-calc.js';
 
 /** A tax code fit to quote on the page — letters and digits, which every real PAYE code is — or null.
@@ -92,7 +92,7 @@ export function buildSummaryRows(d) {
     return `
         ${(_bpThisPeriod > 0 || _hppForPeriod > 0)
           ? `<div class="sum-row"><span class="lbl">Regular pay</span><span class="val">${fmt(gross)}</span></div>
-             ${_bpThisPeriod > 0 ? `<div class="sum-row sum-bp"><span class="lbl">Back pay lump sum (pay award${_bpIsEstimate ? ' — estimate' : ''})</span><span class="val">+${fmt(_bpThisPeriod)}</span></div>` : ''}
+             ${_bpThisPeriod > 0 ? `<div class="sum-row sum-bp"><span class="lbl">Back pay lump sum (pay award)${_bpIsEstimate ? ' <span class="sum-est">(estimated)</span>' : ''}</span><span class="val">+${fmt(_bpThisPeriod)}</span></div>` : ''}
              ${_hppForPeriod > 0 ? `<div class="sum-row sum-hpp"><span class="lbl">Holiday Pay Premium${_hppIsEstimate ? ' <span class="sum-est">(estimated)</span>' : ''}</span><span class="val">+${fmt(_hppForPeriod)}</span></div>` : ''}
              <div class="sum-row sum-gross"><span class="lbl">Total pay</span><span class="val">${fmt(grossWithBp)}</span></div>`
           : `<div class="sum-row sum-gross"><span class="lbl">Total pay</span><span class="val">${fmt(gross)}</span></div>`}
@@ -205,8 +205,8 @@ export function ytdMisfitNote(misfit, code, from = '') {
  */
 function _netNote({ _bpThisPeriod, _hppForPeriod, _bpIsEstimate, _hppIsEstimate }) {
     const parts = [];
-    if (_bpThisPeriod > 0) parts.push(`${_bpIsEstimate  ? 'estimated ' : ''}back pay`);
-    if (_hppForPeriod > 0) parts.push(`${_hppIsEstimate ? 'estimated ' : ''}Holiday Pay Premium`);
+    if (_bpThisPeriod > 0) parts.push(estimated('back pay', _bpIsEstimate));
+    if (_hppForPeriod > 0) parts.push(estimated('Holiday Pay Premium', _hppIsEstimate));
     return parts.length ? `includes ${parts.join(' and ')}` : '';
 }
 
@@ -273,7 +273,7 @@ export function buildBreakdownRows(d) {
     if (usingCumulative)
         bd += `<div class="bd-row"><span class="b-lbl bd-note-lbl">Tax adjusted using Year to Date figures from your ${ytdFrom ? `${ytdFrom} payslip` : 'last payslip'}</span><span class="b-val"></span></div>`;
     if (_bpThisPeriod > 0)
-        bd += `<div class="bd-row bd-extra"><span class="b-lbl">Back pay lump sum (pay award${_bpIsEstimate ? ' — estimate' : ''})</span><span class="b-val">+${fmt(_bpThisPeriod)}</span></div>`;
+        bd += `<div class="bd-row bd-extra"><span class="b-lbl">Back pay lump sum (pay award)${_bpIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_bpThisPeriod)}</span></div>`;
     if (_hppForPeriod > 0)
         bd += `<div class="bd-row bd-extra"><span class="b-lbl">Holiday Pay Premium${_hppIsEstimate ? ' (estimated)' : ''}</span><span class="b-val">+${fmt(_hppForPeriod)}</span></div>`;
     return bd;

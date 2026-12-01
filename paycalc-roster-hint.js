@@ -13,7 +13,8 @@
  */
 
 import { currentPeriodNum, periodByNum, viewedPeriod } from './paycalc-periods.js';
-import { getLoggedMember, getEffectiveContr, getContr } from './paycalc-settings.js';
+import { getLoggedMember, getEffectiveContr } from './paycalc-settings.js';
+import { getContr } from './paycalc-grade-setting.js';
 import { getRosterSuggestion, getOverridesFetchState, fetchOverridesForPeriod } from './paycalc-roster-suggestions.js';
 import { escapeHtml } from './roster-data.js';
 import { formatWeekdayDate } from './date-format.js';
@@ -29,11 +30,10 @@ import { setStatus } from './status-text.js';
 // fillCategoryFromRoster here and the two field lists in paycalc-app.js. A suggestion/snapshot
 // object stores each value under its H/M field id, so the value is `source[hId]` / `source[mId]`.
 // (hId is `cat + 'H'`, mId is `cat + 'M'`; kept explicit for grep-ability.)
-// HM_PAIRS moved to paycalc-format.js at v22.06 (paycalc-fill-year.js needs it and this module's
-// import chain reaches the gstatic SDK, so it cannot load in Node). Re-exported here so every
-// existing importer is untouched.
+// HM_PAIRS lives in paycalc-format.js (paycalc-fill-year.js needs it and this module's import chain
+// reaches the gstatic SDK, so it cannot load in Node), and is re-exported here for its importers.
 export { HM_PAIRS } from './paycalc-format.js';
-import { HM_PAIRS } from './paycalc-format.js';
+import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
 
 // ── RENDER CACHE ──────────────────────────────────────────────────────────────
 // Avoids the parse+layout cost of innerHTML when the rendered string is identical
@@ -74,11 +74,6 @@ export function _confBadge(cat, fromOv, estimateHours = 0) {
   return null;
 }
 
-const _DAY_CHIP_LABELS = {
-  sat: 'Rostered Sat', sun: 'Sunday', bh: 'Bank holiday',
-  bhOt: 'Bank Holiday Overtime', ot: 'Overtime', box: 'Boxing Day', rdw: 'RDW',
-};
-
 /**
  * Populates the collapsible day list with the individual shifts behind the suggestion.
  * @param {any} days
@@ -89,7 +84,7 @@ function renderRosterDayList(days) {
   if (!days || !days.length) { list.innerHTML = ''; return; }
   list.innerHTML = days.map(/** @param {any} d */ d => {
     const dateStr = formatWeekdayDate(d.date);
-    const chipLabel = (/** @type {Record<string, any>} */ (_DAY_CHIP_LABELS))[d.type] || '';
+    const chipLabel = HOURS_LABELS[d.type] || '';
     return `<div class="roster-day-row">` +
       `<span class="roster-day-date">${dateStr}</span>` +
       `<span class="roster-day-shift">${escapeHtml(d.shift)}</span>` +
@@ -255,16 +250,16 @@ export function updateRosterHint() {
   const rows = document.getElementById('rosterRows');
   if (rows) {
     const cats = [
-      { cat: 'sat',  icon: '🗓️', label: 'Rostered Sat',           h: s.satH,  m: s.satM,  count: s.satCount,  fromOv: s.satFromOv },
-      { cat: 'sun',  icon: '☀️', label: 'Sunday',                h: s.sunH,  m: s.sunM,  count: s.sunCount,  fromOv: s.sunFromOv },
-      // The Hours rows' own emoji and titles, so a row here names the box it fills (whole-app review, 24 Nov 2026):
-      // 🏦 is the ? panel's pension, and "RDW" / "BH overtime" were words the Hours card does not use.
-      { cat: 'bh',   icon: '🏛️', label: 'Bank holiday',          h: s.bhH,   m: s.bhM,   count: s.bhCount,   fromOv: s.bhFromOv  },
-      { cat: 'bhOt', icon: '🏛️', label: 'Bank Holiday Overtime', h: s.bhOtH, m: s.bhOtM, count: s.bhOtCount, fromOv: true        },
-      { cat: 'ot',   icon: '⏰', label: 'Overtime',             h: s.otH,   m: s.otM,   count: s.otCount,   fromOv: true        },
-      { cat: 'rdw',  icon: '💼', label: 'Rest Day Working',     h: s.rdwH,  m: s.rdwM,  count: s.rdwCount,  fromOv: true        },
-      { cat: 'box',  icon: '🎁', label: 'Boxing Day',           h: s.boxH,  m: s.boxM,  count: s.boxCount,  fromOv: s.boxFromOv },
-    ].filter(r => r.count > 0);
+      // The Hours rows' own emoji and titles (HOURS_LABELS), so a row here names the box it fills —
+      // 🏦 is the ? panel's pension, not a bank holiday.
+      { cat: 'sat',  icon: '🗓️', h: s.satH,  m: s.satM,  count: s.satCount,  fromOv: s.satFromOv },
+      { cat: 'sun',  icon: '☀️', h: s.sunH,  m: s.sunM,  count: s.sunCount,  fromOv: s.sunFromOv },
+      { cat: 'bh',   icon: '🏛️', h: s.bhH,   m: s.bhM,   count: s.bhCount,   fromOv: s.bhFromOv  },
+      { cat: 'bhOt', icon: '🏛️', h: s.bhOtH, m: s.bhOtM, count: s.bhOtCount, fromOv: true        },
+      { cat: 'ot',   icon: '⏰', h: s.otH,   m: s.otM,   count: s.otCount,   fromOv: true        },
+      { cat: 'rdw',  icon: '💼', h: s.rdwH,  m: s.rdwM,  count: s.rdwCount,  fromOv: true        },
+      { cat: 'box',  icon: '🎁', h: s.boxH,  m: s.boxM,  count: s.boxCount,  fromOv: s.boxFromOv },
+    ].map(r => ({ ...r, label: HOURS_LABELS[r.cat] })).filter(r => r.count > 0);
 
     const html = cats.map(r => {
       const suggestMins = r.h * 60 + r.m;
@@ -340,7 +335,7 @@ export function updateRosterHint() {
   const hintTextEl = document.getElementById('rosterHintText');
   if (hintTextEl) {
     hintTextEl.textContent = getOverridesFetchState(p) === 'loaded'
-      ? 'Likely special-rate hours only — Saturday, Sunday, bank holidays, RDW, and Boxing Day. Standard contracted hours are already included in basic pay. Check against what you actually worked.'
+      ? 'Likely special-rate hours only — Saturday, Sunday, bank holidays, overtime, Rest Day Working and Boxing Day. Standard contracted hours are already included in basic pay. Check against what you actually worked.'
       : 'Calendar (base pattern only) — recorded shift changes not yet loaded. Special-rate hours only; standard contracted hours are already included in basic pay.';
   }
 
@@ -561,12 +556,6 @@ function _suggestionOrNone(p, member) {
   return zero;
 }
 
-/** Staff-facing names for the fill categories, for the fill feedback line. */
-const _CAT_LABELS = /** @type {Record<string,string>} */ ({
-  sat: 'Saturday', sun: 'Sunday', bh: 'Bank holiday', bhOt: 'Bank Holiday Overtime',
-  ot: 'Overtime', rdw: 'Rest Day Working', box: 'Boxing Day',
-});
-
 /**
  * Fills only the named category's hours from the current roster suggestion.
  * Force-fills because a row tap is an explicit user action.
@@ -689,9 +678,9 @@ export async function fillFromRoster(autosave) {
     // standard contracted hours are already in basic pay — and a member expecting the whole
     // timesheet reads an unnamed "✓ Filled" as the button not working. Naming the categories
     // makes the policy visible at the exact moment of the confusion.
-    const _names = written.map(c => _CAT_LABELS[c] ?? c);
+    const _names = written.map(c => HOURS_LABELS[c] ?? c);
     const _what = _names.length > 3 ? `${written.length} categories` : _names.join(' + ');
-    const _gone = cleared.map(c => _CAT_LABELS[c] ?? c).join(' + ');
+    const _gone = cleared.map(c => HOURS_LABELS[c] ?? c).join(' + ');
     // No undo is offered, because there is none: "Clear all entries" empties the WHOLE payslip, and
     // what a Replace overwrote does not come back (paycalc-3-11).
     const said = written.length > 0

@@ -3,7 +3,7 @@
  * paycalc-help.js — the Pay Calculator's `?` panels: what each card's help says.
  *
  * Pure data — no DOM, no Firebase, no localStorage.
- * Keys match the data-help attribute on each .help-btn in paycalc.html.
+ * Keys match the data-card attribute on each .btn-card-tips in paycalc.html.
  *
  * THE SHAPE IS THE SHARED TIPS PANEL'S (owner-approved, Nov 2026): `{ title, sections: [{ heading?,
  * items: [{ icon, html }] }] }`, rendered by `initTipsLightbox` (tips-lightbox.js) into the same white

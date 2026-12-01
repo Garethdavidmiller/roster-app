@@ -6,7 +6,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fd, fdShort, fdLong, fdList, fmt, fmtRate, clampMinute, decimalToHM, minutesFieldText } from '../paycalc-format.js';
+import { fdShort, fdLong, fdRange, fdList, fmt, fmtRate, clampMinute, decimalToHM, minutesFieldText } from '../paycalc-format.js';
 
 test('clampMinute clamps into [0, 59]', () => {
     assert.equal(clampMinute(0), 0);
@@ -80,11 +80,15 @@ test('fmt signs a negative before the pound sign, as the subtracting rows do —
 // en-GB long form; these pin the three variants apart so a future edit can't silently merge them.
 // Dates are constructed via new Date(y, m-1, d) — device-local calendar values (no timeZone), matching
 // how getPeriods builds period dates, so the printed day is stable regardless of the runner's zone.
-test('fd / fdShort / fdLong are three distinct en-GB variants', () => {
+test('fdShort / fdLong are two distinct en-GB variants', () => {
     const d = new Date(2026, 6, 3);           // 3 Jul 2026, local noon-free calendar date
     assert.equal(fdLong(d),  '3 July 2026');   // full year — the payday / joined-on / printed-on form
-    assert.equal(fd(d),      '3 Jul 26');     // 2-digit year
     assert.equal(fdShort(d), '3 Jul');        // no year
+});
+
+test('fdRange spells both ends one way, and the start\'s year only when it differs', () => {
+    assert.equal(fdRange(new Date(2026, 10, 15), new Date(2026, 11, 12)), '15 November – 12 December 2026');
+    assert.equal(fdRange(new Date(2025, 11, 14), new Date(2026, 0, 10)), '14 December 2025 – 10 January 2026');
 });
 
 // Capped payday list for "these payslips are missing" copy (v18.42 — review item 2).

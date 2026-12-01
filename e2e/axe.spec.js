@@ -461,7 +461,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             ['hppCardToggle', 'hppCardBody'], ['backPayCardToggle', 'backPayBody'],
             ['decimalConverterToggle', 'decimalConverterBody'], ['payTransferToggle', 'payTransferBody']]) {
             if (!await page.locator(`#${body}`).evaluate(el => el.classList.contains('open'))) {
-                await page.locator(`#${toggle} .card-toggle-arrow`).click();
+                await page.locator(`#${toggle} .collapse-chevron`).click();
             }
             await expect(page.locator(`#${body}`), `#${body} opened`).toHaveCSS('visibility', 'visible');
         }
@@ -480,7 +480,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         for (let i = 0; i < 3 && await page.locator('.lb-overlay.visible').count(); i++) await page.keyboard.press('Escape');
-        await page.locator('.help-btn[data-help="hpp"]').click();
+        await page.locator('.btn-card-tips[data-card="hpp"]').click();
         await expect(page.locator('#tipsLightbox')).toHaveClass(/\bopen\b/);
         await expect(page.locator('#tipsLbBody .tips-lb-section').first()).toBeVisible();
         const v = await scan(page);

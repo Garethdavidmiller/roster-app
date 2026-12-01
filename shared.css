@@ -3510,14 +3510,8 @@ body.auth-ready .boot-placeholder { display: none; }
 @media (hover: hover) and (pointer: fine) {
     .card-header-toggle:hover { background: var(--bg-faint); }
 }
-.card-toggle-arrow {
-    font-size: var(--type-micro); color: var(--text-light);
-    transition: transform var(--dur-slow) var(--ease-standard); flex-shrink: 0;
-    margin: 3px 0 0 12px; line-height: 1.5;   /* MARGIN, not padding: a turn pivots on the padded box, and the glyph jumped 12px onto the ? (26 Nov 2026) */
-}
-.card-header-toggle.open .card-toggle-arrow { transform: rotate(180deg); }
-/* Reduced motion: the arrows still turn over to say open or shut — they do not swing there. */
-@media (prefers-reduced-motion: reduce) { .collapse-chevron, .card-toggle-arrow { transition: none; } }
+/* Reduced motion: the chevrons still turn over to say open or shut — they do not swing there. */
+@media (prefers-reduced-motion: reduce) { .collapse-chevron { transition: none; } }
 
 /* Non-collapsible variant: same row layout without the toggle affordance. */
 .card-header--row {
@@ -3573,13 +3567,11 @@ body.auth-ready .boot-placeholder { display: none; }
    `.btn-card-tips`'s); enlarging the glyph would take the pixels from the title column, where the HPP title
    already wraps at 360px. `inset` is SYMMETRIC because `.collapse-chevron.open` rotates 180deg, and this with
    it. The two regions overlap; the chevron paints later and wins that band, both keeping more than 24px. */
-.collapse-chevron::after,
-.card-toggle-arrow::after {
+.collapse-chevron::after {
     content: '';
     position: absolute;
     inset: -12px;
 }
-.card-toggle-arrow { position: relative; touch-action: manipulation; }
 .collapse-chevron:focus-visible {
     outline: var(--focus-outline);
     outline-offset: 2px;
@@ -3651,9 +3643,8 @@ body.auth-ready .boot-placeholder { display: none; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    /* 24px and --type-small since v25.12 — the size of the Pay Calculator's `.help-btn` (paycalc.css), the app's
-       other "?" circle. They were the same control at two sizes (20px and 24px), and beside the 14px card title
-       a 20px circle with an 11px glyph read as an afterthought. */
+    /* 24px and --type-small: beside the 14px card title a 20px circle with an 11px glyph read as an
+       afterthought. Every card page's "?", the Pay Calculator's included. */
     width: 24px;
     height: 24px;
     border-radius: 50%;

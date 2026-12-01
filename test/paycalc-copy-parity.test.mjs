@@ -64,6 +64,30 @@ function subtitleFor(title) {
     return sub[1].replace(/<[^>]+>/g, '').replace(/&nbsp;|\u00a0/g, ' ').trim();   // the words, as read
 }
 
+// ── ONE NAME PER HOURS ROW ─────────────────────────────────────────────────────────────────────
+// The roster-assist's rows, its day chips and its "✓ Filled …" line named the rows "Rostered Sat",
+// "Bank holiday" and "RDW" — words the Hours card does not use, so a member looked for a row that is
+// not there. Every one of them now reads HOURS_LABELS, which must be the page's own titles.
+describe('the hours rows go by their own titles everywhere', () => {
+    test('HOURS_LABELS is exactly the .h-title of each hours row, in order', async () => {
+        const { HOURS_LABELS, HM_PAIRS } = await import('../paycalc-format.js');
+        const titles = ROWS.map(chunk => chunk.slice(0, chunk.indexOf('</div>')).replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').trim());
+        const inputs = HM_PAIRS.map(({ cat, hId }) => {
+            const at = ROWS.findIndex(chunk => chunk.includes(`id="${hId}"`));
+            assert.ok(at >= 0, `no hours row holds #${hId}`);
+            return [cat, titles[at]];
+        });
+        assert.deepEqual(Object.fromEntries(inputs), { ...HOURS_LABELS });
+    });
+
+    test('the roster-assist keeps no second spelling of a row', () => {
+        const hint = readFileSync(new URL('./paycalc-roster-hint.js', REPO_ROOT_URL), 'utf8');
+        for (const stale of ["'Rostered Sat'", "'Bank holiday'", "rdw: 'RDW'", '_CAT_LABELS', '_DAY_CHIP_LABELS']) {
+            assert.ok(!hint.includes(stale), `paycalc-roster-hint.js still spells a row its own way: ${stale}`);
+        }
+    });
+});
+
 // ── A PICKER SHEET IS TITLED WITH ITS FIELD'S OWN LABEL (whole-app review, Nov 2026) ──────────────
 // The title heads the sheet AND is the trigger's accessible name (select-sheet.js → `${title}. …`),
 // so a title that is not the label is a control named one thing and read as another (WCAG 2.5.3,
