@@ -1,35 +1,31 @@
 // @ts-check
 /**
- * login-overlay.js — the single shared in-place sign-in overlay for every protected page
- * (grep for the import), and the Calendar's front door, where it is mounted inline.
+ * login-overlay.js — the single shared in-place sign-in overlay for every protected page (grep for the
+ * import), and the Calendar's front door, where it is mounted inline.
  *
- * WHY THIS EXISTS: one identical, in-place login for every page — no page carries its own copy,
- * and no page redirects elsewhere to authenticate.
+ * WHY THIS EXISTS: one identical, in-place login for every page — no page carries its own copy, and no page
+ * redirects elsewhere to authenticate. It injects its own markup (like nav-panel.js), so a consuming page
+ * needs NO login HTML.
  *
- * It injects its own markup (like nav-panel.js), so a consuming page needs NO login HTML.
- *
- * Owns: the overlay UI, grade/name dropdowns, passing the TYPED password to Firebase (the authority
- *   — no local surname pre-check since AUTH_AND_SESSIONS.md → "The gated dual-attempt"), the client-side wrong-password
- *   lockout, and the Firebase named-session establishment (B1: ensureNamedSession + the
- *   failure messaging).
- * Does NOT own: what happens AFTER a confirmed sign-in — the caller passes onSuccess (typically a
- *   page's in-place init, with a reload only as the fallback).
+ * Owns: the overlay UI, grade/name dropdowns, passing the TYPED password to Firebase (the authority — no
+ * local surname pre-check: AUTH_AND_SESSIONS.md → "The gated dual-attempt"), the client-side wrong-password
+ * lockout, and the Firebase named-session establishment (B1: ensureNamedSession + the failure messaging).
+ * Does NOT own: what happens AFTER a confirmed sign-in — the caller passes onSuccess (typically a page's
+ * in-place init, with a reload only as the fallback).
  *
  * ── TWO WAYS TO MOUNT IT ────────────────────────────────────────────────────────────────────────
  *
- * By default it is a fixed full-screen OVERLAY: a modal dialog over a page the member is not yet
- * allowed to use, with a scroll lock, a focus trap, Escape back to the roster and a "← Back to
- * roster" link. That is right on the five sub-pages, where there IS a roster to go back to.
+ * By default a fixed full-screen OVERLAY: a modal dialog over a page the member is not yet allowed to use,
+ * with a scroll lock, a focus trap, Escape back to the roster and a "← Back to roster" link — right on the
+ * sub-pages, where there IS a roster to go back to.
  *
- * Passing `host` mounts the SAME card INLINE, in page flow, inside the element given — which is how
- * the Calendar's front door shows it (calendar-access.js → `showSignInPanel`). There, every one of
- * the modal behaviours is wrong: nothing is behind the card to lock or trap, the nav drawer and the
- * guides must stay reachable beside it, "back to calendar" is the page it is already on, and Escape
- * would reload the page under a form somebody is typing into. So in host mode none of them are
- * installed, the wrapper is not a dialog, and the back link is replaced by the caller's
- * `alternative` — the come-back card's "← Back". The FORM and everything behind it
- * (the sign-in core, the lockout, the reset request, the status line) is identical in both modes on
- * purpose: one sign-in, mounted two ways, rather than a second card that drifts.
+ * Passing `host` mounts the SAME card INLINE inside the element given — the Calendar's front door
+ * (calendar-access.js → `showSignInPanel`). There every modal behaviour is wrong: nothing is behind the card
+ * to lock or trap, the drawer and guides must stay reachable, "back to calendar" is this page, and Escape
+ * would reload it under a form being typed into. So in host mode none are installed, the wrapper is not a
+ * dialog, and the back link is replaced by the caller's `alternative` (the come-back card's "← Back"). The
+ * FORM and everything behind it (the sign-in core, the lockout, the reset request, the status line) is
+ * identical in both modes on purpose: one sign-in, mounted two ways, rather than a second card that drifts.
  */
 
 import { CONFIG, getMembersForGrade } from './roster-data.js';
@@ -54,19 +50,20 @@ import { mirrorCardLine } from './mirror-move.js';
 const SIGN_IN_SLOW_LINE = 'Sign-in is taking longer than usual…';
 const GRADE_ORDER = CONFIG.GRADE_ORDER;   // single source (roster-data CONFIG) — shared with admin-app's selector
 const GRADE_KEY   = 'myb_login_grade';
-/** Canonical label for the reset-request control — restored after every send, success or failure.
- *  MARKUP, not text: the question and the request are each one `.login-reset-clause` span, so the
- *  only place the line can break is BETWEEN them — `text-wrap: balance` alone split it in the wrong
- *  place at every width measured, and wrapping only the request pulled "in?" down beside it, so BOTH
- *  halves are atomic. The accessible name and `textContent` are unchanged. A constant string with no
- *  interpolation, so writing it as HTML carries nothing from outside. */
+/**
+ * Canonical label for the reset-request control — restored after every send, success or failure. MARKUP, not
+ * text: the question and the request are each one `.login-reset-clause` span, so the only place the line can
+ * break is BETWEEN them (`text-wrap: balance` alone split it in the wrong place). The accessible name and
+ * `textContent` are unchanged. A constant with no interpolation, so writing it as HTML carries nothing from
+ * outside.
+ */
 const RESET_BTN_LABEL = '<span class="login-reset-clause">Can’t get in?</span> '
     + '<span class="login-reset-clause">Ask the admin to reset your password</span>';
 
 /**
- * The sign-in core's dependencies for one attempt, bound to the member and the password they typed —
- * what the card's submit passes to `runNamedSignIn`. Exported so the unit suite drives this exact
- * wiring through the real session.js (login-overlay.test.mjs), rather than a copy of it.
+ * The sign-in core's dependencies for one attempt, bound to the member and the password they typed — what the
+ * card's submit passes to `runNamedSignIn`. Exported so the unit suite drives this exact wiring through the
+ * real session.js (login-overlay.test.mjs).
  * @param {string} name     the member picked in the card
  * @param {string} typedPw  the password as typed — never normalised (AUTH_AND_SESSIONS.md → "The gated dual-attempt")
  */
@@ -85,14 +82,11 @@ export function signInDeps(name, typedPw) {
 }
 
 /**
- * Tear down the in-place login overlay (in-place sign-in — AUTH_AND_SESSIONS.md →
- * "In-place sign-in"). A coordinator whose `onSuccess` initialises the page in place (rather than reloading) calls
- * this to remove the overlay and reveal the now-rendered page. Safe to call when no overlay is present
- * (a normal already-signed-in load) — it then does nothing, so coordinators can call it unconditionally
- * on their authorised path. Only unlocks body scroll when an overlay actually existed, so it never
- * disturbs scroll state on a page that never showed the overlay — and only for the MODAL card, the one
- * that locked it: an inline card (the Calendar's front door) never did, and releasing a lock for it
- * would release somebody else's, a drawer's or a lightbox's still open over the page.
+ * Tear down the in-place login overlay (AUTH_AND_SESSIONS.md → "In-place sign-in"). A coordinator whose
+ * `onSuccess` initialises the page in place calls this to reveal the now-rendered page. Safe to call with no
+ * overlay present, so coordinators can call it unconditionally on their authorised path. Unlocks body scroll
+ * only when a MODAL card existed — the one that locked it: an inline card (the Calendar's front door) never
+ * did, and releasing for it would release somebody else's lock (a drawer's or lightbox's still open).
  * @returns {void}
  */
 export function dismissLoginOverlay() {
@@ -103,18 +97,19 @@ export function dismissLoginOverlay() {
     if (lockedScroll) unlockBodyScroll();
 }
 
-/** Build the overlay markup. `pageLabel` sets the subtitle, e.g. "Admin" → "Admin · Sign in".
- *  `alternative` replaces the back link with a button the caller wires; `about` reserves the page's
- *  own explanation under the subtitle and a footnote at the foot — both filled with textContent by
- *  `fillAbout`, never interpolated. EVERY card carries the notice line (WHY the card is up, when that
- *  is not obvious — "access has expired"), empty unless there is one; an empty one takes no room
- *  (shared.css).
+/**
+ * Build the overlay markup. `pageLabel` sets the subtitle ("Admin" → "Admin · Sign in"). `alternative`
+ * replaces the back link with a button the caller wires; `about` reserves the page's own explanation under
+ * the subtitle and a footnote at the foot — both filled with textContent by `fillAbout`, never interpolated.
+ * EVERY card carries the notice line (WHY the card is up, when not obvious — "access has expired"), empty
+ * unless there is one; an empty one takes no room (shared.css).
  *  @param {string} pageLabel
  *  @param {{ label: string, hint?: string }|null} alternative
  *  @param {LoginAbout|null} about
  *  @param {boolean} [showBackLink]  false on the page the link would lead to (the Calendar's own front
  *    door), where "Back to calendar" only reloads the card it is on. The link is still drawn, `hidden`:
- *    the busy class it wears while a sign-in is in flight is what the Calendar reads (`signInInFlight`). */
+ *    the busy class it wears while a sign-in is in flight is what the Calendar reads (`signInInFlight`).
+ */
 function overlayHtml(pageLabel, alternative, about, showBackLink = true) {
     return `
     <div id="loginCard">
@@ -172,16 +167,15 @@ function overlayHtml(pageLabel, alternative, about, showBackLink = true) {
 }
 
 /**
- * A page's own explanation on its sign-in card (the Pay Calculator's first, paycalc-role-card.js):
- * what the page is and who it is for, so a visitor it will not serve — somebody on the wrong grade —
- * learns that from the card rather than from a failed sign-in.
+ * A page's own explanation on its sign-in card (paycalc-role-card.js was first): what the page is and who it
+ * is for, so a visitor it will not serve — somebody on the wrong grade — learns that from the card rather
+ * than from a failed sign-in.
  * @typedef {{ lines: readonly string[], link?: Readonly<{ href: string, label: string }>, footnote?: string }} LoginAbout
  */
 
 /**
- * Write the explanation into the card. Nodes and textContent only, as for the notice: the words are
- * the app's own today, and the front door is not the place to rely on that. The link must pass
- * `isAboutLinkAllowed`.
+ * Write the explanation into the card. Nodes and textContent only, as for the notice: the words are the app's
+ * own today, and the front door is not the place to rely on that. The link must pass `isAboutLinkAllowed`.
  * @param {HTMLElement} overlay
  * @param {LoginAbout} about
  */
@@ -251,9 +245,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         overlay.setAttribute('aria-modal', 'true');
     }
     overlay.innerHTML = overlayHtml(pageLabel, alternative, about, showBackLink);
-    // textContent for the three caller-supplied strings, never interpolation: the label and the
-    // notice are the app's own words today, but a card built by string concatenation on the front
-    // door is not the place to rely on where a value came from.
+    // textContent for the three caller-supplied strings, never interpolation: they are the app's own words
+    // today, but the front door is not the place to rely on where a value came from.
     if (alternative) {
         const a = overlay.querySelector('#loginAlternative'); if (a) a.textContent = alternative.label;
         const h = overlay.querySelector('#loginAlternativeHint'); if (h && alternative.hint) h.textContent = alternative.hint;
@@ -268,14 +261,12 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         if (!inline) overlay.setAttribute('aria-describedby', 'loginAbout');
     }
     (inline ? /** @type {HTMLElement} */ (host) : document.body).appendChild(overlay);
-    // From here the page is waiting for a person, so its speed sample must stop (perf-reporter.js →
-    // "A sample is time somebody spent waiting"): reading this card and typing a password is not the
-    // app being slow, and the sign-in has a figure of its own.
+    // From here the page is waiting for a person, so its speed sample must stop (perf-reporter.js → "A sample
+    // is time somebody spent waiting"); sign-in has a figure of its own.
     markAwaitingInput();
-    // The notice is written once the card has been DRAWN, not merely put in the document: it is a
-    // `role="status"` live region, which only announces CHANGES made while it is in the accessibility
-    // tree — and that catches up between tasks. Written in the mounting task, it is read by nobody.
-    // `speakAfterMount` (status-text.js) waits a frame and a task; the Calendar's own cards do the same.
+    // The notice is written once the card has been DRAWN: a `role="status"` live region announces only
+    // CHANGES made while it is in the accessibility tree, which catches up between tasks. `speakAfterMount`
+    // (status-text.js) waits a frame and a task.
     if (notice) { const n = overlay.querySelector('#loginNotice'); speakAfterMount(n, () => { if (n) n.textContent = notice; }); }
 
     const gradeSelect   = /** @type {HTMLSelectElement} */ (overlay.querySelector('#loginGrade'));
@@ -289,20 +280,20 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     const submitBtn     = /** @type {HTMLButtonElement} */ (overlay.querySelector('#loginSubmit'));
     const errorEl       = /** @type {HTMLElement} */ (overlay.querySelector('#loginError'));
     const resetBtn      = /** @type {HTMLButtonElement} */ (overlay.querySelector('#loginResetRequest'));
-    // The flag removes the reset link AT MOUNT, because it renders with the card: turning the feature
-    // off must not leave a visible link whose only outcome is an error. Removed rather than hidden —
-    // an element that must never come back should not be one attribute away.
+    // The flag removes the reset link AT MOUNT, because it renders with the card: a feature turned off must
+    // not leave a link whose only outcome is an error. Removed rather than hidden — an element that must
+    // never come back should not be one attribute away.
     if (!CONFIG.PASSWORD_RESET_REQUESTS) resetBtn?.remove();
     const resetStatusEl = /** @type {HTMLElement} */ (overlay.querySelector('#loginResetStatus'));
     const statusEl      = /** @type {HTMLElement} */ (overlay.querySelector('#loginStatus'));
     const backLink      = /** @type {HTMLElement} */ (overlay.querySelector('.login-back'));
 
-    // Show/hide the password. Typing it blind on a phone is the main cause of the 3-strikes 30s
-    // lockout. It IS a secret, so it starts masked, shows only when the member asks, and is masked
-    // again whenever the person in the card changes (`personChanged`, below).
-    // A plain button whose name says what it will do, NOT a toggle (sessions-5): with `aria-pressed`
-    // a screen reader read "Hide password, pressed" — a toggle's label must not change with its state
-    // (WAI-ARIA APG, Button), and this one's visible "Show"/"Hide" has to stay in its name.
+    // Show/hide the password. Typing it blind on a phone is the main cause of the 3-strikes 30s lockout. It
+    // IS a secret, so it starts masked, shows only when asked, and is masked again whenever the person in the
+    // card changes (`personChanged`).
+    // A plain button whose name says what it will do, NOT a toggle: with `aria-pressed` a screen reader read
+    // "Hide password, pressed" — a toggle's label must not change with its state (WAI-ARIA APG, Button), and
+    // the visible "Show"/"Hide" has to stay in its name.
     /** @param {boolean} shown */
     function setPasswordShown(shown) {
         passwordInput.type = shown ? 'text' : 'password';
@@ -316,18 +307,17 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
 
     overlay.classList.add('visible');
     if (!inline) lockBodyScroll();
-    // Pre-warm Firebase Auth restoration now, while the user is still picking grade/name and typing
-    // their password — so the sign-in click pays only for the network sign-in, not persistence setup
-    // + IndexedDB restore on top. Best-effort and side-effect-free (see primeAuth in session.js).
+    // Pre-warm Firebase Auth restoration while the user is still picking and typing, so the sign-in click
+    // pays only for the network sign-in. Best-effort and side-effect-free (primeAuth in session.js).
     primeAuth();
 
     // MODAL behaviours only. Inline, Escape has nowhere to go (the roster is this page) and a focus
     // trap on a card the drawer sits beside is a cage — see the module header.
     if (!inline) overlay.addEventListener('keydown', e => {
-        // Ignore Escape while a sign-in is in progress — navigating mid-submit would leave the
-        // user neither signed in nor on the calendar. Keyed on _signingIn, NOT submitBtn.disabled:
-        // the button is also disabled for the whole 30s password lockout, when Escape must still work
-        // (the back link uses the same narrower guard).
+        // Ignore Escape while a sign-in is in progress — navigating mid-submit would leave the user neither
+        // signed in nor on the calendar. Keyed on _signingIn, NOT submitBtn.disabled: the button is also
+        // disabled for the whole 30s lockout, when Escape must still work (the back link uses the same
+        // guard).
         if (e.key === 'Escape') { if (!_signingIn) window.location.href = backLink.getAttribute('href') || './'; return; }
         trapFocus(overlay, e);
     });
@@ -349,22 +339,19 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // otherwise be offered and lead to an empty name list.
     GRADE_ORDER.filter(g => getMembersForGrade(g).length > 0).forEach(g => gradeSelect.appendChild(new Option(g, g)));
 
-    // THE SIGN-IN CASCADE GOES THROUGH THE APP'S OWN PICKER (CLAUDE.md → "No native <select> POPUP"):
-    // the first dropdown anybody ever touches, and the same ~50-name roster as the Calendar's.
+    // THE SIGN-IN CASCADE GOES THROUGH THE APP'S OWN PICKER (CLAUDE.md → "No native <select> POPUP").
     //
-    // `createLightbox` is INJECTED, not imported by select-sheet.js — and without it `openOptionSheet`
-    // returns null and the trigger is a button that does nothing. Silent: the control renders, it
-    // just never opens. Every other caller passes it; this one has to as well.
+    // `createLightbox` is INJECTED, not imported by select-sheet.js — without it `openOptionSheet` returns
+    // null and the trigger silently does nothing. Every caller must pass it.
     const refreshGrade = enhanceSelect(gradeSelect, { title: 'Select your grade', createLightbox });
     // ── THE PASSWORD BOX IS FOCUSED INSIDE THE TAP ON A NAME (iPhone audit) ──────────────────────
     //
-    // The `change` handler below focuses the password box once the name is set — but the sheet sets
-    // it only after its close has LANDED (select-sheet.js → `openOptionSheet`), long after the tap,
-    // and iOS raises its keyboard only for a focus made synchronously inside the tap. `focusOnPick`
-    // runs IN the tap, after the sheet has handed focus back to the name control. It empties the box
-    // there too, for a DIFFERENT name, and notes for whom, because the member can start typing before
-    // the pick lands and the handler must not then wipe what they typed (`_pwClearedFor`). The same
-    // name picked again keeps whatever is in the box.
+    // The `change` handler below fires only after the sheet's close has LANDED (select-sheet.js →
+    // `openOptionSheet`), and iOS raises its keyboard only for a focus made synchronously inside the tap.
+    // `focusOnPick` runs IN the tap, after the sheet has handed focus back to the name control. It empties
+    // the box there too, for a DIFFERENT name, and notes for whom (`_pwClearedFor`), because the member can
+    // start typing before the pick lands and the handler must not then wipe it. The same name picked again
+    // keeps the box.
     let _pwClearedFor = '';
     const refreshName = enhanceSelect(nameSelect, {
         title: 'Select your name', createLightbox,
@@ -375,23 +362,23 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         },
     });
 
-    // The name refresher IS captured, unlike the other callers, because this cascade repaints itself
-    // and then immediately acts on the result. `enhanceSelect` repaints from a MutationObserver,
-    // which is a MICROTASK: it has not run while the `change` handler below is still on the stack,
-    // so the trigger is still `disabled` at the moment we try to focus it — and a disabled button
-    // cannot take focus, so keyboard sign-in dies silently at the grade step. Repainting explicitly
-    // orders the two. The observer stays for everything we do NOT drive.
+    // The name refresher IS captured, because this cascade repaints and then immediately acts on the result.
+    // `enhanceSelect` repaints from a MutationObserver (a MICROTASK), so while the `change` handler is on the
+    // stack the trigger is still `disabled` and cannot take focus — keyboard sign-in would die silently at
+    // the grade step. Repainting explicitly orders the two; the observer stays for everything we do NOT
+    // drive.
     const syncName = () => { try { refreshName?.(); } catch { /* a repaint must never block sign-in */ } };
     const syncGrade = () => { try { refreshGrade?.(); } catch { /* the same */ } };
 
-    /** Hold the person in the card still while a sign-in is in flight. Live pickers let the EARLIER
-     *  person's failure land on the new one: the reset link raised, the 30-second lock applied and the
-     *  password they had just typed wiped. Disabling the selects is what the triggers mirror
-     *  (`enhanceSelect` paints `disabled` across); the explicit repaint makes that immediate rather
-     *  than a microtask later. Released by deriving, not remembering: the grade is always choosable,
-     *  and the name is choosable once a grade is — `populateNames`'s own rule. A pick that lands after
-     *  this from a sheet already closing is the case the settle check in `attempt` exists for.
-     *  @param {boolean} inert */
+    /**
+     * Hold the person in the card still while a sign-in is in flight; live pickers let the EARLIER person's
+     * failure land on the new one (the reset link raised, the lock applied, the password wiped). Disabling
+     * the selects is what the triggers mirror; the explicit repaint makes it immediate. Released by deriving,
+     * not remembering: the grade is always choosable, and the name once a grade is — `populateNames`'s own
+     * rule. A pick that lands after this from a sheet already closing is what the settle check in `attempt`
+     * is for.
+     *  @param {boolean} inert
+     */
     function setPickersInert(inert) {
         gradeSelect.disabled = inert;
         nameSelect.disabled = inert || !gradeSelect.value;
@@ -401,16 +388,13 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
 
     // ── WHO IS THIS CARD FOR? ───────────────────────────────────────────────────────────────────
     //
-    // The Calendar's come-back card already names the member in its heading — one whose local
-    // session outlived their Firebase identity. Making them pick their grade and then their own name
-    // from the whole roster, on the way to the one field only they can fill, cost taps on the routine
-    // way back in for every member with their own password.
+    // The Calendar's come-back card already names the member in its heading, so the card is preset to them
+    // rather than making them pick grade and name from the whole roster.
     //
     // The grade is found by asking each grade's OWN list whether it holds the name — the same
-    // `getMembersForGrade` that builds the dropdown — never by reading a role off the member record.
-    // That keeps the preset honest by construction: it can only ever select a name the picker would
-    // have offered, so a hidden member, a leaver or a misspelling falls through to the ordinary
-    // path rather than landing the form in a state a member could not have reached by hand.
+    // `getMembersForGrade` that builds the dropdown — never by reading a role off the member record. So the
+    // preset can only select a name the picker would have offered: a hidden member, a leaver or a misspelling
+    // falls through to the ordinary path.
     const presetGrade = presetName
         ? (GRADE_ORDER.find(g => getMembersForGrade(g).some(m => /** @type {import('./roster-data.js').TeamMember} */ (m).name === presetName)) || '')
         : '';
@@ -422,18 +406,15 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     if (gradeRestored) {
         const grade = /** @type {string} */ (namePreset ? presetGrade : savedGrade);
         gradeSelect.value = grade;
-        // Restoring the grade in CODE mutates no attribute and fires no event, so neither the
-        // observer nor the change listener sees it and the trigger keeps saying "Select grade".
-        // `input` is what the sheet listens for.
+        // Restoring the grade in CODE fires no event and mutates no attribute, so the trigger would keep
+        // saying "Select grade". `input` is what the sheet listens for.
         gradeSelect.dispatchEvent(new Event('input', { bubbles: false }));
         populateNames(grade);
         if (namePreset) {
             nameSelect.value = presetName;
-            // The same rule, one control down — a value set in code must SAY so — though here it is
-            // BELT AND BRACES rather than load-bearing: deleting this dispatch left the browser test
-            // green, because `populateNames` has just rewritten the options and the sheet's
-            // MutationObserver repaints on childList, as a microtask, after this line. The dispatch
-            // stays so the face does not depend on that ordering.
+            // The same rule one control down — a value set in code must SAY so — though here BELT AND BRACES:
+            // `populateNames` has just rewritten the options, and the sheet's MutationObserver repaints on
+            // childList after this line. The dispatch stays so the face does not depend on that ordering.
             nameSelect.dispatchEvent(new Event('input', { bubbles: false }));
         }
     } else {
@@ -441,25 +422,26 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     }
     syncName();
 
-    // Move focus INTO the dialog, onto the first control the user still needs (grade, or name when
-    // grade was restored). Without this, focus stays on <body> behind the opaque overlay, and the
-    // `trapFocus` keydown handler only engages once focus is already inside the overlay — keyboard
-    // sign-in would be broken on every protected page (axe can't see focus movement).
+    // Move focus INTO the dialog, onto the first control the user still needs. Otherwise focus stays on
+    // <body> behind the opaque overlay, where `trapFocus` never engages, and keyboard sign-in is broken on
+    // every protected page (axe can't see focus movement).
     //
-    // Inline, only on a device with a real keyboard: autofocusing a select on a phone throws the
-    // picker up over a card the member has not read yet.
+    // Inline, only on a device with a real keyboard: autofocusing a select on a phone throws the picker up
+    // over a card the member has not read yet.
     if (!inline || (window.matchMedia && window.matchMedia('(pointer: fine)').matches)) {
-        // The native selects are now 1px and `aria-hidden`; focusing one puts the caret nowhere.
-        // `select-sheet.js` names each trigger `<selectId>Trigger`. With the name preset there is
-        // nothing left to pick, so focus goes straight to the one field the member has to type in.
+        // The native selects are 1px and `aria-hidden`; focusing one puts the caret nowhere.
+        // `select-sheet.js` names each trigger `<selectId>Trigger`. With the name preset, focus goes straight
+        // to the one field the member has to type in.
         (namePreset ? passwordInput : gradeRestored ? nameTrigger() : gradeTrigger())?.focus();
     }
 
-    /** The person in the card just changed — a different grade or name — so nothing of the previous
-     *  person's may stay (sessions-3): their error, their reset-request line or emphasis (see
-     *  `resetResetRequest`), and a password they chose to show. Their failure streak is not reset here
-     *  but counted per person (`_failFor`), because a `change` can fire for the same name re-picked —
-     *  and the 30-second lock is theirs alone (`showLockFor`), never the next colleague's at a shared PC. */
+    /**
+     * The person in the card just changed — a different grade or name — so nothing of the previous person's
+     * may stay: their error, their reset-request line or emphasis (`resetResetRequest`), and a password they
+     * chose to show. Their failure streak is not reset here but counted per person (`_failFor`), because a
+     * `change` can fire for the same name re-picked — and the 30-second lock is theirs alone (`showLockFor`),
+     * never the next colleague's at a shared PC.
+     */
     function personChanged() {
         errorEl.classList.remove('visible');
         resetResetRequest();
@@ -521,23 +503,26 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         errorEl.textContent = msg;
     }
 
-    /** Draw the eye to the reset route after repeated credential failures. The link is ALWAYS on
-     *  screen — this only raises its weight at the moment the app can see the member is stuck.
+    /**
+     * Draw the eye to the reset route after repeated credential failures. The link is ALWAYS on screen — this
+     * only raises its weight when the member is visibly stuck.
      *
-     *  Still called ONLY for a credential failure: a network or rate-limit failure is not a forgotten
-     *  password, and pointing at a reset for one would send the admin a request that fixes nothing. */
+     * ONLY for a credential failure: a network or rate-limit failure is not a forgotten password, and a reset
+     * request for one fixes nothing.
+     */
     function promptResetRequest() {
         resetBtn?.classList.add('login-reset-request--prompted');
     }
 
-    /** Return the link to its resting state: quiet again, tappable again, no stale status.
+    /**
+     * Return the link to its resting state: quiet again, tappable again, no stale status.
      *
-     *  Called when the identity in the card changes (grade or name), which is what makes the
-     *  click-time read of `nameSelect.value` safe: the link means "I am the person named above and I
-     *  cannot get in", so the dropdown IS the referent. (Tying it to a failure once let A's failure
-     *  file a request for B.) What must not survive a name change is the *status* text — "Request
-     *  sent" under a different name would tell the new member their request is filed when it is not —
-     *  nor the outcome of a send still on its way, which `_resetSeq` drops when it lands. */
+     * Called when the identity in the card changes, which is what makes the click-time read of
+     * `nameSelect.value` safe: the link means "I am the person named above and I cannot get in", so the
+     * dropdown IS the referent (tying it to a failure once let A's failure file a request for B). The
+     * *status* must not survive a name change — "Request sent" under a different name would be false — nor
+     * the outcome of a send still on its way, which `_resetSeq` drops when it lands.
+     */
     function resetResetRequest() {
         _resetSeq++;
         if (resetBtn) {
@@ -549,10 +534,11 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         setResetStatus('');
     }
 
-    /** Write the one outcome line. `kind` picks the tint: 'ok' for a receipt, 'fail' for anything the
-     *  member has to act on. Empty text collapses the box entirely (`:empty`), so the card carries no
-     *  reserved hole before they have tapped anything.
-     *  @param {string} text @param {'ok'|'fail'} [kind] */
+    /**
+     * Write the one outcome line. `kind` picks the tint: 'ok' for a receipt, 'fail' for anything the member
+     * has to act on. Empty text collapses the box entirely (`:empty`).
+     *  @param {string} text @param {'ok'|'fail'} [kind]
+     */
     function setResetStatus(text, kind) {
         if (!resetStatusEl) return;
         resetStatusEl.textContent = text;
@@ -562,11 +548,10 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     resetBtn?.addEventListener('click', async () => {
         const name = nameSelect.value;
         if (!name) { setResetStatus('Choose your name first.', 'fail'); return; }
-        // Is this send still the latest thing to have happened to the control? A change of person
-        // bumps the count too (`resetResetRequest`), so a send that lands after one is not written
-        // under the NEW name (sessions-3): "Request sent" would tell somebody who filed nothing that
-        // they had, with no button left to file theirs. `personChanged` has already put the control
-        // back to rest for them, so a stale outcome touches nothing at all.
+        // Is this send still the latest thing to have happened to the control? A change of person bumps the
+        // count too (`resetResetRequest`), so a send that lands after one is not written under the NEW name:
+        // "Request sent" would tell somebody who filed nothing that they had. `personChanged` has already put
+        // the control back to rest for them.
         const seq = ++_resetSeq;
         const current = () => seq === _resetSeq;
         resetBtn.disabled = true;
@@ -592,9 +577,9 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             if (!current()) return;
             setResetStatus(resetRequestFailureLine(e, timedOut(e)), 'fail');   // a timeout, a 404 and a 503 differ
         } finally {
-            // ALWAYS restore, including on success: otherwise the button stays disabled and reading
-            // "Sending…" behind `hidden`, and a later credential failure re-reveals a dead control.
-            // Not for a stale send: the control is no longer its own.
+            // ALWAYS restore, including on success: otherwise the button stays disabled on "Sending…" behind
+            // `hidden`, and a later credential failure re-reveals a dead control. Not for a stale send: the
+            // control is no longer its own.
             if (current()) {
                 resetBtn.disabled = false;
                 resetBtn.innerHTML = original;
@@ -602,10 +587,9 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         }
     });
 
-    // Staged "still working" reassurance under the button while auth is in flight. The button itself
-    // stays "Signing in…"; this line escalates so a multi-second wait (app update / weak signal)
-    // reads as progress, not a freeze. Cleared the moment the attempt settles. Kept calm and
-    // non-technical (no "Firebase"/"token" jargon) per the owner's quiet-app principle.
+    // Staged "still working" reassurance under the button while auth is in flight, so a multi-second wait
+    // (app update / weak signal) reads as progress, not a freeze. Cleared the moment the attempt settles.
+    // Calm and non-technical (no "Firebase"/"token") per the owner's quiet-app principle.
     /** @type {ReturnType<typeof setTimeout>[]} */
     let _statusTimers = [];
     /** @param {string} msg */
@@ -622,10 +606,12 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     }
     function clearStatusProgress() { _statusTimers.forEach(clearTimeout); _statusTimers = []; setLoginStatus(''); }
 
-    /** One more credential failure for `who`, and the 30-second lock at the third. Counted PER PERSON
-     *  (sessions-3): a newcomer's first mistake is their first, not the previous person's third.
-     *  Records only: painting the card is the caller's, and only for the person the card is showing.
-     *  @param {string} who */
+    /**
+     * One more credential failure for `who`, and the 30-second lock at the third. Counted PER PERSON: a
+     * newcomer's first mistake is their first, not the previous person's third. Records only: painting the
+     * card is the caller's, and only for the person the card is showing.
+     *  @param {string} who
+     */
     function countFailureFor(who) {
         if (_failFor !== who) { _failFor = who; _failCount = 0; }
         _failCount++;
@@ -648,15 +634,13 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
      *  attempt and by a late answer to one the app had already ended (`awaitLateSignIn`). @param {string} name */
     async function opened(name) {
         _failCount = 0;   // a successful sign-in clears the wrong-password streak
-        // …and with it the stuck-member emphasis, for a card that stays up after a success —
-        // `onSuccess` failing (below) asks the member to try again on this one. A dismissed card
-        // is removed (`dismissLoginOverlay`), and a re-show builds a new one.
+        // …and with it the stuck-member emphasis, for a card that stays up after a success (`onSuccess`
+        // failing, below, asks the member to try again on this one).
         resetResetRequest();
         // One-shot "a real sign-in just happened" marker for the forced set-password overlay
-        // (password-force.js, AUTH_AND_SESSIONS.md → "The forced password overlay"). Written in this card — the one place every
-        // protected page's sign-in passes through — so the pages can't drift on it. Deliberately set
-        // BEFORE onSuccess, which on the reload path never returns — and held since the attempt began
-        // (`holdPasswordMarker`).
+        // (password-force.js, AUTH_AND_SESSIONS.md → "The forced password overlay"), written in the one place
+        // every protected page's sign-in passes through. Set BEFORE onSuccess, which on the reload path never
+        // returns — and held since the attempt began (`holdPasswordMarker`).
         lsSet(PW_FORCE_PENDING_PREFIX + name, '1');
         // Confirm success before the (usually slow) reload kicks in, so there is no silent
         // "did it work?" gap between the click and the destination page appearing.
@@ -666,9 +650,9 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             await onSuccess(name);
             // onSuccess reloads/navigates; the resets below are harmless (the page is leaving).
         } catch (e) {
-            // onSuccess CAN reject (the admin path does inline work before reloading). Swallowed, it
-            // would strand the button disabled on "Signed in — opening …" for ever. The session IS
-            // saved at this point, so recover the UI and let the user retry.
+            // onSuccess CAN reject (the admin path does inline work before reloading). Swallowed, it would
+            // strand the button on "Signed in — opening …" for ever. The session IS saved, so recover the UI
+            // and let the user retry.
             console.warn('[Login] onSuccess failed after a successful sign-in:', e);
             clearLoginStart();   // drop the perf marker — a later open must not log an inflated loginTotal
             submitBtn.disabled = false;
@@ -678,15 +662,15 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     }
 
     /**
- * An attempt the app ended (`SIGN_IN_GIVE_UP_MS`) that answers anyway: if it signed the colleague in and
- * the card is still up, for them, with nothing else in flight, it opens the page — the saved session the
- * failure kept is confirmed. Committed through `runNamedSignIn` with the answer already in hand, so the
- * local session is written by the one path that writes it.
- * A newer attempt of theirs that FAILED does not withdraw it: it was their own correct password, and
- * Firebase holds that account whatever this card does (login-core.js → "A LATE ANSWER AFTER A NEWER
- * ATTEMPT"). The set-password marker's hold is released first, whatever the card then does. One answered
- * DURING the retry is held for it, and opens the page if the retry fails (`openOnHeldLateSignIn`) —
- * dropped, it would leave "Password not recognised" over a colleague Firebase had signed in.
+     * An attempt the app ended (`SIGN_IN_GIVE_UP_MS`) that answers anyway: if it signed the colleague in and
+     * the card is still up, for them, with nothing else in flight, it opens the page — the saved session the
+     * failure kept is confirmed. Committed through `runNamedSignIn` with the answer in hand, so the local
+     * session is written by the one path that writes it.
+     * A newer attempt of theirs that FAILED does not withdraw it: it was their own correct password, and
+     * Firebase holds that account whatever this card does (login-core.js → "A LATE ANSWER AFTER A NEWER
+     * ATTEMPT"). The marker's hold is released first. One answered DURING the retry is held for it, and opens
+     * the page if the retry fails (`openOnHeldLateSignIn`) — dropped, it would leave "Password not
+     * recognised" over a colleague Firebase had signed in.
      * @param {string} name @param {string} typedPw @param {Promise<boolean>} late
      */
     function awaitLateSignIn(name, typedPw, late) {
@@ -725,10 +709,10 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         try {
             const name = nameSelect.value;
             usernameInput.value = name;   // a preset name is set in code and raises no change event
-            // The RAW typed password — NOT normalised. A chosen password keeps its case/digits/symbols;
-            // the surname fallback is applied (gated) inside ensureFirebaseSession via
-            // credentialCandidatesFor. Firebase is the authority (AUTH_AND_SESSIONS.md → "The gated dual-attempt").
-            // Whitespace-trim only for the empty-field guard.
+            // The RAW typed password — NOT normalised: a chosen password keeps its case/digits/symbols. The
+            // surname fallback is applied (gated) inside ensureFirebaseSession via credentialCandidatesFor;
+            // Firebase is the authority (AUTH_AND_SESSIONS.md → "The gated dual-attempt"). Whitespace-trim
+            // only for the empty-field guard.
             const typedPw = passwordInput.value;
             errorEl.classList.remove('visible');
 
@@ -737,9 +721,9 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             if (!typedPw.trim())      { showError('Enter your password.'); passwordInput.focus(); return; }
 
             lsSet(GRADE_KEY, gradeSelect.value);
-            // Visible in-progress state — the button must not look idle (and silently swallow taps)
-            // while we wait. The Back link is also made inert for this window (the .login-back guard
-            // below) so a mid-submit "Back to calendar" tap can't strand the user half signed-in.
+            // Visible in-progress state — the button must not look idle and silently swallow taps. The Back
+            // link is inert for this window too (the .login-back guard below), so a mid-submit tap can't
+            // strand the user half signed-in.
             submitBtn.disabled = true;
             submitBtn.textContent = 'Signing in…';
             _signingIn = true;
@@ -752,26 +736,25 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             // in. Read once on the destination page; cleared on failure below. (See perf-reporter.js.)
             markLoginStart();
 
-            // DOM-free core: time-boxes auth and commits the local session ONLY on success, so a
-            // slow/hung Firebase Auth can never leave a "half signed-in" state (runNamedSignIn /
-            // AUTH_AND_SESSIONS.md → "The login freeze"). On failure we restore the button and show the message it
-            // returns; on success we hand off to onSuccess.
+            // DOM-free core: time-boxes auth and commits the local session ONLY on success, so a slow/hung
+            // Firebase Auth can never leave a "half signed-in" state (AUTH_AND_SESSIONS.md → "The login
+            // freeze"). On failure, restore the button and show its message; on success, hand off to
+            // onSuccess.
             holdPasswordMarker(name);   // before Firebase can announce anybody (login-core.js says why)
             const _result = await runNamedSignIn(signInDeps(name, typedPw)).catch((e) => { releasePasswordMarker(name, false); throw e; });
             if (_result.ok || !_result.late) releasePasswordMarker(name, _result.ok);   // a late answer releases its own
             if (!_result.ok) {
                 clearStatusProgress();
                 clearLoginStart();   // failed sign-in — drop the timer so a later load can't log a stale time
-                // This attempt's own late answer is waited for FIRST, whatever happens next: it holds
-                // the set-password marker until it answers, and returning on an earlier answer before
-                // it is waited for would let the hold outlive the page.
+                // This attempt's own late answer is waited for FIRST, whatever happens next: it holds the
+                // set-password marker until it answers, so returning earlier would let the hold outlive the
+                // page.
                 if (_result.late) awaitLateSignIn(name, typedPw, _result.late);
                 if (await openOnHeldLateSignIn(name)) return;   // an earlier attempt of theirs signed them in meanwhile
-                // Is the card still showing the person this attempt was for? The pickers are inert in
-                // flight (`setPickersInert`), but a pick from a sheet that was already closing when the
-                // member pressed Enter still lands. Then this failure is the EARLIER person's: it is
-                // counted for them (the streak and the lock are per person), and nothing of it is
-                // painted on the card in front of somebody else.
+                // Is the card still showing the person this attempt was for? A pick from a sheet already
+                // closing when Enter was pressed can still land. Then this failure is the EARLIER person's:
+                // counted for them (the streak and the lock are per person), and nothing of it painted in
+                // front of somebody else.
                 if (nameSelect.value !== name) {
                     if (_result.kind === 'credential') countFailureFor(name);
                     submitBtn.disabled = false;
@@ -780,9 +763,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                     return;
                 }
                 // Client 3-strikes → 30s lockout — ONLY on a genuine wrong password (`kind:'credential'`),
-                // never on a network/timeout/rate-limit failure (which would punish a connectivity
-                // problem) or any other cause (`'other'`, which no password could fix). Firebase does
-                // the real rate-limiting; this is a UX brake on hammering.
+                // never a network/timeout/rate-limit failure (punishing a connectivity problem) or `'other'`
+                // (which no password could fix). Firebase does the real rate-limiting; this is a UX brake.
                 if (_result.kind === 'credential') {
                     countFailureFor(name);
                     // From the SECOND failure: failure #1 is precisely the mistype case, whose remedy is
@@ -807,16 +789,15 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             _heldLateSignIn = null;   // this attempt signed them in itself
             await opened(name);
         } finally {
-            // Release the in-flight mutex on completion, every time — not latched for the 30-second
-            // lock, which would keep the NEXT person out too. The lock is `lockHolds`'s to enforce,
-            // for its holder alone. The handlers below must NOT also reset `_attempting`: an
-            // early-returned call would otherwise clear the flag mid-flight and let a concurrent
-            // attempt start. `_attempting` is owned solely here and at the top of this function.
+            // Release the in-flight mutex on completion, every time — not latched for the 30-second lock,
+            // which would keep the NEXT person out too (the lock is `lockHolds`'s to enforce, for its holder
+            // alone). The handlers below must NOT also reset `_attempting`: an early-returned call would
+            // clear the flag mid-flight and let a concurrent attempt start. It is owned solely here and at
+            // the top of this function.
             _attempting = false;
-            // Belt-and-braces: an UNEXPECTED throw after the button was set to "Signing in…" but
-            // before any normal branch restored it would leave it stuck disabled. Every intended exit
-            // already restores the button, so acting ONLY on the still-"Signing in…" text touches
-            // nothing but the genuinely-stuck case.
+            // Belt-and-braces: an UNEXPECTED throw after "Signing in…" but before any branch restored the
+            // button would leave it stuck. Every intended exit restores it, so acting ONLY on the
+            // still-"Signing in…" text touches nothing but the stuck case.
             if (submitBtn.textContent === 'Signing in…') {
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Sign in →';
@@ -833,10 +814,9 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         }
     }
 
-    // Don't abandon an in-flight sign-in via the Back link — same intent as the Escape guard above.
-    // Gated on `_signingIn` (true ONLY during the Firebase round trip), NOT on submitBtn.disabled,
-    // so a mere 30s password lockout still lets the user leave for the Calendar's own sign-in. The same guard
-    // covers the caller's alternative (host mode): switching cards mid-submit would tear this one
+    // Don't abandon an in-flight sign-in via the Back link (as the Escape guard). Gated on `_signingIn` (true
+    // ONLY during the round trip), NOT submitBtn.disabled, so a 30s lockout still lets the user leave. The
+    // same guard covers the caller's alternative (host mode): switching cards mid-submit would tear this one
     // down under a sign-in that may then succeed into a page that has moved on.
     backLink.addEventListener('click', e => {
         if (_signingIn) { e.preventDefault(); return; }
