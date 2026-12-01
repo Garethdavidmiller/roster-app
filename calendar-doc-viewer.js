@@ -23,6 +23,7 @@ import { getLatestCircular, getLatestNewsletter, isSafeStorageUrl, resolveDocume
 import { recordOpen } from './usage-reporter.js';
 import { getSession } from './session.js';
 import { recordLatestNewsletter } from './newsletter-recency.js';
+import { recordDocDate } from './doc-dates.js';
 
 /**
  * Per-document config. The emoji matches each feature's in-app icon (nav drawer /
@@ -72,16 +73,17 @@ function _takeHeldDoc() {
 }
 
 /**
- * WHAT A NEWSLETTER READ SAID IS KEPT (review, 22 Nov 2026), even by a read a newer tap has superseded:
- * the ☰ menu's Newsletter row follows the latest issue's date (newsletter-recency.js), which the
- * Calendar asks once a load — and before access, on a page a notification opened on a sign-in card, it
- * asks nothing. An issue read here then stayed out of the menu until the next load. Only a read that
- * ANSWERED is kept (a null is the server's "none"); one that failed changes nothing.
+ * WHAT A READ SAID IS KEPT, even by a read a newer tap has superseded: the ☰ menu's Newsletter row follows the
+ * latest issue's date (newsletter-recency.js) and its Circular row shows the latest Circular's (doc-dates.js), which
+ * the Calendar asks once a load — and before access, on a page a notification opened on a sign-in card, it asks
+ * nothing. An issue read here then stayed out of the menu, or beside an older date, until the next load. Only a
+ * read that ANSWERED is kept (a null is the server's "none"); one that failed changes nothing.
  * @param {string} key
  * @returns {(doc: any) => any} passes the document through
  */
 const _keepLatest = (key) => (doc) => {
     if (key === 'newsletter') recordLatestNewsletter(doc?.date ?? null);
+    else if (key === 'circular') recordDocDate('circular', doc?.date ?? null);
     return doc;
 };
 

@@ -9,30 +9,23 @@
  *   Huddle card's collapse toggle (operations-app.js, with the page's other cards), or the Settings
  *   Notifications card — notif-card.js since 22 Nov 2026, so Settings no longer loads this upload code.
  * Edit here for: the Huddle file upload form.
+ *
+ * The card is in operations.html's markup and the page is admin-only (it guards itself), so this wires it
+ * unconditionally.
  */
 
 import { uploadHuddle, getLatestHuddle } from './firebase-client.js';
-import { initDocUploadCard, isPdfFile, isDocxFile } from './doc-upload.js';
-
-/**
- * Wires the Huddle upload card. Used by operations.html, an admin-only page whose markup always holds
- * the card; its collapse toggle is operations-app.js's, wired with the page's other cards.
- * @param {{ currentIsAdmin: boolean, currentUser: string|null }} cfg
- */
-export function initHuddleUpload({ currentIsAdmin, currentUser }) {
-    _initHuddleUpload(currentIsAdmin, currentUser);
-}
-
-// ============================================
-// DAILY HUDDLE UPLOAD — admin only
-// ============================================
-// The card is in operations.html's markup, shown: the page itself is admin-only, so its one caller
-// passes `currentIsAdmin: true`. The admin check below stays as a guard for any other caller, and the
-// `display` it clears is a leftover — the markup sets none (the card was once hidden inline).
+import { initDocUploadCard, isDocxFile } from './doc-upload.js';
 
 /** Inline-HTML cap for a converted DOCX — the SAME number, and the same `<=` boundary, as
  *  `MAX_HUDDLE_HTML_CHARS` in functions/index.js (upload-cap-parity.test.mjs pins both). */
 const MAX_HUDDLE_HTML_CHARS = 200_000;
+
+/** The largest Word file converted here — the SAME number as `MAX_DOCX_CONVERT_BYTES` in
+ *  functions/huddle-ingest.js (upload-cap-parity.test.mjs pins both). Mammoth inlines every picture as base64, so a
+ *  larger file's HTML would be thrown away over MAX_HUDDLE_HTML_CHARS anyway, after a conversion that can cost a phone
+ *  hundreds of megabytes. Above it the file is uploaded to be opened as a file, as a PDF is. */
+const MAX_DOCX_CONVERT_BYTES = 2 * 1024 * 1024;
 
 /**
  * Load the Mammoth DOCX→HTML converter from CDN once (SRI-pinned; the hash is patched by
@@ -55,7 +48,8 @@ function _loadMammoth() {
 /**
  * doc-upload transform for the Huddle: a PDF passes straight through (htmlContent = null); a DOCX
  * is converted to inline HTML via Mammoth, capped at 200 KB (matches functions/index.js so inline
- * behaviour is identical whether the Huddle arrived via Power Automate or manual upload). A CDN
+ * behaviour is identical whether the Huddle arrived via Power Automate or manual upload). A Word file over
+ * MAX_DOCX_CONVERT_BYTES is not converted, as on the server: it goes up to be opened as a file. A CDN
  * failure is NON-fatal (upload the .docx download-only, like a PDF); only a genuine parse failure
  * aborts. Returns { extraArgs: [htmlContent] } (the 4th arg to uploadHuddle) or { abortMsg }.
  * @param {File} file
@@ -64,6 +58,7 @@ function _loadMammoth() {
  */
 async function _convertHuddleDocx(file, { setBtnText }) {
     if (!isDocxFile(file)) return { extraArgs: [null] }; // PDF → no inline HTML
+    if (file.size > MAX_DOCX_CONVERT_BYTES) return { extraArgs: [null] };   // too large to keep inline: a file, as a PDF
     setBtnText('Converting…');
     let htmlContent = null;
     try {
@@ -80,20 +75,18 @@ async function _convertHuddleDocx(file, { setBtnText }) {
             console.warn('[Huddle] Word converter unavailable — uploading DOCX without inline preview.');
             // htmlContent stays null → the viewer falls back to its "Open Huddle" download (the PDF path).
         } else {
-            return { abortMsg: "Couldn't read the Word file — make sure it is a valid .docx" };
+            return { abortMsg: 'Couldn’t read the Word file — make sure it is a valid .docx' };
         }
     }
     return { extraArgs: [htmlContent] };
 }
 
-function _initHuddleUpload(/** @type {boolean} */ currentIsAdmin, /** @type {string|null} */ currentUser) {
-    if (!currentIsAdmin) return;
-    const card = document.getElementById('huddleUploadCard');
-    if (!card) return;
-    card.style.display = ''; // reveal for admin
-
-    // Shared upload skeleton (doc-upload.js) with the Huddle's differences: accepts PDF OR .docx,
-    // caps the date at TOMORROW (Huddle is sent the evening before — see notifications.md; the cap
+/**
+ * Wires the Huddle upload card; its collapse toggle is operations-app.js's, wired with the page's other cards.
+ * @param {{ currentUser: string|null }} cfg the signed-in admin, recorded with each upload
+ */
+export function initHuddleUpload({ currentUser }) {
+    // Shared upload skeleton (doc-upload.js) with the Huddle's differences: caps the date at TOMORROW (Huddle is sent the evening before — see notifications.md; the cap
     // still blocks a far-future typo shadowing the latest-Huddle query), converts DOCX via the
     // transform above, and passes htmlContent as uploadHuddle's 4th arg.
     initDocUploadCard({
@@ -106,9 +99,6 @@ function _initHuddleUpload(/** @type {boolean} */ currentIsAdmin, /** @type {str
         // A later Huddle already filed — tomorrow's, sent the evening before — hides this one from staff.
         noun: 'Huddle', newest: getLatestHuddle,
         maxDateOffsetDays: 1,
-        isAccepted: f => isPdfFile(f) || isDocxFile(f),
-        rejectTypeMsg: 'Please choose a PDF or Word (.docx) file',
-        sigMismatchMsg: 'That file isn’t a valid PDF or Word document — please choose the original file',
         transform: _convertHuddleDocx,
     });
 }

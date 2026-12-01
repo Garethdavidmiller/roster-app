@@ -1001,15 +1001,6 @@ test('operations usage: the sign-in section holds its place while the figures lo
     expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(1);
 });
 
-test('operations usage: the release-reload note names the months it qualifies and retires itself', async ({ page }) => {
-    // November is counted the new way; October (the month the reload stopped counting) the old way.
-    const card = await openUsageCard(page);
-    await expect(card).not.toContainText('Until late October 2026');
-    await card.locator('.speed-toggle-btn', { hasText: 'Last month' }).click();
-    await expect(card.locator('h3').last()).toHaveText(/October 2026/);
-    await expect(card).toContainText('Until late October 2026 this also counted the reload');
-});
-
 // The month toggle clips to its pill (`overflow: hidden`) and its two buttons fill it edge to edge, so
 // the shared focus ring — drawn 2px OUTSIDE a button — was cut away but for a hairline at the seam: a
 // keyboard user on "Last month" saw almost nothing. Geometry, because a focus state is in no
@@ -1164,6 +1155,34 @@ test('operations account status: the Enter that accepts an input method\'s sugge
     await expect(row.locator('.email-set-form')).toHaveCount(1);
     await input.press('Enter');                                         // a plain Enter still saves
     await expect(row.locator('.email-set-form'), 'the save landed and the list was redrawn').toHaveCount(0);
+});
+
+// A SAVED OR REMOVED WORK EMAIL KEEPS THE ADMIN WHERE THEY WERE. The list is redrawn after each, and focus went to the
+// grade filter at the top of the card, so the page jumped up a long list. It goes back to the member's own button.
+test('operations account status: after a work email is saved and removed, focus is on that member’s row, and the page stays put', async ({ page }) => {
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+    });
+    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
+    await page.setViewportSize({ width: 375, height: 700 });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
+    const row = page.locator('.acct-row').nth(8);
+    const name = await row.getAttribute('data-member');
+    await row.locator('.email-set-btn').first().click();
+    await row.locator('.email-set-form input').fill('test.person');
+    const before = await page.evaluate(() => window.scrollY);
+    await row.locator('.email-set-save').click();
+    const mine = page.locator(`.acct-row[data-member="${name}"]`);
+    await expect(mine.locator('.email-set-btn').first(), 'the saved row now offers Edit').toHaveText('Edit');
+    await expect(mine.locator('.email-set-btn').first(), 'focus is on the member’s own Edit').toBeFocused();
+    expect(Math.abs(await page.evaluate(() => window.scrollY) - before), 'the page did not jump to the grade filter').toBeLessThan(60);
+    await mine.locator('.email-set-btn--remove').click();                // arms ("Remove?")
+    await pastDoubleTap(page);
+    await mine.locator('.email-set-btn--remove').click();                // removes
+    await expect(mine.locator('.email-set-btn').first()).toHaveText('Set email');
+    await expect(mine.locator('.email-set-btn').first(), 'after a removal, focus is on the member’s own Set email').toBeFocused();
 });
 
 test('operations account status: a work-email Remove of unknown outcome says so, and stays off', async ({ page }) => {
@@ -6168,7 +6187,7 @@ test('operations annual leave sheet: unsaved answers ask before Clear, and befor
     expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'a declined sign-out keeps the session').not.toBeNull();
     const a = personRow(page, fx.A.name);
     await expect(a.getByRole('radiogroup', { name: questionWords(fx.dates.restDay) }).getByRole('radio', { name: SAVE_WORDS.swapped })).toBeChecked();
-    // Unticked, the "Yes, swapped — uses a leave day" answer is still something a Save would write.
+    // Unticked, the "Use a leave day" answer is still something a Save would write.
     await a.getByRole('checkbox', { name: confirmWords({ name: fx.A.name, add: 2, swap: 0 }) }).uncheck();
     expect(await armed(), 'an answer is still on screen').toBe(true);
     // Clear, answered "Clear", takes the answers with it: nothing is left to warn about.
@@ -6290,7 +6309,7 @@ test('operations annual leave sheet: a Save that landed nothing records nothing,
     await expect(page.locator('.al-sheet-last'), 'the earlier Save keeps its Undo').toContainText('adding 1 day of leave');
 });
 
-test('operations annual leave sheet: a rest day answered "No — rest day, nothing recorded" is named on the receipt, and leaves nothing unsaved', async ({ page }) => {
+test('operations annual leave sheet: a rest day answered "Rest day — nothing recorded" is named on the receipt, and leaves nothing unsaved', async ({ page }) => {
     // A Save may not do nothing silently (.claude/rules/admin.md), and a free answer writes nothing — so
     // after the Save, every way off the page asked about "unsaved changes" that a Save would never make.
     const fx = await alSheetFixture();

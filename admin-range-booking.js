@@ -35,14 +35,14 @@ import { loadFailedFor, DELETE_REFUSED } from './admin-override-store.js';
 import { keepWholeHtml, keepWholeParts } from './admin-period-dates.js';
 import { buildRangePicker, getDateRange } from './admin-rangepicker.js';
 import { buildSaveReceipt } from './admin-save-receipt.js';
-import { rangeSundayCorrections, yearShiftWords, sundayShiftWords } from './admin-al-projection.js';
+import { rangeSundayCorrections, yearShiftWords, sundayShiftWords, bookingTally } from './admin-al-projection.js';
 import { holdFeedback, fadeFeedback } from './feedback-line.js';
 import { clearedDaysLine, withClearedDays } from './admin-own-write.js';
 import { setStatus } from './status-text.js';
 import { unconfirmedWriteLine, saveFailureMessage, signedOutLine } from './claim-retry.js';
-/** A failed read's way back: the Saved Changes card's own ↻ Retry (admin-override-store.js), never a reload, which
+/** A failed read's way back: the Saved Changes card's own ↻ Try again (admin-override-store.js), never a reload, which
  *  re-runs sign-in and every card and throws away what is staged in the week grid. */
-const RETRY_LINE = "Couldn't load this member's saved changes — open Saved Changes and select ↻ Retry.";
+const RETRY_LINE = 'Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.';
 
 /**
  * Why a card cannot yet say anything about `member`'s records — the preview's empty state and the Save click's
@@ -243,7 +243,7 @@ export function createRangeBookingSection(cfg) {
         const lines = (/** @type {any} */ args) => buildSaveReceipt({ toSave: [], removed: [], memberName: member,
             formatDate: formatDisplay, describe: () => 'Sunday, set as a rest day', ...args }).lines;
         return {
-            leftAlone: [...(skipped.length ? lines({ skipped, keptLeave }) : []), ...(cfg.leftAloneLines?.(plan.projection, plan.ovByDate) ?? [])],
+            leftAlone: [...(skipped.length ? lines({ skipped, keptLeave, fromRange: true }) : []), ...(cfg.leftAloneLines?.(plan.projection, plan.ovByDate) ?? [])],
             sundays: plan.sundays.length ? lines({ toSave: plan.sundays.map(date => ({ date, type: 'correction', value: 'RD' })) }) : [],
         };
     }
@@ -366,30 +366,17 @@ export function createRangeBookingSection(cfg) {
                 : sundayCount ? [`${sundayCount === 1 ? '1 Sunday' : `${sundayCount} Sundays`} in the range set as ${sundayCount === 1 ? 'a rest day' : 'rest days'}`] : [];
             // …and a change staged in Change a Shift on a booked day, which the booking cleared (admin-own-write.js).
             const lines = [...receipt.leftAlone, ...sundays, ...(cleared.length ? [clearedDaysLine(cleared)] : [])];
-            // Days that already held leave, as the preview counted them — only when the writer wrote the
-            // plan's days, for the Sundays' reason above: a receipt may not name a day it did not change.
+            // What the booking recorded, by the preview's own tally (`bookingTally`) — only when the writer wrote the
+            // plan's days, for the Sundays' reason above: a receipt may not name a day it did not change. An Absence
+            // card's projection has no leave lists, so its count is the days written.
             const asPlanned = workingCount === plan.toWrite;
             const proj = asPlanned ? plan.projection : null;
-            const held = proj?.counts.alreadyBooked ?? 0;
-            // …and the days it CHARGED and wrote at no cost, as the preview said them (21 Nov 2026): the
-            // count written read "Recorded 6 days" over a Spare week the preview called "4 days (+ 2 …)".
-            const heldSet = new Set(proj?.alreadyBooked ?? []);
-            const lieu = new Set(proj?.lieuLost ?? []);
-            // An Absence card's projection has no leave lists: nothing written there is "at no cost".
-            // …with a new day charged that only moved its Spare week's four, free on balance (`capFreed`).
-            const capFreed = typeof proj?.capFreed === 'number' ? proj.capFreed : 0;
-            const free = (Array.isArray(proj?.freeWritten) ? proj.freeWritten.filter((/** @type {string} */ d) => !heldSet.has(d) && !lieu.has(d)).length : 0) + capFreed;
-            // The years that RISE, a day given back to another year apart (`spent`, external review of v26.55).
-            const charged = typeof proj?.spent === 'number' ? proj.spent : proj?.charged;
-            // The days written that take a day in lieu back: recorded, and said (whole-app review, 24 Nov 2026).
-            const lieuWritten = [...lieu].filter(d => !heldSet.has(d));
-            // …counted ONCE (review of v26.72): a lieu day the booking also charges is in `charged` already, and
-            // "Recorded 2 days" said two for one (a Dispatcher's worked bank holiday did that until 29 Nov 2026). Only a
-            // lieu day the booking does not charge — leave over a worked Boxing Day — is added, or the receipt would say
-            // "Recorded 0 days".
-            const charging = new Set(proj?.consuming ?? []);
-            const recorded = proj && typeof charged === 'number'
-                ? charged + held + lieuWritten.filter(d => !charging.has(d)).length : workingCount;
+            const tally = proj ? bookingTally(proj) : null;
+            const held = tally?.held.length ?? 0;
+            const free = tally?.free ?? 0;
+            const capFreed = tally?.capFreed ?? 0;
+            const lieuWritten = tally?.lieuWritten ?? [];
+            const recorded = tally?.recorded ?? workingCount;
             const shift = proj ? yearShiftWords(proj.byYear) : '';
             _say('success');
             // Through setStatus even though the string arrives from a CONFIG CALL — `successFeedback`

@@ -111,7 +111,7 @@ export function init() {
         onSignOut:   () => signOutAndLeave({ to: './' }), beforeSignOut: askBeforeSignOut(alSheetUnsaved),
     });
 
-    initHuddleUpload({ currentIsAdmin: true, currentUser });
+    initHuddleUpload({ currentUser });
     initDocumentUploadCards({ currentUser });
     initDocLinksCard({ auth, askToConfirm: confirmDialog });
     initAlSheetCard();
@@ -267,11 +267,20 @@ export function init() {
         const migrated = (/** @type {string} */ name) => isPasswordMigrated(statusMap.get(name));
 
         /** @type {HTMLSelectElement} */ let filterSelect;
-        /** Focus the grade filter after a re-render has destroyed the row the admin was on. NOT
+        /** Focus the grade filter when a re-render has taken away the row the admin was on. NOT
          *  `filterSelect.focus()` — the enhanced select is 1px and `aria-hidden`, so that sends a
-         *  keyboard user off the page; the trigger is what they see. Rule: select-sheet-parity. */
+         *  keyboard user off the page; the trigger is what they see. Rule: select-sheet-parity. Without
+         *  scrolling: the filter is at the top of a long list, and the page jumped there. */
         const focusGradeFilter = () =>
-            /** @type {HTMLElement|null} */ (document.getElementById('acctGradeFilterTrigger') ?? filterSelect)?.focus();
+            /** @type {HTMLElement|null} */ (document.getElementById('acctGradeFilterTrigger') ?? filterSelect)?.focus({ preventScroll: true });
+        /** After a work email is saved or removed the list is redrawn, so focus goes back to the member's own
+         *  Set email / Edit button in the NEW row — where the admin was, with the page left where it is — and to
+         *  the grade filter only if the row is gone. @param {string} name */
+        const focusEmailBtnOf = (name) => {
+            const btn = /** @type {HTMLElement|null|undefined} */ ([...listEl.querySelectorAll('.acct-row')]
+                .find(r => /** @type {HTMLElement} */ (r).dataset.member === name)?.querySelector('.email-set-btn:not(.email-set-btn--remove)'));
+            if (btn) btn.focus({ preventScroll: true }); else focusGradeFilter();
+        };
         /** @type {HTMLElement} */ let summaryEl;
         /** @type {HTMLElement} */ let listEl;
 
@@ -431,7 +440,7 @@ export function init() {
                     await withSlowSaveNotice(saveStaffContact(m.name, email));
                     emailMap.set(m.name, email);
                     renderForGrade(filterSelect.value);
-                    focusGradeFilter();
+                    focusEmailBtnOf(m.name);
                 } catch (e) {
                     console.error('[AccountStatus] email save failed', e);
                     // An UNKNOWN outcome says so and Save stays off — the gate would refuse a second (AUTH_AND_SESSIONS 21/22).
@@ -457,7 +466,7 @@ export function init() {
                 await withSlowSaveNotice(deleteStaffContact(m.name));
                 emailMap.delete(m.name);
                 renderForGrade(filterSelect.value);
-                focusGradeFilter();
+                focusEmailBtnOf(m.name);
             } catch (e) {
                 console.error('[AccountStatus] email remove failed', e);
                 // Never silent: it says which kind of failure.
@@ -632,7 +641,7 @@ export function init() {
                 return `<div class="rr-row">
                     <div class="rr-main"><strong>${safeName}</strong><span class="rr-when">${escapeHtml(when)}${again}</span></div>
                     ${remedy}
-                    <button type="button" class="btn-rr-clear" data-member="${safeName}">Clear</button>
+                    <button type="button" class="btn-rr-clear" data-member="${safeName}" aria-label="Clear the request from ${safeName}">Clear</button>
                 </div>`;
             }).join('')}</div>`;
             content.querySelectorAll('.btn-rr-clear').forEach(btn => {

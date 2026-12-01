@@ -551,8 +551,8 @@ The Usage card review (v25.00, Oct 2026) changed what three figures count, so mo
 not the same measure:
 
 - **Page views** stopped counting the app's own reload after an update — about one Calendar open in
-  seven in September. The card says so under Page popularity while either window it can show predates
-  the change, and stops by itself once both are later.
+  seven in September. Every month the card can show is now counted the new way, so it no longer says so;
+  a month before November 2026, read from the data, runs about that much higher.
 - **"Last 30 days"** counts each member-device on its LATEST active day (`rollingMove`,
   `usage-stats.js`). The old count froze on the first day and missed about 1 in 30 daily users, 1 in 6
   weekly and 1 in 5 monthly (simulated), so the figures and the address bars step up as devices

@@ -15,7 +15,7 @@ globalThis.localStorage = /** @type {any} */ ({
     setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
-const { recordDocDate, docDate, docDateLabel, checkLatestCircular, DOC_DATE_KEYS, huddleForDate: huddleForAnyDate, HUDDLE_NEXT_DAY_FROM_HOUR, HUDDLE_FLOW_UPLOADER } = await import('../doc-dates.js');
+const { recordDocDate, docDate, docDateLabel, checkLatestCircular, noteCircularUploaded, DOC_DATE_KEYS, huddleForDate: huddleForAnyDate, HUDDLE_NEXT_DAY_FROM_HOUR, HUDDLE_FLOW_UPLOADER } = await import('../doc-dates.js');
 const { recordLatestNewsletter } = await import('../newsletter-recency.js');
 
 const NOW = new Date(2026, 10, 27, 12);
@@ -52,6 +52,18 @@ test('the Circular check keeps the server\'s answer, and a failed read keeps wha
     assert.equal(docDate('circular'), '2026-11-27', 'a locked Calendar asked anyway');
     await checkLatestCircular({ ready: Promise.resolve(), canRead: () => true, fetchLatest: async () => null });
     assert.equal(docDate('circular'), '', 'the server said there is none');
+});
+
+// A CIRCULAR UPLOADED ON THIS DEVICE is its ☰ date at once — unless the device knows a later one (the Newsletter's rule).
+test('a Circular uploaded here moves the date forward, never back', () => {
+    noteCircularUploaded('2026-11-27');
+    assert.equal(docDate('circular'), '2026-11-27');
+    noteCircularUploaded('2026-11-20');
+    assert.equal(docDate('circular'), '2026-11-27', 'an older issue filed for the record stood in for the newer one');
+    noteCircularUploaded('2026-12-04');
+    assert.equal(docDate('circular'), '2026-12-04');
+    noteCircularUploaded('not a date');
+    assert.equal(docDate('circular'), '2026-12-04');
 });
 
 // A HUDDLE THAT ARRIVES AFTER MIDDAY IS TOMORROW'S (owner, 27 Nov 2026). The flow files a Huddle under the

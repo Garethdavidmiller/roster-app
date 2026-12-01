@@ -27,7 +27,7 @@ import { teamMembers, getBaseShift, getShiftBadge, getSpecialDayBadges, formatIS
 import { restDayLeaveDates } from './al-swapped-days.js';
 import { USE_A_LEAVE_DAY, restDayWarning } from './admin-week-collect.js';
 import { isRestShift, isBeforeMemberStart, OTHER_FLAVOURS, isChristmasOrBoxingDay, contractEvidence, isContractedWorkOverride } from './override-utils.js';
-import { formatDisplay } from './admin-period-dates.js';
+import { formatDisplay, retryButtonHtml } from './admin-period-dates.js';
 import { formatDayMonth } from './date-format.js';
 import { isChristmasLeaveDay, resolveDayShift, allowanceForBoxingDay } from './christmas-leave.js';
 import { TYPES, PILL_TYPES, typePillHtml } from './admin-shift-types.js';
@@ -452,13 +452,10 @@ export function renderWeekGrid() {
                 weekGrid.innerHTML = '<div class="week-empty" role="alert">' + (globalThis.navigator?.onLine === false
                     ? 'You\'re offline — this member\'s saved changes can\'t be checked until you reconnect.'
                     : 'Couldn\'t load this member\'s saved changes.')
-                    + '<br><span class="reload-link" id="retryWeekLink" role="button" tabindex="0">↻ Retry</span></div>';
+                    + `<br>${retryButtonHtml('id="retryWeekLink"')}</div>`;
                 const r = document.getElementById('retryWeekLink');
                 const again = () => { loadOverrides({ everyone: false, member: memberName }); };   // this member: a capped re-read never covers them
-                r?.addEventListener('click', again);
-                r?.addEventListener('keydown', /** @param {KeyboardEvent} e */ e => {
-                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); again(); }
-                });
+                r?.addEventListener('click', again);   // a <button>: Enter and Space click it
             } else {
                 weekGrid.innerHTML = '<div class="week-empty" role="status">Loading this member\'s saved changes…</div>';
             }
@@ -540,7 +537,8 @@ export function updateSaveBtn() {
             /** @type {HTMLElement|null} */ ((receipt?.textContent?.trim() ? receipt : null) ?? document.getElementById('weekNavLabel'))
                 ?.focus({ preventScroll: true });
         }
-        if (stagedCount) stagedCount.textContent = stagedCountWords({ saveCount, delCount, leftAlone: planned?.leftAlone.length ?? 0 });
+        if (stagedCount) stagedCount.textContent = stagedCountWords({ saveCount, delCount,
+            leftAlone: planned?.leftAlone.length ?? 0, waiting: planned?.waiting?.length ?? 0 });
     }
 
     // Inline change preview — what you are about to do, and what each day becomes (admin-day-change.js).
@@ -551,9 +549,10 @@ export function updateSaveBtn() {
             // For a few days, what each becomes, by the save's own plan. A live region, asked on every keystroke:
             // rewritten (re-announced) only on a change.
             // The plan runs for every save, so the count says what it writes; the day lines only for a few days.
-            const { changes, leftAlone } = planned;
-            const lines = saveCount <= 4 || leftAlone.length === saveCount ? changes : new Map();
-            const { html, sig } = gridPreviewHtml({ saveCount, delCount, memberName, changes: lines, leftAlone: leftAlone.length });
+            const { changes, leftAlone, waiting = [] } = planned;
+            const lines = saveCount <= 4 || leftAlone.length + waiting.length === saveCount ? changes : new Map();
+            const { html, sig } = gridPreviewHtml({ saveCount, delCount, memberName, changes: lines,
+                leftAlone: leftAlone.length, waiting: waiting.length });
             if (gridPreview.dataset.sig !== sig) { gridPreview.innerHTML = html; gridPreview.dataset.sig = sig; }
             gridPreview.hidden = false;
             previewShown = true;

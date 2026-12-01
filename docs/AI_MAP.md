@@ -520,7 +520,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `DAY_STATES` · `NEEDS_A_LOOK` · `COUNT_KEYS` · `REMOVAL_VERDICTS` · `TIMED_SHIFT` · `leaveRecordability` · `winnersByDate` · `removalVerdict` · `comparePerson` · `compareLeaveFile`
 
 ### `al-leave-plan.js`
-- **Exports:** `oldestSaveableYear` · `ANSWERS` · `ABSENCE_ANSWERS` · `SHIFT_ANSWERS` · `REPLACED_ANSWERS` · `ANSWERS_BY_KIND` · `WRITE_KINDS` · `dayKey` · `parseDayKey` · `writableDate` · `removableDate` · `questionsFor` · `questionKinds` · `carryAnswers` · `isReplacedQuestion` · `isAbsenceQuestion` · `isShiftQuestion` · `planPerson` · `writesFor` · `saveParts` · `saveTotals` · `recordsAfter` · `saveRefusal`
+- **Exports:** `oldestSaveableYear` · `ANSWERS` · `ABSENCE_ANSWERS` · `SHIFT_ANSWERS` · `REPLACED_ANSWERS` · `ANSWERS_BY_KIND` · `dayKey` · `parseDayKey` · `writableDate` · `removableDate` · `questionsFor` · `questionKinds` · `carryAnswers` · `isReplacedQuestion` · `isAbsenceQuestion` · `isShiftQuestion` · `planPerson` · `writesFor` · `saveParts` · `saveTotals` · `recordsAfter` · `saveRefusal`
 
 ### `al-leave-log.js`
 - **Exports:** `LOG_MAX_DAYS` · `LOG_MAX_ALLOWANCES` · `HELD_STATES` · `judgeUploads` · `changedDays` · `logLists` · `landedAllowances` · `landedWrites` · `logFields` · `planUndo`
@@ -598,7 +598,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `swapDecisionDates` · `restDayLeaveDates` · `replacedTypeForSwap` · `replacedTypeOnWrite` · `absenceHiddenDates` · `rangeWriteDates`
 
 ### `admin-al-projection.js`
-- **Exports:** `projectAlBooking` · `yearShiftWords` · `rangeSkippedDays` · `rangeSundayCorrections` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `projectAlOverage`
+- **Exports:** `projectAlBooking` · `yearShiftWords` · `bookingTally` · `rangeSkippedDays` · `rangeSundayCorrections` · `projectAbsenceRange` · `lieuGoesWords` · `alsoNote` · `sundayShiftWords` · `overridesAfterSave` · `projectAlOverage`
 
 ### `admin-time-inputs.js`
 - **Exports:** `initTimeInputs`
@@ -631,7 +631,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 - **Exports:** `spareShiftNote` · `countSpareDays` · `spareDaysOf` · `spareWeekDaysOf`
 
 ### `admin-period-dates.js`
-- **Exports:** `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml`
+- **Exports:** `addDays` · `isRestGap` · `fmtPeriodDate` · `fmtPeriodRange` · `formatDisplay` · `namedDays` · `keepWholeParts` · `keepWholeHtml` · `retryButtonHtml`
 
 ### `admin-booked-periods.js`
 - **Exports:** `periodDelete` · `splitAtYearEnd` · `bookedYears` · `pickBookedYear` · `createBookedPeriods`
@@ -947,7 +947,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 
 ### `doc-dates.js`
 - **Exports:**
-- **Exports:** `DOC_DATE_KEYS` · `recordDocDate` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `docDate` · `docDateLabel` · `checkLatestCircular`
+- **Exports:** `DOC_DATE_KEYS` · `recordDocDate` · `noteCircularUploaded` · `HUDDLE_NEXT_DAY_FROM_HOUR` · `HUDDLE_FLOW_UPLOADER` · `huddleForDate` · `docDate` · `docDateLabel` · `checkLatestCircular`
 
 ### `admin-day-change.js`
 - **Exports:**

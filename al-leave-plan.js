@@ -124,11 +124,6 @@ export const SHIFT_ANSWERS = Object.freeze(['leave', 'shift']);
 export const REPLACED_ANSWERS = Object.freeze(['remove', 'keep']);
 /** The answers each KIND of question takes (`questionKinds`): an answer is only ever one of its own kind's. */
 export const ANSWERS_BY_KIND = Object.freeze({ swap: ANSWERS, absence: ABSENCE_ANSWERS, shift: SHIFT_ANSWERS, replaced: REPLACED_ANSWERS });
-/** What a Save writes on a day: leave added, leave added on a rest day answered "swapped", leave written
- *  over an absence answered "leave", a stored day of leave rewritten with the swap recorded, or leave the
- *  sheet lacks removed. Undo takes back the first two, puts the absence back under the third, and puts
- *  back the last. */
-export const WRITE_KINDS = Object.freeze(['add', 'add-swapped', 'add-over-absence', 'add-over-shift', 'swap', 'remove']);
 
 const LEAVE = 'annual_leave';
 /** A worked shift's override type. */
@@ -168,6 +163,9 @@ export function writableDate(date) {
 export const removableDate = date => writableDate(date) && !isChristmasOrBoxingDay(date);
 
 /**
+ * What a Save writes on a day — leave added, leave added on a rest day answered “Use a leave day”, leave written over
+ * an absence or a shift answered "leave", a stored day of leave rewritten with the swap recorded, or leave the sheet
+ * lacks removed — and what an Undo writes back: the absence (`reabsence`) or the shift (`reshift`) the leave replaced.
  * @typedef {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|'remove'|'reabsence'|'reshift', date: string, fixedId: string, shown: any|null,
  *             replaces: any[], fields: { memberName: string, date: string, type: string, value: string,
  *             note: string, source: string, changedBy: string, replacedType: string|null, leaveYear: number|null }|null,

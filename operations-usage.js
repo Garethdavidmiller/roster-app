@@ -14,9 +14,6 @@ import { PRIVACY_FOOTER, PAGE_META, OPEN_META, staffPageIds, withEveryStaffPage,
 // ============================================
 // USAGE CARD
 // ============================================
-/** The last month whose page views include the reload an update triggers (v25.00 stopped counting it). */
-const RELOADS_COUNTED_UNTIL = '2026-10';
-
 async function initUsageCard() {
     const content = document.getElementById('usageContent');
     if (!content) return;
@@ -153,15 +150,6 @@ async function initUsageCard() {
                 openLbl.innerHTML = '<span aria-hidden="true">\u{1F4C4}</span> <span>Documents &amp; guides — opens</span>';
                 popBody.appendChild(openLbl);
                 popBody.appendChild(_bars(opens, OPEN_META, scaleMax));
-            }
-            // A month counted the older way says so, and the note retires itself: once both months
-            // the toggle can show are later than the change, nothing here names it any more.
-            if (month <= RELOADS_COUNTED_UNTIL) {
-                const was = document.createElement('p');
-                was.className = 'usage-note';
-                was.textContent = 'Until late October 2026 this also counted the reload the app does by itself after '
-                    + 'an update — about one Calendar open in seven — so these figures run a little higher than they would now.';
-                popBody.appendChild(was);
             }
         };
 

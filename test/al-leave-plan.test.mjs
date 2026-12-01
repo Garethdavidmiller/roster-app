@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, WRITE_KINDS, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
+import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
     writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
     questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate, saveParts } from '../al-leave-plan.js';
 import { LOG_MAX_DAYS, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays } from '../al-leave-log.js';
@@ -105,7 +105,6 @@ test('the premises: the found days are what their names say, and the lists agree
     assert.ok(NEXT_JAN_WORK.startsWith('2027-01-'));
     for (const s of HELD_STATES) assert.ok(DAY_STATES.includes(s), `${s} is a comparison state`);
     assert.deepEqual([...ANSWERS], ['swapped', 'free']);
-    assert.deepEqual([...WRITE_KINDS], ['add', 'add-swapped', 'add-over-absence', 'add-over-shift', 'swap', 'remove']);
     assert.deepEqual([...SHIFT_ANSWERS], ['leave', 'shift']);
     assert.deepEqual([...ABSENCE_ANSWERS], ['leave', 'absence']);
     assert.deepEqual([...REPLACED_ANSWERS], ['remove', 'keep']);

@@ -55,6 +55,7 @@ import { sameOverrideRecord, overrideFromSnapshot } from './override-compare.js'
 import { unconfirmedWriteLine, isAccessFailure } from './claim-retry.js';
 import { emptyCoverage, withMember, withAll, hasAuthorityFor, coversEveryone, replaceMemberSlice, mergeCappedRead } from './admin-override-coverage.js';
 import { ADMIN_YEARS } from './al-allowance-read.js';
+import { retryButtonHtml } from './admin-period-dates.js';
 import { readAllowances, allowanceState, allowanceHeld, whenAllowanceKnown, onAllowanceSettled, scopeKey } from './al-allowance-state.js';
 
 /** @type {any[]} The cache itself. */
@@ -67,6 +68,7 @@ const ADMIN_SCOPE = Object.freeze({ years: [...ADMIN_YEARS] });
 
 /** What this page knows of the clerks' allowances — al-allowance-state.js's four states. Only 'loaded' may be
  *  trusted by a save. @returns {import('./al-allowance-state.js').AllowanceState} */
+
 export const allowanceFiguresState = () => allowanceState(ADMIN_SCOPE);
 
 /** @returns {boolean} Does the page hold figures a read landed this visit — the clerks' as last checked, whatever came since? */
@@ -113,7 +115,7 @@ export function initOverrideStore({ renderTable, renderWeekGrid, hasStagedEdits,
 //     before the first await — by executeSave itself, and for a range by its caller (admin-range-booking.js,
 //     `saving` and `setSaveInFlight`), which recordRangeOverrides does not do — so the gate opens no
 //     double-tap window.
-//   • The Change-a-Shift click handler (admin-app.js) gates too, for its PRE-write cache reads —
+//   • The Change-a-Shift click handler (admin-week-save-flow.js) gates too, for its PRE-write cache reads —
 //     validateShiftRules (the ±1-day rest-gap check) and the AL over-entitlement check. It disables
 //     Save BEFORE the await ("disable before the first await") so no double-tap window opens.
 //   • The RANGE cards (AL and Absence) gate at the click: until `hasOverrideAuthorityFor(member)` they
@@ -749,7 +751,7 @@ async function _loadOverridesInner(opts) {
             const offline = /** @type {any} */ (err)?.code === CACHED_READ;
             tableBody.innerHTML = `<div class="override-state">${offline
                 ? 'You\'re offline — saved changes can\'t be checked until you reconnect.'
-                : 'Couldn\'t load saved changes.'}<br><span class="reload-link" id="retryLoadLink" role="button" tabindex="0">↻ Retry</span></div>`;
+                : 'Couldn\'t load saved changes.'}<br>${retryButtonHtml('id="retryLoadLink"')}</div>`;
             const retry = document.getElementById('retryLoadLink');
             // No captured member: after a member switch it would re-fetch the member the admin has
             // already left, so re-resolve from the page when Retry is pressed. But a failed MEMBER read
@@ -764,10 +766,7 @@ async function _loadOverridesInner(opts) {
                 _onlineRetryEveryone = everyone;
                 window.addEventListener('online', _onlineRetry, { once: true });
             }
-            retry?.addEventListener('click', again);
-            retry?.addEventListener('keydown', /** @param {KeyboardEvent} e */ e => {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); again(); }
-            });
+            retry?.addEventListener('click', again);   // a <button>: Enter and Space click it
         }
         if (listCount) listCount.textContent = 'Error';
     } finally {

@@ -95,8 +95,8 @@ export function isDocxFile(f) {
  *   btnLabel: string,
  *   logPrefix: string,
  *   maxDateOffsetDays?: number,               // date input cap = today + this (default 0). Huddle: 1.
- *   isAccepted?: (f: File) => boolean,        // default isPdfFile
- *   rejectTypeMsg?: string,                   // default 'Please choose a PDF file'
+ *   isAccepted?: (f: File) => boolean,        // default: a PDF or a Word (.docx) file
+ *   rejectTypeMsg?: string,                   // default 'Please choose a PDF or Word (.docx) file'
  *   sigMismatchMsg?: string,                  // shown on a SIGNATURE_MISMATCH upload error
  *   whereToCheck?: string|((iso: string) => string),  // where to look after a sign-out mid-upload (default 'whether it saved')
  *   onUploaded?: (iso: string) => void,       // once the upload has landed, the newest ISO date of its kind the page knows: its own, or a newer one the receipt read (the Newsletter's ☰ button)
@@ -114,10 +114,11 @@ export function initDocUploadCard(cfg) {
   const feedback  = document.getElementById(cfg.feedbackId);
   if (!dateInput || !fileInput || !uploadBtn || !feedback || !fileLabel) return;
 
-  const isAccepted   = cfg.isAccepted    || isPdfFile;
-  const rejectTypeMsg = cfg.rejectTypeMsg || 'Please choose a PDF file';
+  // Every document card takes a PDF or a Word file, so that is the default; a card that takes less says so.
+  const isAccepted   = cfg.isAccepted    || (f => isPdfFile(f) || isDocxFile(f));
+  const rejectTypeMsg = cfg.rejectTypeMsg || 'Please choose a PDF or Word (.docx) file';
   const sigMismatchMsg = cfg.sigMismatchMsg
-    || 'That file isn’t a valid PDF — please choose the original file';
+    || 'That file isn’t a valid PDF or Word document — please choose the original file';
 
   // Date default + max are recomputed on every submit, NOT frozen at page-init (v16.23). This is
   // a long-lived PWA: an Operations tab left open overnight would otherwise (a) upload an

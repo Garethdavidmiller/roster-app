@@ -292,6 +292,34 @@ export function yearShiftWords(byYear) {
 }
 
 /**
+ * WHAT A LEAVE BOOKING RECORDS, COUNTED ONCE — the one tally the range preview beside Save and the receipt after it
+ * both say, so they cannot give two counts for one booking. A worked Boxing Day in a range is the case that split
+ * them: its leave is charged nothing, and the preview said "1 day" while the receipt added the Boxing Day back in
+ * and said "Recorded 2 days".
+ *
+ *   `held`        the days that already hold leave: written again at the cost they had, so never new days
+ *   `charged`     what the save takes, by the years that rise (`spent`); null for a projection with no leave
+ *                 lists (the Absence card's), whose caller counts the days written instead
+ *   `free`        new days written at no cost — RDW days, a Spare day past its week's four, and a new day charged
+ *                 that only moves the week's four (`capFreed`) — never a day that takes a day in lieu back
+ *   `lieuWritten` the new days that take a day in lieu back (`lieuLost`): NAMED beside the count, never added to it
+ *                 (a lieu day the booking also charges is in `charged` already)
+ *   `recorded`    the headline's count: `charged` + `held.length`
+ * @param {any} projection `projectAlBooking`'s answer
+ * @returns {{ held: string[], charged: number|null, free: number, capFreed: number, lieuWritten: string[], recorded: number|null }}
+ */
+export function bookingTally(projection) {
+    const held = new Set(/** @type {string[]} */ (projection?.alreadyBooked ?? []));
+    const lieu = /** @type {string[]} */ (projection?.lieuLost ?? []);
+    const capFreed = typeof projection?.capFreed === 'number' ? projection.capFreed : 0;
+    const charged = typeof projection?.spent === 'number' ? projection.spent : null;
+    const free = (Array.isArray(projection?.freeWritten)
+        ? projection.freeWritten.filter((/** @type {string} */ d) => !lieu.includes(d) && !held.has(d)).length : 0) + capFreed;
+    return { held: [...held], charged, free, capFreed, lieuWritten: lieu.filter(d => !held.has(d)),
+        recorded: charged === null ? null : charged + held.size };
+}
+
+/**
  * THE DAYS A LEAVE RANGE LEAVES ALONE, BY KIND — the one list the preview and the receipt both name
  * (review, 30 Nov 2026). The preview named every day the projection skipped and the receipt only the days it
  * had ASKED about (`answeredFree`), so a working day holding a rest day recorded on it (a `correction`) and a
