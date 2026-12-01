@@ -137,7 +137,7 @@ roster-app/
 ├── admin-week-save-flow.js ← one press of the week grid's Save: collect, refuse, wait, plan, commit. See also admin-saves.spec.js
 ├── admin-al-week-save.js ← what one week-grid save does about its annual leave, and the same for a Saved Changes delete. Its header. Pure; tested by admin-al-week-save.test.mjs
 ├── overtime-sunday-release.js ← asking to be taken off a rostered Sunday: a request that grants nothing. Pure; tested by overtime-sunday-release.test.mjs
-├── overtime-phase.js ← where the Overtime week stands, in the member's terms (words for TIME); re-exported from overtime-format.js. Pinned by overtime-format.test.mjs. See also OVERTIME_AVAILABILITY.md.
+├── overtime-phase.js ← where the Overtime week stands, in the member's terms (words for TIME), imported from here alone. Pinned by overtime-format.test.mjs. See also OVERTIME_AVAILABILITY.md.
 ├── overtime-answer.js ← the one place a day's answer is edited on the Overtime form. Its header. Pure; tested by overtime-answer.test.mjs. See also overtime.spec.js.
 ├── al-swapped-days.js ← which rest days a leave booking must settle, and which an absence range leaves alone. Pure; tested by al-swapped-days.test.mjs
 ├── admin-al-spare-note.js ← the one sentence the AL booking preview says about Spare days. Pure; tested by admin-al-spare-note.test.mjs and e2e/admin-leave-spare.spec.js
@@ -665,7 +665,7 @@ roster-app/
 │   ├── overtime-manager.test.mjs ← the reviewer's by-day view: **no response and not available never merge**. Part of test:hygiene
 │   ├── overtime-parity.test.mjs ← the two copies of `deriveHistory` agree by behaviour. Part of test:hygiene
 │   ├── overtime-format.test.mjs ← the Overtime client's words and its deadline clock. Part of test:hygiene
-│   ├── overtime-clock.test.mjs ← overtime-clock.js's extraction: the same objects re-exported, no imports. Part of test:hygiene
+│   ├── overtime-clock.test.mjs ← overtime-clock.js: one door to the clock, no imports. Part of test:hygiene
 │   ├── trains-assemble.test.mjs ← the timetable builder (`assemble.py`) joins a continued train only to its ONE continuation, run on synthetic books. Part of test:hygiene; skipped without python3
 │   ├── trains-change.test.mjs ← what the Trains page says changes, against hand-checked facts from the printed books. Part of test:hygiene
 │   ├── trains-journey.test.mjs ← the Trains lookup box: the reader, the station found, the trains that answer, on the real timetables. Part of test:hygiene

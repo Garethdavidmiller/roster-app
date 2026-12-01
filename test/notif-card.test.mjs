@@ -76,7 +76,7 @@ function el(/** @type {string} */ id, /** @type {Partial<any>} */ props = {}) {
 function installDom() {
     docListeners = {}; winListeners = {}; permListeners = [];
     els = {
-        notifStatusMsg: el('notifStatusMsg'), notifEnableBtn: el('notifEnableBtn'), notifDisableBtn: el('notifDisableBtn'),
+        notifStatusMsg: el('notifStatusMsg'), notifEnableBtn: el('notifEnableBtn', { hidden: true }), notifDisableBtn: el('notifDisableBtn', { hidden: true }),
         notifDeniedMsg: el('notifDeniedMsg'), notifHintPay: el('notifHintPay', { hidden: true }),
         notifKinds: el('notifKinds'), notifKindsLead: el('notifKindsLead', { textContent: 'You’ll get:' }),
         notifKindPay: el('notifKindPay', { hidden: true, textContent: 'Pay reminder ·' }),
@@ -122,7 +122,7 @@ async function openCard(o = {}) {
     await settle();
 }
 const lastReport = () => reports.at(-1);
-const shown = (/** @type {any} */ b) => b.style.display === 'block';
+const shown = (/** @type {any} */ b) => b.hidden === false;
 
 /** @type {any[]} */ let kinds;
 beforeEach(() => {
@@ -175,7 +175,7 @@ describe('it re-reads when the answer may have changed outside the page', () => 
         await settle();
         assert.deepEqual(lastReport(), ['action', 'Off', undefined]);
         assert.ok(shown(els.notifEnableBtn), 'Enable is offered without leaving the page');
-        assert.equal(els.notifDeniedMsg.style.display, 'none', 'the blocked steps are gone');
+        assert.equal(els.notifDeniedMsg.hidden, true, 'the blocked steps are gone');
     });
     test('restored from the back/forward cache repaints; an ordinary pageshow does not read again', async () => {
         await openCard();

@@ -22,7 +22,8 @@
 
 import { fetchWithTimeout, isFetchTimeout, isFetchAborted } from './fetch-timeout.js';
 import { auth, db, collection, doc, getDocs } from './firebase-client.js';
-import { clockOffset, deriveHistory, isWithdrawn } from './overtime-format.js';
+import { deriveHistory, isWithdrawn } from './overtime-format.js';
+import { clockOffset } from './overtime-clock.js';
 import { loadRosterForMembers } from './overtime-roster.js';
 import { functionUrl } from './function-url.js';
 
@@ -305,7 +306,7 @@ export async function loadWeekDetail(weekEnding, milestones, dates) {
         }));
 
         const withHistory = await Promise.all(heads.map(async (h) => {
-            // ── A SINGLE-REVISION HEAD NEEDS NO REVISION READ (v21.47) ──────────────────────────
+            // ── A SINGLE-REVISION HEAD NEEDS NO REVISION READ ──────────────────────────
             //
             // The revisions exist to answer "did this change since the initial deadline?" — and a
             // head at revision 1 cannot have: its one revision IS the head, by construction. The

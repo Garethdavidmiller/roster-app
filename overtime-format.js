@@ -27,21 +27,12 @@
  *     least produces a true message.
  */
 
-// WHERE THE WEEK STANDS lives in overtime-phase.js; re-exported here, and `deadlineLabel` imported
-// for the words here that print a deadline.
+// WHERE THE WEEK STANDS is overtime-phase.js's, and THE CLOCK — the six decisions a member's own clock may make about
+// a deadline — is overtime-clock.js's: each imported from its own module, never through this one.
 import { deadlineLabel } from './overtime-phase.js';
-export { deadlineLabel, phaseCopy, phaseChip, phaseTone, deadlineLines } from './overtime-phase.js';
 import { getShiftBadge, formatISO, isSunday } from './roster-data.js';
 import { releaseRequestLine } from './overtime-sunday-release.js';
 import { printedStamp, londonDate, londonClock, MONTH_ABB, MONTH_NAMES, DAY_NAMES_FULL } from './date-format.js';
-
-// THE CLOCK — the six decisions a member's own clock may make about a deadline — lives in
-// overtime-clock.js, re-exported here. The rule all six obey (the client never refuses what the
-// server would accept) is in its header.
-export {
-    SUBMIT_GRACE_MS, DEADLINE_SYNC_WINDOW_MS, clockOffset, submitDisposition, shouldResyncClock,
-    canRestoreNow,
-} from './overtime-clock.js';
 
 /**
  * Has this day been ANSWERED, or merely started?
@@ -741,7 +732,7 @@ export function reminderLine(phase, initialDeadlineAt, reminderSentAt, outstandi
             ? { text: `The reminder on ${when} reached nobody.`, tone: 'note' }
             : { text: `The reminder on ${when} reached nobody — contact non-responders directly.`, tone: 'warn' };
     }
-    if (phase === 'INITIAL_OPEN') return { text: 'Non-responders are reminded on the morning of the initial deadline.', tone: 'note' };
+    if (phase === 'INITIAL_OPEN') return { text: 'Non-responders are reminded on the morning of the first deadline.', tone: 'note' };
     if (phase === 'FINAL_OPEN') return { text: 'No non-responder reminder is recorded for this week.', tone: 'warn' };
     return null;
 }

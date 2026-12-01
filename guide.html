@@ -5,7 +5,7 @@
      v22.47 renamed guide.html → staff-guide.html and fip.html → fip-guide.html, and added 301
      redirects for both. Those redirects live in firebase.json, which speaks for exactly ONE of the
      app's two origins: the GitHub Pages mirror serves no headers and no redirect rules, and it is
-     where most staff still open the app. An old bookmark there simply 404s.
+     where about half the staff still open the app. An old bookmark there simply 404s.
 
      So the redirect is expressed in the HTML instead, where BOTH origins carry it — the same reason
      the CSP is mirrored into a <meta> on every page. The Firebase 301 stays: it is faster, it is a

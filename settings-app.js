@@ -41,7 +41,7 @@ import { markPageReady } from './perf-reporter.js';
 /**
  * AUTH_AND_SESSIONS.md → "The page shell": the coordinator body is an exported init() invoked by
  * settings-boot.js (a 2-line bootstrap — CSP `script-src 'self'` blocks inline module scripts).
- * The seam (v17.09) would let a test `import { init }` without the coordinator auto-running, but no
+ * The seam would let a test `import { init }` without the coordinator auto-running, but no
  * test does: the page is driven in a browser (e2e/settings.spec.js), and its rules live in the
  * Node-tested modules it calls (settings-status.js, own-password.js, paycalc-inventory.js).
  */
@@ -51,7 +51,7 @@ export function init() {
     // sign-in — so the event had come and gone before anything listened, and the row never showed.
     const installOffer = captureInstallOffer();
 
-    // ── IS THIS ACCOUNT AND THIS DEVICE SET UP? (v22.37) ──────────────────────────
+    // ── IS THIS ACCOUNT AND THIS DEVICE SET UP? ──────────────────────────
     //
     // Each card reports its own state as its own data lands; this paints the chip, opens the card
     // if it needs looking at, and repaints the one line at the top. The RULES are in
@@ -93,7 +93,7 @@ export function init() {
             // screen reader walks would otherwise announce the tick as a word (status-text.js).
             if (el) {
                 setStatus(el, chip);
-                // The chip's colour is the state that wrote its words (v25.14), set here and only
+                // The chip's colour is the state that wrote its words, set here and only
                 // here so the two cannot disagree: a report without a chip leaves both alone.
                 // shared.css (THE STATUS STRIP) colours `ok` and `action`/`blocked` with the summary strip's own
                 // declarations; every other tone — `'plain'` included — stays neutral.
@@ -166,7 +166,7 @@ export function init() {
     // ── Wired BEFORE the sign-in decision, as Operations does (Nov 2026 review) ──────────────────────
     // initAuthorised() has no try/catch on the signed-in path, so a throw in any card's wiring used to
     // skip all of these (the set-password step now runs in the start-up, before initAuthorised). Hold a release's
-    // reload, and a notification tap, while a save is on its way (v24.61): the contact card's writes are
+    // reload, and a notification tap, while a save is on its way: the contact card's writes are
     // counted by slow-save; the password's change and its "own password" record by `trackBackgroundWrite`
     // (claim-retry.js), which `writesInFlight` reads; and the re-authentication before them, which
     // writes nothing, by `passwordSaving()` (settings-password-card.js). Behaviour-tested in e2e/settings.spec.js.
@@ -337,7 +337,7 @@ export function init() {
         // Listen to both 'input' and 'change' — some browsers (Chrome on Android) fire
         // 'change' but not 'input' when autofilling a field.
         let userHasTyped = false;
-        let userSaved    = false;   // a completed save outranks the slow initial load (v16.69)
+        let userSaved    = false;   // a completed save outranks the slow initial load
         const markUserTyped = () => { userHasTyped = true; };
         emailInput.addEventListener('input',  markUserTyped);
         emailInput.addEventListener('change', markUserTyped);
@@ -388,7 +388,7 @@ export function init() {
          *  @param {string} fullEmail */
         function markSaved(fullEmail) {
             savedEmail = fullEmail || '';
-            if (removeBtn) removeBtn.style.display = '';
+            if (removeBtn) removeBtn.hidden = false;
             if (hintEl && fullEmail) hintEl.textContent = fullEmail;
             reportSetting('work-email', 'ok', '✓ Saved');
         }
@@ -396,7 +396,7 @@ export function init() {
         function clearSavedState() {
             savedEmail = '';
             setFeedback('', '');
-            if (removeBtn) removeBtn.style.display = 'none';
+            if (removeBtn) removeBtn.hidden = true;
             if (hintEl) hintEl.textContent = WHY_HINT;
             reportSetting('work-email', 'action', 'Not saved');
         }
@@ -461,7 +461,7 @@ export function init() {
             try {
                 await sessionReady;
                 // withSlowSaveNotice: offline, a Firestore write settles only when the server answers,
-                // and "Saving…" alone read as a freeze (v24.38 — Admin has said why since v24.21).
+                // and "Saving…" alone read as a freeze (Admin has said why since v24.21).
                 await withSlowSaveNotice(saveStaffContact(currentUser, email));
                 const today = formatDayMonthYear(new Date());
                 emailInput.value = workEmailLocalPart(email);
@@ -520,6 +520,6 @@ export function init() {
         wireHeaderLogo();   // the header logo goes back to the calendar (about-lightbox.js)
         // The coming-soon lightbox is owned entirely by nav-panel.js (open/close, Escape,
         // Android Back, focus trap). Do not re-wire it here — a duplicate handler used to
-        // live in this function and left the nav-panel state flags out of sync (v11.50).
+        // live in this function and left the nav-panel state flags out of sync.
     }
 }

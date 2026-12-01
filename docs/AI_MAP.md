@@ -192,13 +192,13 @@ below, and run `npm run generate:ai-map`.
 - **Exports of `overtime-app.js`:** `init`
 - **Exports of `overtime-boot.js`:** none
 - **Exports of `overtime-data.js`:** `correctedNow` · `myStateReadAt` · `getMyOvertimeState` · `getOvertimeManagerOverview` · `createOvertimeWindow` · `withdrawOvertimeParticipant` · `submitOvertimeAvailability` · `loadWeekDetail`
-- **Exports of `overtime-format.js`:** `deadlineLabel` · `phaseCopy` · `phaseChip` · `phaseTone` · `deadlineLines` · `SUBMIT_GRACE_MS` · `DEADLINE_SYNC_WINDOW_MS` · `clockOffset` · `submitDisposition` · `shouldResyncClock` · `canRestoreNow` · `dayUnfinished` · `unfinishedDates` · `reconcileVerdict` · `writeOutcomeUnknown` · `conflictIsOurs` · `shiftSpanMinutes` · `sameAnswer` · `shortDate` · `longDate` · `weekLabel` · `weekSpan` · `weekDates` · `printedLabel` · `asAtLine` · `declaredAgo` · `receiptLine` · `rowStateCopy` · `countsCopy` · `modesFor` · `offersFullTwelve` · `submitFailureCopy` · `answerCopy` · `isWithdrawn` · `withdrawnLine` · `putBackWindow` · `isUnavailable` · `isAvailableAnswer` · `rosterBadge` · `answerAnchorStale` · `answerTone` · `deriveHistory` · `gradeScopeLabel` · `weekAvailabilitySummary` · `reminderLine`
+- **Exports of `overtime-format.js`:** `dayUnfinished` · `unfinishedDates` · `reconcileVerdict` · `writeOutcomeUnknown` · `conflictIsOurs` · `shiftSpanMinutes` · `sameAnswer` · `shortDate` · `longDate` · `weekLabel` · `weekSpan` · `weekDates` · `printedLabel` · `asAtLine` · `declaredAgo` · `receiptLine` · `rowStateCopy` · `countsCopy` · `modesFor` · `offersFullTwelve` · `submitFailureCopy` · `answerCopy` · `isWithdrawn` · `withdrawnLine` · `putBackWindow` · `isUnavailable` · `isAvailableAnswer` · `rosterBadge` · `answerAnchorStale` · `answerTone` · `deriveHistory` · `gradeScopeLabel` · `weekAvailabilitySummary` · `reminderLine`
 - **Exports of `overtime-clock.js`:** `SUBMIT_GRACE_MS` · `DEADLINE_SYNC_WINDOW_MS` · `clockOffset` · `submitDisposition` · `shouldResyncClock` · `canRestoreNow`
 - **Exports of `overtime-tips.js`:** `CARD_TIPS`
 
 ### `overtime-form.js` / `overtime-roster.js`
 - **Exports of `overtime-form.js`:** `renderWeekForm`
-- **Exports of `overtime-roster.js`:** `rosterBadge` · `loadRosterContext` · `loadRosterForMembers`
+- **Exports of `overtime-roster.js`:** `loadRosterContext` · `loadRosterForMembers`
 
 ### `link-designer-import.js`
 - **Exports:** `parseCell` · `parseGrid` · `parseDesignImport` · `summariseImport`

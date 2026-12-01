@@ -271,6 +271,19 @@ describe('an older read must never paint over a newer selection', () => {
 describe('a week that has gone says so, and leaves the chip able to come back', () => {
 // ────────────────────────────────────────────────────────────────────────────────────────────────
 
+    test('a red row\'s Open now is the primary button; an amber one\'s is not', async () => {
+        // "No form yet · first deadline has passed" is red, and its Open now sat recessive beneath it.
+        const notYet = (/** @type {string} */ state, /** @type {string} */ we) => week(we, '2026-09-06', { exists: false, canCreate: true, state });
+        overviewQueue = [{ ok: true, data: { planningWeeks: [WEEK_B, notYet('not-created-initial-passed', '2026-09-19'),
+            notYet('not-created-overdue', '2026-09-26'), notYet('not-created', '2026-10-03')], retained: [] } }];
+        detailFor.set(B, detail(4, 1));
+        await makeController().loadHorizon();
+        const btnFor = (/** @type {string} */ we) => (dom.otHorizonContent.innerHTML.match(new RegExp(`<button[^>]*data-create="${we}"`)) ?? [''])[0];
+        assert.match(btnFor('2026-09-19'), /ot-row-btn--primary/, 'first deadline passed, no form: red, so primary');
+        assert.match(btnFor('2026-09-26'), /ot-row-btn--primary/, 'the overnight run failed: red, so primary');
+        assert.doesNotMatch(btnFor('2026-10-03'), /ot-row-btn--primary/, 'opens overnight: the shortcut stays secondary');
+    });
+
     test('selecting a week the horizon does not hold clears the selection and reports it', async () => {
         // Retention moving under a long session. A silent return strands whatever the card is
         // showing — including a disabled "Refreshing…" button that nothing puts back.

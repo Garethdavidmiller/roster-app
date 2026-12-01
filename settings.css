@@ -20,7 +20,7 @@ body {
    review, Nov 2026); a phone on its side lands exactly there. */
 .app, .app-header, .mirror-move { max-width: 560px; margin-left: auto; margin-right: auto; }
 @media (min-width: 768px) {
-    /* Tablet tier: one centred 600px panel (v18.59). Below 1024px there is not room for two
+    /* Tablet tier: one centred 600px panel. Below 1024px there is not room for two
        columns, and the cards are forms — a 700px+ single column would stretch every field. */
     .app, .app-header, .mirror-move { max-width: 600px; }
 }
@@ -41,7 +41,7 @@ body {
    other page (the old gold-text override broke page-to-page consistency). */
 
 /* The page's colour, indigo: the header badge, the About badge and any chosen control all
-   read it (shared.css :root → "Page identity", v25.14). Declared once, here. */
+   read it (shared.css :root → "Page identity"). Declared once, here. */
 :root {
     --page-accent:      var(--indigo);
     --page-accent-ink:  white;
@@ -50,7 +50,7 @@ body {
 
 /* .btn-card-tips, tips lightbox — consolidated into shared.css */
 
-/* ── Desktop: 1024px ── the app's band, and columns to fill it (v20.72)
+/* ── Desktop: 1024px ── the app's band, and columns to fill it
    Settings sat on a 600px band from v18.59 to v20.71 while every other page used
    `--content-max-width`. That was the right answer to the wrong question. The problem v18.59 was
    solving is real — a lone email field stretched across 1100px looks broken — but shrinking the
@@ -91,7 +91,7 @@ body {
     .col-main > .card, .col-side > .card { margin-bottom: 0; }
     .col-main > .settings-section-label, .col-side > .settings-section-label { margin: 0 0 -8px 2px; }
 
-    /* Prose measure cap for card descriptions on desktop. 60ch → 68ch (v18.89): the cap sits
+    /* Prose measure cap for card descriptions on desktop. 60ch → 68ch: the cap sits
        INSIDE an already-narrow card, so at 60ch it was wrapping the hints earlier than the
        card required while the documented comfortable band runs to 72ch. */
     .card .hint { max-width: 68ch; }
@@ -100,7 +100,7 @@ body {
        is shared.css's, so the measure is set here, beside its sibling, not on every page. */
     .card .card-explainer { max-width: 68ch; }
 
-    /* The 280px cap is REMOVED (v18.89). Its rationale — "no reason to span the full column" —
+    /* The 280px cap is REMOVED. Its rationale — "no reason to span the full column" —
        holds on a 1100px page, but this column is 600px and the field above the button is 536px,
        so a button pinned to the field's left edge at exactly half its width read as truncated
        rather than deliberate: every card ended with a 256px gutter. Matching the field is also
@@ -147,6 +147,7 @@ body {
     cursor: pointer;
     line-height: 1.4;
 }
+.btn-contact-remove[hidden] { display: none; }   /* its `display: block` out-specifies the UA's [hidden] */
 @media (hover: hover) and (pointer: fine) {
     .btn-contact-remove:hover { opacity: 0.75; }
 }
@@ -163,10 +164,13 @@ body {
 /* ---- Notifications card ---- */
 /* "You'll get:" — each kind and the "·" after it stay on one line (settings.html says why). */
 .notif-kind { white-space: nowrap; }
+/* One button at a time, on a line of its own. */
+#notifEnableBtn, #notifDisableBtn { display: block; }
+#notifEnableBtn[hidden], #notifDisableBtn[hidden] { display: none; }
 #notifStatusMsg { font-size: var(--type-label); color: var(--text-mid); margin-bottom: 14px; }
 #notifStatusMsg:last-child { margin-bottom: 0; }   /* nothing under it: the card's own padding ends it, as its siblings' does */
+/* Shown and hidden by its `hidden` attribute (notif-card.js), as the two buttons are. */
 #notifDeniedMsg {
-    display: none;
     font-size: var(--type-small);
     color: var(--text-mid);
     margin-top: 10px;
@@ -211,7 +215,7 @@ body {
     margin-bottom: 12px;
 }
 
-/* Install affordance (v22.13; iPhone branch v22.40) — the card is `hidden` until there is an
+/* Install affordance (iPhone branch v22.40) — the card is `hidden` until there is an
    install to offer. On Android/Chromium that is when `beforeinstallprompt` fires. WebKit fires no
    such event and gives a browser page no push at all, so on an iPhone the card shows itself and
    states the taps instead. Never in an already-installed PWA, and never on the Pages mirror. */
@@ -238,7 +242,7 @@ body {
 }
 .install-steps strong { color: var(--text-dark); font-weight: 600; }
 
-/* ── THE SUMMARY STRIP (v22.37) ─────────────────────────────────────────────────────────────────
+/* ── THE SUMMARY STRIP ─────────────────────────────────────────────────────────────────
    The one line at the top that answers "is my account and this device set up properly?" before
    anything has to be opened. Deliberately NOT a dashboard: one sentence, and a list only when
    there is something outstanding. Once everything is done it is a single quiet green line, which
@@ -324,7 +328,7 @@ body {
     /* The field's own fill, not `--bg-faint` (settings review, Nov 2026): two greys side by side read as
        two controls, which is the join the row exists to hide. */
     background: var(--field-bg);
-    /* The suffix is the second half of ONE field, so it wears the field's edge and corner (v25.12) —
+    /* The suffix is the second half of ONE field, so it wears the field's edge and corner —
        a fainter edge here would show the join the row exists to hide. */
     border: var(--field-border);
     border-left: none;
@@ -403,7 +407,7 @@ body {
 }
 .pay-data-inventory:empty { display: none; }
 
-/* ═══ TOUCH TARGETS (v23.35) ══════════════════════════════════════════════════════════════════════
+/* ═══ TOUCH TARGETS ══════════════════════════════════════════════════════════════════════
 
    This stylesheet had no `@media (pointer: coarse)` block at all — every other page's got a touch
    pass and Settings was missed. Two controls were under the app's enforced 24px floor (WCAG 2.2
@@ -432,7 +436,7 @@ body {
    had no height of its own, so unlike `.gen-obj` the row did NOT clear 44px and the label rescued
    nothing. */
 .btn-contact-remove { position: relative; touch-action: manipulation; }
-/* Expand the REGION, not the glyph — the `.collapse-chevron` / `.btn-card-tips` idiom (v21.53),
+/* Expand the REGION, not the glyph — the `.collapse-chevron` / `.btn-card-tips` idiom,
    which is what gives this a real target on a fine pointer too. */
 .btn-contact-remove::after { content: ''; position: absolute; inset: -6px -4px; }
 

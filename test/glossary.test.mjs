@@ -90,7 +90,9 @@ describe('mentionsGlossaryTerm — which panels end with the link', () => {
             'your Holiday Pay Premium', 'For a CEA or CES', 'A Dispatcher’s Spare days', 'a cover week falls', 'Until the new link starts',
             'today’s link beside the proposals', 'the link it would replace', 'a swapped working day', 'Changed from Christmas leave',
             'in place of the usual turn', 'Pay Rise Back Pay', 'London Allowance is not included', 'your tax code', 'National Insurance',
-            'a student loan plan', 'Book your FIP trip', 'NI comes off', 'not the bilingual contract']) {
+            'a student loan plan', 'Book your FIP trip', 'NI comes off', 'not the bilingual contract',
+            // Pension and Sunday were in the list but never looked for: the detector is the entries' own `match` now.
+            'your pension comes off first', 'Sundays are not contracted', 'leave on a Sunday', 'a Sunday worked']) {
             assert.equal(mentionsGlossaryTerm(text), true, text);
         }
     });
@@ -104,6 +106,12 @@ describe('mentionsGlossaryTerm — which panels end with the link', () => {
             'Turn on notifications', 'take a turn', 'Sunday 13 December']) {
             assert.equal(mentionsGlossaryTerm(text), false, text);
         }
+    });
+
+    test('every word looked for is in the list, and every word in the list is looked for unless it says why not', () => {
+        // Early, Late, Night and Other are ordinary words at the start of a sentence (glossary.js).
+        const unlooked = GLOSSARY.filter(g => !g.match?.length).map(g => g.term);
+        assert.deepEqual(unlooked, ['Early, Late, Night', 'Other']);
     });
 
     test('a word in a panel\'s markup counts once the tags are gone', () => {

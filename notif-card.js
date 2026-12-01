@@ -60,7 +60,7 @@ const ASK_LIMIT_MS = 15_000;
  * @param {(state: 'ok'|'error'|'action'|'blocked'|'n/a', chip: string, tone?: 'plain') => void} [opts.onState]
  *   called whenever the card learns what state this device is in, so Settings can put a chip in the
  *   header and count the card in its summary WITHOUT this module importing that page. `tone` is passed
- *   only to stop the chip being coloured by its state (v25.14): an `ok` "Off" the member chose.
+ *   only to stop the chip being coloured by its state: an `ok` "Off" the member chose.
  * @param {boolean} [opts.payReminders] whether THIS member is sent the pay reminder — only CEA and CES
  *   are (`sentPayReminder`, pay-audience.js — the server's own rule); without it the card names the rest alone.
  * @param {boolean} [opts.adminNotices] whether THIS member is the admin, sent the two admin-only kinds — Reset
@@ -114,8 +114,8 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
     if (!notifSupported()) {
         const words = notifCardWords({ ...device(), state: 'unsupported' });
         if (statusMsg) statusMsg.textContent = words.status;
-        if (enableBtn)  enableBtn.style.display  = 'none';
-        if (disableBtn) disableBtn.style.display = 'none';
+        if (enableBtn)  enableBtn.hidden  = true;
+        if (disableBtn) disableBtn.hidden = true;
         showKinds(words.kinds);
         // Not a to-do and not a fault: this device cannot do it (or not until it is installed, which the
         // Install card's own to-do names), so it must neither nag nor hold back a complete summary.
@@ -123,7 +123,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         return collapse;
     }
 
-    // REPORT BEFORE BAILING (v22.42). `unknown` outranks every answer in the summary, so a silent return
+    // REPORT BEFORE BAILING. `unknown` outranks every answer in the summary, so a silent return
     // here froze Settings on "Checking your settings…". The markup is missing, so nothing was learnt:
     // `n/a` would claim this device cannot do notifications, which is a different, unearned statement.
     if (!statusMsg || !enableBtn || !disableBtn || !deniedMsg) {
@@ -142,8 +142,8 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         _disableBtn.disabled = false;
         _enableBtn.textContent  = 'Turn on notifications';
         _disableBtn.textContent = 'Turn off notifications';
-        _enableBtn.style.display  = words.button === 'enable'  ? 'block' : 'none';
-        _disableBtn.style.display = words.button === 'disable' ? 'block' : 'none';
+        _enableBtn.hidden  = words.button !== 'enable';
+        _disableBtn.hidden = words.button !== 'disable';
         if (words.link) {
             // The Pages mirror's line ends in the main address, as a link (notif-card-core.js says why).
             const a = Object.assign(document.createElement('a'), { href: words.link.href, textContent: words.link.text });
@@ -152,12 +152,12 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         const steps = words.steps;
         if (!steps) {
             _deniedMsg.replaceChildren();
-            _deniedMsg.style.display = 'none';
+            _deniedMsg.hidden = true;
         } else {
             if ('text' in steps) _deniedMsg.textContent = steps.text;
             else _deniedMsg.replaceChildren(steps.lead,
                 Object.assign(document.createElement('span'), { className: 'nav-path', textContent: steps.route }), steps.tail);
-            _deniedMsg.style.display = 'block';
+            _deniedMsg.hidden = false;
         }
         showKinds(words.kinds);
         onState?.(words.report, words.chip, words.tone);
@@ -173,7 +173,7 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
      */
     function keepFocus() {
         if (document.activeElement && document.activeElement !== document.body) return;
-        const next = [_disableBtn, _enableBtn].find(b => b.style.display === 'block' && !b.disabled);
+        const next = [_disableBtn, _enableBtn].find(b => !b.hidden && !b.disabled);
         next?.focus();
     }
 

@@ -157,7 +157,7 @@
                 <!-- The confirmation BEFORE the Remove action: "✓ Saved — last updated …" answers the
                      Save button above it, and Remove is what you might do next, so it reads after. -->
                 <div class="contact-feedback" id="contactFeedback" aria-live="polite"></div>
-                <button type="button" class="btn-contact-remove" id="workEmailRemoveBtn" style="display:none">Remove saved email</button>
+                <button type="button" class="btn-contact-remove" id="workEmailRemoveBtn" hidden>Remove saved email</button>
             </div>
         </div>
     </div>
@@ -282,10 +282,10 @@
                      plain paragraph, so a screen reader heard "To allow them:" and then nothing. -->
                 <div id="notifLive" aria-live="polite">
                     <div id="notifStatusMsg"></div>
-                    <p id="notifDeniedMsg"></p>
+                    <p id="notifDeniedMsg" hidden></p>
                 </div>
-                <button type="button" class="btn-action btn-primary" id="notifEnableBtn" style="display:none">Turn on notifications</button>
-                <button type="button" class="btn-action btn-secondary" id="notifDisableBtn" style="display:none">Turn off notifications</button>
+                <button type="button" class="btn-action btn-primary" id="notifEnableBtn" hidden>Turn on notifications</button>
+                <button type="button" class="btn-action btn-secondary" id="notifDisableBtn" hidden>Turn off notifications</button>
             </div>
         </div>
     </div>
@@ -387,7 +387,7 @@
                 will not appear on a new phone, in another browser or from a different link. On an iPhone,
                 Safari and the Home Screen app each keep their own copy.</p>
                 <p class="pay-data-inventory" id="payDataInventory"></p>
-                <a class="btn-action btn-secondary" href="./paycalc.html#payTransferCard">Move your pay&nbsp;data →</a>
+                <a class="btn-action btn-secondary" href="./paycalc.html#payTransferCard">Move Your Pay&nbsp;Data →</a>
             </div>
         </div>
     </div>
