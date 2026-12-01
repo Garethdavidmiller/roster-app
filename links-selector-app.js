@@ -3,9 +3,9 @@
  * links-selector-app.js — coordinator for links-selector.html, the Links Selector.
  *
  * Choose a shortlisted proposal and the week you would start on, and see your months as the Calendar shows them, with
- * the Calendar's swipe — or press 📆 Year for the proposal's whole year in twelve small months (buildSelectorYear),
- * ⚖️ Compare all for every proposal side by side, the same month from the same week, or 👤 Compare with mine for the
- * reader's own roster today beside the chosen proposal (buildSelectorTable). None of the three is ever where the page
+ * the Calendar's swipe (Month) — or press Year for the proposal's whole year in twelve small months (buildSelectorYear),
+ * Compare all for every proposal side by side, the same month from the same week, or With my roster for the reader's own
+ * roster today beside the chosen proposal (buildSelectorTable). None of the three is ever where the page
  * opens by itself (owner, 28 Nov 2026: "not as the default view"): only its tab, or an address that asks for it
  * (`?view=year`, `?view=compare`, `?view=mine`), and this device never keeps one. The rules — which line a date falls on, blank days before the start, Christmas, what the address
  * and this device remember — are links-selector-core.js; the month is links-selector-render.js; this file wires the
@@ -23,7 +23,8 @@
  */
 
 import { SHARED_SCREEN } from './login-core.js';
-import { MONTH_NAMES, shiftBadgeParts, escapeHtml, computeEaster, teamMembers, isOtherStaff } from './roster-data.js';
+import { MONTH_NAMES, shiftBadgeParts, computeEaster, teamMembers, isOtherStaff } from './roster-data.js';
+import { roleCard } from './role-card.js';
 import { createLegend } from './calendar-legend.js';
 import { initNavPanel } from './nav-panel.js';
 import { sessionReady, reconcileExpiredIdentity } from './session.js';
@@ -107,9 +108,6 @@ function start(member, admitted) {
 
 /** The one card a signed-in colleague the page is not (yet) for is shown — the app's refusal card. @param {string} member */
 function showNotForYou(member) {
-    const card = document.createElement('div');
-    card.className = 'role-card';
-    card.id = 'selectorNotForYou';
     // WHICH ANSWER IS TRUE is asked of the reader, not of the switch: would the page admit them once it opens
     // (`selectorRoles(true)`, the policy's own open list)? Asked of `CONFIG.LINKS_SELECTOR_OPEN`, a colleague on a
     // bilingual contract was told during the beta that it "isn't open to you yet" — a promise it will never keep.
@@ -120,15 +118,7 @@ function showNotForYou(member) {
     const toNewlink = newlink
         ? `<div><a href="./newlink.html" class="role-card-back" id="selectorNotForYouNewlink"><span aria-hidden="true">🔁</span> Compare the proposals on New CEA Link</a></div>`
         : '';
-    card.innerHTML = `<div class="role-card-icon" aria-hidden="true">🗓️</div>
-        <h2 class="role-card-title">${title}</h2>
-        <p class="role-card-why">${why}</p>
-        <div class="login-about">
-            <p class="field-eyebrow">What it does</p>
-            ${ABOUT.lines.map(line => `<p class="login-about-line">${escapeHtml(line)}</p>`).join('')}
-        </div>
-        ${toNewlink}
-        <a href="./" class="role-card-back">← Back to calendar</a>`;
+    const card = roleCard('selectorNotForYou', { icon: '🗓️', title, why, about: ABOUT.lines, extra: toNewlink });
     document.querySelector('nav.controls')?.remove();
     document.getElementById('selectorNoteBox')?.remove();   // the note and its ?: nothing here to explain
     document.getElementById('calendarLegend')?.remove();
@@ -407,10 +397,10 @@ function runSelector(member) {
         if (from) from.textContent = `, starting with ${proposalDisplayName(proposal)}`;
     }
 
-    // ── 📅 One proposal | ⚖️ Compare all | 👤 Compare with mine ─────────────────────────────────────
-    // The views, every one always named, the one shown pressed and in the page's colour (Team Week View's grade tabs). A
-    // press on the one already shown does nothing, so nothing is redrawn or re-announced. "Compare with mine" is offered
-    // only to a reader with a roster line.
+    // ── the four views: Month | Year | Compare all | With my roster ───────────────────────────────────
+    // Every one always named, the one shown pressed and in the page's colour (Team Week View's grade tabs). A press on the
+    // one already shown does nothing, so nothing is redrawn or re-announced. "With my roster" is offered only to a reader
+    // with a roster line.
     const viewBtns = /** @type {Array<[HTMLElement, string]>} */ ([[el('selectorViewMonth'), MONTH_VIEW], [el('selectorViewYear'), YEAR_VIEW],
         [el('selectorViewCompare'), COMPARE_VIEW], [el('selectorViewMine'), MINE_VIEW]]);
     el('selectorViewMine').hidden = !myRow;

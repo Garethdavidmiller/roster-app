@@ -366,6 +366,7 @@ const APP_FILES = [
     'perf-reporter.js',
     'perf-stats.js',
     'print-guard.js',
+    'role-card.js',
     'roster-alignment.js',
     'roster-cell-rules.js',
     'roster-cycle-data.js',
