@@ -1,24 +1,18 @@
 // @ts-check
 /**
  * overlay.js — The overlay layer's front door: the shared scroll lock, the canonical lightbox
- * (`createLightbox`), the notice gate (`openNoticeIfClear`) and the in-app confirm/prompt dialogs built on
- * the lightbox. The rest of the layer lives in its own modules and is RE-EXPORTED below, so every page and
- * module imports all of it from here as it always has (the Facade pattern — one door, several rooms):
- *
+ * (`createLightbox`), the notice gate (`openNoticeIfClear`) and the in-app confirm/prompt dialogs. The rest
+ * of the layer is RE-EXPORTED below, so everything imports from here (the Facade pattern):
  *   · overlay-history.js      — the Android Back stack, `whenHistorySettled`, `followLinkOutOf`
  *   · overlay-focus.js        — the Tab trap and the guard for focus moves no key reports
  *   · overlay-panel-scroll.js — a scrolling panel's "more below" fade and its pinned ✕
  *   · card-collapse.js        — the collapsible card and the deep link that opens one by name
- *
- * WHY THE DIALOGS STAY HERE. They are createLightbox's own clients, and page-session.js and the pages
- * import `confirmDialog` from this file. Moved out, they would import createLightbox from here while this
- * file re-exported them — a cycle (import-graph.test.mjs) — so they stay beside the lifecycle they wire.
- *
- * Body scroll lock: iOS Safari ignores overflow:hidden on body, so the body is pinned position:fixed at
- * the current scroll offset and restored on close (`.lb-open`, shared.css).
- *
- * Android Back button: every overlay's entry and close handler go on ONE stack, so Back closes only the
- * topmost — overlay-history.js's header has the model and the incident behind it.
+ * The dialogs stay here: they are createLightbox's clients, and moved out they would form a cycle
+ * (import-graph.test.mjs).
+ * Body scroll lock: iOS Safari ignores overflow:hidden on body, so the body is pinned position:fixed at the
+ * scroll offset and restored on close (`.lb-open`, shared.css).
+ * Android Back: every overlay goes on ONE stack, so Back closes only the topmost (overlay-history.js's
+ * header).
  */
 
 export { initCardCollapse, openCardNamedByHash } from './card-collapse.js';
@@ -169,25 +163,16 @@ const _NO_KEYBOARD = new Set(['button', 'submit', 'reset', 'checkbox', 'radio', 
 const _isTextEntry = (/** @type {any} */ el) => el?.tagName === 'TEXTAREA' || (el?.tagName === 'INPUT' && !_NO_KEYBOARD.has(String(el.type || 'text').toLowerCase()));
 
 /**
- * Build a lightbox with the canonical open/close lifecycle (the rule is in CLAUDE.md's
- * architecture table; the lifecycle and its three exceptions are here). One factory so every lightbox gets the
- * same behaviour and none can drift: focus save/restore, .visible → rAF →
- * .open + focus, body scroll lock, Android Back support, Escape to close,
- * a Tab trap and a guard for focus moves Tab never sees, and a text field focused in the tap.
- *
- * THREE EXCEPTIONS, AND THE FIRST TWO ARE ONE DECISION. The drawer's `#navComingSoonLightbox` and
- * `#navNoticesLightbox` (App Notices) belong to the drawer alone (nav-drawer-lightboxes.js) and hand-roll this lifecycle,
- * because they share the drawer's history entry: never migrate either to createLightbox. Both are
- * injected at runtime, so overlay-parity.test.mjs's scan of the served HTML cannot see them. The
- * third is `#huddleViewer` (calendar-huddle-viewer.js), a full-bleed panel with no backdrop close.
- * All three keep the first-frame rule by hand: the frame that fades one in, and the drawer panels'
- * 60 ms focus, ask whether it is still open first.
- *
- * Default wiring added here: a tap on the backdrop (the overlay itself, not
- * the content card — `closeOnBackdropTap`) closes, and the close button closes. Callers add any
- * further triggers themselves and prepare dynamic content BEFORE calling
- * open() — or via onOpen, which runs before the overlay becomes visible.
- *
+ * Build a lightbox with the canonical lifecycle (CLAUDE.md's architecture table): focus save/restore,
+ * .visible → rAF → .open + focus, scroll lock, Android Back, Escape, a Tab trap and a guard for focus moves
+ * Tab never sees, and a text field focused in the tap. One factory so none can drift.
+ * THREE EXCEPTIONS, THE FIRST TWO ONE DECISION: the drawer's `#navComingSoonLightbox` and
+ * `#navNoticesLightbox` (nav-drawer-lightboxes.js) hand-roll this because they share the drawer's history
+ * entry — never migrate them (injected at runtime, so overlay-parity.test.mjs cannot see them). The third is
+ * `#huddleViewer` (calendar-huddle-viewer.js), full-bleed with no backdrop close. All three keep the
+ * first-frame rule by hand.
+ * Default wiring: a backdrop tap (`closeOnBackdropTap`) and the close button close. Prepare dynamic content
+ * BEFORE open(), or in onOpen (runs before visible).
  * @param {object} opts
  * @param {Element}   opts.overlay       - The .lb-overlay element
  * @param {Element}  [opts.content]      - The .lb-content card (focus-trap boundary; defaults to overlay)
@@ -343,11 +328,8 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
 let _dialogSeq = 0;
 
 /**
- * Build the DOM for a confirm/prompt dialog and wire it through createLightbox. Shared by
- * confirmDialog and promptDialog. The overlay reuses the `.lb-overlay`/`.lb-content` chrome
- * (so it inherits the canonical open animation, backdrop, blur) plus dialog-specific classes
- * styled in shared.css. Returns a Promise resolving to the caller's result.
- *
+ * Build and wire a confirm/prompt dialog through createLightbox, reusing the `.lb-overlay`/`.lb-content`
+ * chrome. Resolves the caller's result.
  * @param {object}  o
  * @param {string}  o.message
  * @param {string} [o.title]
@@ -522,16 +504,10 @@ function _openDialog(o) {
 }
 
 /**
- * Promise-based replacement for the browser's confirm(), styled as an app lightbox (inherits the
- * createLightbox lifecycle: focus trap, Escape, Android Back, scroll lock, transitionend fallback).
- * Resolves true if the user confirms and false on Cancel. A DISMISSAL — backdrop, Escape, Android
- * Back — resolves `dismissResult`, which is false, a Cancel, unless the caller passes something else.
- *
- * ASYNC by nature — it cannot stand in for confirm() in a SYNCHRONOUS context that must decide
- * `preventDefault()` inline (a capture-phase navigation guard) or in a `beforeunload` handler.
- * For a navigation guard, intercept-always then navigate when the returned Promise resolves true;
- * beforeunload must keep the native dialog.
- *
+ * Promise-based confirm(), as an app lightbox: true on confirm, false on Cancel; a DISMISSAL (backdrop,
+ * Escape, Back) resolves `dismissResult` (false unless given). ASYNC, so it cannot decide a synchronous
+ * `preventDefault()` (a capture-phase navigation guard: intercept always, then navigate on true) or a
+ * `beforeunload` (keep the native dialog).
  * @template [D=false]
  * @param {object} opts
  * @param {string}  opts.message
@@ -551,9 +527,11 @@ export function confirmDialog({ message, title, confirmLabel = 'OK', cancelLabel
     return _openDialog({
         message, title, confirmLabel, cancelLabel, danger,
         withInput: false,
-        // `onConfirm` runs INSIDE the confirm tap: the promise settles only after the close
-        // fade and the Back echo, by which time the user gesture is spent — so work that needs one
-        // (`window.open`) belongs here, not after the await. print-guard.js → explainNoPrint.
+        // `confirmDialog` with ONE unticked option, for a variant the asker must choose on purpose
+        // (Operations → Reset's "Their phone is lost or stolen"); separate so every `confirmDialog` caller
+        // keeps its boolean. Resolves `{ confirmed, option }`; `option` is FALSE on Cancel or dismissal
+        // whatever the box showed. Focus opens on the box; Enter there does nothing. Styles:
+        // `.dialog-option`.
         resultOnConfirm: () => { onConfirm?.(); return true; },
         resultOnCancel: false,
         resultOnDismiss: dismissResult === undefined ? false : dismissResult,
@@ -590,10 +568,7 @@ export function confirmWithOption({ message, title, confirmLabel = 'OK', cancelL
 }
 
 /**
- * Promise-based replacement for the browser's prompt(), styled as an app lightbox. Resolves the
- * entered string on confirm (Enter or the confirm button), or null on Cancel / dismiss — matching
- * native prompt()'s string|null contract, so callers keep their `(await promptDialog(...))?.trim()`.
- *
+ * Promise-based prompt(): the entered string on confirm, null on Cancel/dismiss — native prompt()'s contract.
  * @param {object} opts
  * @param {string}  opts.message
  * @param {string} [opts.title]

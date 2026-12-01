@@ -509,7 +509,7 @@ const CAPS = {
     // the scroll fade and pinned ✕ for overlay-panel-scroll.js — all re-exported, so no import moved. The scroll lock,
     // createLightbox and the dialogs built on it stay (overlay.js's header says why the dialogs cannot leave). Measured
     // plus about 35.
-    'overlay.js':               690,
+    'overlay.js':               650,
     // settings-app.js crossed 900 on 18 Nov 2026, 900 → 908: the Work Email card's slow-load branch now marks the card
     // saved as an ordinary load does. Wiring, not a rule. 908 measured, plus 50, to the next 50.
     // 1000 → 580 (25 Nov 2026, at 552 of 1,000), a SPLIT at the cap: the `?` panels' content left for

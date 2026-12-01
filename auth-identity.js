@@ -1,24 +1,16 @@
 // @ts-check
 /**
- * auth-identity.js — pure helpers that derive a member's Firebase Auth identity (the synthetic
- * account email + the normalised surname used as the password core) from their teamMembers
- * display name.
+ * auth-identity.js — pure helpers deriving a member's Firebase Auth identity (the synthetic account email +
+ * the normalised surname password core) from their display name. No imports, so unit-testable
+ * (firebase-client.js loads the CDN SDK); firebase-client.js re-exports `normaliseSurname` and `nameToEmail`.
  *
- * Extracted from firebase-client.js so they are directly unit-testable: firebase-client.js
- * statically imports the Firebase SDK from the gstatic CDN, which cannot load in a Node test, so
- * anything defined there is only reachable behind a module mock. These functions have NO imports.
- * firebase-client.js re-exports `normaliseSurname` and `nameToEmail`, so an importer may take them
- * from either.
+ * A DELIBERATE duplicate of the core derivation is `functions/roster-parse-helpers.js` (`surnameCore`) —
+ * CommonJS cannot import a browser module. ONE copy per side; here every surname comparison goes through
+ * `lettersOnly`. `surname-parity.test.mjs` keeps them in sync (its source checks read THIS file).
  *
- * A DELIBERATE duplicate of `normaliseSurname`'s core derivation lives in
- * `functions/roster-parse-helpers.js` (`surnameCore`, behind `nameToEmail` and `nameToPassword`) —
- * Cloud Functions are CommonJS and cannot import a browser ES module, so unification would need a
- * build step. ONE copy per side: here every surname comparison goes through `lettersOnly`.
- * `surname-parity.test.mjs` asserts the two stay in sync (its source checks read THIS file).
- *
- * ⚠️ WARNING: changing this derivation locks out every staff member — it moves the email every
- *   account is looked up by, and the surname default. Never change it without the other two copies
- *   (AUTH_AND_SESSIONS.md 12) and a reset of every affected account.
+ * ⚠️ WARNING: changing this derivation locks out every staff member — it moves the email every account is
+ * looked up by, and the surname default. Never change it without the other two copies (AUTH_AND_SESSIONS.md
+ * 12) and a reset of every affected account.
  */
 
 /**
@@ -47,19 +39,13 @@ export function normaliseSurname(fullName) {
 }
 
 /**
- * Derive a stable Firebase Auth email from a teamMembers display name.
- *
- * Convention: initial.surname@myb-roster.local
+ * A stable synthetic Firebase Auth email from a display name (never used for delivery):
  *   "G. Miller"            → "g.miller@myb-roster.local"
  *   "C. Francisco-Charles" → "c.franciscocharles@myb-roster.local"
  *   "L. Atrakimaviciene"   → "l.atrakimaviciene@myb-roster.local"
- *
- * The @myb-roster.local domain is synthetic — these accounts are never used for email delivery.
- * Note: Firebase Auth's distinct error codes for auth/user-not-found vs auth/invalid-credential can
- * reveal whether an account exists for a given email, unless the project's email-enumeration
- * protection folds both into auth/invalid-credential — the case the sign-in copy is written for
- * (AUTH_AND_SESSIONS.md → "Sign-in error copy").
- *
+ * Distinct user-not-found / invalid-credential codes could reveal an account's existence unless
+ * email-enumeration protection folds them — the case the sign-in copy is written for (AUTH_AND_SESSIONS.md →
+ * "Sign-in error copy").
  * @param {string} fullName - Display name exactly as stored in teamMembers
  * @returns {string} Firebase Auth email address
  */
@@ -87,25 +73,17 @@ export function surnamePassword(fullName) {
 }
 
 /**
- * The ordered Firebase Auth password candidates to try for a member who typed `typed` at the login
- * (or Settings reauth) field. AUTH_AND_SESSIONS.md → "The gated dual-attempt". Two candidates at most:
- *   · the RAW typed value (leading/trailing whitespace trimmed, otherwise untouched — a chosen
- *     password keeps its case / digits / symbols); and
- *   · the derived surname password — added ONLY when the typed value NORMALISES to the member's
- *     surname. This GATE is load-bearing: an ungated surname fallback would sign an attacker typing
- *     ANYTHING into an un-migrated account (the surname attempt would succeed regardless of input).
- *     Gated, it covers exactly what today's local check allows — caps ("Miller") and the <6-char
- *     padding cases ("bibi" → "bibibi") — and grants an attacker nothing the surname doesn't already.
- * Deduped when the two would be byte-identical. An empty typed value yields no candidates.
- *
- * WHEN THE GATE OPENS, THE SURNAME GOES FIRST. Once the typed value spells the surname but
- * is not byte-identical to its default, the raw value can never be the account's password: not the
- * default (they differ), and not a chosen one, because `validateNewPassword` refuses any choice that
- * spells the surname. Raw-first sent that doomed request to Google ahead of the real one on every
- * such sign-in — every member with a surname under six letters typing it as the sign-in form asks,
- * and anyone typing a capital — and logged a wrong password for each. The pair is unchanged, so what
- * signs in is unchanged; only the order is. Raw stays second, for an account whose password was set
- * some other way.
+ * The ordered password candidates for what a member typed at sign-in (or the Settings reauth) —
+ * AUTH_AND_SESSIONS.md → "The gated dual-attempt". At most two:
+ *   · the RAW typed value (trimmed, otherwise untouched); and
+ *   · the derived surname — ONLY when the typed value NORMALISES to the surname. This GATE is load-bearing:
+ *   ungated, ANYTHING typed would sign into an un-migrated account. Gated, it covers only caps ("Miller") and
+ *   the <6-char padding ("bibi" → "bibibi").
+ * Deduped when identical; empty → none.
+ * WHEN THE GATE OPENS, THE SURNAME GOES FIRST: the raw value then cannot be the password (not the default,
+ * and `validateNewPassword` refuses a chosen one that spells the surname), so raw-first sent a doomed request
+ * and logged a wrong password on every such sign-in. Raw stays second, for an account whose password was set
+ * another way.
  * @param {string} fullName
  * @param {string} typed
  * @returns {string[]}
@@ -145,18 +123,10 @@ export function isPasswordMigrated(status) {
 export const MIN_PASSWORD_LENGTH = 8;
 
 /**
- * Validate a member's CHOSEN password. Returns a staff-facing error sentence, or `null` when valid.
- *
- * The SINGLE source for the rules in AUTH_AND_SESSIONS.md → "Chosen passwords", shared by the Settings Password card and the
- * forced overlay (`password-force.js`, v18.92). It was inline in settings-app.js until the overlay
- * needed the same rules — and two copies of a validation rule is how the Other-day grammar drifted
- * If these two ever disagreed, a member could set a password through one surface that the
- * other would reject, or worse set their surname back through the overlay and be flagged "migrated ✓"
- * while still on a guessable credential.
- *
- * Rule order is preserved from the Settings card so the message a member sees is unchanged: length,
- * then an empty Confirm box, then mismatch, then the surname block.
- *
+ * Validate a CHOSEN password: a staff-facing error sentence, or `null`. The SINGLE source for
+ * AUTH_AND_SESSIONS.md → "Chosen passwords", shared by the Settings card and the forced overlay
+ * (`password-force.js`) — two copies could let one surface accept what the other refuses, or set the surname
+ * back while flagged "migrated ✓". Order: length, an empty Confirm, mismatch, the surname block.
  * @param {string} fullName  the member's display name, for the surname check
  * @param {string} next      the new password (trimmed by the caller or here)
  * @param {string} confirm   the confirmation field
@@ -240,21 +210,12 @@ export function isCredentialRejection(code) {
 }
 
 /**
- * WAS THIS DEVICE'S SESSION CREATED BEFORE THE MEMBER'S LAST ADMIN RESET? (Oct 2026 production
- * review.) An admin reset sets the password back to the surname default and revokes refresh tokens —
- * and a device that still held the 60-day local session then signed straight back in with that same
- * surname on its next page load, because the no-typed-password path tries exactly that. "Sign them out
- * of their other devices" was undone by the device it was aimed at: a lost phone came back in.
- *
- * So a silent (no-typed-password) re-sign-in is refused when the server's `resetAt` is newer than the
- * session it is re-establishing. A session created by typing a password after the reset is newer, and
- * passes; every older device has to type one.
- *
- * AN UNKNOWN RESET TIME (`null`: the read failed, timed out or came from the offline cache) returns
- * true here, which a caller would read as "refuse and wipe". It is safe only because the caller holds
- * first: session.js returns on `null` (and `'throttled'`) before it asks this, so an unknown answer
- * holds the silent sign-in and wipes nothing. A new caller must do the same.
- *
+ * WAS THIS DEVICE'S SESSION CREATED BEFORE THE MEMBER'S LAST ADMIN RESET? A reset sets the surname default
+ * and revokes tokens, and a device holding the 60-day session signed straight back in with that surname — a
+ * lost phone came back. So a silent re-sign-in is refused when the server's `resetAt` is newer than the
+ * session; a password typed after the reset is newer and passes.
+ * AN UNKNOWN RESET TIME (`null`) returns true ("refuse and wipe") — safe only because session.js returns on
+ * `null` (and `'throttled'`) before asking this. A new caller must do the same.
  * @param {number|null} sessionCreatedMs  when this device's local session began (the server's sign-in
  *   time where known — `sessionStartMs`, silent-sign-in.js)
  * @param {number|null} resetAtMs         server `resetAt` in ms; 0 = never reset; null = unknown
@@ -298,18 +259,13 @@ export function isRestThrottled(status, body) {
 }
 
 /**
- * Did the Identity Toolkit REST sign-in REJECT the credential (as opposed to failing to answer)?
- * A rejection is not "unknown", and it is not retried: the silent sign-in STOPS on it, without the SDK
- * sign-in, sets the device's no-default flag and records `auth/invalid-credential` (session.js). FOUR
- * messages count, and the caller cannot tell them apart: a wrong password (INVALID_LOGIN_CREDENTIALS,
- * or INVALID_PASSWORD from before email-enumeration protection), no such account (EMAIL_NOT_FOUND,
- * only sent with that protection off) and a DISABLED account (USER_DISABLED). So a disabled account's
- * silent sign-in is recorded as a refused password, and a missing one sets the flag that
- * `remembersRefusal` (silent-sign-in.js) never sets for `auth/user-not-found`. Both are kept on
- * purpose: neither account can take the surname until an admin acts, and every admin action that puts
- * an account on its surname — creating it, re-enabling it, a reset — stamps a `resetAt` the old session
- * predates (AUTH_AND_SESSIONS 23), so the flag costs that device nothing; not setting it would send a
- * doomed request on every load from behind the station's one shared address.
+ * Did the Identity Toolkit REST sign-in REJECT the credential (not fail to answer)? A rejection is not
+ * retried: the silent sign-in STOPS without the SDK attempt, sets the no-default flag and records
+ * `auth/invalid-credential` (session.js). FOUR messages count, indistinguishably: INVALID_LOGIN_CREDENTIALS,
+ * INVALID_PASSWORD, EMAIL_NOT_FOUND and USER_DISABLED. Treating a disabled or missing account as a refused
+ * password is on purpose: neither can take the surname until an admin acts, and every such admin action
+ * stamps a `resetAt` the old session predates (AUTH_AND_SESSIONS 23) — while not setting the flag would send
+ * a doomed request every load from the station's one address.
  * @param {number} status
  * @param {any} body
  * @returns {boolean}

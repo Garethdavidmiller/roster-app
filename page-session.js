@@ -1,78 +1,36 @@
 // @ts-check
 /**
- * page-session.js — how a signed-in page LEAVES a session, and what it does when the session leaves
- * IT (v24.52, external technical-debt review item 3).
+ * page-session.js — how a signed-in page LEAVES a session, and what it does when the session leaves IT: four
+ * routines every protected page once assembled for itself, three of the differences defects (unsaved edits
+ * lost at sign-out on a phone; Back after sign-out showing the previous member's page on a shared device; a
+ * revoked session leaving a page whose every save failed).
  *
- * Four routines that every protected page used to assemble for itself, and got slightly different
- * every time. Reading the seven coordinators side by side is how the differences were found, and
- * three of them were defects rather than style:
- *
- *   1. UNSAVED WORK AT SIGN-OUT. Link Designer asked "Sign out anyway?" before signing out. Admin (the week
- *      grid) and Overtime (the availability form) did not: the drawer released the device's push
- *      record and cleared the session FIRST, and only the reload that followed met the page's
- *      `beforeunload` — so on a phone, where that dialog is suppressed, the edits were lost without
- *      a word, and on a desktop a "Cancel" left the edits on screen with no session behind them.
- *   2. BACK AFTER SIGN-OUT, ON A SHARED DEVICE. The Pay Calculator left with `location.replace` and
- *      re-checked the identity when the browser restored it from the back/forward cache. No other
- *      page did either, so Back could put the previous member's Operations, Link Designer or Settings page
- *      back on screen, data and all, for whoever picked the device up next.
- *   3. A SESSION REVOKED LATER. Admin, Operations, Settings and Link Designer offered the sign-in again when
- *      the account went mid-visit (`watchIdentityLoss`, v24.37–24.38). Overtime never did, so a
- *      revoked member was left on a page whose every save would fail.
- *
- * ── WHAT EACH ROUTINE OWNS ─────────────────────────────────────────────────────────────────────
- *
- * `warnOnUnload(isDirty)` — the browser's own "Leave site?" for unsaved work, which stands down once
- * a sign-out has been ANSWERED, so the member is not asked twice.
- *
- * `askBeforeLeavingByDrawer(isDirty)` — the same question asked IN the page, before a link in the
- * drawer or the About panel leaves it, because a phone never shows the browser's. `leaveAfterAsking`
- * asks it for one control (a header logo), and `LEAVE_ANSWERED` is how another surface says it asked.
- *
- * `keepDraftWhenHidden(isDirty, slot)` — for the exits nothing can ask about (iOS discarding a hidden
- * page, a swipe back): a copy of the unsaved work, kept when the page is hidden and offered on the
- * next load (unsaved-draft.js). An answered leave or sign-out is a discard, so it keeps nothing.
- *
- * `onReturnToPage(afterMs, fn)` — a page that comes back into view after `afterMs` away, which an
- * installed app does instead of reloading: iOS keeps it resident for days.
- *
- * `askBeforeSignOut(isDirty)` — the drawer's `beforeSignOut`. It runs BEFORE anything is released,
- * so a Cancel leaves the session, the push record and the work exactly as they were.
- *
- * `signOutAndLeave({ to })` — clear the session, then leave WITHOUT leaving this page in the history
- * (`replace`, or a reload of the same entry). `to: null` stays on the page, which then shows its own
- * sign-in; a string goes there.
- *
- * `reloadIfRestoredForSomeoneElse()` — when the browser restores this page from the back/forward cache
- * and the signed-in member is no longer the one the page was built for, reload it. `replace` only
- * keeps THIS page out of the history; every page the member visited earlier is still there, so the
- * guard has to be on all of them. Since v24.56 it also reloads a page left OPEN in another tab when
- * the session there changes to a different member, or to nobody. `rebaseRestoreGuard()` tells it a
- * page has been rebuilt in place for whoever just signed in, so a restore for them is not reloaded —
- * which the in-place sign-in's continuation calls (`startPage`, page-start.js, the start-up every
- * card-opening page goes through, and that installs this guard first).
- *
- * `guardNamedSession({ page, member, established, signIn })` — the follow-up every named page runs
- * once its Firebase session settles: an own session that cannot be confirmed is asked to sign in
- * again at once, and one that goes LATER gets the same sign-in rather than a dead page. Both paths
- * release this device's push record, clear the session and tear down the drawer first, because the
- * drawer was wired with the old member's name and pills, and on a shared device neither that nor the
- * member's targeted notices may stay behind the sign-in.
- * A session that could not be DECIDED — the policy says `pending` because the sign-in reached no
- * answer: Firebase's start-up stalled, or the attempt failed transiently (the network, the reset check
- * unavailable, a rate limit, Firebase's internal error, an account or viewer the browser could not
- * shed) — is the one case that clears nothing: the sign-in is shown over a kept session, and
- * a late-landing identity reloads the page into itself.
- *
- * ── WHAT IT DELIBERATELY DOES NOT OWN ──────────────────────────────────────────────────────────
- *
- * The real differences between pages stay in their coordinators, passed in rather than flattened:
- * which page id the policy is asked about, what "sign in again" looks like (Admin's own login, with
- * reload-on-success), where a sign-out lands (the app root, or this page's own sign-in), and what
- * counts as unsaved. The Calendar (its own access gate, and a member card rather than a page sign-in) and
- * the Pay Calculator (a SOFT policy that by design never asks for a login) do not use
- * `guardNamedSession`; their reasons are in their own headers. Neither does this module decide
- * access — `auth-policy.js` does, and the Firestore rules are the boundary.
+ * `warnOnUnload(isDirty)` — the browser's "Leave site?" for unsaved work; stands down once a sign-out has
+ * been ANSWERED.
+ * `askBeforeLeavingByDrawer(isDirty)` — the same question IN the page before a drawer or About link leaves
+ * (phones never show the browser's). `leaveAfterAsking` asks it for one control; `LEAVE_ANSWERED` says
+ * another surface asked.
+ * `keepDraftWhenHidden(isDirty, slot)` — for exits nothing can ask about (iOS discarding a hidden page, a
+ * swipe back): a copy kept on hide and offered next load (unsaved-draft.js). An answered leave or sign-out
+ * keeps nothing.
+ * `onReturnToPage(afterMs, fn)` — a page back in view after `afterMs` (iOS keeps an installed app resident
+ * for days).
+ * `askBeforeSignOut(isDirty)` — the drawer's `beforeSignOut`, BEFORE anything is released, so Cancel leaves
+ * everything as it was.
+ * `signOutAndLeave({ to })` — clear the session, then leave WITHOUT this page in the history (`replace`, or a
+ * reload); `to: null` stays and shows the page's own sign-in.
+ * `reloadIfRestoredForSomeoneElse()` — reload a bfcache-restored page whose member is no longer the signed-in
+ * one (on every page: `replace` only removes THIS one), and a page left open in another tab when that session
+ * changes. `rebaseRestoreGuard()` marks a page rebuilt in place for the new member (called by `startPage`'s
+ * continuation, page-start.js, which installs this guard first).
+ * `guardNamedSession({ page, member, established, signIn })` — once Firebase settles: an unconfirmed own
+ * session signs in again at once, and one that goes LATER gets the same sign-in. Both release the push
+ * record, clear the session and tear down the drawer first (it carries the old member's name, pills and
+ * notices). A session that could not be DECIDED (policy `pending`: a stalled start-up or transient failure)
+ * clears nothing: the sign-in shows over a kept session, and a late identity reloads the page into itself.
+ * NOT owned: the per-page differences (page id, what "sign in again" looks like, where a sign-out lands, what
+ * counts as unsaved) — passed in. The Calendar and the Pay Calculator do not use `guardNamedSession` (their
+ * headers say why). Access is `auth-policy.js`'s; the Firestore rules are the boundary.
  */
 
 import { auth, onAuthStateChanged } from './firebase-client.js';
@@ -333,19 +291,10 @@ let _builtFor = null;
 let _leftAs = null;
 
 /**
- * Reload this page if the browser restores it from the back/forward cache for anybody but the
- * member it shows — including nobody, after a sign-out.
- *
- * TWO identities are compared, and a restore is let through only when it matches BOTH:
- *   - who the page was BUILT for (when this ran), which is what its data belongs to. A member who
- *     signs in as somebody else in ANOTHER TAB changes the session while this page still shows the
- *     first member; comparing only at `pagehide` would then record the newcomer and wave the first
- *     member's page back in for them. That is the case the Pay Calculator's original guard caught.
- *   - who was signed in when it was LEFT. An in-place sign-in moves a page from nobody to a member
- *     without a load; the built-for identity alone would miss a later change there.
- * Matching both costs an unneeded reload in one harmless case (a page signed into in place and
- * restored for the same member) — unless the page says it has been rebuilt for that member
- * (`rebaseRestoreGuard`). The other direction would show one member's data to another.
+ * Reload a bfcache-restored page shown for anybody but its member (nobody included). A restore passes only
+ * when it matches BOTH who the page was BUILT for (another tab may have changed the session) and who was
+ * signed in when it was LEFT (an in-place sign-in changes that without a load). The cost is one harmless
+ * extra reload, avoided via `rebaseRestoreGuard`; the other direction shows one member's data to another.
  */
 export function reloadIfRestoredForSomeoneElse() {
     if (_restoreGuarded) return;
@@ -426,8 +375,8 @@ function sessionName(raw) {
 export const SIGNED_OUT_NOTICE = 'You’ve been signed out on this device. Sign in again to carry on.';
 
 /**
- * Once the page's own Firebase session settles: sign in again now if it could not be confirmed, and
- * again later if the account goes mid-visit.
+ * Once the page's Firebase session settles: sign in again now if unconfirmed, and later if the account goes
+ * mid-visit.
  * @param {{ page: string, pageLabel: string, member: string, established: Promise<any>|any,
  *           beforeSignIn?: () => void, about?: import('./login-overlay.js').LoginAbout|null }} opts
  *        The card is the shared in-place sign-in, reloading on success, on EVERY page (external review of
@@ -467,21 +416,14 @@ export function guardNamedSession({ page, pageLabel, member, established, before
     // the sign-in is back), so the release drops the browser subscription and the next send's 410
     // deletes the record — as on the Calendar after a reset refusal.
     const relogin = () => { releasePushForEndingHold(); clearSession(); resetNavPanel(); whenHistorySettled(() => showSignIn(true)); };
-    // NOTHING IS KNOWN YET, SO NOTHING IS TAKEN AWAY. `pending` here means the
-    // sign-in reached no answer — Firebase's start-up stalled past its bound, or the attempt failed
-    // transiently: a network error, the reset check unavailable, a rate limit, Firebase's internal
-    // error, a shed that failed (`terminalAuthEvent`, session.js). The member has not been refused, so
-    // the card does not say they were signed out. Keep the local session and the drawer, show the
-    // sign-in — which can also sign them in, if they would rather not wait — and if the identity
-    // this page belongs to lands late, reload into it rather than leave a page whose writes would fail.
-    // ONE automatic reload per two minutes (24-hour review). On a connection that accepts and never
-    // answers, the SDK gives up its own lookup after ~30s and emits the stored user anyway — so the
-    // identity "lands late" on EVERY load, and an uncapped reload was a loop with the sign-in
-    // flashing inside it. After the one reload the overlay stays, and it can still sign them in.
-    // The reload can land in the middle of a sign-in typed on that card — Firebase announces the user
-    // before the attempt answers. The forced set-password step's marker is already written by then: the
-    // card writes it as the attempt starts (login-core.js `holdPasswordMarker`), so the reloaded page
-    // still asks a member on the surname default to choose their own.
+    // NOTHING IS KNOWN YET, SO NOTHING IS TAKEN AWAY: `pending` means no answer (stalled start-up or a
+    // transient failure — `terminalAuthEvent`, session.js), not a refusal. Keep the session and drawer, show
+    // the sign-in (it can sign them in), and reload into a late identity rather than leave a page whose
+    // writes fail.
+    // ONE automatic reload per two minutes: a connection that never answers makes the SDK emit the stored
+    // user after ~30s on EVERY load, so an uncapped reload looped. A reload mid-sign-in keeps the forced
+    // set-password step: the card writes its marker as the attempt starts (login-core.js
+    // `holdPasswordMarker`).
     const holdForLateIdentity = () => {
         showSignIn(false);
         const email = nameToEmail(member);
