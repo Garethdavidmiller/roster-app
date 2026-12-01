@@ -172,11 +172,11 @@ function weekStartOf(todayStr) {
 export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart, noTotals = false }) {
     // Unknown on either side (a record still being written, a copy of unknown age): kept, the safe side.
     if (!(clerksMs > 0) || rows.some(r => !(tsToMillis(r.createdAt) > 0) || tsToMillis(r.createdAt) >= clerksMs)) return 'newer';
-    // A day moved to ANOTHER year on purpose is that year's, whatever it costs; one charged to this year
-    // on purpose (a next-January day) is inside this sheet's dates and is judged like any other. This is
-    // the whole test: a day is charged to another year only through its `leaveYear` (leave-year.js →
+    // A day moved to ANOTHER year on purpose is that year's, whatever it costs; one charged to this year on
+    // purpose (a next-January day) is inside this sheet's dates and is judged like any other. This is the
+    // whole test: a day is charged to another year only through its `leaveYear` (leave-year.js →
     // `leaveYearOf`), and a next-January day left on its own year never reaches this list (above), so a
-    // `chargedTo` check beside it could never decide anything (mutation check, 29 Nov 2026).
+    // `chargedTo` check beside it could never decide anything (mutation-checked).
     if (rows.some(r => r.leaveYear != null && r.leaveYear !== year)) return 'other-year';
     // No totals row, so no column E: the sheet cannot hold their over-quota leave, and cannot be the
     // authority on a day it had nowhere to put (header; AL_WORKBOOK.md §8 defect 10).
@@ -186,8 +186,7 @@ export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart,
     // about — which `afterWeek` says (header; review, 30 Nov 2026).
     if (date >= weekStart && rows.some(r => (r.source ?? '') === 'roster_import')) return 'roster-week';
     // LAST of the reasons, because it is the only one an answer can override: ahead of the four that keep a
-    // day whatever is answered, it would offer to remove leave the sheet could never have held (review,
-    // 30 Nov 2026 — it was second while it, too, only kept).
+    // day whatever is answered, it would offer to remove leave the sheet could never have held.
     if (rows.some(r => r.replacedType != null)) return 'replaced';
     return 'remove';
 }
@@ -223,10 +222,10 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         // An absence the Calendar DRAWS (header): `drawn.type` is the record shown, so an absence on a
         // Sunday or on a rest day it took no contracted work from — drawn as the rest day — is never asked.
         const overAbsence = s.state === 'differs' && ov?.type === 'sick' && drawn.type === 'sick';
-        // A timed shift — never RDW, an Other day or a Spare turn, which are `worked` — and not a roster upload's
-        // in a week not yet worked, which the next upload would put back (header). No display check, unlike an
-        // absence's: the display rule never hides a shift (`isOverrideDisplaySuppressed`), and a day before the
-        // start date is `before-start`, so one decided nothing (mutation check, 30 Nov 2026).
+        // A timed shift — never RDW, an Other day or a Spare turn, which are `worked` — and not a roster
+        // upload's in a week not yet worked, which the next upload would put back (header). No display check,
+        // unlike an absence's: the display rule never hides a shift (`isOverrideDisplaySuppressed`), and a
+        // day before the start date is `before-start`, so one would decide nothing (mutation-checked).
         const overShift = s.state === 'differs' && ov?.type === 'shift' && TIMED_SHIFT.test(String(ov.value ?? ''))
             && !(d.date >= weekStart && (ov.source ?? '') === 'roster_import');
         // Asked only of a record the sheet could have known of: written before the clerks saved, both times
@@ -246,16 +245,14 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         if (d.state === 'other-year' && d.appYear === year - 1) { d.state = 'carried'; carried++; }
     }
 
-    // Leave the app holds that the sheet does not — the pass a loop over the sheet can never make.
-    // A record no surface SHOWS is left out: leave on a Sunday (display layer 5,
-    // `isOverrideDisplaySuppressed`) or before the start date. Neither costs anything or appears
-    // anywhere, so listing one put a person under "Needs a look" for a record nobody could find.
-    // Nor Christmas Day or Boxing Day, in ANY year: the sheet marks both Closed and never counts them, and
-    // the leave file refuses leave there in every year (al-leave-file.js → `isChristmasIso`), so no sheet
-    // could ever have held it — a sheet that could not hold a day is no authority on it (header). From 2026
-    // the app never counts leave there either (`isChristmasClosureDate`), but a 2025 sheet's 25 December was
-    // offered for removal while the rule began only in 2026; and a stored record there
-    // was listed while the same leave shown from the pattern was not (review, 14 Nov 2026).
+    // Leave the app holds that the sheet does not — the pass a loop over the sheet can never make. A record
+    // no surface SHOWS is left out: leave on a Sunday (display layer 5, `isOverrideDisplaySuppressed`) or
+    // before the start date — neither costs anything or appears anywhere, so listing one would flag a person
+    // for a record nobody could find. Nor Christmas Day or Boxing Day, in ANY year: the sheet marks both
+    // Closed and never counts them, and the leave file refuses leave there in every year (al-leave-file.js →
+    // `isChristmasIso`), so no sheet could ever have held it — a sheet that could not hold a day is no
+    // authority on it (header). The app's own rule (`isChristmasClosureDate`) begins only in 2026, so it
+    // cannot stand in for this one.
     const appOnly = [];
     const e0 = person.columnE;
     const undatedDays = e0 ? e0.lump + e0.unexplained : 0;
@@ -369,9 +366,9 @@ function leaveDayState({ member, date, ov, winners, chargedTo }) {
     // and Admin refuses to save one. So a stray shift there is no difference the app shows — asked
     // first, for any record, rather than only for leave.
     if (isBeforeMemberStart(member, parseISODate(date))) return { state: 'before-start', appYear: null, swapQuestion: false };
-    // Would the Admin leave card ask "was it a swapped working day?" — its own answer, asked of a day
-    // holding leave as much as an empty one. Leave over a correction, RDW, or an Other day or Spare turn
-    // on a rest day is settled by its record, and Admin never asks about it (review, 14 Nov 2026).
+    // Would the Admin leave card ask "was it a swapped working day?" — its own answer, asked of a day holding
+    // leave as much as an empty one. Leave over a correction, RDW, or an Other day or Spare turn on a rest
+    // day is settled by its record, and Admin never asks about it.
     const asks = () => projectAlBooking({ member, dates: [date], ovByDate: winners }).asked.includes(date);
     if (ov && ov.type === 'annual_leave') {
         if (!consumesEntitlement(member, date, winners)) {
@@ -414,11 +411,11 @@ export function compareLeaveFile({ file, members, recordsByName, todayStr }) {
     // Needs-a-look first, each group by name — the order the card shows them in.
     people.sort((a, b) => Number(b.needsALook) - Number(a.needsALook) || a.name.localeCompare(b.name));
 
-    // The file's own lists say what the roster was when the file was made, so each is asked again of
-    // TODAY's roster, as the people compared are (review, 14 Nov 2026). "In the app, not on the sheet"
-    // keeps only those the app can still record leave for, plus anybody added to the roster since; a
-    // person left out of the file is shown with why they would be left out now — and one the app
-    // could compare today, but whose days the file does not carry, as `since`.
+    // The file's own lists say what the roster was when the file was made, so each is asked again of TODAY's
+    // roster, as the people compared are. "In the app, not on the sheet" keeps only those the app can still
+    // record leave for, plus anybody added to the roster since; a person left out of the file is shown with
+    // why they would be left out now — and one the app could compare today, but whose days the file does not
+    // carry, as `since`.
     const listed = new Set([...file.people.map((/** @type {import('./al-leave-file.js').LeavePerson} */ p) => p.name), ...file.notImported.map((/** @type {{ name: string }} */ n) => n.name)]);
     const recordable = (/** @type {string} */ n) => leaveRecordability(byName.get(n), file.year) === null;
     const absent = new Set(file.absentFromWorkbook.filter(recordable));

@@ -1,83 +1,82 @@
 // @ts-check
 /**
- * operations-al-save.js — the Annual Leave sheet's Save on Operations: the rest-day answers, a
- * confirmation per person, the "after" figures, the Save button, the receipt and the Undo. Phase 2b of
- * the uploader (docs/DECISIONS.md → The annual leave uploader). The card (operations-al-sheet.js) draws the check
- * and hands each person here; WHAT a Save writes is al-leave-plan.js's, and sending it al-leave-save.js's.
+ * operations-al-save.js — the Annual Leave sheet's Save on Operations: the rest-day answers, a confirmation
+ * per person, the "after" figures, the Save button, the receipt and the Undo. Phase 2b of the uploader
+ * (docs/DECISIONS.md → The annual leave uploader). The card (operations-al-sheet.js) draws the check and
+ * hands each person here; WHAT a Save writes is al-leave-plan.js's, and sending it al-leave-save.js's.
  *
  * ── NOTHING IS SAVED FOR A PERSON NOBODY CONFIRMED ──────────────────────────────────────────────
  *
- * Each person's additions are confirmed on their own row, never by one "accept all" (the
- * uploader's third defence against cancelled leave coming back; al-leave-plan.js header), with what the Save would leave them on beside the box: the figures AFTER it, from the
- * same comparison run over the records the Save would leave (`recordsAfter`), and whatever would
- * still differ in the chips' own words. A rest day is asked about in Admin's own words and never
- * defaulted; unanswered, it is not saved. A file the plan refuses (a year before last, too old, of
- * unknown age, older than one saved already — or a record of earlier Saves that could not be read) is
- * drawn as a check only.
+ * Each person's additions are confirmed on their own row, never by one "accept all" (the uploader's third
+ * defence against cancelled leave coming back; al-leave-plan.js header), with what the Save would leave them
+ * on beside the box: the figures AFTER it, from the same comparison run over the records the Save would leave
+ * (`recordsAfter`), and whatever would still differ in the chips' own words. A rest day is asked about in
+ * Admin's own words and never defaulted; unanswered, it is not saved. A file the plan refuses (a year before
+ * last, too old, of unknown age, older than one saved already — or a record of earlier Saves that could not
+ * be read) is drawn as a check only.
  *
- * ── THE ANSWERS ARE THE ADMIN'S, AND OUTLIVE ANY NEW CHECK (review, 15 Nov 2026) ────────────────
+ * ── THE ANSWERS ARE THE ADMIN'S, AND OUTLIVE ANY NEW CHECK ─────────────────────────────────────
  *
- * They are kept for the visit (`_memory`), beyond any one check. Every check draws a new review — the
- * fresh one after a Save or an Undo, "Check again" (which every receipt that stops asks for), a new
- * copy of the file, the paste box — and each takes the answers for the days IT still asks about, and asks
- * the SAME question of (`carryAnswers`, al-leave-plan.js): each answer is kept with the kind of question it
- * was given for — and, for a shift, that shift's value — so "Yes, leave" said of an absence never carries
- * to a shift recorded on the day since, nor to a different shift. A
- * check that cannot read draws nothing and changes nothing, so the answers wait for the next one: the
- * first cut held them in the review alone, and a check that failed offline took every one away. A
- * TICK goes across only to a review whose box would say exactly the same — the same writes, the same
- * figures after, the same differences left — because a tick is a decision about what the box said
- * (`boxSays`). So after a Save the people it saved have nothing left to tick, a person a colleague's
- * change stopped is ticked again by somebody looking at it, and a person the Save never reached keeps
- * their tick, so saving again finishes it. Clear asks, and forgets them; so does leaving the page.
+ * They are kept for the visit (`_memory`), beyond any one check. Every check draws a new review — after a
+ * Save or an Undo, "Check again", a new copy of the file, the paste box — and each takes the answers for the
+ * days IT still asks the SAME question of (`carryAnswers`, al-leave-plan.js): each answer is kept with the
+ * kind of question it was given for — and, for a shift, that shift's value — so "Yes, leave" said of an
+ * absence never carries to a shift recorded on the day since, nor to a different shift. A check that cannot
+ * read draws nothing and changes nothing, so the answers wait for the next one (a failed offline check must
+ * not take every one away). A TICK goes across only to a review whose box would say exactly the same — the
+ * same writes, the same figures after, the same differences left — because a tick is a decision about what
+ * the box said (`boxSays`). So after a Save the people it saved have nothing left to tick, a person a
+ * colleague's change stopped is ticked again by somebody looking at it, and a person the Save never reached
+ * keeps their tick, so saving again finishes it. Clear asks, and forgets them; so does leaving the page.
  *
- * ONLY WHAT A SAVE WOULD WRITE IS UNSAVED: a tick, or a day answered "Use a leave day", "Yes, leave —
- * uses a leave day" or "Yes, remove it". "Rest day — nothing recorded", "No, keep the absence" and "No, keep it"
- * write nothing, so they hold nothing back: after a Save had saved everything, every way off the page asked about
- * "unsaved changes" it could never make. The Save names those days instead — and so does the person's panel, before
- * any Save, when those answers leave them nothing to confirm (`answeredNoWords`): with no box, nothing else on the
- * screen said what had become of those days.
+ * ONLY WHAT A SAVE WOULD WRITE IS UNSAVED: a tick, or a day answered "Use a leave day", "Yes, leave — uses a
+ * leave day" or "Yes, remove it". "Rest day — nothing recorded", "No, keep the absence" and "No, keep it"
+ * write nothing, so they hold nothing back — or every way off the page would ask about "unsaved changes" no
+ * Save could make. The Save names those days instead — and so does the person's panel, before any Save, when
+ * those answers leave them nothing to confirm (`answeredNoWords`): with no box, nothing else on the screen
+ * says what became of those days.
  *
- * SHEET LEAVE OVER AN ABSENCE IS ASKED LIKE A REST DAY (owner, 29 Nov 2026): the same radiogroup under the day,
- * "was it leave?" in its own words, never defaulted, and an unanswered one holds the person back exactly as an
- * unanswered rest day does (al-leave-plan.js → `isAbsenceQuestion`). So is sheet leave over a timed shift, "was it
- * leave?" with "No, keep the shift" (al-leave-plan.js → `isShiftQuestion`; owner, 29 Nov 2026). So is leave only the
- * app holds, recorded over a swapped or changed day (owner, 29 Nov 2026): "remove this leave?" under its row in the
- * app-only list, the same radiogroup, never defaulted, and unanswered it removes nothing (`isReplacedQuestion`).
+ * SHEET LEAVE OVER AN ABSENCE IS ASKED LIKE A REST DAY (owner, 29 Nov 2026): the same radiogroup under the
+ * day, "was it leave?" in its own words, never defaulted, and an unanswered one holds the person back exactly
+ * as an unanswered rest day does (al-leave-plan.js → `isAbsenceQuestion`). So is sheet leave over a timed
+ * shift, "was it leave?" with "No, keep the shift" (al-leave-plan.js → `isShiftQuestion`; owner, 29 Nov
+ * 2026). So is leave only the app holds, recorded over a swapped or changed day (owner, 29 Nov 2026): "remove
+ * this leave?" under its row in the app-only list, the same radiogroup, never defaulted, and unanswered it
+ * removes nothing (`isReplacedQuestion`).
  *
  * ── A SAVE THAT SENT NOTHING CHANGES NOTHING ────────────────────────────────────────────────────
  *
- * Offline from the start, a store that could not load, a write refused before it began: nothing was
- * sent, so nothing is checked again and the review stays as it was. Offline, the check would only have
- * been refused, and taken the review off the screen with it. An Undo is the same: one whose records
- * could not be read, or whose store could not load, took nothing back, so its review and its Undo stay
- * — "stopped part way" was untrue of it, and pointed at a button the failed check had just removed.
+ * Offline from the start, a store that could not load, a write refused before it began: nothing was sent, so
+ * nothing is checked again and the review stays as it was (offline, the check would only be refused, and take
+ * the review off the screen). An Undo is the same: one whose records could not be read, or whose store could
+ * not load, took nothing back, so its review and its Undo stay — never "stopped part way" pointing at a
+ * button the failed check had removed.
  *
  * ── A SAVE THAT COULD NOT BE RECORDED IS FINISHED BY THE NEXT CHECK ─────────────────────────────
  *
- * The upload log is written from a read AFTER the Save (al-leave-save.js). When that read cannot be
- * made, or the log cannot be written, the Save's plans are held in memory (`_pending`, every such Save,
- * oldest first), and the next check of the same file in this visit writes the log from its own fresh
- * read (`finishPendingLog`) — so the Undo, and the protection against leave cancelled since, are not
- * lost to a moment's lost signal. The Save's records carry its id, so the later log calls added only
- * what is still the Save's own, whatever was changed in between (al-leave-log.js). A closed page loses it: the next Save's log still names every day in
- * line. And a Save of which nothing landed is recorded by nobody: a log with nothing added became the
- * newest and took the earlier Save's Undo off the screen. A Save where only swaps landed IS recorded —
- * its days in line and its copy of the workbook protect what comes later — and the Undo on offer
- * passes over it to the latest Save that added leave (`judgeUploads`'s `undoable`, review of v26.22).
+ * The upload log is written from a read AFTER the Save (al-leave-save.js). When that read cannot be made, or
+ * the log cannot be written, the Save's plans are held in memory (`_pending`, every such Save, oldest first),
+ * and the next check of the same file in this visit writes the log from its own fresh read
+ * (`finishPendingLog`) — so the Undo, and the protection against leave cancelled since, are not lost to a
+ * moment's lost signal. The Save's records carry its id, so the later log calls added only what is still the
+ * Save's own (al-leave-log.js). A closed page loses it: the next Save's log still names every day in line. A
+ * Save of which nothing landed is recorded by nobody: a log with nothing added would become the newest and
+ * take the earlier Save's Undo off the screen. A Save where only swaps landed IS recorded — its days in line
+ * and its copy of the workbook protect what comes later — and the Undo on offer passes over it to the latest
+ * Save that added leave (`judgeUploads`'s `undoable`).
  *
  * ── AN ALLOWANCE RIDES WITH ITS PERSON (owner, 30 Nov 2026) ─────────────────────────────────────
  *
  * Where a person's allowance differs from the sheet's on the contract figure (al-leave-compare.js →
- * `allowanceSet`), setting it is part of their confirmation, never a box of its own: the box counts it
- * ("set the allowance to 24 (the app has 22)"), the figures after it are drawn as if it were set
- * (`withStoredAllowance`), the Save button names it, and the receipt, the log and the Undo each say what
- * was set and put back. A person whose only difference is the allowance has a box for it alone.
+ * `allowanceSet`), setting it is part of their confirmation, never a box of its own: the box counts it ("set
+ * the allowance to 24 (the app has 22)"), the figures after it are drawn as if it were set
+ * (`withStoredAllowance`), the Save button names it, and the receipt, the log and the Undo each say what was
+ * set and put back. A person whose only difference is the allowance has a box for it alone.
  *
  * ── NOTHING IS KEPT ─────────────────────────────────────────────────────────────────────────────
  *
- * The answers name colleagues against their leave, so they live in this module's memory alone, and the
- * page asks before it is left while any are unsaved (operations-al-sheet.js wires the question).
+ * The answers name colleagues against their leave, so they live in this module's memory alone, and the page
+ * asks before it is left while any are unsaved (operations-al-sheet.js wires the question).
  */
 import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, oldestSaveableYear, isAbsenceQuestion, isShiftQuestion,
     isReplacedQuestion, questionKinds, carryAnswers, ANSWERS_BY_KIND } from './al-leave-plan.js';

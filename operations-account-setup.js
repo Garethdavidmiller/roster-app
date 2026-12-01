@@ -54,43 +54,39 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
 
     // Collapse is wired centrally in operations-app.js via initCardCollapse.
 
-    // B4: the member + role lists are now SERVER-OWNED (setupRosterAuth reads them from
-    // roster-members.json, generated from roster-data.js). The client no longer sends them —
-    // it only asks the server to provision and, optionally, to sweep leavers (dry-run first).
+    // The member + role lists are SERVER-OWNED (setupRosterAuth reads them from roster-members.json,
+    // generated from roster-data.js). The client only asks the server to provision and, optionally, to sweep
+    // leavers (dry-run first).
 
 
     // ── What is actually wrong right now ───────────────────────────────────────────────
     //
-    // Provisioning is the one part of joining and leaving that leaves no trace when it is skipped.
-    // A member added to roster-data.js whose "Set up accounts" run never happened appears correct
-    // on every screen until they try to sign in; a new manager without their claim signs in fine
-    // and then permission-denies on every write for somebody else; a leaver whose disable step was
-    // missed simply keeps a working login. Until now the ONLY way to find any of the three was to
-    // press the button and read what it says it did — which is a check you have to already suspect
-    // you need. This block states it on load instead.
+    // Provisioning is the one part of joining and leaving that leaves no trace when it is skipped: a member
+    // whose "Set up accounts" run never happened appears correct everywhere until they try to sign in; a new
+    // manager without their claim signs in fine and then permission-denies on every write for somebody else;
+    // a leaver whose disable step was missed keeps a working login. This block states it on load, rather than
+    // waiting for somebody to suspect it and press the button.
     //
-    // It is a READ (getAccountSetupGaps changes nothing), and it is deliberately NOT a repair: an
-    // audit that quietly fixed what it found would make the gap invisible again, which is the state
-    // the whole thing exists to end. The button stays the only thing that changes anything.
+    // It is a READ (getAccountSetupGaps changes nothing), and deliberately NOT a repair: an audit that
+    // quietly fixed what it found would make the gap invisible again. The button stays the only thing that
+    // changes anything.
     //
-    // The three states are three DIFFERENT sentences and none of them may be collapsed into
-    // another: gaps found · none found · could not tell. The last is why `refused` exists on the
-    // response — an empty account list means the audit could not see the roster, not that the
-    // roster is clean, and rendering it as a tick would be a false all-clear on the one surface
-    // written to prevent one.
+    // The three states are three DIFFERENT sentences and none may be collapsed into another: gaps found ·
+    // none found · could not tell. The last is why `refused` exists on the response — an empty account list
+    // means the audit could not see the roster, not that it is clean, and a tick there would be a false
+    // all-clear on the one surface written to prevent one.
     //
-    // TWO OF THE FOUR REASONS ARE MENDED BY A RESET, AND THE ADMIN IS TOLD BEFORE PRESSING (sign-in audit E6, Nov 2026).
-    // Set up accounts takes back an account with NO permissions at all — registered from outside the app — and
-    // re-enables a DISABLED one, each on the surname default with every device signed out (functions/auth-endpoints.js,
-    // `mustReclaim` and the re-enable). Both read "Press Set up accounts below." and nothing more, so the admin learned
-    // from the result that two colleagues had been put back on their surname. A wrong tier ('claims') only has its
-    // permissions corrected. 'unstamped' is the server's word for no permissions at all; an older server sent 'claims'
-    // for it, so during a deploy that one still reads as wrong permissions.
+    // TWO OF THE FOUR REASONS ARE MENDED BY A RESET, AND THE ADMIN IS TOLD BEFORE PRESSING. Set up accounts
+    // takes back an account with NO permissions at all — registered from outside the app — and re-enables a
+    // DISABLED one, each on the surname default with every device signed out (functions/auth-endpoints.js,
+    // `mustReclaim` and the re-enable); the admin must not learn from the result that colleagues were put
+    // back on their surname. A wrong tier ('claims') only has its permissions corrected. 'unstamped' is the
+    // server's word for no permissions at all; an older server sent 'claims' for it, so during a deploy that
+    // one still reads as wrong permissions.
     //
-    // AND ONE IT REFUSES (review D3, Nov 2026). An account at a member's address whose permissions name another
-    // member ('other-member') read "wrong permissions — Press Set up accounts below", and pressing it only reported
-    // the refusal. It now says what Set up accounts says when it refuses it, and the press is offered only when some
-    // gap on the line is one it mends. (The second refusal, 'viewer-linked', went with the staff PIN's account.)
+    // AND ONE IT REFUSES. An account at a member's address whose permissions name another member
+    // ('other-member') says what Set up accounts says when it refuses it, and the press is offered only when
+    // some gap on the line is one it mends.
     const WHY_TEXT = /** @type {Record<string, string>} */ ({
         'no-account':    'no account',
         'claims':        'wrong permissions',
@@ -131,11 +127,10 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
         return p;
     }
 
-    // ── ONLY THE ANSWER ASKED LAST MAY DRAW (whole-app check, 17 Nov 2026) ──────────────────────────
-    // The audit is asked again — after a run, on a Retry, on a deep link, on a return to the tab — so
-    // two can be out at once, and only the one asked LAST may draw: an earlier answer landing after it
-    // painted the roster as it was before the run. (Until the staff PIN's server release, Nov 2026, the
-    // answer also carried the PIN's station-wide block, and its line was redrawn by the clock.)
+    // ── ONLY THE ANSWER ASKED LAST MAY DRAW ──────────────────────────────────────────────────────────
+    // The audit is asked again — after a run, on a Retry, on a deep link, on a return to the tab — so two can
+    // be out at once, and only the one asked LAST may draw: an earlier answer landing after it would paint
+    // the roster as it was before the run.
     let asked = 0;
 
     async function loadGaps() {
@@ -144,10 +139,10 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
         gapsEl.setAttribute('aria-busy', 'true');
         /** @type {any} */ let gaps;
         try {
-            // sessionReady resolving means the app has a session; auth.currentUser can still be null
-            // for a moment while Firebase restores it from IndexedDB. Without this the very first
-            // load reports "couldn't check" on a perfectly healthy device — the same restore race
-            // the Set up accounts button already handles, and the same shared helper.
+            // sessionReady resolving means the app has a session; auth.currentUser can still be null for a
+            // moment while Firebase restores it from IndexedDB, and the first load would report "couldn't
+            // check" on a healthy device — the same restore race, and shared helper, as the Set up accounts
+            // button.
             if (!auth.currentUser) await restoreFirstAuthUser();
             gaps = await getAccountSetupGaps();
         } catch (err) {
@@ -165,11 +160,10 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
             renderUnknown('Couldn’t check the accounts — the account list didn’t load.');
             return;
         }
-        // BOTH LISTS, OR NO ANSWER (test audit, 7 Nov 2026). A list that was missing used to default
-        // to empty, so a garbled or cut-short reply — `{}` — rendered "Everyone on the roster has a
-        // login, and no leaver still has one", which is exactly the line /leaver step 6 reads as proof
-        // that a leaver's login is off. The endpoint sends both arrays on every answer, a refusal
-        // included, so a reply without them is not a clean result: it is one nobody can read.
+        // BOTH LISTS, OR NO ANSWER. A missing list defaulted to empty would render a garbled or cut-short
+        // reply (`{}`) as "Everyone on the roster has a login, and no leaver still has one" — exactly the
+        // line /leaver step 6 reads as proof that a leaver's login is off. The endpoint sends both arrays on
+        // every answer, a refusal included, so a reply without them is one nobody can read.
         if (!gaps || !Array.isArray(gaps.setUp) || !Array.isArray(gaps.leavers)) {
             renderUnknown('Couldn’t check the accounts — the answer couldn’t be read.');
             return;                                   // report NOTHING: unknown is not "nothing to do"
@@ -240,10 +234,9 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
             // session. Awaiting it ensures the session is live even if the admin clicks
             // "Set up accounts" before the background sign-in completes.
             await sessionReady;
-            // Wait for Firebase Auth to restore its session from IndexedDB before
-            // checking currentUser — auth.currentUser is null until the async restore
-            // completes, even when a valid session exists. Shared helper (session.js)
-            // so this restore stays in lockstep with ensureFirebaseSession's.
+            // Wait for Firebase Auth to restore its session from IndexedDB before checking currentUser — null
+            // until the async restore completes, even when a valid session exists. Shared helper
+            // (session.js), in lockstep with ensureFirebaseSession's.
             const currentUser = auth.currentUser || await restoreFirstAuthUser();
             if (!currentUser) {
                 const authErr = getFirebaseAuthError();
@@ -253,25 +246,21 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
             // forceRefresh:true fetches a fresh token from Firebase so any recent
             // claim changes are included. The token is short-lived and signed by Firebase.
             const tokenResult = await currentUser.getIdTokenResult(/* forceRefresh */ true);
-            // The server (setupRosterAuth) requires the admin custom claim on the caller's
-            // token — there is NO unauthenticated bootstrap path. If the claim is missing
-            // (e.g. accounts were rebuilt) this call WILL be rejected (403); the claim must
-            // be restored first, and the Firebase console CANNOT set a custom claim — only the
-            // Admin SDK can, so the procedure is RECOVERY_RUNBOOK.md → "Restoring a lost admin
-            // claim" (review D2, Nov 2026). Surface that honestly rather than implying a
-            // bootstrap is in progress.
+            // The server (setupRosterAuth) requires the admin custom claim on the caller's token — there is
+            // NO unauthenticated bootstrap path. If the claim is missing (e.g. accounts were rebuilt) this
+            // call WILL be rejected (403); the Firebase console CANNOT set a custom claim — only the Admin
+            // SDK can, so the procedure is RECOVERY_RUNBOOK.md → "Restoring a lost admin claim". Surface that
+            // honestly rather than implying a bootstrap is in progress.
             if (!tokenResult.claims.admin) {
                 resultEl.innerHTML = '<p class="auth-result-info"><span aria-hidden="true">⚠️</span> Your account is missing the admin claim, which this setup requires — the server will reject this call. The Firebase console cannot restore it: follow “Restoring a lost admin claim” in RECOVERY_RUNBOOK.md, then sign out and back in.</p>';
                 resultEl.classList.add('visible');
                 return;   // without this, the fetch below 403s and the catch overwrites this guidance with a raw error
             }
 
-            // Body carries ACTION flags only (B4 — server owns the member/role lists). Every LATER
-            // call fetches a FRESH ID token — never one captured earlier. The orphan dry-run may be
-            // CONFIRMED >1h later (past the Firebase ID-token lifetime), so a confirm that reused a
-            // captured token would keep hitting the same expired token and could never recover
-            // without a page reload. The FIRST call reuses the token minted just above, a moment ago
-            // with forceRefresh — a second forced refresh in series bought nothing (Sep 2026 review).
+            // Body carries ACTION flags only (the server owns the member/role lists). Every LATER call
+            // fetches a FRESH ID token: the orphan dry-run may be CONFIRMED >1h later, past the ID-token
+            // lifetime, and a captured token could never recover without a reload. The FIRST call reuses the
+            // token minted just above with forceRefresh — a second forced refresh in series buys nothing.
             /** @type {string|null} */
             let justMinted = tokenResult.token;
             const doSetup = async (/** @type {Record<string, any>} */ extraBody) => {
@@ -293,11 +282,10 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
                     if (!r.ok) { const e = await r.text(); throw new Error(`Server responded ${r.status}: ${e}`); }
                     return await r.json();
                 } catch (err) {
-                    // A WRITE, and a broad one — it creates, disables and re-claims accounts. The
-                    // abort stopped us waiting, not the server working, so this must not read as
-                    // "nothing happened": re-running it blind could act on a half-finished sweep.
-                    // Re-running is in fact safe (the endpoint is idempotent), but the admin should
-                    // look first, so the copy says look.
+                    // A WRITE, and a broad one — it creates, disables and re-claims accounts. The abort
+                    // stopped us waiting, not the server working, so this must not read as "nothing
+                    // happened". Re-running is safe (the endpoint is idempotent), but the admin should look
+                    // first, so the copy says look.
                     if (isFetchTimeout(err)) throw new Error('Timed out waiting for the server — account setup may still be running. Reload and check Account status before running it again.', { cause: err });
                     throw err;
                 }
@@ -308,10 +296,9 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
 
             /**
              * Render a setupRosterAuth response, wiring the dry-run → confirm step for leaver removal.
-             * `afterConfirm` APPENDS beneath the first run's report rather than replacing it (whole-app
-             * review, Oct 2026): the confirm used to wipe it, and with it the "reset — tell them"
-             * names the admin is the only person able to act on. The re-run's "already existed" list
-             * is the whole roster again, so it is left out of the appended part.
+             * `afterConfirm` APPENDS beneath the first run's report rather than replacing it, keeping the
+             * "reset — tell them" names the admin is the only person able to act on. The re-run's "already
+             * existed" list is the whole roster again, so it is left out of the appended part.
              * @param {any} data @param {boolean} [afterConfirm]
              */
             const renderResult = (data, afterConfirm = false) => {
@@ -322,20 +309,20 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
                 if (created.length)  lines.push(`✅ Created (${created.length}): ${created.join(', ')}`);
                 if (skipped.length && !afterConfirm) lines.push(`⏭️ Already existed (${skipped.length}): ${skipped.join(', ')}`);
                 // An account the server reset to the member's default password and signed out of every
-                // session: one it never stamped, taken back from whoever registered it, or a
-                // DISABLED one it re-enabled — a returning leaver, from whom nothing was taken back. So
-                // the line says what happened to the account, which is true of both, and never "taken
-                // back" (functions-core, 10 Nov 2026). The admin is the only person who can tell the
-                // member, so the names are the point of the line.
+                // session: one it never stamped, taken back from whoever registered it, or a DISABLED one it
+                // re-enabled — a returning leaver, from whom nothing was taken back. So the line says what
+                // happened to the account, true of both, never "taken back". The admin is the only person who
+                // can tell the member, so the names are the point of the line.
                 if (reclaimed.length) lines.push(`🔁 Reset to the default password and signed out (${reclaimed.length}): ${reclaimed.join(', ')} — tell them their password is their surname`);
-                // A tier taken away (off the admin, manager or link designer list) is signed out of every device at once,
-                // so its old access stops now rather than when the sign-in renews (sign-in audit D3). Their password is
-                // untouched, so they sign back in as usual — said, because a member signed out unasked will ask why.
+                // A tier taken away (off the admin, manager or link designer list) is signed out of every
+                // device at once, so its old access stops now rather than when the sign-in renews. Their
+                // password is untouched, so they sign back in as usual — said, because a member signed out
+                // unasked will ask why.
                 if (demoted.length)  lines.push(`🔒 Access reduced and signed out of every device (${demoted.length}): ${demoted.join(', ')} — they sign back in with the password they already use`);
                 if (disabled.length) lines.push(`🚫 Disabled leavers (${disabled.length}): ${disabled.join(', ')}`);
-                // A confirm disables only what the preview named AND is still a leaver (review D1, Nov 2026;
-                // `sweepAgainstPreview`, functions/account-lifecycle.js). The two it left alone are named.
-                // A server older than that sends neither, and disables every leaver it finds, as before.
+                // A confirm disables only what the preview named AND is still a leaver
+                // (`sweepAgainstPreview`, functions/account-lifecycle.js). The two it left alone are named.
+                // An older server sends neither, and disables every leaver it finds.
                 if (confirmSkipped.length) {
                     const named = confirmSkipped.map(/** @param {string} uid */ uid => previewLabels.get(uid) || uid);
                     lines.push(`⏭️ Not disabled — no longer found as a leaver since the preview (${named.length}): ${named.join(', ')}`);
@@ -380,8 +367,8 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
                                 loadGaps().catch(() => {});   // the leavers line above should now clear (loadGaps shows its own failures)
                             } catch (e) {
                                 // Re-enable so a transient/expired-token failure (the dry-run may be
-                                // confirmed >1h later, after the ID token expired) is retryable — don't
-                                // strand the button on "Disabling…".
+                                // confirmed >1h later) is retryable — never strand the button on
+                                // "Disabling…".
                                 resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(/** @type {{ message?: string }} */ (e).message)} — tap Confirm to retry.</p>`);
                                 confirmBtn.disabled = false;
                                 confirmBtn.textContent = confirmLabel;
