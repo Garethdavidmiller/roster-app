@@ -50,7 +50,7 @@ function recordedCore(n, m, held, free, capFreed, lieu = []) {
             + (held || free ? ` (${[held ? `${held} already booked` : '', free ? `${free} day${free > 1 ? 's' : ''} at no cost` : ''].filter(Boolean).join(', ')})` : '')
             + goes;
     }
-    // Days recorded at no cost are named as the preview names them (21 Nov 2026): "Recorded 6 days"
+    // Days recorded at no cost are named as the preview names them: "Recorded 6 days"
     // over a Spare week the preview had called "4 days (+ 2 days recorded at no cost)" contradicted it.
     const noCost = free > 0 ? `${free} day${free > 1 ? 's' : ''} at no cost` : '';
     // NOTHING CHARGED IS NOT NOTHING RECORDED (review, 22 Nov 2026). The Monday of a Spare week whose
@@ -167,7 +167,7 @@ export function initALSection({
     /**
      * The 🏖️ ready-state preview, including the CEA/CES spare-shift warning.
      *
-     * **IT DESCRIBES THE SAVE, NOT THE ROSTER** (v23.79). The counts come from `projection`, the one
+     * **IT DESCRIBES THE SAVE, NOT THE ROSTER**. The counts come from `projection`, the one
      * the save writes; nothing here may call a date skipped when Save will count it. The rest days it
      * skips are NAMED, not only counted (owner, 30 Nov 2026), so the reader sees which days get nothing.
      *
@@ -214,7 +214,7 @@ export function initALSection({
             label = days(settled, ' so far');
             restNote = alsoNote([heldNote, `${c.unanswered} rest day${c.unanswered > 1 ? 's' : ''} to answer below`]);
         } else {
-            // WHAT THE BALANCE MOVES BY — the projection's `charged` (21 Nov 2026). The new days charged,
+            // WHAT THE BALANCE MOVES BY — the projection's `charged`. The new days charged,
             // except where a Spare week's four moved between days already booked and days booked now.
             // …by the years that RISE (`spent`, external review of v26.55): a day given back to one year does not
             // cancel a day taken from another, so "No days" over a booking that took one from 2026 was untrue.
@@ -236,7 +236,7 @@ export function initALSection({
             const free = tally.free;
             if (free > 0) parts.push(`${free} day${free > 1 ? 's' : ''} recorded at no cost`);
             if (lieuDays.length) parts.push(lieuGoesWords(lieuDays));
-            // Christmas Day and Boxing Day are named as themselves (v25.37): never counted, and for a
+            // Christmas Day and Boxing Day are named as themselves: never counted, and for a
             // member due at work already shown as leave, so "rest day" would be the wrong word. A
             // worked Sunday is not skipped either: the save sets it as a rest day (whole-app check).
             // Nor is a day before the member's start date a rest day: they had not started (whole-app
@@ -307,11 +307,11 @@ export function initALSection({
         afterDateChange: () => { updateALBanner(); updateALBookedBox(); },
         // The picker crossing into another year is a change of SUBJECT, not of selection: the
         // figures above it describe a year, and the reader is now looking at a different one.
-        // THE LIST TOO (v23.15): it opens on the banner's year (`pickBookedYear`'s preferred rung),
+        // THE LIST TOO: it opens on the banner's year (`pickBookedYear`'s preferred rung),
         // so re-running only the banner left the two naming different years — the figures for 2027
         // above a list still showing 2026. Found by the review; pinned by e2e.
         onViewYearChange: (/** @type {number} */ y) => { setALPickerYear(y); updateALBanner(); updateALBookedBox(); },
-        // EVERY view of the member's leave and absence, the Absence card's preview included (25 Nov 2026):
+        // EVERY view of the member's leave and absence, the Absence card's preview included:
         // the hand-typed list here left it drawn over the days just booked.
         afterSave: () => refreshLeaveViews(),
         onClick: () => { confirmedOverLimit = _alBookingConfirmed; _alBookingConfirmed = false; },

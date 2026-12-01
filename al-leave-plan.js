@@ -235,7 +235,7 @@ export function questionKinds(person, protectedKeys = new Set()) {
  * The answers a new check keeps from the last: each one whose day is still asked the SAME kind of question
  * it was answered for — the same shift, for a shift — and whose value is one of that kind's answers. The
  * absence and the shift questions share "Yes, leave", so matched by date alone, an answer given to one
- * could carry to the other, a question the admin never saw (30 Nov 2026).
+ * could carry to the other, a question the admin never saw.
  * @param {{ kinds: Map<string, string>, was: Map<string, string>, wasKinds?: Map<string, string> }} a
  *   `kinds`: this check's (`questionKinds`); `was` and `wasKinds`: the answers kept, with the kind each was given for
  * @returns {{ answers: Map<string, string>, kinds: Map<string, string> }}

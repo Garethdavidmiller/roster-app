@@ -10,7 +10,7 @@
  *   time is (`TIME_RE`, roster-data.js); nor the row's staged state, which the editor marks from its
  *   own `input` listener on each box.
  *
- * ── WHY IT IS ITS OWN MODULE (v24.64) ─────────────────────────────────────────────────────────
+ * ── WHY IT IS ITS OWN MODULE ─────────────────────────────────────────────────────────
  *
  * `admin-week-editor.js` stood one line under its ratchet cap (external review, Oct 2026: "no
  * headroom"). This cluster needed nothing from the editor — no state, no injected service — which is

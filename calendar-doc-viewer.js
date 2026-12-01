@@ -148,7 +148,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     // the title synchronously then await their fetch — if the first resolves LAST it would write its
     // "Open" button under the second's title (persistent doc/title mismatch). Only the latest tap wins.
     //
-    // CLOSING THE VIEWER BUMPS IT TOO (v19.13). Dismissal is just as much a "this open is no longer
+    // CLOSING THE VIEWER BUMPS IT TOO. Dismissal is just as much a "this open is no longer
     // wanted" signal as a newer tap, and it was not treated as one: a member who tapped a
     // notification, saw "Loading…", and closed it still had the late resolve/reject append a button
     // into the hidden dialog and call .focus() on it. For a mouse user that is invisible; for a
@@ -198,7 +198,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     /** The document on screen, read under access — so a lock can take it down. @type {string|null} */
     let _viewing = null;
 
-    // THE GRANT FINISHES A TAP THE LOCK HELD BACK (v23.17) — whoever signed in is entitled to
+    // THE GRANT FINISHES A TAP THE LOCK HELD BACK — whoever signed in is entitled to
     // the document, and it is the one they came for. A later tap on another document replaces it.
     docAccess.onChange((open) => {
         // A LOCK WHILE A DOCUMENT IS OPEN OR LOADING (v24.56, auth review) — as the Huddle viewer
@@ -266,7 +266,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         showMessage('Loading…', 'doc-viewer-loading');
         lb.open();
         try {
-            // BOUNDED, not plain (v19.08). This awaited `authReady` with no deadline, and the comment
+            // BOUNDED, not plain. This awaited `authReady` with no deadline, and the comment
             // that used to sit here argued the visible "Loading…" made that acceptable. It does not:
             // a loading state tells you something is happening, it does not make an unbounded wait
             // RECOVERABLE. On a stalled connection where the session never settles, the fetch was never attempted and the viewer sat on "Loading…" forever — from
@@ -275,7 +275,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
             // for a session, then read anyway. Reads DO require access (firestore.rules, since v23.18
             // — a bound member or `admin`), so a read without a session fails into the catch below, which offers a retry, rather than stalling first.
             const authOrSoon = _orAfter(authReady, DOC_AUTH_WAIT_MS);
-            // The short-lived url is requested ALONGSIDE the document read (v24.23), not after it:
+            // The short-lived url is requested ALONGSIDE the document read, not after it:
             // the server picks the latest document itself, so the request needs nothing the read
             // returns, and in series every open paid for two round trips one after the other.
             // Its own promise never rejects (document-url.js), so it cannot fail the read.
@@ -296,7 +296,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
             }
             if (seq !== _openSeq) return;   // a newer tap superseded this one — don't clobber its content
             if (doc && isSafeStorageUrl(doc.storageUrl)) {
-                // ── MINTED HERE, NOT IN THE CLICK HANDLER (v24.19) ──────────────────────────────
+                // ── MINTED HERE, NOT IN THE CLICK HANDLER ──────────────────────────────
                 // The short-lived url (getDocumentUrl, v24.16) replaces the permanent bearer url
                 // this viewer used to hand out. It is fetched now, while the button is still being
                 // built, because the click below must stay SYNCHRONOUS: awaiting inside it spends
@@ -329,11 +329,11 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
                 // Counted here (not on viewer open) so the count means the document was actually
                 // opened — mirroring the nav-drawer path (v18.20; admin-excluded, anonymous).
                 btn.addEventListener('click', () => {
-                    // Identity: the SIGNED-IN member, never the selected one (v25.00). On the station
+                    // Identity: the SIGNED-IN member, never the selected one. On the station
                     // PC the selection is whichever row was picked last — the default is the admin —
                     // so excluding on it dropped staff opens there and counted the admin's own.
                     recordOpen(key, getSession()?.name ?? null);
-                    // Resolved AT THE TAP (v24.23), synchronously so the gesture survives: the
+                    // Resolved AT THE TAP, synchronously so the gesture survives: the
                     // signed url was minted when the viewer opened, and a member who locked the
                     // phone and came back twenty minutes later was handed a lapsed link. A url near
                     // its expiry is passed over for the stored one, which never lapses.
@@ -349,7 +349,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         } catch (err) {
             if (seq !== _openSeq) return;   // superseded — leave the newer tap's content alone
             console.warn(`[DocViewer] ${key} fetch failed:`, err);
-            // A RETRY CONTROL, not just text (v19.08). "please try again" with nothing to press is a
+            // A RETRY CONTROL, not just text. "please try again" with nothing to press is a
             // dead end — and for a screen-reader user it is the only thing that ever replaces
             // "Loading…", so it has to be actionable.
             showMessage('Couldn’t load this document.', 'doc-viewer-empty');

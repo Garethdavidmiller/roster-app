@@ -32,15 +32,15 @@
 //
 //   1. THE DROP COMES BEFORE `exclude`. `exclude` names the dates this batch OVERWRITES, so they
 //      are not double-counted against the year. A day answered "rest day — free" is not written at
-//      all (v23.88), so it overwrites nothing — counting it would hide a day of somebody's existing
+//      all, so it overwrites nothing — counting it would hide a day of somebody's existing
 //      leave from the entitlement check.
 //   2. THE OVERAGE READS THE PROJECTION'S `consuming`, not the batch. The two differ on exactly the
 //      case the question was introduced for: a rest day the admin has just declared swapped is not
 //      yet a `shift` override anywhere, so anything re-deriving from the stored record would filter
-//      it out as REST and let a member with one day left be booked two with no bar (v23.79).
+//      it out as REST and let a member with one day left be booked two with no bar.
 //
 // The days it leaves alone are RETURNED rather than dropped, because a save that silently discards a
-// staged row is the defect this whole area exists to end — the receipt names them (v23.88).
+// staged row is the defect this whole area exists to end — the receipt names them.
 //
 // ── FROM 30 NOV 2026 THE GRID ASKS NOTHING "FREE" (owner) ───────────────────────────────────────
 //
@@ -97,7 +97,7 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
     // gives or takes its day in lieu, so the batch is costed against what the allowance will be.
     const afterOf = (/** @type {any[]} */ batch) => overridesAfterSave(overrides, { memberName,
         // A declared swap is the entry's `swapped`, or this save's answer for the day: either way the
-        // writer records contracted work under the leave, so the after picture must too (21 Nov 2026).
+        // writer records contracted work under the leave, so the after picture must too.
         writes: batch.map(e => ({ date: e.date, type: e.type, value: e.value,
             swapped: e.swapped === true || (e.type === 'annual_leave' && swapAnswers?.get?.(e.date) === true) })), deleteIds: toDelete });
     // Existing leave for the year, less the dates this batch OVERWRITES or DELETES — they are

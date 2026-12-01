@@ -133,7 +133,7 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
  * The Unsaved bar's count: "3 days", "2 days, 1 to remove". It counts every STAGED day, because an answer the save
  * leaves alone (Christmas Day or Boxing Day) is still an unsaved choice that Save or Discard settles — but it
  * may not contradict the preview above Save, which counts only what the save WRITES (`gridPreviewHtml`): "Unsaved:
- * 3 days" sat under "You're about to change 2 days" (28 Nov 2026). So where the two differ it says how many of the
+ * 3 days" sat under "You're about to change 2 days". So where the two differ it says how many of the
  * staged days are recorded: "3 days (2 to record)", "1 day (nothing to record)" — and how many wait for the rest
  * day warning's answer, which Save refuses until it is given: "2 days (1 to record, 1 waiting for “Use a leave day”)".
  * @param {{ saveCount: number, delCount: number, leftAlone?: number, waiting?: number }} args the staged rows, the

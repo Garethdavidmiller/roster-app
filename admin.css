@@ -31,7 +31,7 @@
         .app-header { max-width: var(--content-max-width); margin: 0 auto 4px; }
         body:not(.auth-ready) .app-header { display: none; }
         body.auth-ready .container { display: grid; }
-        /* AN OTHER STAFF LOGIN (24 Nov 2026): the refusal card alone (admin.html → #adminRoleCard; its look is
+        /* AN OTHER STAFF LOGIN: the refusal card alone (admin.html → #adminRoleCard; its look is
            shared.css's `.role-card`, which the Pay Calculator's wears). `:not(#…)` carries an id, so this outranks
            every rule that places the bars and columns, with no !important. */
         body.role-unsupported .container > :not(#adminRoleCard) { display: none; }
@@ -483,7 +483,7 @@
             min-width: 70px;
         }
 
-        /* Numbered-step circle (v16.73): the bulk bar genuinely IS a 1→2→3 sequence, so the
+        /* Numbered-step circle: the bulk bar genuinely IS a 1→2→3 sequence, so the
            step numbers get proper circular markers instead of plain "1." text — scannable at
            a glance. The number stays real text (not aria-hidden) so screen readers keep the
            ordering. --on-navy variant inverts for the navy Apply button. */
@@ -518,7 +518,7 @@
             white-space: nowrap;
             align-self: center;
         }
-        /* Empty is EMPTY (v21.40). With no days ticked the span holds no text but still painted its
+        /* Empty is EMPTY. With no days ticked the span holds no text but still painted its
            tint and padding — a 16×4 grey dash sitting under the select buttons that reads as a
            rendering fault. Same `:empty` idiom as the card header's count chip. */
         .bulk-sel-count:empty { display: none; }
@@ -581,7 +581,7 @@
             text-decoration: line-through;
         }
 
-        /* Idle text colours darkened to pass WCAG AA 4.5:1 on white (v13.50).
+        /* Idle text colours darkened to pass WCAG AA 4.5:1 on white.
            Active state inherits white text from .type-pill-btn.active — these
            colour overrides only affect the outlined idle state. */
         .pill-shift        { color: var(--ot-text);                 } .pill-shift.active        { background: var(--ot);       border-color: var(--ot);       }
@@ -648,7 +648,7 @@
 
         /* ---- Week grid ---- */
         .week-grid {
-            /* No visible frame (v15.58): each .day-row is now its own rounded card, so the
+            /* No visible frame: each .day-row is now its own rounded card, so the
                grid is a transparent container. overflow:hidden + position:relative are
                LOAD-BEARING — they clip the absolutely-positioned swipe carousel panels.
                Do NOT remove them, and do NOT re-add a border/radius here. */
@@ -664,7 +664,7 @@
         /* Swipe carousel — mirrors .carousel-panel / .calendar-container in index.html.
            .week-panel          — current (in-flow) panel; defines weekGrid height.
            .week-carousel-panel — adjacent pre-built panel, absolutely positioned off-screen. */
-        /* Both panels stack their rows as gapped cards (v15.58). They MUST share identical
+        /* Both panels stack their rows as gapped cards. They MUST share identical
            layout so the in-flow panel and the absolute carousel panel are the same height. */
         .week-panel {
             width: 100%;
@@ -684,13 +684,13 @@
             gap: 8px;
         }
 
-        /* Light column-label row (v15.58) — the old navy bar read as a dated table header
+        /* Light column-label row — the old navy bar read as a dated table header
            sitting above the new rounded day-cards. Now a quiet label strip, in sentence case (29 Nov 2026). */
         /* The base-roster column's width, in ONE place. It is used by the badge's `min-width` and
            by the grid template of BOTH the header and the rows — see the two notes below. */
         .week-grid-header, .day-row, .day-row .col-base .shift-badge { --wg-base-col: 110px; }
 
-        /* ── THE BASE-ROSTER COLUMN IS A COLUMN (v22.22) ────────────────────────────────────────
+        /* ── THE BASE-ROSTER COLUMN IS A COLUMN ────────────────────────────────────────
            The badges are right-aligned, so their LEFT edge is set by their content — measured at
            654 / 615 / 613px down one seven-row week, because `REST` is 63px and a time is ~104px.
            A ragged left edge down a short column reads as untidy rather than as a column, and
@@ -734,7 +734,7 @@
             font-weight: 600;
         }
 
-        /* Each row is a discrete rounded card (v15.58) — gaps come from the flex .week-panel.
+        /* Each row is a discrete rounded card — gaps come from the flex .week-panel.
            A row's STATE is a 4px bar down its left edge: the 1px border recoloured plus a 3px inset
            shadow (`--row-bar`), never a wider border, which moved the row 3px right when a day was
            ticked (desktop audit, Nov 2026). NO `grid-template-rows` (polish pass, Sep 2026): an
@@ -865,7 +865,7 @@
             justify-content: flex-start;
         }
 
-        /* Per-row type pills — sleek capsules (v15.60): generous horizontal padding + a
+        /* Per-row type pills — sleek capsules: generous horizontal padding + a
            trimmed height + 1px border so short labels (AL, RDW) read as capsules, not the
            fat circles a 44px min-height produced. */
         .col-pills .type-pill-btn {
@@ -945,7 +945,7 @@
         }
         .col-rd-hint[hidden] { display: none; }
 
-        /* What the day markers mean (v23.76). One quiet row under the grid, listing only the icons
+        /* What the day markers mean. One quiet row under the grid, listing only the icons
            this week actually carries — the meaning used to exist solely in an aria-label, which told
            a screen reader "Cut-off Date" and left everybody else with a pair of scissors. */
         .week-badge-legend {
@@ -979,7 +979,7 @@
             line-height: 1.5;
         }
         .col-al-swap[hidden] { display: none !important; }
-        /* The accept button grows from one basis (28 Nov 2026), so beside the warning it shares the row
+        /* The accept button grows from one basis, so beside the warning it shares the row
            and on a phone it is the row's width. */
         .al-swap-opts { display: flex; gap: 6px; flex-wrap: wrap; }
         .al-swap-opts > * { flex: 1 1 15em; }
@@ -1037,7 +1037,7 @@
         .day-row.today .col-day .day-date { color: var(--primary-blue); }
         .day-row.today:not(.active):not(.has-override):not(.selected) { background: var(--today-print); }
 
-        /* TODAY IS NOT SAID IN COLOUR ALONE (v23.76). The row was blue text on a pale band and
+        /* TODAY IS NOT SAID IN COLOUR ALONE. The row was blue text on a pale band and
            nothing else — no word anywhere, so the one thing it was telling you was exactly the thing
            a colour-blind reader, a printed page or a stranger to the page could not receive. */
         .day-today-tag {
@@ -1070,7 +1070,7 @@
             font-size: var(--type-body);
         }
 
-        /* ---- Grid change preview (v15.58) — calm "what you're about to do" line above the
+        /* ---- Grid change preview — calm "what you're about to do" line above the
            Save button. Names the member so a wrong-person edit is caught before saving.
            Deliberately type-neutral (sunken neutral, not a shift colour) so it never reads
            as one particular override type. ---- */
@@ -1211,13 +1211,13 @@
 
         /* .card-collapsible-body and .collapse-chevron live in shared.css (.card-collapsible-header is retired) */
 
-        /* Cultural calendar + login overlay CSS moved to shared.css (v11.06) */
+        /* Cultural calendar + login overlay CSS moved to shared.css */
 
         /* ---- Overrides list ---- */
         /* The overrides body manages its own internal spacing */
         #overridesBody { padding: 0; }
 
-        /* ONE BAND, NOT FOUR THINGS (v21.40). The toolbar held a count, a checkbox label, a button
+        /* ONE BAND, NOT FOUR THINGS. The toolbar held a count, a checkbox label, a button
            and a select at four different heights — 15, 16, 26 and 36px — in 370px of phone. It read
            as a row that had failed to line up rather than as a set of controls. The select's height
            is the floor and cannot move (16px minimum font, or iOS zooms the viewport on focus), so
@@ -1259,7 +1259,7 @@
         @media (hover: hover) and (pointer: fine) { .btn-bulk-delete:hover { background: var(--delete-red-dark); } }
         .btn-bulk-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
-        /* ONE BLOCK, DELIBERATELY (v21.40). The width rules used to sit in a second
+        /* ONE BLOCK, DELIBERATELY. The width rules used to sit in a second
            `.overrides-month-filter` block twelve lines above this one, and equal specificity twelve
            lines apart is how this repo has twice shipped a rule that reads correctly and does
            nothing (`.claude/rules/css-tokens.md` → the 16px field rule, and `.ot-mode`). Anyone
@@ -1333,7 +1333,7 @@
         .oc-actions { display: flex; flex-direction: row; align-items: center; gap: 2px; flex-shrink: 0; }
         .override-state { padding: 16px 4px; text-align: center; color: var(--text-light); font-size: var(--type-label); line-height: 1.5; }
 
-        /* Loading skeleton (v16.73): three shimmer rows shaped like the override cards they
+        /* Loading skeleton: three shimmer rows shaped like the override cards they
            stand in for — replaces the bare "Loading…" text. Reduced-motion: static tint. */
         .skeleton-row {
             height: 60px;
@@ -1640,7 +1640,7 @@
             padding: 12px 14px;
         }
         .al-booked-body.open { display: block; }
-        /* YEAR CHIPS (v23.09). The list ran Jan 2026 → Jun 2027 in one scroll, and every month
+        /* YEAR CHIPS. The list ran Jan 2026 → Jun 2027 in one scroll, and every month
            header repeated the year because nothing else on the card said which one a row was in.
            The chips own the year now, so the headers below are the month alone. Rendered even for
            a single year — that is what makes the months underneath unambiguous. */
@@ -1710,7 +1710,7 @@
             background: var(--surface-sunken);   /* the sunken rung of the surface model, as Operations' recessed rows (polish review, 26 Nov 2026) */
             border-bottom: 1px solid var(--border-light);
         }
-        /* NEVER WRAPS — the date text wraps INSTEAD of the controls (v23.72).
+        /* NEVER WRAPS — the date text wraps INSTEAD of the controls.
            `flex-wrap: wrap` was here, and it is why the `min-width: 0` below could never do its
            job. A flex container breaks lines on its items' HYPOTHETICAL sizes, before any
            shrinking happens: the dates span asked for its full content width, the chip and the
@@ -1752,7 +1752,7 @@
             color: var(--text-dark);
             font-variant-numeric: tabular-nums;
         }
-        /* The tail or head of a booking that crossed the year end (v23.11). Inline after the
+        /* The tail or head of a booking that crossed the year end. Inline after the
            dates, muted and small, so the row still reads as one line at 375px; the marker wraps
            with the dates as one unit if the two together outgrow the column. */
         .al-period-cont {
@@ -1848,7 +1848,7 @@
             padding: 0 12px;
         }
 
-        /* A SENTENCE, NOT A ROW (v21.40). This was `display: flex; gap: 8px`, which turns each
+        /* A SENTENCE, NOT A ROW. This was `display: flex; gap: 8px`, which turns each
            top-level piece of the message into its own flex item — so `<strong>5 working days</strong>`
            shrank to its min-content width and wrapped internally to "5 / working / days" beside the
            rest of the sentence. It reads as a rendering fault, and it is worst in the case that
@@ -1870,7 +1870,7 @@
         .al-preview.ready { background: var(--al-light); color: var(--al-deep); }
         .al-preview.error { background: var(--error-bg); color: var(--error-text); }
 
-        /* WHICH YEAR'S ALLOWANCE (v25.18) — a panel on the AL card, drawn by admin-leave-year.js.
+        /* WHICH YEAR'S ALLOWANCE — a panel on the AL card, drawn by admin-leave-year.js.
            The same box as the Recorded dates list beneath it, so the card reads as one family; the
            two year buttons are the rest-day warning's accept button's own control, because both are answers about
            annual leave (page-identity-parity.test.mjs → MEANING). `[hidden]` is restated: the
@@ -1982,7 +1982,7 @@
             .override-selectall, .btn-show-all-overrides, .btn-bulk-delete,
             .unsaved-discard-btn, .unsaved-keep-btn { min-height: 44px; }
 
-            /* EDIT AND DELETE ARE ONE CLUSTER AND MUST BE ONE SIZE (v21.40). This block has raised
+            /* EDIT AND DELETE ARE ONE CLUSTER AND MUST BE ONE SIZE. This block has raised
                Delete to 36px for a long time and never mentioned Edit, so on a phone the two
                buttons stacked in the same corner of every saved-change row at 36px and 24px — a
                mismatch you can see, over a tap target you can miss. The same omission caught the
@@ -2075,7 +2075,7 @@
         /* A thumb's 44px, as the staged bar's; after both base rules (whole-app review, 24 Nov 2026). */
         @media (pointer: coarse) { .unsaved-discard-btn, .unsaved-keep-btn { min-height: 44px; } }
 
-        /* Login overlay CSS in shared.css (v11.06) */
+        /* Login overlay CSS in shared.css */
 
         /* ---- Lightbox — admin.html additions ----
            Base overlay, content card, close button, and .lightbox-badge are in shared.css. */
@@ -2197,14 +2197,14 @@
             .container > .member-context-bar select:focus-visible,
             .container > .member-context-bar .fieldpick:focus-visible { border-color: var(--primary-blue); }
 
-            /* THE CARD HAS ONE LEFT EDGE (v22.22): every block on it starts at the content edge and spans
+            /* THE CARD HAS ONE LEFT EDGE: every block on it starts at the content edge and spans
                the column — the week nav and the Save button with its hint included. A capped nav made a
                145px gutter on its right, and a gutter on one side reads as unfinished (css-tokens.md →
                "A card has ONE left edge"). The "looks loose" worry was about the date FIELD, so the
                field is capped, not the row that positions it. */
             .week-date-wrap { max-width: 480px; }
         }
-        /* Desktop row density (v18.89). The day row is identical at 390px and 1280px — 69px tall,
+        /* Desktop row density. The day row is identical at 390px and 1280px — 69px tall,
            because the day label stacks ("Sun" over "19 Jul") and the padding is sized for a thumb.
            That is right on a phone and wasteful with a mouse: seven rows put ~480px of largely empty
            card into the page's primary control, which is also what makes the left column tall enough
@@ -2287,7 +2287,7 @@
            included — a copy that would have kept the 1.49:1 text after the default was fixed — so it
            went (v25.12), and the shared rule applies. */
 
-        /* Admin's header badge wears ADMIN'S identity (v25.12): navy with gold text, which is what its
+        /* Admin's header badge wears ADMIN'S identity: navy with gold text, which is what its
            drawer pill and the Calendar's Admin button already say. It fell through to the shared gold
            fill — the CALENDAR's colour — so Admin was the one page whose badge named another page's
            colour. On the navy header a navy fill would vanish, so it is the drawer's answer: the raised
@@ -2313,7 +2313,7 @@
         }
 
         /* AL balance shown in the collapsed card header */
-        /* AL-remaining header chip — base look from the shared .card-year-chip (v18.16); these recolour
+        /* AL-remaining header chip — base look from the shared .card-year-chip; these recolour
            the low/none states. Low is the banner's own `--al-low` (Nov 2026): brand gold was 1.69:1. */
         .al-left-chip.balance-low  { color: var(--al-low); }
         .al-left-chip.balance-none { color: var(--error-red); }
@@ -2343,7 +2343,7 @@
         /* …and the save toast rises clear of it (Nov 2026): the two share the foot of the screen, and an
            Apply that stages days AND raises a toast drew it over the bar's label and buttons for 4s. */
         body:has(#stagedBar:not([hidden])) #saveToast { bottom: calc(var(--staged-bar-h) + 12px); }
-        /* THE OVER-ALLOWANCE QUESTION KEEPS THE SAME RULE (13 Nov 2026). It is a fixed sheet at the foot too,
+        /* THE OVER-ALLOWANCE QUESTION KEEPS THE SAME RULE. It is a fixed sheet at the foot too,
            taller than the Unsaved bar and drawn over it, and it reserved nothing: on a phone, at the page's end,
            the last Saved Changes row's "Delete?" sat behind it with no further to scroll, so a change could not
            be deleted while the question waited. The page gains the taller of the two, and so does the toast.
@@ -2398,7 +2398,7 @@
             .staged-discard-btn:hover:not(:disabled) { border-color: var(--on-navy-muted); color: white; }
             .staged-save-btn:hover:not(:disabled)    { background: var(--accent-gold-dark); }
         }
-        /* Both are disabled while a save is held (v24.23), and without this they stayed gold and
+        /* Both are disabled while a save is held, and without this they stayed gold and
            outlined with a pointer cursor — live-looking buttons that did nothing, which reads as the
            freeze the "waiting for signal" line exists to explain (v24.26). */
         .staged-save-btn:disabled, .staged-discard-btn:disabled { opacity: 0.55; cursor: default; }
@@ -2471,7 +2471,7 @@
         /* A chip a Sunday or Boxing Day refuses: there the Other pill offers Spare alone (admin-day-pills.js).
            Inert the way a disabled type pill is, and the row's note says why in words. */
         .other-flavour-btn:disabled { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
-        /* Spare lives in this submenu but is its own thing — keep its 📋 purple colour (v15.57). */
+        /* Spare lives in this submenu but is its own thing — keep its 📋 purple colour. */
         .other-flavour-spare { border-color: var(--purple); color: var(--purple); }
         .other-flavour-spare.active { background: var(--purple); color: white; border-color: var(--purple); }
         /* Spare has no RDW tick, no times, and no "pick a type / times optional" hint — hide them. */
@@ -2485,22 +2485,22 @@
             cursor: pointer; white-space: nowrap;
         }
         .other-rdw-label input { --check-fill: var(--other); }
-        /* WHY THE TICK IS LOCKED, said in the row (v23.52). This was a `title` until v23.50, which removed
+        /* WHY THE TICK IS LOCKED, said in the row. This was a `title` until v23.50, which removed
            every tooltip in the app — and unlike the three other disabled-state explainers in that release
            (`.sunday-note`, `.bp-mode-why`, the roster review's Sunday note) this one was dropped without a
            replacement, so the tick simply went grey with no reason given. It renders only on a base rest
            day, which is the only state that locks it. */
         .other-rdw-auto { flex-basis: 100%; color: var(--text-light); font-size: var(--type-badge); }
-        /* The Sunday reason, said in the row (v23.50) — replaces four `title` tooltips on the disabled
+        /* The Sunday reason, said in the row — replaces four `title` tooltips on the disabled
            pills, which a phone never showed. Sits on its own line under the pills (the row wraps). */
         .sunday-note,
-        /* Christmas leave (v25.37): the same quiet line, for the same reason — the row's own explanation of the
+        /* Christmas leave: the same quiet line, for the same reason — the row's own explanation of the
            AL the Base roster column shows on a Christmas day the member was due to work (18 Nov 2026: it showed
            the station's closure rest day, and on a phone this line is out of sight until the row is ticked). */
         .christmas-note,
         /* …a day before the member's start date (admin-1-11): no change can be recorded there. */
         .start-note,
-        /* …and leave saved over a rest day the pattern does not have, which costs nothing (30 Nov 2026). */
+        /* …and leave saved over a rest day the pattern does not have, which costs nothing. */
         .free-leave-note { flex-basis: 100%; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
         .other-rdw-warn { flex-basis: 100%; color: var(--warning-amber); font-weight: 600; font-size: var(--type-badge); }
         .other-rdw-warn[hidden] { display: none; }
@@ -2513,7 +2513,7 @@
             .other-flavour-btn,
             .other-rdw-label { min-height: 44px; }
         }
-        /* ── SAVE RECEIPT (v21.38) ───────────────────────────────────────────────────────────────────────
+        /* ── SAVE RECEIPT ───────────────────────────────────────────────────────────────────────
            The day-by-day list under a successful save. FOLDED by default: the headline already answers the
            ordinary case, and a list that opens itself would push the week grid down the screen after every
            save — the receipt is for checking, not for reading every time. */

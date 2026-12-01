@@ -120,7 +120,7 @@ export function initDocUploadCard(cfg) {
   const sigMismatchMsg = cfg.sigMismatchMsg
     || 'That file isn’t a valid PDF or Word document — please choose the original file';
 
-  // Date default + max are recomputed on every submit, NOT frozen at page-init (v16.23). This is
+  // Date default + max are recomputed on every submit, NOT frozen at page-init. This is
   // a long-lived PWA: an Operations tab left open overnight would otherwise (a) upload an
   // untouched date under YESTERDAY — and these documents are date-keyed setDoc replaces, so it
   // OVERWRITES yesterday's real document and deletes its Storage file; (b) reject a correctly
@@ -140,13 +140,13 @@ export function initDocUploadCard(cfg) {
         // Tell a progressive enhancement (date-picker.js) we changed the value programmatically.
         // A plain 'change' would wrongly flip _dateTouched (this is NOT a user edit), so use a
         // bespoke event that only refreshes the trigger label — keeps the label from lying when an
-        // untouched Operations tab rolls over midnight and Upload re-defaults the date. (v17.41)
+        // untouched Operations tab rolls over midnight and Upload re-defaults the date.
         dateInput.dispatchEvent(new CustomEvent('date-refreshed'));
       }
     }
   }
   _refreshDateBounds();
-  // …and again whenever the brand date picker is about to open (v23.36). The v16.23 guard above
+  // …and again whenever the brand date picker is about to open. The v16.23 guard above
   // covers init and submit, which were the only two moments that existed when it was written; the
   // picker (date-picker.js, v17.41) reads `max` at OPEN time, so a tab left open past midnight
   // greyed out the real today and the only escape was a reload. Same fix, third moment.
@@ -194,7 +194,7 @@ export function initDocUploadCard(cfg) {
 
   uploadBtn.addEventListener('click', async () => {
     if (_uploading) return;   // one upload at a time — the header says why
-    _refreshDateBounds();   // stale-tab guard — see the init comment (v16.23)
+    _refreshDateBounds();   // stale-tab guard — see the init comment
     const date = dateInput.value;
     const file = (fileInput.files || [])[0];
     if (!date || !file) return;
@@ -202,7 +202,7 @@ export function initDocUploadCard(cfg) {
     // input and won't let an out-of-range day be selected. This submit-time check still enforces
     // `max` in case anything ever sets the value another way: a far-future date would otherwise
     // upload and, because the latest-document queries order by date desc, SHADOW the real current
-    // document for every staff member until it's deleted (v16.19).
+    // document for every staff member until it's deleted.
     if (dateInput.max && date > dateInput.max) {
       /** @type {HTMLElement} */ (feedback).textContent = 'That date is in the future — please choose a valid date.';
       /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
@@ -227,7 +227,7 @@ export function initDocUploadCard(cfg) {
       } catch (err) {
         // A transform that REJECTS (rather than returning {abortMsg}) must not strand the button
         // disabled on "Converting…" with no recovery. Today's only transform (_convertHuddleDocx)
-        // swallows its own throws, but the skeleton is generic — restore the button on any escape (v16.19).
+        // swallows its own throws, but the skeleton is generic — restore the button on any escape.
         console.error(`[${cfg.logPrefix}] Transform failed:`, err);
         /** @type {HTMLElement} */ (feedback).textContent = 'Upload failed — please try again';
         /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
@@ -262,7 +262,7 @@ export function initDocUploadCard(cfg) {
       /** @type {HTMLElement} */ (feedback).textContent = newer && cfg.noun
         ? hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer)))
         : cfg.successMsg(shown, date);
-      // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed (18 Nov 2026): a back-dated upload told the
+      // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload told the
       // Newsletter's ☰ button its own old date, and on a device that had never asked, the button hid for an
       // issue the receipt had just read as newer.
       cfg.onUploaded?.(newer ?? date);
@@ -272,10 +272,10 @@ export function initDocUploadCard(cfg) {
       /** @type {HTMLElement} */ (fileLabel).classList.remove('visible');
     } catch (err) {
       console.error(`[${cfg.logPrefix}] Upload failed:`, err);
-      // "Try again" is the wrong instruction for a SUPERSEDED upload (v21.86): somebody else saved
+      // "Try again" is the wrong instruction for a SUPERSEDED upload: somebody else saved
       // for this date while ours was in flight, and retrying would simply overwrite their file with
       // no one having decided that. The admin needs to know a newer one exists, then choose.
-      // "Try again" is also wrong for an UNCONFIRMED one (v21.96): the write may have landed, so
+      // "Try again" is also wrong for an UNCONFIRMED one: the write may have landed, so
       // the honest instruction is to look before repeating it. Saying "failed" would be a claim we
       // deliberately refused to make one layer down.
       // An account that went mid-upload, or an earlier write left unconfirmed, comes FIRST, in the

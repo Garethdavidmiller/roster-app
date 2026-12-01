@@ -134,7 +134,7 @@ export const refusedLine = (/** @type {string[]} */ dates) => `Someone else has 
  * Disables the Save button while running; re-enables in the finally block.
  * @param {Array<{memberName:string, date:string, type:string, value:string, note:string, existingId:string,
  *                swapped?:boolean}>} toSave  `swapped` is an INSTRUCTION, not a field: it marks a rest day the
- *        admin has declared a swapped-in working day, and is stripped before the Firestore write (v23.75).
+ *        admin has declared a swapped-in working day, and is stripped before the Firestore write.
  * @param {string[]} toDelete  Firestore document IDs to delete
  * @param {string[]} [skipped]  dates staged but deliberately NOT written — see buildSaveReceipt. With
  *        nothing else to write this still reports, rather than being a Save that did nothing silently.
@@ -183,7 +183,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     // A failed load leaves the cache empty and the admin operating blind: refuse, prompt a reload.
     // Asked of EVERY member the batch touches — authority is per member.
     const writeMembers = [...new Set([memberName, ...toSave.map(e => e.memberName)].filter(Boolean))];
-    if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) await whenLoadSettled().catch(() => {});   // still LOADING ≠ failed (v24.38)
+    if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) await whenLoadSettled().catch(() => {});   // still LOADING ≠ failed
     if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) {
         _showError(globalThis.navigator?.onLine === false ? "You're offline, so this member's saved changes can't be checked — reconnect, then save."
             : "Couldn't load your saved changes — reload the page before making changes.");
@@ -202,7 +202,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     // RE-READ, not trusted (re-review R-A5): a range booking made while this row sat staged can
     // have replaced its document, and deleting the stale id would leave the new one as a duplicate.
     toSave = toSave.map(e => ({ ...e, existingId: buildMemberDateMap(e.memberName).get(e.date)?.id ?? null }));
-    const deleteIds = withManualDuplicates(toDelete);   // or a deleted day's older duplicate resurfaces (v24.48)
+    const deleteIds = withManualDuplicates(toDelete);   // or a deleted day's older duplicate resurfaces
     try {
         // A re-runnable thunk, so writeWithClaimRetry can retry a stale-claim `permission-denied`: a
         // WriteBatch can't be re-committed, so it is rebuilt each attempt and RETURNS the docs to cache.
@@ -385,7 +385,7 @@ export async function recordRangeOverrides({ type, value, memberName, dates, cha
     // A cold cache would miss an existing roster_import shift (a duplicate) or a worked Sunday (erased
     // by an RD correction); a FAILED read is worse, so refuse — the caller asks for a reload.
     await whenOverridesReady();
-    if (!hasOverrideAuthorityFor(memberName)) await whenLoadSettled().catch(() => {});   // still loading ≠ failed (v24.38)
+    if (!hasOverrideAuthorityFor(memberName)) await whenLoadSettled().catch(() => {});   // still loading ≠ failed
     if (!hasOverrideAuthorityFor(memberName)) throw new Error('cache/load-failed');
     if (!auth.currentUser) throw new Error('auth/session-expired');
 

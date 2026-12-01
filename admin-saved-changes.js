@@ -227,7 +227,7 @@ function _updateBulkDeleteVisibility() {
     const bulkDeleteBtn      = document.getElementById('bulkDeleteBtn');
     const selectAllOverrides = /** @type {HTMLInputElement|null} */ (document.getElementById('selectAllOverrides'));
     const checkedCount = tableBody?.querySelectorAll('.row-select:checked').length ?? 0;
-    if (bulkDeleteBtn) { bulkDeleteBtn.style.display = checkedCount > 0 ? 'inline-block' : 'none'; if (bulkDeleteBtn.classList.contains('confirming')) disarmConfirm(bulkDeleteBtn, 'Delete selected'); }   // a changed selection disarms (v25.06)
+    if (bulkDeleteBtn) { bulkDeleteBtn.style.display = checkedCount > 0 ? 'inline-block' : 'none'; if (bulkDeleteBtn.classList.contains('confirming')) disarmConfirm(bulkDeleteBtn, 'Delete selected'); }   // a changed selection disarms
     if (selectAllOverrides) {
         const total = tableBody?.querySelectorAll('.row-select').length ?? 0;
         selectAllOverrides.checked       = total > 0 && checkedCount === total;

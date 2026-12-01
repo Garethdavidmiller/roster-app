@@ -5,7 +5,7 @@
  * clerks' figure at all (`#alBannerUnchecked`). Hidden — the banner AND the chip — when there is nothing
  * truthful to state.
  *
- * Moved out of admin-app.js verbatim (30 Nov 2026), where it was `updateALBanner` inside `init()`, so the
+ * Moved out of admin-app.js verbatim, where it was `updateALBanner` inside `init()`, so the
  * coordinator keeps its room for wiring. It still decides nothing: the figures are `alPosition`'s and
  * `balanceFace`'s (al-entitlement.js), the year `alFigureYear`'s, and the line about the clerks' sheet
  * `allowanceSheetLine`'s (al-allowance-state.js). Every page handle and every reader that touches

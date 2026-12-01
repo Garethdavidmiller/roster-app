@@ -14,7 +14,7 @@
  *    the cards to learn there is no job). Until every item has answered — a card still loading, one
  *    that failed and reports nothing, a withdrawn count — the strip is absent, exactly as before: it
  *    only ever claims what it has been told, and a failed load is never a reassuring zero (`allClear`). ONE exception, the
- *    owner's (10 Nov 2026): a reset queue that could not be read says "couldn't check"
+ *    owner's: a reset queue that could not be read says "couldn't check"
  *    (`unchecked()`). Its card stays closed, so an absent item read from outside exactly like
  *    "nothing outstanding" — a member waiting on a reset is the one backlog the admin cannot
  *    infer from anywhere else.
@@ -43,7 +43,7 @@ export const ATTENTION_CATALOGUE = /** @type {const} */ ({
         short: 'Password resets',
         after: () => 'waiting',
     },
-    // Grouped BY REMEDY, not by cause (v22.53): everything in `accountSetup` — no account, a
+    // Grouped BY REMEDY, not by cause: everything in `accountSetup` — no account, a
     // disabled one, a claim that was never applied — is fixed by pressing Set up accounts, so it is
     // one item. A leaver still able to sign in needs the separate confirmed disable sweep, so it is
     // its own. Splitting by cause would make the admin do that mapping; splitting by button does not.

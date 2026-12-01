@@ -12,7 +12,7 @@
  *   every page handle and every Firebase call, so the whole of it runs in Node
  *   (admin-period-delete.test.mjs).
  *
- * ── WHY IT LEFT THE COORDINATOR (25 Nov 2026) ───────────────────────────────────────────────────
+ * ── WHY IT LEFT THE COORDINATOR ───────────────────────────────────────────────────
  *
  * Its rules were guarded by reading admin-app.js's SOURCE, because the coordinator imports Firebase and
  * could not load in a test: that the control is marked in flight before the first await was a string

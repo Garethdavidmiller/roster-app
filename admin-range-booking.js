@@ -94,7 +94,7 @@ function unreadLine(member, { preview = false } = {}) {
  * @param {Function}          [cfg.onClick]       Runs at the very top of the save click, before the member/dates
  *   guard (AL: captures + resets the over-limit-confirmed flag, exactly as the old top-of-handler code did).
  * @param {(ctx: { member: string, dates: string[], memberObj: any, ovByDate: Map<string, any>|null })
- *   => any} [cfg.project]  WHAT THIS SAVE WILL DO (v23.79) — given the stored state. Its result is handed to `renderReady`
+ *   => any} [cfg.project]  WHAT THIS SAVE WILL DO — given the stored state. Its result is handed to `renderReady`
  *   as `projection` so the preview can describe the save truthfully rather than describing the roster,
  *   and its `counts.writing` decides whether Save has anything to record. Both cards supply one (the
  *   Absence card since Nov 2026, so a range whose days are all left as they are cannot be saved);
@@ -135,7 +135,7 @@ export function createRangeBookingSection(cfg) {
         return getDateRange(fromInput.value, toInput.value);
     }
 
-    /** True while this card's save is waiting on the server (v24.26). */
+    /** True while this card's save is waiting on the server. */
     let saving = false;
 
     /**
@@ -213,7 +213,7 @@ export function createRangeBookingSection(cfg) {
             sundayNote: sundayShiftWords(n),
         });
 
-        // "Is there anything to write?". `saving` first (v24.26): this runs on a date change and admin-app's
+        // "Is there anything to write?". `saving` first: this runs on a date change and admin-app's
         // _refreshAlPreview, so while a held save waits it would re-arm Save from the form alone — and
         // the held save's new documents are not in the cache yet, so a second tap books every day again.
         saveBtn.disabled = saving || p.toWrite === 0;
@@ -318,7 +318,7 @@ export function createRangeBookingSection(cfg) {
 
         if (cfg.preSave && cfg.preSave({ member, dates, memberObj: plan.memberObj })) return;
 
-        // ONE WRITE AT A TIME ON THIS PAGE (v24.38). This card and Change a Shift each read the same
+        // ONE WRITE AT A TIME ON THIS PAGE. This card and Change a Shift each read the same
         // day's existing record and each replace it; run together, both deleted the old document and
         // each wrote a new one, leaving two for the day. The grid's in-flight flag is the shared lock.
         if (isSaveInFlight()) {
@@ -329,7 +329,7 @@ export function createRangeBookingSection(cfg) {
         saving = true;
         setSaveInFlight(true);
         saveBtn.disabled    = true;
-        // No count on the button (21 Nov 2026): the range's length was neither the days charged nor
+        // No count on the button: the range's length was neither the days charged nor
         // the days written — "Saving 7 days…" under a preview of "4 days" over a Spare week.
         saveBtn.textContent = 'Saving…';
 
@@ -367,9 +367,9 @@ export function createRangeBookingSection(cfg) {
             const shift = proj ? yearShiftWords(proj.byYear) : '';
             _say('success');
             // Through setStatus even though the string arrives from a CONFIG CALL — `successFeedback`
-            // returns '✓ Recorded …', which no regex in status-glyph-parity can see (v21.94).
+            // returns '✓ Recorded …', which no regex in status-glyph-parity can see.
             _showSaved(cfg.successFeedback(recorded, member, held, free, capFreed, shift, lieuWritten), member, lines);
-            // A receipt that names days does not time out — the week grid's rule (v21.38): a manager
+            // A receipt that names days does not time out — the week grid's rule: a manager
             // checking it against a paper request can outlast any number picked here.
             if (!lines.length) fadeFeedback(feedbackEl, 'feedback', 7000);
             // The form resets and Change-a-Shift scrolls into view below, so also fire
@@ -396,14 +396,14 @@ export function createRangeBookingSection(cfg) {
             // Whatever is said, a change staged on a day that DID land was cleared, and is named (admin-own-write.js).
             _say('error', withClearedDays(unconfirmedWriteLine(err, 'this booking', 'Saved Changes')
                 // Signed out while a chunk waited (claim-retry.js): held for that account, and
-                // earlier chunks may have landed — the same check either way (v24.37). Or refused
-                // because an earlier write on this page is unconfirmed (v24.39).
+                // earlier chunks may have landed — the same check either way. Or refused
+                // because an earlier write on this page is unconfirmed.
                 ? '⚠ ' + ((/** @type {any} */ (err)).partialCommit ? signedOutLine('the rest of this booking', 'Saved Changes') : saveFailureMessage(err))
                 : (/** @type {any} */ (err)).partialCommit
                 // A long range failed mid-way after earlier chunks committed. recordRangeOverrides
                 // has already resynced the Saved-changes list from Firestore, so the admin can see
-                // exactly what did land before retrying (v16.25). A later part REFUSED because a
-                // colleague had changed one of its days is said as that, not as the connection (v25.90).
+                // exactly what did land before retrying. A later part REFUSED because a
+                // colleague had changed one of its days is said as that, not as the connection.
                 ? ((/** @type {any} */ (err)).code === DELETE_REFUSED
                     ? '⚠ Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
                     : '⚠ The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.')
@@ -421,7 +421,7 @@ export function createRangeBookingSection(cfg) {
             // SUCCESS path picker.reset() has already cleared the range and updatePreview() disabled
             // the button (empty selection); forcing disabled=false here left the primary action
             // clickable with nothing selected and an empty-state preview. updatePreview() is correct
-            // for BOTH outcomes (success → empty → disabled; error/no-op → range kept → enabled) (v16.19).
+            // for BOTH outcomes (success → empty → disabled; error/no-op → range kept → enabled).
             saveBtn.textContent = cfg.savingLabel;
             saving = false;
             setSaveInFlight(false);

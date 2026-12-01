@@ -10,7 +10,7 @@
  * Edit here for: how the bar is shown, answered or taken down. Built by admin-app.js, which hands it the
  *   page's elements and what a save does. Tested by admin-confirm-bar.test.mjs.
  *
- * ── WHY IT LEFT THE COORDINATOR (25 Nov 2026) ───────────────────────────────────────────────────
+ * ── WHY IT LEFT THE COORDINATOR ───────────────────────────────────────────────────
  *
  * Five pieces of state — the held batch, its skipped and kept days, the asking card, its resume and the
  * control Cancel returns to — were `let`s in admin-app.js, reset by hand in three places. The rule they

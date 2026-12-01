@@ -282,7 +282,7 @@ body.auth-ready .container { display: grid; }
 .ro-choice .ro-k { color: var(--conflict-strong); }
 .ro-read   .ro-k { color: var(--warning-amber); }
 .ro-hint { margin: 8px 0 0; font-size: 11.5px; color: var(--text-light); }
-/* Person group (v15.66): a header chip + discrete rounded row-cards with gaps — matches the
+/* Person group: a header chip + discrete rounded row-cards with gaps — matches the
    fresh admin day-card look, rather than a bordered table of divider rows. */
 .roster-person-section {
     display: flex;
@@ -322,9 +322,9 @@ body.auth-ready .container { display: grid; }
 @media (hover: hover) and (pointer: fine) {
     .roster-skip-all-btn:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
 }
-/* Cross-check confidence note (v16.70): the server's column cross-check failed open (AI omitted
+/* Cross-check confidence note: the server's column cross-check failed open (AI omitted
    columnScan) or only partially covered the staff — amber caution above the review list. */
-/* The tail sits a step below its own `<strong>` lead (v22.51). At a flat 600 the headline and the
+/* The tail sits a step below its own `<strong>` lead. At a flat 600 the headline and the
    instruction under it were the same weight, so three of these stacked gave the eye nowhere to
    land — and they are stacked routinely, one per witness. Still heavier than body text: the note
    with no lead sentence is the higher-severity one, and must not end up the quietest. */
@@ -351,7 +351,7 @@ body.auth-ready .container { display: grid; }
     margin: 6px 0 2px;
     line-height: 1.4;
 }
-/* ── IN-PLACE ENTRY FOR AN UNREADABLE CELL (v22.17) ──────────────────────────────────────────── */
+/* ── IN-PLACE ENTRY FOR AN UNREADABLE CELL ──────────────────────────────────────────── */
 /* `.roster-change-row` is a flex ROW, so anything appended to it becomes a column. The stacked
    modifier turns the row into a column and the head keeps the day/value pairing horizontal. */
 /* Two classes, not one: `.roster-change-row` is declared LATER at the same weight, and its
@@ -379,7 +379,7 @@ body.auth-ready .container { display: grid; }
     border-color: var(--primary-blue);
     box-shadow: inset 0 0 0 1px var(--primary-blue);
 }
-/* The box is a COLUMN with a gap, not a stack of margins (v22.51). Every child used to carry its
+/* The box is a COLUMN with a gap, not a stack of margins. Every child used to carry its
    own `margin-top`, so the spacing between the pills, the Other block, the times and the hint came
    from four places and none of them agreed once a child was conditional. */
 .roster-entry {
@@ -391,7 +391,7 @@ body.auth-ready .container { display: grid; }
     flex-direction: column;
     gap: 10px;
 }
-/* Each group STATES its question (v22.51). The control had an `aria-label` and nothing on screen,
+/* Each group STATES its question. The control had an `aria-label` and nothing on screen,
    so a sighted admin met six unlabelled buttons in a grey box. The sub form is deliberately quieter
    than the first: it is a narrowing of that question, not a second one of equal rank. */
 .roster-entry-q {
@@ -422,7 +422,7 @@ body.auth-ready .container { display: grid; }
     cursor: pointer;
     transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
 }
-/* A TYPE wears its own colour, exactly as Admin's "Change a Shift" pills do (v25.21). From v25.16 every
+/* A TYPE wears its own colour, exactly as Admin's "Change a Shift" pills do. From v25.16 every
    chosen type here was the page's orange, so a chosen AL was orange here and teal there, and orange is
    Admin's Rest-day colour. Idle: the type's text colour on an outline of it; chosen: the type's fill
    under white text. The tokens are Admin's `.pill-*` rules', and page-identity-parity.test.mjs holds
@@ -480,7 +480,7 @@ body.auth-ready .container { display: grid; }
     color: var(--text-mid);
     margin: 0;
 }
-/* An OTHER day's sub-controls (v22.50). Deliberately a rank BELOW the type pills that reveal them:
+/* An OTHER day's sub-controls. Deliberately a rank BELOW the type pills that reveal them:
    smaller, squarer, and only ever on screen once Other is the chosen type — the pills answer "what
    kind of day", these answer "which kind of Other", and a reader should be able to see which
    question they are on. Same grammar and the same writer as Change a Shift (`composeOtherValue`). */
@@ -532,7 +532,7 @@ body.auth-ready .container { display: grid; }
     }
 }
 
-/* Reach the PDF from the review (v22.16). Deliberately quiet — it is a reference, not an action,
+/* Reach the PDF from the review. Deliberately quiet — it is a reference, not an action,
    and it sits above a list whose real buttons are the ticks. */
 .roster-download-pdf {
     display: block;
@@ -551,7 +551,7 @@ body.auth-ready .container { display: grid; }
 @media (hover: hover) and (pointer: fine) { .roster-download-pdf:hover { background: var(--bg-faint); } }
 .roster-download-pdf:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
-/* THE CIRCUIT BREAKER (v22.16). Louder than the per-row warning on purpose — it is not a caution
+/* THE CIRCUIT BREAKER. Louder than the per-row warning on purpose — it is not a caution
    about one row, it is a refusal of the whole read, and the two must not be mistaken for each
    other at a glance. Filled rather than tinted, so it reads as a stop and not as another note. */
 .roster-alignment-stop {
@@ -675,7 +675,7 @@ body.auth-ready .container { display: grid; }
    an unanswered row that offers readings wears `.act-read` there until it is answered. */
 .roster-cb-day .roster-act { margin-left: auto; align-self: center; }
 .roster-cb-opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-/* THE LABEL COLUMN (v24.90): wide enough for the longest label, "New roster", and sized in `em`
+/* THE LABEL COLUMN: wide enough for the longest label, "New roster", and sized in `em`
    so it grows with the label at any text size — and never wrapped. A fixed 66px wrapped "New
    roster" onto two lines at ordinary size, so its value sat a line above the label's end. The
    guarded row's "Roster" / "Saved now" share it, so a value starts at the same place on both. */
@@ -689,13 +689,13 @@ body.auth-ready .container { display: grid; }
    drew the not-chosen option identical to the chosen one. */
 .cv-dim { text-decoration: line-through; color: var(--text-mid); }
 .cv-dim .shift-badge { text-decoration: line-through; }
-/* Full-width choice row (v15.66): the two buttons share the row 50/50 and wrap to stacked
+/* Full-width choice row: the two buttons share the row 50/50 and wrap to stacked
    full-width if the card is too narrow — they no longer overflow the card's right edge. */
 /* A GRID, NOT A RAGGED FLEX ROW (v22.17 polish). As a wrapping flex row the same control rendered
    differently on every row — two wide buttons here, three uneven ones there, a narrow Skip stranded
    beside a wide Neither — because the widths came from the option LABELS, which are data. A grid
    makes the arrangement a property of the control instead of a property of somebody's shift. */
-/* The column's minimum is in `em` (v24.90), so at a large text size the buttons STACK rather than
+/* The column's minimum is in `em`, so at a large text size the buttons STACK rather than
    clip their own labels: a fixed 132px kept two columns at any size, and on a phone set large
    "Swapped — record it" read "Swapped — recor". 10em is the old 132px at this card's ordinary size. */
 .roster-pick {
@@ -790,7 +790,7 @@ body.auth-ready .container { display: grid; }
 /* GREYED, not struck: it is what the roster SAID, which stays true; it is just not what will be
    recorded. The badge keeps its shape and emoji so the day's kind is still recognisable. */
 .roster-guard-val .shift-badge { filter: grayscale(1); }
-/* …until the admin answers "swapped" (v24.42): then it IS what will be recorded, so it gets its
+/* …until the admin answers "swapped": then it IS what will be recorded, so it gets its
    colour back, and the tag beside it turns to the green every other row uses for an outcome. */
 .roster-guard-val.is-recorded .shift-badge { filter: none; }
 .roster-guard-note {
@@ -936,7 +936,7 @@ body.auth-ready .container { display: grid; }
        every row below stopped at 540px, so the card had two right edges ~80px apart and the rows
        read as unfinished. One measure, one edge. */
     .speed-verdict, .speed-bar--overall, .speed-legend { max-width: 540px; }
-    /* The Usage card's figure boxes too (v25.00): they ran to the card's edge, 64px past the bars
+    /* The Usage card's figure boxes too: they ran to the card's edge, 64px past the bars
        beneath them — the two-right-edges fault the App Speed pass fixed on its own card. */
     .usage-stats { max-width: 540px; }
 
@@ -1146,7 +1146,7 @@ body.auth-ready .container { display: grid; }
 .acct-name {
     flex: 1 1 auto;
     min-width: 0;
-    /* Wraps rather than ellipsising (v23.50): the longest roster name is 23 characters, and a
+    /* Wraps rather than ellipsising: the longest roster name is 23 characters, and a
        second line costs less than an identity nobody can read in full on a phone. */
     overflow-wrap: anywhere;
     font-size: var(--type-body);
@@ -1235,7 +1235,7 @@ body.auth-ready .container { display: grid; }
 /* ---- Auth setup card ---- */
 .auth-desc { font-size: var(--type-label); color: var(--text-mid); margin-bottom: 12px; }
 
-/* The provisioning audit block (v22.53) — what is actually wrong right now, above the controls
+/* The provisioning audit block — what is actually wrong right now, above the controls
    that fix it. `display: grid` OUT-SPECIFIES the `hidden` attribute, which is a UA rule at the
    lowest specificity, so the reset below is load-bearing: without it the block renders as an empty
    frame before the read returns and nothing throws (the page-visibility-parity trap). */
@@ -1396,7 +1396,7 @@ body.auth-ready .container { display: grid; }
 .error-resolve-btn { font-size: var(--type-small); padding: 4px 10px; }
 /* Resolve-all toolbar above the error list (B3) — one action to clear a post-release spike. */
 .error-log-toolbar { margin: 2px 0 12px; }
-/* Error Log header count chip (v18.17): red text on the shared .card-year-chip base — an error
+/* Error Log header count chip: red text on the shared .card-year-chip base — an error
    count wants the eye. Only ever visible when non-empty (0 → :empty hides it), so no state class. */
 .errorlog-count-chip { color: var(--error-red); }
 /* Per-card "Try again" button (B2) — retries just this monitoring card, not a whole-page reload. */
@@ -1426,10 +1426,10 @@ body.auth-ready .container { display: grid; }
 .rr-remedy {
     font-size: var(--type-small);
     color: var(--text-mid);
-    /* NOT nowrap (v18.94). A nowrap label with no flex-shrink held its full ~219px and starved the
+    /* NOT nowrap. A nowrap label with no flex-shrink held its full ~219px and starved the
        name column to 18px at 375px, breaking names mid-word ("K." / "Jedlinski") and shredding
        timestamps into one-word columns. Let it wrap and let the row stack instead. */
-    /* basis 0, not auto (v18.95). With `auto` the label's max-content width is its hypothetical
+    /* basis 0, not auto. With `auto` the label's max-content width is its hypothetical
        size, so the LONGEST remedy ("No account yet — run Set up accounts", bold) overflowed the
        second line and pushed Clear onto a THIRD — one row in four silently taller and its button
        out of column with the rest. Flexing from zero makes the label take the leftover space and
@@ -1463,7 +1463,7 @@ body.auth-ready .container { display: grid; }
 .btn-rr-clear:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .btn-rr-clear:disabled { opacity: 0.5; cursor: default; }
 
-/* ── Annual Leave sheet card (14 Nov 2026) ───────────────────────────────────────────────────────
+/* ── Annual Leave sheet card ───────────────────────────────────────────────────────
    A leave file in, every difference on screen (operations-al-sheet.js). Built to be SCANNED: a summary
    first, then one fold per person whose closed row already says what needs a look. Each kind of
    difference has ONE colour, worn by its chip and by the edge of each day it names: not in the app, or
@@ -1697,7 +1697,7 @@ body.auth-ready .container { display: grid; }
     /* Three boxes share a phone row, so a label can wrap: "never / signed in", never "never signed / in". */
     text-wrap: balance;
 }
-/* Last month's full figure, beside this month's (v25.00). A box like its neighbours, so the row keeps
+/* Last month's full figure, beside this month's. A box like its neighbours, so the row keeps
    one rhythm, but its number is quiet: it is the yardstick for the figure next to it, not a third
    measure to read across. Colour, never opacity (css-tokens.md → "opacity on a group"). */
 .usage-stat--context .usage-stat-num { color: var(--text-mid); }
@@ -1711,7 +1711,7 @@ body.auth-ready .container { display: grid; }
     color: var(--text-mid);
     margin: 0 0 8px;
 }
-/* The Usage card's sections — the sign-in counts (v18.96) and the addresses (v19.24) — are
+/* The Usage card's sections — the sign-in counts and the addresses — are
    wrappers with no rule of their own since v25.00: each opens on a heading that draws the divider
    ABOVE it (`.speed-subhead--rule`), as App Speed's sections do. They used to draw it themselves,
    top AND bottom, which put two rules between two sections wherever they met. */
@@ -1732,7 +1732,7 @@ body.auth-ready .container { display: grid; }
     background: var(--primary-blue);
     border-radius: var(--radius-pill);
 }
-/* The App Speed legend's size and spacing (v25.00): a key to the bars above it is read before the
+/* The App Speed legend's size and spacing: a key to the bars above it is read before the
    notes beneath it, so it is not set in the notes' smaller type. */
 .usage-origin-legend {
     display: flex;
@@ -1751,7 +1751,7 @@ body.auth-ready .container { display: grid; }
 }
 .usage-origin-key--installed { background: var(--primary-blue); }
 .usage-origin-key--browser   { background: color-mix(in oklch, var(--primary-blue) 28%, white); }
-/* The installed figure as numbers, in bar order (v25.00) — the stacked bar shows the share, and the
+/* The installed figure as numbers, in bar order — the stacked bar shows the share, and the
    count is what says how many people a retired address would strand. */
 .usage-origin-installed-count {
     font-size: var(--type-micro);
@@ -1761,7 +1761,7 @@ body.auth-ready .container { display: grid; }
     font-variant-numeric: tabular-nums;
 }
 
-/* The address key (v19.29). The bar labels are short so the three bar groups keep one shared label
+/* The address key. The bar labels are short so the three bar groups keep one shared label
    column, which means the full address has to be stated somewhere the reader can actually see it —
    a `title` tooltip needs a hover and this card is read on a phone. One line per row, in bar order.
    `word-break: break-word` because the old mirror address is 39 characters and must wrap rather
@@ -1794,7 +1794,7 @@ body.auth-ready .container { display: grid; }
     align-items: center;
     gap: 10px;
 }
-/* THE LABEL WRAPS, IT DOES NOT ELLIPSISE (v23.52). It used to do the latter with a `title`
+/* THE LABEL WRAPS, IT DOES NOT ELLIPSISE. It used to do the latter with a `title`
    recovering the cut-off name — and v23.50 removed every `title` in the app, because no phone shows
    one. That left "📰 Weekly Retail Circular" truncated at 390px with nothing to read it back, and
    that name may not be shortened: it is a canonical staff-facing term. Two lines cost a few pixels
@@ -1831,13 +1831,13 @@ body.auth-ready .container { display: grid; }
     font-size: var(--type-micro);
     color: var(--text-mid);
     margin: 12px 0 0;
-    /* The reading measure at EVERY width (v25.00), as `.speed-note` has had since the App Speed polish:
+    /* The reading measure at EVERY width, as `.speed-note` has had since the App Speed polish:
        on a tablet the card is the page's full width and a note ran to ~120 characters a line. It
        cannot bind on a phone. Both cards close on this class, so both footers keep the measure. */
     max-width: 64ch;
     text-wrap: pretty;
 }
-/* A section with nothing to show yet says so in ONE voice (v25.00). The two empty states were a 13px
+/* A section with nothing to show yet says so in ONE voice. The two empty states were a 13px
    description and a 10px footnote — the same message at two sizes, a section apart. A footnote's size
    is too small for the only thing a section holds, and the description's was louder than the section
    headings above it. */

@@ -63,7 +63,7 @@ export function swapDecisionDates({ dates, memberObj, ovByDate = null }) {
         // as rest there, but nothing is ever written before the start (`rangeWriteDates`, admin-1-11's
         // week-grid refusal), so the question could only invite leave the Calendar never shows.
         if (isBeforeMemberStart(memberObj, parseISODate(date))) return false;
-        // Christmas Day and Boxing Day are never asked about (v25.37): leave there costs nothing
+        // Christmas Day and Boxing Day are never asked about: leave there costs nothing
         // whatever the answer (al-entitlement.js), so the question could not change anything —
         // and a member due at work already HAS the leave, shown from the roster (christmas-leave.js).
         if (isChristmasClosureDate(date)) return false;

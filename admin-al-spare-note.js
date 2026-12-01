@@ -1,5 +1,4 @@
 // @ts-check
-import { costsWithoutSpareCap, spareUnderneath, rosteredSpareDay, spareWeekDays, SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
 // admin-al-spare-note.js — the one sentence the AL booking preview says about Spare days.
 //
 // ── WHY A MODULE FOR ONE SENTENCE ──────────────────────────────────────────────────────────────
@@ -57,6 +56,8 @@ import { costsWithoutSpareCap, spareUnderneath, rosteredSpareDay, spareWeekDays,
 //
 // It is also written in the THIRD PERSON. A manager books leave on somebody else's behalf from this
 // same card, so "you're on standby" would be addressed to the wrong person half the time.
+
+import { costsWithoutSpareCap, spareUnderneath, rosteredSpareDay, spareWeekDays, SPARE_WEEK_MAX_DAYS } from './al-entitlement.js';
 
 /**
  * The Spare-day line for the AL booking preview, or `''` when there is nothing to say.

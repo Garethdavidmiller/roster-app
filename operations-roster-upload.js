@@ -355,7 +355,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             if (_err.conflictReadFailed) {
                 // The PDF parsed fine, but the existing-overrides SAFETY read failed — fail closed:
                 // wipe any stale review state so an earlier parse's table can't be applied against
-                // this now-unverified upload, and keep the review hidden (v16.25).
+                // this now-unverified upload, and keep the review hidden.
                 _cellStates = null;
                 reviewSection.classList.remove('visible');
                 parseFeedback.textContent = "Couldn't check the changes already saved, so the roster was not applied. Check your connection and try again.";
@@ -469,12 +469,12 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 applyFeedback.className = 'huddle-feedback huddle-feedback--err';
                 return;
             }
-            // A sign-out is AMBIGUOUS even on chunk 1 (the batch may still land): close as partial (v24.39).
+            // A sign-out is AMBIGUOUS even on chunk 1 (the batch may still land): close as partial.
             if (_applyErr?.partialCommit || _applyErr?.code === SIGNED_OUT_CODE) {
                 // Earlier chunks committed before the failure — partial import is live in Firestore.
                 // CLOSE the review (its remaining rows are now ambiguous against the partially-applied
                 // state; reading the roster again re-reads the truth via the v16.25 fail-closed
-                // conflict-read) (v16.25). This page has no Saved Changes list, so none is named.
+                // conflict-read). This page has no Saved Changes list, so none is named.
                 reviewSection.classList.remove('visible');
                 _parsedResult = null;
                 _cellStates   = null;
@@ -550,7 +550,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         function refreshOutcome() {
             if (_saving) return;   // never re-arm Save while one is sending (see lockForSave)
             const o = reviewOutcome(cellStates, entryLeftAsRest);
-            // A refused read has no outcome to summarise (v22.16): "Save 41 changes" beside
+            // A refused read has no outcome to summarise: "Save 41 changes" beside
             // "nothing has been selected" is what makes a safety gate read as a suggestion.
             if (o.blocked) {
                 // The Save button is REMOVED, not relabelled (v22.16 polish). Leaving it in place
@@ -639,7 +639,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             dupNote.innerHTML = `<span aria-hidden="true">⚠</span> ${esc(name)} appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.`;
             changeList.appendChild(dupNote);
         }
-        // ---- THE CIRCUIT BREAKER (v22.16) ---- Why several same-direction drifts mean a parser
+        // ---- THE CIRCUIT BREAKER ---- Why several same-direction drifts mean a parser
         // failure rather than a coincidence of rotas: roster-alignment.js.
         const alignment = assessRosterAlignment(parsedResult);
         if (alignment.blocked) {
@@ -656,7 +656,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             changeList.appendChild(stop);
         }
 
-        // ---- DID THE SECOND WITNESS RUN? (v22.40) ---- The refusals it found are already on the
+        // ---- DID THE SECOND WITNESS RUN? ---- The refusals it found are already on the
         // rows above; this is the one thing no row can say for itself — that some rows, or all of
         // them, were never asked about. Silence means it ran on everyone (roster-alignment.js).
         const geoNote = geometryCopy(parsedResult?.geometry);
@@ -684,7 +684,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             section.className = 'roster-person-section' + (alignment.blocked ? ' roster-blocked' : '');
             section.dataset.member = entry.memberName;
 
-            // Person header. No count and no Skip all where every row is a notice (v24.90): a "0"
+            // Person header. No count and no Skip all where every row is a notice: a "0"
             // badge read as an alert, and Skip all had nothing to skip (owner's screenshot).
             section.innerHTML = `
                 <div class="roster-person-header">
@@ -722,7 +722,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 row.innerHTML   = drawn.html;
                 section.appendChild(row);
             }
-            // A refused read's controls do nothing (v22.16), so they SAY so: disabled, and off the Tab
+            // A refused read's controls do nothing, so they SAY so: disabled, and off the Tab
             // order, rather than live-looking buttons that ignore a press (whole-app fix, Nov 2026).
             if (alignment.blocked) section.querySelectorAll('button').forEach(b => { b.disabled = true; });
 
@@ -751,7 +751,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             if (tickBtn) {
                 const s = cellStates.get(tickBtn.dataset.key ?? '');
                 if (!s) return;
-                // A refused read has NO per-row override (v22.16) — a live tick is exactly the
+                // A refused read has NO per-row override — a live tick is exactly the
                 // escape hatch the breaker exists to close.
                 if (s.rosterBlocked) return;
                 s.chosen = !s.chosen;
@@ -812,7 +812,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                         if (mPill) mPill.classList.remove('cv-dim');
                         if (pPill) pPill.classList.add('cv-dim');
                     } else if (s.state === 'GUARDED' && nowSkipped && s.chosen != null) {
-                        // An ANSWERED rest day writes (v24.42): "swapped" records the roster's value,
+                        // An ANSWERED rest day writes: "swapped" records the roster's value,
                         // and "rest day" deletes an old import. Skip all left the answer standing, so
                         // the skipped, inert section was still written by Save — the v21.94 shape
                         // below, on the row type added after it. Unanswered writes nothing, and
@@ -820,7 +820,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                         s.chosen = null;
                         rowHtml.innerHTML = guardedInner(rowHtml.dataset.key ?? '', s);
                     } else if (s.state === 'UNREADABLE') {
-                        // SKIP ALL MUST SKIP THE ROW THE ADMIN WAS LEAST SURE ABOUT (v21.94).
+                        // SKIP ALL MUST SKIP THE ROW THE ADMIN WAS LEAST SURE ABOUT.
                         //
                         // This branch did not exist. UNREADABLE gained a writable `chosen` at
                         // v19.32 (the two-way pick); Skip all predates it and was never extended —
@@ -846,7 +846,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 return;
             }
 
-            // ---- The in-place entry for an unreadable cell (v22.17) ----
+            // ---- The in-place entry for an unreadable cell ----
             // Any control INSIDE the entry editor: a type pill, an Other flavour, the RDW tick.
             // `entryClick` owns which of those exist and what each does to the draft; this only
             // redraws the control — never the list, see `redrawEntry`'s header for the measurement.
@@ -868,7 +868,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 const s = cellStates.get(choiceBtn.dataset.key ?? '');
                 if (!s) return;
 
-                // The rest-day swap question (v24.42): redrawn whole, focus back on the pressed button.
+                // The rest-day swap question: redrawn whole, focus back on the pressed button.
                 if (choiceBtn.dataset.swap !== undefined) {
                     s.chosen = choiceBtn.dataset.swap === 'yes' ? 'swapped' : 'free';
                     const rowEl = /** @type {any} */ (choiceBtn.closest('.roster-change-row'));
@@ -931,7 +931,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             if (!el.classList?.contains('roster-entry-time')) return;
             const s = cellStates.get(el.dataset.key ?? '');
             if (!s) return;
-            const shaped = shape(el);   // a phone keypad has no colon (v24.61): "0730" → "07:30" as typed
+            const shaped = shape(el);   // a phone keypad has no colon: "0730" → "07:30" as typed
             if (e.type === 'focusout' && shaped === el.value) return;
             el.value = shaped;
             s.draft = { ...s.draft, [el.dataset.part === 'to' ? 'to' : 'from']: el.value };

@@ -66,7 +66,7 @@
  * days still go — because the log can be marked undone only ONCE, so a refusal that kept a whole
  * person would leave their days with no Undo at all.
  *
- * AN UNDO FROM A PAGE THAT IS OUT OF DATE WRITES NOTHING (30 Nov 2026). The Undo plans from the log read at
+ * AN UNDO FROM A PAGE THAT IS OUT OF DATE WRITES NOTHING. The Undo plans from the log read at
  * the check, which may be hours old: another tab, or another admin, may have undone the Save since. The mark
  * is made last, so the first cut found out only after every write — having put leave back, or written an
  * absence over leave booked since the first Undo. So the log is read again from the server before anything

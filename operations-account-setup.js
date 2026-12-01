@@ -59,7 +59,7 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
     // it only asks the server to provision and, optionally, to sweep leavers (dry-run first).
 
 
-    // ── What is actually wrong right now (v22.53) ───────────────────────────────────────────────
+    // ── What is actually wrong right now ───────────────────────────────────────────────
     //
     // Provisioning is the one part of joining and leaving that leaves no trace when it is skipped.
     // A member added to roster-data.js whose "Set up accounts" run never happened appears correct
@@ -218,7 +218,7 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
         p.className = 'auth-gap-unknown';
         p.textContent = message;
         // The page's other cards' way back, word and button alike (`card-retry-btn`, operations-reports.js):
-        // a text link reading "Retry" was the one odd one out (28 Nov 2026).
+        // a text link reading "Retry" was the one odd one out.
         const retryBtn = document.createElement('button');
         retryBtn.type = 'button';
         retryBtn.className = 'btn-action btn-secondary card-retry-btn';
@@ -322,7 +322,7 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
                 if (created.length)  lines.push(`✅ Created (${created.length}): ${created.join(', ')}`);
                 if (skipped.length && !afterConfirm) lines.push(`⏭️ Already existed (${skipped.length}): ${skipped.join(', ')}`);
                 // An account the server reset to the member's default password and signed out of every
-                // session: one it never stamped, taken back from whoever registered it (v24.24), or a
+                // session: one it never stamped, taken back from whoever registered it, or a
                 // DISABLED one it re-enabled — a returning leaver, from whom nothing was taken back. So
                 // the line says what happened to the account, which is true of both, and never "taken
                 // back" (functions-core, 10 Nov 2026). The admin is the only person who can tell the
@@ -344,7 +344,7 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
                 // Leavers disabled on an earlier run whose phones had saved their notification records again (D2).
                 if (disabledLeaverPushRemoved > 0) lines.push(`🔕 Notifications switched off on ${disabledLeaverPushRemoved} device${disabledLeaverPushRemoved !== 1 ? 's' : ''} of leavers disabled earlier`);
                 if (failed.length)   lines.push(`❌ Failed (${failed.length}): ${failed.join(', ')}`);
-                // Leaver-sweep failure is a FLAG on an otherwise-200 response — surface it (v16.23).
+                // Leaver-sweep failure is a FLAG on an otherwise-200 response — surface it.
                 if (orphanSweepFailed) lines.push('⚠️ The leaver check failed — leavers were not disabled. Run Set up accounts again.');
                 if (!lines.length && !orphanDryRun) lines.push('Nothing to do — all accounts already up to date.');
 

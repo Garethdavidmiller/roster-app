@@ -52,7 +52,7 @@ const TIMING_CHANGED = 'late October 2026';
  * The three moments a page open passes, in the order they happen. "Usable" is the one to read as how
  * fast the app is: "First appears" is the loading screen painting on the Calendar, and "Code loaded"
  * fires while the Calendar can still be blank — it waits on the access decision, which is
- * asynchronous and lands after DOMContentLoaded (v20.80). Each says so in a line under its heading.
+ * asynchronous and lands after DOMContentLoaded. Each says so in a line under its heading.
  */
 const MOMENTS = /** @type {const} */ ([
     { key: 'fcp',   emoji: '✨', label: 'First appears', explain: 'Something is on screen — on the Calendar, the loading screen.' },
@@ -151,7 +151,7 @@ async function initPageSpeedCard() {
         div.className = `speed-verdict speed-verdict--${TONE_CLASS[verdict.tone]}`;
         // NO "(few)" MARKER HERE, deliberately — `perfVerdict` already returns a whole sentence
         // saying it ("Too few sign-ins to read as a trend"), directly above this line.
-        // ALL THREE BANDS, not just the headline one (v21.71): the panel's COLOUR is driven by the
+        // ALL THREE BANDS, not just the headline one: the panel's COLOUR is driven by the
         // slow share and its big number by the quick share, so naming the split removes the
         // ambiguity at the point it arises, which no legend further up the card can do.
         // EACH FIGURE WRAPS WHOLE (polish pass, Oct 2026). On a phone this line ran into a leading
@@ -215,7 +215,7 @@ async function initPageSpeedCard() {
     };
 
     /** Each page's three moments side by side, so one page's stages scan against every other's
-     *  (v20.80).
+     * .
      *
      *  EACH BAR ANSWERS FOR ITSELF (App Speed review, Oct 2026). The row's "(few)" came from the
      *  code-loaded count, so a Usable bar built from 6 opens beside 500 code-loaded ones wore no
@@ -247,7 +247,7 @@ async function initPageSpeedCard() {
 
         const rows = document.createElement('div');
         rows.className = 'speed-rows';
-        // One quantity, one word: every count on this card is an OPEN (v21.35). And the moments are
+        // One quantity, one word: every count on this card is an OPEN. And the moments are
         // named as their headings name them, so "appears" and "First appears" are not two things.
         rows.appendChild(columnHead('speed-row--dual', ['', 'first appears', 'code loaded', 'usable', 'opens']));
         allPages.forEach(pg => {
@@ -264,7 +264,7 @@ async function initPageSpeedCard() {
             row.innerHTML =
                 `<span class="speed-row-label"><span class="speed-row-name"><span aria-hidden="true">${emoji}</span> ${label}</span></span>` +
                 cell(f, 'first appears') + cell(r, 'code loaded') + cell(u, 'usable') +
-                // MUTED, not bold navy (v21.34): the only number in the row is the sample size.
+                // MUTED, not bold navy: the only number in the row is the sample size.
                 `<span class="speed-row-sub">${count.toLocaleString('en-GB')}<span class="visually-hidden"> opens</span></span>`;
             rows.appendChild(row);
         });
@@ -272,7 +272,7 @@ async function initPageSpeedCard() {
         return frag;
     };
 
-    /** BEFORE THE SIGN-IN CHECK (v24.85) — when a member first sees their shifts, from the copy of
+    /** BEFORE THE SIGN-IN CHECK — when a member first sees their shifts, from the copy of
      *  their own roster kept on their phone (calendar-snapshot.js). "Usable" times the grid AFTER the
      *  check, so it cannot say whether the copy is doing its job; this row can, and the share says how
      *  often it had the chance. The share is against "Usable" on the versions that can record a copy

@@ -12,7 +12,7 @@
  *   `admin-booked-periods.js`, which already takes all four as injected handles.
  * Edit here for: what counts as a gap, or how a period is worded.
  *
- * ── WHY IT IS ITS OWN MODULE (v23.54) ──────────────────────────────────────────────────────────
+ * ── WHY IT IS ITS OWN MODULE ──────────────────────────────────────────────────────────
  *
  * They were nested inside `admin-app.js`'s `init()` — a 1,600-line function on a coordinator with
  * nine lines of ratchet headroom — and were already being passed OUT of it as `isRestGap`,
@@ -101,7 +101,7 @@ export function formatDisplay(str) {
 }
 
 /**
- * The days a refused save names (v25.90): "Tue 3 Nov", "Tue 3 Nov and Wed 4 Nov", "Tue 3 Nov, Wed 4 Nov
+ * The days a refused save names: "Tue 3 Nov", "Tue 3 Nov and Wed 4 Nov", "Tue 3 Nov, Wed 4 Nov
  * and Thu 5 Nov" — past three, the first two and a count, so a long range cannot fill the line. "a day
  * in this save" when there is none to name.
  * @param {string[]} dates YYYY-MM-DD, in the order to name them
