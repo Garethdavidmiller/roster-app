@@ -1809,9 +1809,9 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
             { inLine: [], added: [], removed: [], allowances: [] },
             // Nor may an `added` day ride in with nothing in line (the rules hold `added` inside `inLine`).
             { inLine: [], added: ['B. Example|2026-03-03'], removed: ['B. Example|2026-03-02'] },
-            // `startedAt`: a timestamp, and never after the server's clock.
+            // `startedAt`: a timestamp, at most an hour after the server's clock (a fast phone clock is allowed for).
             { startedAt: '2026-11-06T14:22:10Z' }, { startedAt: Date.UTC(2026, 10, 6) }, { startedAt: null },
-            { startedAt: Timestamp.fromMillis(Date.now() + 60 * 60_000) },
+            { startedAt: Timestamp.fromMillis(Date.now() + 2 * 60 * 60_000) },
         ];
         for (const change of bad) {
             await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), ...change }),
@@ -1821,7 +1821,7 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
         // A Save that only REMOVED leave, or only SET allowances, holds nothing in line and is still recorded (1 Dec 2026).
         for (const change of [{ year: 2020 }, { year: 2100 }, { lastSavedByClerk: false }, { lastSavedByClerk: null }, { added: [] },
             { inLine: [], added: [], removed: ['B. Example|2026-03-02'] }, { inLine: [], added: [], allowances: ['B. Example|2026||30'] },
-            { startedAt: Timestamp.fromMillis(Date.now() - 5 * 60_000) }]) {
+            { startedAt: Timestamp.fromMillis(Date.now() - 5 * 60_000) }, { startedAt: Timestamp.fromMillis(Date.now() + 5 * 60_000) }]) {
             await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), ...change }));
         }
     });

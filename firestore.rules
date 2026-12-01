@@ -1214,11 +1214,12 @@ service cloud.firestore {
         // be written at once is written later, from the next check, so `savedAt` can be minutes after the
         // Save; the Undo's "written since the Save" then took a manager's change in between for one made
         // before. The Undo goes from the EARLIER of the two, so a clock that runs fast changes nothing and
-        // one that runs slow only keeps more. OPTIONAL, a timestamp, never after the server's clock.
+        // one that runs slow only keeps more. OPTIONAL, a timestamp, at most an hour after the server's clock:
+        // a phone's clock can run a little fast, and refusing it would refuse the log, and with it the Undo.
         // Backend-first: accepted here, written by the release after.
         (!('startedAt' in request.resource.data) || (
           request.resource.data.startedAt is timestamp &&
-          request.resource.data.startedAt <= request.time));
+          request.resource.data.startedAt <= request.time + duration.value(1, 'h')));
       allow update: if isAdminSession() &&
         !('undoneAt' in resource.data) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['undoneAt', 'undoneBy', 'undone', 'restored']) &&
