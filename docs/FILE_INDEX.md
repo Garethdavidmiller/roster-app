@@ -803,7 +803,8 @@ roster-app/
 │   ├── server-identity.mjs ← that `globalSetup`: a reused server must prove it is this checkout's, or the run stops
 │   ├── flaky-reporter.mjs ← names each test that passed only on its CI retry, on the run's summary
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`, in a file that imports nothing (its header says why)
-│   ├── helpers.js          ← shared spec helpers
+│   ├── helpers.js          ← shared spec helpers, the session seeders among them
+│   ├── notice-flags.js     ← every one-time notice the seeders mark done, in ONE list (calendar-notices.test.mjs checks it against the notices)
 │   └── fixtures.js         ← hermetic Firebase: serves test-fixtures/e2e-firebase-stub.js for the SDK, plus the suite's routes and CONFIG overrides
 ├── playwright.config.mjs   ← Playwright config: the chromium and mobile-chrome smoke projects; its `testIgnore` is checked by runner-parity.test.mjs
 ├── playwright.csp.mjs      ← config for the deployed-CSP proof against the Hosting emulator

@@ -12,7 +12,7 @@ import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
 // a CES is priced as a CES, and a literal rate there would go stale on the next award — or, worse,
 // be "corrected" to whatever the page happened to show.
 import { GRADES, AWARD_RATES, TAX_YEARS, computeGross, computeTax, computeNI, getThresholds, getPensionForPeriod } from '../paycalc-calc.js';
-import { PAY_2026_27_DAY, poundsOf, LUMP_QUIET } from './paycalc-helpers.js';
+import { PAY_2026_27_DAY, poundsOf, PT_QUIET } from './paycalc-helpers.js';
 
 // ── THE BACK-PAY LUMP, AS THE PAGE ACTUALLY SHOWS IT (v21.82) ────────────────────────────────────
 //
@@ -94,7 +94,7 @@ for (const width of [390, 320]) {
         await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
         await page.setViewportSize({ width, height: 1600 });
         await seedSession(page);
-        await page.addInitScript(LUMP_QUIET);
+        await page.addInitScript(PT_QUIET);
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         await page.locator('#periodSelect').selectOption('55');   // Paid 28 August 2026 · P24
@@ -135,7 +135,7 @@ test('paycalc: the back-pay lump joins take-home ONLY when the tick is on', asyn
     await page.clock.setFixedTime(new Date('2026-08-20T09:00:00Z'));
     await seedSession(page);
     await seedMember(page);
-    await page.addInitScript(LUMP_QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
     await expect(page.locator('#bpActiveBanner')).toBeVisible();
@@ -209,7 +209,7 @@ test('paycalc: an hours edit inside the award window re-prices the back-pay lump
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(PAY_2026_27_DAY);
     await seedSession(page);
-    await page.addInitScript(LUMP_QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#periodSelect').selectOption('52');   // 5 Jun 2026 — inside the 2026/27 award window
@@ -237,7 +237,7 @@ test('paycalc: clearing a payslip inside the award window re-prices the back-pay
     const errors = collectFatalErrors(page);
     await page.clock.install({ time: PAY_2026_27_DAY });   // a running clock: the clear's second tap must come later
     await seedSession(page);
-    await page.addInitScript(LUMP_QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#periodSelect').selectOption('52');   // 5 Jun 2026 — inside the 2026/27 award window
@@ -269,7 +269,7 @@ test('paycalc: a back-pay lump typed from the payslip is not told to fill in hou
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(PAY_2026_27_DAY);   // 7 Nov 2026 — the 28 Aug award payslip is paid
     await seedSession(page);
-    await page.addInitScript(LUMP_QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#periodSelect').selectOption('55');   // Paid 28 August 2026 · P24 — carries the 2026/27 award
@@ -315,7 +315,7 @@ test('paycalc: the take-home £ is the pay engine\'s figure for the payslip on s
     await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
     await seedSession(page);
     await seedMember(page);
-    await page.addInitScript(LUMP_QUIET);
+    await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
     await expect(page.locator('#periodSelect option:checked')).toContainText('23 October 2026');

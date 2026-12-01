@@ -29,6 +29,8 @@ export const LONG_SERVING_PC = `myb_pc_${memberSlug(LONG_SERVING)}_`;
 // against the real clock, with identical results.
 export const PAY_2026_27_DAY = new Date('2026-11-07T09:00:00Z');
 
+/** The Pay page's legacy data-ownership prompt answered, and its Year to Date notice (which every seeder in
+ *  helpers.js also marks done) — so a spec without a seeder meets neither. */
 export const PT_QUIET = () => {
     localStorage.setItem('myb_pc_ns_migrated', '1');
     localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
@@ -36,11 +38,6 @@ export const PT_QUIET = () => {
 
 /** Parse a rendered "£3,122.27" into a number. */
 export const poundsOf = (/** @type {string|null} */ s) => parseFloat(String(s ?? '').replace(/[^0-9.]/g, ''));
-
-export const LUMP_QUIET = () => {
-    localStorage.setItem('myb_pc_ns_migrated', '1');
-    localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
-};
 
 export const AUDIT_DAY = new Date('2026-07-15T09:00:00Z');
 

@@ -1177,36 +1177,42 @@ describe('9 · every notice key is pre-dismissed by the browser suites\' session
     // added later joins this contract by existing.
     const KEYS = [...SOURCE.matchAll(/const DONE_KEY\s*=\s*'([^']+)'/g)].map(m => m[1]);
     const here = new URL('.', REPO_ROOT_URL);
-    // helpers.js keeps the keys ONCE, in CALENDAR_NOTICE_FLAGS, which its seeders all read (27 Nov 2026): so a key
-    // must be in that list, and every seeder must read the list, rather than each spelling the key out.
+    // e2e/notice-flags.js keeps the keys ONCE, in CALENDAR_NOTICE_FLAGS, and every seeder reads that list: so a
+    // key must be in it, and no seeder may spell a key out instead of reading the list.
+    const FLAGS_SRC = readFileSync(new URL('./e2e/notice-flags.js', here), 'utf8');
+    const FLAGS_LIST = /export const CALENDAR_NOTICE_FLAGS = Object\.freeze\(\[([\s\S]*?)\]\);/.exec(FLAGS_SRC)?.[1] ?? '';
     const HELPERS = readFileSync(new URL('./e2e/helpers.js', here), 'utf8');
-    const FLAGS_LIST = /export const CALENDAR_NOTICE_FLAGS = Object\.freeze\(\[([\s\S]*?)\]\);/.exec(HELPERS)?.[1] ?? '';
-    test('e2e/helpers.js lists every notice key once, in CALENDAR_NOTICE_FLAGS', () => {
+    test('e2e/notice-flags.js lists every notice key once, in CALENDAR_NOTICE_FLAGS', () => {
         assert.ok(FLAGS_LIST, 'CALENDAR_NOTICE_FLAGS is not where this test reads it');
         const missing = KEYS.filter(k => !new RegExp(`['"]${k}['"]`).test(FLAGS_LIST));
-        assert.deepEqual(missing, [], `CALENDAR_NOTICE_FLAGS (e2e/helpers.js) must list ${missing.join(', ')}, or the notice opens over every journey in its window`);
+        assert.deepEqual(missing, [], `CALENDAR_NOTICE_FLAGS (e2e/notice-flags.js) must list ${missing.join(', ')}, or the notice opens over every journey in its window`);
+        assert.match(FLAGS_SRC, /export const NOTICE_FLAGS = Object\.freeze\(\[\.\.\.CALENDAR_NOTICE_FLAGS,/, 'NOTICE_FLAGS must carry every Calendar key');
     });
-    test('every seeder in e2e/helpers.js, and suppressCalendarNotices, writes the whole list', () => {
-        for (const fn of ['seedSession', 'seedMember', 'seedMemberSession', 'seedCalendarMember', 'suppressCalendarNotices']) {
+    test('every seeder in e2e/helpers.js writes the whole list, and suppressCalendarNotices the Calendar\'s', () => {
+        const LIST = { seedSession: 'NOTICE_FLAGS', seedSessionOnce: 'NOTICE_FLAGS', seedMember: 'NOTICE_FLAGS',
+            seedMemberSession: 'NOTICE_FLAGS', seedCalendarMember: 'NOTICE_FLAGS', suppressCalendarNotices: 'CALENDAR_NOTICE_FLAGS' };
+        for (const [fn, list] of Object.entries(LIST)) {
             const at = HELPERS.indexOf(`export function ${fn}(`);
             assert.ok(at >= 0, `${fn} is not in e2e/helpers.js`);
             const body = HELPERS.slice(at, HELPERS.indexOf('\n}\n', at));
-            assert.match(body, /\[\.\.\.CALENDAR_NOTICE_FLAGS\]/, `${fn} must hand its init script [...CALENDAR_NOTICE_FLAGS]`);
+            assert.ok(body.includes(`[...${list}]`), `${fn} must hand its init script [...${list}]`);
         }
     });
+    // The other seeders outside helpers.js read the list too, and spell no key of their own.
     const SEEDERS = {
-        'e2e/visual-harness.js':   { text: readFileSync(new URL('./e2e/visual-harness.js', here), 'utf8'),   atLeast: 1 },
-        'e2e/calendar-access.spec.js': { text: readFileSync(new URL('./e2e/calendar-access.spec.js', here), 'utf8'), atLeast: 1 },  // heldSessionWithReset
+        'e2e/visual-harness.js': readFileSync(new URL('./e2e/visual-harness.js', here), 'utf8'),
+        'e2e/calendar-access.spec.js': readFileSync(new URL('./e2e/calendar-access.spec.js', here), 'utf8'),  // heldSessionWithReset
     };
     test('the scan is reading real keys', () => {
         assert.ok(KEYS.length >= 3, `found ${KEYS.length} DONE_KEYs in calendar-notices.js`);
         assert.ok(KEYS.every(k => /^myb_notice_[a-z0-9_]+_done$/.test(k)), KEYS.join(', '));
     });
-    for (const [file, { text, atLeast }] of Object.entries(SEEDERS)) {
-        test(`${file} sets every notice key`, () => {
-            // A seeder calls setItem with the key, or lists it in a flags map the harness then writes.
-            const missing = KEYS.filter(k => (text.match(new RegExp(`setItem\\(['"]${k}['"]|['"]${k}['"]\\s*:\\s*['"]1['"]`, 'g')) ?? []).length < atLeast);
-            assert.deepEqual(missing, [], `${file} must pre-dismiss ${missing.join(', ')} (at least ${atLeast} seeder(s)) or the notice opens over every journey in its window`);
+    for (const [file, text] of Object.entries(SEEDERS)) {
+        test(`${file} reads NOTICE_FLAGS and sets no notice key of its own`, () => {
+            assert.match(text, /import \{[^}]*\bNOTICE_FLAGS\b[^}]*\} from '\.\/notice-flags\.js'/, `${file} must import NOTICE_FLAGS`);
+            assert.ok(text.includes('[...NOTICE_FLAGS'), `${file} must hand an init script [...NOTICE_FLAGS]`);
+            const spelled = KEYS.filter(k => new RegExp(`setItem\\(['"]${k}['"]|['"]${k}['"]\\s*:`).test(text));
+            assert.deepEqual(spelled, [], `${file} spells ${spelled.join(', ')} itself — read the list instead`);
         });
     }
 });
