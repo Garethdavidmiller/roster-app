@@ -18,6 +18,7 @@ import { paintUnreadableRow, commitEntry, redrawEntry, toggleEntry, entryClick, 
 import { normaliseCellValue, shiftValueToOverrideType, isZeroLengthRange } from './roster-cell-rules.js';
 import { computeCellStates, guardedRowHtml, RDW_PREFIX, isRdwEncoded, stripRdw, isUnknownEncoded, stripUnknown, collectRosterWrites, reviewOutcome, outcomeHtml, carryReviewAnswers, personSummary } from './roster-review-states.js';
 import { reviewRow } from './roster-review-rows.js';
+import { formatDisplay } from './admin-period-dates.js';
 // RE-EXPORTED, not re-implemented (roster-cell-rules.js, roster-review-states.js): call sites and tests
 // still name this module.
 export { normaliseCellValue, shiftValueToOverrideType, isZeroLengthRange, computeCellStates };
@@ -962,9 +963,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
         refreshOutcome();   // fills the outcome summary + sets the Save button label/disabled state
 
         // ---- Week-ending heading (the counts now live in the outcome summary above the list) ----
-        const weekEndDate = parseISODate(weekEnding);
-        const formatted   = weekEndDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-        reviewLabel.textContent = `Week ending ${formatted}`;
+        reviewLabel.textContent = `Week ending ${formatDisplay(weekEnding)}`;   // the app's one date format
 
         reviewSection.classList.add('visible');
         applyFeedback.textContent = '';

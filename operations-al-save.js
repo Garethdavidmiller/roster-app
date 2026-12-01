@@ -31,8 +31,8 @@
  * change stopped is ticked again by somebody looking at it, and a person the Save never reached keeps
  * their tick, so saving again finishes it. Clear asks, and forgets them; so does leaving the page.
  *
- * ONLY WHAT A SAVE WOULD WRITE IS UNSAVED: a tick, or a day answered "Yes, swapped — uses a leave day", "Yes, leave —
- * uses a leave day" or "Yes, remove it". "No — rest day, nothing recorded", "No, keep the absence" and "No, keep it"
+ * ONLY WHAT A SAVE WOULD WRITE IS UNSAVED: a tick, or a day answered "Use a leave day", "Yes, leave —
+ * uses a leave day" or "Yes, remove it". "Rest day — nothing recorded", "No, keep the absence" and "No, keep it"
  * write nothing, so they hold nothing back: after a Save had saved everything, every way off the page asked about
  * "unsaved changes" it could never make. The Save names those days instead — and so does the person's panel, before
  * any Save, when those answers leave them nothing to confirm (`answeredNoWords`): with no box, nothing else on the
@@ -122,7 +122,7 @@ let _seq = 0;
 
 /** True while a Save or an Undo runs. */
 export const alSaveWorking = () => _working;
-/** The answers that make a Save write: "Yes, swapped", "Yes, leave" and "Yes, remove it" (header). */
+/** The answers that make a Save write: "Use a leave day", "Yes, leave" and "Yes, remove it" (header). */
 const WRITING_ANSWERS = new Set(['swapped', 'leave', 'remove']);
 /** An answer still valid for the question it was given for (`carryAnswers`), and one that writes. @param {string} name @param {string} date @param {string} v */
 const writesStill = (name, date, v) => WRITING_ANSWERS.has(v)

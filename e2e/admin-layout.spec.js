@@ -141,7 +141,7 @@ test('admin: the "Removing" badge on a saved day staged for removal is readable'
 // A failed read shows two Retries at once — Saved Changes' and the week grid's, the second added
 // "because this is the card they are looking at" — and only the first was styled: the rule was scoped
 // to `.override-state`, so the week grid's rendered as plain grey text with no pointer.
-test('admin: the week grid\'s Retry looks like Saved Changes\' Retry', async ({ page }) => {
+test('admin: the week grid\'s Try again looks like Saved Changes\' Try again', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });

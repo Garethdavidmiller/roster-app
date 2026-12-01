@@ -98,8 +98,8 @@
 <div id="saveToast" role="status" aria-live="polite"></div>
 
 <!-- Annual Leave over-limit confirmation bar — fixed to bottom of screen -->
-<div class="al-confirm-bar" id="alConfirmBar" role="alertdialog" aria-label="Annual Leave limit warning" aria-live="assertive">
-    <span class="al-confirm-icon">⚠️</span>
+<div class="al-confirm-bar" id="alConfirmBar" role="alertdialog" aria-label="Allowance warning" aria-live="assertive">
+    <span class="al-confirm-icon" aria-hidden="true">⚠️</span>
     <div class="al-confirm-body">
         <div class="al-confirm-msg" id="alConfirmMsg"></div>
         <div class="al-confirm-sub" id="alConfirmSub"></div>
@@ -280,7 +280,7 @@
             <!-- Annual Leave balance banner — updates when a member is selected. The Calendar leave panel's
                  four figures in its order and words: Taken · Booked · Remaining · Allowance (28 Nov 2026). -->
             <div class="al-banner" id="alBanner" hidden>
-                <span class="al-banner-icon">🏖️</span>
+                <span class="al-banner-icon" aria-hidden="true">🏖️</span>
                 <div class="al-banner-numbers">
                     <div class="al-banner-stat" role="group" aria-labelledby="alBannerLblTaken">
                         <span class="stat-val" id="alBannerTaken">—</span>

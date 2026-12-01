@@ -1,30 +1,14 @@
 // @ts-check
-// al-swapped-days.js — which days in an AL booking need the SWAP question, and what to write.
+// al-swapped-days.js — which days of leave fall on a REST day the booking must settle, and what to write.
 //
 // ── THE PROBLEM THIS EXISTS FOR ────────────────────────────────────────────────────────────────
 //
 // Annual Leave on a day the base roster calls REST does not consume entitlement, and that is right:
-// it stops a stray booking and a declined overtime day from costing somebody a
-// day they never spent. But there is one case where such a day IS real leave — the member SWAPPED
-// working days and then booked the swapped-in day off — and the app's only record of it is
-// `replacedType: 'shift'` on the AL doc, which until now could be set ONLY as a side effect of
-// writing AL over an existing `shift` override.
-//
-// So the answer existed and the question was never asked. Both booking paths decided it silently and
-// in opposite directions: the AL range card SKIPPED rest days without writing anything, and the week
-// grid WROTE the AL but left it costing nothing. Neither said so. The balance was simply wrong
-// afterwards, and the only way to find out was to compare against the depot's workbook by hand —
-// which is how this surfaced (owner, 14 Sep 2026: three days of one member's leave,
-// invisible in the app, found only because the workbook disagreed by three).
-//
-// The fix is not a better default. There is no correct default: only the person booking knows
-// whether a swap happened, and they know it at the moment they book. So the app ASKS, and the two
-// rules the owner set are both about not being annoying with it:
-//
-//   1. **Ask only when a day is actually affected.** No rest days in the booking, no question.
-//   2. **A question that appears must be ANSWERED** — no default, the save waits. A default is how
-//      this went wrong in the first place; a silent default that happens to be visible is still
-//      silent.
+// it stops a stray booking and a declined overtime day from costing somebody a day they never spent.
+// But one case IS real leave — the member SWAPPED working days and booked the swapped-in day off — and
+// the app's only record of it is `replacedType: 'shift'` on the leave record. Only the person booking
+// knows whether a swap happened, so no default can be right: a silent default is how three days of one
+// member's leave went missing from the app until the depot's workbook disagreed (owner, 14 Sep 2026).
 //
 // ── WHY "REST DAY" IS NOT THE WHOLE TEST ───────────────────────────────────────────────────────
 //
@@ -32,40 +16,26 @@
 // `rdw` override is voluntary work, and declining it is not leave (`VOLUNTARY_WORK_TYPES`) — asking
 // "were you swapped onto this?" there would invite an admin to charge somebody for giving back
 // overtime. A day carrying a `shift` override is already contracted and already counts, so there is
-// nothing to ask. Sundays are uncontracted for every grade and cannot hold AL at all.
+// nothing to ask. Sundays are uncontracted for every grade and cannot hold AL at all. So the days are
+// exactly those where `consumesEntitlement` would fall through to the base roster AND find a rest day
+// — the same condition, read from the same helpers, so the two can never drift apart.
 //
-// So the question is asked on exactly the days where `consumesEntitlement` would fall through to the
-// base roster AND find a rest day — which is the same condition, read from the same helpers, so the
-// two can never drift apart.
+// ── WHAT EACH SURFACE DOES WITH THEM (owner, 30 Nov 2026) ──────────────────────────────────────
 //
-// ── BOTH SURFACES ASK THIS, AND THEY DID NOT ALWAYS ────────────────────────────────────────────
-//
-// The week grid used to decide for itself, on `baseIsRd` alone: "the base roster says rest, so ask".
-// That re-asks a question an existing `replacedType: 'shift'` has already answered — and worse, the
-// answer could not take effect, because `replacedTypeForSwap` rightly keeps a stronger record than
-// its own reconstruction, so a manager choosing "No — rest day, nothing recorded" there changed nothing. The range
-// card, reading this function, never asked in the first place.
-//
-// Since v23.79 the grid sets `row.dataset.alSwapAsk` from `swapDecisionDates` for its one date, so
-// both surfaces ask about the same days for the same reason. A UI that offers a choice it cannot
-// honour is worse than one that does not offer it. (External review of v23.78.)
-//
-// ── THE QUESTION BECAME A WARNING, AND THE RANGE STOPPED ASKING (owner, 30 Nov 2026) ───────────
-//
-// The owner replaced the question on both Admin surfaces, and on the roster import:
-//
-//   · THE RANGE CARD SKIPS every rest day this module would have asked about — nothing is written,
-//     and the preview and the receipt name each one (`projectAlBooking`'s `skipRestDays`). "The
-//     multi-day annual leave pickers should continue to skip rest days."
-//   · THE WEEK GRID WARNS on one day — "this is a rest day; leave here uses a leave day" — and an
-//     accepted warning writes the leave as counting (`replacedType: 'shift'`, what "Yes, swapped" wrote).
-//     Unaccepted, the day is not saved. The days it warns about are `restDayLeaveDates`: these, AND a
-//     rest day RECORDED on the day (a `correction`), because the Calendar shows that day as rest too.
+//   · THE RANGE CARD SKIPS every such day — nothing is written, and the preview and the receipt name
+//     each one (`projectAlBooking`'s `skipRestDays`).
+//   · THE WEEK GRID WARNS on one day — "this is a rest day; leave here uses a leave day" — with ONE
+//     answer, “Use a leave day”, which writes the leave as counting (`replacedType: 'shift'`).
+//     Unaccepted, the day is not saved. Its days are `restDayLeaveDates`: these, AND a rest day
+//     RECORDED on the day (a `correction`), because the Calendar shows that day as rest too.
 //   · THE ROSTER IMPORT records leave the PDF shows on a base rest day as leave that counts, unasked
 //     (roster-import-save.js). The sheet said it was leave; nobody is left to ask.
+//   · THE LEAVE SHEET UPLOADER keeps its question (al-leave-compare.js reads `swapDecisionDates` through
+//     `projectAlBooking`'s `asked`), so neither function's default answer moved.
 //
-// The LEAVE SHEET UPLOADER keeps its question (al-leave-compare.js reads `swapDecisionDates` through
-// `projectAlBooking`'s `asked`), so neither function's default answer moved.
+// A question that appears must be ANSWERED — no default; the save waits. And a surface never offers a
+// choice it cannot honour: `replacedTypeForSwap` keeps a stronger record than its own reconstruction,
+// so a day an existing `replacedType: 'shift'` has already settled is not asked about again.
 
 import { isSunday, getBaseShift, parseISODate } from './roster-data.js';
 import { isChristmasClosureDate } from './christmas-leave.js';

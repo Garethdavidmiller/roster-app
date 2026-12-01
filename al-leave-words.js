@@ -36,7 +36,7 @@ import { londonDayOf } from './al-leave-file.js';
 import { parseISODate } from './roster-data.js';
 import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 
-/** "Tue 24 Feb 2026" — every date on the card carries its year, because the sheet runs into the next. @param {string} iso */
+/** "Tue 24 February 2026" — every date on the card carries its year, because the sheet runs into the next. @param {string} iso */
 export const dayLabel = iso => formatWeekdayDate(parseISODate(iso), true);
 
 /** @param {number} n @param {string} one @param {string} many */
@@ -418,15 +418,16 @@ export function ageWords({ saved, ageDays, maxAge }) {
 }
 
 // ── THE SAVE (Phase 2b) ─────────────────────────────────────────────────────────────────────────
-// What the Save says (operations-al-save.js). The rest-day question and its two answers are the Admin
-// leave card's own words (admin-week-editor.js, admin-range-booking.js), so the day is asked about the
-// same way wherever leave is booked. A refusal says why and what to do; nothing says the admin is
-// wrong, and nothing is said about a colleague but that a day changed.
+// What the Save says (operations-al-save.js). The answer that records leave on a rest day is Admin's
+// week grid's own, “Use a leave day” (`USE_A_LEAVE_DAY`, admin-week-collect.js), so it reads the same
+// wherever leave on a rest day is recorded; the sheet keeps its question and its second answer, because
+// the range card asks nothing and the week grid has no second answer. A refusal says why and what to do;
+// nothing says the admin is wrong, and nothing is said about a colleague but that a day changed.
 
 /** The Save's fixed lines. */
 export const SAVE_WORDS = Object.freeze({
-    swapped: 'Yes, swapped — uses a leave day',
-    free: 'No — rest day, nothing recorded',
+    swapped: 'Use a leave day',
+    free: 'Rest day — nothing recorded',
     // The answers to "was it leave?" over an absence (al-leave-plan.js → ABSENCE_ANSWERS).
     leave: 'Yes, leave — uses a leave day',
     absence: 'No, keep the absence',
@@ -444,7 +445,8 @@ export const SAVE_WORDS = Object.freeze({
     undoAlreadyDone: 'This Save had already been undone, so nothing was changed.',
     nothingForSave: 'Nothing here is for the Save: a day that differs another way is changed in Admin, with Change a Shift.',
     confirmFirst: 'Confirm a person to save',
-    saveable: 'Nothing is saved until you confirm a person and press Save. A day that differs another way is changed in Admin, with Change a Shift.',
+    // Said once, beside Save (`intro`): who is saved. This line is only what the Save cannot do.
+    saveable: 'A day that differs another way is changed in Admin, with Change a Shift.',
     logsUnreadable: 'The record of earlier Saves couldn’t be read, so this file can’t be saved. Check again with a connection.',
     noName: 'You need to be signed in as yourself to save, so this file can’t be saved here.',
     offlineNow: 'You’re offline. Save again with a connection.',
@@ -683,7 +685,7 @@ export function receiptWords({ days, people, refused, unsure = false, landedFor 
 }
 
 /**
- * The days a Save left as rest days because they were answered "No — rest day, nothing recorded" — named, as the
+ * The days a Save left as rest days because they were answered "Rest day — nothing recorded" — named, as the
  * Admin leave card's receipt names them (admin-save-receipt.js): a Save may not do nothing silently.
  * A day that already held leave says so, because answering never deletes and the Calendar still shows it.
  * @param {string} name @param {Array<{ date: string, held: boolean }>} days

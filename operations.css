@@ -964,7 +964,9 @@ body.auth-ready .container { display: grid; }
 }
 .email-filter-select {
     font-size: var(--type-medium);
-    padding: 6px 10px;
+    /* A 44px field like the page's other menus (the roster type, the dates): 6px of padding drew it at 36px. */
+    min-height: 44px;
+    padding: 0 10px;
     border: var(--field-border);
     border-radius: var(--radius-field);
     background-color: var(--field-bg);
@@ -1383,6 +1385,13 @@ body.auth-ready .container { display: grid; }
 }
 
 .error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+/* An error's two buttons sit side by side at their own width: `.btn-action` spans its card and stacks with a
+   margin, which drew two full-width buttons and ~170px under every error. The flex `gap` spaces them, and a
+   finger keeps its 44px. */
+.error-actions .btn-action { width: auto; margin: 0; }
+@media (hover: hover) and (pointer: fine) {
+    .error-actions .btn-action { min-height: 36px; }
+}
 .error-copy-btn,
 .error-resolve-btn { font-size: var(--type-small); padding: 4px 10px; }
 /* Resolve-all toolbar above the error list (B3) — one action to clear a post-release spike. */

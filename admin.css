@@ -1434,20 +1434,9 @@
             .btn-delete.confirming { animation: none; }
         }
 
-        /* Both Retries: Saved Changes' and the week grid's, which a failed read shows together. Scoped
-           to `.override-state` until Nov 2026, so the week grid's — on the card the admin is looking
-           at — was plain grey text with no cursor, a control that did not look like one. */
-        .reload-link {
-            display: inline-block;
-            margin-top: 8px;
-            font-size: var(--type-small);
-            font-weight: 600;
-            color: var(--primary-blue);
-            cursor: pointer;
-            text-decoration: underline;
-        }
-        /* (.spinner removed v16.73 — the Saved Changes loading state is now the
-           .skeleton-row shimmer above; no other admin surface used it.) */
+        /* A failed read's ↻ Try again (`retryButtonHtml`), in Saved Changes and the week grid: the Operations
+           reporting cards' button, with their space above it. */
+        .card-retry-btn { margin-top: 10px; }
 
         /* ---- Annual Leave booking form ---- */
         .al-form {
@@ -1964,29 +1953,34 @@
             touch-action: manipulation;
         }
 
-        /* Larger tap targets on touch — the pointer alone: some Android phones report `hover: hover`. */
+        /* A thumb's 44px on touch, as every other control on the page — the pointer alone: some Android phones
+           report `hover: hover`. */
         @media (pointer: coarse) {
             .type-pill-btn {
                 padding: 8px 12px;
                 font-size: var(--type-small);
-                min-height: 36px;
+                min-height: 44px;
             }
 
             .col-pills .type-pill-btn {
                 padding: 8px 16px;
-                min-height: 38px;
+                min-height: 44px;
             }
 
             .btn-bulk-select {
                 padding: 8px 12px;
                 font-size: var(--type-small);
-                min-height: 36px;
+                min-height: 44px;
             }
 
             .btn-bulk-apply {
                 padding: 9px 16px;
-                min-height: 36px;
+                min-height: 44px;
             }
+
+            /* The Saved Changes toolbar and the unsaved banner's two buttons: 36px suits a mouse, not a thumb. */
+            .override-selectall, .btn-show-all-overrides, .btn-bulk-delete,
+            .unsaved-discard-btn, .unsaved-keep-btn { min-height: 44px; }
 
             /* EDIT AND DELETE ARE ONE CLUSTER AND MUST BE ONE SIZE (v21.40). This block has raised
                Delete to 36px for a long time and never mentioned Edit, so on a phone the two
@@ -2511,13 +2505,13 @@
         .other-rdw-warn { flex-basis: 100%; color: var(--warning-amber); font-weight: 600; font-size: var(--type-badge); }
         .other-rdw-warn[hidden] { display: none; }
         .other-opts-hint { flex-basis: 100%; color: var(--text-light); font-size: var(--type-badge); }
-        /* A THUMB'S HEIGHT ON TOUCH (whole-app review, Oct 2026). The flavour chips and the "Rest day (RDW)"
-           tick measured ~20px tall under a coarse pointer — under WCAG 2.2's 24px floor — and the touch gate
-           never saw them, because it scans with this submenu closed. Gated on the POINTER, not the width,
-           as the Link Designer paint chips are (css-tokens.md). */
+        /* A THUMB'S HEIGHT ON TOUCH. The flavour chips and the "Rest day (RDW)" tick measured ~20px tall under a
+           coarse pointer, and the touch gate never saw them, because it scans with this submenu closed. 44px, as the
+           type pills above them. Gated on the POINTER, not the width, as the Link Designer paint chips are
+           (css-tokens.md). */
         @media (pointer: coarse) {
             .other-flavour-btn,
-            .other-rdw-label { min-height: 30px; }
+            .other-rdw-label { min-height: 44px; }
         }
         /* ── SAVE RECEIPT (v21.38) ───────────────────────────────────────────────────────────────────────
            The day-by-day list under a successful save. FOLDED by default: the headline already answers the
