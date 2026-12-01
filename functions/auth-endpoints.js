@@ -479,7 +479,7 @@ const resetMemberPassword = onRequest(
             // disabled, so the admin told the member to sign in to an account that could not be used.
             // Set up accounts is the remedy — it re-enables a roster member's account on this default.
             if (user.disabled && !takeBack) {
-                res.status(409).json({ error: `${member}'s account is disabled, so a reset would not let them in. Run Set up accounts: it re-enables the account on their surname default.` });
+                res.status(409).json({ error: `${member}’s account is disabled, so a reset would not let them in. Run Set up accounts: it re-enables the account on their surname default.` });
                 return;
             }
             // THE STAMP FIRST, AND IT MUST LAND (functions-core-2). resetAt is what keeps the other

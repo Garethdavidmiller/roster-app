@@ -74,7 +74,7 @@ describe('unwrittenResetAnswer — the admin is told what is TRUE, in every bran
         for (const err of [new Error('timeout'), { code: 'auth/internal-error' }, undefined]) {
             const a = unwrittenResetAnswer(M, err, { restored: false });
             assert.equal(a.status, 500);
-            assert.equal(a.error, "It isn't known whether A. Member's password changed: Firebase did not confirm it. Resetting again is safe.");
+            assert.equal(a.error, "It isn’t known whether A. Member’s password changed: Firebase did not confirm it. Resetting again is safe.");
         }
         assert.equal(unwrittenResetAnswer(M, { code: 'auth/internal-error' }, { restored: true }).status, 500,
             'an unknown outcome is unknown whatever the caller claims about the stamp');

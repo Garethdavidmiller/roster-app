@@ -65,7 +65,7 @@ test('a 503 and a 500 answered in a sentence are shown as written, beside Retry'
     assert.deepEqual(unrecorded.note, { title: 'The reset didn’t go through', message: 'Could not record the reset, so nothing was changed — try again' });
 
     // The server's "unknown outcome" (sign-in audit E1): the stamp was kept, and resetting again is safe.
-    const unknown = `It isn't known whether ${NAME}'s password changed: Firebase did not confirm it. Resetting again is safe.`;
+    const unknown = `It isn’t known whether ${NAME}’s password changed: Firebase did not confirm it. Resetting again is safe.`;
     const fivehundred = resetFailure(NAME, answered(500, JSON.stringify({ error: unknown })));
     assert.equal(fivehundred.retry, true);
     assert.equal(fivehundred.note?.title, 'The reset ran into a problem', 'a title that claims neither outcome');
