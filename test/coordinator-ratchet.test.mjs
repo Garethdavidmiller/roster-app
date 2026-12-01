@@ -335,7 +335,7 @@ const CAPS = {
     // its reason (git log keeps the history), 928 lines down to 847 — the ceiling comes down with them.
     // 900 → 775 (25 Nov 2026, at 745 of 899): the Other-day grammar and its pay resolver left for other-day.js,
     // re-exported here so no importer changed. Measured plus about 30.
-    'override-utils.js':        775,
+    'override-utils.js':        700,
     // 1350 → 1100 at v21.90. The three date-keyed document collections left for
     // documents-client.js — 1,308 measured lines down to 1,033 — taking the upload SEQUENCE with
     // them: signature check, versioned path, and what a failed or ambiguous commit does to the
@@ -371,7 +371,7 @@ const CAPS = {
     // measured lines down to 909 with the reset refusal's own error code added.
     // 960 → 900 on 23 Nov 2026, a LOWER: the staff PIN left the client (owner) — `holdsStaffPin`, the late-viewer
     // watcher, `signOutStaffPin` and the teardown's preserve flag went, 852 measured lines.
-    'session.js':               900,
+    'session.js':               750,
     // 1300 → 1350 at v21.29, deliberately and after extracting first. The page-ready fix added the
     // surface-selection logic, the cache-first-paint race and their reasoning; the RULE it carried
     // ("is a roster on screen?") went to calendar-data-state.js as `showsRoster`, beside the four
@@ -394,7 +394,7 @@ const CAPS = {
     // WHEN each runs stayed here. Measured + 50, rounded up.
     'calendar-app.js':         950,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
-    'roster-data.js':          1200,   // mostly data, not logic
+    'roster-data.js':          1050,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,
     // taken. The leave allowance — `getALEntitlement`, `dispatcherBaseAL` and the bank-holiday count it could
     // not leave without — went to al-contract.js, where the owner's "role at the time" rule then landed. Measured

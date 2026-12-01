@@ -1,26 +1,19 @@
 // @ts-check
-// MYB Roster — Shared Data
-// Single source of truth for roster configuration, team members, and shift patterns.
-// ES module — import named exports into consuming files:
-//   import { CONFIG, APP_VERSION, teamMembers, weeklyRoster, ... } from './roster-data.js';
+// roster-data.js — Shared data: roster configuration, team members, shift patterns and the date and shift
+// helpers every page imports.
 //
-// APP_VERSION is the single authoritative version number; pages import it directly. Browser HTTP
-// cache is handled by Cache-Control: no-cache (firebase.json) — no ?v= query strings. The service
-// worker cache is invalidated by the CACHE_NAME in service-worker.js, which embeds APP_VERSION.
+// APP_VERSION is the single authoritative version number. No ?v= query strings: HTTP freshness is
+// Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
 export const APP_VERSION = '27.84';
 
-// ============================================
-// PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line
-// has run throws (the temporal dead zone) while this module is still loading.
-// ============================================
+// PERFORMANCE CACHES — at the top, above everything that reads them: a `const` read before its line has run
+// throws (the temporal dead zone) while this module is still loading.
 const _isoCache = new Map();
 const _isoCacheMax = 64;
 
-// ============================================
-// CONFIGURATION
-// ============================================
+// ── CONFIGURATION ──
 
 export const CONFIG = {
     MAIN_ROSTER_WEEKS:                20,
@@ -40,35 +33,31 @@ export const CONFIG = {
     NIGHT_START_THRESHOLD:            21,                                        // Shifts starting 21:00–03:59 are Night
     DEFAULT_MEMBER_NAME:              'G. Miller',                               // Default selection in index.html
     ADMIN_NAMES:                      ['G. Miller'],                              // Names with elevated admin access (roster upload, huddle upload, auth setup) — add names here to grant full admin rights
-    // Names with access to the Link Designer design workspace — the owner alone (owner, 9 Nov 2026: "hide the link designer
-    // page from everyone apart from me"). Regenerate (`npm run generate:roster-members`) with any change here, and run
-    // Operations → Set up accounts after the deploy: the server's `linksDesigner` claim is what lets a design be SAVED.
+    // The Link Designer design workspace — the owner alone (owner, 9 Nov 2026). Regenerate (`npm run
+    // generate:roster-members`) with any change, and run Operations → Set up accounts after the deploy: the
+    // server's `linksDesigner` claim is what lets a design be SAVED.
     LINKS_DESIGNERS:                  ['G. Miller'],
-    // OVERTIME_BETA (below): ordinary members invited into the Overtime beta — they SUBMIT availability
-    // and review nothing. Reviewing is the `admin`/`manager` claim and stays separate on purpose: this
-    // list must never become a way to see colleagues' declarations. Add a name AND run
-    // `npm run generate:roster-members` in the same commit — `selectParticipants` reads the generated
-    // server copy, never this one.
-    // OVERTIME IS PAUSED (owner, Nov 2026). This is the whole switch. `false` takes the pill off every
-    // menu, turns overtime.html into a "paused" note, and — through the generated server copy, so run
-    // `npm run generate:roster-members` in the same commit — leaves the five Overtime endpoints and
-    // the daily creator unexported (404). The retention purge keeps running. The code and its tests
-    // stay live while it is off: OVERTIME_AVAILABILITY.md → "Paused" is the way back.
+    // OVERTIME_BETA (below): members invited into the Overtime beta — they SUBMIT availability and review
+    // nothing. Reviewing is the `admin`/`manager` claim and stays separate on purpose: this list must never
+    // become a way to see colleagues' declarations. Run `npm run generate:roster-members` in the same commit
+    // — `selectParticipants` reads the generated server copy.
+    // OVERTIME IS PAUSED (owner, Nov 2026). This is the whole switch: `false` takes the pill off every menu,
+    // makes overtime.html a "paused" note and — through the generated server copy, so regenerate in the same
+    // commit — leaves the five Overtime endpoints and the daily creator unexported (404). The retention purge
+    // keeps running; OVERTIME_AVAILABILITY.md → "Paused" is the way back.
     OVERTIME_ENABLED:                 false,
-    // THE LINK DESIGNER IS PAUSED (owner, 27 Nov 2026), the Overtime way: paused, never deleted. This is the whole
-    // switch. `false` takes the pill off every menu and turns link-designer.html (and links.html, which redirects to it)
-    // into a "paused" note for everyone, the admin included. Every saved design and target set stays in Firestore,
-    // untouched, and the code and its tests stay live (the suite switches it back on), so `true` is the way back.
-    // Client only: the page has no endpoints, so no generated server copy. auth-policy.js → `linkDesignerEnabled`.
+    // THE LINK DESIGNER IS PAUSED (owner, 27 Nov 2026) — paused, never deleted. `false` takes the pill off
+    // every menu and makes link-designer.html (and links.html) a "paused" note for everyone, the admin
+    // included; saved designs and target sets stay in Firestore and the tests switch it back on. Client only
+    // (no endpoints, no server copy). auth-policy.js → `linkDesignerEnabled`.
     LINK_DESIGNER_ENABLED:            false,
-    // THE LINKS SELECTOR IS OPEN to the New CEA Link page's audience (owner, 28 Nov 2026: "Open up the links selector to
-    // the same audience as New CEA Link"; it was the admin's beta from 27 Nov). The page and its drawer pill together,
-    // through auth-policy.js → `canOpenSelector`; `false` puts it back to the admin alone. Client only — the page reads no
-    // Firestore of its own and has no endpoints — so no generated server copy.
+    // THE LINKS SELECTOR IS OPEN to the New CEA Link page's audience (owner, 28 Nov 2026). Page and drawer
+    // pill together, through auth-policy.js → `canOpenSelector`; `false` puts it back to the admin alone.
+    // Client only — no server copy.
     LINKS_SELECTOR_OPEN:              true,
-    // Who besides the page's audience (auth-policy.js → `newlinkAudience`) may open the New link page — the colleague who
-    // leads the change (owner, 4 Nov 2026), kept in whatever the audience becomes. Page access only (the page shows only
-    // public files), so no claim and no generated server copy. auth-policy.js → `canOpenNewlink` reads it.
+    // Who besides the page's audience (auth-policy.js → `newlinkAudience`) may open the New link page — the
+    // colleague who leads the change (owner, 4 Nov 2026). Page access only (public files), so no claim and no
+    // server copy; `canOpenNewlink` reads it.
     NEWLINK_PREVIEW:                  ['S. Silva'],
     OVERTIME_BETA:                    /** @type {string[]} */ ([]),                           // CEA beta participants (none since 7 Oct 2026, owner request) — availability only, no reviewer access
     MANAGER_NAMES:                    ['D. Watts', 'D. Harris', 'S. Gumbo', 'N. Bedingfield', 'H. Croft', 'N. Sobers', 'W. Cummings'], // Managers & clerks — can view/edit all staff data but cannot access master admin features (upload, auth setup)
@@ -76,47 +65,34 @@ export const CONFIG = {
     WORK_EMAIL_DOMAIN:               'chilternrailways.co.uk',                   // Authoritative Chiltern work-email domain — single source for the auto-append + the staffContact domain validation (settings/operations/admin + firestore.rules)
     // Compel un-migrated members to set their own password at their NEXT SIGN-IN OR OPEN (password-force.js;
     // AUTH_AND_SESSIONS.md → "The forced password overlay"). This is the KILL SWITCH: `false` stops
-    // compelling instantly, with no other change; the Settings card, the admin reset and
-    // `passwordStatus` are unaffected.
-    //
-    // Safe to switch on: the overlay only appears for a confirmed `named` member still on the surname
-    // default, as a page loads, and it fails open before showing and after (a "Continue for now"
-    // escape). See password-force.js's header. No forced sign-out drives it: it asks at a sign-in and
-    // on an ordinary open alike, so it no longer waits for a session to run out.
+    // compelling instantly; the Settings card, the admin reset and `passwordStatus` are unaffected. The
+    // overlay shows only for a confirmed `named` member still on the surname default, and fails open
+    // (password-force.js's header).
     FORCE_PASSWORD_SET:               true,
-    // The "ask the admin to reset my password" request queue (AUTH_AND_SESSIONS.md → "The
-    // reset-request queue"). Kill switch for the LINK only: `false` hides it on the login overlay.
-    // It does NOT disable the endpoint (a functions deploy) or hide the Operations card, so requests
-    // already filed remain actionable.
+    // The "ask the admin to reset my password" queue (AUTH_AND_SESSIONS.md → "The reset-request queue"). Kill
+    // switch for the LINK only: the endpoint and the Operations card stay, so filed requests remain
+    // actionable.
     PASSWORD_RESET_REQUESTS:          true,
-    // Claim-refresh sweep (AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)"). Bump this integer to force every device to
-    // refresh its Firebase ID token ONCE on next app open, picking up newly-set custom claims at once
-    // instead of the ~hourly auto-refresh. Gated per-device by localStorage `myb_claim_epoch`. Do NOT
-    // bump it casually — only when a custom-claim change must reach every active session before a rule
-    // relies on it. A new value must be ABOVE every previously-shipped epoch, or devices that recorded
-    // it are not re-swept. The sweep runs on the next open that CONFIRMS a named session
-    // (`ensureNamedSession`, or the Calendar's named grant) and is fire-and-forget, so a read in that
-    // same instant may still carry the old token. Last raised (to 3) when the rules began REQUIRING the
-    // server-set `member` claim.
+    // Claim-refresh sweep (AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)"). Bump to make every device
+    // refresh its ID token ONCE on its next confirmed named session, picking up new custom claims at once
+    // (per-device gate: localStorage `myb_claim_epoch`). Do NOT bump casually — only when a claim change must
+    // reach every session before a rule relies on it — and always ABOVE every shipped value. Fire-and-forget,
+    // so a read in that instant may still carry the old token. Last raised (to 3) when the rules began
+    // REQUIRING the server-set `member` claim.
     CLAIM_EPOCH:                      3,
     SUPPORT_EMAIL:                    'Gareth.Miller@chilternrailways.co.uk',     // Bug report destination — update here if the address ever changes
 };
 
-// ============================================
-// TEAM MEMBERS
-// ============================================
-//
-// The table itself lives in `roster-member-data.js` and is RE-EXPORTED from here, so every
-// consumer — the app, `scripts/generate-roster-members.mjs`, `public-data-classification.test.mjs`
-// — imports `teamMembers` from `roster-data.js`. Split out so this file's size guard does not grow
-// with HEADCOUNT; the behaviour around the table stays here.
+// ── TEAM MEMBERS ──
+// The table lives in `roster-member-data.js` and is RE-EXPORTED from here, so every consumer (the app,
+// `scripts/generate-roster-members.mjs`, `public-data-classification.test.mjs`) imports it from
+// `roster-data.js`; split out so this file's size guard does not grow with headcount.
 import { teamMembers } from './roster-member-data.js';
 export { teamMembers };
 
 /**
- * One `teamMembers` row — the shape `roster-member-data.js` documents field by field. Declared here,
- * beside the behaviour that reads it, so the world-readable data file carries only data. A row the
- * code builds (a `resolveMemberRoster` copy, a test fixture) has the same shape.
+ * One `teamMembers` row — the shape `roster-member-data.js` documents field by field. Declared here so the
+ * world-readable data file carries only data.
  * @typedef {{ name: string, currentWeek: number, rosterType: string, role: string,
  *   roleHistory?: Array<{ role: string, until: Date }>, hidden?: boolean, managerOnly?: boolean,
  *   otherStaff?: boolean, permanentShift?: string, bilingualContract?: boolean, startDate?: Date,
@@ -124,17 +100,13 @@ export { teamMembers };
  *   rosterChanges?: Array<{ from: Date, rosterType: string, currentWeek: number }> }} TeamMember
  */
 
-// ============================================
-// ANNUAL LEAVE — the allowance is al-contract.js (the contract figure, by the grade that decides each
-// year) and al-entitlement.js (the whole allowance, the one door). Only the worked-day test is here.
-// ============================================
+// ── ANNUAL LEAVE ── The allowance is al-contract.js (the contract figure) and al-entitlement.js (the whole
+// allowance, the one door). Only the worked-day test is here.
 
 /**
- * Single source for the "is this shift a WORKED day?" predicate (CLAUDE.md: "`isWorkedShift`: false for
- * RD, OFF, SPARE, AL, SICK"). Returns false for the non-worked set — RD/OFF (rest), SPARE (standby),
- * AL (annual leave), SICK (absence) — true for everything else (incl. RDW and worked times). Shared
- * by the Boxing Day day in lieu (christmas-leave.js) and the calendar renderer so the two can never drift as
- * the leave/absence set grows. An EMPTY value (null, undefined, '') is no day at all, so it is not worked.
+ * Single source for "is this a WORKED day?": false for RD/OFF, SPARE, AL, SICK and an empty value; true for
+ * everything else, RDW and worked times included. Shared by the Boxing Day day in lieu and the calendar
+ * renderer so the two cannot drift.
  * @param {string|null|undefined} shift
  * @returns {boolean}
  */
@@ -144,18 +116,13 @@ export function isWorkedShift(shift) {
 }
 
 /**
- * The pay grade this app has CONFIRMED rates and contract terms for, given a member's role — or
- * null when it has none. Null is not CEA: falling back to `GRADES.cea` would hand a Dispatcher or a
- * manager somebody else's pay presented as theirs.
+ * The pay grade this app has CONFIRMED rates and contract terms for, given a role — or null. Null is not CEA:
+ * falling back to `GRADES.cea` would hand a Dispatcher or a manager somebody else's pay presented as theirs.
+ * Dispatcher pay is not modelled (`.claude/rules/paycalc.md`): do not extend this map until a real payslip
+ * confirms a role.
  *
- * Dispatcher pay is not modelled because the rates and contractual terms are not on record — see
- * `.claude/rules/paycalc.md`. Do not invent them, and do not extend this map to a role until a real
- * payslip has confirmed it.
- *
- * LIVES HERE, NOT IN paycalc-settings.js: the Calendar's Year to Date notice must answer the same
- * question the Pay Calculator asks, without loading the paycalc module graph. paycalc-settings.js
- * re-exports it.
- *
+ * LIVES HERE, NOT IN paycalc-settings.js (which re-exports it): the Calendar's Year to Date notice asks the
+ * same question without loading the paycalc graph.
  * @param {string|undefined|null} role @returns {'cea'|'ces'|null}
  */
 export function gradeForRole(role) {
@@ -165,17 +132,11 @@ export function gradeForRole(role) {
 }
 
 /**
- * Project a member's annual-leave total for ONE calendar year and return the over-entitlement
- * overage, or null when still within entitlement. SINGLE SOURCE for the over-cap warning shown by
- * both AL write paths — the Change-a-Shift week editor and the AL booking flow. Its one caller is
- * `projectAlOverage` (admin-al-projection.js), which both paths use.
- *
- * That caller pre-filters Sundays (uncontracted) and each path's own exclusions into `existingALDates`:
- *  - the week editor excludes the dates this batch OVERWRITES or DELETES;
- *  - the booking flow passes ALL existing AL for the year.
- * A new date already present in `existingALDates` is never double-counted (re-booking a day that is
- * already AL doesn't consume a second entitlement day) — so both mechanisms reduce to the same maths.
- *
+ * Project a member's annual-leave total for ONE calendar year and return the over-entitlement overage, or
+ * null when within it. SINGLE SOURCE for the over-cap warning on both AL write paths, through
+ * `projectAlOverage` (admin-al-projection.js), which pre-filters Sundays and each path's exclusions into
+ * `existingALDates` (the week editor drops dates the batch overwrites or deletes; the booking flow passes
+ * all). A new date already in `existingALDates` is never double-counted.
  * @param {{ name: string, year: string, existingALDates: Set<string>, newALDates: string[], entitlement: number }} p
  *   name → member display name; year → "YYYY"; newALDates → the AL dates being written this year.
  * @returns {{ over: number, projectedTotal: number, headline: string, detail: string } | null}
@@ -193,20 +154,13 @@ export function projectAnnualLeaveOverage({ name, year, existingALDates, newALDa
     };
 }
 
-// ============================================
-// ROSTER PATTERNS
-// ============================================
-// Shift cycle arrays live in roster-cycle-data.js (pure data, no logic).
-// Imported here for getRosterForMember() and re-exported, so a module that already
-// imports from roster-data.js (the Link Designer does) need not import both files.
+// ── ROSTER PATTERNS ── The cycle arrays live in roster-cycle-data.js (pure data) and are re-exported here.
 import { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS } from './roster-cycle-data.js';
 import { isOtherValue, parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { isClockTime } from './clock-input.js';
 export { weeklyRoster, bilingualRoster, fixedRoster, cesRoster, dispatcherRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS };
 
-// ============================================
-// SHARED CONSTANTS
-// ============================================
+// ── SHARED CONSTANTS ──
 
 const DAY_KEYS    = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
@@ -220,14 +174,11 @@ export const TEAM_GRADES = ['CEA', 'CES', 'Dispatcher'];
 export const SWIPE_THRESHOLD = 75;   // Minimum px to count as an intentional swipe
 export const SWIPE_VELOCITY  = 0.4;  // px/ms — fast flick commits even below distance threshold
 
-// ============================================
-// CALENDAR DATE HELPERS
-// ============================================
-// Bank holidays, paydays and cut-offs are computed for a year on first use and cached — none is typed in.
+// ── CALENDAR DATE HELPERS ── Bank holidays, paydays and cut-offs are computed per year on first use and
+// cached.
 
 /**
- * Easter Sunday for a given year, via the Computus algorithm — the one copy of it: calculateBankHolidays
- * and isEasterSunday both read this.
+ * Easter Sunday by the Computus algorithm — the one copy.
  * @param {number} year
  * @returns {Date}
  */
@@ -249,9 +200,7 @@ export function computeEaster(year) {
     return new Date(year, month, day);
 }
 
-// ============================================
-// DATE UTILITIES — shared by index.html and admin.html
-// ============================================
+// ── DATE UTILITIES ──
 
 // Compare two dates by calendar day only (ignores time component)
 /** @param {Date} date1 @param {Date} date2 */
@@ -261,18 +210,9 @@ export function isSameDay(date1, date2) {
            date1.getFullYear() === date2.getFullYear();
 }
 
-// ============================================
-// SPECIAL (ONE-OFF) BANK HOLIDAYS
-// ============================================
-// For government-announced extra bank holidays (jubilees, coronations etc.)
-// that fall outside the standard algorithm. Add entries here as they are
-// announced. Format: { year: number, month: number (1-based), day: number }
-//
-// Historical examples (already past, kept for reference):
-//   { year: 2022, month: 6, day: 3 }  — Platinum Jubilee extra BH
-//   { year: 2023, month: 5, day: 8 }  — King's Coronation extra BH
-//
-// None currently scheduled for 2024–2030. The gov.uk check is a yearly row in MAINTENANCE_CALENDAR.md.
+// ── SPECIAL (ONE-OFF) BANK HOLIDAYS ── Government-announced extras outside the algorithm, e.g. { year: 2023,
+// month: 5, day: 8 } (month 1-based). None scheduled for 2024–2030; the gov.uk check is a yearly row in
+// MAINTENANCE_CALENDAR.md.
 /** @type {Array<any>} */
 const SPECIAL_BANK_HOLIDAYS = [
     // Add future one-off bank holidays here when announced by the government.
@@ -397,12 +337,10 @@ export function isEasterSunday(date) {
     return _getEasterSundaySet(date.getFullYear()).has(formatISO(date));
 }
 
-// Cache and calculator for paydays + cutoff dates.
-// _paydaySetCache / _cutoffSetCache store Sets of ISO strings for O(1) lookup.
-// A year's list holds the paydays that FALL in it, each with its cut-off — and from payday 6 Jan 2034
-// that cut-off is in the year BEFORE, where isCutoffDate and paydayForCutoff, which look
-// only in the date's own year, cannot see it. Beyond MAX_YEAR, so left alone and pinned by
-// roster-data.test.mjs, which fails the day MAX_YEAR reaches 2033.
+// Paydays + cut-offs, cached as Sets of ISO strings. A year's list holds the paydays that FALL in it; from
+// payday 6 Jan 2034 its cut-off is in the year BEFORE, where isCutoffDate and paydayForCutoff cannot see it.
+// Beyond MAX_YEAR, so left alone and pinned by roster-data.test.mjs, which fails the day MAX_YEAR reaches
+// 2033.
 const _paydayCache = new Map();
 const _paydaySetCache = new Map();
 const _cutoffSetCache = new Map();
@@ -470,9 +408,8 @@ function _getCutoffSet(year) {
 }
 
 /**
- * The ISO payday paired with a given cutoff ISO date, or null if not found.
- * Paydays shift backwards over bank holidays so the cutoff→payday gap isn't constant —
- * always pair by index, never a fixed offset.
+ * The ISO payday paired with a cut-off ISO date, or null. Paydays shift back over bank holidays, so always
+ * pair by index, never a fixed offset.
  * @param {string} cutoffIso "YYYY-MM-DD"
  * @returns {string|null}
  */
@@ -493,10 +430,7 @@ export function isCutoffDate(date) {
 }
 
 
-// ============================================
-// SPECIAL DAY BADGES — used by admin.html day rows
-// ============================================
-// Returns an array of { icon, title } objects for the given date.
+// ── SPECIAL DAY BADGES ── An array of { icon, title } for the date.
 
 /** @param {Date} date */
 export function getSpecialDayBadges(date) {
@@ -511,25 +445,17 @@ export function getSpecialDayBadges(date) {
     return badges;
 }
 
-// ============================================
-// ROSTER PATTERN VALIDATION
-// ============================================
+// ── ROSTER PATTERN VALIDATION ──
 
 /**
- * Validate all shift strings in every roster pattern object.
- * Valid values: 'RD', 'OFF', 'SPARE', a real 'HH:MM-HH:MM' whose ends differ, and — Monday to Saturday
- * only — a BARE Other-family flavour such as 'TRG' (`fixedRoster[3]`, a starter's training weeks).
- * Not 'AL' or 'RDW': they happen TO a day, as overrides, and RDW in a pattern is shown and never paid.
+ * Validate every shift string in every roster pattern, logging a console.error per invalid entry (run at load
+ * on localhost and with ?debug). Valid: 'RD', 'OFF', 'SPARE', a real 'HH:MM-HH:MM' whose ends differ, and —
+ * Monday to Saturday only — a BARE Other-family flavour such as 'TRG'. Not 'AL' or 'RDW': they happen TO a
+ * day, as overrides.
  *
- * WHY ONLY BARE, AND NEVER ON A SUNDAY. A TIME rides in `resolveEffectiveShift`'s `rdwTime` side
- * channel, which only the override ladder fills, so a pattern's 'TRG 09:00-16:00' would draw no time
- * in the cell while the day panel printed one. An 'RDW' marker is read by the pay engine only from an
- * override, so 'TRG RDW' would be shown as rest day working and paid as nothing. And an Other day can
- * never be a Sunday (OTHER_DAYS.md). A bare weekday flavour is drawn as the badge alone — a training
- * day whose hours nobody has rostered.
- *
- * Logs a console.error for every invalid entry so problems are caught at load time.
- * Called once automatically when the module loads (on localhost and with ?debug).
+ * WHY ONLY BARE, AND NEVER ON A SUNDAY: a time rides in `resolveEffectiveShift`'s `rdwTime`, which only
+ * overrides fill, so 'TRG 09:00-16:00' would draw no time in the cell while the day panel printed one; 'TRG
+ * RDW' would show as rest day working and pay nothing; and an Other day is never a Sunday (OTHER_DAYS.md).
  * @param {Record<string, Record<string, Record<string, string>>>} [rosters] the patterns to check —
  *   every roster type by default; a test passes its own rather than editing the shipped data.
  * @returns {number} how many cells failed
@@ -562,20 +488,14 @@ export function validateRosterPatterns(rosters = { weeklyRoster, bilingualRoster
     return errors;
 }
 
-// ============================================
-// SHIFT CLASSIFICATION — shared by both HTML files
-// ============================================
+// ── SHIFT CLASSIFICATION ──
 
-/**
- * Compiled once. Matches "HH:MM-HH:MM" shift time strings.
- * Used by isEarlyShift, isNightShift, getShiftClass, getShiftBadge.
- */
+/** Matches "HH:MM-HH:MM" shift time strings. */
 export const SHIFT_TIME_REGEX = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]-([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
 
 /**
- * Returns true if the date is Christmas Day (25 Dec) or Boxing Day (26 Dec).
- * Both are automatically Rest Days regardless of what the roster pattern says.
- * Boxing Day can still be overridden to RDW via Firestore for overtime.
+ * True on 25 and 26 December: automatically Rest Days whatever the pattern says; Boxing Day can still be
+ * overridden to RDW.
  * IMPORTANT: isChristmasRD must be applied before any Firestore override logic.
  * @param {Date} date
  * @returns {boolean}
@@ -588,7 +508,7 @@ export function isChristmasRD(date) {
 // — is built on top of this rule in christmas-leave.js, which also says why it is not here.
 
 /**
- * Returns true for shifts starting 04:00–10:59 (Early classification).
+ * Starts 04:00–10:59 (Early).
  * @param {string} timeStr  e.g. "06:00-14:00"
  * @returns {boolean}
  */
@@ -599,7 +519,7 @@ export function isEarlyShift(timeStr) {
 }
 
 /**
- * Returns true for shifts starting 21:00–03:59 (Night classification).
+ * Starts 21:00–03:59 (Night).
  * @param {string} timeStr  e.g. "21:30-05:30"
  * @returns {boolean}
  */
@@ -610,10 +530,8 @@ export function isNightShift(timeStr) {
 }
 
 /**
- * Classify a worked shift as 'early' | 'late' | 'night' for display.
- * A member's permanentShift always wins over the time-based classification.
- * Shared by the calendar day cells and the Team Week View so both render
- * the same kind for the same shift.
+ * Classify a worked shift as 'early' | 'late' | 'night'. A member's permanentShift always wins. Shared by the
+ * day cells and the Team Week View so both agree.
  * @param {string} timeStr  Shift value (e.g. "06:00-14:00")
  * @param {Partial<TeamMember>|null} [member] Team member — permanentShift is honoured if set
  * @returns {'early'|'late'|'night'}
@@ -631,8 +549,7 @@ export function getShiftKind(timeStr, member) {
 export const SHIFT_KIND_LABELS = Object.freeze({ early: 'Early shift', late: 'Late shift', night: 'Night shift' });
 
 /**
- * Returns a CSS class name for a shift value.
- * Used to apply day-cell background colours in both HTML files.
+ * The day-cell CSS class for a shift value.
  * @param {string} timeStr  Shift value (e.g. "RD", "06:00-14:00")
  * @returns {string}  CSS class name
  */
@@ -654,12 +571,9 @@ export function getShiftClass(timeStr) {
 }
 
 /**
- * A shift's BADGE, broken into its parts: the colour class, the emoji, and the word.
- *
- * `getShiftBadge` builds its HTML from this, and so does the calendar's day-detail panel, which
- * constructs real elements with `textContent` (markup out of a `data-` attribute is an injection
- * surface). Two builders would eventually give one shift two colours on one screen.
- *
+ * A shift's BADGE in parts: colour class, emoji, word. `getShiftBadge` and the day-detail panel (which builds
+ * real elements with `textContent` — markup from a `data-` attribute is an injection surface) both build from
+ * this, so one shift never gets two colours.
  * @param {string} timeStr
  * @param {Partial<TeamMember>|null} [member]  A member whose `permanentShift` forces the kind of every worked, timed shift,
  *   as `getShiftKind` honours it; the day panel passes it so it agrees with its cell. Omitted, the
@@ -687,8 +601,7 @@ export function shiftBadgeParts(timeStr, member) {
 }
 
 /**
- * Returns an HTML shift badge `<span>` for a shift value. Icon and label are separate child
- * `<span>`s so CSS on the parent .shift-badge decides stacked vs inline.
+ * An HTML badge `<span>`; icon and label are separate children so the parent's CSS decides stacked vs inline.
  * @param {string} timeStr  Shift value (e.g. "RD", "06:00-14:00")
  * @param {{showTime?: boolean, member?: Partial<TeamMember>|null}} [opts]  `showTime` renders a WORKED shift's badge as the time
  *   (`☀️ 06:20-14:20`) rather than its classification (`☀️ Early`), keeping the word in the
@@ -698,9 +611,8 @@ export function shiftBadgeParts(timeStr, member) {
  * @returns {string}  HTML string (safe — no user data interpolated)
  */
 export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean, member?: Partial<TeamMember>|null}} */ ({})) {
-    // `shiftBadgeParts`'s `title` is not read here: it is the EXPLANATION the day panel says in words —
-    // never a tooltip on the badge: an OS tooltip is a hover surface, and no phone shows one. The
-    // calendar does not ask for `showTime`: its cell already prints the time beside the badge.
+    // `title` is not read here: it is the explanation the day panel says in words — never a tooltip (no phone
+    // shows one). The calendar never asks for `showTime`: its cell already prints the time.
     const { cls, emoji, word, timed } = shiftBadgeParts(timeStr, opts.member);
     const attr = (opts.showTime && timed) ? ` aria-label="${word} shift, ${timeStr.replace('-', ' to ')}"`
         : '';
@@ -708,20 +620,14 @@ export function getShiftBadge(timeStr, opts = /** @type {{showTime?: boolean, me
     return `<span class="shift-badge ${cls}"${attr}><span aria-hidden="true">${emoji}</span><span>${body}</span></span>`;
 }
 
-// ============================================
-// ROSTER LOOKUP — shared by both HTML files
-// ============================================
+// ── ROSTER LOOKUP ──
 
 /**
- * Resolves a member's effective roster fields (rosterType, currentWeek) for a
- * given date, applying any scheduled `rosterChanges`. Returns the member
- * unchanged when there are no changes or none apply yet; otherwise returns a
- * shallow copy with the matching change's rosterType/currentWeek overlaid.
- * The change with the latest `from` (midnight, inclusive) ≤ date wins, whatever
- * the array's order; the ascending sort is still the authoring rule,
- * checked by roster-data.test.mjs and validateTeamMembers (calendar-member.js).
- * A change's `currentWeek` is REFERENCE-ANCHORED, like the base one
- * (.claude/rules/roster-data.md). Only the roster moves: `role` does not.
+ * A member's effective rosterType/currentWeek for a date, applying `rosterChanges`: the member unchanged, or
+ * a shallow copy with the latest change whose `from` (midnight, inclusive) ≤ date overlaid — whatever the
+ * array's order (ascending is still the authoring rule; roster-data.test.mjs and validateTeamMembers). A
+ * change's `currentWeek` is REFERENCE-ANCHORED (.claude/rules/roster-data.md). Only the roster moves: `role`
+ * does not.
  * @param {TeamMember} member  teamMembers entry
  * @param {Date}   date
  * @returns {TeamMember}  member, or a copy with effective roster fields
@@ -745,8 +651,7 @@ export function resolveMemberRoster(member, date) {
 }
 
 /**
- * Returns the roster week number (1-based, within the cycle) for a given date and member.
- * Each week runs Sunday–Saturday. Normalises to noon to avoid DST edge cases.
+ * The 1-based roster week within the cycle. Weeks run Sunday–Saturday; normalised to noon against DST.
  * @param {Date} date
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @returns {number}  Week number within the roster cycle
@@ -780,8 +685,7 @@ export function getWeekNumberForDate(date, member) {
 }
 
 /**
- * Returns the full roster descriptor for a member.
- * Returns an object with: type, data (the roster map), cycleLength, weekPrefix.
+ * The roster descriptor: type, data (the roster map), cycleLength, weekPrefix.
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {Date}   [date]  Optional — when supplied, applies any scheduled
  *                         `rosterChanges` so the descriptor matches that date.
@@ -802,8 +706,7 @@ export function getRosterForMember(member, date) {
 }
 
 /**
- * Returns the base roster shift for a member on a given date, before any Firestore overrides.
- * Applies the Christmas/Boxing Day RD rule before the roster lookup.
+ * The base roster shift before any Firestore override, with the Christmas/Boxing Day RD rule applied first.
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {Date}   date
  * @returns {string}  Shift value e.g. "RD", "06:00-14:00"
@@ -815,12 +718,9 @@ export function getBaseShift(member, date) {
 }
 
 /**
- * What the member's ROSTER PATTERN says for a date: `getBaseShift` WITHOUT the Christmas rule.
- *
- * Christmas leave needs the one fact `getBaseShift` deliberately hides — whether the member was due
- * at work on 25 or 26 December. It is the same lookup, not a copy: start-date suppression and roster
- * changes apply as for every other date, and `getBaseShift` is the Christmas rule on top of this.
- * **Use `getBaseShift` for everything else.** A bank holiday on a pattern that rests on them is RD here.
+ * What the ROSTER PATTERN says for a date: `getBaseShift` WITHOUT the Christmas rule — the one fact Christmas
+ * leave needs (was the member due at work on 25/26 December). The same lookup, not a copy. **Use
+ * `getBaseShift` for everything else.**
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {Date}   date
  * @returns {string}  Shift value e.g. "RD", "SPARE", "06:00-14:00"
@@ -840,14 +740,11 @@ export function getPatternShift(member, date) {
     return (data[weekNum] && data[weekNum][DAY_KEYS[date.getDay()]]) || 'RD';
 }
 
-// ============================================
-// SECURITY UTILITIES — shared by both HTML files
-// ============================================
+// ── SECURITY UTILITIES ──
 
 /**
- * Escapes special HTML characters to prevent XSS injection.
- * Use on all Firestore-sourced strings before inserting into innerHTML.
- * Handles null/undefined safely (returns '').
+ * Escape HTML special characters; use on every Firestore-sourced string bound for innerHTML. null/undefined →
+ * ''.
  * @param {string|null|undefined} str
  * @returns {string}
  */
@@ -862,11 +759,9 @@ export function escapeHtml(str) {
 }
 
 /**
- * Parse a numeric field value, first normalising the iOS smart hyphens/minus
- * signs and curly quotes that keyboards can insert — without this, parseFloat
- * silently returns NaN on otherwise-valid user input. Returns 0 for empty or
- * unparseable input. Single source for paycalc-app.js numVal() and the HPP rate
- * read in paycalc-hpp.js (which must agree with calculate()'s rate).
+ * Parse a numeric field, normalising the smart hyphens/minus signs and curly quotes iOS keyboards insert
+ * (parseFloat would silently give NaN). 0 for empty or unparseable. Single source for paycalc-app.js numVal()
+ * and the HPP rate (which must agree with calculate()'s).
  * @param {string|null|undefined} v - Raw field value.
  * @returns {number}
  */
@@ -875,19 +770,20 @@ export function parseSmartFloat(v) {
     return parseFloat(_cleanNumericString(v)) || 0;
 }
 
-/** Shared numeric-input cleaning: smart hyphens/minus → '-', curly quotes normalised; £ signs, thousands
- *  commas and EVERY space stripped — parseFloat stops at the first comma or space ("3 105.40" would read
- *  as £3). `\s` also covers the no-break, narrow and thin spaces a paste brings. @param {string|null|undefined} v */
+/**
+ * Numeric cleaning: smart hyphens → '-', quotes normalised; £, thousands commas and EVERY space stripped —
+ * parseFloat stops at the first comma or space ("3 105.40" would read as £3). `\s` covers pasted
+ * no-break/thin spaces. @param {string|null|undefined} v
+ */
 function _cleanNumericString(v) {
     const s = String(v)
         .replace(/[‐-―−−]/g, '-')
         .replace(/[‘’]/g, "'")
         .replace(/£/g, '')
         .replace(/\s+/g, '');
-    // ONE comma, with only digits after it, is a thousands separator only where it sits like one: a
-    // leading group of one to three digits not starting with 0, then exactly three ("1,234", "21,758").
-    // Anything else is a DECIMAL comma — a decimal-comma region's keypad offers "," ("21758,94", ",5").
-    // Dots before a decimal comma are then the thousands separators ("1.234,56").
+    // ONE comma with digits after it is a thousands separator only where it sits like one ("1,234",
+    // "21,758"); anything else is a DECIMAL comma ("21758,94", ",5"), and dots before it are thousands
+    // separators ("1.234,56").
     const one = /^(-?)([\d.]*),(\d+)$/.exec(s);
     if (one && !(one[3].length === 3 && /^[1-9]\d{0,2}$/.test(one[2]))) {
         return `${one[1]}${one[2].replace(/\./g, '')}.${one[3]}`;
@@ -896,10 +792,9 @@ function _cleanNumericString(v) {
 }
 
 /**
- * parseSmartFloat, but DISTINGUISHES "unusable" from zero: empty/missing input OR a non-empty
- * value that cannot be parsed returns null instead of 0. For the Year to Date fields an unparseable
- * remnant (a lone "." mid-edit) read as £0 would flip computeTax into cumulative mode and collapse
- * Income Tax to £0.00. Signed money fields read THIS and treat null as "not provided".
+ * parseSmartFloat that returns null, not 0, for empty or unparseable input: a mid-edit "." read as £0 in a
+ * Year to Date field would flip computeTax into cumulative mode and collapse Income Tax to £0.00. Signed
+ * money fields treat null as "not provided".
  * @param {string|null|undefined} v - Raw field value.
  * @returns {number|null}
  */
@@ -910,10 +805,8 @@ export function parseSmartFloatOrNull(v) {
 }
 
 /**
- * Derive up-to-two-letter initials from a member display name, for the
- * initials badge shown beside their name in the nav-panel footer.
- * "G. Miller" → "GM"; "C. Francisco-Charles" → "CF"; single-word names → first
- * letter only. Used by nav-panel-markup.js (footer badge).
+ * Up-to-two-letter initials for the nav-panel footer badge: "G. Miller" → "GM"; "C. Francisco-Charles" →
+ * "CF"; one word → one letter.
  * @param {string} name
  * @returns {string} 1–2 uppercase letters, or "?" if none can be derived
  */
@@ -926,10 +819,8 @@ export function avatarInitials(name) {
 }
 
 /**
- * Derive a stable background colour for a member's initials avatar from their
- * name, so the same person always gets the same colour. Returns an oklch()
- * string (consistent with the app's colour system) at a fixed lightness/chroma
- * that keeps white initials legible (WCAG AA) across the hue wheel.
+ * A stable oklch() colour per name for the initials avatar, at a lightness/chroma that keeps white initials
+ * WCAG AA across the hue wheel.
  * @param {string} name
  * @returns {string} CSS oklch() colour
  */
@@ -940,9 +831,7 @@ export function avatarHue(name) {
 }
 
 /**
- * Validate an email address. Requires a non-whitespace local part, an @ sign, a domain
- * with at least one dot, and a TLD of two or more characters.
- * Used by settings-app.js and operations-app.js — single authoritative validator.
+ * The single email validator: a local part, an @, a dotted domain, a TLD of two or more characters.
  * @param {string} v
  * @returns {boolean}
  */
@@ -951,11 +840,9 @@ export function isValidEmail(v) {
 }
 
 /**
- * True if `v` is a valid Chiltern WORK email — a valid address whose domain is exactly
- * `CONFIG.WORK_EMAIL_DOMAIN` (case-insensitive on the domain). The "@" anchor rejects look-alikes
- * (`x@evil-chilternrailways.co.uk`) and subdomains (`x@sub.chilternrailways.co.uk`). Mirrors the
- * staffContact write rule in firestore.rules — keep the two in sync. Single authoritative validator
- * for the work-email save paths (settings-app / operations-app / admin-app).
+ * A valid Chiltern WORK email: domain exactly `CONFIG.WORK_EMAIL_DOMAIN` (case-insensitive). The "@" anchor
+ * rejects look-alikes and subdomains. Mirrors the staffContact write rule in firestore.rules — keep the two
+ * in sync.
  * @param {string} v
  * @returns {boolean}
  */
@@ -966,12 +853,9 @@ export function isChilternWorkEmail(v) {
 }
 
 /**
- * The LOCAL PART of a work email — what a member actually types when the field shows
- * `@chilternrailways.co.uk` beside it.
- *
- * It strips ONLY our own domain: stripping any `@…` would let the save path complete a foreign
- * address back into a plausible wrong Chiltern one. A foreign domain stays visible so
- * `isChilternWorkEmail` can refuse it and the member can see why.
+ * The LOCAL PART of a work email — what a member types beside the `@chilternrailways.co.uk` suffix. Strips
+ * ONLY our domain: stripping any `@…` would let the save complete a foreign address into a plausible wrong
+ * Chiltern one, so a foreign domain stays visible for `isChilternWorkEmail` to refuse.
  * @param {string} v  a full address, or a local part already
  * @returns {string}
  */
@@ -983,14 +867,9 @@ export function workEmailLocalPart(v) {
 }
 
 /**
- * The inverse: the full address to SAVE, from whatever is in the field.
- *
- * Idempotent on our own domain (so it is safe to call on a value autofill already
- * completed), and it never rewrites a foreign domain onto ours — same reason as above.
- *
- * NOR AN ADDRESS WHOSE `@` WAS DELETED: text already ending in our domain (`x.ychilternrailways.co.uk`)
- * is what is left of an address, not a local part, so it is returned as it is, for `isValidEmail` to
- * refuse rather than completed into a valid-looking one.
+ * The inverse: the full address to SAVE. Idempotent on our domain (safe after autofill), never rewrites a
+ * foreign domain onto ours, and NOR AN ADDRESS WHOSE `@` WAS DELETED: text already ending in our domain is
+ * returned as it is, for `isValidEmail` to refuse.
  * @param {string} v  a local part, or a full address already
  * @returns {string}  '' when there is nothing to save
  */
@@ -1003,15 +882,13 @@ export function workEmailFrom(v) {
 }
 
 /**
- * Formats a Date object as a YYYY-MM-DD string using local time components.
- * Safer than toISOString().slice(0,10) which can return the previous day in
- * timezones behind UTC when the local time is near midnight.
+ * YYYY-MM-DD from local time components. Never toISOString().slice(0,10), which can give the previous day
+ * behind UTC near midnight.
  * @param {Date} d
  * @returns {string}  e.g. "2026-03-18"
  */
-// Small FIFO cache on date.getTime() — formatISO runs per-cell during render and in tight loops by
-// isBankHoliday/isPayday/isCutoffDate. Full, it drops the OLDEST entry (a hit does not refresh one).
-// _isoCache is declared near the top of the file to avoid TDZ during module load.
+// Small FIFO cache on date.getTime() (formatISO runs per cell and in the payday/bank-holiday loops); full, it
+// drops the OLDEST entry. `_isoCache` is declared at the top to avoid the TDZ.
 export function formatISO(d) {
     const k = d.getTime();
     const cached = _isoCache.get(k);
@@ -1023,10 +900,8 @@ export function formatISO(d) {
 }
 
 /**
- * Parse a "YYYY-MM-DD" string to a Date at LOCAL NOON — the read-side inverse of formatISO().
- * The noon anchor (not midnight) avoids the DST/BST off-by-one where `new Date("YYYY-MM-DD")`
- * (parsed as UTC midnight) becomes the PREVIOUS day in timezones behind UTC. Always use this instead
- * of inlining `new Date(str + 'T12:00:00')`, so the noon convention can't be forgotten.
+ * Parse "YYYY-MM-DD" at LOCAL NOON — the inverse of formatISO(). Noon avoids the DST/BST off-by-one of `new
+ * Date("YYYY-MM-DD")` (UTC midnight). Always use this rather than inlining `new Date(str + 'T12:00:00')`.
  * @param {string} dateStr  "YYYY-MM-DD"
  * @returns {Date}
  */
@@ -1035,8 +910,7 @@ export function parseISODate(dateStr) {
 }
 
 /**
- * Returns true if the ISO date string falls on a Sunday.
- * Sundays are uncontracted for all staff — they never count as AL or sick days.
+ * True on a Sunday — uncontracted for all staff, so never AL or an absence.
  * @param {string} dateStr  YYYY-MM-DD
  * @returns {boolean}
  */
@@ -1044,31 +918,26 @@ export function isSunday(dateStr) {
     return parseISODate(dateStr).getDay() === 0;
 }
 
-// Run validations immediately at module load.
-// Production: skip the scan of every cell of every pattern, to speed up first paint.
-// Dev/debug: opt-in via localhost or ?debug=1 query string.
+// Validate at load on localhost or ?debug=1 only — production skips the full scan for first paint.
 if (typeof location !== 'undefined' &&
     (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ||
      location.search.includes('debug'))) {
     validateRosterPatterns();
 }
 
-// The real payslip actuals live OUT of the repository, in the gitignored
-// test-fixtures/payslip-actuals.local.js (see test-fixtures/payslip-actuals.example.js) — the Pages
-// mirror serves the repo root. Do not re-add real pay figures to any served file.
+// Real payslip actuals live OUT of the repository (gitignored test-fixtures/payslip-actuals.local.js; see the
+// .example.js) — the Pages mirror serves the repo root. Do not re-add real pay figures to any served file.
 /**
- * Returns non-hidden teamMembers for a login grade dropdown.
- * Centralises the member-filtering logic shared by all login overlays.
+ * The non-hidden teamMembers for a login grade list — shared by every login overlay.
  * @param {string} grade - 'CEA' | 'CES' | 'Dispatcher' | 'Management' | 'Other Staff'
  * @returns {typeof teamMembers}
  */
 export function getMembersForGrade(grade) {
     if (!grade) return [];
-    // ⚠️ Management deliberately does NOT filter on `hidden`: every ACTIVE manager row carries
-    // `hidden: true` — so `!m.hidden` here would empty the Management login group, locking every
-    // manager out AND letting "Disable accounts for leavers" disable every manager account (they'd
-    // vanish from `activeMembers`, which generate-roster-members.mjs builds from this). A manager/clerk
-    // LEAVER is offboarded by removing their row (and their CONFIG.MANAGER_NAMES entry) — not by `hidden`.
+    // ⚠️ Management deliberately does NOT filter on `hidden`: every ACTIVE manager row carries `hidden:
+    // true`, so `!m.hidden` would empty the Management login group AND let "Disable accounts for leavers"
+    // disable every manager (they would vanish from `activeMembers`). A manager/clerk LEAVER is offboarded by
+    // removing their row (and their CONFIG.MANAGER_NAMES entry) — not by `hidden`.
     if (grade === 'Management') return teamMembers.filter(m => m.managerOnly);
     // Other Staff carry `hidden: true` for the same reason as managers, and are chosen the same way: by their flag.
     if (grade === 'Other Staff') return teamMembers.filter(isOtherStaff);
@@ -1076,9 +945,8 @@ export function getMembersForGrade(grade) {
 }
 
 /**
- * Everybody who can sign in, grade by grade in `CONFIG.GRADE_ORDER`: the sign-in's own lists, joined. The ONE answer
- * to "who has a login" — the server's `activeMembers` (generate-roster-members.mjs) and Operations' account list both
- * read it; do not spell it out again.
+ * Everybody who can sign in, grade by grade in `CONFIG.GRADE_ORDER`. The ONE answer to "who has a login" —
+ * the server's `activeMembers` and Operations' account list both read it; do not spell it out again.
  * @returns {typeof teamMembers}
  */
 export function signInMembers() {
@@ -1086,8 +954,8 @@ export function signInMembers() {
 }
 
 /**
- * Is this roster row an "Other Staff" login (roster-member-data.js → `otherStaff`, owner, 23 Nov 2026)? Read through
- * here rather than as `m.otherStaff`, which the inferred row type does not know until a row carries the field.
+ * Is this row an "Other Staff" login (roster-member-data.js → `otherStaff`, owner, 23 Nov 2026)? Read through
+ * here: the inferred row type does not know `m.otherStaff` until a row carries it.
  * @param {TeamMember|null|undefined} member  a teamMembers row
  * @returns {boolean}
  */
