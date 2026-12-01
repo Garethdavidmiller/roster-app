@@ -1,68 +1,23 @@
 // @ts-check
-// admin-al-week-save.js — what a week-grid save does about the ANNUAL LEAVE in it.
+// admin-al-week-save.js — what a week-grid save does about the ANNUAL LEAVE in it: which leave it writes,
+// which days it leaves alone, and whether the year is over-booked. No DOM, no Firestore, no state (the DOM
+// half is admin-app.js; what a date MEANS is admin-al-projection.js).
 //
-// ── WHY THIS IS ITS OWN MODULE ─────────────────────────────────────────────────────────────────
+// TWO ORDERINGS THAT ARE LOAD-BEARING:
+//   1. THE DROP COMES BEFORE `exclude`: `exclude` names the dates this batch OVERWRITES; a day answered "rest
+//      day — free" is not written, so counting it would hide a day of existing leave from the check.
+//   2. THE OVERAGE READS THE PROJECTION'S `consuming`, not the batch: a rest day just declared swapped is not
+//      yet a `shift` anywhere, so re-deriving would let a member with one day left book two.
+// Days left alone are RETURNED, never silently dropped — the receipt names them.
 //
-// The week grid's Save handler collects rows, validates them, and writes. Everything in that
-// sequence is about the DOM — which rows are staged, which turned red, which button to disable —
-// except one stretch in the middle, which is a decision about leave: given the rows, the record and
-// the admin's swap answers, WHICH leave does this save write, which days does it deliberately leave
-// alone, and does the result over-book somebody's year?
+// FROM 30 NOV 2026 THE GRID ASKS NOTHING "FREE" (owner): the warning has one answer, "Use a leave day", so a
+// rest day is accepted (written, counting) or unanswered (withheld, named). The "free" path remains for 25/26
+// December (dropped unasked) and a caller's `false`. The grid's rest days are `restDayLeaveDates`
+// (`askRecordedRest`).
 //
-// That stretch had grown to twenty lines inside a 1,700-line `init()`, behind the session guard and
-// the Firestore client, which is to say it could not be run outside a browser and was covered only
-// through the page. An external review of v23.89 named it as the extraction due before Admin gains
-// any more logic: `admin-app.js` was at 1,694 lines against a 1,700 cap, with `admin-week-editor.js`
-// at 950/950 and `admin-overrides.js` at 553/560 beside it. Three cooperating files at their ceiling
-// is not a place to add a twenty-first line.
-//
-// ── THE SPLIT, AND WHERE THE LINE IS ───────────────────────────────────────────────────────────
-//
-//   `admin-al-projection.js`  what a date MEANS — does it cost a day, is it asked about, is it
-//                             written at all. One rule, read by both booking surfaces.
-//   THIS MODULE               what one SAVE does with a batch of them — the sequence, in order,
-//                             including the two orderings that are easy to get wrong (below).
-//   `admin-app.js`            the DOM half that is left: show the confirmation bar, or commit.
-//
-// So this takes no DOM, no Firestore handle and no module state: the caller passes the member, the
-// batch, the override map, this save's answers and the year's records, and gets back the batch to
-// write, the days left alone, and the over-entitlement message or `null`.
-//
-// ── TWO ORDERINGS THAT ARE LOAD-BEARING ────────────────────────────────────────────────────────
-//
-//   1. THE DROP COMES BEFORE `exclude`. `exclude` names the dates this batch OVERWRITES, so they
-//      are not double-counted against the year. A day answered "rest day — free" is not written at
-//      all, so it overwrites nothing — counting it would hide a day of somebody's existing
-//      leave from the entitlement check.
-//   2. THE OVERAGE READS THE PROJECTION'S `consuming`, not the batch. The two differ on exactly the
-//      case the question was introduced for: a rest day the admin has just declared swapped is not
-//      yet a `shift` override anywhere, so anything re-deriving from the stored record would filter
-//      it out as REST and let a member with one day left be booked two with no bar.
-//
-// The days it leaves alone are RETURNED rather than dropped, because a save that silently discards a
-// staged row is the defect this whole area exists to end — the receipt names them.
-//
-// ── FROM 30 NOV 2026 THE GRID ASKS NOTHING "FREE" (owner) ───────────────────────────────────────
-//
-// The grid's swap question became a WARNING with one answer, "Use a leave day": the collector hands this
-// only acceptances (`swapAnswers` true), so a rest day is either accepted — written, counting — or
-// unanswered, withheld and named (`unanswered`, below). The answered-"free" path is kept for what still
-// reaches it: Christmas Day and Boxing Day, which the projection drops unasked, and a `false` a caller
-// may pass. The grid's rest days are `restDayLeaveDates` (`askRecordedRest`): a rest day recorded on the
-// day is warned about too.
-//
-// ── AND "LEFT ALONE" IS TWO DIFFERENT DAYS (v23.93, external review of v23.92) ──────────────────
-//
-// A day answered "rest day — free" may already HOLD leave. That is not hypothetical: every
-// annual-leave document the week grid wrote onto a rest day before v23.88 is a record with no
-// `replacedType` provenance, which `al-swapped-days.js` correctly re-asks about. Answer "free" and
-// nothing is written — right, because answering a question is not an instruction to delete, and the
-// untick path owns removal — but the document stands, and the Calendar goes on showing 🏖️ AL.
-//
-// Reported as one list, that day and a genuinely empty one both came back as "no leave recorded",
-// so the receipt contradicted the calendar the manager was about to look at. `keptLeave` is the
-// subset that still holds leave, so the receipt can say which is which. It is a SUBSET of `skipped`,
-// not a replacement for it: every answered-free day is still named, exactly as before.
+// "LEFT ALONE" IS TWO DIFFERENT DAYS: a day answered free may already HOLD leave (old records without
+// `replacedType`) — answering is not an instruction to delete, so the Calendar still shows 🏖️. `keptLeave`
+// is that SUBSET of `skipped`, so the receipt can say which is which.
 
 import { projectAlBooking, projectAlOverage, overridesAfterSave } from './admin-al-projection.js';
 
@@ -145,25 +100,11 @@ export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
         });
     }
 
-    // ── AN UNANSWERED REST DAY IS NEVER WRITTEN ────────────────────────────────────────────────
-    //
-    // `projectAlBooking`'s own contract says an unanswered day "blocks the save", and this planner
-    // computed the set and threw it away: the batch still carried the day and `consuming` did not,
-    // so the leave was RECORDED AND COST NOTHING — the exact failure v23.75 exists to prevent, and
-    // the one that lost three of a member's days before anybody counted.
-    //
-    // The coordinator's per-row check is what names the day, and it fires first in every ordinary
-    // save. It cannot fire when its input is STALE, and that is reachable rather than theoretical:
-    // `row.dataset.alSwapAsk` is written ONCE per row by `renderWeekGrid`, while this reads
-    // `buildMemberDateMap` at save time, and a read landing while edits are staged deliberately leaves
-    // the grid alone (admin-override-store.js; the page's own writes redraw the days they touch,
-    // admin-own-write.js). A colleague deleting an AL that carried `replacedType: 'shift'` from a base
-    // rest day turns a not-asked row into an asked one with no question on screen.
-    //
-    // So the decision lives HERE, beside the projection that makes it, and the surfaces keep the
-    // message — which is the whole reason this module exists (see its header: one decision, no
-    // second copy to forget). Withholding is the safe direction: a day not recorded is visible and
-    // recoverable, leave that costs nothing is neither until somebody counts the year.
+    // AN UNANSWERED REST DAY IS NEVER WRITTEN (`projectAlBooking`: it "blocks the save"); written, the leave
+    // cost nothing. The coordinator's per-row check usually names it first, but its input can be STALE
+    // (`row.dataset.alSwapAsk` is written once per render, while a colleague's delete can turn a row into an
+    // asked one with no question on screen). So the decision lives HERE beside the projection. Withholding is
+    // the safe direction: a day not recorded is visible; free leave is not until somebody counts.
     if (proj.unanswered.length) {
         const open = new Set(proj.unanswered);
         batch = batch.filter(e => !(e.type === 'annual_leave' && open.has(e.date)));

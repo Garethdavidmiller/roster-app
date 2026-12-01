@@ -2,36 +2,17 @@
 /**
  * roster-alignment.js — is a roster read trustworthy, or is it a day out?
  *
- * Owns: the ONE question "does this parsed week belong to the days it claims?", per member and
- *   across the whole read — and the week the upload form offers before anybody picks one, the only
- *   way a read lands a whole WEEK out (`defaultWeekEnding`).
- * Does NOT own: the parse (functions/roster-parse-helpers.js), the review states or the writes
- *   (roster-review-states.js), or the review markup (operations-roster-upload.js).
- * Edit here for: the drift detector, the block threshold, how a batch signature is judged, or the
- *   default week ending.
- * Read first: `.claude/rules/roster-import.md` — the import's whole contract, including why this
- *   module is the only INDEPENDENT witness among the first three day-drift layers.
+ * Owns: the ONE question "does this parsed week belong to the days it claims?", per member and across the
+ * read, and the week the upload form offers before anybody picks one (`defaultWeekEnding` — the only way a
+ * read lands a whole WEEK out). Not the parse (functions/roster-parse-helpers.js), the review states
+ * (roster-review-states.js) or the markup (operations-roster-upload.js). Read first:
+ * `.claude/rules/roster-import.md`.
  *
- * ── WHY THIS IS ITS OWN MODULE (v22.16, external review) ───────────────────────────────────────
- *
- * It is the import's only AI-INDEPENDENT evidence drawn from the member's own pattern, and that
- * makes it a domain rule rather than coordination.
- *
- * The row read, the Sunday scan and the column scan all come from ONE model call looking at ONE
- * PDF. They are not independent witnesses, and the failure that prompted this proves it: when the
- * model visually collapses the blank Sunday cell and repeats that same positional mistake across
- * all three channels, every server-side check agrees with the wrong answer and a whole week is
- * written onto the wrong days. Nothing errors. Staff come in on the wrong day.
- *
- * What this module compares against is not the model at all — it is the member's own rotating base
- * pattern, which the PDF cannot influence. That is the whole value, and it is why the decision has
- * to be reachable, testable and stated in one place rather than computed inside a 1,400-line
- * coordinator at render time.
- *
- * Extracting it was forced by the ratchet, and the ratchet was right: the coordinator had grown by
- * 135 lines of RULE. It also has a second payoff the ratchet did not promise — this module imports
- * no Firebase, so the detector loads in Node, and a test can build a shifted-week fixture from the
- * real roster instead of hard-coding member names that go stale.
+ * The import's only AI-INDEPENDENT evidence: the row read, the Sunday scan and the column scan all come from
+ * ONE model call on ONE PDF, and a collapsed blank Sunday repeated across all three makes every server check
+ * agree with the wrong answer — a whole week on the wrong days, nothing erroring. This compares against the
+ * member's own base pattern, which the PDF cannot influence. Firebase-free, so a test builds a shifted-week
+ * fixture from the real roster.
  */
 
 import { teamMembers, getBaseShift, parseISODate, formatISO } from './roster-data.js';
@@ -64,20 +45,11 @@ export function defaultWeekEnding(now) {
 /** @typedef {'left'|'right'|'geometry'} Drift */
 
 /**
- * Detect a parsed row that looks shifted by ONE DAY against the member's own base roster —
- * the one signal fully independent of the AI (both the row read AND the column-scan cross-check
- * come from the same model looking at the same PDF, so they can, rarely, misread identically;
- * the base rotating pattern cannot).
- *
- * Correlates the parsed week against the base roster at offsets −1 / 0 / +1: if a ±1 alignment
- * matches ≥ 3 MORE days than the correct alignment (and ≥ 5 of 7 overall), the row very probably
- * drifted a day in the parse. Rotating rosters make adjacent days differ most weeks, so a genuine
- * override-heavy week (sparse changes) doesn't correlate at ±1 — while a drifted row mismatches
- * nearly everywhere at offset 0 and snaps into place at ±1. Fixed-pattern members (same time all
- * week) score similarly at every offset, so the ≥3 improvement bar keeps them silent.
- *
- * Pure (no DOM); returns 'left' (values belong one day LATER — row slid left), 'right', or null.
- *
+ * Detect a parsed row shifted ONE DAY against the member's base roster — the signal independent of the AI.
+ * Correlates at offsets −1 / 0 / +1: a ±1 alignment matching ≥ 3 MORE days than 0 (and ≥ 5 of 7) means the
+ * row very probably drifted. Rotating rosters differ day to day, so a sparse override week does not correlate
+ * at ±1; fixed-pattern members score alike at every offset, so the ≥3 bar keeps them silent. Pure; 'left'
+ * (values belong a day LATER), 'right', or null.
  * @param {TeamMember|null|undefined} member       teamMembers entry
  * @param {Record<string,string>} shifts   parsed { date: value }
  * @param {string[]} dates   the week's 7 ISO dates
@@ -124,29 +96,14 @@ export function detectShiftedRow(member, shifts, dates) {
 export const ALIGNMENT_BLOCK_THRESHOLD = 3;
 
 /**
- * The roster-level alignment verdict — the CIRCUIT BREAKER (v22.16, external review).
- *
- * ── WHY A WHOLE-ROSTER VERDICT AND NOT JUST PER-ROW WARNINGS ────────────────────────────────────
- *
- * The row read, the Sunday scan and the column scan all come from ONE model call looking at one
- * PDF. They are not independent evidence, and the failure this defends against proves it: when the
- * model visually collapses the blank Sunday cell and repeats that mistake consistently across all
- * three channels, every server-side check agrees with the wrong answer and the shifted week
- * survives. `detectShiftedRow` is the only signal that does not come from the model — it compares
- * the parsed week against the member's own rotating base pattern — but it was WARN-ONLY, with
- * every change still ticked, so the last line of defence asked a tired admin to notice.
- *
- * A systematic one-day displacement across several people is overwhelmingly more likely to be a
- * parser failure than several employees independently changing their whole roster in the same
- * direction in the same week. When it looks like that, the software knows enough to refuse.
- *
- * Deliberately: NO per-row override and NO "save anyway" when blocked. A systematic misread makes
- * the WHOLE read untrustworthy, including the rows that happen to look fine — the rows that agree
- * with the base roster are exactly the rows a shift would leave looking unremarkable.
- *
- * It fails OPEN on absent evidence: no `parsed` rows and no `geometryRefused` list give a clear
- * verdict, never a block — `geometryCopy` is what tells the admin a witness did not run.
- *
+ * The roster-level verdict — the CIRCUIT BREAKER. `detectShiftedRow` was warn-only with every change still
+ * ticked, asking a tired admin to notice. A systematic one-day displacement across several people is
+ * overwhelmingly a parser failure, so the software refuses.
+ * Deliberately NO per-row override and NO "save anyway" when blocked: a systematic misread makes the WHOLE
+ * read untrustworthy, and the rows that agree with the base are exactly the ones a shift leaves looking
+ * unremarkable.
+ * It fails OPEN on absent evidence (no `parsed` rows, no `geometryRefused`): `geometryCopy` says when a
+ * witness did not run.
  * @param {{parsed: {memberName: string, shifts: Record<string,string>}[], dates: string[], geometryRefused?: string[]}} parsedResult
  * @returns {{ byMember: Map<string, Drift>, blocked: boolean,
  *             direction: 'left'|'right'|null, suspects: string[], geometryRefused: string[] }}
@@ -195,31 +152,14 @@ export function assessRosterAlignment(parsedResult) {
 }
 
 /**
- * Did the PDF's own grid actually get consulted, and what does the admin need to know if it did
- * not?
- *
- * **The witness is fail-open by design, and a fail-open check nobody can see is indistinguishable
- * from one that passed.** The server has reported `geometry.status` since the witness shipped, and
- * for nine versions no client read it: a file with no text layer, a page pdf.js could not parse, a
- * `pdfjs-dist` that failed to load — every one of those produced a review that looked exactly like
- * a review where the grid had agreed with every cell (v22.39 external review).
- *
- * The three answers are deliberately not symmetrical:
- *
- * · `complete` says NOTHING. It ran on every row, so there is no exception to report — and a green
- *   "✓ layout checked" badge would be a claim the admin never asked for, on a surface whose whole
- *   discipline is that an absence of warnings is the good state.
- * · `partial` names the arithmetic. The refusals it DID find are already on the rows; what this
- *   adds is that some rows were never asked about, which is the part no row can say for itself.
- * · `unavailable`, **including a response with no `geometry` field at all**, says the check did
- *   not happen. Absence is read as "did not run" rather than "ran and found nothing", because the
- *   alternative is the exact failure this function exists to end.
- *
- * It deliberately does NOT untick anything. Whether a missing second witness should also fail the
- * whole read closed is a real question and an owner decision — the base-roster detector is still
- * running, so the import is no weaker than it was before geometry existed, and quietly promoting
- * "we could not check" to "we refuse" would block imports on any PDF pdf.js dislikes.
- *
+ * Did the PDF's own grid get consulted, and what must the admin know if not? **A fail-open check nobody can
+ * see is indistinguishable from one that passed** (no client read `geometry.status` for nine versions).
+ * · `complete` says NOTHING — a "✓ layout checked" badge would break the surface's rule that no warnings is
+ * the good state.
+ * · `partial` names the arithmetic: the rows never asked about, which no row can say for itself.
+ * · `unavailable`, **including a response with no `geometry` field**, says the check did not happen.
+ * It does NOT untick anything: whether a missing witness should fail the read closed is an owner decision,
+ * and the base-roster detector still runs.
  * @param {{ status?: string, checked?: number, total?: number }} [geometry]
  * @returns {string} HTML, or '' when there is nothing to say
  */
