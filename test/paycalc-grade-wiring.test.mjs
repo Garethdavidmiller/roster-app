@@ -16,8 +16,9 @@
  */
 import { test, describe, before, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const _ls = new Map();
+const { store: _ls } = installMemoryStorage();
 /** @type {{ name: string }|null} */
 let _session = null;
 /** The roster the module under test reads: the REAL rows, plus any a case adds. */
@@ -40,15 +41,6 @@ mock.module('../session.js', {
         getSession: () => _session, saveSession: () => {}, clearSession: async () => {},
         ensureFirebaseSession: async () => {}, sessionReady: Promise.resolve(),
         resolveSession: () => {},
-    },
-});
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: (/** @type {string} */ k) => (_ls.has(k) ? _ls.get(k) : null),
-        lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
-        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => ({ ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
-        lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
-        lsMove: () => false,
     },
 });
 const _realRosterData = await import('../roster-data.js?real');

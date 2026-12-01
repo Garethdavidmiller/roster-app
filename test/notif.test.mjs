@@ -11,8 +11,9 @@
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-// ── firebase-client + ls mocks (spies the tests inspect) ──────────────────────
+// ── the firebase-client mock (spies the tests inspect); ls.js is real, over memory storage ──────────────────────
 let _saveCalls = 0;
 let _saveThrows = false;   // structural failure — savePushSubscription throws 'push/subscription-missing-keys' (keyless sub — review B2)
 let _saveThrowsTransient = false;   // transient failure — an offline/Firestore blip (a DIFFERENT, non-structural error)
@@ -22,20 +23,13 @@ let _deleteThrows = false;   // the rule refused the delete — no owner session
 let _deleteHangs = false;    // the delete starts and never settles — a network that stopped answering
 let _lastDeletedEndpoint = null;
 let _uid = null;             // the signed-in Firebase uid (currentAuthUid) — null in every older test
-const _ls = new Map();
+const { store: _ls } = installMemoryStorage();
 
 mock.module('../firebase-client.js', {
     namedExports: {
         savePushSubscription:   async () => { _saveCalls++; if (_saveThrows) throw new Error('push/subscription-missing-keys'); if (_saveThrowsTransient) throw new Error('unavailable'); if (_saveHangs) await new Promise(() => {}); },
         currentAuthUid:         () => _uid,
         deletePushSubscription: async (/** @type {string} */ endpoint) => { _deleteCalls++; _lastDeletedEndpoint = endpoint; if (_deleteThrows) throw new Error('push/no-owner-session'); if (_deleteHangs) await new Promise(() => {}); },
-    },
-});
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: (/** @type {string} */ k) => (_ls.has(k) ? _ls.get(k) : null),
-        lsSet: (/** @type {string} */ k, /** @type {string} */ v) => { _ls.set(k, String(v)); },
-        lsDel: (/** @type {string} */ k) => { _ls.delete(k); },
     },
 });
 

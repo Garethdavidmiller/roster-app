@@ -8,7 +8,7 @@
  * Mock strategy (mirrors paycalc-hpp.test.mjs):
  *   paycalc-periods.js  — mocked with a controllable getPeriods()
  *   paycalc-settings.js — mocked: cea / 140 contracted / no pro-rate / £147.36 pension / £21.49
- *   ls.js / roster-data.js — mocked (no Firebase transitive deps)
+ *   roster-data.js — mocked (no Firebase transitive deps); ls.js is real, over memory storage
  *   paycalc-calc.js / paycalc-migrations.js / paycalc-hpp-reads.js — REAL (pure), so the per-payslip
  *     figures assert the same engine calculate() uses.
  *
@@ -17,13 +17,13 @@
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
-const _ls = new Map();
-/** Keys whose read storage refuses (`lsGetChecked` → `ok: false`). */
-const _fail = new Set();
+// The REAL ls.js over memory storage; `_fail` holds keys whose read storage refuses (`lsGetChecked` → `ok: false`).
+const { store: _ls, refuse: { read: _fail } } = installMemoryStorage();
 /** @type {any[]} */
 let _periods = [];
 /** Controllable pro-rate factor per period (default 1 = long-server). A joiner test sets 0 for
@@ -70,23 +70,6 @@ mock.module('../paycalc-settings.js', {
         joinerDefaultPension: /** @param {any} p @param {number} [f] */ (p, f = _proRate(p)) => (_optedOut(p) ? 0 : 147.36) * f,
         isPensionOptedOut:    /** @param {any} p */ p => _optedOut(p),
         isPeriodPriced:       () => true,   // a refused payslip: paycalc-grade-wiring.test.mjs
-    },
-});
-
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet:  k      => _ls.has(k) ? _ls.get(k) : null,
-        lsSet:  (k, v) => { _ls.set(k, String(v)); },
-        lsDel:  k      => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; },
-        lsKeys: ()     => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
-        // The real semantics, not a stub that always succeeds: these mocks back onto a Map
-        // that cannot fail, so both simply mirror what ls.js does when storage works.
-        lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
-        lsMove: (/** @type {string} */ a, /** @type {string} */ b, /** @type {any} */ v) => {
-            const val = v === undefined ? (_ls.has(a) ? _ls.get(a) : null) : v;
-            if (val === null) return false;
-            _ls.set(b, String(val)); _ls.delete(a); return true;
-        },
     },
 });
 

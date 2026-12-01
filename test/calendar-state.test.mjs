@@ -9,16 +9,10 @@
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const store = new Map();
+const { store } = installMemoryStorage();
 
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: k      => (store.has(k) ? store.get(k) : null),
-        lsSet: (k, v) => { store.set(k, String(v)); },
-        lsDel: k      => { store.delete(k); },
-    },
-});
 mock.module('../roster-data.js', {
     namedExports: { CONFIG: { MIN_YEAR: 2024, MAX_YEAR: 2030 } },
 });

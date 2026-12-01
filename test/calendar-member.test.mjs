@@ -9,8 +9,9 @@
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const store = new Map();
+const { store } = installMemoryStorage();
 let _session = null;
 
 const FAKE_MEMBERS = [
@@ -27,13 +28,6 @@ const FAKE_MEMBERS = [
 const { teamMembers: LIVE_MEMBERS, CONFIG: REAL_CONFIG, isOtherStaff, fixedRoster } = await import('../roster-data.js?real');
 const { getALEntitlement: realGetALEntitlement } = await import('../al-contract.js?real');
 
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: k      => (store.has(k) ? store.get(k) : null),
-        lsSet: (k, v) => { store.set(k, String(v)); },
-        lsDel: k      => { store.delete(k); },
-    },
-});
 mock.module('../session.js', {
     namedExports: {
         getSession:     () => _session,

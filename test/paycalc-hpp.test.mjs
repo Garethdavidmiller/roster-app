@@ -18,15 +18,15 @@
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { RATE_125, RATE_150, RATE_300, awardRatesFor, getRateForPeriod as _rateForPeriod, isPreAwardPeriod as _preAward, taxYearForPeriod as _tyOf } from '../paycalc-calc.js';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // ── Mock-controllable state ───────────────────────────────────────────────────
 
-const _ls = new Map();
-/** Keys whose read storage refuses (`lsGetChecked` → `ok: false`, `lsGet` → null, as ls.js's). */
-const _fail = new Set();
+// The REAL ls.js over memory storage; `_fail` holds keys whose read storage refuses (`lsGetChecked` → `ok: false`).
+const { store: _ls, refuse: { read: _fail } } = installMemoryStorage();
 let _hasBankHolidayVal = false;
 let _hasBoxingDayVal   = false;
 /** The joining factor: one figure for every payslip, or a function of the payslip where a test needs the year's
@@ -78,23 +78,6 @@ mock.module('../paycalc-settings.js', {
         // Every payslip here is worked under a grade with rates; a refused one is
         // paycalc-grade-wiring.test.mjs's, through the real settings module.
         isPeriodPriced:    () => true,
-    },
-});
-
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet:  k      => !_fail.has(k) && _ls.has(k) ? _ls.get(k) : null,
-        lsSet:  (k, v) => { _ls.set(k, String(v)); },
-        lsDel:  k      => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; },
-        lsKeys: ()     => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
-        // The real semantics, not a stub that always succeeds: these mocks back onto a Map
-        // that cannot fail, so both simply mirror what ls.js does when storage works.
-        lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
-        lsMove: (/** @type {string} */ a, /** @type {string} */ b, /** @type {any} */ v) => {
-            const val = v === undefined ? (_ls.has(a) ? _ls.get(a) : null) : v;
-            if (val === null) return false;
-            _ls.set(b, String(val)); _ls.delete(a); return true;
-        },
     },
 });
 

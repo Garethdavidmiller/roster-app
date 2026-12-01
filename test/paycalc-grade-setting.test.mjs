@@ -12,12 +12,11 @@
  */
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-const _ls = new Map();
-/** Keys whose read storage refuses — `lsGetChecked` answers `ok: false`, and `lsGet` null, as ls.js's. */
-const _fail = new Set();
-/** Keys whose verified delete does not verify — `lsDelVerified` answers false and the key stays. */
-const _delRefuse = new Set();
+// The REAL ls.js over memory storage. `_fail`: keys whose read storage refuses (`lsGetChecked` answers `ok: false`,
+// `lsGet` null). `_delRefuse`: keys whose removal storage refuses (`lsDelVerified` answers false and the key stays).
+const { store: _ls, refuse: { read: _fail, remove: _delRefuse } } = installMemoryStorage();
 /** @type {{ name: string }|null} */
 let _session = null;
 
@@ -37,15 +36,6 @@ mock.module('../session.js', {
         AUTH_KEY: 'myb_admin_session', SESSION_MS: 1,
         getSession: () => _session, saveSession: () => {}, clearSession: async () => {},
         ensureFirebaseSession: async () => {}, sessionReady: Promise.resolve(), resolveSession: () => {},
-    },
-});
-mock.module('../ls.js', {
-    namedExports: {
-        lsGet: (/** @type {string} */ k) => (!_fail.has(k) && _ls.has(k) ? _ls.get(k) : null),
-        lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
-        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { if (_delRefuse.has(k)) return false; _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
-        lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
-        lsMove: () => false,
     },
 });
 const _realRosterData = await import('../roster-data.js?real');
