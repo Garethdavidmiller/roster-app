@@ -11,14 +11,21 @@
  */
 
 /**
+ * The fields the app reads off a thrown value. A `catch` receives whatever was thrown, so a predicate that
+ * sorts failures takes `unknown` and reads through this view, each field `unknown` too, for the caller to
+ * compare or narrow (functions/caught.js argues the same for the server).
+ * @typedef {{ code?: unknown, message?: unknown }} Caught
+ */
+
+/**
  * True iff `err` is the retryable stale-claim rejection AND a user is present.
- * @param {any} err
+ * @param {unknown} err
  * @param {string} retryCode  the SDK error code that indicates a (possibly) stale claim
  * @param {boolean} hasUser
  * @returns {boolean}
  */
 export function isClaimRetryable(err, retryCode, hasUser) {
-    return !!(err && err.code === retryCode && hasUser);
+    return !!(err && /** @type {Caught} */ (err).code === retryCode && hasUser);
 }
 
 /**
@@ -29,11 +36,11 @@ export function isClaimRetryable(err, retryCode, hasUser) {
  * Matched on Firestore's `permission-denied` PLUS the Calendar gate's local sentinel, from `err.code` or
  * `err.message` (a wrapper may have re-thrown). Anything else is a network failure and keeps the caller's
  * retry.
- * @param {any} err
+ * @param {unknown} err
  * @returns {boolean}
  */
 export function isAccessFailure(err) {
-    const code = err && (err.code || err.message);
+    const code = err && (/** @type {Caught} */ (err).code || /** @type {Caught} */ (err).message);
     return code === 'permission-denied' || code === 'calendar-access-required'
         || (typeof code === 'string' && code.includes('permission-denied'));
 }

@@ -73,6 +73,17 @@ export async function assertFileSignature(file, expectedType) {
 
 
 /**
+ * The Storage SDK handles the upload sequence uses, from the lazily imported module.
+ * @typedef {{
+ *   storage: import('firebase/storage').FirebaseStorage,
+ *   ref: typeof import('firebase/storage').ref,
+ *   uploadBytes: typeof import('firebase/storage').uploadBytes,
+ *   getDownloadURL: typeof import('firebase/storage').getDownloadURL,
+ *   deleteObject: typeof import('firebase/storage').deleteObject,
+ * }} StorageSdk
+ */
+
+/**
  * Build the document-collection client. Every Firebase handle arrives here, so the whole upload sequence
  * replays in Node against fakes.
  * @param {object} deps
@@ -82,7 +93,7 @@ export async function assertFileSignature(file, expectedType) {
  *                                             getDocFromServer, setDoc, collection, query, where,
  *                                             orderBy, limit, getDocs, onSnapshot, runTransaction,
  *                                             serverTimestamp
- * @param {() => Promise<any>} deps.getStorageSdk    resolves { storage, ref, uploadBytes, getDownloadURL, deleteObject }
+ * @param {() => Promise<StorageSdk>} deps.getStorageSdk    resolves { storage, ref, uploadBytes, getDownloadURL, deleteObject }
  * @param {(uploadBytes:any, ref:any, file:any, meta:any) => Promise<any>} deps.uploadBytesWithClaimRetry
  * @param {object} deps.utils                  the pure path/type helpers
  * @param {(f:any)=>boolean} deps.utils.isDocxUpload

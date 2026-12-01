@@ -135,6 +135,32 @@ async function postOnce(name, body, opts, fresh) {
     };
 }
 
+/**
+ * A week's phase, as the server works it out from the deadlines (`phaseFor`, functions/overtime-core.js).
+ * @typedef {'INITIAL_OPEN'|'FINAL_OPEN'|'CLOSED'} OvertimePhase
+ */
+
+/**
+ * The member's own saved answers for a week, as `publicHead` (functions/overtime-core.js) sends them.
+ * Instants are epoch ms, 0 when the stored one was missing. The form also writes one after a save
+ * (overtime-form.js), from the save's answer, so the fields that answer may not carry are optional.
+ * @typedef {{ currentRevision: number, days: Record<string, import('./overtime-format.js').OvertimeDay>,
+ *             firstAcceptedAt?: number, updatedAt?: number, lastMutationId?: string|null, schemaVersion?: number }} MySubmission
+ */
+
+/**
+ * One of the member's own weeks as `getMyOvertimeState` sends it (functions/overtime.js): the stored
+ * milestones, the phase the server decided, and the member's own saved answers or null. Instants are epoch
+ * ms. `phase` is written here too, when a resync sees it move (overtime-app.js).
+ * @typedef {{
+ *   weekEnding: string, weekStart: string, initialDeadlineAt: number, finalDeadlineAt: number,
+ *   draftRosterDate?: string, finalRosterDate?: string, retentionUntil?: number, policyVersion?: number,
+ *   audience?: string, openedAt: number|null, phase: OvertimePhase,
+ *   participant?: { grade?: string, rosterOrder?: number },
+ *   submission: MySubmission|null,
+ * }} MyWindow
+ */
+
 /** When the member's own state was last read successfully, in server time; null until then. */
 let _myStateReadAt = /** @type {number|null} */ (null);
 
@@ -150,6 +176,8 @@ export function myStateReadAt() { return _myStateReadAt; }
  * @param {{ signal?: AbortSignal, keepReadAt?: boolean }} [opts]  `keepReadAt` for a read whose answer
  *   does NOT replace the state on screen — a submit's reconcile adopts only the submission, so moving
  *   `myStateReadAt` there hid a deadline the screen's phases never crossed (48-hour review).
+ * @returns {Promise<{ ok: true, data: { serverNow: number, windows?: MyWindow[] } }
+ *                 | { ok: false, code: string, status?: number, data?: any }>}
  */
 export async function getMyOvertimeState(opts) {
     const r = await post('getMyOvertimeState', {}, opts);

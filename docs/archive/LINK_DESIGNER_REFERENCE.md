@@ -1115,8 +1115,8 @@ not read.
   printed name is KEPT and shown without its " — Dec 2026"** (17 Nov 2026, `proposalDisplayName`): the link
   starts in January 2027, and the date read as when it begins. Every surface shows the shorter name, the
   ref beside it still matches the paper, and a saved design may take neither form. A proposal
-  opens from its own group at the top of the picker as an UNSAVED working copy (`activeDesignId` null,
-  `activeProposalId` set), so save, rename and delete all treat it as new: the first save asks for a name
+  opens from its own group at the top of the picker as an UNSAVED working copy (`designId` null,
+  `proposalId` set, link-designer-working-state.js), so save, rename and delete all treat it as new: the first save asks for a name
   (`proposalCopyName`, "<name> — copy") and creates a design, and a proposal id never reaches Firestore.
   Compare offers them. Generate while one is open builds a NEW unsaved design beside it, never over it.
   A workspace with nothing saved keeps its empty state, which offers "Open a shortlisted proposal" —

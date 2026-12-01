@@ -30,6 +30,38 @@ import { normaliseCellValue, RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX,
 import { assessRosterAlignment } from './roster-alignment.js';
 import { isChristmasClosureDate } from './christmas-leave.js';
 
+/** Why the app's own rules rewrote what the roster printed (`normaliseCellValue`), or null.
+ *  @typedef {ReturnType<typeof normaliseCellValue>['guarded']} CellGuard */
+/** One reading of a cell after the guards (`normaliseCellValue`): an offered pick, or what the admin entered —
+ *  `swapped` when it is an absence answered as covering a swapped-in working day (roster-entry-control.js).
+ *  @typedef {ReturnType<typeof normaliseCellValue> & { swapped?: boolean }} CellReading */
+/**
+ * The admin's in-progress entry on an UNREADABLE row (roster-entry-control.js): which pill is down, the time
+ * boxes as typed, an Other day's flavour and Rest Day Working tick, whether the editor is open, and the answer to
+ * "was it a swapped working day?". Kept on the row so a redraw cannot lose a half-typed shift. Every field is
+ * optional: a row starts with none, and the control reads an absent one as empty.
+ * @typedef {{ type?: string|null, from?: string, to?: string, open?: boolean, flavour?: string|null,
+ *             rdw?: boolean, swap?: 'yes'|'no' }} EntryDraft
+ */
+/**
+ * One review row — `computeCellStates`'s answer for a member's day (the states are argued above it). The
+ * `manual*` fields are the day's saved record, null when it holds none. `date` is carried by an UNREADABLE row
+ * (for its entry control) and a before-start one. `chosen` is the row's answer: true or
+ * false (DIFF, REMOVE_IMPORT), 'manual' or 'pdf' (CONFLICT), a reading's index or 'entered' (UNREADABLE),
+ * 'swapped' or 'free' (a GUARDED rest-day absence), null while unanswered. `preSkip`: the tick a person's Skip
+ * all took away, so it can be handed back.
+ * @typedef {{
+ *   state: 'MATCH'|'GUARDED'|'DIFF'|'CONFLICT'|'COVERED'|'REMOVE_IMPORT'|'UNREADABLE',
+ *   guarded?: CellGuard|'before-start', date?: string, christmas: boolean,
+ *   parsedShift: string, displayShift?: string, baseShift: string,
+ *   manualValue: string|null, manualId: string|null, manualType: string|null, manualReplacedType: string|null,
+ *   manualSource: string|null, manualLeaveYear: number|null, otherRecordIds: string[], isManual?: boolean,
+ *   chosen: boolean|number|'manual'|'pdf'|'entered'|'swapped'|'free'|null, preSkip?: boolean,
+ *   options?: CellReading[]|null, entered?: CellReading|null, draft?: EntryDraft,
+ *   drift: import('./roster-alignment.js').Drift|null, rosterBlocked: boolean,
+ * }} CellState
+ */
+
 /** Why a Christmas Day or Boxing Day row starts unticked (owner, 10 Nov 2026) — the row's note. */
 export const CHRISTMAS_NOTE = 'Not selected — the app’s Christmas leave decides 25 and 26 December.';
 
@@ -54,9 +86,10 @@ export { RDW_PREFIX, isRdwEncoded, stripRdw, UNKNOWN_PREFIX, isUnknownEncoded, s
  *   UNREADABLE — the `UNKNOWN|` sentinel → written only once the admin answers it
  * @param {any} parsedResult  - Response from parseRosterPDF
  * @param {Array<any>}  existingOverrides - Overrides already in Firestore for this week
- * @returns {Map<string, any>}
+ * @returns {Map<string, CellState>}
  */
 export function computeCellStates(parsedResult, existingOverrides) {
+    /** @type {Map<string, CellState>} */
     const states = new Map();
     // Candidate readings for cells the server's cross-check flagged. Absent on an older function
     // response — the rows are then skip-only.
@@ -90,7 +123,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
         const drift = alignment.byMember.get(entry.memberName) || null;
         // A ROW NOBODY READ (a decided default): when every Monday-to-Saturday cell is a question, the
         // Sunday is one too — a blank Sunday must not pre-tick a rest day over a rostered or worked one.
-        const unread = (/** @type {any} */ v) => !v || v === 'RDW' || isUnknownEncoded(v);
+        const unread = (/** @type {string|undefined} */ v) => !v || v === 'RDW' || isUnknownEncoded(v);
         const weekdays = parsedResult.dates.filter((/** @type {string} */ d) => !isSunday(d));
         const rowUnread = weekdays.length > 0 && weekdays.every((/** @type {string} */ d) => unread(entry.shifts?.[d]));
 
@@ -211,10 +244,11 @@ export function computeCellStates(parsedResult, existingOverrides) {
             const { value: normParsed, display: normDisplay, guarded: normGuarded } = normaliseCellValue(parsedShift, baseShift, date);
             let displayValue = normDisplay;
             let guarded = normGuarded;
-            const normRest = /** @param {any} s */ s => (s === 'OFF' ? 'RD' : s);
+            const normRest = /** @param {string} s */ s => (s === 'OFF' ? 'RD' : s);
             const normBase = normRest(baseShift);
             const isSun    = isSunday(date);   // still needed by the RDW-parity check below
 
+            /** @type {CellState['state']} */
             let state;
             // RDW-ness of the existing override vs the incoming value must MATCH for a timed value to
             // count as COVERED (rule 4). Sundays are EXCLUDED: a worked Sunday is stored as rdw but
@@ -396,7 +430,7 @@ export function guardCopy(guard, asks = false, christmas = false) {
  * week, so it is ASKED, never defaulted (unanswered or "rest day" writes nothing). ONLY AN ABSENCE from 30
  * Nov 2026 — leave on a base rest day is recorded unasked (owner), except 25/26 December. Never on a Sunday,
  * never on a breaker-refused read, never on 25/26 December (al-swapped-days.js; owner, 10 Nov 2026).
- * @param {any} s a cell state
+ * @param {CellState} s a cell state
  * @returns {boolean}
  */
 export function swapQuestionApplies(s) {
@@ -407,7 +441,7 @@ export function swapQuestionApplies(s) {
 /**
  * The value a GUARDED row writes — the roster's own absence or leave, and only when answered
  * "swapped" — or null. The save marks it as covering a swapped-in working day (`replacedType`).
- * @param {any} s a cell state
+ * @param {CellState} s a cell state
  * @returns {string|null}
  */
 export function guardedWriteValue(s) {
@@ -422,13 +456,13 @@ export function guardedWriteValue(s) {
  * `source` goes with them, and only when an earlier UPLOAD wrote the record: a later upload supersedes
  * it, so the save does not read it as evidence of what the day was (owner, 30 Nov 2026;
  * `importReplacedType`, roster-import-save.js). A record with no source is a hand-made one.
- * @param {any} s a cell state
- * @returns {{type?: string, replacedType?: string|null, leaveYear?: number, source?: string}|null}
+ * @param {CellState} s a cell state
+ * @returns {{type?: string|null, replacedType?: string|null, leaveYear?: number, source?: string}|null}
  */
 export function replacedFromState(s) {
     if (!s?.manualId) return null;
     return { type: s.manualType, replacedType: s.manualReplacedType,
-             ...(Number.isInteger(s.manualLeaveYear) ? { leaveYear: s.manualLeaveYear } : {}),
+             ...(Number.isInteger(s.manualLeaveYear) ? { leaveYear: /** @type {number} */ (s.manualLeaveYear) } : {}),
              ...(s.manualSource === 'roster_import' ? { source: 'roster_import' } : {}) };
 }
 
@@ -437,7 +471,7 @@ export function replacedFromState(s) {
  * "Swapped" records the roster's leave or absence, REPLACING any previous import on the
  * day; "rest day" writes nothing, except that a previous import there is REMOVED — the PDF now says
  * this is not a working day. Unanswered writes nothing at all.
- * @param {any} s a cell state @param {string} memberName @param {string} date
+ * @param {CellState} s a cell state @param {string} memberName @param {string} date
  * @returns {Array<{memberName: string, date: string, value: string|null, baseShift: string, swapped?: boolean, replaceId?: string, replacedFrom?: any, deleteOnly?: boolean}>}
  */
 export function guardedWrites(s, memberName, date) {
@@ -456,7 +490,7 @@ export function guardedWrites(s, memberName, date) {
 /**
  * Is this answer a rest day on a day the base roster already rests? Then it is no record at all —
  * the collector writes nothing new there, and the entry control says so.
- * @param {any} value the value an answer would write @param {any} baseShift
+ * @param {string|null} value the value an answer would write @param {string} baseShift
  * @returns {boolean}
  */
 export function restOverRest(value, baseShift) {
@@ -474,7 +508,7 @@ export function restOverRest(value, baseShift) {
  * Skip-all path.
  * Every write takes the day's OTHER records with it (`alsoDelete`, `otherRecordIds`): an older manual
  * duplicate would outrank the write.
- * @param {Map<string, any>} cellStates `computeCellStates` output, keyed "memberName|date"
+ * @param {Map<string, CellState>} cellStates `computeCellStates` output, keyed "memberName|date"
  * @returns {Array<{memberName: string, date: string, value: string|null, baseShift: string, replaceId?: string, alsoDelete: string[], deleteOnly?: boolean, swapped?: boolean, replacedFrom?: any}>}
  */
 export function collectRosterWrites(cellStates) {
@@ -516,8 +550,8 @@ export function collectRosterWrites(cellStates) {
  * that module imports this one, and the state machine must not import the widget
  * (roster-cell-rules.js header). An unreadable row answered "a rest day — nothing to record" writes
  * nothing and is not a cell nobody could read.
- * @param {Map<string, any>} cellStates
- * @param {(st: any) => boolean} [answeredWithNothing]
+ * @param {Map<string, CellState>} cellStates
+ * @param {(st: CellState) => boolean} [answeredWithNothing]
  * @returns {{ blocked: boolean, updates: number, clears: number, conflictsTotal: number,
  *             conflictsSwitched: number, unreadable: number, heldBack: number, christmasHeld: number,
  *             anySuspect: boolean }}
@@ -527,7 +561,7 @@ export function reviewOutcome(cellStates, answeredWithNothing = () => false) {
     const writes = collectRosterWrites(cellStates);
     const clears = writes.filter(w => w.deleteOnly).length;
     const conflicts = all.filter(st => st.state === 'CONFLICT');
-    const answered = (/** @type {any} */ st) => (typeof st.chosen === 'number' && !!st.options?.[st.chosen])
+    const answered = (/** @type {CellState} */ st) => (typeof st.chosen === 'number' && !!st.options?.[st.chosen])
         || (st.chosen === 'entered' && !!st.entered) || answeredWithNothing(st);
     return {
         blocked: all.some(st => st.rosterBlocked),
@@ -583,7 +617,8 @@ export function outcomeHtml(o) {
     return `<h4 class="ro-h">When you tap “Save changes”</h4>${lines.join('')}${hint}`;
 }
 
-/** The states that get a row in the review: a change, a question, or a day the app declined to record. */
+/** The states that get a row in the review: a change, a question, or a day the app declined to record.
+ *  Asked of a day the review may not hold, so it takes undefined. @type {Set<string|undefined>} */
 const ROW_STATES = new Set(['DIFF', 'REMOVE_IMPORT', 'CONFLICT', 'UNREADABLE', 'GUARDED']);
 
 /**
@@ -592,7 +627,7 @@ const ROW_STATES = new Set(['DIFF', 'REMOVE_IMPORT', 'CONFLICT', 'UNREADABLE', '
  * writes too, so all-guarded keeps the way back).
  * @param {string} memberName
  * @param {string[]} dates the week's dates, in order
- * @param {Map<string, any>} cellStates keyed `member|date`
+ * @param {Map<string, CellState>} cellStates keyed `member|date`
  * @returns {{ changedDates: string[], pendingCount: number, canWrite: boolean }}
  *   no `changedDates` means the person gets no section at all
  */
@@ -645,7 +680,7 @@ export function guardedRowHtml({ key, s, dayName, dateStr, badgeHtml, esc }) {
  * `act-choice` once something WILL be written (owner-approved). Both unreadable row shapes look alike
  * while unanswered. PRESENTATION ONLY — it reads `chosen`, never decides it.
  *
- * @param {{ chosen?: any, entered?: any, options?: any[] }|null|undefined} s an UNREADABLE cell state
+ * @param {CellState|null|undefined} s an UNREADABLE cell state
  * @returns {'act-read'|'act-choice'}
  */
 export function unreadableTagClass(s) {
@@ -660,10 +695,10 @@ const ANSWER_FIELDS = /** @type {const} */ (['chosen', 'preSkip', 'entered', 'dr
 
 /** One computed row as text, its keys in a fixed order, so two rows compare whatever order they were
  *  built in. Every value a row holds is plain data (strings, numbers, nulls, arrays, small objects).
- *  @param {any} v @returns {string} */
+ *  @param {unknown} v @returns {string} */
 function rowText(v) {
     if (Array.isArray(v)) return `[${v.map(rowText).join(',')}]`;
-    if (v && typeof v === 'object') return `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${rowText(v[k])}`).join(',')}}`;
+    if (v && typeof v === 'object') return `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${rowText(/** @type {Record<string, unknown>} */ (v)[k])}`).join(',')}}`;
     return JSON.stringify(v) ?? 'undefined';
 }
 
@@ -674,11 +709,11 @@ function rowText(v) {
  * SKIP ALL IS A PERSON'S: handed back, not carried — each skipped person's rows get their pre-skip ticks
  * (`preSkip`) and the page presses Skip all again once drawn. CONFLICT, GUARDED and UNREADABLE need nothing
  * undone.
- * @param {Map<string, any>} answered  the review as the admin left it
- * @param {Map<string, any>} before    `computeCellStates` on what that review LOADED — its defaults
- * @param {Map<string, any>} fresh     `computeCellStates` on the week read again; answers are copied INTO it
+ * @param {Map<string, CellState>} answered  the review as the admin left it
+ * @param {Map<string, CellState>} before    `computeCellStates` on what that review LOADED — its defaults
+ * @param {Map<string, CellState>} fresh     `computeCellStates` on the week read again; answers are copied INTO it
  * @param {string[]} [skipped]         the people whose section was skipped
- * @returns {{ states: Map<string, any>, changed: string[] }}  `changed`: the rows started again from their default
+ * @returns {{ states: Map<string, CellState>, changed: string[] }}  `changed`: the rows started again from their default
  */
 export function carryReviewAnswers(answered, before, fresh, skipped = []) {
     const skippedPeople = new Set(skipped);
@@ -688,7 +723,8 @@ export function carryReviewAnswers(answered, before, fresh, skipped = []) {
         const was = answered.get(key), base = before.get(key);
         if (!was || !base) continue;
         if (rowText(base) !== rowText(row)) { changed.push(key); continue; }
-        for (const field of ANSWER_FIELDS) if (field in was) row[field] = was[field];
+        // Each field onto the same field of a row of the same shape; the checker cannot follow a union key.
+        for (const field of ANSWER_FIELDS) if (field in was) /** @type {Record<string, unknown>} */ (row)[field] = was[field];
         if (skippedPeople.has(key.slice(0, key.lastIndexOf('|'))) && (row.state === 'DIFF' || row.state === 'REMOVE_IMPORT')) {
             row.chosen = was.preSkip ?? true;
         }

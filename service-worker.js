@@ -6,7 +6,7 @@
 //   Anything under docs/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '27.85';
+const APP_VERSION = '27.86';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -261,6 +261,7 @@ const APP_FILES = [
     'link-designer-today.js',
     'link-designer-window-editor.js',
     'link-designer-window.js',
+    'link-designer-working-state.js',
     'links-selector-app.js',
     'links-selector-boot.js',
     'links-selector-core.js',

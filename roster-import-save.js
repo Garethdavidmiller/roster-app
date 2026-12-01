@@ -177,7 +177,7 @@ export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) 
     let committed = 0;
     for (const chunk of chunks) {
         const { deletes, sets } = planChunk(chunk, currentUser);
-        /** @param {any} w a batch or a transaction */
+        /** @param {import('./admin-override-store.js').DayWriter} w a batch or a transaction */
         const apply = (w) => {
             for (const { id } of deletes) w.delete(doc(db, COLLECTIONS.overrides, id));
             for (const { ref, data } of sets) w.set(ref, data);

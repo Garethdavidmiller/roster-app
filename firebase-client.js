@@ -12,14 +12,11 @@
  * are re-exported so callers never need to import from the CDN directly.
  */
 
-// @ts-ignore
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-// @ts-ignore
 import { initializeFirestore, getFirestore, persistentLocalCache, collection, query, where, orderBy, limit, getDocs, getDocsFromCache, getDoc, getDocFromCache, getDocFromServer, addDoc, setDoc, deleteDoc, doc, serverTimestamp, writeBatch, runTransaction, onSnapshot, increment, updateDoc, deleteField, FieldPath, waitForPendingWrites } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 // firebase-storage (~30 kB) is dynamically imported via `_getStorageSdk()` (handed to the shared
 // upload engine in documents-client.js) — only operations.html uploads files, so the other pages
 // avoid the cost.
-// @ts-ignore
 import { initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { runWithClaimRetry, runWatchedClaimRetry, abandonOnSignOut, runGatedWrite, trackBackgroundWrite, ownWritesSent, ownWritesSentFor } from './claim-retry.js';
 import { buildAnalyticsClient, refuseCachedRead } from './analytics-client.js';
@@ -349,11 +346,10 @@ export { normaliseSurname, nameToEmail };
 // ---- Firebase Storage ----
 // Storage SDK is loaded lazily on first call to uploadHuddle().
 // Cached as a module-level promise so concurrent uploads share one fetch.
-/** @type {any} */
+/** @type {Promise<import('./documents-client.js').StorageSdk>|null} */
 let _storagePromise = null;
 function _getStorageSdk() {
     if (!_storagePromise) {
-        // @ts-ignore
         _storagePromise = import('https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js')
             .then(({ getStorage, ref, uploadBytes, getDownloadURL, deleteObject }) =>
                 ({ storage: getStorage(app), ref, uploadBytes, getDownloadURL, deleteObject }))
@@ -479,7 +475,8 @@ export async function deletePushSubscription(endpoint) {
  */
 export async function getStaffContact(memberName) {
     const snap = await getDoc(doc(db, COLLECTIONS.staffContact, memberName));
-    return snap.exists() ? snap.data() : null;
+    // The rules hold a staffContact record to these fields (`hasOnly`), which the SDK cannot know.
+    return snap.exists() ? /** @type {{memberName: string, workEmail: string, updatedAt?: import('firebase/firestore').Timestamp}} */ (snap.data()) : null;
 }
 
 /**
@@ -516,7 +513,8 @@ export async function deleteStaffContact(memberName) {
  */
 export async function getAllStaffContacts() {
     const snap = refuseCachedRead(await getDocs(collection(db, COLLECTIONS.staffContact)));
-    return snap.docs.map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => d.data());
+    return snap.docs.map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d =>
+        /** @type {{memberName: string, workEmail: string}} */ (d.data()));
 }
 
 // ---- Password migration status (AUTH_AND_SESSIONS.md → "Password migration status") ----
@@ -656,8 +654,14 @@ export async function getSignInStats() {
 }
 
 /**
+ * One `resetRequests` record as Operations reads it — written by the server (requestPasswordReset),
+ * so its fields are what that endpoint stores; `memberName` is the document id.
+ * @typedef {{memberName: string, requestedAt?: import('firebase/firestore').Timestamp, count?: number, provisioned?: boolean, disabled?: boolean}} ResetRequest
+ */
+
+/**
  * All outstanding password-reset requests, newest first (admin only — enforced by the rules).
- * @returns {Promise<Array<{memberName: string, requestedAt?: any, count?: number, provisioned?: boolean, disabled?: boolean}>>}
+ * @returns {Promise<ResetRequest[]>}
  */
 export async function getResetRequests() {
     const snap = refuseCachedRead(await getDocs(collection(db, COLLECTIONS.resetRequests)));
@@ -665,8 +669,8 @@ export async function getResetRequests() {
         // memberName AFTER the spread: the doc ID is what the rules and the endpoint bound, so it must
         // win over a field that could differ — otherwise Clear deleted `resetRequests/<field>`, a no-op
         // Firestore reports as success, and the row could never be cleared.
-        .map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => ({ ...d.data(), memberName: d.id }))
-        .sort((/** @type {{ requestedAt?: { toMillis?: () => number } }} */ a, /** @type {{ requestedAt?: { toMillis?: () => number } }} */ b) =>
+        .map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => /** @type {ResetRequest} */ ({ ...d.data(), memberName: d.id }))
+        .sort((/** @type {ResetRequest} */ a, /** @type {ResetRequest} */ b) =>
             (b.requestedAt?.toMillis?.() ?? 0) - (a.requestedAt?.toMillis?.() ?? 0));
 }
 

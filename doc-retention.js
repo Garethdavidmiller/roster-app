@@ -96,7 +96,7 @@ export async function pruneOldDocs(collectionName, excludeDate, storage, refFn, 
                     const ref  = fs.doc(fs.db, collectionName, d.id);
                     const cur  = await tx.get(ref);
                     if (!cur.exists()) return false;                       // already gone
-                    const now  = /** @type {any} */ (cur.data()) || {};
+                    const now  = cur.data() || {};
                     const curPath = now.storagePath ?? legacyDocPath(collectionName, d.id, now.fileType);
                     if (curPath !== storagePath) return false;             // replaced under us — leave it
                     tx.delete(ref);

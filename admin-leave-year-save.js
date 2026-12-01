@@ -105,7 +105,7 @@ export async function setLeaveYear({ memberName, date, leaveYear, changedBy }) {
         // The record shown — which must still be there — every record the save deletes, and the fixed id
         // it lands on: each still what this page loaded for it, or, where it loaded nothing, nothing.
         [shown, ...dropped, fixedId, ...siblings],
-        (/** @type {any} */ tx, /** @type {Map<string, any>} */ latest) => {
+        (/** @type {import('./admin-override-store.js').DayWriter} */ tx, /** @type {Map<string, any>} */ latest) => {
             const now = latest.get(shown.id);   // the server's copy, equal to `shown` by the check
             for (const id of dropped) tx.delete(doc(db, COLLECTIONS.overrides, id));
             fields = { memberName, date, type: 'annual_leave', value: 'AL', note: now.note ?? '', source: 'manual', changedBy,
