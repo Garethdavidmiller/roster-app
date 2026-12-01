@@ -371,6 +371,8 @@ export function init() {
         hasAuthority: hasOverrideAuthorityFor, getOverrides: getAllOverrides,
         save: (args) => setLeaveYear({ ...args, changedBy: currentUser ?? '' }),
         onSaved: () => refreshLeaveViews(),
+        // A move into the earlier year goes on the clerks' figures, never the code's (admin-leave-year.js).
+        allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures() },
     });
 
     // THE ALLOWANCE BANNER AND ITS CHIP (admin-al-banner.js): every handle it reads is handed in here.
@@ -680,6 +682,7 @@ export function init() {
         showSuccess,   // an absence can take back a day in lieu (admin-sick.js): the bar, as the Absence card's
         showALConfirm: (/** @type {string} */ m, /** @type {string} */ sub, /** @type {any} */ p, /** @type {any[]} */ d, /** @type {any} */ r) => showALConfirm(m, sub, p, d, r, 'sick'),
         hideALConfirm: () => hideALConfirm('sick'),
+        allowance: { state: allowanceFiguresState, whenReady: () => whenAllowanceFigures(), held: allowanceFiguresHeld },
     })?.updateSickPreview ?? null;
 
 

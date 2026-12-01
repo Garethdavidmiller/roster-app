@@ -47,13 +47,13 @@ const select = (value) => /** @type {any} */ ({ value });
 
 /** Wire the Absence card and return the configuration it handed the factory; `confirms` records
  *  every over-allowance bar it shows, as the page's `showALConfirm` receives it. */
-function sickCfg(/** @type {any[]} */ confirms = []) {
+function sickCfg(/** @type {any[]} */ confirms = [], /** @type {any} */ allowance = undefined) {
     _cfgs.length = 0;
     initSickSection(/** @type {any} */ ({
         sickMember: select('F. Fixture'), syncSickMemberDisplay: noop, populateMemberDropdown: noop, lastMember: null,
         updateALBanner: noop, updateALBookedBox: noop, updateSickBookedBox: noop, refreshLeaveViews: noop,
         getCurrentUser: () => 'A. Admin', showInChangeAShift: noop, showSuccess: noop,
-        showALConfirm: (/** @type {any[]} */ ...a) => { confirms.push(a); }, hideALConfirm: noop,
+        showALConfirm: (/** @type {any[]} */ ...a) => { confirms.push(a); }, hideALConfirm: noop, allowance,
     }));
     return _cfgs[0];
 }
@@ -135,6 +135,24 @@ describe('the Absence card', () => {
             assert.equal(confirms.length, 1);
             assert.match(confirms[0][1], /^Boxing Day recorded as absent, so the extra day of leave earned by working it is taken back · /);
             assert.equal(confirms[0][2], null, 'the range path, not the week grid\'s batch');
+        });
+
+        // Review, 1 Dec 2026: with the clerks' figures unchecked, a day in lieu taken back with room to spare passed
+        // in silence on the code's figure. Now it asks, as the leave card does — and the check waits for a read still out.
+        test('THE CLERKS\' FIGURES UNCHECKED: a day in lieu taken back is asked about even with room, and the check waits', async () => {
+            nextYear(/** @type {number} */ (entitlementFor(person, 2027, [worked])) - 3);
+            assert.equal(ask(sickCfg([])), false, 'premise: with the figures known and room to spare, nothing is asked');
+            /** @type {any[]} */ const confirms = [];
+            let waited = 0;
+            const allowance = { state: () => 'unchecked', whenReady: async () => { waited++; }, held: () => false };
+            const cfg = sickCfg(confirms, allowance);
+            assert.equal(ask(cfg), true);
+            assert.equal(confirms.length, 1);
+            assert.match(confirms[0][1], /^Boxing Day recorded as absent/);
+            assert.equal(cfg.beforeCheck(), null, 'nothing out: no wait');
+            const reading = sickCfg([], { ...allowance, state: () => 'checking' });
+            await reading.beforeCheck();
+            assert.equal(waited, 1, 'a read still out is waited for before the check');
         });
 
         // The press is modelled as the platform makes it: the Save's listener runs INSIDE `click()`, taking the

@@ -190,8 +190,9 @@ export async function readUploadLogs(year) {
 
 /**
  * @typedef {{ saved: Map<string, string[]>, refused: Map<string, string[]>, attempted: Map<string, string[]>,
- *             stopped: null|'offline'|'unconfirmed'|'failed'|'not-started', code: string|null, partial: boolean,
+ *             unconfirmed: Map<string, string[]>, stopped: null|'offline'|'unconfirmed'|'failed'|'not-started', code: string|null, partial: boolean,
  *             allowancesSet: string[], allowancesRefused: string[] }} SaveOutcome
+ *   `unconfirmed`: the dates of the part a stop cut off, whose answer never came (al-leave-log.js → `landedWrites`);
  *   `allowancesSet`: the people whose allowance was set; `allowancesRefused`: those whose figure had changed after
  *   the check, so was not (header). A person whose allowance was tried is in `attempted`, with no dates of its own;
  *   `attempted`: each person's dates of every part handed to the checked commit — sent, or tried and refused
@@ -273,7 +274,7 @@ function stopFor(err, refused) {
  */
 export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type {any} */ ({})) {
     /** @type {SaveOutcome} */
-    const out = { saved: new Map(), refused: new Map(), attempted: new Map(), stopped: null, code: null, partial: false,
+    const out = { saved: new Map(), refused: new Map(), attempted: new Map(), unconfirmed: new Map(), stopped: null, code: null, partial: false,
         allowancesSet: [], allowancesRefused: [] };
     // Never a record without the mark: nothing could tell it from the admin's own booking afterwards, so
     // the read-back would call it not saved, and no Undo could take it back (al-leave-log.js → header).
@@ -316,6 +317,9 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
                     break;   // this person stops; the others go on (header)
                 }
                 console.error('[AL sheet] a part of the Save failed:', e?.code ?? e?.name ?? 'unknown');
+                // The part that stopped may or may not have committed, and the read cannot tell a removal of it
+                // from a manager's cancellation: it is in doubt, like a refused part (al-leave-log.js → `landedWrites`).
+                out.unconfirmed.set(plan.name, part.map(w => w.date));
                 return { ...out, stopped: stop.stopped, code: typeof e?.code === 'string' ? e.code : null, partial: stop.partial };
             }
             out.saved.set(plan.name, [...(out.saved.get(plan.name) ?? []), ...part.map(w => w.date)]);

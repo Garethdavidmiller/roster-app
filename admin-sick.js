@@ -84,12 +84,14 @@ function leftAloneLine(date, ov) {
  * @param {Function}          [deps.showALConfirm]      Shows the over-allowance confirmation bar; its
  *   fifth argument is what "Save anyway" runs (header)
  * @param {Function}          [deps.hideALConfirm]      Hides that bar
+ * @param {{ state: () => string, whenReady: () => Promise<any>, held?: () => boolean }} [deps.allowance] What the page
+ *   knows of the clerks' allowances, as the leave card is given it (admin-al.js). Omitted, they are taken as known.
  */
 export function initSickSection({
     sickMember,
     syncSickMemberDisplay, populateMemberDropdown, lastMember,
     updateSickBookedBox, refreshLeaveViews, getCurrentUser, showInChangeAShift, showSuccess,
-    showALConfirm, hideALConfirm,
+    showALConfirm, hideALConfirm, allowance,
 }) {
     // "Save anyway" sets the flag and clicks Save again; the click takes it into `confirmed` FIRST
     // and clears it, so an early return can never carry a confirmation into the next save (admin-al.js).
@@ -98,7 +100,9 @@ export function initSickSection({
 
     /** The allowance this range leaves the member, read through the one rule (header). @param {string} member @param {any} memberObj @param {string[]} dates @param {Map<string, any>|null} [ovByDate] */
     const allowanceAfter = (member, memberObj, dates, ovByDate = buildMemberDateMap(member)) =>
-        projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates });
+        projectAbsenceRange({ member: memberObj, memberName: member, overrides: getAllOverrides(), ovByDate, dates,
+            // Only 'loaded' is trusted, as on the leave card (admin-al.js): a day in lieu taken back is then warned about.
+            figuresUnchecked: !!allowance && allowance.state() !== 'loaded', figuresLastChecked: !!allowance?.held?.() });
 
     const section = createRangeBookingSection({
         prefix: 'sick',
@@ -163,6 +167,8 @@ export function initSickSection({
         // Sick recording can overwrite AL days — so every view of leave and absence, not only this card's.
         afterSave: () => refreshLeaveViews(),
         onClick: () => { confirmed = confirmNext; confirmNext = false; },
+        // The clerks' allowances still being read: the check waits for them, bounded, as the leave card's does.
+        beforeCheck: () => allowance?.state() === 'checking' ? allowance.whenReady() : null,
         // Only a FALLING allowance that leaves the member over raises the bar (header).
         preSave: ({ member, dates, memberObj }) => {
             const { overage } = confirmed || !showALConfirm ? { overage: null } : allowanceAfter(member, memberObj, dates);

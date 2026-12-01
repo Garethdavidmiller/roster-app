@@ -382,6 +382,10 @@ describe('the Save', () => {
         const out = await saveLeavePlans([a], { uploadId: SAVE_ID });
         assert.equal(out.stopped, 'unconfirmed');
         assert.equal(out.partial, true);
+        // The part it stopped on is named as in doubt, so the log asks for evidence before claiming its removals
+        // (al-leave-log.js → `landedWrites`, review 1 Dec 2026).
+        assert.deepEqual([...out.unconfirmed], [[CEA.name, [WORK]]]);
+        assert.deepEqual([...out.attempted], [[CEA.name, [WORK]]]);
     });
 
     test('an earlier write still unconfirmed refuses this one BEFORE it starts — unconfirmed, and nothing of it landed', async () => {
@@ -486,8 +490,9 @@ describe('the upload log', () => {
         // Exact: every field the rules accept is written on every log, `removed`, `fromAbsence`, `removedReplaced`,
         // `fromShift` and `allowances` as `[]` when there are none. (A field the rules accept a release ahead of the
         // Save — backend-first, CLAUDE.md → Workflows — is excepted here for that release only; `fromAbsence` was, in
-        // v27.53, `removedReplaced` and `fromShift` in v27.56, and `allowances` in v27.62.) Empty now: the pin is exact again.
-        /** @type {string[]} */ const ACCEPTED_AHEAD = [];
+        // v27.53, `removedReplaced` and `fromShift` in v27.56, `allowances` in v27.62, and `startedAt` now: written by the
+        // release after, which empties this again.)
+        /** @type {string[]} */ const ACCEPTED_AHEAD = ['startedAt'];
         assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.filter(k => !ACCEPTED_AHEAD.includes(k)).sort());
     });
 

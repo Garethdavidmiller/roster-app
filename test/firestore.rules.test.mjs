@@ -1803,15 +1803,25 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
             // One entry, not in a list: a string has a size too, so only the type check refuses it.
             { inLine: 'B. Example|2026-03-02' },
             { inLine: entries(40), added: 'B. Example|2026-03-03' },
-            // A Save that brought nothing into line has nothing to record.
+            // A Save that brought nothing into line, removed nothing and set no allowance has nothing to record —
+            // and an empty `removed` or `allowances` list is not something.
             { inLine: [], added: [] },
+            { inLine: [], added: [], removed: [], allowances: [] },
+            // Nor may an `added` day ride in with nothing in line (the rules hold `added` inside `inLine`).
+            { inLine: [], added: ['B. Example|2026-03-03'], removed: ['B. Example|2026-03-02'] },
+            // `startedAt`: a timestamp, and never after the server's clock.
+            { startedAt: '2026-11-06T14:22:10Z' }, { startedAt: Date.UTC(2026, 10, 6) }, { startedAt: null },
+            { startedAt: Timestamp.fromMillis(Date.now() + 60 * 60_000) },
         ];
         for (const change of bad) {
             await refused(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), ...change }),
                 `${JSON.stringify(change).slice(0, 80)} was accepted`);
         }
         // Guard the guard: the bounds themselves, and the other answers the file may give.
-        for (const change of [{ year: 2020 }, { year: 2100 }, { lastSavedByClerk: false }, { lastSavedByClerk: null }, { added: [] }]) {
+        // A Save that only REMOVED leave, or only SET allowances, holds nothing in line and is still recorded (1 Dec 2026).
+        for (const change of [{ year: 2020 }, { year: 2100 }, { lastSavedByClerk: false }, { lastSavedByClerk: null }, { added: [] },
+            { inLine: [], added: [], removed: ['B. Example|2026-03-02'] }, { inLine: [], added: [], allowances: ['B. Example|2026||30'] },
+            { startedAt: Timestamp.fromMillis(Date.now() - 5 * 60_000) }]) {
             await assertSucceeds(setDoc(doc(collection(db, 'alUploads')), { ...LOG(), ...change }));
         }
     });
