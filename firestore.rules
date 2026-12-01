@@ -17,7 +17,7 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 1 Dec 2026 (on v27.75): `overrides.changedBy` and `alAllowances.setBy` must be strings, so
+// Last swept 1 Dec 2026 (on v27.78): `overrides.changedBy` and `alAllowances.setBy` must be strings, so
 // an admin token with no bound name can no longer write either as null (memberName() is null for it,
 // and null == null). Every client writer already sends a string. No other rule changed.
 // (This file is NOT covered by the 0.10 doc-stamp sweep — update this line by hand when rules change.
