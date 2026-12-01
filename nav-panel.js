@@ -2,51 +2,42 @@
 /**
  * nav-panel.js — Slide-out navigation panel, shared by every app page.
  *
- * Injects overlay + drawer HTML into document.body and wires the burger (#navMenuBtn), with the
- * pushState / popstate pattern of overlay.js's lightboxes, so Android Back closes the panel.
+ * Injects overlay + drawer HTML into document.body and wires the burger (#navMenuBtn), with the pushState /
+ * popstate pattern of overlay.js's lightboxes, so Android Back closes the panel.
  *
- * Usage (once, after DOM is ready): initNavPanel({ currentPage: 'calendar', memberName, onSignOut }).
- * Omit memberName + onSignOut to suppress the footer; `beforeSignOut` returns false to CANCEL — the push
- * record is released only after it agrees. The footer's bell: nav-bell.js (the push logic is notif.js's).
+ * Usage (once, after DOM is ready): initNavPanel({ currentPage: 'calendar', memberName, onSignOut }). Omit
+ * memberName + onSignOut to suppress the footer; `beforeSignOut` returns false to CANCEL — the push record is
+ * released only after it agrees. The footer's bell: nav-bell.js (the push logic is notif.js's).
  *
  * ── WHAT THIS FILE KEEPS, AND WHAT IT HANDS OUT ─────────────────────────────────────────────────
- *
  * This file is the drawer's COORDINATOR: its open/close, its ONE history entry (shared with its two
- * lightboxes, and claimed from overlay.js's stack while live), the delegated click that every link,
- * pill and guide row goes through, the Tab trap, sign-out and the reset. The rest, each with its
- * reasoning in its own header, is wired from `initNavPanel`:
- *
+ * lightboxes, and claimed from overlay.js's stack while live), the delegated click every link, pill and guide
+ * row goes through, the Tab trap, sign-out and the reset. The rest, each with its reasoning in its own
+ * header, is wired from `initNavPanel`:
  *   · nav-panel-markup.js      — the HTML, drawn from nav-destinations.js's data
  *   · nav-drawer-lightboxes.js — the info panel and App Notices, and their one shared lifecycle
  *   · nav-latest-doc.js        — the Circular and Newsletter rows' one-tap open
  *   · nav-bell.js              — the footer's notification bell
  *   · nav-guide-fold.js        — the Reference fold and the guide search's lazy load
- *
- * Each is handed only what it needs of the drawer — a getter for a flag, the close it may call —
- * and every flag stays HERE, because the reset and the Back handler below read them all at once.
+ * Each is handed only what it needs — a getter for a flag, the close it may call — and every flag stays HERE,
+ * because the reset and the Back handler read them all at once.
  *
  * ── THREE ZONES, ONE IDIOM EACH ─────────────────────────────────────────────────────────────────
- *
  * One idiom per zone (five competing treatments were what "cluttered" meant): **pills** = go to a page ·
- * **Latest** = the documents you open on a shift · **Reference** = look something up.
- *
- * Three consequences that look like taste and are not:
- *
- *   · **Settings is a PILL, not a pinned link.** It is a page. Rendering it as an Information-style
- *     row is what forced the drawer's fourth zone in the first place.
+ * **Latest** = the documents you open on a shift · **Reference** = look something up. Three consequences that
+ * look like taste and are not:
+ *   · **Settings is a PILL, not a pinned link.** It is a page; as an Information-style row it
+ *     forced a fourth zone.
  *   · **Pills are one per row, full width — that is ARITHMETIC.** The drawer is 260px, so a 2-col
  *     grid gives 110px while "📅 Calendar" needs 135 and "⚙️ Settings" 118. Content-width flex
- *     cannot pair Calendar with anything either (135 + the smallest, 86, blows the 220px budget),
- *     which is what left an orphan row at every permission count.
+ *     cannot pair Calendar with anything either (135 + the smallest, 86, blows the 220px budget).
  *   · **Reference is EXPANDED by default** (owner): a collapsed section is one you have to know is
  *     there, and the guides are exactly what a reader does not know to look for. Measured signed-in,
  *     expanded costs 194px of drawer scroll at 360×640 and NOTHING at 390×844. To collapse it again,
  *     flip `aria-expanded` and re-add `hidden` on the list — and change nothing else, because:
- *
- * **`aria-expanded` is the ONLY state.** The arrow's rotation and the count chip's visibility are
- * both CSS-keyed to it. A second `.open` class drifted from it (the arrow pointed down over an open
- * section for good — the handler only toggles from wherever it started). The count chip is the
- * COLLAPSED-state affordance and is hidden by CSS while expanded, where the rows are the count.
+ * **`aria-expanded` is the ONLY state.** The arrow's rotation and the count chip's visibility are both
+ * CSS-keyed to it; a second `.open` class drifted from it (the arrow pointed down over an open section for
+ * good). The count chip is the COLLAPSED-state affordance, hidden by CSS while expanded, where the rows are the count.
  */
 
 import { releaseDevicePush } from './notif.js';
@@ -66,18 +57,18 @@ import { wireGuideFold } from './nav-guide-fold.js';
 // text, and by the modules that draw them (nav-panel-markup.js, nav-drawer-lightboxes.js, nav-guide-fold.js).
 
 /**
- * This page's bare filename, for the `?from=` hint appended to a guide link so the guide's
- * ← comes back HERE instead of its hardcoded default. A directory URL ("/", "/roster-app/") means
- * the calendar. Guide-side this is checked against an allowlist, so an odd value is simply ignored.
+ * This page's bare filename, for the `?from=` hint on a guide link so the guide's ← comes back HERE instead
+ * of its default. A directory URL ("/", "/roster-app/") means the calendar; the guide checks it against an
+ * allowlist, so an odd value is ignored.
  * @returns {string}
  */
 function _currentPageFile() {
     return window.location.pathname.split('/').pop() || 'index.html';
 }
 
-/** Is this document the Calendar — the app's root, as a directory or as `index.html`? Where a `./#…`
- *  link is only a hash change, so the drawer must not let it navigate (`./#…` from an explicit
- *  /index.html resolves to `/#…`: a path change and a full reload where a hash change was meant). */
+/** Is this document the Calendar — the app's root, as a directory or as `index.html`? There a `./#…` link is
+ *  only a hash change, so the drawer must not let it navigate (`./#…` from an explicit /index.html resolves
+ *  to `/#…`: a full reload where a hash change was meant). */
 const _onCalendarPage = () => /(^|\/)(index\.html)?$/.test(window.location?.pathname ?? '');
 
 let _panelOpen      = false;
@@ -134,9 +125,9 @@ registerPopInterceptor(() => _historyPushed && !_landedOnOwnEntry());
 
 /**
  * Tear down an initialised nav panel so initNavPanel() can rebuild it with a different identity: it
- * self-guards and `injectNavPanel` APPENDS its DOM, so nothing else refreshes the footer or the pills.
- * Callers: page-session.js (a session ended in place), and the in-place sign-ins of overtime-app.js and
- * calendar-drawer.js. Removes the DOM, drops the burger's listeners (clone-replace) and clears the guard.
+ * self-guards and `injectNavPanel` APPENDS its DOM. Callers: page-session.js (a session ended in place), and
+ * the in-place sign-ins of overtime-app.js and calendar-drawer.js. Removes the DOM, drops the burger's
+ * listeners (clone-replace) and clears the guard.
  */
 export function resetNavPanel() {
     // Balance the scroll lock for ANY open surface: the coming-soon / notices lightboxes hold their
@@ -182,9 +173,9 @@ export function resetNavPanel() {
  *   isNotOtherStaff — the one gate that defaults to TRUE (nav-destinations.js → `otherStaffHidden` says why).
  */
 export function initNavPanel({ currentPage = 'calendar', memberName = null, onSignOut = null, beforeSignOut = null, isAdmin = false, isLinksDesigner = false, canOpenOvertime = false, canOpenNewlink = false, canOpenSelector = false, isNotOtherStaff = true, onLogoClick = null, authReady = Promise.resolve(), canReadDocuments = () => !!memberName } = {}) {
-    // Identity for the anonymous open-counters' admin-exclusion: the SIGNED-IN name, never a selected
-    // member (on the station PC that is whichever row was picked last). Never stored — only compared
-    // against CONFIG.ADMIN_NAMES; usage-reporter.js has the reasoning.
+    // Identity for the anonymous open-counters' admin-exclusion: the SIGNED-IN name, never a selected member
+    // (on the station PC, whichever row was picked last). Never stored — only compared against
+    // CONFIG.ADMIN_NAMES (usage-reporter.js).
     const _usageId = memberName;
     const burger = /** @type {HTMLElement} */ (document.getElementById('navMenuBtn'));
     if (!burger) return;
@@ -222,9 +213,9 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
             const words = docDateLabel(/** @type {any} */ (/** @type {HTMLElement} */ (el).dataset.docDate));
             if (el.textContent !== words) el.textContent = words;
         });
-        // Delay focus so the CSS transition has started — screen readers announce the dialog heading
-        // rather than the close button label alone. …Unless the drawer has closed since: the ✕ would
-        // take focus inside a panel already aria-hidden, and lose it when the slide-out ended.
+        // Delay focus until the CSS transition has started, so screen readers announce the dialog heading
+        // rather than the close button alone — unless the drawer has closed since (the ✕ would take focus in
+        // a panel already aria-hidden).
         setTimeout(() => { if (_panelOpen) closeBtn?.focus(); }, FOCUS_DELAY_MS);
     }
 
@@ -296,9 +287,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         canReadDocuments, authReady, _usageId,
     });
 
-    // Close panel before navigating so the panel doesn't flash behind the new page.
-    // The document rows and "App Notices" are buttons — they open the latest issue or a lightbox
-    // instead of navigating.
+    // Close the panel before navigating so it doesn't flash behind the new page. The document rows and "App
+    // Notices" are buttons: they open the latest issue or a lightbox instead.
     panel.addEventListener('click', e => {
         const circular = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--circular'));
         if (circular) { _openLatestDoc(circular, getLatestCircular, 'circular'); return; }
@@ -316,10 +306,9 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
             _openNotices();
             return;
         }
-        // Guide links navigate IN THE SAME WINDOW: from the installed PWA a new tab leaves the
-        // standalone window (Android's Chrome Custom Tab, iOS's in-app Safari sheet). Same
-        // replace-the-drawer-entry dance as the page pills below; a page's unsaved-changes guard
-        // intercepts these like any same-tab navigation.
+        // Guide links navigate IN THE SAME WINDOW: from the installed PWA a new tab leaves the standalone
+        // window (Android's Custom Tab, iOS's in-app Safari sheet). The same replace-the-drawer-entry dance
+        // as the page pills below; an unsaved-changes guard intercepts these like any same-tab navigation.
         const guideLink = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--guide'));
         if (guideLink) {
             // Anonymous open-counter (admin-excluded) — the guides have no Firebase. The ~120ms defer below lets
@@ -358,15 +347,14 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
             if (plainGuideClick) closePanelForNavigation(); else if (_panelOpen) closePanel();
             return;
         }
-        // Same-tab page navigation (pills, Settings, real info links). The drawer's pushed entry has
-        // THIS page's URL; a plain <a> nav would stack the destination on top of it, leaving a phantom
-        // duplicate that swallows one Back. So a plain left-click REPLACES that entry with the
-        // destination via location.replace — no race, unlike history.back()+nav.
-        //
-        // THE OTHER TWO WAYS OUT POP THE ENTRY INSTEAD. A `./#…` link on the Calendar (the Daily Huddle)
-        // is a hash change, not a navigation: the drawer closes properly and the hash is set once that
-        // close's Back echo has landed. A click that leaves this page where it is — a new tab, or the
-        // inert "you are here" pill — closes it properly too, or a dead Back press is left behind.
+        // Same-tab page navigation (pills, Settings, real info links). The drawer's pushed entry has THIS
+        // page's URL, and a plain <a> nav would stack the destination on top of it — a phantom duplicate that
+        // swallows one Back. So a plain left-click REPLACES that entry via location.replace (no race, unlike
+        // history.back()+nav).
+        // THE OTHER TWO WAYS OUT POP THE ENTRY INSTEAD. A `./#…` link on the Calendar (the Daily Huddle) is a
+        // hash change: the drawer closes properly and the hash is set once that close's Back echo has landed.
+        // A click that leaves this page where it is — a new tab, or the inert "you are here" pill — closes it
+        // properly too, or a dead Back press is left behind.
         const navTarget = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-pill, .nav-panel-link'));
         if (navTarget) {
             const anchor  = navTarget.tagName === 'A' ? /** @type {HTMLAnchorElement} */ (navTarget) : null;

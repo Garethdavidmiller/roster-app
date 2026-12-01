@@ -1,23 +1,19 @@
 // @ts-check
 /**
- * nav-destinations.js — WHERE the drawer can take you, as data: the page pills, the Latest documents,
- * the Reference guides, the App Notices section colours, and the one rule for which pills a person sees.
+ * nav-destinations.js — WHERE the drawer can take you, as data: the page pills, the Latest documents, the
+ * Reference guides, the App Notices section colours, and the one rule for which pills a person sees.
  *
- * Moved out of nav-panel.js so the lists are IMPORTED rather than read as text. About
- * fourteen regexes in the test suite used to parse these arrays out of nav-panel.js's source, so a
- * reformatted line, a reordered key or a quote style changed what a parity test saw without changing
- * the app — and a test that cannot read the list fails as "re-anchor me", or worse, passes on half of
- * it. Imports nothing, so it loads in Node and in every page alike (`notice-archive.js` is the
- * precedent). nav-panel.js renders these; it decides nothing here.
+ * Kept as data so the tests IMPORT the lists rather than parse them out of a source file as text (where a
+ * reformatted line or a reordered key changed what a parity test saw without changing the app). Imports
+ * nothing, so it loads in Node and in every page alike. nav-panel.js renders these; it decides nothing here.
  *
  * ── THE PILL GATES ──────────────────────────────────────────────────────────────────────────────
- *
- * A pill a member may not open is FILTERED, not refused (`.claude/rules/nav-drawer.md`), and hiding
- * one is never the boundary — each page guards itself and the server refuses the rest. `PILL_GATES`
- * names each flag a `NAV_PAGES` entry can carry and the gate it reads; `visiblePills` is the one place
- * the filter runs. The gate values come from `navGatesFor` (`auth-policy.js`), which every page spreads
- * into `initNavPanel`, so the pill and the page policy are answered from one place — and
- * `nav-gates.test.mjs` holds the two to the same answer for every member, in both directions.
+ * A pill a member may not open is FILTERED, not refused (`.claude/rules/nav-drawer.md`), and hiding one is
+ * never the boundary — each page guards itself and the server refuses the rest. `PILL_GATES` names each flag
+ * a `NAV_PAGES` entry can carry and the gate it reads; `visiblePills` is the one place the filter runs. The
+ * gate values come from `navGatesFor` (`auth-policy.js`), which every page spreads into `initNavPanel`, so
+ * the pill and the page policy are answered from one place — and `nav-gates.test.mjs` holds the two to the
+ * same answer for every member, in both directions.
  */
 
 /**
@@ -83,21 +79,20 @@ export const NAV_INFORMATION = Object.freeze([
 ].map(l => Object.freeze(l)));
 
 /**
- * Reference — collapsible submenu (tap "Reference" to fold or unfold it). Static reference
- * pages, grouped together so the Latest section stays focused on live docs.
- * Adding a guide = one entry here, with an `openId` — and that id in the `firestore.rules` analytics
- * allowlist and in `OPEN_META` (operations-reports.js); firestore-contract-parity.test.mjs checks all three.
+ * Reference — collapsible submenu (tap "Reference" to fold or unfold it). Static reference pages, grouped so
+ * the Latest section stays focused on live docs. Adding a guide = one entry here, with an `openId` — and that
+ * id in the `firestore.rules` analytics allowlist and in `OPEN_META` (operations-reports.js);
+ * firestore-contract-parity.test.mjs checks all three.
  *
- * `openId` is the anonymous open-counter id. It lives on the ENTRY and is stamped onto the rendered
- * link as `data-open-id`, so the click handler reads it off the element rather than inferring it from
- * the href: a filename is not a stable key (`'./paycalc-guide.html'.includes('guide.html')` once
- * filed every Pay Calculator Guide open under the Staff Guide). A guide added here without an
- * `openId` is not counted, which firestore-contract-parity.test.mjs fails on.
+ * `openId` is the anonymous open-counter id. It lives on the ENTRY and is stamped onto the rendered link as
+ * `data-open-id`, so the click handler reads it off the element rather than inferring it from the href: a
+ * filename is not a stable key (`'./paycalc-guide.html'.includes('guide.html')` once filed every Pay
+ * Calculator Guide open under the Staff Guide). A guide with no `openId` is not counted, which
+ * firestore-contract-parity.test.mjs fails on.
  *
- * EVERY GUIDE CARRIES ONE LINE SAYING WHAT IT ANSWERS. A bare title names a subject you must ALREADY
- * KNOW to pick ("FIP Travel Guide" for "can I get cheap travel in Europe?"), and search cannot rescue
- * it — CLAUDE.md → "Plain English that TEACHES". `sub` is the question, in the reader's words, never
- * a description of the document.
+ * EVERY GUIDE CARRIES ONE LINE SAYING WHAT IT ANSWERS. A bare title names a subject you must ALREADY KNOW to
+ * pick ("FIP Travel Guide" for "can I get cheap travel in Europe?"), and search cannot rescue it — CLAUDE.md
+ * → "Plain English that TEACHES". `sub` is the question, in the reader's words, never a description of the document.
  * @type {ReadonlyArray<{ icon: string, label: string, sub: string, url: string, openId: string }>}
  */
 export const NAV_GUIDES = Object.freeze([

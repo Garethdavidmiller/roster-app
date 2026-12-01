@@ -193,12 +193,10 @@ export function optionMatches(option, query) {
 }
 
 /**
- * Filter the grouped shape, dropping groups that keep nothing. A group heading over no rows reads
- * as a section that failed to draw — the same rule the Overtime manager states about its empty
- * sections, arrived at from the other side: there, an empty section is MEANINGFUL and must render;
- * here it means only "nothing in this group matched what you typed" and carries nothing.
- * No match is an EMPTY list, never the unfiltered one: falling back to everything reads as a broken
- * search and lets a reader pick the wrong person from a list they believe is filtered.
+ * Filter the grouped shape, dropping groups that keep nothing: a heading over no rows reads as a section that
+ * failed to draw (unlike the Overtime manager's empty sections, which MEAN something; here it means only
+ * "nothing here matched"). No match is an EMPTY list, never the unfiltered one: falling back to everything
+ * reads as a broken search and lets a reader pick the wrong person from a list they believe is filtered.
  * @param {SheetGroup[]} groups @param {string} query @returns {SheetGroup[]}
  */
 export function filterGroups(groups, query) {
@@ -510,16 +508,12 @@ export function openOptionSheet(opts) {
 }
 
 /**
- * THE CHOSEN ROW IS IN VIEW WHEN THE SHEET OPENS — as a native `<select>`
- * opens on its selected option. The pay-period sheet opened at April 2025 with the payslip on screen
- * ~17 rows down and out of sight, so the one row the member had come to move from was the one they
- * could not see. It is centred in the panel; a short list, or a current row near the top, stays put
- * (the browser clamps the scroll), and a sheet with nothing chosen opens at the top — the sheet is
- * SHARED, and must not open where the last list was left.
- *
- * Offsets, not `scrollIntoView`: only the panel should move, never the page behind it, and offsets
- * are layout values, so the open's scale-in transform cannot skew them. Called after `open()`,
- * which is what gives the panel a box to measure.
+ * THE CHOSEN ROW IS IN VIEW WHEN THE SHEET OPENS, as a native `<select>` opens on its selected option (the
+ * pay-period sheet opened with the payslip's row ~17 rows down and out of sight). It is centred in the panel;
+ * a short list, or a current row near the top, stays put (the browser clamps the scroll), and a sheet with
+ * nothing chosen opens at the top — the sheet is SHARED, and must not open where the last list was left.
+ * Offsets, not `scrollIntoView`: only the panel should move, never the page behind it, and offsets are layout
+ * values the open's scale-in transform cannot skew. Called after `open()`, which gives the panel a box to measure.
  * @param {any} panel the sheet's scrolling panel  @param {any} row the current row, or null
  */
 function centreRow(panel, row) {
