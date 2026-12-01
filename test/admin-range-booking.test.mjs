@@ -1083,7 +1083,7 @@ const inventedCea = (fits = () => true) => {
     }
     throw new Error('no week of the main line fits the case');
 };
-/** `m` on the REAL roster for each test of the block and off it after (as admin-roster-upload.test.mjs puts its
+/** `m` on the REAL roster for each test of the block and off it after (as operations-roster-upload.test.mjs puts its
  *  starter on), so the cards' own lookup by name runs for real — the harness's point above. @param {any} m */
 const onRosterForEachTest = (m) => {
     beforeEach(() => { teamMembers.push(m); });

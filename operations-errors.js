@@ -69,7 +69,7 @@ function _rereadOnNotificationTap(opts) {
  *   followed by a successful retry the strip was ABSENT ENTIRELY over a card showing four errors
  *   — a false all-clear on the page's own index of what needs attention.
  *
- *   `admin-auth.js` never had this because its `loadGaps` is a CLOSURE over `onAttention`; this is
+ *   `operations-account-setup.js` never had this because its `loadGaps` is a CLOSURE over `onAttention`; this is
  *   a module-level function re-invoked by name, so the options have to travel by hand. If you add
  *   another re-entry point, pass `opts`.
  */

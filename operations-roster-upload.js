@@ -32,11 +32,11 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** How long the browser waits for the roster parse before giving up: the server's own 120s limit
  *  (`parseRosterPDF`'s `timeoutSeconds`) plus headroom, as fetch-timeout.js's table says. Below it,
  *  a parse about to succeed is reported as a failure. Pinned to the server's figure by
- *  admin-roster-upload.test.mjs. */
+ *  operations-roster-upload.test.mjs. */
 export const PARSE_ABORT_MS = 130_000;
 
 /** How long the waiting line says a read takes; one that fails sooner cannot have "taken longer".
- *  Exported for admin-roster-upload.test.mjs, which pins `parseFailureLine`'s boundaries against it. */
+ *  Exported for operations-roster-upload.test.mjs, which pins `parseFailureLine`'s boundaries against it. */
 export const PARSE_EXPECTED_MS = 15_000;
 /** The second sentence is for a phone: iOS suspends a page left for another app, request and all. */
 const PARSE_WAIT_LINE = `Reading the PDF — this takes about ${PARSE_EXPECTED_MS / 1000} seconds. Keep this screen open until it finishes.`;
@@ -46,7 +46,7 @@ const PARSE_WAIT_LINE = `Reading the PDF — this takes about ${PARSE_EXPECTED_M
  * SAFARI CALLS EVERY NETWORK FAILURE "Load failed", so "the PDF may be large" sent the admin to shrink a
  * PDF that was fine. It is a DROPPED CONNECTION when the device is offline, the screen was left during the
  * read, or the "Load failed" came before the read could have finished; only a late one, or this page's own
- * timeout while online, is a slow read. Exported for admin-roster-upload.test.mjs.
+ * timeout while online, is a slow read. Exported for operations-roster-upload.test.mjs.
  * @param {any} err @param {{ online: boolean, elapsedMs: number, wasHidden: boolean }} seen
  * @returns {string|null}  null for anything that is not a failure in transit
  */
@@ -163,14 +163,10 @@ export async function fetchOverridesForWeek(dates) {
  *
  * @param {object}   opts
  * @param {string}   opts.currentUser    - Logged-in member name (written to changedBy on saves)
- * @param {boolean}  opts.currentIsAdmin - Whether the user has admin rights
  * @param {string}   opts.parseUrl       - Cloud Function URL for parseRosterPDF
  * @param {Function} opts.getIdToken     - Async function returning the current user's Firebase ID token
- * @param {Function} [opts.loadOverrides] - IGNORED (Operations has no Saved Changes list to refresh);
- *   accepted only until operations-app.js stops passing it.
  */
-export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdToken }) {
-    if (!currentIsAdmin) return;
+export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
     const esc = escapeHtml;  // local alias
 
@@ -307,7 +303,7 @@ export function initRosterUpload({ currentUser, currentIsAdmin, parseUrl, getIdT
             const idToken = await getIdToken();
             // iOS Safari aborts uncontrolled fetches at ~60s: an explicit AbortController gives a known window
             // and a typed AbortError — ABOVE the server's 120s limit, never below (fetch-timeout.js → "Choosing
-            // a budget"), or a parse about to succeed is reported as failed. Pinned by admin-roster-upload.test.mjs.
+            // a budget"), or a parse about to succeed is reported as failed. Pinned by operations-roster-upload.test.mjs.
             const abortCtrl  = new AbortController();
             const abortTimer = setTimeout(() => abortCtrl.abort(), PARSE_ABORT_MS);
             readStartedAt  = Date.now();

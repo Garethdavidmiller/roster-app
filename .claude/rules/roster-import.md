@@ -1,6 +1,7 @@
 ---
 paths:
-  - "admin-roster-upload.*"
+  - "operations-roster-upload.*"
+  - "test/operations-roster-upload.test.mjs"
   - "roster-alignment.js"
   - "roster-import-save.*"
   - "roster-cell-rules.*"

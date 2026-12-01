@@ -544,7 +544,7 @@ test('WIRING: every write, the document commit and the push record are bounded b
 // ── ownWritesSent — a checked write waits for this device's own queue first (v25.95) ───────────────
 // The wiring (that firebase-client.js asks about its own Firestore) is firebase-client.test.mjs; the
 // use (no transaction before the answer, and what each answer does) is admin-override-store.test.mjs
-// block 8 and admin-roster-upload.test.mjs. What is pinned here is the rule's three answers.
+// block 8 and operations-roster-upload.test.mjs. What is pinned here is the rule's three answers.
 describe('ownWritesSent — how long a checked write waits for this device\'s queued saves', () => {
     it('true as soon as the queue has drained', async () => {
         assert.equal(await ownWritesSent(async () => {}, 1_000), true);

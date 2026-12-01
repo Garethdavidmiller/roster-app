@@ -136,7 +136,7 @@ roster-app/
 ├── overtime-sunday-release.js ← asking to be taken off a rostered Sunday: a request that grants nothing. Pure; tested by overtime-sunday-release.test.mjs
 ├── overtime-phase.js ← where the Overtime week stands, in the member's terms (words for TIME); re-exported from overtime-format.js. Pinned by overtime-format.test.mjs. See also OVERTIME_AVAILABILITY.md.
 ├── overtime-answer.js ← the one place a day's answer is edited on the Overtime form. Its header. Pure; tested by overtime-answer.test.mjs. See also overtime.spec.js.
-├── al-swapped-days.js ← which days in an AL booking need the swapped-day question, and the rest days an absence range leaves alone. Its header. Pure; tested by al-swapped-days.test.mjs and e2e/admin-rest-day-swap.spec.js
+├── al-swapped-days.js ← which rest days a leave booking must settle, and which an absence range leaves alone. Pure; tested by al-swapped-days.test.mjs
 ├── admin-al-spare-note.js ← the one sentence the AL booking preview says about Spare days. Pure; tested by admin-al-spare-note.test.mjs and e2e/admin-leave-spare.spec.js
 ├── admin-period-dates.js ← what a run of booked dates is and how it reads. **A gap is not a day off.** Pure; tested by admin-period-dates.test.mjs
 ├── admin-booked-periods.js ← the recorded-dates list on admin.html and which year of it is shown. Its header. Tested by admin-booked-periods.test.mjs
@@ -151,12 +151,13 @@ roster-app/
 ├── admin-app.js            ← coordinator for admin.html; its body is an exported `init()` run by admin-boot.js. See also coordinator-ratchet.test.mjs.
 ├── admin-tips.js           ← CARD_TIPS for admin.html's `?` panels. Pure data
 ├── admin-boot.js           ← two-line bootstrap for admin.html (CSP blocks inline module scripts)
-├── operations-app.js       ← coordinator for operations.html: session guard, upload and account cards; body is `init()`, run by operations-boot.js. See also coordinator-ratchet.test.mjs.
+├── operations-app.js       ← coordinator for operations.html: session guard and card wiring; body is `init()`, run by operations-boot.js. See also coordinator-ratchet.test.mjs.
+├── operations-accounts.js  ← Account status (work emails, Reset) and the reset-request queue. See also operations.spec.js.
 ├── operations-reports.js   ← what the Operations reporting cards SHARE; owns no card, and is not a re-export barrel (its header says why)
 ├── operations-errors.js    ← the Error Log card, with a no-silent-caps banner and a bug-report copy
 ├── operations-usage.js     ← the Usage card: page and document opens, active accounts, the exact sign-in figures
 ├── operations-speed.js     ← the App Speed card; the rules every figure keeps: its header
-├── operations-attention.js ← the "Needs attention" strip on operations.html: an index of exceptional card states that runs no reads and owns no navigation. Tested by operations-attention.test.mjs and e2e/operations.spec.js
+├── operations-attention.js ← the "Needs attention" strip: an index of exceptional card states; no reads, no navigation. Tested by operations-attention.test.mjs
 ├── operations-reset.js     ← what Account status's Reset asks (incl. the lost-phone box) and every sentence about its answer. Pure; tested by operations-reset.test.mjs and e2e/operations.spec.js
 ├── operations-doc-links.js ← the Document links card (Check, then Replace) and the words of every outcome; the work is functions/doc-link-rotation.js. Tested by operations-doc-links.test.mjs and e2e/operations.spec.js
 ├── operations-al-sheet.js ← the Annual Leave sheet card: a leave file in, each member's records read whole, every difference drawn as text; nothing kept. Driven by e2e/operations.spec.js
@@ -174,7 +175,7 @@ roster-app/
 ├── notif-card.js           ← the Settings Notifications card's wiring. Tested by notif-card.test.mjs. See also settings.spec.js.
 ├── notif-card-core.js      ← what that card SAYS for each device and state. Pure; tested by notif-card-core.test.mjs
 ├── doc-upload.js           ← the shared Operations upload-card skeleton (Huddle, Circular, Newsletter): pick, validate, optional transform, upload, feedback. See also doc-upload.test.mjs.
-├── admin-auth.js ← Staff Login Accounts: the provisioning button and the read-only audit above it. Its header. Tested by admin-auth.test.mjs
+├── operations-account-setup.js ← Staff Login Accounts: the provisioning button and the read-only audit above it. Its header. Tested by operations-account-setup.test.mjs
 ├── admin-al.js             ← the Annual Leave Booking card: a config wrapper over admin-range-booking.js. See also admin-range-booking.test.mjs, admin-al-projection.test.mjs.
 ├── admin-sick.js           ← the Record Absence card: a config wrapper over admin-range-booking.js. See also admin-leave-booking.spec.js.
 ├── admin-range-booking.js  ← the shared skeleton of the two date-range booking cards. See also admin-range-booking.test.mjs.
@@ -185,19 +186,19 @@ roster-app/
 ├── admin-saved-changes.js ← the Saved Changes list and both delete paths; it may not claim completeness it does not have. Its header. See also admin-saved-changes.test.mjs, admin-leave-records.spec.js, admin-saves.spec.js.
 ├── admin-override-store.js ← the Admin override cache, its staged reads and their on-screen states, and whether the allowances are known. Its header
 ├── override-id.js ← the ONE document id a manual override for a member and date is written to. Pure; its header. See also override-utils.test.mjs, admin-overrides.test.mjs.
-├── override-compare.js ← whether the server's copy of a day is still the record the page showed. Pure; its header. See also admin-override-store.test.mjs, admin-roster-upload.test.mjs, admin-overrides.test.mjs, signed-in.spec.js.
+├── override-compare.js ← whether the server's copy of a day is still the record the page showed. Pure; its header. See also admin-override-store.test.mjs, operations-roster-upload.test.mjs, admin-overrides.test.mjs, signed-in.spec.js.
 ├── admin-override-coverage.js ← what the Admin override cache KNOWS: authority comes from what was REQUESTED, never from the data. Pure; tested by admin-override-coverage.test.mjs
 ├── admin-shift-rules.js    ← shift-length, rest and day rules for Change a Shift; it decides, the caller paints. Its header. Tested by admin-shift-rules.test.mjs
 ├── admin-overrides.js      ← Change a Shift COORDINATION: the write paths, rule validation and the section wiring. See also admin-overrides.test.mjs.
 ├── admin-week-swipe.js ← the week-grid SWIPE on admin.html (Pointer Events; not shared with calendar-swipe.js). Covered by e2e/admin-week-grid.spec.js
 ├── admin-rangepicker.js    ← the inline date-range calendar. See also admin-rangepicker.test.mjs.
 ├── admin-deep-link.js ← where a hash on admin.html LANDS, including nested targets. Tested by admin-deep-link.test.mjs. See also admin-leave-booking.spec.js.
-├── roster-alignment.js ← whether a roster read is trustworthy or a day out, judged against the member's own base pattern; and which week the form offers first. Its header. Tested by admin-roster-upload.test.mjs. See also operations.spec.js.
+├── roster-alignment.js ← whether a roster read is trustworthy or a day out, judged against the member's own base pattern; and which week the form offers first. Its header. Tested by operations-roster-upload.test.mjs. See also operations.spec.js.
 ├── roster-cell-rules.js ← what a parsed roster cell MEANS as an override; every path producing a review value goes through it. Its header. Tested by roster-cell-rules.test.mjs
-├── roster-entry-control.js ← answering an unreadable roster cell in place. Its header. See also admin-roster-upload.test.mjs, operations.spec.js.
-├── roster-review-states.js ← the state of each roster-review cell, whether it is ticked, and what a Save writes. **Never "write it" where anything is in doubt.** Its header. See also admin-roster-upload.test.mjs.
-├── roster-review-rows.js ← one roster review row's markup per cell state; draws `chosen`, never decides it. Pure; its header. Tested by admin-roster-upload.test.mjs
-├── admin-roster-upload.js  ← Weekly Roster Upload COORDINATION: the review table, the file pick, the parse call and a refused Save. See also coordinator-ratchet.test.mjs.
+├── roster-entry-control.js ← answering an unreadable roster cell in place. Its header. See also operations-roster-upload.test.mjs, operations.spec.js.
+├── roster-review-states.js ← the state of each roster-review cell, whether it is ticked, and what a Save writes. **Never "write it" where anything is in doubt.** Its header. See also operations-roster-upload.test.mjs.
+├── roster-review-rows.js ← one roster review row's markup per cell state; draws `chosen`, never decides it. Pure; its header. Tested by operations-roster-upload.test.mjs
+├── operations-roster-upload.js  ← Weekly Roster Upload COORDINATION: the review table, the file pick, the parse call and a refused Save. See also coordinator-ratchet.test.mjs.
 ├── roster-import-save.js   ← what one Save of the roster review writes, and its refusal line
 ├── paycalc-app.js          ← coordinator for paycalc.html (wiring, autosave, the result card); body is `init()`, run by paycalc-boot.js. See also the paycalc-*.spec.js files.
 ├── paycalc-boot.js         ← two-line bootstrap for paycalc.html (CSP blocks inline module scripts)
@@ -502,9 +503,9 @@ roster-app/
 │   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait. Part of test:hygiene
 │   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one. Part of test:hygiene
 │   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries. Part of test:hygiene
-│   ├── admin-auth.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
+│   ├── operations-account-setup.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
 │   ├── admin-overrides.test.mjs ← Change a Shift's helpers and the two Sunday rules in `recordRangeOverrides` (--experimental-test-module-mocks)
-│   ├── admin-roster-upload.test.mjs ← the parsed-value → override type mapping and the stale-claim batch retry (--experimental-test-module-mocks)
+│   ├── operations-roster-upload.test.mjs ← the parsed-value → override type mapping and the stale-claim batch retry (--experimental-test-module-mocks)
 │   ├── doc-dates.test.mjs ← the ☰ menu's document dates: the Huddle's "for", another year's date, a date never heard, the Circular check
 │   ├── newsletter-recency.test.mjs ← the Newsletter's six-week rule, the device's answer and the Calendar's check
 │   ├── nav-panel.test.mjs      ← the drawer: guards, sign-out order, its lightboxes, Back, the document open (--experimental-test-module-mocks)

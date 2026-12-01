@@ -1349,7 +1349,7 @@ chose a REST DAY over Christmas leave. So from Christmas 2026:
 **It replaced** the 5 Nov 2026 rule that a spare day counted as due at work there, and it answered the
 ROADMAP question of whether a Spare turn on a Boxing Day earns a day in lieu: there can be no such
 turn. **What holds it:** `christmas-leave.test.mjs`, `roster-cell-rules.test.mjs`,
-`admin-roster-upload.test.mjs`, `admin-shift-rules.test.mjs` and `admin-day-pills.test.mjs`; deleting
+`operations-roster-upload.test.mjs`, `admin-shift-rules.test.mjs` and `admin-day-pills.test.mjs`; deleting
 each guard line fails them.
 
 ## An "Other staff" login: the staff PIN's view under a person's own name (owner, 23 Nov 2026)

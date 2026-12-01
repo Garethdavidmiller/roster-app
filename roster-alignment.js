@@ -6,7 +6,7 @@
  *   across the whole read — and the week the upload form offers before anybody picks one, the only
  *   way a read lands a whole WEEK out (`defaultWeekEnding`).
  * Does NOT own: the parse (functions/roster-parse-helpers.js), the review states or the writes
- *   (roster-review-states.js), or the review markup (admin-roster-upload.js).
+ *   (roster-review-states.js), or the review markup (operations-roster-upload.js).
  * Edit here for: the drift detector, the block threshold, how a batch signature is judged, or the
  *   default week ending.
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract, including why this

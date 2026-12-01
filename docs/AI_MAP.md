@@ -69,7 +69,7 @@ below, and run `npm run generate:ai-map`.
 | Admin portal UI, login, AL, sick, overrides, module wiring | `admin-app.js` (+ `admin-boot.js`) + `admin.html`; the AL banner `admin-al-banner.js`; one press of Save `admin-week-save-flow.js` |
 | Settings page — Password, Work email, Notifications, Install, Pay Calculator data | `settings-app.js` + `settings.html` (Password: `settings-password-card.js`; Install: `settings-install-card.js`; `?` panels: `settings-tips.js`) |
 | Nav-panel footer initials badge | `nav-panel-markup.js` + `avatarInitials`/`avatarHue` in `roster-data.js` |
-| Operations page — Huddle upload, Roster upload, Staff Login Accounts | `operations-app.js` + `operations.html` (the Circular and Newsletter cards' configuration: `operations-doc-uploads.js`) |
+| Operations page — its wiring; Account status and reset requests | `operations-app.js` + `operations.html` (Circular and Newsletter cards: `operations-doc-uploads.js`; accounts: `operations-accounts.js`) |
 | Error Log card (ops page) — uncaught error capture, the card, Copy for Claude | `error-reporter.js`, `firebase-client.js`, `client-errors.js` (ordering/retention policy), `operations-errors.js`, `operations.css` · the admin's phone told of new entries: `functions/error-log-notify.js` (the rules: `functions/error-log-notice.js`) |
 | Usage card (ops page) — anonymous page popularity + active-account counts | `usage-reporter.js`, `firebase-client.js`, `usage-stats.js` (date/aggregation maths), `operations-usage.js`, `operations.css`, `firestore.rules` (`analytics`) |
 | Document links card (ops page) — a new key for every stored Huddle, Circular and Newsletter file, so every old copy of a link stops working | `operations-doc-links.js` (the card) · `functions/documents.js` (`rotateDocumentLinks`, the endpoint) · `functions/doc-link-rotation.js` (the rules) |
@@ -87,11 +87,11 @@ below, and run `npm run generate:ai-map`.
 | Sick Days Recording section | `admin-sick.js` |
 | Huddle upload (admin-only, operations page) | `huddle.js` → `initHuddleUpload` |
 | Push notifications card (all staff, settings page) — its wiring / its words | `notif-card.js` → `initNotificationsCard` / `notif-card-core.js` |
-| Staff Firebase Auth account setup card | `admin-auth.js` |
+| Staff Firebase Auth account setup card | `operations-account-setup.js` |
 | Change a Shift — week grid, override entry, bulk bar, save logic | `admin-week-editor.js` (week grid) · `admin-bulk-bar.js` (bulk bar) · `admin-day-change.js` (the preview beside Save) · `admin-shift-types.js` (`PILL_TYPES`) · `admin-week-collect.js` (what a Save asks to write) · `admin-overrides.js` (save logic) |
 | An Admin save or delete must not overwrite a colleague's newer edit — the checked commit, and what counts as changed | `admin-override-store.js` · `override-compare.js` · `admin-week-row-state.js` (what each row showed) · `admin-own-write.js` (the page's OWN write is not a colleague's: the rows it touched follow it) · the weekly roster import's Save: `roster-import-save.js` (`saveRosterWrites`) |
 | Inline date-range calendar widget (AL and Sick date pickers) | `admin-rangepicker.js` |
-| Roster PDF upload, review pipeline, cell state logic | `admin-roster-upload.js` |
+| Roster PDF upload, review pipeline, cell state logic | `operations-roster-upload.js` |
 | Roster PDF parsing (Cloud Function) | `functions/index.js` (`parseRosterPDF`) + `functions/roster-parse-helpers.js` + `functions/roster-prompt.js` |
 | Pay calculator coordinator — calculate(), autosave, HPP, back-pay | `paycalc-app.js` + `paycalc.html` |
 | Pay calculator lightboxes — About, the `?` panels' wiring, YTD notice, decimal converter | `paycalc-lightboxes.js` |
@@ -330,7 +330,7 @@ below, and run `npm run generate:ai-map`.
 Not a module — the pieces a locked-out member's "ask the admin" request passes through, listed together because the design only makes sense whole: AUTH_AND_SESSIONS.md → "The reset-request queue".
 - `firebase-client.js` — `requestPasswordReset` (no auth token; its caller cannot sign in), `getResetRequests`, `clearResetRequest`.
 - `login-overlay.js` — the request button; `CONFIG.PASSWORD_RESET_REQUESTS` is its kill switch.
-- `operations-app.js` — the Password reset requests card and its `#reset-requests` deep link.
+- `operations-accounts.js` — the reset requests card (its `#reset-requests` deep link: `operations-app.js`).
 - `functions/reset-request.js` — the public endpoint, which resets nothing and pushes to the admin's devices only; its bounds are argued in its header.
 
 ### `password-force.js`
@@ -353,6 +353,10 @@ Not a module — the pieces a locked-out member's "ask the admin" request passes
 
 ### `operations-app.js`
 - **Exports:** `init`
+
+### `operations-accounts.js`
+- **Exports:**
+- **Exports:** `initAccountStatus` · `createResetRequests`
 
 ### `operations-reports.js` / `operations-errors.js` / `operations-usage.js` / `operations-speed.js`
 - **Exports of `operations-reports.js`:** `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `staffPageIds` · `withEveryStaffPage` · `_cardLoadError` · `_usageMonthLabel` · `_relativeTime`
@@ -708,7 +712,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 ### `doc-upload.js`
 - **Exports:** `hiddenByNewerLine` · `isPdfFile` · `isDocxFile` · `initDocUploadCard`
 
-### `admin-auth.js`
+### `operations-account-setup.js`
 - **Exports:** `initAuthSetup`
 
 ### `roster-cell-rules.js`
@@ -726,7 +730,7 @@ What a page knows of those allowances, per scope, and the line for each state; A
 ### `roster-review-rows.js`
 - **Exports:** `reviewRow`
 
-### `admin-roster-upload.js`
+### `operations-roster-upload.js`
 - **Exports:** `normaliseCellValue` · `shiftValueToOverrideType` · `isZeroLengthRange` · `computeCellStates` · `PARSE_ABORT_MS` · `PARSE_EXPECTED_MS` · `parseFailureLine` · `statusFailureLine` · `shiftDisplay` · `manualShiftDisplay` · `_saveOverrideBatches` · `fetchOverridesForWeek` · `initRosterUpload`
 
 ### `roster-import-save.js`

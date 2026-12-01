@@ -41,7 +41,7 @@
  * ── WHAT MOVING THIS MUST NOT BREAK ─────────────────────────────────────────────────────────────
  *
  * 1. `overtime-format.js` RE-EXPORTS all six, so every consumer and both existing suites are
- *    untouched — the same device `admin-roster-upload.js` uses for `roster-review-states.js`.
+ *    untouched — the same device `operations-roster-upload.js` uses for `roster-review-states.js`.
  *    Do not "tidy" the re-export away without moving all eight import sites in the same commit.
  * 2. `canRestoreNow` has a SERVER twin and `overtime-parity.test.mjs` compares the two by
  *    BEHAVIOUR over a table of states. Moving the function does not move that obligation.

@@ -73,7 +73,7 @@ const CAPS = {
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_000,
     'docs/A11Y_BASELINE.md':                 16_000,
-    'docs/AI_MAP.md':                        86_500,   // 30 Nov 2026: the Pay Calculator's write gate, paycalc-store.js, and the shared allowance state, al-allowance-state.js (generated export lines)
+    'docs/AI_MAP.md':                        86_700,   // 1 Dec 2026: operations-accounts.js, and the two Operations modules renamed to operations-* names (generated export lines and headings)
     'docs/AL_WORKBOOK.md':                   83_000,
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
     'docs/ARCHITECTURE.md':                  21_000,

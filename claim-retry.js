@@ -5,7 +5,7 @@
  * Extracted from firebase-client.js (v18.28) so the SECURITY-CRITICAL retry DECISION is unit-testable
  * in Node: firebase-client.js pulls the Firebase SDK from the gstatic CDN and cannot load in a test,
  * so the retry logic every Admin/manager write depends on had no direct coverage — only a
- * re-implemented parity copy in admin-roster-upload.test.mjs. This module has no Firebase/DOM
+ * re-implemented parity copy in operations-roster-upload.test.mjs. This module has no Firebase/DOM
  * dependency; the caller injects `hasUser()` and `refresh()`.
  *
  * Background: a freshly-provisioned or claim-changed manager/admin can appear signed in yet hold a

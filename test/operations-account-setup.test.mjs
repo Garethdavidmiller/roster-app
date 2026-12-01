@@ -1,7 +1,7 @@
 // @lane unit
 /**
- * admin-auth.test.mjs — the provisioning audit AS THE CARD RUNS IT.
- * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-auth.test.mjs   (part of `test:unit`)
+ * operations-account-setup.test.mjs — the provisioning audit AS THE CARD RUNS IT.
+ * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/operations-account-setup.test.mjs   (part of `test:unit`)
  *
  * ── WHY THE CARD AND NOT THE RULE ───────────────────────────────────────────────────────────────
  *
@@ -131,7 +131,7 @@ mock.module('../fetch-timeout.js', {
     },
 });
 
-const { initAuthSetup } = await import('../admin-auth.js');
+const { initAuthSetup } = await import('../operations-account-setup.js');
 
 /** Let the audit's promise chain settle: sessionReady → loadGaps, then the awaited read inside it. */
 async function drain() { for (let i = 0; i < 10; i++) await Promise.resolve(); }
@@ -149,7 +149,7 @@ async function wire(response) {
     _next = response;
     /** @type {any[]} */ const reported = [];
     /** @type {true[]} */ const withdrawals = [];
-    const card = initAuthSetup({ currentIsAdmin: true, onAttention: (c) => reported.push(c), onWithdraw: () => withdrawals.push(true) });
+    const card = initAuthSetup({ onAttention: (c) => reported.push(c), onWithdraw: () => withdrawals.push(true) });
     await drain();
     return { reported, withdrawals, gaps: els.authSetupGaps, card };
 }
@@ -493,7 +493,7 @@ test('a page without the block still initialises', async () => {
         authSetupResult:  makeEl('div', 'authSetupResult'),
     };
     _next = CLEAN;
-    assert.doesNotThrow(() => initAuthSetup({ currentIsAdmin: true }));
+    assert.doesNotThrow(() => initAuthSetup({}));
     for (let i = 0; i < 6; i++) await Promise.resolve();
 });
 

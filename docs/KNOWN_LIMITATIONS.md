@@ -801,7 +801,7 @@ What it leaves open — the admin's own look at each person before confirming is
 Every dialog traps Tab (the drawer, and every lightbox through `createLightbox`) and is `role="dialog"
 aria-modal="true"`, but a screen reader's browse mode can still reach the page behind it. **Who
 notices:** TalkBack and VoiceOver users alike. **Deferred:** `inert` on background content (used today
-only locally, in `admin-roster-upload.js`, `admin-week-editor.js` and `operations-al-sheet.js`).
+only locally, in `operations-roster-upload.js`, `admin-week-editor.js` and `operations-al-sheet.js`).
 
 ### The drawer does not pull back focus the iPhone keyboard's arrows move out of it
 

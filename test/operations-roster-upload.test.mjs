@@ -1,6 +1,6 @@
 // @lane unit
 /**
- * admin-roster-upload.test.mjs — the roster import, from the parsed cell to what a Save writes.
+ * operations-roster-upload.test.mjs — the roster import, from the parsed cell to what a Save writes.
  *
  * It began as tests for `shiftValueToOverrideType` (the parsed-value → Firestore override `type`
  * classification, hoisted to module scope + exported at v15.34 so it is unit-testable) and has
@@ -8,7 +8,7 @@
  * in roster-review-states.js and re-exported from here), the chunked save and its stale-claim
  * retry, the review table's pure formatters, and the day-drift gate — `detectShiftedRow`, the
  * circuit breaker, and the words each of them puts on screen.
- * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/admin-roster-upload.test.mjs
+ * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/operations-roster-upload.test.mjs
  *
  * The blocks written since v22.16 are organised by what a WRONG ANSWER COSTS rather than by
  * function, and the costs here are not symmetrical. Writing a week onto the wrong days, or
@@ -126,7 +126,7 @@ mock.module('../firebase-client.js', {
 
 const { shiftValueToOverrideType, _saveOverrideBatches, fetchOverridesForWeek, computeCellStates,
         shiftDisplay, manualShiftDisplay, isZeroLengthRange, PARSE_ABORT_MS, PARSE_EXPECTED_MS, parseFailureLine,
-        statusFailureLine } = await import('../admin-roster-upload.js');
+        statusFailureLine } = await import('../operations-roster-upload.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
 const { guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers } = await import('../roster-review-states.js');
 // The alignment rules moved OUT of the coordinator at v22.16 (roster-alignment.js) — a Firebase-free
@@ -241,7 +241,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
         assert.equal(replacedFromState({ manualId: null, manualType: 'shift' }), null);
         // No save site may build the object by hand again — that is how a field reaches four of five.
         // Both files: the save sites moved to roster-review-states.js with collectRosterWrites (7 Nov 2026).
-        for (const f of ['./admin-roster-upload.js', './roster-review-states.js']) {
+        for (const f of ['./operations-roster-upload.js', './roster-review-states.js']) {
             const src = readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
             assert.doesNotMatch(src, /replacedFrom:\s*(state|s)\.manualId\s*\?/, f);
         }
@@ -2699,7 +2699,7 @@ describe('a shifted read fails closed', () => {
         // with every browser test green. Comments stripped first, so a commented-out line on screen
         // cannot satisfy it (test audit, 7 Nov 2026 — the earlier form could be fooled that way).
         // Read beside this file, not from the working directory (test audit, 7 Nov 2026).
-        const src = readFileSync(new URL('./admin-roster-upload.js', REPO_ROOT_URL), 'utf8')
+        const src = readFileSync(new URL('./operations-roster-upload.js', REPO_ROOT_URL), 'utf8')
             .replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
         const handler = src.slice(src.indexOf("applyBtn.addEventListener('click'"));
         assert.match(handler.slice(0, 400), /const toWrite = collectRosterWrites\(_cellStates\);/,
@@ -2919,7 +2919,7 @@ describe('the roster parse is never abandoned before the server could finish', (
     });
 
     test('and it is the window the parse request actually uses', () => {
-        const src = readFileSync(new URL('./admin-roster-upload.js', REPO_ROOT_URL), 'utf8');
+        const src = readFileSync(new URL('./operations-roster-upload.js', REPO_ROOT_URL), 'utf8');
         assert.match(src, /setTimeout\(\(\) => abortCtrl\.abort\(\), PARSE_ABORT_MS\)/,
             'the parse request no longer aborts on PARSE_ABORT_MS — the figure above is checking a constant nobody reads');
     });

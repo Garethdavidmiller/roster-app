@@ -514,7 +514,7 @@ describe('recordRangeOverrides — an answered rest day', () => {
 // over a rest day's Rest Day Working replaced a record that showed with one that never does. The writer's
 // own filter (`rangeWriteDates` → `absenceHiddenDates`, al-swapped-days.js) leaves such a day alone; this
 // is that filter reached through the REAL writer. The member is INVENTED, and put on the real roster for each
-// test (the writer looks a member up by name) and taken off again, as admin-roster-upload.test.mjs does.
+// test (the writer looks a member up by name) and taken off again, as operations-roster-upload.test.mjs does.
 const { getBaseShift: baseShiftOf, CONFIG: rosterConfig } = await import('../roster-data.js');
 describe('recordRangeOverrides — an absence range over a rest day holding Rest Day Working', () => {
     const getBaseShift = baseShiftOf;

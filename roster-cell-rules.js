@@ -11,7 +11,7 @@
  *
  * ── WHY IT IS ITS OWN MODULE (v22.17) ──────────────────────────────────────────────────────────
  *
- * Two consumers and a cycle. `admin-roster-upload.js`'s state machine has always needed these; the
+ * Two consumers and a cycle. `operations-roster-upload.js`'s state machine has always needed these; the
  * in-place entry control now needs `normaliseCellValue` too, so an entered value passes exactly the
  * guards a parsed one does. Neither of the obvious homes works: they cannot live in
  * `override-utils.js`, because they need `isSunday` and `roster-data.js` already imports

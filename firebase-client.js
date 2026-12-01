@@ -221,7 +221,7 @@ export const authReady = authBootstrap.then(b => b.persistence);
  *
  * **It returns ground truth, not the boot snapshot** — deliberately, and it is the reason this is
  * safe to share. Returning `authBootstrap`'s remembered user would resurrect an identity that has
- * signed out since boot, and two of the callers (`ensureFirebaseSession`, `admin-auth.js`) would
+ * signed out since boot, and two of the callers (`ensureFirebaseSession`, `operations-account-setup.js`) would
  * then believe a session exists when it does not. Waiting for the bootstrap and then reading
  * `auth.currentUser` answers the question the callers are actually asking, and Firebase sets
  * `currentUser` before it notifies listeners, so nothing is lost by reading it afterwards.

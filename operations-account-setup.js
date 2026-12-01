@@ -1,6 +1,7 @@
 // @ts-check
 /**
- * admin-auth.js — Staff Firebase Auth account setup (admin only).
+ * operations-account-setup.js — Staff Firebase Auth account setup, on operations.html (an admin-only page,
+ * which guards itself — so the card is wired unconditionally).
  *
  * Owns: Staff Login Accounts card — creates/disables Firebase Auth accounts for
  *   all roster members by calling the setupRosterAuth Cloud Function.
@@ -23,8 +24,7 @@ const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
 /**
  * Initialises the Staff Login Accounts setup card (admin only). Call once after
  * authentication resolves.
- * @param {{ currentIsAdmin: boolean,
- *           onAttention?: (counts: { setUp: number, leavers: number }) => void,
+ * @param {{ onAttention?: (counts: { setUp: number, leavers: number }) => void,
  *           onWithdraw?: () => void }} cfg
  *        `onAttention` is called ONLY when the audit actually answered — a failed or refused check
  *        reports nothing, because the strip it feeds treats an unreported item as UNKNOWN and an
@@ -40,9 +40,8 @@ const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
  *        Login Accounts on an answer from before it; the reset queue and the Error Log had both been
  *        given the same re-read before (Sep 2026, v26.04). A no-op where the card is not wired.
  */
-export function initAuthSetup({ currentIsAdmin, onAttention, onWithdraw }) {
+export function initAuthSetup({ onAttention, onWithdraw } = {}) {
     const unwired = { refresh: async () => {} };
-    if (!currentIsAdmin) return unwired;
 
     const card      = document.getElementById('authSetupCard');
     const btn       = document.getElementById('authSetupBtn');

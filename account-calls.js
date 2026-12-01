@@ -28,7 +28,7 @@ export const RESET_NOT_SENT = 'reset/not-sent';
  */
 export function buildAccountCalls({ auth }) {
     /** Admin-only Cloud Function that resets a member's Firebase password back to their surname default
-     *  and stamps `passwordStatus.resetAt` (server-side). Mirrors admin-auth.js's setupRosterAuth caller:
+     *  and stamps `passwordStatus.resetAt` (server-side). Mirrors operations-account-setup.js's setupRosterAuth caller:
      *  a FRESH admin ID token as a Bearer header on every call. */
     const RESET_PASSWORD_URL = functionUrl('resetMemberPassword');
 

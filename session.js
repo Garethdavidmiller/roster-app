@@ -179,7 +179,7 @@ export { AUTH_RESTORE_TIMEOUT_MS };
 /**
  * Resolve the first onAuthStateChanged emission (the IndexedDB session restore) once.
  * Exported so pages that must read `auth.currentUser` after the async restore (e.g.
- * admin-auth.js before calling setupRosterAuth) share ONE implementation instead of
+ * operations-account-setup.js before calling setupRosterAuth) share ONE implementation instead of
  * hand-rolling their own. Callers wanting the fast path use
  * `auth.currentUser || await restoreFirstAuthUser()`.
  *
@@ -275,7 +275,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
     /** Record auth-error diagnostics for the CURRENT attempt only. @param {string|undefined} code */
     const recordError = (code) => {
         if (!fresh()) return;
-        _fbAuthError = code;   // read via getFirebaseAuthError() (admin-auth.js, login-overlay.js, operations-app.js)
+        _fbAuthError = code;   // read via getFirebaseAuthError() (operations-account-setup.js, login-overlay.js, operations-app.js)
     };
 
     // Reset for this attempt — but ONLY while it is still current. A SUPERSEDED retry must NOT run
