@@ -1,0 +1,516 @@
+// @lane hygiene
+/**
+ * css-scale-parity.test.mjs — the app's design SCALES are the scales: each token family is defined
+ * once, in shared.css, a literal that restates a token's value is written by its name, and each
+ * token goes where its name says.
+ * Run: node scripts/run-tests.mjs test/css-scale-parity.test.mjs   (part of `npm run test:hygiene`)
+ *
+ * One file for five rules that each read the app's stylesheets the same way (they were five files,
+ * each with its own copy of the stylesheet list and the readers; 1 Dec 2026). A block per rule, in
+ * this order, each keeping its own history:
+ *
+ *   1. TYPE    — `--type-*`: no font-size literal that duplicates a token; no text field under 16px
+ *                on touch; three weights and sentence case.
+ *   2. CORNERS — `--radius-*`: no corner literal that duplicates a token.
+ *   3. CHIPS   — `--radius-xl` is the dialog corner: no chip wears it, and only a dialog does.
+ *   4. SHADOWS — the hand-rolled `box-shadow` count is measured, stated in css-tokens.md, and only
+ *                comes down; new depth uses `--shadow-*`.
+ *   5. ERROR TEXT — error WORDS are `--error-text`; `--error-red` is for what is not read.
+ *
+ * What is shared: the stylesheet list (shared.css and every app page's own sheet, from
+ * scripts/app-pages.mjs — v25.21: a hand-written seven missed overtime, trains and newlink), the
+ * comment stripper, and the one helper behind every "defined once in shared.css" check. The guide
+ * stylesheets are out of scope for blocks 1–4: they load none of shared.css, so there is no token to
+ * read. Block 5 reads every root stylesheet, the guides' included.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { pageStylesheets, APP_PAGES } from '../scripts/app-pages.mjs';
+
+// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+const REPO_ROOT_URL = new URL('../', import.meta.url);
+
+const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
+
+/** shared.css and every app page's own stylesheet, from scripts/app-pages.mjs. */
+const APP_CSS = [...new Set(['shared.css', ...Object.values(pageStylesheets())])];
+
+/** Every stylesheet at the root: the app's and the guides'. */
+const ALL_CSS = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.css')).sort();
+
+const stripComments = (/** @type {string} */ css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+/** A scale's tokens, parsed from shared.css — its one source — rather than restated here:
+ *  px value → the token name(s) carrying it. @param {RegExp} re captures (name, px) */
+function scaleFromShared(re) {
+    /** @type {Map<string, string[]>} */ const found = new Map();
+    for (const m of read('shared.css').matchAll(re)) found.set(m[2], [...(found.get(m[2]) || []), m[1]]);
+    return found;
+}
+
+/** Each app page stylesheet's own declaration of a token in this family — a fork of the scale.
+ *  @param {RegExp} re a global pattern for one declaration */
+function redefinitions(re) {
+    return APP_CSS.filter(f => f !== 'shared.css').flatMap(f => [...stripComments(read(f)).matchAll(re)].map(d => `${f}: ${d[0]}`));
+}
+
+// ═══ 1. TYPE — the typography scale must actually BE the typography scale ════════════════════════════
+//
+// `.claude/rules/css-tokens.md` has documented a `--type-*` scale since v11.77, with a per-element mapping
+// (card title → --type-label, inputs → --type-medium, and so on). Nothing enforced it, and by v19.01 the app
+// CSS held **278 literal px font-sizes against 295 token uses** — `index.css` alone was 98 literal to 26
+// token. That is not drift, it is an unfinished migration: the scale was written down, applied to paycalc,
+// and never carried across the other pages.
+//
+// v19.02 migrated the 214 literals whose value EXACTLY equalled a token (a value-preserving change — the
+// visual baselines pass untouched). This guard stops them coming back.
+//
+// WHAT IS AND ISN'T POLICED. Only literals that DUPLICATE a token value are a violation. Genuinely
+// off-scale sizes stay legal, because css-tokens.md is explicit that distinct components keep their own
+// sizes — the rule is "don't restate a value that already has a name", not "everything must be on the
+// scale". (The house precedent is v17.72's `--type-badge: 11px`, minted precisely because 11px was the
+// most-repeated off-scale size; there are now zero 11px literals. A repeated off-scale value is a
+// candidate for its OWN token, not for being forced onto an existing one.)
+
+/** '13px' → '--type-label' */
+const typeTokens = () => new Map([...scaleFromShared(/(--type-[a-z]+):\s*([0-9.]+px)\s*;/g)].map(([px, names]) => [px, names[0]]));
+
+test('the --type-* scale is defined once, in shared.css', () => {
+    const tokens = typeTokens();
+    assert.ok(tokens.size >= 8, `expected the documented scale, found ${tokens.size} tokens`);
+    assert.deepEqual(redefinitions(/--type-[a-z]+:\s*[0-9.]+px/g), [],
+        'a page stylesheet redefining a type token would fork the scale');
+});
+
+test('no app stylesheet hardcodes a font-size that already has a token', () => {
+    const tokens = typeTokens();
+    const offenders = [];
+    for (const file of APP_CSS) {
+        read(file).split('\n').forEach((line, i) => {
+            for (const m of line.matchAll(/font-size:\s*([0-9.]+px)(?![0-9])/g)) {
+                const tok = tokens.get(m[1]);
+                if (tok) offenders.push(`${file}:${i + 1}  ${m[1]} → use var(${tok})`);
+            }
+        });
+    }
+    assert.deepEqual(offenders, [],
+        'font-size literals that duplicate a token value — restating a size that already has a name is how the scale stopped meaning anything');
+});
+
+// ── NO TEXT-ENTRY FIELD MAY SIT UNDER 16px ON TOUCH, INCLUDING ONE THAT DOES NOT EXIST YET ──────
+//
+// The rule is old — css-tokens.md has said "never below 16px on a focusable field" since v11.77,
+// because iOS force-zooms the page when you focus one — and there IS a guard: the `@a11y` sweep in
+// e2e/pages.spec.js walks every `input, select, textarea` on every page at a phone width.
+//
+// It missed `.picker-search-input` completely, and the reason is structural rather than an
+// oversight. That input is created LAZILY: `select-sheet.js` only builds it when a sheet carries
+// `SEARCH_FROM` options or more, so on a page at rest it is not in the DOM at all, and the sweep
+// skips a zero-box element even when it is. Anything a runtime scan reaches for has to have been
+// built by the time it looks — which makes a DOM scan structurally unable to see a control that
+// appears on a tap, and lazily-built controls are exactly where this app has been heading (the
+// picker sheet, the guide search, the date picker).
+//
+// So it shipped at 14px for one release, with the comment DIRECTLY ABOVE it stating the 16px rule.
+// That is the one kind of comment worse than no comment, and no lane could see it: the computed
+// style is right on every page the sweep visits, the visual baselines never open a long sheet, and
+// axe has no rule for a focus zoom.
+//
+// This reads the STYLESHEET instead, so laziness is irrelevant. It resolves `var(--type-*)` to the
+// declared px and flags any text-entry rule under 16 — UNLESS a `@media (pointer: coarse)` block
+// raises the same selector, which is the app's established pattern for controls that are dense on
+// a mouse and comfortable on a thumb (`.gen-input`, `.hhmm-field input`). Checkbox/radio and the
+// `::before`/`::after` pseudo-elements are out of scope: they carry no text and cannot be typed in,
+// so no focus zoom follows.
+// The classes the app puts ON a text field, learnt from the markup — every page's HTML and every
+// template string a module builds — rather than from the wording of a selector (test audit, 7 Nov
+// 2026). `.li-paste` and `.pt-paste` are both textarea classes and neither selector says `textarea`,
+// so deleting `.pt-paste`'s touch override passed this test, and `.li-paste` sat at 14px under a
+// comment claiming the 16px floor. A field built with createElement is still invisible here.
+const NOT_TEXT = /\btype\s*=\s*["'](checkbox|radio|hidden|range|button|submit|reset|color|file|image)["']/i;
+const FIELD_SOURCES = [...APP_PAGES.map(p => p.file),
+    ...readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.js') && !f.includes('.test.'))];
+const TEXT_FIELD_CLASSES = new Set();
+for (const f of FIELD_SOURCES) {
+    for (const m of read(f).matchAll(/<(textarea|input)\b([^>]*)>/gi)) {
+        if (m[1].toLowerCase() === 'input' && NOT_TEXT.test(m[2])) continue;
+        const cls = /\bclass\s*=\s*["']([^"']+)["']/i.exec(m[2]);
+        for (const c of (cls ? cls[1].split(/\s+/) : [])) if (/^[a-z][\w-]*$/i.test(c)) TEXT_FIELD_CLASSES.add(c);
+    }
+}
+const namesTextField = (/** @type {string} */ sel) => /\b(input|textarea)\b|-input\b/i.test(sel)
+    || [...TEXT_FIELD_CLASSES].some(c => new RegExp(`\\.${c}(?![\\w-])`).test(sel));
+
+test('the markup scan finds the text fields it is there for', () => {
+    // If the scan stopped reading the markup, the class-based half of the test below would check
+    // nothing and still pass — so the two classes this was written for must be in it.
+    for (const c of ['li-paste', 'pt-paste']) assert.ok(TEXT_FIELD_CLASSES.has(c), `${c} is not recognised as a text field`);
+});
+
+test('no text-entry field is under 16px without a coarse-pointer override', () => {
+    const px = new Map();                       // --type-* → number
+    for (const file of APP_CSS) {
+        for (const m of read(file).matchAll(/(--type-[a-z]+):\s*([0-9.]+)px/g)) px.set(m[1], parseFloat(m[2]));
+    }
+    assert.ok(px.size > 3, 'no type tokens resolved — this test is checking nothing');
+
+    const offenders = [];
+    for (const file of APP_CSS) {
+        const css = stripComments(read(file));
+        // Selectors raised inside a coarse-pointer block — the legitimate escape.
+        // BRACE-MATCHED, not regex-delimited: a coarse block contains nested rules, so a lazy
+        // `}` match ends it at the FIRST inner close and every selector after that is invisible —
+        // which is how the first cut of this test reported `.gen-input` as an offender when
+        // link-designer.css raises it correctly eleven lines in.
+        const coarse = new Set();
+        for (const open of [...css.matchAll(/@media[^{]*pointer:\s*coarse[^{]*\{/g)]) {
+            let depth = 1, i = /** @type {number} */ (open.index) + open[0].length;
+            const from = i;
+            while (i < css.length && depth > 0) {
+                if (css[i] === '{') depth++;
+                else if (css[i] === '}') depth--;
+                i++;
+            }
+            for (const r of css.slice(from, i - 1).matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+                if (/font-size/.test(r[2])) for (const sel of r[1].split(',')) coarse.add(sel.trim());
+            }
+        }
+        for (const rule of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+            const sel = rule[1].trim().replace(/\s+/g, ' ');
+            // Text-entry only: an element/class naming an input or textarea, never a pseudo-element,
+            // and never the checkbox/radio family, which cannot receive typed text.
+            if (!namesTextField(sel)) continue;
+            if (/::(before|after|placeholder|-webkit-)/.test(sel)) continue;
+            if (/checkbox|radio/i.test(sel)) continue;
+            const fs = rule[2].match(/font-size:\s*([^;]+);/);
+            if (!fs) continue;
+            const raw = fs[1].trim();
+            const tok = raw.match(/var\((--type-[a-z]+)/);
+            const size = tok ? px.get(tok[1]) : (/^([0-9.]+)px/.test(raw) ? parseFloat(raw) : null);
+            if (size == null || size >= 16) continue;
+            if (sel.split(',').some(s => coarse.has(s.trim()))) continue;   // raised on touch
+            offenders.push(`${file}  ${sel.slice(0, 64)}  →  ${raw} = ${size}px`);
+        }
+    }
+    assert.deepEqual(offenders, [],
+        'these fields will force-zoom the page when focused on iOS. Either use var(--type-medium)\n' +
+        '(16px), or raise the same selector in a @media (pointer: coarse) block — and if you take the\n' +
+        'second route, put it BELOW the rule it must beat; this repo has broken that three times:\n  ' +
+        offenders.join('\n  '));
+});
+
+// ── SENTENCE CASE AND THREE WEIGHTS (css-tokens.md → "Sentence case, three weights", owner 29 Nov 2026) ──
+// The rule was written and applied across every stylesheet with nothing to hold it: a new `font-weight: 500`
+// or an uppercase label would have passed CI. Every declaration in every stylesheet at the root is read; the
+// variable font's own range in `@font-face` is not a weight anything is set in.
+test('every stylesheet sets text in 400, 600 or 700, and capitals only on the shift badges and the tax code', () => {
+    const WEIGHTS = /^(400|600|700|normal|bold|inherit)$/;
+    // The owner's exceptions, by selector: codes read at a glance, and a value (the rule's own list).
+    const CAPITALS = /\.shift-badge\b|\.ddc-badge\b|\.list-type-pill\b|\.sb\b|#taxCode\b/;
+    const bad = [];
+    for (const f of ALL_CSS) {
+        const css = stripComments(read(f));
+        for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            const selector = m[1].trim();
+            if (selector.startsWith('@font-face')) continue;
+            for (const w of m[2].matchAll(/(?:^|;)\s*font-weight\s*:\s*([^;!]+)/g)) {
+                if (!WEIGHTS.test(w[1].trim())) bad.push(`${f}: ${selector} → font-weight: ${w[1].trim()}`);
+            }
+            if (/(?:^|;)\s*text-transform\s*:\s*uppercase/.test(m[2]) && !CAPITALS.test(selector)) bad.push(`${f}: ${selector} → text-transform: uppercase`);
+        }
+    }
+    assert.deepEqual(bad, [], `outside the three weights, or in capitals off the owner's list (css-tokens.md):\n${bad.join('\n')}`);
+});
+
+// ═══ 2. CORNERS — a corner that already has a name is written by its name ═══════════════════════════
+//
+// `shared.css :root` names every corner the app uses (`--radius-xs` 6px … `--radius-pill` 999px), and
+// css-tokens.md says "use the tokens, never a literal". Nothing held it: the app's stylesheets carried
+// 6px, 8px and 16px corners typed out beside `var(--radius-xs)`, `var(--radius-sm)` and
+// `var(--radius-md)` doing the same job, so re-toning one corner would have missed its copies. Those
+// exact-match literals now read the token (a value-preserving change); this stops them coming back.
+//
+// The same rule as block 1, for the same reason: only a literal that DUPLICATES a token's value is
+// refused. An off-scale corner (2px, 3px, 4px, 10px, a 22px panel) stays legal — a component may keep
+// its own corner, and a repeated off-scale value earns its OWN token, never a bend onto a neighbour's.
+// 12px has TWO names, `--radius-button` (an action, a field) and `--radius` (a discrete card row): a
+// 12px literal is refused with both offered, because which it is is a reading of the element, not of
+// the number.
+
+/** The corner scale: '6' → ['--radius-xs'], '12' → ['--radius-button', '--radius']. */
+const radiusTokens = () => scaleFromShared(/(--radius[a-z-]*):\s*([0-9.]+)px\s*;/g);
+
+/** A border-radius declaration — the shorthand or one corner's longhand — and the value it sets. */
+const RADIUS_DECL = /border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius\s*:\s*([^;}]+)/g;
+
+/** Every token-valued px literal in the radius declarations of `src`. @param {string} src @param {Map<string, string[]>} tokens */
+function radiusOffendersIn(src, tokens) {
+    /** @type {string[]} */ const out = [];
+    src.split('\n').forEach((line, i) => {
+        for (const d of line.matchAll(RADIUS_DECL)) {
+            for (const v of d[1].matchAll(/(?<![\w.-])([0-9.]+)px(?![\w-])/g)) {
+                const names = tokens.get(v[1]);
+                if (names) out.push(`${i + 1}  ${v[1]}px → var(${names.join(') or var(')})`);
+            }
+        }
+    });
+    return out;
+}
+
+test('the corner scale is defined once, in shared.css', () => {
+    const tokens = radiusTokens();
+    for (const px of ['6', '8', '12', '16', '18', '20', '24']) assert.ok(tokens.has(px), `premise: a --radius-* token at ${px}px`);
+    assert.deepEqual(redefinitions(/--radius[a-z-]*:\s*[0-9.]+px/g), [], 'a page stylesheet redefining a radius token would fork the scale');
+});
+
+test('no app stylesheet hardcodes a corner that already has a token', () => {
+    const tokens = radiusTokens();
+    const found = APP_CSS.flatMap(f => radiusOffendersIn(read(f), tokens).map(o => `${f}:${o}`));
+    assert.deepEqual(found, [], 'border-radius literals that duplicate a token value — write the token');
+});
+
+test('the corner guard can see: a token value is refused, an off-scale corner and a token are not', () => {
+    const tokens = radiusTokens();
+    assert.equal(radiusOffendersIn('.a { border-radius: 0 6px 6px 0; }', tokens).length, 2);
+    assert.equal(radiusOffendersIn('.a { border-top-left-radius: 16px; }', tokens).length, 1);
+    assert.match(radiusOffendersIn('.a { border-radius: 12px; }', tokens)[0], /--radius-button.*--radius\b/);
+    assert.equal(radiusOffendersIn('.a { border-radius: 3px 10px; border-radius: var(--radius-sm); border-radius: 50%; }', tokens).length, 0);
+    assert.ok(APP_CSS.length > 8, 'premise: the page list found the app\'s stylesheets');
+});
+
+// ═══ 3. CHIPS — a chip must not wear the lightbox/panel corner ═══════════════════════════════════════
+//
+// `shared.css` defines `--radius-xl: 20px` for "large lightbox/panel cards" and `--radius-pill: 999px`
+// for "fully-rounded pills/chips". By v19.05, TWELVE chip rules were using the panel token — and nothing
+// noticed, because on a short element the two are indistinguishable: when corner radii exceed the box
+// height CSS scales them proportionally, so on a 20px-tall chip both resolve to the same 10px
+// fully-rounded corner. They only diverge above ~40px tall, which no chip is.
+//
+// That invisibility is the whole problem. It is the same defect v18.90 fixed in the other direction
+// (four overlays wearing `--radius-lg`, the CARD radius), where the note was that "a token hides that in
+// a way a literal wouldn't" — `--radius-lg` reads like it belongs to a large panel. Here it ran the
+// opposite way and stayed hidden a release longer.
+//
+// The contract: a rule whose selector names a badge/chip/pill/tag may not set
+// `border-radius: var(--radius-xl)`. Off-scale literals are NOT policed — `.conf-badge` (3px) and
+// `.source-pill` (8px) are deliberately squarer, which reads as "data tag, not pill", and flattening
+// them would change meaning rather than tidy it.
+
+/** Rule blocks whose SELECTOR names a chip-family element. Comments are stripped first so a
+ *  mention of "badge" in prose can't drag an unrelated rule into the check. */
+const CHIP_RULE = /([^{}]*(?:badge|chip|pill|tag)[^{}]*)\{([^}]*)\}/gi;
+
+/** The chip rules in one stylesheet, and the ones wearing the panel radius. @param {string} css */
+function chipRadii(css) {
+    const offenders = [];
+    let rules = 0;
+    for (const m of stripComments(css).matchAll(CHIP_RULE)) {
+        rules++;
+        if (/border-radius\s*:\s*var\(--radius-xl\)/.test(m[2])) {
+            offenders.push(m[1].trim().replace(/\s+/g, ' ').slice(0, 60));
+        }
+    }
+    return { rules, offenders };
+}
+
+test('no chip wears the lightbox/panel radius (--radius-xl)', () => {
+    const offenders = [];
+    for (const file of APP_CSS) {
+        for (const o of chipRadii(read(file)).offenders) offenders.push(`${file}: ${o}`);
+    }
+    assert.deepEqual(offenders, [],
+        'chips using --radius-xl (the lightbox/panel corner) — use --radius-pill. They look identical below ~40px tall, which is exactly why this drifts unnoticed');
+});
+
+test('the chip scan reads the chip rules, and sees a chip on the panel corner — guard the guard', () => {
+    // The test above passes on a scan that finds no chip rules at all (test audit, 7 Nov 2026):
+    // 269 were read that day, so a regex edit that matched none would have read as a clean tree.
+    const rules = APP_CSS.reduce((n, f) => n + chipRadii(read(f)).rules, 0);
+    assert.ok(rules >= 150, `only ${rules} chip/badge/pill/tag rules read — the scan is wrong`);
+    assert.equal(chipRadii('.notice-badge { border-radius: var(--radius-xl); }').offenders.length, 1);
+    assert.equal(chipRadii('.x-chip,\n.y-pill { padding: 2px; border-radius: var(--radius-xl); }').offenders.length, 1);
+    assert.equal(chipRadii('.notice-badge { border-radius: var(--radius-pill); }').offenders.length, 0);
+    assert.equal(chipRadii('/* .badge { border-radius: var(--radius-xl) } */ .panel { border-radius: var(--radius-xl); }').offenders.length, 0,
+        'a comment is not a rule, and a panel is not a chip');
+});
+
+// ── THE CORNER BELONGS TO DIALOGS, WHATEVER A RULE IS CALLED (whole-app check, 10 Nov 2026) ──────
+// The scan above reads a rule only when its NAME says badge, chip, pill or tag, so Link Designer's `.btn-set`
+// buttons wore the panel corner unseen. css-tokens.md gives `--radius-xl` to one family, the compact
+// white dialogs, so this asks the question the other way round: every rule wearing it must be one of
+// them. A new dialog joins the list; a button takes `--radius-button`, a chip `--radius-pill`.
+/** Each dialog panel rule, written as its selector reads in the stylesheet. */
+const DIALOG_PANELS = new Set([
+    '.dialog-lb-content', '.picker-sheet', '.dp-content',
+    '#loginCard, #pwForceContent, .cal-lock-card, .role-card', '#tipsLightboxContent',
+    '#docViewerContent', '#monthJumpCard',
+    '#designMoreContent, #designPickerContent', '#designBinContent',
+]);
+
+/** The selectors of the rules wearing `--radius-xl`. A body holding no brace is a rule's own, so a
+ *  rule inside `@media` is read by itself, never as its wrapper. @param {string} css */
+function panelCornerRules(css) {
+    return [...stripComments(css).matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+        .filter(m => /border-radius\s*:\s*var\(--radius-xl\)/.test(m[2]))
+        .map(m => m[1].trim().replace(/\s+/g, ' '));
+}
+
+test('only a dialog panel wears --radius-xl, whatever its rule is called', () => {
+    const worn = APP_CSS.flatMap(f => panelCornerRules(read(f)).map(sel => ({ f, sel })));
+    assert.deepEqual(worn.filter(w => !DIALOG_PANELS.has(w.sel)).map(w => `${w.f}: ${w.sel}`), [],
+        'not a dialog, on the dialog corner — a button takes --radius-button and a chip --radius-pill; a new dialog joins DIALOG_PANELS');
+    // The list's teeth: an entry nothing wears any more has left the family, and leaves the list.
+    const seen = new Set(worn.map(w => w.sel));
+    assert.deepEqual([...DIALOG_PANELS].filter(s => !seen.has(s)), [],
+        'listed in DIALOG_PANELS but no longer on --radius-xl — remove it from the list');
+    // Guard the guard: the reader finds a rule inside a media query, by itself.
+    assert.deepEqual(panelCornerRules('@media (pointer: coarse) {\n  .btn-x { border-radius: var(--radius-xl); }\n}'), ['.btn-x']);
+});
+
+test('the overlay family still uses --radius-xl (the swap did not overreach)', () => {
+    // Guards the opposite mistake: a blanket find-and-replace that dragged the real panel/dialog
+    // corners onto the pill token would pass the test above while restyling every overlay.
+    const uses = APP_CSS.reduce((n, f) =>
+        n + [...read(f).matchAll(/var\(--radius-xl\)/g)].length, 0);
+    assert.ok(uses >= 8,
+        `only ${uses} uses of --radius-xl remain — the dialog/panel family should still be using it`);
+});
+
+// ═══ 4. SHADOWS — the box-shadow rule has a NUMBER in it, and the number was wrong ═══════════════════
+//
+// `.claude/rules/css-tokens.md` says existing shadows are deliberately NOT routed through
+// `--shadow-1/2/3`, because forcing varied hand-rolled recipes onto three presets would restyle depth
+// across the app — a redesign, not hygiene. Right rule. But from v17.58 to v22.32 it opened with "~120
+// hand-rolled `rgba()` shadows", and that figure was never true of what the sentence describes: ~120 was
+// every `box-shadow` DECLARATION in the tree — including the 27 already on the tokens, the 21 focus rings
+// on their own tokens, and every `none` — while the hand-rolled recipes the rule is about numbered 28 in
+// the app stylesheets. A reader was told the migration was four times the size it is, which is the kind
+// of figure that stops anyone starting it.
+//
+// Same defect class as `doc-parity.test.mjs` guards: prose restating a fact that lives in the files. So
+// the figure is now MEASURED here, and the doc must state what the measurement says.
+//
+// Two contracts, in opposite directions:
+//   1. The doc's figure equals the count — the sentence cannot fall behind the stylesheets again.
+//   2. The count does not GROW — "use the `--shadow-*` tokens for NEW shadows" has been the rule since
+//      v17.58 and nothing enforced it. A ratchet, like `coordinator-ratchet.test.mjs`: removing one is
+//      free, adding one fails here, and the doc's figure comes down with the count.
+//
+// WHAT COUNTS. A `box-shadow` whose value carries a literal `rgba(`/`rgb(` colour and no token. Not
+// counted: `none`, the `--shadow-*` presets, the `--focus-*` rings (focus-ring-parity owns those), and
+// recipes built entirely from colour tokens (`var(--gold-glow)`, an `oklch(...)` today glow, an inset rule
+// in `var(--primary-blue)`) — those already move with the palette, which is what a token is for. Comments
+// are stripped first, so a recipe quoted in a comment is not a recipe.
+//
+// SCOPE. The stylesheets that load shared.css, where the tokens are in scope. The guide stylesheets carry
+// more hand-rolled shadows and have no `--shadow-*` to route to; that is a separate decision (they do not
+// import shared.css at all), and counting them here would make the app figure answer a question about the
+// guides.
+
+/** The ratchet's ceiling. It only ever moves down. */
+const SHADOW_CEILING = 28;
+
+/** @param {string} value the declaration's value, trimmed */
+function isHandRolled(value) {
+    if (value === 'none' || value.startsWith('none ')) return false;
+    if (value.includes('var(--shadow') || value.includes('var(--focus')) return false;
+    return /\brgba?\(/.test(value);
+}
+
+/** Every hand-rolled shadow in the app stylesheets, as `file: value`. */
+function handRolledShadows() {
+    const out = [];
+    for (const f of APP_CSS) {
+        for (const m of stripComments(read(f)).matchAll(/box-shadow\s*:\s*([^;}]+)/g)) {
+            const value = m[1].trim();
+            if (isHandRolled(value)) out.push(`${f}: ${value}`);
+        }
+    }
+    return out;
+}
+
+/** The figure the doc states, from the one sentence that states it. */
+function documentedShadowCount() {
+    const doc = read('.claude/rules/css-tokens.md');
+    const m = doc.match(/\*\*(\d+)\*\* hand-rolled `rgba\(\)` shadows/);
+    assert.ok(m, 'css-tokens.md no longer states the hand-rolled shadow count in the form this ' +
+        'test reads — `**N** hand-rolled `rgba()` shadows`. Keep the sentence, or move this reader.');
+    return Number(m[1]);
+}
+
+test('the --shadow-* presets are defined once, in shared.css', () => {
+    const root = stripComments(read('shared.css'));
+    for (const t of ['--shadow-1', '--shadow-2', '--shadow-3']) {
+        assert.match(root, new RegExp(`${t}:\\s*[^;]+;`), `${t} missing from shared.css`);
+    }
+    assert.deepEqual(redefinitions(/--shadow-[123]:/g), [], 'a page stylesheet redefines a shadow preset — that forks the depth system');
+});
+
+test('css-tokens.md states the hand-rolled shadow count the stylesheets actually carry', () => {
+    const measured = handRolledShadows().length;
+    assert.equal(documentedShadowCount(), measured,
+        `css-tokens.md says ${documentedShadowCount()} hand-rolled shadows; the app stylesheets carry ` +
+        `${measured}. Change the figure in the doc — it is a measurement, and this is the measurement.`);
+});
+
+test('no NEW hand-rolled shadow — new depth uses the --shadow-* tokens', () => {
+    // The ratchet. The figure in the doc IS the cap: it is checked against the count above, so it
+    // can only ever be moved down, and moving it up requires editing a sentence that says why the
+    // rule exists — which is the moment to notice you are about to break it.
+    const shadows = handRolledShadows();
+    assert.ok(shadows.length <= SHADOW_CEILING,
+        `a hand-rolled box-shadow has been added (${shadows.length} against a ceiling of ${SHADOW_CEILING}). New ` +
+        'shadows use var(--shadow-1|2|3) — see css-tokens.md. If a fourth preset is genuinely ' +
+        'needed, add it to shared.css rather than a one-off recipe:\n  ' + shadows.join('\n  '));
+});
+
+test('the shadow ceiling is not quietly generous', () => {
+    // GUARD THE GUARD: if shadows are migrated to the tokens, bring the ceiling down with them, or
+    // the ratchet above becomes headroom for new one-offs.
+    const n = handRolledShadows().length;
+    assert.ok(SHADOW_CEILING - n <= 5, `the ceiling (${SHADOW_CEILING}) is ${SHADOW_CEILING - n} above the count (${n}) — lower it`);
+});
+
+// ═══ 5. ERROR TEXT — error WORDS are `--error-text`; `--error-red` is for what is not read ═══════════
+//
+// `--error-red` is the brand's error colour, and it is a fill: a border, a bar, a banner behind white
+// words. As the colour OF words it measured 4.24:1 on `--error-bg` and 4.47:1 on `--surface-sunken`,
+// under the 4.5:1 AA floor, and 4.29:1 for Admin's 10px time error on the row's gold tint — on 41 rules
+// across seven stylesheets, none of which a scan sees until that error state is put in front of it.
+// `--error-text` (shared.css :root, the red mixed 82% with black) reads 6.4–7.5:1 on every one of those
+// grounds. So the rule is a spelling, and this holds it: in any stylesheet the app serves, and in any
+// inline style a module writes, the `color` property never reads `var(--error-red)`.
+//
+// Borders, bars, fills and mixes (`color-mix(… var(--error-red) …)`) stay legal: they are not text, or
+// are a recipe of their own (the drawer's sign-out mixes it with white for the navy footer).
+
+/** The app's own modules, which write inline styles. */
+const MODULES = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => /\.(m?js)$/.test(f) && !f.includes('.test.')).sort();
+
+/** `color: var(--error-red)` — the `color` property only, never `border-color` or `background-color`. */
+const CSS_RED_TEXT = /(?<![\w-])color\s*:\s*var\(\s*--error-red\s*\)/g;
+/** `el.style.color = 'var(--error-red)'`, and the same through setProperty. */
+const JS_RED_TEXT = /\.color\s*=\s*['"`]var\(--error-red\)|setProperty\(\s*['"]color['"]\s*,\s*['"]var\(--error-red\)/g;
+
+/** @param {string} src @param {RegExp} re @returns {number[]} the 1-based line of each match */
+const linesOf = (src, re) => [...src.matchAll(re)].map(m => src.slice(0, m.index).split('\n').length);
+
+test('no stylesheet colours WORDS with --error-red: error text reads --error-text', () => {
+    const found = ALL_CSS.flatMap(f => linesOf(read(f), CSS_RED_TEXT).map(l => `${f}:${l}`));
+    assert.deepEqual(found, [], `color: var(--error-red) is below AA on the app's light grounds; use var(--error-text):\n  ${found.join('\n  ')}`);
+});
+
+test('no module writes --error-red as an inline text colour', () => {
+    const found = MODULES.flatMap(f => linesOf(read(f), JS_RED_TEXT).map(l => `${f}:${l}`));
+    assert.deepEqual(found, [], `use var(--error-text) for words:\n  ${found.join('\n  ')}`);
+});
+
+test('the error-text guard can see: it finds the spelling it refuses, and leaves a border alone', () => {
+    assert.equal(linesOf('.a { color: var(--error-red); }', CSS_RED_TEXT).length, 1);
+    assert.equal(linesOf('.a{color:var( --error-red )!important}', CSS_RED_TEXT).length, 1);
+    assert.equal(linesOf('.a { border-color: var(--error-red); background-color: var(--error-red); }', CSS_RED_TEXT).length, 0);
+    assert.equal(linesOf("p.style.color = 'var(--error-red)';", JS_RED_TEXT).length, 1);
+    assert.ok(ALL_CSS.includes('shared.css') && ALL_CSS.includes('admin.css'), 'the sheet list found the app');
+    assert.ok(MODULES.includes('operations-reports.js'), 'the module list found the app');
+});

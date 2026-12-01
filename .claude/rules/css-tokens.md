@@ -162,7 +162,7 @@ pills/links keep their opacity-based press — do not scale them.
 
 **A chip never wears `--radius-xl`.** That token (20px) is for large lightbox/panel cards;
 `--radius-pill` (999px) is for chips. On a short element the two are **indistinguishable** (CSS scales
-radii that exceed the box height), which is why a wrong one goes unnoticed. `chip-radius-parity.test.mjs`
+radii that exceed the box height), which is why a wrong one goes unnoticed. `css-scale-parity.test.mjs`
 guards it, asserts the overlay family still uses `--radius-xl` so a sweep cannot overreach, and refuses
 `--radius-xl` on anything but a listed dialog panel (`DIALOG_PANELS`), whatever a rule is called.
 
@@ -193,7 +193,7 @@ Two corners a few pixels apart in one card, or a field on a fainter hairline tha
 as assembled rather than designed. A field that is the second half of another (Settings' `@chilternrailways.co.uk` suffix)
 wears the same edge, or the join it exists to hide shows.
 
-**Use the tokens, never a literal**: `radius-scale-parity.test.mjs` refuses a corner literal a token
+**Use the tokens, never a literal**: `css-scale-parity.test.mjs` refuses a corner literal a token
 names (12px offers both `--radius-button` and `--radius`). Where a corner drifted it is pinned too: the Calendar's two pairs of arrows (`calendar-controls-parity.test.mjs` 9), every
 Trains tab (`e2e/trains.spec.js`), and every show-more button on Trains and Pay (`e2e/trains.spec.js`,
 `e2e/paycalc-calendar-fill.spec.js`). Trains' "Change station" and the grid's "Show every station" stay PILLS by
@@ -274,7 +274,7 @@ element**:
 `guide-shell.css`, screen only): `guide-pages.md` → "Three text sizes".
 
 Genuinely distinct components (nav drawer pills, dense roster-review rows, badges, lightbox text) keep
-their own sizes; a new card/field/button reuses these. **`type-scale-parity.test.mjs` fails on any literal px font-size that duplicates a token value.**
+their own sizes; a new card/field/button reuses these. **`css-scale-parity.test.mjs` fails on any literal px font-size that duplicates a token value.**
 "Keep their own sizes" means their own VALUES, not avoiding tokens: once a value has a name, use it.
 `--type-badge` was minted *because* 11px was the most-repeated off-scale size — a repeated off-scale
 value earns its OWN token, never an existing one. Genuinely off-scale sizes (9px, 20px, 22px …) remain
@@ -523,10 +523,10 @@ hues would cost more than they gain.
   low co-visibility.
 
 **Box-shadows are deliberately NOT routed through `--shadow-1/2/3`**: the app stylesheets
-(`shadow-parity.test.mjs` reads them from `scripts/app-pages.mjs`) carry **26** hand-rolled `rgba()` shadows with varied values,
+(`css-scale-parity.test.mjs` reads them from `scripts/app-pages.mjs`) carry **26** hand-rolled `rgba()` shadows with varied values,
 and forcing them onto the three presets would visibly restyle depth across the app — a redesign, not
 hygiene. Use the `--shadow-*` tokens for NEW shadows; leave existing ones unless intentionally
-redesigning that surface. **The figure is measured, not remembered** — `shadow-parity.test.mjs` fails
+redesigning that surface. **The figure is measured, not remembered** — `css-scale-parity.test.mjs` fails
 if this sentence disagrees with the stylesheets or a new one-off is added (a ratchet: migrate one to a
 token and bring the number down). It counts hand-rolled recipes only — not shadows on the presets,
 focus rings on their own tokens, or `none`. The guide stylesheets are out of scope: they do not load
@@ -649,7 +649,7 @@ already do. A button capped narrower than the field above it leaves every card e
   `--note-ground`, `--note-ink`. (Pay's `.note` is a label's aside, not this.)
 - **A group label on the navy canvas is `.group-label`** (an h2; Settings and Operations).
 - **Error WORDS read `--error-text`**; `--error-red` is for borders, bars and fills
-  (`error-text-parity.test.mjs` refuses `color: var(--error-red)`).
+  (`css-scale-parity.test.mjs` refuses `color: var(--error-red)`).
 
 ## The picker chevrons are tokens
 

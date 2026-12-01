@@ -1853,7 +1853,7 @@ test('links sets: pointing at Delete turns its words red, not only its edge', as
         const resolve = (token) => { const i = document.createElement('i'); i.style.color = `var(${token})`; document.body.append(i);
             const c = getComputedStyle(i).color; i.remove(); return c; };
         const cs = getComputedStyle(el);
-        // The words in the error TEXT red (error-text-parity.test.mjs), the edge in the bright one.
+        // The words in the error TEXT red (css-scale-parity.test.mjs), the edge in the bright one.
         return { words: cs.color === resolve('--error-text'), edge: cs.borderTopColor === resolve('--error-red') };
     }));
     expect(paint).toEqual({ words: true, edge: true });
@@ -2472,7 +2472,7 @@ test('links: the generator\'s boxes and the Import fields wear the app\'s field 
         if (!(browserName === 'webkit' && seen.platformSelect)) expect(seen.ring, `${sel}'s ring with focus`).toBe(token.ring);
     }
     // The setup buttons beside them are BUTTONS, so the button corner (css-tokens.md → Corners). They
-    // were pills, and before that wore the dialog corner (--radius-xl); chip-radius-parity reads chip
+    // were pills, and before that wore the dialog corner (--radius-xl); css-scale-parity reads chip
     // NAMES, not this, so the computed corner is asserted here.
     expect(await page.locator('#genSetLoadBtn').evaluate(el => {
         const probe = document.createElement('i'); probe.style.borderRadius = 'var(--radius-button)'; document.body.append(probe);

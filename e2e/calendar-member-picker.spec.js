@@ -70,7 +70,7 @@ test('calendar: the name sheet offers a filter, and picking a filtered row still
     // stating the rule sitting directly above the line that broke it, and NOTHING saw it: the
     // `@a11y` sweep in pages.spec.js walks `input, select, textarea` on a page AT REST, and this
     // input does not exist until a sheet with enough options is opened. The stylesheet is now
-    // guarded statically by type-scale-parity.test.mjs, which laziness cannot dodge; this is the
+    // guarded statically by css-scale-parity.test.mjs, which laziness cannot dodge; this is the
     // WIRING half — that the rule actually reaches the element a member's thumb lands on.
     expect(await box.evaluate(el => parseFloat(getComputedStyle(el).fontSize)),
         'the picker search will force-zoom the page when focused on iOS')

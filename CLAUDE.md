@@ -121,7 +121,7 @@ Gareth built this app through extended Claude.ai collaboration. He has strong op
 - **Name the pattern** — name any design pattern and say why it fits
 - **Flag trade-offs** — briefly note what the other option was
 - **Never assume prior knowledge** of cloud services, auth patterns, or backend concepts
-- **UK English** — British spelling, 3 November 2026 dates, 24-hour times: in all app copy and every message to the owner (owner, 3 Nov 2026; `uk-english-parity.test.mjs`)
+- **UK English** — British spelling, 3 November 2026 dates, 24-hour times: in all app copy and every message to the owner (owner, 3 Nov 2026; `staff-wording-parity.test.mjs`)
 
 ---
 
