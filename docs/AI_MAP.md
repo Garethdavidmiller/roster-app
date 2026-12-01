@@ -38,6 +38,7 @@ below, and run `npm run generate:ai-map`.
 | Calendar first three-month read and the sync chip | `calendar-initial-fetch.js` |
 | Calendar keyboard navigation, the page shortcuts and hover tooltip | `calendar-keyboard.js` |
 | Calendar month/year jump picker (from the month heading) | `calendar-month-jump.js` |
+| Calendar month controls' rules, swipe hint, stale-name banner and first-run prompt, About, first grant | `calendar-month-nav.js` · `calendar-swipe-hint.js` · `calendar-member-messages.js` · `calendar-about.js` · `calendar-first-grant.js` |
 | Calendar override cache | `calendar-overrides.js` |
 | What the Calendar knows about each month, and so what it may show | `calendar-data-state.js` |
 | The Calendar's access gate, the cards that stand in for it, and its pure rules | `calendar-access.js` · `calendar-lock-cards.js` · `calendar-lock-slot.js` · `calendar-access-core.js` |
@@ -138,8 +139,13 @@ below, and run `npm run generate:ai-map`.
 ### `roster-data.js`
 - **Exports:** `APP_VERSION` · `CONFIG` · `teamMembers` · `isWorkedShift` · `gradeForRole` · `projectAnnualLeaveOverage` · `weeklyRoster` · `bilingualRoster` · `fixedRoster` · `cesRoster` · `dispatcherRoster` · `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS` · `DAY_NAMES` · `MONTH_ABB` · `MONTH_NAMES` · `TEAM_GRADES` · `SWIPE_THRESHOLD` · `SWIPE_VELOCITY` · `computeEaster` · `isSameDay` · `getBankHolidays` · `isBankHoliday` · `isChristmasDay` · `isEasterSunday` · `getPaydaysAndCutoffs` · `paydayForCutoff` · `isPayday` · `isCutoffDate` · `getSpecialDayBadges` · `validateRosterPatterns` · `SHIFT_TIME_REGEX` · `isChristmasRD` · `isEarlyShift` · `isNightShift` · `getShiftKind` · `SHIFT_KIND_LABELS` · `getShiftClass` · `shiftBadgeParts` · `getShiftBadge` · `resolveMemberRoster` · `getWeekNumberForDate` · `getRosterForMember` · `getBaseShift` · `getPatternShift` · `escapeHtml` · `parseSmartFloat` · `parseSmartFloatOrNull` · `avatarInitials` · `avatarHue` · `isValidEmail` · `isChilternWorkEmail` · `workEmailLocalPart` · `workEmailFrom` · `formatISO` · `parseISODate` · `isSunday` · `getMembersForGrade` · `signInMembers` · `isOtherStaff`
 
-### `calendar-app.js`
-- **Exports:** none
+### `calendar-app.js` / `calendar-month-nav.js` / `calendar-swipe-hint.js` / `calendar-member-messages.js` / `calendar-about.js` / `calendar-first-grant.js`
+- **Exports of `calendar-app.js`:** none
+- **Exports of `calendar-month-nav.js`:** `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `pulseToday` · `announceMonthChange`
+- **Exports of `calendar-swipe-hint.js`:** `initSwipeHint` · `dismissSwipeHint`
+- **Exports of `calendar-member-messages.js`:** `staleMemberLine` · `showStaleMemberBanner` · `showFirstRunPrompt`
+- **Exports of `calendar-about.js`:** `calendarShownLine` · `initCalendarAbout` · `initTeamTips`
+- **Exports of `calendar-first-grant.js`:** `createFirstGrant`
 
 ### `calendar-state.js`
 - **Exports:** `BROWSED_MONTH_KEPT_MS` · `getDisplayMonth` · `getDisplayYear` · `setDisplayMonth` · `setDisplayYear` · `changeDisplay` · `addMonths` · `watchLocalDate` · `persistViewedMonth`

@@ -787,5 +787,5 @@ which compares the computed metrics with Settings' at 768, 800 and 1366px.
 
 | Decision | Rule |
 |----------|------|
-| `touch-only` CSS class in `shared.css` | `display:none` by default; revealed via `@media (pointer: coarse)`. Use for touch-only UI. Do not use inline `display:none`. **Gesture-tutorial UI must only show on touch devices** — guard it with `window.matchMedia('(pointer: coarse)')`, as `initSwipeHint()` in `calendar-app.js` does. |
+| `touch-only` CSS class in `shared.css` | `display:none` by default; revealed via `@media (pointer: coarse)`. Use for touch-only UI. Do not use inline `display:none`. **Gesture-tutorial UI must only show on touch devices** — guard it with `window.matchMedia('(pointer: coarse)')`, as `initSwipeHint()` in `calendar-swipe-hint.js` does. |
 | **Do not gate layout on `(hover: hover) and (pointer: fine)` alone** | Some Android devices misreport `hover: hover`. For layout breakpoints, always use `min-width`; hover queries are safe only for cosmetic `:hover`. |

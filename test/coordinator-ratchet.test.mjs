@@ -377,7 +377,12 @@ const CAPS = {
     // keyboard shortcuts (calendar-keyboard.js → `initCalendarShortcuts`) left, and the legend's two
     // copies of "what this month shows" became the renderer's `monthOnScreen` — 1,277 measured lines
     // down to 1,158. The ceiling comes down with them, with thirty lines of room, not the saving.
-    'calendar-app.js':         1190,
+    // 1190 → 950 on 1 Dec 2026, brought DOWN with what left (1,068 measured lines to 853): the month controls' rules
+    // and effects (calendar-month-nav.js — `monthAtBoundary`, `adminDateFor`, now unit-tested), the stale-member
+    // banner's words and the first-run prompt (calendar-member-messages.js), the swipe hint (calendar-swipe-hint.js),
+    // the About and Team-help panels (calendar-about.js) and the first grant's password step (calendar-first-grant.js).
+    // WHEN each runs stayed here. Measured + 50, rounded up.
+    'calendar-app.js':         950,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
     'roster-data.js':          1200,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,

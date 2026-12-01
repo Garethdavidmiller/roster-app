@@ -3,35 +3,35 @@
  * calendar-app.js — Calendar UI for index.html.
  *
  * Owns: the page's wiring — month navigation (the Prev/Next/Today buttons and `goToToday`, which
- *   the keys press), `renderCalendar` and the first-run prompt, the About and Team-help lightbox
- *   wiring, and the access bootstrap that starts the workspace.
+ *   the keys press), `renderCalendar` and WHEN the first-run prompt and the stale-member banner show,
+ *   and the access bootstrap that starts the workspace.
  * Does NOT own: rendering, and what a month shows (calendar-renderer.js → `monthOnScreen`), Team Week
  *   View (calendar-team-view.js), override cache (calendar-overrides.js), member selection
- *   (calendar-member.js), swipe (calendar-swipe.js), the keyboard shortcuts (calendar-keyboard.js),
- *   the month-jump picker (calendar-month-jump.js), the member's own-roster copy — paint and save
- *   (calendar-own-copy.js), sync chip + initial fetch (calendar-initial-fetch.js), the AL and
- *   day-detail panels (calendar-al-lightbox.js), the notification strip (calendar-notif-prompt.js).
+ *   (calendar-member.js), swipe (calendar-swipe.js) and its one-time hint (calendar-swipe-hint.js), the
+ *   keyboard shortcuts (calendar-keyboard.js), the month-jump picker (calendar-month-jump.js), the
+ *   buttons' boundary state, today's pulse, the month announcement and Admin's date (calendar-month-nav.js),
+ *   the prompt's and the banner's words (calendar-member-messages.js), the About and Team-help panels
+ *   (calendar-about.js), the first grant's password step (calendar-first-grant.js), the member's own-roster
+ *   copy — paint and save (calendar-own-copy.js), sync chip + initial fetch (calendar-initial-fetch.js), the
+ *   AL and day-detail panels (calendar-al-lightbox.js), the notification strip (calendar-notif-prompt.js).
  * Edit here for: event wiring, and the order the page starts in.
  * Do not edit here for: pay maths, admin features, override entry.
  */
 
 import { enhanceSelect } from './select-sheet.js';
-import { CONFIG, MONTH_NAMES, computeEaster, resolveMemberRoster } from './roster-data.js';
+import { MONTH_NAMES, computeEaster, resolveMemberRoster } from './roster-data.js';
 import { formatClock, printedStamp } from './date-format.js';
 import { authReady, getLatestNewsletter, getLatestCircular } from './firebase-client.js';
 import { checkLatestNewsletter } from './newsletter-recency.js';
 import { checkLatestCircular } from './doc-dates.js';
-import { lsGet, lsSet } from './ls.js';
-import { getSession, ensureNamedSession, refreshClaimsIfStale } from './session.js';   // reconcileExpiredIdentity now runs inside calendar-access.js
-import { initPasswordForce, passwordStepMayBeDue } from './password-force.js';
+import { lsGet } from './ls.js';
+import { getSession } from './session.js';   // reconcileExpiredIdentity now runs inside calendar-access.js
 import { TEAM_VIEW } from './storage-keys.js';
 import { initTeamView } from './calendar-team-view.js';
 import { wireCalendarDrawer, rewireCalendarDrawer } from './calendar-drawer.js';
 import { _pushOverlayState, _clearOverlayHistory, createLightbox, confirmDialog } from './overlay.js';
-import { initTipsLightbox } from './tips-lightbox.js';
-import { CARD_TIPS as CALENDAR_TIPS } from './calendar-tips.js';
 import { printOrExplain, explainNoPrint } from './print-guard.js';
-import { initAboutLightbox } from './about-lightbox.js';
+import { initCalendarAbout, initTeamTips } from './calendar-about.js';
 import { initCalendarNotices } from './calendar-notices.js';
 import { registerServiceWorker, reloadWhileHidden } from './sw-register.js';
 import { initErrorReporter } from './error-reporter.js';
@@ -49,6 +49,10 @@ import { buildCalendarContainer, setSnapshotSource, monthOnScreen, rovingCellFor
 import { clearSnapshot } from './calendar-snapshot.js';
 import { createOwnCopy } from './calendar-own-copy.js';
 import { initMonthJump } from './calendar-month-jump.js';
+import { updateNavButtonState, pulseToday, announceMonthChange, adminDateFor } from './calendar-month-nav.js';
+import { showStaleMemberBanner, showFirstRunPrompt } from './calendar-member-messages.js';
+import { initSwipeHint, dismissSwipeHint } from './calendar-swipe-hint.js';
+import { createFirstGrant } from './calendar-first-grant.js';
 import { getDisplayMonth, getDisplayYear, setDisplayMonth, setDisplayYear, changeDisplay, persistViewedMonth, watchLocalDate } from './calendar-state.js';
 import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive } from './calendar-swipe.js';
 import { createRedrawScheduler } from './calendar-redraw.js';
@@ -209,35 +213,9 @@ function changeMonth(delta) {
 // compact where five buttons would otherwise wrap (text-scale.js has the reasoning and the numbers).
 applyTextScale(document);
 
-// Show a one-time swipe hint on the calendar for first-time visitors.
-// Only shown on touch devices — desktop users navigate with Prev/Next buttons.
-// Dismissed permanently on the first month navigation (swipe or button), or
-// auto-dismissed after 6s — without the timer, a user who saw the hint but
-// didn't navigate would be shown it again on every reload.
-(function initSwipeHint() {
-    if (lsGet('myb_swipe_hint_seen')) return;
-    if (!window.matchMedia('(pointer: coarse)').matches) return;
-    const hint = document.getElementById('swipeHint');
-    if (!hint) return;
-    // Not until the Calendar is OPEN: locked, the hint is hidden with the workspace, and its 6s timer
-    // would still mark it seen. Nor over the first-run prompt, which has no month to swipe: it waits
-    // for the name to be picked.
-    const show = () => { hint.style.display = ''; setTimeout(dismissSwipeHint, 6000); };
-    calendarAccessReady.then(() => {
-        if (!isFirstRun()) show(); else document.getElementById('teamMemberSelect')?.addEventListener('change', show, { once: true });
-    });
-})();
-
-function dismissSwipeHint() {
-    const hint = document.getElementById('swipeHint');
-    if (!hint || hint.style.display === 'none') return;
-    lsSet('myb_swipe_hint_seen', '1');
-    hint.classList.add('fade-out');
-    // Hidden once the fade has run. Its length is the stylesheet's (.swipe-hint, index.css), read back
-    // rather than restated: a copy of the number here had already drifted from it.
-    const fadeMs = (parseFloat(getComputedStyle(hint).transitionDuration) || 0) * 1000;
-    setTimeout(() => { hint.style.display = 'none'; hint.classList.remove('fade-out'); }, fadeMs + 50);
-}
+// The one-time swipe hint on a touch screen (calendar-swipe-hint.js): shown once the Calendar is open, and
+// retired for good by the first month navigation (`changeMonth`, above) or after 6s.
+initSwipeHint({ accessReady: calendarAccessReady, isFirstRun });
 
 
 // Navigate to the pay calculator for a given payday ISO date string.
@@ -261,25 +239,8 @@ function navigateToPaycalc(paydayStr) {
 }
 
 
-// Refresh the Prev/Next buttons' disabled state at the MIN_YEAR/MAX_YEAR boundaries.
-// aria-disabled signals the limit to screen readers; opacity gives visual feedback. Called from
-// renderCalendar AND from the swipe commit (via the swipe handler dep) — a swipe off a boundary
-// month onto an already-cached month does not re-run renderCalendar, so without this the button
-// stays greyed-out and its click handler keeps hard-returning on a month where navigation is valid.
-function updateNavButtonState() {
-    const atStart = getDisplayYear() === CONFIG.MIN_YEAR && getDisplayMonth() === 0;
-    const atEnd   = getDisplayYear() === CONFIG.MAX_YEAR && getDisplayMonth() === 11;
-    const prevBtn = document.getElementById('prevMonth');
-    const nextBtn = document.getElementById('nextMonth');
-    if (prevBtn) {
-        prevBtn.setAttribute('aria-disabled', atStart ? 'true' : 'false');
-        prevBtn.style.opacity = atStart ? '0.4' : '';
-    }
-    if (nextBtn) {
-        nextBtn.setAttribute('aria-disabled', atEnd ? 'true' : 'false');
-        nextBtn.style.opacity = atEnd ? '0.4' : '';
-    }
-}
+// The Prev/Next boundary state, today's pulse and the month announcement are calendar-month-nav.js's
+// (`updateNavButtonState`, `pulseToday`, `announceMonthChange`), handed to the swipe and the month picker.
 
 // ── THE MONTH LEGEND ────────────────────────────────────────────────────────────────────────────
 // `calendar-legend.js` owns both of its decisions — which keys apply, and whether the legend applies
@@ -301,64 +262,12 @@ const legend = createLegend({
 });
 const updateLegend = () => legend.update();
 
-/**
- * Shows the one-time "stale member removed from roster" error banner.
- * Called from the pre-branch init block (team-view path) and from renderCalendar()
- * (calendar-view path). takeStaleMemberName() is one-shot so only one path fires.
- * @param {string} staleName  The name that was no longer found in the roster.
- * @param {string|null} fallbackName  The member now being shown — null on a first run, which shows
- *   nobody (the "choose your name" prompt), so the line names no one.
- * @param {boolean} [inTeamView]  The page opens in Team View, where the name picker is hidden.
- */
-function _showStaleMemberBanner(staleName, fallbackName, inTeamView = false) {
-    const banner = document.getElementById('errorBanner');
-    if (!banner) return;
-    // A LINE OF ITS OWN, BESIDE WHATEVER THE BANNER ALREADY SAYS. The start-up roster check may have
-    // written its warning here first, to stay until a reload; only this line times out, and the
-    // banner goes with it only when nothing else is left in it.
-    const line = document.createElement('div');
-    // The signed-in member's OWN name (a row hidden after a move into management, say) is said to
-    // them, not about them in quotes.
-    // Team View hides the picker (index.css), so there the line says how to reach it.
-    const where = inTeamView ? 'Select 📅 Month, then choose a name from the list.' : 'Choose a name from the list below.';
-    const who = staleName === getSession()?.name ? 'Your name' : `"${staleName}"`;
-    line.textContent = fallbackName
-        ? `${who} is no longer in the roster — showing ${fallbackName}’s calendar. ${where}`
-        : `${who} is no longer in the roster. ${where}`;
-    banner.appendChild(line);
-    banner.classList.add('visible');
-    setTimeout(() => {
-        line.remove();
-        if (!banner.textContent?.trim()) banner.classList.remove('visible');
-    }, 30000);
-}
-
-/**
- * First-run state (Onboarding H1): no member picked yet and not signed in. Show a prompt
- * to choose a name INSTEAD of rendering the default member's roster (which a brand-new user
- * could mistake for their own). Picking a name fires the dropdown `change` handler →
- * saveSelectedMember → renderCalendar, which replaces this prompt with the real calendar.
- */
-function showFirstRunPrompt() {
-    const el = document.getElementById('calendarDisplay');
-    if (!el) return;
-    el.innerHTML =
-        '<div class="first-run-prompt">' +
-          '<div class="first-run-emoji" aria-hidden="true">👋</div>' +
-          '<h2>Choose your name to see your shifts</h2>' +
-          '<p>Pick your name from the list above, and your roster will appear.</p>' +
-        '</div>';
-    // Don't leave a real member's name on the print header while no one is selected.
-    document.querySelector('.header')?.removeAttribute('data-member-name');
-    // Announce to screen readers — the prompt replaces the calendar grid silently otherwise.
-    const announcer = document.getElementById('ariaAnnouncer');
-    if (announcer) {
-        announcer.textContent = '';
-        requestAnimationFrame(() => {
-            announcer.textContent = 'Choose your name from the list above to see your shifts.';
-        });
-    }
-}
+// The stale-member banner and the first-run prompt are calendar-member-messages.js's; WHEN each shows is
+// decided here (the pre-branch init block and `renderCalendar`).
+/** The banner for a saved name the roster no longer holds, said to the signed-in member as "Your name".
+ *  @param {string} staleName @param {string|null} fallbackName @param {boolean} [inTeamView] */
+const _showStaleMemberBanner = (staleName, fallbackName, inTeamView = false) =>
+    showStaleMemberBanner(staleName, fallbackName, inTeamView, getSession()?.name ?? null);
 
 /** Withdraws the initial sync's failure chip; set once `initInitialFetch` runs. */
 let _dismissSyncError = () => {};
@@ -511,34 +420,6 @@ document.getElementById('prevMonth')?.addEventListener('click', (e) => {
     announceMonthChange();
 });
 
-// Briefly pulses the today cell - only called when navigating TO today
-function pulseToday() {
-    // Wait one frame for the DOM to settle after renderCalendar
-    requestAnimationFrame(() => {
-        const todayCell = document.querySelector('.calendar-day.today');
-        if (!todayCell) return;
-        // Remove class first in case it's already there, then re-add
-        todayCell.classList.remove('today-pulse');
-        void /** @type {HTMLElement} */ (todayCell).offsetWidth; // Force reflow to restart animation
-        todayCell.classList.add('today-pulse');
-        todayCell.addEventListener('animationend', () => {
-            todayCell.classList.remove('today-pulse');
-        }, { once: true });
-    });
-}
-
-// Announce the new month to screen readers via aria-live region.
-// Using a live region avoids programmatic focus on the month title, which
-// caused mobile browsers to disturb the flex layout of .calendar-header.
-function announceMonthChange() {
-    const announcer = document.getElementById('ariaAnnouncer');
-    if (!announcer) return;
-    // Clear first so repeated same-direction navigation always fires the announcement
-    announcer.textContent = '';
-    requestAnimationFrame(() => {
-        announcer.textContent = `${MONTH_NAMES[getDisplayMonth()]} ${getDisplayYear()}`;
-    });
-}
 
 
 /**
@@ -586,7 +467,7 @@ document.getElementById('payBtn')?.addEventListener('click', () => {
     window.location.href = `./paycalc.html?month=${getDisplayYear()}-${m}`;
 });
 
-// lightboxPrintBtn is wired by the shared about-lightbox.js (initAboutLightbox below).
+// lightboxPrintBtn is wired by the shared about-lightbox.js (calendar-about.js → initCalendarAbout, below).
 
 // Every "today" here is read at render time: re-render when the date turns (see `watchLocalDate`).
 // (No pay-period strip under the controls — owner decision; payday stays on the grid's 💷/✂️ markers
@@ -598,27 +479,15 @@ watchLocalDate((change) => {
     if (hasOverrideAccess()) redraw.repaint('date-turned');
 }, { offToday: () => teamView.isOffThisWeek() });
 
+// Admin opens on today in today's month, else on the first of the month shown (`adminDateFor`).
 document.getElementById('adminBtn')?.addEventListener('click', () => {
-    const today = new Date();
-    const isCurrentMonth = getDisplayMonth() === today.getMonth() && getDisplayYear() === today.getFullYear();
-    const targetDate = isCurrentMonth ? today : new Date(getDisplayYear(), getDisplayMonth(), 1);
-    const yyyy = String(targetDate.getFullYear()).padStart(4, '0');
-    const mm   = String(targetDate.getMonth() + 1).padStart(2, '0');
-    const dd   = String(targetDate.getDate()).padStart(2, '0');
-    location.href = `admin.html?date=${yyyy}-${mm}-${dd}`;
+    location.href = `admin.html?date=${adminDateFor(getDisplayYear(), getDisplayMonth(), new Date())}`;
 });
 
 document.getElementById('teamViewBtn')?.addEventListener('click', teamView.toggleTeamView);
 
-(function initTeamTips() {
-    // Team Week View's ? opens the app's ONE Tips panel (owner, 25 Nov 2026; calendar-tips.js says why). Its
-    // button is redrawn on every renderTeamView(), so the click is delegated here rather than wired once.
-    const tips = initTipsLightbox(CALENDAR_TIPS, { trigger: null });
-    document.addEventListener('click', e => {
-        const btn = /** @type {Element} */ (e.target).closest('#teamHelpBtn');
-        if (btn && tips) tips.open(/** @type {HTMLElement} */ (btn).dataset.card ?? '');
-    });
-})();
+// Team Week View's ? opens the shared Tips panel, delegated because its button is redrawn (calendar-about.js).
+initTeamTips();
 
 // Modules are always deferred — the DOM is fully parsed before this code runs.
 // No DOMContentLoaded wrapper needed; initialize directly.
@@ -745,62 +614,15 @@ try {
     const splash = document.getElementById('splash');
     if (splash) requestAnimationFrame(() => splash.remove());
 
-        // ── ICON LIGHTBOX / ABOUT PANEL ──
-        // Lifecycle, SW status, bug link and print machinery are the shared about-lightbox.js; the
-        // calendar adds content that swaps with the team-view mode (onOpen).
-        (function() {
-            const titleIcon = document.querySelector('.title-icon');
-            if (!titleIcon) return;
-
-            // Elements that swap depending on whether the calendar or team view is active
-            const calendarTips  = document.getElementById('calendarTips');
-            const teamViewTips  = document.getElementById('teamViewTips');
-            const teamViewBadge = document.getElementById('teamViewBadge');
-            const printBtn      = document.getElementById('lightboxPrintBtn');
-            const printHint     = document.getElementById('lightboxPrintHint');
-
-            const about = initAboutLightbox({
-                appLabel: 'Marylebone Roster',
-                // WHO IS REPORTING, as every other page says it: the signed-in member, or how the
-                // Calendar was opened without one. The member on screen is a colleague's calendar as
-                // often as the reader's own, so it has a line of its own.
-                getUserName: () => getSession()?.name || 'Not signed in',
-                getReportLines: () => [`Calendar shown: ${getAccessType() === 'none' ? 'None (locked)'
-                    : isFirstRun() ? 'Not selected' : ((/** @type {any} */ (getCurrentMember()))?.name || 'Not selected')}`],
-                onOpen() {
-                    // Swap content based on current view mode
-                    const inTeam = teamView.isTeamViewMode();
-                    if (calendarTips)  calendarTips.hidden  = inTeam;
-                    if (teamViewTips)  teamViewTips.hidden  = !inTeam;
-                    if (teamViewBadge) teamViewBadge.hidden = !inTeam;
-                    // The emoji keeps its own aria-hidden span, as the markup gives it: `textContent`
-                    // would wipe it, and a screen reader would then say "printer".
-                    if (printBtn)  printBtn.innerHTML    = '<span aria-hidden="true">🖨️</span> ' + (inTeam ? 'Print this week’s roster' : 'Print this calendar');
-                    if (printHint) printHint.textContent = inTeam ? 'Prints in A4 landscape — select landscape in your print settings if needed' : 'Prints the current month’s calendar';
-                },
-                // Just print. The paper is decided by which VIEW is open, not by which control
-                // reached the printer — `calendar-team-chrome.js`'s `applyTeamPrintPage` installs the
-                // landscape @page while team view is active and removes it on the way out, so Ctrl+P,
-                // File → Print and AirPrint print the same as this button.
-                printFn() { window.print(); },
-            });
-            if (!about) return;
-
-            // Calendar keeps its header logo opening About (no "back" target on
-            // home). Also expose it so the nav-panel drawer logo opens the same panel.
-            openAboutLightbox = about.open;
-            // The logo opens the About panel — a keyboard-operable control. Its own label describes
-            // the ACTION (the <img alt> stays the brand). About is also reachable via the drawer brand.
-            const titleIconEl = /** @type {HTMLElement} */ (titleIcon);
-            titleIconEl.setAttribute('role', 'button');
-            titleIconEl.setAttribute('aria-label', 'About Marylebone Roster');
-            titleIconEl.tabIndex = 0;
-            titleIconEl.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); titleIconEl.click(); } });
-            titleIcon.addEventListener('click', (e) => {
-                e.stopPropagation();
-                about.open(); // Content adjusts based on teamViewMode inside onOpen()
-            });
-        })();
+        // ── ICON LIGHTBOX / ABOUT PANEL ── calendar-about.js: the shared about-lightbox.js, with content that swaps
+        // with the team-view mode. Its open is kept so the nav-panel drawer logo opens the same panel.
+        openAboutLightbox = initCalendarAbout({
+            isTeamViewMode: () => teamView.isTeamViewMode(),
+            sessionName: () => getSession()?.name,
+            accessType: getAccessType,
+            isFirstRun,
+            currentMemberName: () => /** @type {any} */ (getCurrentMember())?.name,
+        });
 
         // The month/year jump picker, opened from the month heading: calendar-month-jump.js.
         initMonthJump({ renderCalendar, announceMonthChange, getAccessType });
@@ -951,46 +773,9 @@ checkLatestCircular({ ready: calendarAuthReady, canRead: hasDocumentAccess, fetc
 // "re-grant". On boot the workspace does not exist yet and the repaint below would run against
 // unbuilt state, so it must be skipped there and only there.
 
-/** Settles when the forced set-password step has run, or was not due — the notices wait on it. */
-/** @type {(v: any) => void} */ let _resolvePasswordForce = () => {};
-const _passwordForceSettled = new Promise(resolve => { _resolvePasswordForce = resolve; });
-
-/**
- * The "set your own password" step, on the Calendar — the front door is a sign-in, so this is where
- * most members sign in, and the one-shot marker that sign-in sets must be consumed here. Two things
- * about the shape:
- *   · Whether it could be due is asked HERE first (`passwordStepMayBeDue`: a sign-in marker, or no
- *     record that this device has seen the member's own password). `ensureNamedSession` has to run
- *     before it (below), and that must not become an unconditional step on every load of the app's
- *     most-opened page — the Calendar's boot is measured to the millisecond.
- *   · `ensureNamedSession` is passed as `ready`, not skipped. The Calendar's boot confirms an
- *     identity WITHOUT feeding the auth store, so `authStatus` would read unresolved, the gate would
- *     refuse, and the marker — consumed before the gate on purpose — would be gone for good. For a
- *     member already current it is a local check, no network.
- * Never rejects: the overlay fails open by design, and the notices queue behind this promise.
- * @returns {Promise<boolean>}
- */
-async function _runPasswordForce() {
-    const name = getSession()?.name;
-    if (!name || getAccessType() !== 'named' || !passwordStepMayBeDue(name)) return false;
-    try {
-        return await initPasswordForce(name, { ready: ensureNamedSession(name).catch(() => false) });
-    } catch (e) {
-        console.warn('[Calendar] forced password step failed to run:', e);
-        return false;
-    }
-}
-
-/** The first grant's member-only steps: the claim sweep (else only in `ensureNamedSession`, which a
- *  named Calendar boot never calls) and the forced set-password step. Run from the ONE-SHOT
- *  `onGranted` — `grant()` sets the access type before calling it, so `named` is readable here, and
- *  a later grant is a RE-grant (a member signing in on a page granted before reloads it,
- *  calendar-access.js → `finishSignIn`). */
-function _onFirstGrant() {
-    if (getAccessType() !== 'named') { _resolvePasswordForce(false); return; }   // the notices need not wait
-    refreshClaimsIfStale(CONFIG.CLAIM_EPOCH);   // fire-and-forget, one-shot per device per epoch
-    _resolvePasswordForce(_runPasswordForce());
-}
+// The first grant's member-only steps — the claim sweep and the forced set-password step — and the promise the
+// notices queue behind (calendar-first-grant.js).
+const firstGrant = createFirstGrant({ accessType: getAccessType });
 
 // ── ACCESS LOST, BY WHICHEVER ROUTE ──────────────────────────────────────────────────────────────
 // Two routes notice a loss mid-session: the first load (`onAccessLost`, above) and a month read
@@ -1039,7 +824,7 @@ initCalendarAccess({
     // ONCE: re-running this would re-wire the swipe handler and re-launch the initial 3-month fetch.
     onGranted: () => {
         redraw.reach('workspace');
-        _onFirstGrant();
+        firstGrant.onFirstGrant();
         // CAUGHT, because the workspace start is async (it awaits a bounded chance for the local
         // cache to paint first): an un-awaited async call with no catch would leave the member on
         // an empty workspace with nothing said. The catch SAYS so, as the synchronous start's does,
@@ -1065,4 +850,4 @@ initCalendarAccess({
 // The page's one-time notices live in calendar-notices.js (the /new-notice skill keeps the table of
 // current ones; that header says which left early, and why they left this file). They queue behind
 // the forced set-password step (above), the way the paycalc YTD notice does.
-initCalendarNotices({ after: _passwordForceSettled });
+initCalendarNotices({ after: firstGrant.passwordForceSettled });

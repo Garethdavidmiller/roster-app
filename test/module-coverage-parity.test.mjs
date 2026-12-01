@@ -90,6 +90,8 @@ const UNNAMED_BY_DESIGN = {
     'admin-week-swipe.js':   'driven by e2e/admin-week-grid.spec.js ("the week label follows the swipe", "the week arrows and the swipe move the same state")',
     // Added 30 Nov 2026: the Save button's handler, moved out of admin-app.js verbatim; its rules are each module's it calls.
     'admin-week-save-flow.js': 'driven by e2e/admin-saves.spec.js ("admin: saving reports the DAYS it changed, not just how many", "admin: saving a day a colleague has saved since the page loaded is refused, and names the day"); its planner is admin-al-week-save.js, held by admin-al-week-save.test.mjs',
+    // Added 1 Dec 2026: the swipe hint, moved out of calendar-app.js verbatim; touch-only, so its spec runs on the touch projects.
+    'calendar-swipe-hint.js': 'driven by e2e/calendar-swipe-redraw.spec.js ("calendar: the swipe hint is hidden when its fade has run, however long the stylesheet makes it") and e2e/calendar-access.spec.js ("a first visit that begins locked does not use up the swipe hint")',
     'trains-status.js':      'driven by e2e/trains.spec.js ("a screen reader is told one short line per press, and the cards themselves are not read out"): every line it makes is read back from #trStatus after a real press',
 
     // ── NO GENUINE GAPS REMAIN ──────────────────────────────────────────────────────────────────
