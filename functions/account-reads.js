@@ -4,12 +4,10 @@
  * functions/account-reads.js — the account domain's two admin READS: getSignInStats and
  * getAccountSetupGaps. Neither creates, changes or re-claims anything.
  *
- * Apart from auth-endpoints.js, which CHANGES accounts, because the two that only LOOK share nothing
- * with it but the roster, the admin gate and the account list. auth-endpoints.js still BUILDS these
- * and returns them beside its own, so index.js and the deploy surface do not know the split exists.
+ * Apart from auth-endpoints.js, which CHANGES accounts and still BUILDS these beside its own: the two
+ * that only LOOK share nothing with it but the roster, the admin gate and the account list.
  *
- * `listAllUsers` is here because both reads page through every account, and so does setupRosterAuth's
- * leaver sweep; the loop was written out three times. It is exported for that sweep.
+ * `listAllUsers` is exported for setupRosterAuth's leaver sweep, which pages through every account too.
  *
  * `firebase-admin/auth` is required at CALL time, so a test's fake in `require.cache` is the one asked;
  * the server-owned roster is HANDED IN, for the same reason (auth-endpoints.test.mjs stands a stub
@@ -49,32 +47,22 @@ async function listAllUsers() {
 function buildAccountReadEndpoints({ ADMIN_FUNCTION_ORIGINS, rosterMembers, now = Date.now }) {
 
 /**
- * getSignInStats — how many DISTINCT accounts have actually signed in (admin-only, v18.96).
+ * getSignInStats — how many DISTINCT accounts have actually signed in (admin-only).
  *
  * WHY THIS EXISTS. The Operations Usage card's "active accounts" figure is deduped on the DEVICE
- * (localStorage flags in usage-reporter.js that never leave the phone), which is what keeps it
- * anonymous — the server only ever receives `increment(1)` and never learns WHO was active. The
- * price of that anonymity is that a member using a phone AND a laptop counts twice: it is a usage
- * TREND, not a headcount. Making it a true unique count would mean giving the server a per-account
- * handle, i.e. recording who opened the app and when — attendance-adjacent data in a workplace, and
- * a deliberate reversal of that design.
+ * (usage-reporter.js), which keeps it anonymous — the server only receives `increment(1)` — at the
+ * price that a phone AND a laptop count twice: a TREND, not a headcount. A true unique count would
+ * mean recording who opened the app and when — attendance-adjacent data in a workplace. **Firebase
+ * Auth already stores `lastSignInTime` per account**, so reading it adds no privacy surface that did
+ * not already exist. Nothing is written or cached, and **no identity leaves this function**: the
+ * response is four integers.
  *
- * This route avoids the trade entirely. **Firebase Auth already stores `lastSignInTime` per
- * account**, whether we look at it or not, so uniqueness is a property of the data rather than
- * something we have to enforce — and reading it adds no privacy surface that did not already exist.
- * Nothing is written, nothing is cached, and **no identity leaves this function**: the response is
- * four integers.
- *
- * WHAT IT DOES NOT MEASURE. Sign-ins, not activity. Sessions last 60 days (absolute — `SESSION_MS`
- * in session.js, 30 until v20.47), so most page opens are session RESTORES, not sign-ins — a member
- * can sign in once and use the app daily for two months. Two consequences, both stated on the card:
- *   · "Signed in within 30 days" is therefore NOT a count of active people, in either direction: it
- *     misses anyone whose one sign-in was 31–60 days ago and who has used the app every day since,
- *     and it includes anyone who signed in once and stopped. (While sessions lasted 30 days a live
- *     session required a sign-in inside the window, and this line called the figure a slight
- *     over-count; that stopped being true at v20.47.)
- *   · There is no history. `lastSignInTime` is only the LAST one, so month-over-month cannot be
- *     reconstructed retroactively; this figure is deliberately a snapshot, and it sits ALONGSIDE the
+ * WHAT IT DOES NOT MEASURE. Sign-ins, not activity. Sessions last 60 days (`SESSION_MS`, session.js),
+ * so most page opens are session RESTORES. Two consequences, both stated on the card:
+ *   · "Signed in within 30 days" is NOT a count of active people, in either direction: it misses
+ *     anyone whose one sign-in was 31–60 days ago and who has used the app daily since, and includes
+ *     anyone who signed in once and stopped.
+ *   · There is no history: `lastSignInTime` is only the LAST one, so this is a snapshot, ALONGSIDE the
  *     existing trend rather than replacing it.
  *
  * The one genuinely actionable number here is `neverSignedIn`: accounts provisioned by Set up
@@ -90,19 +78,16 @@ const getSignInStats = onRequest(
 
         if (!(await requireAdmin(req, res))) return;
 
-        // An ALLOWLIST of the current roster, not a denylist of admins (v18.97, external review).
-        // Excluding only admins counted every other enabled account in the project — a leaver whose
-        // orphan sweep hasn't run, or one it failed on — inflating both the total and the
-        // never-signed-in figure on a card that calls itself exact. Admins are excluded by being left
-        // out here, mirroring recordUsage's write-time CONFIG.ADMIN_NAMES filter.
-        // Derived from the SERVER-owned roster (roster-members.json), never a client payload.
+        // An ALLOWLIST of the current roster, not a denylist of admins: a denylist counts a leaver the
+        // sweep has not reached, inflating both the total and the never-signed-in figure on a card that
+        // calls itself exact. Admins are left out, mirroring recordUsage's CONFIG.ADMIN_NAMES filter.
+        // From the SERVER-owned roster (roster-members.json), never a client payload.
         const cfg = resolveRosterAuthConfig(rosterMembers);
         if (cfg.error) { res.status(500).json({ error: 'Server roster config invalid' }); return; }
 
         try {
-            // Inside the try (Nov 2026 review): `nameToEmail` throws on a roster entry that is not a
-            // name, and outside it that was an unhandled throw — the platform's bare 500 in place of
-            // this endpoint's own JSON answer, which the Usage card reads.
+            // Inside the try: `nameToEmail` throws on a roster entry that is not a name, and outside it
+            // that is the platform's bare 500 in place of the JSON answer the Usage card reads.
             const adminSet = new Set(cfg.admin);
             const allowedEmails = new Set(
                 cfg.processMembers.filter(n => !adminSet.has(n)).map(n => nameToEmail(n).toLowerCase()));
@@ -121,16 +106,12 @@ const getSignInStats = onRequest(
 /**
  * getAccountSetupGaps — who on the roster is not properly provisioned, and who has left but still is.
  *
- * WHY A SEPARATE ENDPOINT FROM getSignInStats. That one's whole contract, stated in its own header
- * and relied on by the Usage card's privacy note, is "four integers; no identity". This one has to
- * return NAMES — a count of gaps the admin cannot act on is worse than none — so folding it in
- * would quietly break the promise the other one makes. Two endpoints, two contracts, neither
- * apologising for the other.
+ * WHY A SEPARATE ENDPOINT FROM getSignInStats. That one's contract, relied on by the Usage card's
+ * privacy note, is "four integers; no identity". This one has to return NAMES — a count of gaps the
+ * admin cannot act on is worse than none — so folding it in would break the other's promise.
  *
- * It is a PURE READ. Nothing is written, no account is touched, no claim is applied: pressing "Set
- * up accounts" is still the only thing that changes anything, and it is still idempotent. That
- * separation is deliberate — a check that silently repaired what it found would make the gap
- * invisible again, which is the state this feature exists to end.
+ * It is a PURE READ: "Set up accounts" is still the only thing that changes anything. A check that
+ * silently repaired what it found would make the gap invisible again — the state this exists to end.
  *
  * The comparison is against the SERVER-owned roster (`roster-members.json`), never a client
  * payload, exactly as setupRosterAuth resolves it — so what this reports missing is precisely what
