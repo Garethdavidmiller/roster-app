@@ -228,6 +228,7 @@ export function init() {
 
     function onPeriodChange() {
       _clearConfirm.reset();   // switching payslip disarms a pending two-tap Clear (paycalc-clear-confirm.js, rule 4)
+      _held = null;            // a held merge answer is Try again's alone (`_loadAgain`)
       const pNum    = +/** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value;
       const p       = periodByNum(pNum);
       if (!p) return;
@@ -321,6 +322,9 @@ export function init() {
     /** @type {{ raw: string|null }} */
     let _base = { raw: null };
     let _asking = false;   // a merge question is open: no save until it is answered
+    /** A merge answer the write gate refused while unread, for Try again to put back (`_answer`).
+     *  @type {{ pNum: number, baseRaw: string|null, data: Record<string, any> }|null} */
+    let _held = null;
     /** What of the payslip on screen could not be READ (paycalc-unread.js) is the write gate's, set only here
      *  (`setUnread`, paycalc-store.js): while it is set nothing is priced and the gate refuses every pay-data
      *  write. `_ytdRead` is onPeriodChange's Year to Date read. */
@@ -369,6 +373,31 @@ export function init() {
       return true;
     }
 
+    // ── A MERGE ANSWER REFUSED WHILE UNREAD IS HELD, NOT DROPPED. The page can go unread while "Changed in
+    // another tab" is open (a premium read refused in a re-price); the answer's write is then refused by the
+    // gate, and Try again (`_loadAgain`) repaints the form from STORAGE — which dropped the figures the member
+    // typed and chose to keep, without a word. So the refused answer is held with the stored version it was
+    // merged against, and once a fresh load has READ the same payslip it is painted back and saved through
+    // the ordinary save (`_reapplyHeld`). Holding beats re-asking: nothing is written while unread (the gate
+    // still decides), and against that version a payslip changed again elsewhere is merged and asked afresh.
+    /** Commit a merge answer; held if the gate refused it because the page went unread.
+     *  @param {number} pNum @param {string|null} baseRaw @param {Record<string, any>} data @param {string[]} fromDisk */
+    function _answer(pNum, baseRaw, data, fromDisk) {
+      if (!_commit(pNum, data, fromDisk) && unreadNow()) _held = { pNum, baseRaw, data };
+    }
+    /** After a fresh load that READ: paint the held answer back and save it as an edit would.
+     *  @param {{ pNum: number, baseRaw: string|null, data: Record<string, any> }} held */
+    function _reapplyHeld(held) {
+      _base = { raw: held.baseRaw };   // the version the answer was merged against, so a later change still asks
+      clearRosterSuggestedAll();       // writeFormData expects the gold highlights cleared first
+      _adjNegative = writeFormData(held.data).adjNegative;
+      const p = periodByNum(held.pNum);
+      _paintDefaultPension(held.data.pension == null ? p : null);
+      if (p) applyPensionOptOutUI(p);
+      updateAdjSign();
+      autosave();
+    }
+
     /** Save the form on screen into payslip `pNum`, merged with any other tab's save. @param {number} pNum */
     function _savePeriod(pNum) {
       if (_asking || unreadNow()) return;   // the gate would refuse it; this keeps the unread line and its Try again (paycalc-unread.js rule 4)
@@ -391,9 +420,9 @@ export function init() {
         if (!again.ok) { _notSaved(pNum, NOT_SAVED, 'form', autosave); return; }           // cannot tell whether it changed: write nothing
         if (again.value !== diskRaw) { autosave(); return; }            // changed again while asking: ask afresh
         if (plan.kind === 'conflict') {
-          _commit(pNum, keepMine ? plan.mine : plan.theirs,
+          _answer(pNum, diskRaw, keepMine ? plan.mine : plan.theirs,
             keepMine ? plan.fromDisk : [...plan.fromDisk, ...plan.conflicts.map(c => c.unit.id)]);
-        } else if (keepMine) _commit(pNum, _readForm(pNum, again.value), []);
+        } else if (keepMine) _answer(pNum, diskRaw, _readForm(pNum, again.value), []);
         else if (plan.kind === 'cleared') loadPeriodData(pNum);   // leave it cleared: the form shows what is stored
         else return;                                              // unreadable, "Not now": the screen keeps its figures
         runCalcBackPay();
@@ -453,8 +482,12 @@ export function init() {
     /** Try again beside an unread line: the settings, where they were unread, then the payslip, afresh. A
      *  setting loaded after the picker sheets were drawn repaints their triggers (a set `value` does not). */
     function _loadAgain() {
+      const held = _held;   // onPeriodChange forgets it: a held answer is for THIS payslip, after a read
       if (!settingsRead() && loadSettings()) for (const repaint of Object.values(_sheets)) repaint();
       onPeriodChange();
+      if (!held || currentPeriodNum() !== held.pNum) return;
+      if (unreadNow()) _held = held;   // still unread: held for the next Try again
+      else _reapplyHeld(held);
     }
     /** A read refused while PRICING (the January premium, `readPayslipHpp`): the page goes unread then, as
      *  at a load — the line with Try again, the locks, no estimate (calculate()'s next run). @param {import('./paycalc-unread.js').UnreadPart} part */

@@ -16,6 +16,8 @@ import assert from 'node:assert/strict';
 const _ls = new Map();
 /** Keys whose read storage refuses — `lsGetChecked` answers `ok: false`, and `lsGet` null, as ls.js's. */
 const _fail = new Set();
+/** Keys whose verified delete does not verify — `lsDelVerified` answers false and the key stays. */
+const _delRefuse = new Set();
 /** @type {{ name: string }|null} */
 let _session = null;
 
@@ -41,7 +43,7 @@ mock.module('../ls.js', {
     namedExports: {
         lsGet: (/** @type {string} */ k) => (!_fail.has(k) && _ls.has(k) ? _ls.get(k) : null),
         lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
-        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
+        lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { if (_delRefuse.has(k)) return false; _ls.delete(k); return true; }, lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_fail.has(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
         lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
         lsMove: () => false,
     },
@@ -113,6 +115,9 @@ const fakeSelect = (/** @type {string} */ id) => {
             this._cleared = false;
             return c;
         },
+        /** @type {Function[]} */ _onChange: [],
+        addEventListener(/** @type {string} */ t, /** @type {Function} */ f) { if (t === 'change') this._onChange.push(f); },
+        dispatchEvent(/** @type {any} */ e) { if (e.type === 'change') for (const f of this._onChange) f(e); return true; },
         querySelector: (/** @type {string} */ q) => (q === 'optgroup' ? (sel.children.find((/** @type {any} */ c) => c.tagName === 'OPTGROUP') ?? null) : null),
     };
     return sel;
@@ -149,7 +154,7 @@ const PROMOTED = 'K. Jedlinski';
 const STEADY_CES = 'F. Mohamed';
 const NOV_13 = new Date(2026, 10, 13, 10);
 
-afterEach(() => { P.setEarliestVisiblePeriod(null); _session = null; _fail.clear(); });
+afterEach(() => { P.setEarliestVisiblePeriod(null); _session = null; _fail.clear(); _delRefuse.clear(); });
 
 describe('a grade saved before grades had dates is converted once, on load', () => {
     test('the promoted row: a saved CEA is one the roster gives, so the roster takes over, dates and all', (t) => {
@@ -356,5 +361,28 @@ describe('saving the setting from the Grade box', () => {
         page.gradeSelect.value = 'cea';           // disagrees with the roster's CES …
         G.saveGradeSetting(58);
         assert.equal(page.gradePrompt.hidden, true, '… but the member has just answered the question themselves');
+    });
+});
+
+// ── "USE" HALF KEPT PUTS BACK THE WHOLE SETTING (answerGradePrompt) ─────────────────────────────────
+// "Use" stored "roster" but the date's delete did not verify, so the Grade box is put back. The put-back's
+// save found the roster in storage, took the grade for one chosen for the first time, and dated it from the
+// payslip on screen — replacing the member's own start, so earlier payslips were priced at the chosen grade
+// from the wrong payslip (paycalc.md invariant 17). Driven through the real button, with the page's change
+// handler standing in as saveSettings → saveGradeSetting.
+describe('the grade prompt\'s "Use", not kept', () => {
+    test('puts back the grade AND the payslip it started from — never the payslip on screen', (t) => {
+        load(STEADY_CES, { grade: 'cea', gradeFrom: '50' }, t, NOV_13);
+        assert.equal(page.gradePrompt.hidden, false, 'premise: the question is asked');
+        page.periodSelect = { value: '58' };       // another payslip on screen
+        page.gradeSelect.addEventListener('change', () => G.saveGradeSetting(58));
+        _delRefuse.add(SK.gradeFrom);              // "roster" is stored, the date's delete does not verify
+        page.gradePromptUse.click();
+        assert.equal(page.gradeSelect.value, 'cea', 'the Grade box is put back');
+        assert.equal(_ls.get(SK.grade), 'cea');
+        assert.equal(_ls.get(SK.gradeFrom), '50', 're-dated from the payslip on screen');
+        assert.deepEqual(G.getGradeSetting(), { grade: 'cea', from: 50 });
+        assert.equal(page.gradeFrom.value, '50', 'and the box beneath the grade says so');
+        assert.match(page.gradePromptDone.textContent, /^⚠ Not saved/);
     });
 });

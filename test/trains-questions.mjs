@@ -33,6 +33,11 @@
  *
  * And, only where they apply:
  *   either: true    a bare "before", "until" or "till": answered as arriving by, with "leave by" offered as well.
+ *   last: true      "last train to …": the day's last train, then the ones before it.
+ *   day: 'tomorrow' the day the question names — 'today', 'tonight', 'tomorrow' or a weekday ('saturday') — answered
+ *                   for that date (Monday 30 November's tomorrow is Tuesday 1 December, its Saturday the 5th).
+ *   asked: '14:00'  the clock when it was asked, where the reading turns on it ("5.15" is the next 5.15 to come: 17:15
+ *                   at 14:00, 05:15 at 04:00). Every other line is read at 12:00.
  *   offers: 'AYS'   no station is found, and this is the first one "Did you mean" offers.
  *   unused: '…'     the words after the station the box does not read (the answer says so).
  *   first: '16:11'  the first train the answer gives on Monday 30 November 2026, or 'none' when no train that day
@@ -56,6 +61,9 @@
  * @property {'after'|'by'|'leaveBy'|'guess'|''} cue
  * @property {string|null} time
  * @property {true} [either]
+ * @property {true} [last]
+ * @property {string} [day]
+ * @property {string} [asked]
  * @property {string} [offers]
  * @property {string} [unused]
  * @property {string} [first]
@@ -123,8 +131,6 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury 3 noon', place: 'AYS', dir: 'out', cue: 'guess', time: null, note: 'a figure that is not 12 with noon: no time, never a guess' },
     { ask: 'train to Aylesbury at 5pm', place: 'AYS', dir: 'out', cue: 'guess', time: '17:00' },
     { ask: 'London to Aylesbury 17:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15' },
-    { ask: 'Aylesbury for 17:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', known: 'wrong', note: '"for 17:15" usually means there by 17:15, as "be in … for" already reads; today a guess (leaving after), which the answer says' },
-    { ask: 'Wycombe for 9am', place: 'HWY', dir: 'out', cue: 'guess', time: '09:00', known: 'wrong', note: 'a passenger "for 9am" means there by 9 (the 08:11); today the 09:02 leaving after' },
     { ask: 'Amersham 9:00', place: 'AMR', dir: 'out', cue: 'guess', time: '09:00' },
     { ask: 'Amersham 0900', place: 'AMR', dir: 'out', cue: 'guess', time: '09:00' },
     { ask: 'Amersham 900', place: 'AMR', dir: 'out', cue: 'guess', time: '09:00' },
@@ -141,7 +147,6 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury 5:15pm', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15' },
     { ask: 'Aylesbury 5.15 p.m.', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15' },
     { ask: 'Aylesbury 5 pm', place: 'AYS', dir: 'out', cue: 'guess', time: '17:00' },
-    { ask: 'Aylesbury 5.15', place: 'AYS', dir: 'out', cue: 'guess', time: '05:15', known: 'wrong', note: '"5.15" is 05:15, as the time box always read it, and the answer shows 05:15 — but asked in the afternoon it almost certainly means 17:15: for the owner to decide' },
     { ask: 'Banbury 17.37', place: 'BAN', dir: 'out', cue: 'guess', time: '17:37' },
     { ask: 'Banbury 5:37 pm', place: 'BAN', dir: 'out', cue: 'guess', time: '17:37' },
     { ask: 'hw 17:30', place: 'HWY', dir: 'out', cue: 'guess', time: '17:30' },
@@ -344,12 +349,12 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury at 5', place: 'AYS', dir: 'out', cue: 'guess', time: null },
     { ask: 'Aylesbury after 5', place: 'AYS', dir: 'out', cue: 'after', time: null },
     { ask: 'GER after 7', place: 'GER', dir: 'out', cue: 'after', time: null },
-    { ask: 'Gerrards Cross for 9', place: 'GER', dir: 'out', cue: 'guess', time: null },
+    { ask: 'Gerrards Cross for 9', place: 'GER', dir: 'out', cue: 'by', time: null, note: '"for" straight before a time is arriving by' },
     { ask: 'High Wycombe arriving 9', place: 'HWY', dir: 'out', cue: 'by', time: null },
     { ask: 'Warwick Parkway by 10', place: 'WRP', dir: 'out', cue: 'by', time: null },
     { ask: 'Gerrards Cross to London before 8', place: 'GER', dir: 'in', cue: 'by', time: null, either: true },
     { ask: 'High Wycombe to Marylebone arriving by 9', place: 'HWY', dir: 'in', cue: 'by', time: null },
-    { ask: 'Amersham by 9 tomorrow', place: 'AMR', dir: 'out', cue: 'by', time: null, unused: 'tomorrow' },
+    { ask: 'Amersham by 9 tomorrow', place: 'AMR', dir: 'out', cue: 'by', time: null, day: 'tomorrow' },
     { ask: 'Aylesbury arriving by 17:15 leaving after 16:00', place: 'AYS', dir: 'out', cue: 'by', time: null, note: 'two times: neither is read' },
     { ask: 'Aylesbury after 6pm and before 8pm', place: 'AYS', dir: 'out', cue: 'after', time: null },
 
@@ -399,32 +404,103 @@ export const QUESTIONS = Object.freeze([
     { ask: 'High Wickham after 17:00', place: 'High Wickham', dir: 'out', cue: 'after', time: '17:00', offers: 'HWY' },
 
     // ── Words the box does not read: the station found, and the answer says those words are not part of it ──
-    { ask: 'Aylesbury tomorrow', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'tomorrow', note: 'the answer says "tomorrow" is not read, and how to ask for another day' },
-    { ask: 'Aylesbury tomorrow after 9am', place: 'AYS', dir: 'out', cue: 'after', time: '09:00', unused: 'tomorrow' , known: 'gap', note: 'the day is not read: answered with today’s trains, which on another timetable day are different ones'},
-    { ask: 'Aylesbury tomorrow at 9am', place: 'AYS', dir: 'out', cue: 'guess', time: '09:00', unused: 'tomorrow' , known: 'gap', note: 'the day is not read: answered with today’s trains, which on another timetable day are different ones'},
-    { ask: 'Aylesbury 17:15 tomorrow', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', unused: 'tomorrow' , known: 'gap', note: 'the day is not read: answered with today’s trains, which on another timetable day are different ones'},
-    { ask: 'Aylesbury after 17:15 on Saturday', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', unused: 'on Saturday' , known: 'gap', note: 'the day is not read: answered with today’s trains, which on another timetable day are different ones'},
+    { ask: 'Aylesbury at the weekend', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'at the weekend', note: 'a day the box does not read: the answer says so, and how to ask for another day' },
     { ask: 'Aylesbury after 17:15 via Amersham', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', unused: 'via Amersham', note: 'the answer says the route is not read, and each train says its own' },
     { ask: 'Aylesbury via Amersham', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'via Amersham' },
     { ask: 'Aylesbury, by 17:15, via High Wycombe', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', unused: 'via High Wycombe' },
-    { ask: 'Amersham ready for 9pm', place: 'AMR', dir: 'out', cue: 'guess', time: '21:00', unused: 'ready' },
+    { ask: 'Amersham ready for 9pm', place: 'AMR', dir: 'out', cue: 'by', time: '21:00', unused: 'ready', note: '"for 9pm" is there by 9pm; "ready" is not read' },
     { ask: 'Aylesbury dep 17:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', unused: 'dep', note: '"dep" is not read; the guess happens to be the reading meant' },
 
-    // ── Known faults: today's reading, recorded as it is, for the owner to decide ──
-    { ask: 'Aylesbury arr 17:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', unused: 'arr', known: 'wrong', note: '"arr" is not read, so it is a guess, leaving after 17:15: the 17:30, arriving 18:21. The answer says it guessed' },
-    { ask: 'Aylesbury arr by 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', unused: 'arr', note: '"by" saves it: arriving by' },
-    { ask: 'Aylesbury 17:15 latest', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', unused: 'latest', known: 'wrong', note: '"latest" is not read, so a guess, leaving after 17:15: the 17:30. The answer says it guessed' },
-    { ask: 'Aylesbury - Marylebone 17:00', place: 'AYS', dir: 'out', cue: 'guess', time: '17:00', unused: 'Marylebone', known: 'wrong', note: 'a dash is not "to": the train is read as going OUT, and "Marylebone" left unread. The answer says it guessed' },
-    { ask: 'Marylebone - Aylesbury 17:00', place: 'Marylebone - Aylesbury', dir: 'out', cue: 'guess', time: '17:00', known: 'gap', note: 'no station found, and none offered' },
-    { ask: 'last train to Aylesbury', place: 'last train to Aylesbury', dir: 'out', cue: '', time: null, known: 'gap', note: '"last" is not read: no station found, and none offered' },
-    { ask: 'the last train to Banbury', place: 'last train to Banbury', dir: 'out', cue: '', time: null, known: 'gap' },
-    { ask: 'need to be in Aylesbury by 6pm', place: 'need to be in Aylesbury', dir: 'out', cue: 'by', time: '18:00', known: 'gap', note: 'a sentence before the station: no station found' },
-    { ask: 'want to get to Aylesbury by 6pm', place: 'want to get to Aylesbury', dir: 'out', cue: 'by', time: '18:00', known: 'gap' },
-    { ask: 'customer needs to get to Banbury before 19:00', place: 'customer needs to get to Banbury', dir: 'out', cue: 'by', time: '19:00', either: true, known: 'gap' },
-    { ask: 'heading to Aylesbury after 17:00', place: 'heading to Aylesbury', dir: 'out', cue: 'after', time: '17:00', offers: 'CRA', known: 'gap', note: '"heading" is not read: no station found, and the closest offered is not Aylesbury' },
-    { ask: 'return from Aylesbury after 18:00', place: 'return from Aylesbury', dir: 'out', cue: 'after', time: '18:00', known: 'gap', note: '"return" is not read: no station found' },
-    { ask: 'Aylesbury half five', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'half five', known: 'gap', note: 'spoken times are not read: answered with no time, and the answer says "half five" is not part of it' },
-    { ask: 'Aylesbury quarter past 5', place: 'AYS', dir: 'out', cue: 'guess', time: null, unused: 'quarter past', known: 'gap' },
-    { ask: 'amersham at quarter past five', place: 'AMR', dir: 'out', cue: '', time: null, unused: 'at quarter past five', known: 'gap' },
+    // ── "For", "arr" and "latest": there by the time (owner, 30 Nov 2026) ──
+    { ask: 'Aylesbury for 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', first: '16:11', note: '"for 17:15" is there by 17:15, as "be in … for" reads; was a guess, the 17:30 arriving 18:21' },
+    { ask: 'Wycombe for 9am', place: 'HWY', dir: 'out', cue: 'by', time: '09:00', first: '08:11', note: 'was the 09:02, leaving after 9' },
+    { ask: 'Aylesbury for 5.15pm', place: 'AYS', dir: 'out', cue: 'by', time: '17:15' },
+    { ask: 'from Aylesbury for 9am', place: 'AYS', dir: 'in', cue: 'by', time: '09:00', first: '07:58' },
+    { ask: 'Aylesbury for the 17:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', first: '17:30', note: '"for the 17:15" names a train: only "for" straight before the time is a deadline' },
+    { ask: 'train for Aylesbury at 17:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', note: '"for" before the place is where the train goes' },
+    { ask: 'for Aylesbury 17:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15' },
+    { ask: 'Aylesbury arr 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', first: '16:11', note: 'was unread, a guess: the 17:30, arriving 18:21' },
+    { ask: 'Aylesbury arr by 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15' },
+    { ask: 'Aylesbury 17:15 latest', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', first: '16:11', note: 'was unread, a guess: the 17:30' },
+    { ask: 'Aylesbury 17:15 at the latest', place: 'AYS', dir: 'out', cue: 'by', time: '17:15' },
+    { ask: 'Aylesbury latest 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15' },
+    { ask: 'from Aylesbury 9am latest', place: 'AYS', dir: 'in', cue: 'by', time: '09:00', first: '07:58' },
+    { ask: 'Aylesbury after 17:15 latest', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', note: 'a word before the time says first' },
+
+    // ── A dash between two places is "to" ──
+    { ask: 'Aylesbury - Marylebone 17:00', place: 'AYS', dir: 'in', cue: 'guess', time: '17:00', first: '17:09', note: 'was a train going OUT, with "Marylebone" unread' },
+    { ask: 'Marylebone - Aylesbury 17:00', place: 'AYS', dir: 'out', cue: 'guess', time: '17:00', first: '17:11', note: 'was no station found' },
+    { ask: 'Aylesbury – Marylebone 17:00', place: 'AYS', dir: 'in', cue: 'guess', time: '17:00', note: 'an en dash' },
+    { ask: 'Aylesbury-Marylebone 9am', place: 'AYS', dir: 'in', cue: 'guess', time: '09:00', note: 'joined to London: split there' },
+    { ask: 'Marylebone-Aylesbury', place: 'AYS', dir: 'out', cue: '', time: null },
+    { ask: 'MYB - Banbury after 17:00', place: 'BAN', dir: 'out', cue: 'after', time: '17:00' },
+    { ask: 'Harrow-on-the-Hill - Marylebone 08:00', place: 'HOH', dir: 'in', cue: 'guess', time: '08:00', note: 'the dashes inside a name stay part of it' },
+    { ask: 'Haddenham & Thame Parkway - Marylebone 08:00', place: 'HDM', dir: 'in', cue: 'guess', time: '08:00', note: 'an "&" in a name, then a dash' },
+    { ask: 'Aylesbury - 17:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', note: 'a dash beside a time is not "to"' },
+
+    // ── "Last train": the day's last, then the ones before it ──
+    { ask: 'last train to Aylesbury', place: 'AYS', dir: 'out', cue: '', time: null, last: true, first: '00:10', note: 'was no station found; the railway day runs to 03:00, so the 00:10 is the day\'s last' },
+    { ask: 'the last train to Banbury', place: 'BAN', dir: 'out', cue: '', time: null, last: true, first: '00:05' },
+    { ask: 'the latest train to Banbury', place: 'BAN', dir: 'out', cue: '', time: null, last: true },
+    { ask: 'last trains to Oxford', place: 'OXF', dir: 'out', cue: '', time: null, last: true },
+    { ask: 'last train from Aylesbury', place: 'AYS', dir: 'in', cue: '', time: null, last: true, first: '22:45' },
+    { ask: 'last train to Aylesbury after 22:00', place: 'AYS', dir: 'out', cue: 'after', time: '22:00', last: true, first: '00:10' },
+    { ask: 'the last train to Banbury on Saturday', place: 'BAN', dir: 'out', cue: '', time: null, last: true, day: 'saturday', first: '23:42' },
+    { ask: 'last train to Aylesbury by 23:00', place: 'AYS', dir: 'out', cue: 'by', time: '23:00', first: '21:57', note: 'a deadline\'s answer is already the last that makes it' },
+    { ask: 'Aylesbury last', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'last', note: '"last" without "train" is not read' },
+
+    // ── The words a question is put in, before the station ──
+    { ask: 'need to be in Aylesbury by 6pm', place: 'AYS', dir: 'out', cue: 'by', time: '18:00', first: '16:41', note: 'was no station found' },
+    { ask: 'want to get to Aylesbury by 6pm', place: 'AYS', dir: 'out', cue: 'by', time: '18:00' },
+    { ask: 'customer needs to get to Banbury before 19:00', place: 'BAN', dir: 'out', cue: 'by', time: '19:00', first: '17:37', note: '"get to … before" is arriving by, with no choice offered, as "get to Aylesbury before 17:15" reads' },
+    { ask: 'heading to Aylesbury after 17:00', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', note: 'was no station found, and Cradley Heath offered' },
+    { ask: 'return from Aylesbury after 18:00', place: 'AYS', dir: 'in', cue: 'after', time: '18:00', first: '18:15', note: 'was no station found' },
+    { ask: 'returning from Banbury after 18:00', place: 'BAN', dir: 'in', cue: 'after', time: '18:00' },
+    { ask: 'I need to get to High Wycombe by 8am', place: 'HWY', dir: 'out', cue: 'by', time: '08:00' },
+    { ask: 'customer wants to go to Bicester Village after 10:00', place: 'BIT', dir: 'out', cue: 'after', time: '10:00' },
+    { ask: 'we need to be at Amersham by 9am', place: 'AMR', dir: 'out', cue: 'by', time: '09:00' },
+
+    // ── A time said in words: read as the figures it means, and as the next to come (read at 12:00) ──
+    { ask: 'Aylesbury half five', place: 'AYS', dir: 'out', cue: 'guess', time: '17:30', note: 'was unread; at 12:00 the next half five is 17:30' },
+    { ask: 'Aylesbury half past five', place: 'AYS', dir: 'out', cue: 'guess', time: '17:30' },
+    { ask: 'Aylesbury quarter past 5', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15' },
+    { ask: 'amersham at quarter past five', place: 'AMR', dir: 'out', cue: 'guess', time: '17:15' },
+    { ask: 'Aylesbury quarter to six', place: 'AYS', dir: 'out', cue: 'guess', time: '17:45' },
+    { ask: "Aylesbury at five o'clock", place: 'AYS', dir: 'out', cue: 'guess', time: '17:00' },
+    { ask: 'Aylesbury five thirty', place: 'AYS', dir: 'out', cue: 'guess', time: '17:30' },
+    { ask: 'Aylesbury half five pm', place: 'AYS', dir: 'out', cue: 'guess', time: '17:30', note: 'with p.m. it is exact' },
+    { ask: 'Banbury five pm', place: 'BAN', dir: 'out', cue: 'guess', time: '17:00' },
+    { ask: 'Aylesbury half five', place: 'AYS', dir: 'out', cue: 'guess', time: '05:30', asked: '04:00', note: 'at 04:00 the next half five is 05:30' },
+    { ask: 'from Aylesbury by half seven', place: 'AYS', dir: 'in', cue: 'by', time: '07:30', asked: '05:00', first: '06:21' },
+    { ask: 'Aylesbury half nine', place: 'AYS', dir: 'out', cue: 'guess', time: '09:30', note: 'from 8 to 12 a 12-hour time is read as typed, and the answer says so' },
+    { ask: 'Aylesbury at five', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'at five', note: 'an hour alone is no time, in words as in figures' },
+    { ask: 'Jewellery Quarter after 17:00', place: 'JEQ', dir: 'out', cue: 'after', time: '17:00', note: '"quarter" in a station\'s name is not a time' },
+
+    // ── A 12-hour time with no a.m. or p.m. is the next one to come, from 1:00 to 7:59 (owner, 30 Nov 2026) ──
+    { ask: 'Aylesbury 5.15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', first: '17:30', note: 'at 12:00 the next 5.15 is 17:15; was 05:15, gone' },
+    { ask: 'Aylesbury 5.15', place: 'AYS', dir: 'out', cue: 'guess', time: '05:15', asked: '04:00', first: '06:35', note: 'at 04:00 the next 5.15 is 05:15' },
+    { ask: 'Aylesbury 5:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', asked: '14:00' },
+    { ask: 'Aylesbury 5.15', place: 'AYS', dir: 'out', cue: 'guess', time: '05:15', asked: '17:20', first: '06:35', note: '17:15 has gone: the next 5.15 is tomorrow morning\'s' },
+    { ask: 'Aylesbury 7.30', place: 'AYS', dir: 'out', cue: 'guess', time: '07:30', asked: '23:00', first: '07:57', note: 'the next 7.30 is tomorrow morning\'s, answered from tomorrow\'s trains' },
+    { ask: 'Aylesbury by 6.30', place: 'AYS', dir: 'out', cue: 'by', time: '18:30', first: '17:30' },
+    { ask: 'Aylesbury 05:15', place: 'AYS', dir: 'out', cue: 'guess', time: '05:15', asked: '14:00', note: 'a leading zero is exact' },
+    { ask: 'Aylesbury 5.15pm', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', asked: '04:00', note: 'p.m. is exact' },
+    { ask: 'Amersham 9:00', place: 'AMR', dir: 'out', cue: 'guess', time: '09:00', asked: '14:00', note: 'from 8 to 12 it is read as typed: "9:00" and "by 8:30" are the morning' },
+    { ask: 'Aylesbury 12.30', place: 'AYS', dir: 'out', cue: 'guess', time: '12:30' },
+    { ask: '5.15', place: '', dir: 'out', cue: 'guess', time: '05:15', asked: '14:00', note: 'a time alone is the time lookup, exact as it always was' },
+
+    // ── A day named: answered for that date ──
+    { ask: 'Aylesbury tomorrow', place: 'AYS', dir: 'out', cue: '', time: null, day: 'tomorrow', note: 'was unread, and answered from today\'s trains' },
+    { ask: 'Aylesbury tomorrow after 9am', place: 'AYS', dir: 'out', cue: 'after', time: '09:00', day: 'tomorrow', first: '09:27' },
+    { ask: 'Aylesbury tomorrow at 9am', place: 'AYS', dir: 'out', cue: 'guess', time: '09:00', day: 'tomorrow' },
+    { ask: 'Aylesbury 17:15 tomorrow', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', day: 'tomorrow' },
+    { ask: 'Aylesbury after 9am tomorrow', place: 'AYS', dir: 'out', cue: 'after', time: '09:00', day: 'tomorrow' },
+    { ask: 'Aylesbury after 17:15 on Saturday', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', day: 'saturday', first: '17:27', note: 'Saturday 5 December\'s trains: the 17:27, not Monday\'s 17:30' },
+    { ask: 'Aylesbury on Sunday', place: 'AYS', dir: 'out', cue: '', time: null, day: 'sunday', first: '07:53' },
+    { ask: 'from Banbury on sat after 10:00', place: 'BAN', dir: 'in', cue: 'after', time: '10:00', day: 'saturday' },
+    { ask: 'Aylesbury next Tuesday by 9am', place: 'AYS', dir: 'out', cue: 'by', time: '09:00', day: 'tuesday', note: 'the next Tuesday to come: the answer names the date' },
+    { ask: 'Aylesbury today after 17:00', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', day: 'today' },
+    { ask: 'Aylesbury 9.15 tonight', place: 'AYS', dir: 'out', cue: 'guess', time: '21:15', day: 'tonight', note: '"tonight" makes a 12-hour time the evening\'s' },
+    { ask: 'Aylesbury tomorrow 5.15', place: 'AYS', dir: 'out', cue: 'guess', time: '05:15', day: 'tomorrow', note: 'another day has no "now": read as typed, and the answer says so' },
 
 ]);

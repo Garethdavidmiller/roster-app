@@ -221,6 +221,9 @@ export function renderGradePrompt(mayShow = false) {
 /** Did the last `saveGradeSetting` keep the grade? Set false before a save is asked for, so a save that
  *  never ran (refused before it reached the grade) reads as not kept. */
 let _gradeKept = false;
+/** The setting a "Use" that was not kept puts back, while that put-back's save runs — else null.
+ *  `saveGradeSetting` writes ITS date, never one derived from the screen (see answerGradePrompt). */
+let _restoring = /** @type {import('./paycalc-grade.js').GradeSetting|null} */ (null);
 
 /**
  * The member's answer. "Use" sets the Grade box and ANNOUNCES the change, so the page's own change
@@ -234,6 +237,13 @@ let _gradeKept = false;
  * stored grade the page went on pricing at. Now a save that did not keep the grade puts the box back
  * (announced, so everything the change re-priced is priced back), leaves the question open, and says
  * what the Settings card said.
+ *
+ * THE PUT-BACK RESTORES THE WHOLE SETTING — the grade AND the payslip it starts from. A "Use" can be
+ * half kept: "roster" stored, but the date's delete not verified. The put-back's save then found the
+ * roster in storage, took the grade for one chosen for the first time, rebuilt "from which payslip?"
+ * from the payslip on screen and stored THAT — re-dating the member's hand-picked grade, so earlier
+ * payslips were priced at it from the wrong payslip (paycalc.md invariant 17). So the setting is
+ * captured before anything is dispatched, and the put-back's save writes exactly it (`_restoring`).
  * @param {HTMLElement} box @param {'use'|'keep'} answer
  */
 function answerGradePrompt(box, answer) {
@@ -248,6 +258,7 @@ function answerGradePrompt(box, answer) {
     // the page's own change handler re-prices everything a grade touches, as for a hand-picked one.
     if (sel) {
       const before = sel.value;
+      const prior = { ...getGradeSetting() };   // read BEFORE the first save moves it
       _gradeKept = false;
       sel.value = FROM_ROSTER;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -258,7 +269,8 @@ function answerGradePrompt(box, answer) {
           || '⚠ Not saved — your grade was not changed. Try again.';
         delete box.dataset.answered;
         sel.value = before;
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        _restoring = prior.grade === before ? prior : null;
+        try { sel.dispatchEvent(new Event('change', { bubbles: true })); } finally { _restoring = null; }
         setStatus(done, refused);
         done.hidden = false;
         return;
@@ -393,10 +405,14 @@ export function saveGradeSetting(pNum) {
   const saved = /** @type {HTMLSelectElement} */ (document.getElementById('gradeSelect')).value;
   let ok = true;
   if (saved === FROM_ROSTER || GRADES[saved]) {
-    if (GRADES[saved] && getGradeSetting().grade === FROM_ROSTER) buildGradeFromSelect(getGradeSetting());
+    // A put-back (answerGradePrompt) restores the member's own date; only a FIRST choice starts on screen.
+    const restore = _restoring?.grade === saved ? _restoring : null;
+    if (restore) buildGradeFromSelect(restore);
+    else if (GRADES[saved] && getGradeSetting().grade === FROM_ROSTER) buildGradeFromSelect(getGradeSetting());
     ok = paySetVerified(SK.grade, saved) && ok;
     const fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('gradeFrom'));
     if (saved === FROM_ROSTER) ok = payDelVerified(SK.gradeFrom) && ok;
+    else if (restore) ok = paySetVerified(SK.gradeFrom, String(restore.from)) && ok;
     else if (fromEl && fromEl.selectedIndex !== -1 && fromEl.value) ok = paySetVerified(SK.gradeFrom, fromEl.value) && ok;
     else {   // CHECKED: a refused read is not "no date", and today's payslip is never written over the member's
       const fromRead = lsGetChecked(SK.gradeFrom);

@@ -10,20 +10,23 @@
  * the reading the list expects, the reading it got — so it can be read without opening this file.
  *
  * Three checks:
- *   - the reading: place, way, what the time means, the time, and the "either" offer — through `parseQuestion`, with
- *     the station found as the page finds it (`findStation`, busiest first on the running timetable);
- *   - the answer: each expected reading, put to `journey` on Monday 30 November 2026 with the real timetables, gives a
+ *   - the reading: place, way, what the time means, the time, the "either" offer, "last train" and the day named —
+ *     through `parseQuestion` with the clock at the line's `asked` (12:00 when it names none), and the station found as
+ *     the page finds it (`findStation`, busiest first on the running timetable);
+ *   - the answer: each expected reading, put to `journey` on Monday 30 November 2026 (or the day it names, or the day a
+ *     12-hour time read from the clock comes round on) with the real timetables, gives a
  *     train (or, where the line says 'none', none that day and the next day's first) — and the line's first train,
  *     where it names one;
  *   - the list itself: no question twice, every code a station, every field a value the reader can give.
  *
  * The guards proven by breaking them (scripts/mutate.mjs): "before" out of the deadline words, and "leaving" out of
- * the leave words, each fail the reading check.
+ * the leave words, each fail the reading check — as do "for", "arr" and "latest" out of theirs, the dash, "last train",
+ * the lead-in words, the spoken times, the 12-hour clock and the day words, each broken in turn (30 Nov 2026).
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseQuestion, findStation, journey } from '../trains-journey.js';
+import { parseQuestion, findStation, journey, journeyDateAt, dayDate } from '../trains-journey.js';
 import { busiestStations } from '../trains-stations.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
 import { QUESTIONS } from './trains-questions.mjs';
@@ -33,21 +36,24 @@ const dates = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validU
 const prefer = busiestStations(TIMETABLES.now.SX.dep, Infinity);
 /** Monday 30 November 2026, at midday so no clock change moves it: a weekday on the timetable before 13 December. */
 const MONDAY = new Date(2026, 10, 30, 12);
+/** Monday 30 November at a line's `asked` clock, 'HH:MM' — midday when it names none. @param {string} [asked] */
+const askedAt = (asked = '12:00') => new Date(2026, 10, 30, Number(asked.slice(0, 2)), Number(asked.slice(3)));
 /** A station code, as a line writes one: three capital letters. */
 const CODE = /^[A-Z]{3}$/;
 
 /** @typedef {import('./trains-questions.mjs').TrainQuestion} TrainQuestion */
 
-/** The reading as one line of text, for the table. @param {Omit<TrainQuestion, 'ask'|'first'|'known'|'note'>} r */
-const shown = (r) => [r.place || "''", r.dir, r.cue || "''", r.time ?? 'null', r.either ? 'either' : '',
-    r.offers ? `offers ${r.offers}` : '', r.unused ? `unused “${r.unused}”` : ''].filter(Boolean).join(' ');
+/** The reading as one line of text, for the table. @param {Omit<TrainQuestion, 'ask'|'first'|'known'|'note'|'asked'>} r */
+const shown = (r) => [r.place || "''", r.dir, r.cue || "''", r.time ?? 'null', r.either ? 'either' : '', r.last ? 'last' : '',
+    r.day ? `day ${r.day}` : '', r.offers ? `offers ${r.offers}` : '', r.unused ? `unused “${r.unused}”` : ''].filter(Boolean).join(' ');
 
-/** What the page makes of a typed line: the reader's answer, with the station found. @param {string} ask */
-function reading(ask) {
-    const q = parseQuestion(ask);
+/** What the page makes of a typed line at the line's clock: the reader's answer, with the station found. @param {TrainQuestion} row */
+function reading(row) {
+    const q = parseQuestion(row.ask, askedAt(row.asked));
     const found = q.place ? findStation(q.place, STATIONS, prefer) : null;
     return { place: found?.crs ?? q.place, dir: q.dir, cue: q.cue, time: q.time, either: q.either ? /** @type {const} */ (true) : undefined,
-        offers: found && !found.crs ? found.closest[0] : undefined, unused: found?.unused };
+        last: q.last || undefined, day: q.day || undefined, offers: found && !found.crs ? found.closest[0] : undefined, unused: found?.unused,
+        clock: q.clock };
 }
 
 /** Rows as a table, each column as wide as its widest cell. @param {string[][]} rows */
@@ -57,7 +63,7 @@ function table(rows) {
 }
 
 test('every question is read as the list says', (t) => {
-    const wrong = QUESTIONS.map(row => [row.ask, shown(row), shown(reading(row.ask))]).filter(([, want, got]) => want !== got);
+    const wrong = QUESTIONS.map(row => [row.ask, shown(row), shown(reading(row))]).filter(([, want, got]) => want !== got);
     assert.equal(wrong.length, 0, `${wrong.length} of ${QUESTIONS.length} questions are read differently:\n\n`
         + table([['question', 'expected', 'got'], ...wrong.map(([ask, want, got]) => [`“${ask}”`, want, got])]) + '\n');
     // Said on every run, so the owner's list of readings still to decide stays in sight.
@@ -71,8 +77,12 @@ test('every expected reading gets an answer on Monday 30 November, and the first
         // A time alone, no station, or a time the box cannot read: the page answers with something else (the time
         // lookup, "Did you mean", the time hint), so there is no journey to check.
         if (!CODE.test(row.place) || (row.cue && !row.time)) continue;
-        const j = journey({ crs: row.place, at: row.time, date: MONDAY, timetables: TIMETABLES, dates, dir: row.dir,
-            by: row.cue === 'by', leaveBy: row.cue === 'leaveBy' });
+        // The date as the page takes it (trains-cards.js → `answerLookup`): the day named, else the day a 12-hour time read
+        // from the clock comes round on, else Monday.
+        const now = askedAt(row.asked);
+        const date = dayDate(row.day ?? '', now) ?? (reading(row).clock ? journeyDateAt(now, 'SX', row.time, true) : MONDAY);
+        const j = journey({ crs: row.place, at: row.time, date, timetables: TIMETABLES, dates, dir: row.dir,
+            by: row.cue === 'by', leaveBy: row.cue === 'leaveBy', last: row.last });
         const first = j.trains[0]?.dep ?? 'none';
         const got = j.missing ? `cannot answer (${j.missing})` : first === 'none' && !j.next?.trains.length ? 'no train that day or the next' : first;
         const want = row.first ?? (first === 'none' ? 'a train that day' : first);
@@ -83,13 +93,16 @@ test('every expected reading gets an answer on Monday 30 November, and the first
 });
 
 test('the list itself: no question twice, every code a station, every field a value the reader gives', () => {
-    const asks = QUESTIONS.map(r => r.ask);
+    // The same words asked at another clock are another question: "5.15" is 17:15 at noon and 05:15 at 04:00.
+    const asks = QUESTIONS.map(r => `${r.ask} @${r.asked ?? '12:00'}`);
     assert.deepEqual(asks.filter((a, i) => asks.indexOf(a) !== i), [], 'a question listed twice');
     for (const row of QUESTIONS) {
         for (const code of [row.place, row.offers].filter(c => c && CODE.test(c))) assert.ok(STATIONS[/** @type {string} */ (code)], `“${row.ask}”: ${code} is no station`);
         assert.ok(['out', 'in'].includes(row.dir), `“${row.ask}”: dir`);
         assert.ok(['after', 'by', 'leaveBy', 'guess', ''].includes(row.cue), `“${row.ask}”: cue`);
         assert.ok(row.time === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.time), `“${row.ask}”: time is 'HH:MM' or null`);
+        assert.ok(row.asked === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.asked), `“${row.ask}”: asked is 'HH:MM'`);
+        assert.ok(row.day === undefined || /^(today|tonight|tomorrow|(mon|tues|wednes|thurs|fri|satur|sun)day)$/.test(row.day), `“${row.ask}”: day`);
         assert.ok(row.first === undefined || row.first === 'none' || /^\d\d:\d\d$/.test(row.first), `“${row.ask}”: first`);
         assert.ok(row.known === undefined || ['wrong', 'gap'].includes(row.known), `“${row.ask}”: known`);
         assert.ok(row.known !== 'wrong' || row.note, `“${row.ask}”: a known fault says what is wrong`);
