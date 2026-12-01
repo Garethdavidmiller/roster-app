@@ -116,9 +116,6 @@ mock.module('../session.js', {
         restoreFirstAuthUser: async () => ({ uid: 'admin' }),
     },
 });
-mock.module('../roster-data.js', {
-    namedExports: { escapeHtml: (/** @type {string} */ s) => String(s) },
-});
 mock.module('../fetch-timeout.js', {
     namedExports: {
         fetchWithTimeout: async (/** @type {string} */ _url, /** @type {any} */ init) => {

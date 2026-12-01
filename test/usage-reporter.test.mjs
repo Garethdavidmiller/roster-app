@@ -37,8 +37,9 @@ mock.module('../ls.js', {
         lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); },
     },
 });
+const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
 mock.module('../roster-data.js', {
-    namedExports: { CONFIG: { ADMIN_NAMES: ['G. Miller'] } },
+    namedExports: { ..._realRosterData, CONFIG: { ADMIN_NAMES: ['G. Miller'] } },
 });
 // Whether THIS load was a release reload — App Speed's shared answer (perf-reporter.js), set per test.
 let _release = false;

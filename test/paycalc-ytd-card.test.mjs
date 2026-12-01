@@ -19,7 +19,8 @@ const { store: _ls, refuse: { read: _fail } } = installMemoryStorage();
 mock.module('../paycalc-roster-suggestions.js', {
     namedExports: { getRosterSuggestion: async () => ({}), fetchOverridesForPeriod: async () => {} },
 });
-mock.module('../roster-data.js', { namedExports: { teamMembers: [], getBankHolidays: () => [] } });   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
+const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
+mock.module('../roster-data.js', { namedExports: { ..._realRosterData, teamMembers: [], getBankHolidays: () => [] } });   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
 
 /** A fake element: a value, text, a class set, and children a select's `options` can list. */
 function el(value = '') {

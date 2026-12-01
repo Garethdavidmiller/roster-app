@@ -38,8 +38,9 @@ mock.module('../session.js', {
         clearSession:   () => {},
     },
 });
+const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
 mock.module('../roster-data.js', {
-    namedExports: {
+    namedExports: { ..._realRosterData,
         // The real CONFIG (the cycle lengths and grades validateTeamMembers checks against), one name swapped.
         CONFIG:      { ...REAL_CONFIG, DEFAULT_MEMBER_NAME: 'A. Smith' },
         teamMembers: FAKE_MEMBERS,

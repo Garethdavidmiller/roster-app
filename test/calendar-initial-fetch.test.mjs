@@ -55,9 +55,10 @@ mock.module('../calendar-overrides.js', {
     },
 });
 
+const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', {
     namedExports: {
-        formatISO: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+        ..._realRosterData,   // the shipped module; only what is listed below is replaced
         // calendar-state.js (the month on screen, which the chip sits above — cal-data-5) reads its bounds.
         CONFIG: { MIN_YEAR: 2024, MAX_YEAR: 2040 },
     },

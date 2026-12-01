@@ -19,10 +19,9 @@ import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() } });
-mock.module('../roster-data.js', { namedExports: {
+const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
+mock.module('../roster-data.js', { namedExports: { ..._realRosterData,
     formatISO: () => '2026-11-10',
-    // roster-data.js's own shape: local noon, so no zone or clock change can move the day.
-    parseISODate: (/** @type {string} */ iso) => new Date(iso + 'T12:00:00'),
 } });
 
 const { isPdfFile, isDocxFile, initDocUploadCard } = await import('../doc-upload.js');

@@ -73,13 +73,10 @@ mock.module('../paycalc-settings.js', {
     },
 });
 
+const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', {
     namedExports: {
-        formatISO:       /** @param {Date} d */ d =>
-            `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
-        parseSmartFloat: /** @param {any} v */ v => parseFloat(String(v)),
-        // paycalc-hpp-reads.js imports it for the prior-year premium; nothing in this suite parses money.
-        parseSmartFloatOrNull: /** @param {any} v */ v => { const n = parseFloat(String(v)); return Number.isFinite(n) ? n : null; },
+        ..._realRosterData,   // the shipped module; only what is listed below is replaced
         teamMembers:     [],
     },
 });

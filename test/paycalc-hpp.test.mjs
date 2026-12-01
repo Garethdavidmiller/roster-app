@@ -83,13 +83,10 @@ mock.module('../paycalc-settings.js', {
 
 // The REAL money parser for `priorHppToStore`: "£1,200" read back as 1 was that rule's whole defect,
 // so a stand-in here would test the stand-in.
-const { parseSmartFloatOrNull: _realOrNull } = await import('../roster-data.js?real');
+const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', {
     namedExports: {
-        formatISO:       /** @param {Date} d */ d =>
-            `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
-        parseSmartFloat: /** @param {any} v */ v => parseFloat(String(v)),
-        parseSmartFloatOrNull: _realOrNull,
+        ..._realRosterData,   // the shipped module; only what is listed below is replaced
         teamMembers:     [],   // paycalc-migrations.js imports this for member-slug classification
     },
 });

@@ -89,24 +89,14 @@ mock.module('../ls.js', { namedExports: {
         _ls.set(b, String(val)); _ls.delete(a); return true;
     },
 } });
-// The REAL role → grade rule (roster-data.js since v24.86), so the mock cannot restate it.
-const { gradeForRole: _realGradeForRole } = await import('../roster-data.js?real');
+// The shipped module — the role → grade rule and the money parsers among it, so the mock restates none of
+// them (a £ string with separators parses, garbage is 0: the card's own empty-box handling is tested).
+const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', { namedExports: {
-    teamMembers: _members, APP_VERSION: '13.00', gradeForRole: _realGradeForRole,
-    getBankHolidays: () => [],   // No bank holidays (paycalc-periods.js reads them here since bhsForYear moved there, Nov 2026).
+    ..._realRosterData,
+    teamMembers: _members, APP_VERSION: '13.00',
+    getBankHolidays: () => [],   // No bank holidays (paycalc-periods.js reads them here).
     CONFIG: { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
-    formatISO: (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-    // The REAL smart-float semantics: a £ string with separators parses, garbage is 0. A stub that
-    // returned the raw string would make every figure below NaN and the suite would say so; one that
-    // returned a number unconditionally would hide the card's own empty-box handling.
-    parseSmartFloat: (/** @type {any} */ v) => {
-        const n = parseFloat(String(v).replace(/[^0-9.-]/g, ''));
-        return Number.isFinite(n) ? n : 0;
-    },
-    parseSmartFloatOrNull: (/** @type {any} */ v) => {
-        const n = parseFloat(String(v));
-        return Number.isFinite(n) ? n : null;
-    },
 } });
 mock.module('../paycalc-roster-suggestions.js', { namedExports: {
     getRosterSuggestion: async () => ({}), fetchOverridesForPeriod: async () => {},

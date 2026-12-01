@@ -21,7 +21,8 @@ import assert from 'node:assert/strict';
 
 let cooldown = false;
 mock.module('../calendar-swipe.js', { namedExports: { isSwipeCooldown: () => cooldown } });
-mock.module('../roster-data.js', { namedExports: { paydayForCutoff: () => null } });
+const _realRosterData = await import('../roster-data.js?real');   // spread first: only what is named is replaced
+mock.module('../roster-data.js', { namedExports: { ..._realRosterData, paydayForCutoff: () => null } });
 
 /** A calendar cell with exactly what the handler reads and writes. `stored`: a cell of the member's
  *  stored roster painted in the lock slot before access is decided — not inside #calendarDisplay. */

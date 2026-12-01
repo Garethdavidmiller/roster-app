@@ -56,11 +56,11 @@ mock.module('../session.js', {
     },
 });
 
-// The REAL role → grade rule (roster-data.js since v24.86), so the mock cannot restate it.
-const { gradeForRole: _realGradeForRole } = await import('../roster-data.js?real');
+// The REAL module — its role → grade rule and money parsers among it — so the mock cannot restate them.
+const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', {
     namedExports: {
-        gradeForRole:    _realGradeForRole,
+        ..._realRosterData,   // the shipped module; only what is listed below is replaced
         // The REAL bhsForYear (paycalc-periods.js, Nov 2026) over these dates: Boxing Day dropped.
         getBankHolidays: /** @param {number} y */ y => _bhDatesForYear[y] || [],
         teamMembers:     _teamMembersData,
@@ -68,12 +68,6 @@ mock.module('../roster-data.js', {
         CONFIG:          { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
         avatarInitials:  () => '??',
         avatarHue:       () => 0,
-        formatISO:       /** @param {Date} d */ d =>
-            `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
-        parseSmartFloat: /** @param {any} v */ v => parseFloat(String(v)),
-        // Reached through paycalc-settings → paycalc-form-data (the shared pension rule). Nothing in
-        // this suite parses money, so the plain form is enough.
-        parseSmartFloatOrNull: /** @param {any} v */ v => { const n = parseFloat(String(v)); return Number.isFinite(n) ? n : null; },
     },
 });
 
