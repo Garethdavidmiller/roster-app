@@ -486,13 +486,14 @@ describe('the upload log', () => {
         assert.ok(listed, 'logFields() is still in the rules block');
         const allowed = [...listed.matchAll(/'([^']+)'/g)].map(m => m[1]);
         const id = newUploadLogId();
-        await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: ['x|2026-01-05'], added: [], savedBy: ADMIN, appVersion: '26.12' })));
+        await writeUploadLog(id, /** @type {any} */ (logFields({ file: FILE, inLine: ['x|2026-01-05'], added: [], savedBy: ADMIN, appVersion: '26.12',
+            startedAt: new Date() })));
         // Exact: every field the rules accept is written on every log, `removed`, `fromAbsence`, `removedReplaced`,
         // `fromShift` and `allowances` as `[]` when there are none. (A field the rules accept a release ahead of the
         // Save — backend-first, CLAUDE.md → Workflows — is excepted here for that release only; `fromAbsence` was, in
-        // v27.53, `removedReplaced` and `fromShift` in v27.56, `allowances` in v27.62, and `startedAt` now: written by the
-        // release after, which empties this again.)
-        /** @type {string[]} */ const ACCEPTED_AHEAD = ['startedAt'];
+        // v27.53, `removedReplaced` and `fromShift` in v27.56, `allowances` in v27.62, and `startedAt` in v27.76.) Empty now:
+        // the pin is exact again.
+        /** @type {string[]} */ const ACCEPTED_AHEAD = [];
         assert.deepEqual(Object.keys(server.get(`alUploads/${id}`)).sort(), allowed.filter(k => !ACCEPTED_AHEAD.includes(k)).sort());
     });
 

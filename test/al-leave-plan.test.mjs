@@ -1012,6 +1012,16 @@ describe('the log is built from what the app holds after the Save', () => {
             removedReplaced: [], fromShift: [], allowances: [] },
             'and it says its Save marked every record, so its Undo goes by the mark');
         assert.equal(logFields({ file, inLine: [], added: [], savedBy: ADMIN, appVersion: '26.12' }), null);
+        // Review, 1 Dec 2026: a Save that only REMOVED, or only SET an allowance, holds nothing in line and is still recorded —
+        // without its log it had no Undo. (firestore.rules accepts it from v27.76.)
+        assert.deepEqual(logFields({ file, inLine: [], added: [], removed: ['x|2026-01-02'], savedBy: ADMIN, appVersion: '27.77' })?.removed, ['x|2026-01-02']);
+        assert.deepEqual(logFields({ file, inLine: [], added: [], allowances: ['x|2026||30'], savedBy: ADMIN, appVersion: '27.77' })?.allowances, ['x|2026||30']);
+        // When the Save began goes on the log, and a value that is no date is left off.
+        const began = new Date(Date.UTC(2026, 11, 1, 9));
+        assert.equal(logFields({ file, inLine: ['x|2026-01-02'], added: [], savedBy: ADMIN, appVersion: '27.77', startedAt: began })?.startedAt, began);
+        for (const startedAt of [null, new Date(NaN), /** @type {any} */ ('2026-12-01')]) {
+            assert.equal('startedAt' in /** @type {any} */ (logFields({ file, inLine: ['x|2026-01-02'], added: [], savedBy: ADMIN, appVersion: '27.77', startedAt })), false);
+        }
         const many = Array.from({ length: LOG_MAX_DAYS + 1 }, (_, i) => `x|${i}`);
         assert.equal(logFields({ file, inLine: many, added: [], savedBy: ADMIN, appVersion: '26.12' }), null);
         assert.equal(logFields({ file, inLine: ['x|2026-01-02'], added: [], removed: many, savedBy: ADMIN, appVersion: '26.12' }), null,

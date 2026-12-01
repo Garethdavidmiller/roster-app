@@ -321,21 +321,27 @@ const landedAs = (w, r, name, savedBy, uploadId) => markedBy(r, uploadId) && r.t
 const markedBy = (r, id) => typeof id === 'string' && id !== '' && !!r && r.uploadId === id;
 
 /**
- * The upload log's fields, all but the server's `savedAt`. Null when there is nothing in line to
- * record, or more than a log may hold — the rules would refuse it, and the receipt says so instead.
- * `removed`, `fromAbsence`, `removedReplaced`, `fromShift` and `allowances` go on every log, `[]` when there are none.
+ * The upload log's fields, all but the server's `savedAt`. Null when there is nothing to record — no day in
+ * line, none removed, no allowance set — or more than a log may hold: the rules would refuse it, and the receipt
+ * says so instead. A Save that only removed leave, or only set allowances, holds nothing in line and is still
+ * recorded, or it would have no Undo (review, 1 Dec 2026; firestore.rules accepts it from v27.76).
+ * `removed`, `fromAbsence`, `removedReplaced`, `fromShift` and `allowances` go on every log, `[]` when there are none,
+ * and `startedAt`, when the Save began (`planUndo` goes from it where it is earlier than `savedAt`) — the page always
+ * gives one; a value that is not a real date is left off, as on a log from before it.
  * @param {{ file: any, inLine: string[], added: string[], removed?: string[], fromAbsence?: string[], removedReplaced?: string[],
- *           fromShift?: string[], allowances?: string[], savedBy: string, appVersion: string }} a
+ *           fromShift?: string[], allowances?: string[], savedBy: string, appVersion: string, startedAt?: Date|null }} a
  * @returns {Omit<UploadLog, 'savedAt'>|null}
  */
 export function logFields({ file, inLine, added, removed = [], fromAbsence = [], removedReplaced = [], fromShift = [], allowances = [],
-    savedBy, appVersion }) {
-    if (!inLine.length || inLine.length > LOG_MAX_DAYS || removed.length > LOG_MAX_DAYS || allowances.length > LOG_MAX_ALLOWANCES) return null;
+    savedBy, appVersion, startedAt = null }) {
+    if (!inLine.length && !removed.length && !allowances.length) return null;
+    if (inLine.length > LOG_MAX_DAYS || removed.length > LOG_MAX_DAYS || allowances.length > LOG_MAX_ALLOWANCES) return null;
     const saved = file?.source?.clerksLastSaved;
     if (typeof saved !== 'string') return null;
     return { year: file.year, fileDigest: file.digest, workbookSha256: file.source.sha256, clerksLastSaved: saved,
         lastSavedByClerk: typeof file.source.lastSavedByClerk === 'boolean' ? file.source.lastSavedByClerk : null,
-        savedBy, appVersion, inLine, added, writesMarked: true, removed, fromAbsence, removedReplaced, fromShift, allowances };
+        savedBy, appVersion, inLine, added, writesMarked: true, removed, fromAbsence, removedReplaced, fromShift, allowances,
+        ...(startedAt instanceof Date && Number.isFinite(startedAt.getTime()) ? { startedAt } : {}) };
 }
 
 /**
