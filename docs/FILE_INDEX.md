@@ -341,6 +341,7 @@ roster-app/
 ├── link-designer-demand.js ← the service a design has to cover (trains per hour at Marylebone); never scores a design. Tested by link-designer-demand.test.mjs. See also link-designer.spec.js.
 ├── link-designer-window.js ← the OPERATING WINDOW of a design, stored per design. Tested by link-designer-window.test.mjs. See also link-designer.spec.js.
 ├── link-designer-window-editor.js ← the staffed-window editor on the Coverage card; an edit goes back to the coordinator, which marks it dirty. Tested by link-designer-window-editor.test.mjs and e2e/link-designer.spec.js
+├── link-designer-working-state.js ← the Link Designer's working copy, `dirty`, ids, baseline and `activation`, and every transition of them. Pure; the orderings its callers depend on are its header
 ├── link-designer-deletion.js ← the PURE rules behind "Recently deleted". **The bin is PERMANENT** (owner decision; its header). Tested by link-designer-deletion.test.mjs. See also doc-parity.test.mjs.
 ├── link-designer-generator-targets.js ← the generator's target table on screen, its memory and provenance. Rule 4 in its header. Tested by link-designer-generator-targets.test.mjs. See also link-designer.spec.js.
 ├── link-designer-design.js ← pure link-design maths, including `ROTATING_LINES` — the ONE declaration of the rotation length, and `restBetween`, the one reading of a turnaround. Imports nothing. **Read its header before touching the hours maths.** Tested by link-designer-design.test.mjs
@@ -605,6 +606,7 @@ roster-app/
 │   ├── link-designer-design-library.test.mjs ← the Link Designer import panel and bin through their listeners
 │   ├── link-designer-design-store.test.mjs ← the design store's concurrency protocol with a competing writer
 │   ├── link-designer-queued-saves.test.mjs ← which copy of a queued Link Designer save is kept
+│   ├── link-designer-working-state.test.mjs ← the working state's transitions: a save that lands late, a rename, a restored draft
 │   ├── link-designer-design-header.test.mjs ← the Link Designer masthead: never "saved" over unseen edits
 │   ├── link-designer-import.test.mjs ← the design importer: a wrong claim is refused, never quietly shrunk
 │   ├── link-designer-contract.test.mjs ← the generator never produces a link that UNDERPAYS

@@ -174,7 +174,11 @@ const CAPS = {
     // (link-designer-print-masthead.js, now unit-tested) and the status lines' painters (link-designer-save-row.js).
     // What is left is the working copy and every path that replaces it — one state, read and written by the save,
     // rename, delete, load and list paths alike — so the next seam is that state itself, not another block of it.
-    'link-designer-app.js':            1300,   // ← 1 Dec 2026 (1450 on 25 Nov 2026, the maintainability split)
+    // 1300 → 1250 on 1 Dec 2026: that state got its one owner (link-designer-working-state.js — the copy, `dirty`, the
+    // ids, the baseline and `activation`, each transition a named operation, unit-tested and mutated), 1,216 measured
+    // lines to 1,168; the measured size plus 50, rounded up. The paths stayed: each still reads and writes the design
+    // LIST (`designs`), the queued saves and the bin, so the next seam is the list, the same shape as this one.
+    'link-designer-app.js':            1250,   // ← 1 Dec 2026, the working state (1300 earlier that day)
     // 2600 → 2650 at v23.33, and the reason is the ZERO-HEADROOM state this suite's own header
     // calls out: the file stood at exactly 2,600 of 2,600, so ANY one-line fix to the Link Designer
     // coordinator failed here — a guard that fires on a bug fix teaches people to raise the cap

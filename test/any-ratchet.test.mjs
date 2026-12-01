@@ -96,7 +96,7 @@ const ANY_CEILINGS = {
     'install-prompt.js':                  1,
     'leave-year.js':                      1,
     'link-designer-analysis.js':          3,
-    'link-designer-app.js':               32,
+    'link-designer-app.js':               29,
     'link-designer-brush-bar.js':         1,
     'link-designer-compare-analysis.js':  1,
     'link-designer-compare.js':           3,

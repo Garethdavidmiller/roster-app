@@ -261,6 +261,7 @@ const APP_FILES = [
     'link-designer-today.js',
     'link-designer-window-editor.js',
     'link-designer-window.js',
+    'link-designer-working-state.js',
     'links-selector-app.js',
     'links-selector-boot.js',
     'links-selector-core.js',
