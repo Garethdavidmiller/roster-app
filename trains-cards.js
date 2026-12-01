@@ -18,13 +18,13 @@
 import { lsGet, lsSet } from './ls.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL, LEAF_FALL } from './trains-data.js';
 import { daysUntil, timetablePhase, dateWords, railwayToday, londonNow, JOURNEY_PLANNER_URL } from './trains-change.js';
-import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate } from './trains-journey.js';
-import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains } from './trains-stations.js';
+import { parseQuestion, questionText, findStation, journeyDateAt, journey, isoDate, dayDate, dayKindAsked, timetableOn } from './trains-journey.js';
+import { stationView, busiestStations, matchStations, stoppingGrid, stopsKnown, stationBands, lastTrains, searchOrder } from './trains-stations.js';
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
     leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
-import { renderJourney, renderNoStation, timeHint, holidayOf } from './trains-render-journey.js';
+import { renderJourney, renderNoStation, renderWhichStation, timeHint, holidayOf } from './trains-render-journey.js';
 /** The overview's first words on Christmas Day, when no Chiltern train runs. */
 const NO_TRAINS_TODAY = 'No Chiltern trains run today, Christmas Day.';
 
@@ -114,10 +114,10 @@ export function renderPattern(state) {
 /** The station chips alone — what typing in the station box changes. @param {PageState} state */
 export function renderStationPicks(state) {
     const typed = /** @type {HTMLInputElement|null} */ (el('trStationInput'))?.value.trim() ?? '';
-    // Equal matches go busiest first — on weekdays, so the station Enter opens does not change with the day chosen. Busiest
-    // on the timetable RUNNING, as the chips are: counted on today's for good, they described a stopped one from 13 December.
-    const run = TIMETABLES[phase().started ? 'dec' : 'now'];
-    const offered = typed ? matchStations(STATIONS, typed, 6, busiestStations(run.SX.dep, Infinity)) : busiestStations(run[state.day].dep);
+    // Equal matches in the search's order (`searchOrder`), on the timetable RUNNING, as the chips are: counted on today's
+    // for good, they described a stopped one from 13 December.
+    const started = phase().started;
+    const offered = typed ? matchStations(STATIONS, typed, 6, searchOrder(TIMETABLES, started)) : busiestStations(TIMETABLES[started ? 'dec' : 'now'][state.day].dep);
     setHTML(el('trStationPicks'), renderPicks(offered, { typed: !!typed, selected: state.station, stations: STATIONS, last: lsGet(LAST_STATION_KEY) }));
 }
 
@@ -208,7 +208,7 @@ export function renderLookup(state, { submit = false } = {}) {
 /**
  * The question the answer on screen is for, trimmed — '' when the box is clear. An answer is kept for an a.m./p.m.
  * still to come only when it is THIS question's: "Banbury 5.15 ", typed over "Aylesbury" in one go and Entered,
- * left Aylesbury's 17:30 on screen beneath it (external review, v27.61).
+ * left Aylesbury's 17:30 on screen beneath it.
  */
 let answeredFor = '';
 
@@ -236,12 +236,14 @@ function answerLookup(state, submit) {
     // A 12-hour time is read as the next to come from now (`readTime`), and its date is the one it comes round on.
     const ask = parseQuestion(typed, now);
     const by = ask.cue === 'by' || ask.cue === 'leaveBy';   // a deadline: to arrive by, or to leave by
-    // A day the question names ("tomorrow", "on Saturday") is the date, whatever the tab (`dayDate`).
+    // A day the question names ("tomorrow", "on Saturday") is the date, whatever the tab (`dayDate`); "today" and "tonight"
+    // are today's kind of day, whatever the tab (`dayKindAsked`).
     const named = dayDate(ask.day, now);
-    const date = named ?? journeyDateAt(now, state.day, ask.time, by || ask.clock);
+    const kind = dayKindAsked(ask.day, now, state.day);
+    const date = named ?? journeyDateAt(now, kind, ask.time, by || ask.clock);
     const isToday = isoDate(date) === isoDate(today);
     // A deadline gone today is tomorrow's question (`journeyDateAt`), and the answer says so.
-    const passed = !named && by && !ask.clock && isoDate(date) !== isoDate(journeyDateAt(now, state.day, ask.time));
+    const passed = !named && by && !ask.clock && isoDate(date) !== isoDate(journeyDateAt(now, kind, ask.time));
     const p = phase();
     // The calendar date too: "today" and "tomorrow" are the calendar's (`dayWord`), and turn at midnight. The minute, for
     // the next train from now, and for a deadline today, whose trains go as they leave.
@@ -250,14 +252,19 @@ function answerLookup(state, submit) {
     lookupKey = key;
     if (!typed) { setHTML(result, ''); return; }
     if (!ask.place) {
+        // A time alone, for the day it names ("Sunday 9am", "17:15 on Saturday"), else the day tab's, and on the timetable
+        // that day runs: the day named was read and then answered for the tab's.
         const at = ask.time;
+        const started = named ? timetableOn(named, DATES).side === 'dec' : p.started;
         setHTML(result, !at ? timeHint(ask.timeText)
-            : lookupHtml({ at, day: state.day, nowRows: TIMETABLES.now[state.day].dep, decRows: TIMETABLES.dec[state.day].dep,
-                started: p.started, ended: p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE, stations: STATIONS }));
+            : lookupHtml({ at, day: kind, nowRows: TIMETABLES.now[kind].dep, decRows: TIMETABLES.dec[kind].dep,
+                started, ended: p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE, stations: STATIONS }));
         return;
     }
-    // Equal matches go busiest first, on the timetable running, as the Stations tab's search orders them.
-    const found = findStation(ask.place, STATIONS, busiestStations(TIMETABLES[p.started ? 'dec' : 'now'].SX.dep, Infinity));
+    // Equal matches in the Stations tab's search order, on the timetable running (`searchOrder`); a town with two
+    // stations is asked, never chosen (`which`).
+    const found = findStation(ask.place, STATIONS, searchOrder(TIMETABLES, p.started));
+    if (found.which) { setHTML(result, renderWhichStation(ask.place, found.which, STATIONS, found.unused)); return; }
     if (!found.crs) { setHTML(result, renderNoStation(ask.place, found.closest, STATIONS)); return; }
     if (ask.timeText && !ask.time) { setHTML(result, timeHint(ask.timeText)); return; }
     const at = ask.time ?? (isToday && !ask.last ? hhmm(now) : null);

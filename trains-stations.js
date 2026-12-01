@@ -553,6 +553,46 @@ export function matchStations(stations, typed, n = 6, prefer = []) {
 }
 
 /**
+ * The stations a TOWN's name alone names: "bicester" is Bicester North and Bicester Village, "birmingham" Moor Street and
+ * Snow Hill. Typed as words, it begins two or more station names (or a name one goes by, or a short form: "bham"), word
+ * for word — the last word may be half typed, "bic" — and is no station's whole name: "aylesbury" is Aylesbury's, so
+ * it is not here, nor is "ayl", which opens it. The search ranks such names equally and chose by how busy each is, so "bicester" was Bicester
+ * Village on today's timetable and Bicester North from 13 December, a different station for one word. Find a train asks
+ * which instead (owner, 1 December 2026; trains-journey.js → `findStation`). In the alphabet's order, the same on every
+ * timetable; [] when the words name one station, or none.
+ * @param {Readonly<Record<string, string>>} stations
+ * @param {string} typed
+ * @returns {string[]}
+ */
+export function townStations(stations, typed) {
+    const q = words(typed);
+    if (!q.length) return [];
+    const same = (/** @type {string} */ w, /** @type {string} */ qw) => w === qw || (SHORT_FORMS[w] ?? []).includes(qw);
+    // The words a name opens with, as typed — the last may be half typed, three letters or more ("bic") — or null.
+    const opening = (/** @type {string} */ name) => {
+        const w = words(name);
+        const fits = w.length > q.length && q.every((qw, i) => same(w[i], qw) || (i === q.length - 1 && qw.length >= 3 && w[i].startsWith(qw)));
+        return fits ? w.slice(0, q.length).join(' ') : null;
+    };
+    const all = Object.entries(stations).filter(([crs]) => crs !== 'MYB').map(([crs, name]) => ({ crs, name, names: [name, ...(ALSO_KNOWN_AS[crs] ?? [])] }));
+    const found = all.map(s => ({ ...s, town: s.names.map(opening).find(Boolean) })).filter(s => s.town);
+    const town = found[0]?.town;
+    // One town, shared by two stations or more, and no station's whole name: "ayl" opens Aylesbury, a station of its own.
+    if (found.length < 2 || found.some(s => s.town !== town) || all.some(s => s.names.some(n => words(n).join(' ') === town))) return [];
+    return found.sort((a, b) => a.name.localeCompare(b.name)).map(s => s.crs);
+}
+
+/**
+ * The order the page's searches put equal matches in (`matchStations`' `prefer`): busiest first on the timetable
+ * RUNNING, on weekdays, so the station Enter opens does not change with the day tab. One function, for the station
+ * box and Find a train alike, and for test/trains-questions.test.mjs to ask under both timetables.
+ * @param {Readonly<Record<'now'|'dec', Readonly<Record<'SX', { dep: TrainRow[] }>>>>} timetables
+ * @param {boolean} started  the new timetable is running
+ * @returns {string[]}
+ */
+export const searchOrder = (timetables, started) => busiestStations(timetables[started ? 'dec' : 'now'].SX.dep, Infinity);
+
+/**
  * The grid's rows in two bands, as Chiltern's two books divide them: the main line, and the
  * Aylesbury line via Amersham, which `STATION_ORDER` prints last. Found from the rows, never typed: a
  * station is Amersham's when every train calling there is an Amersham-line train (route 'A', or run on

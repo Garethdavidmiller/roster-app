@@ -38,6 +38,8 @@
  *                   for that date (Monday 30 November's tomorrow is Tuesday 1 December, its Saturday the 5th).
  *   asked: '14:00'  the clock when it was asked, where the reading turns on it ("5.15" is the next 5.15 to come: 17:15
  *                   at 14:00, 05:15 at 04:00). Every other line is read at 12:00.
+ *   which: 'BCS BIT'  a town with more than one station ("bicester"): no station is chosen, and these are offered to
+ *                   choose from, in this order — the same on every timetable.
  *   offers: 'AYS'   no station is found, and this is the first one "Did you mean" offers.
  *   unused: '…'     the words after the station the box does not read (the answer says so).
  *   first: '16:11'  the first train the answer gives on Monday 30 November 2026, or 'none' when no train that day
@@ -64,6 +66,7 @@
  * @property {true} [last]
  * @property {string} [day]
  * @property {string} [asked]
+ * @property {string} [which]
  * @property {string} [offers]
  * @property {string} [unused]
  * @property {string} [first]
@@ -358,12 +361,20 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury arriving by 17:15 leaving after 16:00', place: 'AYS', dir: 'out', cue: 'by', time: null, note: 'two times: neither is read' },
     { ask: 'Aylesbury after 6pm and before 8pm', place: 'AYS', dir: 'out', cue: 'after', time: null },
 
+    // ── Punctuation around a time: a question's end, brackets ──
+    { ask: 'Aylesbury after 17:15?', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', note: 'was "Type a time like 17:15"' },
+    { ask: 'Aylesbury after 17:15.', place: 'AYS', dir: 'out', cue: 'after', time: '17:15' },
+    { ask: 'Aylesbury (after 17:15)', place: 'AYS', dir: 'out', cue: 'after', time: '17:15' },
+    { ask: 'Aylesbury by 9am!', place: 'AYS', dir: 'out', cue: 'by', time: '09:00' },
+    { ask: 'Aylesbury?', place: 'AYS', dir: 'out', cue: '', time: null },
+    { ask: 'what time is the next train to Aylesbury after 17:15?', place: 'what time is the next train to Aylesbury', dir: 'out', cue: 'after', time: '17:15', known: 'gap', note: 'a question\'s own words are not read' },
+
     // ── Station names as people type them: short forms, codes, initials, slips ──
     { ask: 'gerrards x after 17:15', place: 'GER', dir: 'out', cue: 'after', time: '17:15' },
     { ask: 'moor st after 15:30', place: 'BMO', dir: 'out', cue: 'after', time: '15:30' },
     { ask: 'wycombe after 5pm', place: 'HWY', dir: 'out', cue: 'after', time: '17:00' },
     { ask: 'bham moor st after 9am', place: 'BMO', dir: 'out', cue: 'after', time: '09:00' },
-    { ask: 'brum after 10:00', place: 'BMO', dir: 'out', cue: 'after', time: '10:00' },
+    { ask: 'brum after 10:00', place: 'brum', dir: 'out', cue: 'after', time: '10:00', which: 'BMO BSW', note: 'Birmingham has two stations: asked, never chosen' },
     { ask: 'w ruislip after 18:00', place: 'WRU', dir: 'out', cue: 'after', time: '18:00' },
     { ask: 'Ruislip after 18:00', place: 'WRU', dir: 'out', cue: 'after', time: '18:00' },
     { ask: 'risborough after 4.30pm', place: 'PRR', dir: 'out', cue: 'after', time: '16:30' },
@@ -379,7 +390,15 @@ export const QUESTIONS = Object.freeze([
     { ask: 'wembley after 19:00', place: 'WCX', dir: 'out', cue: 'after', time: '19:00' },
     { ask: 'gt missenden after 17:00', place: 'GMN', dir: 'out', cue: 'after', time: '17:00' },
     { ask: 'Great Missenden after 17:00', place: 'GMN', dir: 'out', cue: 'after', time: '17:00' },
-    { ask: 'bicester after 7pm', place: 'BIT', dir: 'out', cue: 'after', time: '19:00' },
+    { ask: 'bicester after 7pm', place: 'bicester', dir: 'out', cue: 'after', time: '19:00', which: 'BCS BIT', note: 'was Bicester Village, and Bicester North from 13 December: the busier of the two, which the timetable changes (owner, 1 Dec 2026)' },
+    { ask: 'Bicester', place: 'Bicester', dir: 'out', cue: '', time: null, which: 'BCS BIT' },
+    { ask: 'from bicester by 9am', place: 'bicester', dir: 'in', cue: 'by', time: '09:00', which: 'BCS BIT' },
+    { ask: 'Birmingham after 10:00', place: 'Birmingham', dir: 'out', cue: 'after', time: '10:00', which: 'BMO BSW' },
+    { ask: 'Birmingham Moor Street after 10:00', place: 'BMO', dir: 'out', cue: 'after', time: '10:00' },
+    { ask: 'stratford after 10:00', place: 'stratford', dir: 'out', cue: 'after', time: '10:00', which: 'STY SAV', note: 'was Stratford Parkway, and Stratford-upon-Avon from 13 December' },
+    { ask: 'sudbury after 10:00', place: 'sudbury', dir: 'out', cue: 'after', time: '10:00', which: 'SUD SDH' },
+    { ask: 'bic after 7pm', place: 'bic', dir: 'out', cue: 'after', time: '19:00', which: 'BCS BIT', note: 'half the town\'s name, the same: it was the busier station' },
+    { ask: 'ayl after 7pm', place: 'AYS', dir: 'out', cue: 'after', time: '19:00', note: 'half of Aylesbury, a station\'s whole name: the search\'s' },
     { ask: 'Bicester North after 7pm', place: 'BCS', dir: 'out', cue: 'after', time: '19:00' },
     { ask: 'leamington spa after 14:00', place: 'LMS', dir: 'out', cue: 'after', time: '14:00' },
     { ask: 'Kings Sutton after 1pm', place: 'KGS', dir: 'out', cue: 'after', time: '13:00' },
@@ -437,6 +456,8 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Harrow-on-the-Hill - Marylebone 08:00', place: 'HOH', dir: 'in', cue: 'guess', time: '08:00', note: 'the dashes inside a name stay part of it' },
     { ask: 'Haddenham & Thame Parkway - Marylebone 08:00', place: 'HDM', dir: 'in', cue: 'guess', time: '08:00', note: 'an "&" in a name, then a dash' },
     { ask: 'Aylesbury - 17:15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', note: 'a dash beside a time is not "to"' },
+    { ask: 'Banbury -Marylebone 9am', place: 'BAN', dir: 'in', cue: 'guess', time: '09:00', note: 'a dash stuck to London: was "Banbury -Marylebone", no station found' },
+    { ask: 'Marylebone- Banbury 9am', place: 'BAN', dir: 'out', cue: 'guess', time: '09:00' },
 
     // ── "Last train": the day's last, then the ones before it ──
     { ask: 'last train to Aylesbury', place: 'AYS', dir: 'out', cue: '', time: null, last: true, first: '00:10', note: 'was no station found; the railway day runs to 03:00, so the 00:10 is the day\'s last' },
@@ -475,6 +496,13 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury half nine', place: 'AYS', dir: 'out', cue: 'guess', time: '09:30', note: 'from 8 to 12 a 12-hour time is read as typed, and the answer says so' },
     { ask: 'Aylesbury at five', place: 'AYS', dir: 'out', cue: '', time: null, unused: 'at five', note: 'an hour alone is no time, in words as in figures' },
     { ask: 'Jewellery Quarter after 17:00', place: 'JEQ', dir: 'out', cue: 'after', time: '17:00', note: '"quarter" in a station\'s name is not a time' },
+    { ask: 'Aylesbury 10 past 5', place: 'AYS', dir: 'out', cue: 'guess', time: '17:10', note: 'was 01:05: the two figures joined across "past"' },
+    { ask: 'Aylesbury twenty past five', place: 'AYS', dir: 'out', cue: 'guess', time: '17:20', note: 'was unread' },
+    { ask: 'Aylesbury ten to six', place: 'AYS', dir: 'out', cue: 'guess', time: '17:50' },
+    { ask: 'Aylesbury by 25 to 7', place: 'AYS', dir: 'out', cue: 'by', time: '18:35' },
+    { ask: 'Aylesbury after five past nine', place: 'AYS', dir: 'out', cue: 'after', time: '09:05', note: 'from 8 to 12, read as typed' },
+    { ask: 'Aylesbury 5 10', place: 'AYS', dir: 'out', cue: 'guess', time: '17:10', note: 'an hour and its minutes with a space: was 05:10, gone at 12:00' },
+    { ask: 'Aylesbury 10 then 5', place: 'AYS', dir: 'out', cue: 'guess', time: null, note: 'figures parted by a word are no time, never joined' },
 
     // ── A 12-hour time with no a.m. or p.m. is the next one to come, from 1:00 to 7:59 (owner, 30 Nov 2026) ──
     { ask: 'Aylesbury 5.15', place: 'AYS', dir: 'out', cue: 'guess', time: '17:15', first: '17:30', note: 'at 12:00 the next 5.15 is 17:15; was 05:15, gone' },
@@ -488,6 +516,8 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Amersham 9:00', place: 'AMR', dir: 'out', cue: 'guess', time: '09:00', asked: '14:00', note: 'from 8 to 12 it is read as typed: "9:00" and "by 8:30" are the morning' },
     { ask: 'Aylesbury 12.30', place: 'AYS', dir: 'out', cue: 'guess', time: '12:30' },
     { ask: '5.15', place: '', dir: 'out', cue: 'guess', time: '05:15', asked: '14:00', note: 'a time alone is the time lookup, exact as it always was' },
+    { ask: 'Sunday 9am', place: '', dir: 'out', cue: 'guess', time: '09:00', day: 'sunday', note: 'a time alone for a day: the lookup is Sunday\'s, whatever the tab' },
+    { ask: '17:15 on Saturday', place: '', dir: 'out', cue: 'guess', time: '17:15', day: 'saturday' },
 
     // ── A day named: answered for that date ──
     { ask: 'Aylesbury tomorrow', place: 'AYS', dir: 'out', cue: '', time: null, day: 'tomorrow', note: 'was unread, and answered from today\'s trains' },

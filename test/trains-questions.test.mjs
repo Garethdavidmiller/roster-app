@@ -12,7 +12,8 @@
  * Three checks:
  *   - the reading: place, way, what the time means, the time, the "either" offer, "last train" and the day named —
  *     through `parseQuestion` with the clock at the line's `asked` (12:00 when it names none), and the station found as
- *     the page finds it (`findStation`, busiest first on the running timetable);
+ *     the page finds it (`findStation`, in `searchOrder`) — under BOTH timetables' order, so a reading that would turn
+ *     on 13 December fails today;
  *   - the answer: each expected reading, put to `journey` on Monday 30 November 2026 (or the day it names, or the day a
  *     12-hour time read from the clock comes round on) with the real timetables, gives a
  *     train (or, where the line says 'none', none that day and the next day's first) — and the line's first train,
@@ -21,19 +22,22 @@
  *
  * The guards proven by breaking them (scripts/mutate.mjs): "before" out of the deadline words, and "leaving" out of
  * the leave words, each fail the reading check — as do "for", "arr" and "latest" out of theirs, the dash, "last train",
- * the lead-in words, the spoken times, the 12-hour clock and the day words, each broken in turn (30 Nov 2026).
+ * the lead-in words, the spoken times, the 12-hour clock and the day words, each broken in turn (30 Nov 2026); and a town
+ * with two stations asked, punctuation round a time, minutes past or to an hour, "5 10", figures parted by a word and a
+ * dash stuck to London, each broken in turn (1 Dec 2026).
  */
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseQuestion, findStation, journey, journeyDateAt, dayDate } from '../trains-journey.js';
-import { busiestStations } from '../trains-stations.js';
+import { searchOrder } from '../trains-stations.js';
 import { TIMETABLES, STATIONS, CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from '../trains-data.js';
 import { QUESTIONS } from './trains-questions.mjs';
 
 const dates = { change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES_UNTIL, validUntil: DEC_VALID_UNTIL };
-/** Equal matches busiest first, on the timetable running on the date below, as the page orders them. */
-const prefer = busiestStations(TIMETABLES.now.SX.dep, Infinity);
+/** Equal matches in the page's search order (`searchOrder`), on each timetable: a reading is checked under BOTH, so one
+ *  that would turn on 13 December — "bicester" was Bicester Village before it and Bicester North after — fails here. */
+const ORDERS = /** @type {const} */ ([['now', searchOrder(TIMETABLES, false)], ['from 13 December', searchOrder(TIMETABLES, true)]]);
 /** Monday 30 November 2026, at midday so no clock change moves it: a weekday on the timetable before 13 December. */
 const MONDAY = new Date(2026, 10, 30, 12);
 /** Monday 30 November at a line's `asked` clock, 'HH:MM' — midday when it names none. @param {string} [asked] */
@@ -45,15 +49,23 @@ const CODE = /^[A-Z]{3}$/;
 
 /** The reading as one line of text, for the table. @param {Omit<TrainQuestion, 'ask'|'first'|'known'|'note'|'asked'>} r */
 const shown = (r) => [r.place || "''", r.dir, r.cue || "''", r.time ?? 'null', r.either ? 'either' : '', r.last ? 'last' : '',
-    r.day ? `day ${r.day}` : '', r.offers ? `offers ${r.offers}` : '', r.unused ? `unused “${r.unused}”` : ''].filter(Boolean).join(' ');
+    r.day ? `day ${r.day}` : '', r.which ? `which ${r.which}` : '', r.offers ? `offers ${r.offers}` : '', r.unused ? `unused “${r.unused}”` : ''].filter(Boolean).join(' ');
 
-/** What the page makes of a typed line at the line's clock: the reader's answer, with the station found. @param {TrainQuestion} row */
+/**
+ * What the page makes of a typed line at the line's clock: the reader's answer, with the station found — under each
+ * timetable's search order. Where the two differ, the place reads "<now> | from 13 December: <then>", so the table names it.
+ * @param {TrainQuestion} row
+ */
 function reading(row) {
     const q = parseQuestion(row.ask, askedAt(row.asked));
-    const found = q.place ? findStation(q.place, STATIONS, prefer) : null;
-    return { place: found?.crs ?? q.place, dir: q.dir, cue: q.cue, time: q.time, either: q.either ? /** @type {const} */ (true) : undefined,
-        last: q.last || undefined, day: q.day || undefined, offers: found && !found.crs ? found.closest[0] : undefined, unused: found?.unused,
-        clock: q.clock };
+    const [[, first], ...rest] = ORDERS.map(([label, prefer]) => {
+        const found = q.place ? findStation(q.place, STATIONS, prefer) : null;
+        return [label, { place: found?.crs ?? q.place, which: found?.which?.join(' '), offers: found && !found.crs && !found.which ? found.closest[0] : undefined,
+            unused: found?.unused }];
+    });
+    const turns = rest.filter(([, f]) => JSON.stringify(f) !== JSON.stringify(first)).map(([label, f]) => ` | ${label}: ${shown({ ...f, dir: q.dir, cue: q.cue, time: q.time })}`);
+    return { ...first, place: first.place + turns.join(''), dir: q.dir, cue: q.cue, time: q.time, either: q.either ? /** @type {const} */ (true) : undefined,
+        last: q.last || undefined, day: q.day || undefined, clock: q.clock };
 }
 
 /** Rows as a table, each column as wide as its widest cell. @param {string[][]} rows */
@@ -97,7 +109,7 @@ test('the list itself: no question twice, every code a station, every field a va
     const asks = QUESTIONS.map(r => `${r.ask} @${r.asked ?? '12:00'}`);
     assert.deepEqual(asks.filter((a, i) => asks.indexOf(a) !== i), [], 'a question listed twice');
     for (const row of QUESTIONS) {
-        for (const code of [row.place, row.offers].filter(c => c && CODE.test(c))) assert.ok(STATIONS[/** @type {string} */ (code)], `“${row.ask}”: ${code} is no station`);
+        for (const code of [row.place, row.offers, ...(row.which ?? '').split(' ')].filter(c => c && CODE.test(c))) assert.ok(STATIONS[/** @type {string} */ (code)], `“${row.ask}”: ${code} is no station`);
         assert.ok(['out', 'in'].includes(row.dir), `“${row.ask}”: dir`);
         assert.ok(['after', 'by', 'leaveBy', 'guess', ''].includes(row.cue), `“${row.ask}”: cue`);
         assert.ok(row.time === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(row.time), `“${row.ask}”: time is 'HH:MM' or null`);
