@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * link-designer-compare.js — Compare mode for link-designer.html: view two designs — saved ones or the built-in
- * shortlisted proposals — side by side with a gold-outline diff on differing cells. Extracted from link-designer-app.js (v17.71, extraction programme).
+ * shortlisted proposals — side by side with a gold-outline diff on differing cells. Extracted from link-designer-app.js (extraction programme).
  *
  * This module is the SINGLE SOURCE OF TRUTH for the two compare state vars (`compareMode` +
  * `compareDesignId`) — link-designer-app.js no longer stores them. The coordinator only ever ASKS this
@@ -14,7 +14,7 @@
  * design collection + a few render callbacks and local helpers (all defined in link-designer-app.js).
  */
 import { escapeHtml } from './roster-data.js';
-import { DAYS, ROTATING_LINES, MIN_REST_MINUTES, classifyShift, calcCoverage, hoursFigure } from './link-designer-design.js';
+import { DAYS, DAY_SHORT, ROTATING_LINES, MIN_REST_MINUTES, classifyShift, calcCoverage, hoursFigure } from './link-designer-design.js';
 import { COVER_DUTY_WORDS } from './link-designer-fatigue.js';
 import { formatWindow, windowsDiffer } from './link-designer-window.js';
 import { compareDesigns } from './link-designer-compare-analysis.js';
@@ -29,12 +29,25 @@ import { emptyPattern, isUnfilledPattern, compareCellHtml, coverCellsHtml } from
  * the sticky summary strip (`link-designer-analysis.js`), so the strip names the column its figures are for.
  */
 export const COMPARE_ACTIVE_FALLBACK = 'Design A';
-// The rotation length, IMPORTED (v19.98). It was a local literal `28` — the fourth copy of a
-// number link-designer-design.js had already been made the single declaration of at v19.38, and the one
-// the earlier sweep missed. When the rotation went 28 -> 22 this module alone kept rendering 28
-// rows, so compare mode showed six rows of rest days that the grid beside it did not have and no
-// analysis counted. Never restate this number.
+// The rotation length, IMPORTED. A local literal kept rendering the old length when the rotation changed, so compare
+// mode showed rows of rest days the grid beside it did not have and no analysis counted. Never restate this number.
 const TOTAL_POS = ROTATING_LINES;
+
+/**
+ * The "Compare with…" chips: every design and proposal but the one open, the one compared pressed.
+ * @param {ReadonlyArray<{ id: string, name: string }>} entries  the saved designs, then the proposals
+ * @param {string|null} openId  the design (or proposal) open, left out
+ * @param {string|null} comparedId
+ * @returns {string} HTML
+ */
+export function compareChipsHtml(entries, openId, comparedId) {
+    return entries.filter(d => d.id !== openId).map(d => {
+        const isActive = d.id === comparedId;
+        return `<div class="design-chip${isActive ? ' design-chip--active' : ''}">`
+            + `<button class="design-chip-name" data-id="${escapeHtml(d.id)}" type="button" aria-pressed="${isActive}">`
+            + `${escapeHtml(d.name)}</button></div>`;
+    }).join('');
+}
 
 /**
  * @param {object} deps
@@ -54,7 +67,7 @@ export function initLinksCompare(deps) {
     /** @type {any} */
     let compareDesignId = null;
     /**
-     * Show only the lines where the two designs differ (v22.77, external review).
+     * Show only the lines where the two designs differ (external review).
      *
      * A real proposal changes three or four lines of the rotation (`ROTATING_LINES` of them), so the
      * reader's job was to find those four among every other line's cells of agreement. It is a VIEW,
@@ -67,7 +80,7 @@ export function initLinksCompare(deps) {
      * APPLIED when nothing differs, or the grid would empty itself and read as a failed load — and
      * not when EVERYTHING differs either, or it is applied with nothing to hide while the control
      * that turns it off is withheld (the control is offered only when it would hide something),
-     * leaving the strip claiming a filter nobody can see or reach until the next switch (v22.85).
+     * leaving the strip claiming a filter nobody can see or reach until the next switch.
      */
     let diffOnly = false;
     /** Which lines differ in the pair currently on screen. Set by the strip, read by the grids. */
@@ -90,13 +103,13 @@ export function initLinksCompare(deps) {
         // Disarm any painting brush before toggling — like every other renderBrushBar caller.
         // renderBrushBar early-returns while compare is ON (so it never rebuilds/clears the chips),
         // so a brush left armed here survived the compare round-trip with no visible highlight, and
-        // the next cell tap silently PAINTED instead of opening the edit dropdown (v16.19).
+        // the next cell tap silently PAINTED instead of opening the edit dropdown.
         dearmBrush();
         compareMode = !compareMode;
         if (compareMode && !compareDesignId) {
             compareDesignId = designs.find(d => d.id !== getActiveDesignId())?.id ?? null;
         }
-        // LEAVING clears the filter; switching the compared design does not (v22.77). The
+        // LEAVING clears the filter; switching the compared design does not. The
         // distinction is which act means "start again": re-entering compare mode should show the
         // whole picture, because a filter silently already on hides most of a design the designer
         // has only just opened, and the one clue is a clause in the strip above it. Working through
@@ -143,7 +156,7 @@ export function initLinksCompare(deps) {
 
         const headA = document.getElementById('compareHeadA');
         const headB = document.getElementById('compareHeadB');
-        // THE STAFFED WINDOW MUST APPEAR HERE (v19.54). Compare mode diffs CELLS, not windows, so
+        // THE STAFFED WINDOW MUST APPEAR HERE. Compare mode diffs CELLS, not windows, so
         // two designs built to different spans would sit side by side looking like for like — the
         // per-design window would become a way to make an unfair comparison look fair. Stated on
         // both columns, and called out when they disagree, so the difference cannot pass unread.
@@ -168,7 +181,7 @@ export function initLinksCompare(deps) {
     }
 
     /**
-     * A -> B in the figures a designer is actually choosing between (v22.60, external review).
+     * A -> B in the figures a designer is actually choosing between (external review).
      *
      * Compare mode put two grids side by side and outlined the differing cells gold, which is a
      * PICTURE of the difference: reading it meant holding both grids' cells in your head and doing the
@@ -234,7 +247,7 @@ export function initLinksCompare(deps) {
     }
 
     /**
-     * What the difference MEANS (v24.25) — cover against the service, the hard limits and the
+     * What the difference MEANS — cover against the service, the hard limits and the
      * fatigue factors, for both designs. The arithmetic is `compareDesigns` (pure, tested on its
      * own); this only writes it out, in the strip's grammar: `label  A → B`, nothing scored.
      *
@@ -257,7 +270,6 @@ export function initLinksCompare(deps) {
         const group = (/** @type {string} */ title, /** @type {string} */ body, note = '') =>
             `<div class="compare-an-group"><h4 class="compare-an-head">${escapeHtml(title)}` +
             `${note ? ` <span class="compare-an-claim">${escapeHtml(note)}</span>` : ''}</h4>${body}</div>`;
-        const DAY_NAME = /** @type {Record<string, string>} */ ({ mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' });
 
         // ── Against the service ──
         const ua = r.service.uncovered.a, ub = r.service.uncovered.b;
@@ -268,9 +280,9 @@ export function initLinksCompare(deps) {
             row('Hours with trains and nobody on', ua.hours, ub.hours, where) +
             r.service.busiest.map(p => {
                 // A class of several days reports its FEWEST, and says which day that is — otherwise a
-                // weekday figure would be read as every weekday's (v24.25).
+                // weekday figure would be read as every weekday's.
                 if (p.days === 1) return row(`On duty at the busiest hour — ${escapeHtml(p.label)} ${hh(p.hour)}`, p.a, p.b);
-                const on = (/** @type {string[]} */ ds) => ds.length === p.days ? 'every weekday' : ds.map(d => DAY_NAME[d] ?? d).join(', ');
+                const on = (/** @type {string[]} */ ds) => ds.length === p.days ? 'every weekday' : ds.map(d => DAY_SHORT[d] ?? d).join(', ');
                 const which = `<span class="compare-an-where">${escapeHtml(`Fewest on: this design ${on(p.fewestOn.a)} · compared ${on(p.fewestOn.b)}`)}</span>`;
                 return row(`Fewest on duty at the busiest hour — ${escapeHtml(p.label)} ${hh(p.hour)}`, p.a, p.b, which);
             }).join('') +
@@ -280,7 +292,7 @@ export function initLinksCompare(deps) {
                 : '');
 
         // ── Hard limits ──
-        // The claim's strength is DERIVED, as on the Design checks card (v20.08) — never typed here.
+        // The claim's strength is DERIVED, as on the Design checks card — never typed here.
         const OVER = POLICY_SOURCE_CONFIRMED ? 'over the limit' : 'over the configured limit';
         const limitVal = (/** @type {any} */ c) => c
             ? (c.status === 'unknown' ? 'not assessable' : `${c.value}${c.status === 'breach' ? ` — ${OVER}` : ''}`)
@@ -333,7 +345,7 @@ export function initLinksCompare(deps) {
     }
 
     /**
-     * The "only the lines that differ" control (v22.77).
+     * The "only the lines that differ" control.
      *
      * OFFERED ONLY WHEN IT WOULD CHANGE SOMETHING, which is two refusals rather than one: nothing
      * differs (the filter would empty the grid), and everything differs (it would hide nothing, and
@@ -365,7 +377,7 @@ export function initLinksCompare(deps) {
     }
 
     /**
-     * Keep the two columns on the same day (v22.77).
+     * Keep the two columns on the same day.
      *
      * Each column is its own `overflow-x` area — it has to be, since two 560px-minimum tables
      * cannot both fit a 1000px card — so scrolling one to reach Saturday left the other on Sunday,
@@ -377,7 +389,7 @@ export function initLinksCompare(deps) {
      * volley indefinitely. Cleared on the next frame, so a genuine user scroll immediately after is
      * not swallowed.
      *
-     * **AN ECHO THAT CHANGES NOTHING MUST NOT ARM THE GUARD** (v22.78). Writing `to.scrollLeft`
+     * **AN ECHO THAT CHANGES NOTHING MUST NOT ARM THE GUARD**. Writing `to.scrollLeft`
      * fires a `scroll` on `to`, whose handler finds the two already in agreement and has nothing to
      * do. Arming the flag for it anyway holds the sync shut for a frame, and any scroll of the other
      * column landing in that frame is dropped in silence. So the ORDER of the two checks is the
@@ -434,7 +446,7 @@ export function initLinksCompare(deps) {
             const same     = DAYS.every(d => (p[d] ?? 'RD') === (op[d] ?? 'RD'));
             const rowClass = `${isUnfilledPattern(p) ? 'row-unfilled' : ''}${same ? ' row-same' : ''}`.trim();
 
-            // A SPAN, NOT A BUTTON (v22.60): these cells cannot be operated, and as buttons they announced hundreds of dead
+            // A SPAN, NOT A BUTTON: these cells cannot be operated, and as buttons they announced hundreds of dead
             // controls. Named as the editable grid's are ("RD, rest day"), through `role="img"` (link-designer-grid-cells.js rule 2).
             const dayCells = DAYS.map(d => compareCellHtml(posStr, d, p[d] ?? 'RD', (p[d] ?? 'RD') !== (op[d] ?? 'RD'), classifyShift)).join('');
 

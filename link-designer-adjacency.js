@@ -173,7 +173,8 @@ export function boundaryRest(a, b) {
  * differently depending on where it starts (06:20, 08:30, 07:15, 09:30 read as 1+3 from the first
  * line and 1+1+2 from the 09:30 line), so it walks from EVERY line and keeps the reading with the most
  * weeks stuck on one shift (longest block first, then the next): the same rotation is charged the
- * same however it is numbered. Its longest block is `longestBlockOf`, the figure a designer is told.
+ * same however it is numbered. Its first, the longest block — the longest stretch of lines within `span` of the
+ * stretch's first week, asked from every line — is the figure a designer is told (`scoreOrder` → `longestBlock`).
  * @param {Record<string, any>} patterns
  * @param {string[]} order
  * @param {number} [span]
@@ -211,29 +212,6 @@ function _longerFirst(/** @type {number[]} */ a, /** @type {number[]} */ b) {
         if (d) return d;
     }
     return 0;
-}
-
-/**
- * The longest BLOCK, as a property of the circle: the longest stretch of consecutive lines whose
- * working day stays within `span` of the stretch's first week, asked from EVERY line in turn and
- * capped at the rotation. Renumbering the rotation cannot change it, and a gradual drift is measured
- * as the stretches it really holds rather than as one block. Spare lines are transparent, as in
- * `blockRuns`. This is the figure the generator's status line names.
- * @param {Record<string, any>} patterns
- * @param {string[]} order
- * @param {number} [span]
- * @returns {number}
- */
-export function longestBlockOf(patterns, order, span = GENTLE_THRESHOLD_MINUTES) {
-    const prof = /** @type {number[]} */ (order.map(k => lineStartProfile(patterns[k])).filter(v => v !== null));
-    const n = prof.length;
-    let best = 0;
-    for (let s = 0; s < n; s++) {
-        let len = 1;
-        while (len < n && Math.abs(prof[(s + len) % n] - prof[s]) <= span) len++;
-        if (len > best) best = len;
-    }
-    return best;
 }
 
 /** Weeks beyond `target` across every over-long block — a smooth gradient, unlike the bare maximum. */
@@ -333,11 +311,12 @@ export function scoreOrder(patterns, order, opts = {}) {
     const w = _orderFigures(patterns, order, k => lineStartProfile(patterns[k]),
         opts.minRestMinutes ?? MIN_REST_MINUTES, opts.maxRunTarget ?? DEFAULT_MAX_RUN);
     return {
-        // `blocks` is the optimiser's partition (`variety` charges its excess), longest first, so its
-        // first entry IS `longestBlock`, the reported figure; both are read round the circle, so
-        // renumbering moves neither. How long you stay on much the same shift — the live roster's is 3.
+        // `blocks` is the optimiser's partition (`variety` charges its excess), longest first, and its
+        // first entry IS `longestBlock`, the reported figure — one reading, so the charged block and the
+        // named one cannot differ; read round the circle, so renumbering moves neither. How long you stay
+        // on much the same shift — the live roster's is 3.
         blocks: w.blocks,
-        longestBlock: longestBlockOf(patterns, order, GENTLE_THRESHOLD_MINUTES),
+        longestBlock: w.blocks[0] ?? 0,
         // Gentle: mean absolute move, and how many weeks move more than the threshold.
         gentleMean: w.gentleMean,
         gentleOver: w.gentleOver,

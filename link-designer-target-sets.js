@@ -144,13 +144,11 @@ export function canOverwriteTargetSet(set, userName, isAdmin = false) {
 }
 
 /**
- * What the sets row should SAY and OFFER about the currently-picked set (v21.08).
+ * What the sets row should SAY and OFFER about the currently-picked set.
  *
- * Extracted rather than written inline because every defect this feature has had was a wrong
- * SENTENCE, not wrong data: v21.06 printed "yours to change. Others can load it but not overwrite
- * it" to the admin, over a set somebody else owned — false on both halves, and the second half
- * inverted. A string built inside a 2,800-line coordinator has no seam to test through; this one is
- * pinned case-by-case in `link-designer-target-sets.test.mjs`.
+ * Its own function because every defect this feature has had was a wrong SENTENCE, not wrong data —
+ * "yours to change. Others can load it but not overwrite it" said to the admin, over a set somebody else
+ * owned, false on both halves. It is pinned case by case in `link-designer-target-sets.test.mjs`.
  *
  * It answers TWO independent questions and joins them, which is why the old two-branch version kept
  * going wrong — it had been collapsing them into one:

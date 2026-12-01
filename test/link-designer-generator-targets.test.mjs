@@ -382,3 +382,49 @@ describe('a Custom… shift time in the table', () => {
         assert.equal(el('genError').textContent, built);
     });
 });
+
+// ── ONE TABLE PER DESIGN AND PER PROPOSAL, and the table follows the working copy to a new key ──────────
+describe('each working copy keeps its own table', () => {
+    /** A card whose active id the test moves, as the coordinator's does. @param {{ id: string|null }} active */
+    async function openFor(active) {
+        els = new Map();
+        el('genSpareLines').max = '25';
+        const panel = createTargetPanel({ getActiveDesignId: () => active.id, currentUser: 'M. Robson', isAdmin: false,
+            sessionReady: Promise.resolve(), buildShiftOptions: () => '', defaultSlotTime: '06:20-14:20' });
+        await settle();
+        return panel;
+    }
+    const spareOf = (/** @type {string} */ key) => JSON.parse(stored.get(key) || 'null')?.spareLines;
+
+    test('a proposal\'s tuning is stored under the proposal, never under the key a new design starts from', async () => {
+        const active = { id: /** @type {string|null} */ ('proposal-v6') };
+        await openFor(active);
+        await fire('genSpareLines', 'input', { target: Object.assign(el('genSpareLines'), { value: '9' }) });
+        assert.equal(spareOf('myb_links_gen_proposal-v6'), 9);
+        assert.equal(stored.get('myb_links_gen_unsaved'), undefined, 'the unsaved key — every proposal\'s, once — is untouched');
+    });
+
+    test('a build on a proposal brings its table to the new unsaved design; a first save moves it onto the new id', async () => {
+        const active = { id: /** @type {string|null} */ ('proposal-v6') };
+        stored.set('myb_links_gen_unsaved', JSON.stringify({ slots: [], spareLines: 3 }));   // left by another session
+        const panel = await openFor(active);
+        await fire('genSpareLines', 'input', { target: Object.assign(el('genSpareLines'), { value: '9' }) });
+        active.id = null;                 // built as a new design
+        panel.adopt('proposal-v6');
+        assert.equal(spareOf('myb_links_gen_unsaved'), 9, 'the table built from, not the other session\'s');
+        assert.equal(spareOf('myb_links_gen_proposal-v6'), 9, 'and the proposal keeps its own');
+        active.id = 'd7';                 // its first save
+        panel.adopt(null);
+        assert.equal(spareOf('myb_links_gen_d7'), 9);
+        assert.equal(stored.get('myb_links_gen_unsaved'), '', 'moved, not copied');
+    });
+
+    test('a proposal with no table of its own clears the key it hands over, so no other table shows', async () => {
+        const active = { id: /** @type {string|null} */ ('proposal-lc') };
+        stored.set('myb_links_gen_unsaved', JSON.stringify({ slots: [], spareLines: 3 }));
+        const panel = await openFor(active);
+        active.id = null;
+        panel.adopt('proposal-lc');
+        assert.equal(stored.get('myb_links_gen_unsaved'), '');
+    });
+});

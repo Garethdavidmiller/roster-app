@@ -51,7 +51,7 @@ import { DAYS, canonicaliseShift, ROTATING_LINES, normaliseCustomShift } from '.
 import { MAX_DESIGN_NAME } from './link-designer-design-naming.js';
 
 /** How long a pasted design name may be — the picker's own limit, read from where it is set. */
-export const MAX_IMPORT_NAME = MAX_DESIGN_NAME;
+const MAX_IMPORT_NAME = MAX_DESIGN_NAME;
 
 /**
  * Tokens that mean "this person is not working that day", mapped to the app's one non-worked value.

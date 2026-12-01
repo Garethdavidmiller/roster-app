@@ -27,10 +27,7 @@
  *    length keeps them in Firestore, and the over-length notice promises they are kept and saved.
  */
 
-import { CONTRACTED_HOURS_PER_WEEK, MIN_REST_MINUTES, hmFromHours } from './link-designer-design.js';
-
-/** What each day class is called in a sentence. */
-const DAY_CLASS = /** @type {Record<string, string>} */ ({ weekday: 'Mon–Fri', sat: 'Saturday', sun: 'Sunday' });
+import { CONTRACTED_HOURS_PER_WEEK, MIN_REST_MINUTES, hmFromHours, DAY_CLASS_NAME } from './link-designer-design.js';
 
 /**
  * The day classes asking for more lines than the link has — duties plus cover weeks — or ''.
@@ -40,9 +37,9 @@ const DAY_CLASS = /** @type {Record<string, string>} */ ({ weekday: 'Mon–Fri',
 export function overCapacityLine(totals, lines) {
     const over = ['weekday', 'sat', 'sun'].filter(c => totals[c] > lines);
     if (!over.length) return '';
-    const asks = over.map(c => `${DAY_CLASS[c]} needs ${totals[c]} lines`);
+    const asks = over.map(c => `${DAY_CLASS_NAME[c]} needs ${totals[c]} lines`);
     return `Can't build the link — ${asks.join(', ')} (duties plus cover weeks) and the link has ${lines}. `
-        + `Lower ${over.length === 1 ? `a ${DAY_CLASS[over[0]]} count` : 'those days’ counts'} or use fewer cover weeks.`;
+        + `Lower ${over.length === 1 ? `a ${DAY_CLASS_NAME[over[0]]} count` : 'those days’ counts'} or use fewer cover weeks.`;
 }
 
 /**

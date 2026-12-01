@@ -103,7 +103,7 @@ export const CARD_TIPS = {
             // (links-analysis-1) and is what names it.
             { icon: '⏳', html: 'A gap <strong>shorter than an hour</strong> — one shift ending before the next begins — still shows a number, because the cell counts everyone on at any point in that hour. The note under the table names any trains that run in it with nobody on duty.' },
             { icon: '⬜', html: 'A <strong>grey</strong> hour is outside the <strong>staffed window</strong>, set at the top of this card — the station is shut, so nobody on is not a gap. A number on grey means someone is rostered while it is shut.' },
-            { icon: '🟡', html: '<strong>SP</strong> column = people marked <strong>SP</strong> that day — on a cover week, or a spare day — with no fixed time, so they aren\'t in the hourly cells' },
+            { icon: '🟣', html: '<strong>SP</strong> column = people marked <strong>SP</strong> that day — on a cover week, or a spare day — with no fixed time, so they aren\'t in the hourly cells' },
             { icon: '💡', html: 'This shows the real <em>shape</em> of the day — opens, the morning build, the afternoon peak, and the taper to close. Updates live as you edit cells.' },
             { icon: '🚆', html: 'The orange <strong>Trains per hour</strong> rows underneath are the December 2026 <em>service</em> — arrivals and departures together, weighted by train length, so a 9-car evening train counts for more than a 3-car midday one.' },
             { icon: '📐', html: 'The two halves are shaded on <em>separate</em> scales — people and cars are different units, so compare the <strong>shapes</strong>, not the depth of colour.' },

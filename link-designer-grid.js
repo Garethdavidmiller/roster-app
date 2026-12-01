@@ -13,19 +13,19 @@
  *
  * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
  *
- * 1. **The value a cell already holds is not a change** (`applyShift`, v19.38), or a stray tap arms
+ * 1. **The value a cell already holds is not a change** (`applyShift`), or a stray tap arms
  *    every unsaved-work question.
  * 2. **A paint repaints only what reads the cell**: the cell's button IN PLACE (replaced, it dropped
  *    focus to `<body>` after every keyboard edit), its row's flag and totals (a whole-grid render
  *    would tear out the cell under the pointer), the footer, the Coverage card and the checks.
  * 3. **The cell sheet is the app's own** (`openOptionSheet`), never a native `<select>`, whose popup
- *    the OS draws (v23.38). The button stays put, so a dismissed sheet has changed nothing. The
+ *    the OS draws. The button stays put, so a dismissed sheet has changed nothing. The
  *    options are `shiftOptionsHtml`'s, read off a DETACHED select by `readGroups`: one producer, its
  *    `<optgroup>`s the sheet's headings (select-sheet-parity.test.mjs recognises the detached select).
  * 4. **The empty card has FOUR states, and only the last two may offer to make a design** — the words
  *    and the rule are `emptyStateFor` (link-designer-design-load.js); this only puts them on the card.
- * 5. **The hint never describes a grid that is not on screen** (v19.66).
- * 6. **A design holding MORE lines than the rotation is said, never trimmed** (v19.98): the grid and
+ * 5. **The hint never describes a grid that is not on screen**.
+ * 6. **A design holding MORE lines than the rotation is said, never trimmed**: the grid and
  *    every panel read the rotation's lines, the rest are stored and saved with it.
  * 7. **A cover week's totals are the contracted week, muted** (a convention, not a reading), its days
  *    a dash — unknown, not none; a floor is orange and ends in "+"; and a reason ADDS to the figure
@@ -80,7 +80,7 @@ export function shiftOptionsHtml(currentVal, includeRdSpare, { early: EARLY_OPTI
 }
 
 /**
- * One line's three totals (v21.09). A COVER week shows the contracted week, muted, because it is a convention and
+ * One line's three totals. A COVER week shows the contracted week, muted, because it is a convention and
  * not a reading; its days are a dash — unknown, not none. An unfilled line is dashes, not "0h 00m" noise.
  * @param {{exSundayMinutes: number, allMinutes: number, days: number|null, assumed: boolean,
  *          unreadable: number, loneSpare?: number, unfilled: boolean}|undefined} t
@@ -123,7 +123,8 @@ export function coverFootHtml(cov, totals, patterns) {
     const wh  = weeklyHours(patterns, TOTAL_POS);
     // "(partial)" says what `hoursFigure` says on the checks row and the strip, on a line of its own under the
     // figure: beside it, it widened the last columns past the card at 769px. Not a "+" floor — a line with no
-    // readable time is LEFT OUT of the average, which can then be high as well as low.
+    // readable time is LEFT OUT of the average, which can then be high as well as low. The days average says it too
+    // when a line it counts has days that are a floor (`daysPartial`): averaged plain, "3" stood where the lines worked 4.
     const avg = (/** @type {number|null} */ v, /** @type {string} */ text, /** @type {string} */ note, partial = false) =>
         `<td class="tot-cell tot-avg">` +
         (v === null ? `<span class="tot-avg-num">—</span>`
@@ -134,7 +135,7 @@ export function coverFootHtml(cov, totals, patterns) {
     const avgCells = totals
         ? avg(wh.exSunday, hoursFigure(wh).hm ?? '—', lineWord(TOTAL_POS, 'line'), hoursFigure(wh).partial)
         + avg(wh.all, hoursFigure(wh, 'all').hm ?? '—', lineWord(TOTAL_POS, 'line'), hoursFigure(wh, 'all').partial)
-        + avg(totals.daysAverage, String(totals.daysAverage ?? ''), lineWord(totals.daysLines, 'working line'))
+        + avg(totals.daysAverage, String(totals.daysAverage ?? ''), lineWord(totals.daysLines, 'working line'), totals.daysPartial)
         : '';
     return `<tr><td class="col-pos cov-foot-label">Cover</td>${cells}${avgCells}</tr>`;
 }
@@ -160,7 +161,7 @@ export function createDesignGrid(deps) {
     const { getDesign, markEdited, describeEmpty, isComparing, brushBar, askCustomShift, customPrompt, shiftOptions,
         renderCoverageCard, renderDesignChecks, renderSummary, openGenerator } = deps;
 
-    /** The grid card's hint, which must not describe a grid that is not on screen (v19.66). @param {boolean} hasDesign */
+    /** The grid card's hint, which must not describe a grid that is not on screen. @param {boolean} hasDesign */
     function _setGridHint(hasDesign) {
         const el = document.getElementById('linksGridHint');
         if (el) el.textContent = hasDesign
@@ -169,7 +170,7 @@ export function createDesignGrid(deps) {
     }
 
     /**
-     * A design holding MORE lines than the rotation (v19.98). Nothing about opening one looks wrong — the grid and every
+     * A design holding MORE lines than the rotation. Nothing about opening one looks wrong — the grid and every
      * panel read the rotation's lines, and the next save writes the rest back — so it is assessed as one thing and stored
      * as another. The data is left alone (dropped on load or on save, it is somebody's work gone) and the fact is said.
      * A statement, not a `confirm()`: there is no decision to take now.
@@ -264,7 +265,7 @@ export function createDesignGrid(deps) {
         if (!design) return;
         const pats = /** @type {Record<string, any>} */ (design.patterns);
         if (!pats[pos]) pats[pos] = emptyPattern();
-        // The value it already holds is not a change, or a stray tap arms every unsaved-work question (v19.38).
+        // The value it already holds is not a change, or a stray tap arms every unsaved-work question.
         if (pats[pos][day] === shift) return;
         pats[pos][day] = shift;
         markEdited();
@@ -302,7 +303,7 @@ export function createDesignGrid(deps) {
     }
 
     /**
-     * The app's own sheet over one cell — never a native `<select>`, whose popup the OS draws (v23.38). The button stays
+     * The app's own sheet over one cell — never a native `<select>`, whose popup the OS draws. The button stays
      * put, so a dismissed sheet has changed nothing. The options are `shiftOptions`', read off a detached select by
      * the sheet's `readGroups`: one producer, its `<optgroup>`s the sheet's headings.
      * @param {any} btn
@@ -331,7 +332,7 @@ export function createDesignGrid(deps) {
                     if (!typed) return;   // cancelled or refused: the cell was never taken apart
                     newVal = typed;
                 }
-                // `applyShift` alone decides whether this is a change (v19.38).
+                // `applyShift` alone decides whether this is a change.
                 applyShift(pos, day, newVal);
             },
         });

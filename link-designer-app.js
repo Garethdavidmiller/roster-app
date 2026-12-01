@@ -52,7 +52,7 @@ import { normaliseWindow, formatWindow, isDefaultWindow } from './link-designer-
 import { printOrExplain, explainNoPrint } from './print-guard.js';
 import { createPrintPrep } from './link-designer-print.js';
 import { shiftOptionLists, currentLinkBaseline } from './link-designer-today.js';
-import { initLinksCompare } from './link-designer-compare.js';
+import { initLinksCompare, compareChipsHtml } from './link-designer-compare.js';
 import { baselineFromEntry, listRowSig, mergeListAnswer } from './link-designer-concurrency.js';
 import { createDesignStore } from './link-designer-design-store.js';
 import { setStatus } from './status-text.js';
@@ -83,8 +83,10 @@ const PAUSED = Object.freeze({ decision: 'forbidden', reason: 'The Link Designer
  */
 function renderPaused() {
     const member = getSession()?.name ?? null;
+    // The drawer's logo opens About here too, as on every page: without it the paused page's logo did nothing.
+    const about = initAboutLightbox({ appLabel: 'Marylebone Roster — Link Designer', getUserName: () => member });
     initNavPanel({ authReady: sessionReady, currentPage: 'links', memberName: member, ...navGatesFor(member),
-        onSignOut: () => signOutAndLeave({ to: './' }) });
+        onLogoClick: () => about?.open(), onSignOut: () => signOutAndLeave({ to: './' }) });
     wireHeaderLogo(() => { window.location.href = './'; });
     const main = document.querySelector('main');
     if (main) {
@@ -218,12 +220,12 @@ export function init() {
         dirty = true;
         updateSaveBtn();
         renderCoverageCard();   // repaints the editor, so the moved flag follows the change
-        compare.renderCompare();   // the column heads and the analysis read the window too (v24.25)
+        compare.renderCompare();   // the column heads and the analysis read the window too
     }
 
     /** @type {() => void} */ let paintWindowEditor = () => {};
     // The Coverage CARD — heat map, window editor and the summary strip — is ONE call: as three, the first build
-    // painted the chart and not the editor (v19.55).
+    // painted the chart and not the editor.
     function renderCoverageCard() { renderCoverageChart(); paintWindowEditor(); renderSummary(); }
     const { renderCoverageChart, renderDesignChecks, renderSummary } = initLinksAnalysis({
         getDesign: () => design,
@@ -341,16 +343,7 @@ export function init() {
         }
 
         if (comparePickerRow) comparePickerRow.style.display = cmpMode ? '' : 'none';
-        if (cmpMode && compareChipsEl) {
-            compareChipsEl.innerHTML = [...designs, ...PROPOSAL_ENTRIES]
-                .filter(d => d.id !== (activeDesignId ?? activeProposalId))
-                .map(d => {
-                    const isActive = d.id === cmpId;
-                    return `<div class="design-chip${isActive ? ' design-chip--active' : ''}">` +
-                        `<button class="design-chip-name" data-id="${escapeHtml(d.id)}" type="button" aria-pressed="${isActive}">` +
-                        `${escapeHtml(d.name)}</button></div>`;
-                }).join('');
-        }
+        if (cmpMode && compareChipsEl) compareChipsEl.innerHTML = compareChipsHtml([...designs, ...PROPOSAL_ENTRIES], activeDesignId ?? activeProposalId, cmpId);
     }
 
 
@@ -358,8 +351,17 @@ export function init() {
      *  open — so a refusal is never silent. `''` is the neutral voice: under way, or queued in this browser.
      *  @param {string} msg @param {'ok'|'err'|''} [kind] @param {boolean} [onSaveRow]  a LOAD's outcome: the design it opens shows it */
     function _designActionStatus(msg, kind = 'err', onSaveRow = !!design) {
-        const status = document.getElementById(onSaveRow ? 'linksSaveStatus' : 'linksEmptyStatus');
-        if (status) { status.textContent = msg; status.className = (onSaveRow ? 'link-designer-save-status' : 'link-designer-save-status link-designer-empty-status') + (kind ? ' ' + kind : ''); }
+        if (onSaveRow) { _saveRowStatus(msg, kind); return; }
+        const status = document.getElementById('linksEmptyStatus');
+        if (status) { setStatus(status, msg); status.className = 'link-designer-save-status link-designer-empty-status' + (kind ? ' ' + kind : ''); }
+    }
+
+    /** The save row's status line: its words (`setStatus`, so a leading ✓ is not read out) and its voice — `'ok'`,
+     *  `'err'`, or `''`, the neutral one: under way, queued in this browser, or cleared. The ONE writer of that line.
+     *  @param {string} msg @param {'ok'|'err'|''} [kind] */
+    function _saveRowStatus(msg, kind = '') {
+        const status = document.getElementById('linksSaveStatus');
+        if (status) { setStatus(status, msg); status.className = 'link-designer-save-status' + (kind ? ' ' + kind : ''); }
     }
 
     /** What a write QUEUED in this browser says: never "✓ Saved", and never "when you're back online", which promised an
@@ -396,14 +398,14 @@ export function init() {
             const u = how === 'acked' ? null : queuedSaves.refused(id);
             if (how === 'acked') {
                 queuedSaves.acked(id);
-                if (open && status?.textContent === QUEUED_SAVE) { setStatus(status, '✓ Saved'); status.className = 'link-designer-save-status ok'; }
+                if (open && status?.textContent === QUEUED_SAVE) _saveRowStatus('✓ Saved', 'ok');
                 if (!dirty) _keepUnconfirmedOrForget();
             } else if (u) {
                 if (open) {
                     ({ loadedRevision, loadedUpdatedAt, baselineUnknown } = u.baseline);
                     dirty = true;
                     updateSaveBtn();
-                    if (status) { setStatus(status, REFUSED_SAVE); status.className = 'link-designer-save-status err'; }
+                    _saveRowStatus(REFUSED_SAVE, 'err');
                 } else {
                     const name = designs.find(x => x.id === id)?.name;
                     _designActionStatus(`${name ? `“${name}”` : 'A design'} was not saved — the server refused the save made in this browser. Open it to save it again.`);
@@ -546,9 +548,9 @@ export function init() {
         if (!name || name === d.name) return;
         if (_designNameRejected(name, d.id)) return;
         try {
-            // A rename moves the revision, or a co-editor's next save would silently revert it (v16.19); the baseline here
+            // A rename moves the revision, or a co-editor's next save would silently revert it; the baseline here
             // moves only when nobody else saved since (`baselineFresh`, decided in the store's transaction), or the next
-            // save would skip "Someone else saved" over their work (v16.23).
+            // save would skip "Someone else saved" over their work.
             const _preBaseline = (id === activeDesignId) ? loadedUpdatedAt : (d.updatedAt?.toMillis?.() ?? null);
             const _preRevision = (id === activeDesignId) ? loadedRevision : (d.revision ?? null);
             const { baselineFresh, updatedAt: renamedAt, revision: renamedRev } = await store.rename(
@@ -561,7 +563,7 @@ export function init() {
             if (baselineFresh) {
                 live.updatedBy = currentUser;
                 if (renamedAt) { live.updatedAt = renamedAt; delete live.savedAt; }   // server time wins (see recordSave)
-                // To the revision the rename COMMITTED, never one a read-back happened to see (v22.18).
+                // To the revision the rename COMMITTED, never one a read-back happened to see.
                 if (typeof renamedRev === 'number') live.revision = renamedRev;
                 if (id === activeDesignId) {
                     loadedUpdatedAt = live.updatedAt?.toMillis?.() ?? loadedUpdatedAt;
@@ -572,8 +574,7 @@ export function init() {
             _sortDesigns();
             renderDesignPicker();
             // A rename is quiet, and clears a failed attempt's line: nothing reopens the design to clear it.
-            const _renameStatus = document.getElementById('linksSaveStatus');
-            if (_renameStatus) { _renameStatus.textContent = ''; _renameStatus.className = 'link-designer-save-status'; }
+            _saveRowStatus('');
         } catch (err) {
             // Binned or removed by somebody else (links-design-5): no retry can rename it, so it leaves the list, as a
             // save that finds it deleted does, and the line says what happened.
@@ -606,7 +607,7 @@ export function init() {
     const deleting = new Set();
     /** @param {string} id @param {any} d its entry in `designs` */
     async function _deleteDesign(id, d) {
-        // UNSAVED WORK IS NOT IN THE BIN, which holds the last SAVED version (v22.56). So it SAVES first rather than
+        // UNSAVED WORK IS NOT IN THE BIN, which holds the last SAVED version. So it SAVES first rather than
         // warns: restoring then brings back what was on screen. No "delete without saving" button — that needs a
         // three-action dialog in the shared overlay.js, and cancelling then switching away already discards.
         if (id === activeDesignId && dirty) {
@@ -680,7 +681,7 @@ export function init() {
         // the save, and the next save met that save as somebody else's — "This design changed", in your own name (Nov 2026).
         const saving = savingKeys.has(id) ? designs.find(x => x.id === id) : null;
         if (saving) { renderDesignPicker(); _designActionStatus(`“${saving.name}” is still saving — open it again once its save has finished.`, ''); return; }
-        // A switch that does NOT happen must put the picker back (link-designer-design-header.js's render, v23.33).
+        // A switch that does NOT happen must put the picker back (link-designer-design-header.js's render).
         if (dirty && !await confirmDialog({ message: 'You have unsaved changes. Switch to another design? Changes will be lost.', confirmLabel: 'Switch', danger: true })) { renderDesignPicker(); return; }
         const d = designs.find(x => x.id === id) ?? PROPOSAL_ENTRIES.find(x => x.id === id);
         if (!d) { renderDesignPicker(); return; }
@@ -713,9 +714,8 @@ export function init() {
     function _activateDesign(d) {
         if (!d) return;
         _setWorkingCopy(d);
-        // A prior design's "✓ Saved" or "Save failed" is not this design's (v16.19): updateSaveBtn clears it only while dirty.
-        const _switchStatus = document.getElementById('linksSaveStatus');
-        if (_switchStatus) _switchStatus.textContent = '';
+        // A prior design's "✓ Saved" or "Save failed" is not this design's: updateSaveBtn clears it only while dirty.
+        _saveRowStatus('');
         dearmBrush();
         _renderAll();
         updateLastSaved(d.updatedBy, lastSaveTime(d));
@@ -727,7 +727,7 @@ export function init() {
             ({ loadedRevision, loadedUpdatedAt, baselineUnknown } = refused.baseline);
             dirty = true;
             updateSaveBtn();
-            if (_switchStatus) { setStatus(_switchStatus, REFUSED_SAVE); _switchStatus.className = 'link-designer-save-status err'; }
+            _saveRowStatus(REFUSED_SAVE, 'err');
         }
     }
 
@@ -781,7 +781,7 @@ export function init() {
     // ── GRID ──
 
     /** Open the Build a link card in code, chevron and ARIA included: `initCardCollapse` syncs `aria-expanded` only on a
-     *  real click, and one of two call sites once left it "false" over an open card (v19.70). */
+     *  real click, and one of two call sites once left it "false" over an open card. */
     function _openGenerator() {
         const body    = document.getElementById('generatorBody');
         const chevron = document.getElementById('generatorChevron');
@@ -807,7 +807,7 @@ export function init() {
     // ── BUILD THE LINK ──
 
     const targets = createTargetPanel({
-        getActiveDesignId: () => activeDesignId,
+        getActiveDesignId: () => activeDesignId ?? activeProposalId,   // a proposal's tuning is its own
         currentUser,
         isAdmin,
         sessionReady,
@@ -825,8 +825,11 @@ export function init() {
         actionStatus: _designActionStatus,
         applyBuilt: (final, asNew) => {
             if (asNew || !design) {
-                // A proposal is not yours to overwrite: a NEW unsaved design, named on its first save.
+                // A proposal is not yours to overwrite: a NEW unsaved design, named on its first save — built from the
+                // table on screen, which comes with it.
+                const from = activeDesignId ?? activeProposalId;
                 _setWorkingCopy(null, { copy: { id: null, name: '', patterns: final, window: design?.window } });
+                targets.adopt(from);
             } else {
                 // Lines past the rotation an older, longer design holds are kept, as its notice promises (rule 6).
                 design = { ...design, patterns: withSurplusLines(final, design.patterns, TOTAL_POS) };
@@ -842,9 +845,8 @@ export function init() {
 
     /** Both Save buttons, label and state, are the masthead's; a dirty design's old status line goes. */
     function updateSaveBtn() {
-        const status = document.getElementById('linksSaveStatus');
         header?.render(_headerState());
-        if (status && dirty) status.textContent = '';
+        if (dirty) _saveRowStatus('');
     }
 
     /** Build the print-only masthead: which design, which version, printed when — stamped on every prepare, so a page
@@ -856,7 +858,7 @@ export function init() {
         const entry = designs.find(x => x.id === activeDesignId);
         const when  = lastSaveTime(entry);
         // The provenance is the SAVED document's and the grid the LIVE one's, so unsaved edits are SAID on the paper: the
-        // sheet goes to the assessing manager under somebody's name (v19.62).
+        // sheet goes to the assessing manager under somebody's name.
         const unsaved = dirty ? ' · includes unsaved changes' : '';
         const saved = activeProposalId ? `Shortlisted proposal ${proposalById(activeProposalId)?.ref ?? ''}, built into the app${unsaved}` : entry?.updatedBy
             ? `Last saved by ${entry.updatedBy}${when ? ` · ${formatDayMonthYear(when)}` : ''}${unsaved}`
@@ -864,7 +866,7 @@ export function init() {
         // The time too: a design is reprinted repeatedly, and the manager may hold two of them.
         const printedNow = new Date();
         const printed = printedStamp(printedNow, formatClock(printedNow));
-        // And the window it was designed to: read away from the app, a moved window is otherwise invisible (v19.54).
+        // And the window it was designed to: read away from the app, a moved window is otherwise invisible.
         const win = formatWindow(design.window);
         const moved = isDefaultWindow(design.window) ? '' : ' (moved)';
         el.innerHTML =
@@ -876,7 +878,7 @@ export function init() {
     // print ends — the reader's next touch, key or scroll included, because iOS sends no `afterprint` (link-designer-print.js).
     const printPrep = createPrintPrep({ stamp: _renderPrintMasthead });
     document.getElementById('linksPrintBtn')?.addEventListener('click', () => {
-        // In a home-screen app on iOS 27 `window.print()` does nothing, so the tap explains and offers Safari (v24.61).
+        // In a home-screen app on iOS 27 `window.print()` does nothing, so the tap explains and offers Safari.
         // Prepared only when a print will follow: the restore waits on events a print that never happens never sends.
         printOrExplain({ print: () => printPrep.printNow(() => window.print()), explain: () => explainNoPrint(confirmDialog) });
     });
@@ -901,7 +903,6 @@ export function init() {
 
     async function saveChanges() {
         const btns   = _saveBtns();
-        const status = document.getElementById('linksSaveStatus');
         if (!design || savingHere()) return;
         // A design gets its name at its FIRST save (header rule 3), asked before "Saving…": a cancel is not a failure.
         /** The name an unsaved design had before this press named it — a proposal's own, or none — so a first save
@@ -950,20 +951,21 @@ export function init() {
             if (same) _keepUnconfirmedOrForget();   // saved: no unsaved copy — but one only queued is kept until it lands
             updateSaveBtn();
             const [said, lead] = queued ? [QUEUED_SAVE, 'Saved in this browser'] : ['✓ Saved', '✓ Saved'];
-            if (status) { setStatus(status, same ? said : `${lead} — your later changes are not saved yet`); status.className = `link-designer-save-status${queued ? '' : ' ok'}`; }
+            _saveRowStatus(same ? said : `${lead} — your later changes are not saved yet`, queued ? '' : 'ok');
             updateLastSaved(currentUser, lastSaveTime(entry) ?? new Date());
         };
         const key = savingId ?? 'unsaved';   // see savingKeys
         savingKeys.add(key);
         for (const b of btns) { b.disabled = true; b.textContent = 'Saving…'; }
         header?.render(_headerState());
-        if (status) { status.textContent = 'Saving…'; status.className = 'link-designer-save-status'; }
+        _saveRowStatus('Saving…');
 
         try {
             await sessionReady;
 
             if (!savingId) {
                 // A first save is the store's one create, so its baseline is armed as every other new design's is.
+                const tunedUnder = activeProposalId;   // a proposal saved as a design: its table comes with it
                 const created = await store.create(buildDoc());
                 designs.push(restoredEntryFrom({ id: created.id, name: dsn.name, ...written },
                     { updatedAt: created.updatedAt, updatedBy: currentUser, revision: created.baseline.loadedRevision }));
@@ -972,7 +974,7 @@ export function init() {
                     activeDesignId = created.id; activeProposalId = null;
                     design.id = created.id;
                     lsSet(ACTIVE_KEY, created.id);
-                    targets.adoptUnsaved();   // the targets tuned while it had no id come with it
+                    targets.adopt(tunedUnder);   // the targets tuned while it had no id of its own come with it
                 }
                 landed(created.id, created.baseline, created.updatedAt, !!created.queued, created.settled);
                 renderDesignPicker();
@@ -998,10 +1000,7 @@ export function init() {
             // Not "Refreshing the page would discard them": a hidden page keeps unsaved work (keepDraftWhenHidden).
             const markNotSaved = () => {
                 updateSaveBtn();
-                if (status) {
-                    status.textContent = 'Not saved — your changes are still here. Save asks again, and can keep them as a new design.';
-                    status.className   = 'link-designer-save-status err';
-                }
+                _saveRowStatus('Not saved — your changes are still here. Save asks again, and can keep them as a new design.', 'err');
             };
             // A refused save is news about the LIST: re-read it, or compare and reopening show the designer's own old copy as
             // the colleague's. An edited working copy keeps its baseline, so a later Save still asks.
@@ -1009,7 +1008,7 @@ export function init() {
                 const entry = here() ? designs.find(x => x.id === savingId) : null;
                 if (entry) updateLastSaved(entry.updatedBy, lastSaveTime(entry));
             }).catch((/** @type {any} */ err) => console.error('[Link Designer] Refreshing the list after a refused save failed:', err));
-            // Deleted by a colleague while open: never overwritten, which would undo their delete unseen (v19.41). Out of the
+            // Deleted by a colleague while open: never overwritten, which would undo their delete unseen. Out of the
             // live list, even when the page has moved on, and the work offered as a NEW design.
             const dropDeleted = (/** @type {any} */ data) => {
                 designs = designs.filter(x => x.id !== savingId);
@@ -1033,7 +1032,7 @@ export function init() {
                 return true;
             };
 
-            // Declining is never a dead end: keep both (v19.38). Worded like the dialog it answers, and its "Save mine as new"
+            // Declining is never a dead end: keep both. Worded like the dialog it answers, and its "Save mine as new"
             // is the choice made, so the copy asks nothing more.
             const declineOrFork = async (/** @type {any} */ c) => {
                 markNotSaved();
@@ -1066,7 +1065,7 @@ export function init() {
             }
             if (res.status === 'deleted-elsewhere') { await deletedElsewhere(res.deletedData); return; }
             if (res.status === 'conflict') {
-                // CONSENT IS PER VERSION (v21.96): a save made while the question sat open is asked about in turn, a
+                // CONSENT IS PER VERSION: a save made while the question sat open is asked about in turn, a
                 // bounded number of times.
                 let pending = res.conflict;
                 for (let round = 0; ; round++) {
@@ -1101,7 +1100,7 @@ export function init() {
                 // path takes it off the same way (`_createRefused`).
                 if (nameBefore !== undefined && !activeDesignId && design === dsn) { design.name = nameBefore; header?.render(_headerState()); }
                 // Signed out mid-save: an online transaction may or may not have landed, so say check, and keep it unsaved.
-                if (status) { status.textContent = unconfirmedWriteLine(err, 'this save', 'the design') ?? 'Save failed — try again'; status.className = 'link-designer-save-status err'; }
+                _saveRowStatus(unconfirmedWriteLine(err, 'this save', 'the design') ?? 'Save failed — try again', 'err');
             }
         } finally {
             savingKeys.delete(key);
@@ -1253,7 +1252,7 @@ export function init() {
     }
 
     // Figures the static markup carries, stamped from their constants so the HTML cannot go stale: the rotation length
-    // (fifteen prose copies of an old one once did, v19.98), the minimum rest in the line-order note, a cover week's duties.
+    // (fifteen prose copies of an old one once did), the minimum rest in the line-order note, a cover week's duties.
     for (const el of document.querySelectorAll('.js-rotating-lines')) el.textContent = String(TOTAL_POS);
     for (const el of document.querySelectorAll('.js-min-rest-hours')) el.textContent = String(MIN_REST_MINUTES / 60);
     for (const el of document.querySelectorAll('.js-spare-worked-days')) el.textContent = String(SPARE_WORKED_DAYS);
@@ -1309,7 +1308,7 @@ export function init() {
     // ORIENTATION, on a device's first visit and from its row in the About panel for ever after. It holds the three
     // things a newcomer cannot work out from the screen: nothing here touches the live roster, the checks report rather
     // than approve, and designs are shared. So it NEVER expires — as an expiring notice it was marked seen unshown
-    // (v22.59). The ANNOUNCEMENT half is archived once, on the first close, and listed in App Notices for 180 days
+    //. The ANNOUNCEMENT half is archived once, on the first close, and listed in App Notices for 180 days
     // (since v26.46). Its own key since v19.51; the old beta key stays on devices, inert.
     (function () {
         const NOTICE_DATE   = '2 Aug 2026';
@@ -1330,7 +1329,7 @@ export function init() {
                     title:   'Link Designer',
                     section: 'Link Designer',
                     date:    NOTICE_DATE,
-                    body:    'Changes in the Link Designer only affect the link-design document, never the live roster. The Design checks report which ORR fatigue factors a pattern features — they do not pass or fail a design. Designs are shared, and a deleted one stays in Recently deleted until someone removes it for good.',
+                    body:    'Changes in the Link Designer only affect the designs saved here, never the live roster. The Design checks report which ORR fatigue factors a pattern features — they do not pass or fail a design. Designs are shared, and a deleted one stays in Recently deleted until someone removes it for good.',
                 });
             },
         });

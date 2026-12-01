@@ -52,6 +52,13 @@
 
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
+/** THE WORKSPACE'S ONE SET OF DAY NAMES: each day key as a reader names it, short ('Mon') and whole ('Monday'). The
+ *  grid, the heat map, the checks, the compare panel and the fatigue rows all read these, never a list of their own. */
+export const DAY_SHORT = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
+    sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' }));
+export const DAY_LONG = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({
+    sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' }));
+
 /**
  * The rotation length. ONE declaration: every line rotates, so the grid height, the checks window
  * and the generator output are necessarily the SAME number.
@@ -520,11 +527,12 @@ export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
  * @param {number} [rotatingLines]
  * @returns {{rows: Array<{pos: number, exSundayMinutes: number, allMinutes: number,
  *            days: number|null, assumed: boolean, unreadable: number, loneSpare: number, unfilled: boolean}>,
- *            daysAverage: number|null, daysLines: number}}
+ *            daysAverage: number|null, daysLines: number, daysPartial: boolean}}  daysPartial — a counted line's days are a
+ *            floor (a lone spare day, an unreadable duty), so the average is not exact
  */
 export function lineTotals(patterns, rotatingLines = ROTATING_LINES) {
     const rows = [];
-    let daysTotal = 0, daysLines = 0;
+    let daysTotal = 0, daysLines = 0, daysPartial = false;
     const contractedMin = CONTRACTED_HOURS_PER_WEEK * 60;
 
     for (let w = 1; w <= rotatingLines; w++) {
@@ -551,7 +559,7 @@ export function lineTotals(patterns, rotatingLines = ROTATING_LINES) {
                 days: null, assumed: true, unreadable: 0, loneSpare: 0, unfilled: false });
             continue;
         }
-        if (timed) { daysTotal += days; daysLines++; }
+        if (timed) { daysTotal += days; daysLines++; if (unreadable || loneSpare) daysPartial = true; }
         rows.push({ pos: w, exSundayMinutes, allMinutes, days,
             assumed: false, unreadable, loneSpare, unfilled: !hasWork });
     }
@@ -561,6 +569,9 @@ export function lineTotals(patterns, rotatingLines = ROTATING_LINES) {
         // null, never 0 — "0 days a week" about a design nobody has filled in reads as a finding.
         daysAverage: daysLines ? Math.round((daysTotal / daysLines) * 100) / 100 : null,
         daysLines,
+        // A COUNTED line whose days are a floor is averaged as if exact ("3" where it works 4), which the per-line cell's
+        // "+" says it is not. A line left out for having no readable time is not: the divisor names the lines counted.
+        daysPartial,
     };
 }
 
@@ -592,6 +603,9 @@ export function calcCoverage(patterns, totalPos = ROTATING_LINES) {
 export function dayClass(d) {
     return d === 'sun' ? 'sun' : d === 'sat' ? 'sat' : 'weekday';
 }
+
+/** Each day class (`dayClass`) as a reader names it — the generator's count boxes and the Build press's refusal. */
+export const DAY_CLASS_NAME = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({ weekday: 'Mon–Fri', sat: 'Saturday', sun: 'Sunday' }));
 
 /**
  * Count on-duty headcount for each hour of the day, per day of week.

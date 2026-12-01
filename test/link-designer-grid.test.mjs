@@ -124,6 +124,16 @@ describe('the Cover footer (coverFootHtml)', () => {
         assert.notEqual(totals.daysLines, ROTATING_LINES, 'the fixture must tell the two divisors apart');
     });
 
+    test('a days average over lines whose days are a floor says it is partial; an exact one does not', () => {
+        const spare = {};
+        for (let i = 1; i <= ROTATING_LINES; i++) spare[i] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'SPARE', thu: '06:20-14:20', fri: 'RD', sat: 'RD' };
+        const t = lineTotals(spare, ROTATING_LINES);
+        assert.equal(t.daysAverage, 3, 'premise: each line works 4 days, one a lone spare day with no times, counted as 3');
+        const daysCell = (/** @type {string} */ html) => html.split('<td class="tot-cell tot-avg">').pop() ?? '';
+        assert.match(daysCell(coverFootHtml(calcCoverage(spare), t, spare)), /<span class="tot-avg-num">3<\/span><span class="tot-avg-note tot-avg-partial">\(partial\)<\/span>/);
+        assert.doesNotMatch(daysCell(coverFootHtml(cov, totals, patterns)), /partial/);
+    });
+
     test('without the per-line totals there are no averages', () => {
         assert.ok(!coverFootHtml(cov, undefined, patterns).includes('tot-avg'));
     });
