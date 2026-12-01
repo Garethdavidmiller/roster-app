@@ -45,13 +45,12 @@ export const rosterOverridesCache = new Map();
 // A GRANT IS A FRESH START, AND A SHUT FORGETS. Told by the state on every write, so both hold for
 // every route that grants or loses access, with nothing for a route to remember.
 onCalendarAccess(({ open }) => {
-    // A GRANT is a fresh start (CALENDAR_DATA.md 4), because a re-grant follows a re-lock.
-    // `fetchedMonths` is a "we already have this" claim: months claimed before access was lost would
-    // still be claimed after it returns, every `ensureOverridesCached` would no-op, and — the shut below
-    // having forgotten their knowledge — the re-unlocked Calendar would wait for ever. `_failureRepainted`
-    // goes with it: a failure under the old session is not news the new one has heard. Harmless at
-    // boot. EVERY grant, one over a Calendar already open included: the grant number has moved, so no
-    // read still out can settle the months it claimed.
+    // A GRANT is a fresh start (CALENDAR_DATA.md 4), because a re-grant follows a re-lock. `fetchedMonths` is
+    // a "we already have this" claim: months claimed before access was lost would still be claimed after it
+    // returns, every `ensureOverridesCached` would no-op, and — the shut below having forgotten their
+    // knowledge — the re-unlocked Calendar would wait for ever. `_failureRepainted` goes with it: a failure
+    // under the old session is not news the new one has heard. EVERY grant, one over an open Calendar
+    // included: the grant number has moved, so no read still out can settle the months it claimed.
     if (open) { fetchedMonths.clear(); _settledAt.clear(); _failureRepainted.clear(); _monthOwner.clear(); _recheckOwed.clear(); }
     // A SHUT FORGETS WHAT EVERY MONTH WAS KNOWN TO BE, here, so every route that loses access forgets
     // (cal-data-6). Otherwise a month read under the old grant could be drawn as current after the
@@ -158,16 +157,13 @@ function _oweIfSavedCopy(key) {
 }
 
 // ── The failed-month repaint, exactly once ─────────────────────────────────────────────────────
-//
-// A withheld grid has to move from "Checking this month" to the failure panel, so the catch below
-// must repaint. Unguarded, that is a LOOP: `renderCalendar` calls `ensureOverridesCached` on every
-// render, the catch releases the month for a retry, and the repaint IS a later render — fetch, fail,
-// paint, fetch, fail, paint, against Firestore, for as long as the month is on screen.
-//
-// So the repaint is one-shot per claim. The month still gets exactly one automatic second attempt,
-// and after that the recovery is the panel's "Try again", which goes through `clearFetchedMonth` and
-// re-arms this. Releasing the month and suppressing the repaint are deliberately NOT the same flag:
-// the first is about whether we may fetch again, the second about whether anyone still needs telling.
+// A withheld grid has to move from "Checking this month" to the failure panel, so the catch below must
+// repaint — and unguarded that is a LOOP: `renderCalendar` calls `ensureOverridesCached` on every render, the
+// catch releases the month for a retry, and the repaint IS a later render (fetch, fail, paint, against
+// Firestore, for as long as the month is on screen). So the repaint is one-shot per claim: one automatic
+// second attempt, then the panel's "Try again" (`clearFetchedMonth`, which re-arms this). Releasing the month
+// and suppressing the repaint are deliberately NOT the same flag: one is whether we may fetch again, the
+// other whether anyone still needs telling.
 const _failureRepainted = new Set();
 
 // Month key → the repaint callbacks waiting on its IN-FLIGHT read. Present only while a read that
@@ -204,17 +200,13 @@ let _readSeq = 0;
 const _monthOwner = new Map();
 
 // ── THE READ TICKET: one rule for "is this answer still wanted?" (CALENDAR_DATA.md 20) ───────────
-//
-// A read takes time, and the Calendar can change while it is out: access lost, or lost and given
-// back (a new grant), or a later read of the same month answered first. So every answer is asked,
-// when it LANDS, whether it is still wanted. Twelve hand-written checks used to ask it, and each bug
-// they produced was a check asking half the question.
-//
-// So every read takes a TICKET when it is ISSUED (`issueReadTicket`): the grant it was issued under,
-// and its place in the order reads were issued in. Whatever later handles the outcome (a success, a
-// failure, a time limit, a paint) asks `answerStillWanted` first. The ticket's place in the order
-// serves the cache writes (WHO OWNS A MONTH'S CACHE ENTRY, above). The first load's chip adds one
-// question of its own: whether a newer attempt has begun (calendar-initial-fetch.js → `standing`).
+// A read takes time, and the Calendar can change while it is out: access lost, or lost and given back (a new
+// grant), or a later read of the same month answered first. So every read takes a TICKET when it is ISSUED
+// (`issueReadTicket`) — the grant it was issued under and its place in the issue order — and whatever handles
+// the outcome (a success, a failure, a time limit, a paint) asks `answerStillWanted` first; hand-written
+// checks each asked half the question. The place in the order serves the cache writes (WHO OWNS A MONTH'S
+// CACHE ENTRY, above). The first load's chip adds one question of its own: whether a newer attempt has begun
+// (calendar-initial-fetch.js → `standing`).
 
 /** @typedef {{ grant: number, seq: number }} ReadTicket */
 
@@ -239,17 +231,14 @@ export function answerStillWanted(ticket, err) {
 }
 
 // ── THE MONTHS THIS DEVICE HAS READ WHOLE (cal-data-3) ───────────────────────────────────────────
-//
 // An offline range read is answered from EVERY matching document the device's Firestore cache holds,
-// whichever query fetched it. The leave panel, Admin and the Pay Calculator fill that cache one
-// MEMBER at a time, so a month the Calendar never loaded could come back holding one member's rows
-// and be drawn for everybody as a saved copy, a colleague's leave missing under "Saved copy". So a
-// month is a saved copy only where the Calendar's own every-member read of it once landed here.
-//
-// In localStorage, because the case is an OFFLINE OPEN — a new page load — and beside the cache it
-// describes (both per origin, cleared together). A device with NO record predates it, so the old rule
-// (rows mean a copy) stands there until its first whole read lands — no device loses its saved copy
-// to the change itself.
+// whichever query fetched it, and the leave panel, Admin and the Pay Calculator fill that cache one MEMBER at
+// a time — so a month the Calendar never loaded could come back with one member's rows and be drawn for
+// everybody as a saved copy, a colleague's leave missing. A month is a saved copy only where the Calendar's
+// own every-member read of it once landed here.
+// In localStorage, because the case is an OFFLINE OPEN — a new page load — beside the cache it describes
+// (both per origin, cleared together). A device with NO record keeps the old rule (rows mean a copy) until
+// its first whole read lands, so no device loses its saved copy to the change itself.
 const WHOLE_MONTHS = 'myb_cal_whole_months';
 /** How many months the record keeps, newest first — far beyond the few the Calendar reads at once. */
 const WHOLE_MONTHS_KEPT = 48;
@@ -418,13 +407,11 @@ export async function fetchOverridesForRangeFromCache(startStr, endStr, monthsWi
         if (!answerStillWanted(ticket)) return false;
         if (snapshot.empty) return false;
         const records = collectOverrideRecords(snapshot);
-        // Skip any month a SERVER read has already written. `reconcileRangeIntoCache` ranks records
-        // only against each OTHER, never against what is cached, so a local snapshot landing late could
-        // overwrite a fresher server record with an older one.
-        //
-        // It checks ownership without CLAIMING it, and that asymmetry is the point: an authoritative
-        // read issued earlier but still in flight must not find its month taken by a non-authoritative
-        // one, or the eviction pass — the only thing that removes a deleted override — would be skipped.
+        // Skip any month a SERVER read has already written: `reconcileRangeIntoCache` ranks records only
+        // against each OTHER, never against the cache, so a late local snapshot could overwrite a fresher
+        // server record. It checks ownership without CLAIMING it, on purpose: an authoritative read issued
+        // earlier and still in flight must not find its month taken by a non-authoritative one, or the
+        // eviction pass — the only thing that removes a deleted override — would be skipped.
         let changed = false;
         for (const { key, from, to } of _monthSlices(startStr, endStr)) {
             if (_monthOwner.has(key)) continue;
@@ -454,12 +441,11 @@ export async function fetchOverridesForRangeFromCache(startStr, endStr, monthsWi
  * @param {Function} [renderFn]
  */
 export async function ensureOverridesCached(year, month, renderFn) {
-    // Month navigation and the Team Week View both arrive here, so the gate covers them too — and
-    // it returns BEFORE claiming the month, or a navigation made while locked would mark the month
-    // fetched and the real read after unlocking would be skipped for the rest of the session.
-    // INSURANCE, and said so because no test fails without it: the read below is refused as it is
-    // issued, its failure stands down (THE READ TICKET), and a grant clears every claim. Kept as the
-    // one layer that depends on neither.
+    // Month navigation and Team Week View both arrive here, so the gate covers them too — returning BEFORE
+    // claiming the month, or a navigation while locked would mark it fetched and the real read after
+    // unlocking would be skipped for the session. INSURANCE, said so because no test fails without it: the
+    // read below is refused as issued, its failure stands down (THE READ TICKET), and a grant clears every
+    // claim. Kept as the one layer that depends on neither.
     if (!hasCalendarAccess()) return;
     const key = monthKey(year, month);
     if (fetchedMonths.has(key)) {
@@ -497,12 +483,10 @@ export async function ensureOverridesCached(year, month, renderFn) {
         const knownBefore = knowledgeOf(key);   // whether this failure changes it decides the repaint, below
         fetchedMonths.delete(key);  // Allow retry on next navigation
         if (_monthOwner.has(key)) {
-            // THIS DEVICE HOLDS THE SERVER'S EARLIER ANSWER, AND THE RE-CHECK FAILED (CALENDAR_DATA.md
-            // 18). The grid stays — real data beats none — but as the labelled saved copy, never current.
-            //
-            // ONLY WHERE THIS FAILURE IS THE NEWEST NEWS. If another read's answer landed for the month
-            // while this one was out, a slow, superseded failure must not un-confirm it — the ordering
-            // `_monthOwner` keeps for writes, applied to the claim.
+            // THIS DEVICE HOLDS THE SERVER'S EARLIER ANSWER, AND THE RE-CHECK FAILED (CALENDAR_DATA.md 18):
+            // the grid stays, as the labelled saved copy, never current — ONLY where this failure is the
+            // newest news. A slow, superseded failure must not un-confirm a month another read's answer has
+            // since landed for: the ordering `_monthOwner` keeps for writes, applied to the claim.
             if ((_monthOwner.get(key) || 0) === ownerAtIssue) noteCheckFailed(key);
             // A month forgotten for a retry ("Try again") comes back as the saved copy too, not as
             // the failure panel: pressing the button must not cost the member the grid they had.
@@ -550,10 +534,9 @@ function _repaintWaiters(waiters) {
 }
 
 /**
- * Returns a Set of shift-type strings that actually appear in the given month
- * for the given member, after applying roster pattern + Firestore overrides.
- * Used by updateLegend() to show/hide Spare, RDW, AL, and Absent legend items.
- * Result is memoised; cache cleared by fetchOverridesForRange() on new data.
+ * The Set of shift-type strings that appear in the month for the member, after the roster pattern and
+ * Firestore overrides — updateLegend() shows/hides Spare, RDW, AL and Absent by it. Memoised; cleared by
+ * fetchOverridesForRange() on new data.
  * @param {TeamMember} member
  * @param {number} year
  * @param {number} month - 0-indexed

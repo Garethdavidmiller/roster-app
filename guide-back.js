@@ -1,47 +1,39 @@
 // @ts-check
 /**
- * guide-back.js — points a guide's back links at the page you actually came FROM (v18.84).
+ * guide-back.js — points a guide's back links at the page you actually came FROM.
  *
- * Loaded as a CLASSIC script by all five guide pages (the guides load no shared.css, and only
- * guide-print.js as a module — see .claude/rules/guide-pages.md). No exports; it runs once on load.
+ * Loaded as a CLASSIC script by all five guide pages (the guides load no shared.css, and only guide-print.js
+ * as a module — see .claude/rules/guide-pages.md). No exports; it runs once on load.
  *
- * Why: each guide's ← is a hardcoded destination (the Staff, Railcard, Rangers and FIP guides → the
- * calendar, paycalc-guide → the pay calculator). That was harmless while guides opened in a new tab,
- * because the page you left survived in the original tab. Since v18.81 they navigate in the SAME tab
- * (the new-tab open was wrapping every guide in Android's Chrome Custom Tab / iOS's in-app Safari —
- * the "extra header at the top of all the guides" staff report), so opening the Railcard Guide from
- * Admin and tapping ← dumped you on the Calendar instead of back on Admin. In an installed iOS PWA
- * that arrow is the only back control there is.
+ * Why: each guide's ← is a hardcoded destination (the Staff, Railcard, Rangers and FIP guides → the calendar,
+ * paycalc-guide → the pay calculator), and guides open in the SAME tab (a new tab wrapped every guide in
+ * Android's Custom Tab / iOS's in-app Safari), so opening the Railcard Guide from Admin and tapping ← would
+ * land on the Calendar. In an installed iOS PWA that arrow is the only back control there is.
  *
- * How: nav-panel.js appends `?from=<page>` when it opens a guide; this rewrites the arrow to match.
- * The value is checked against an ALLOWLIST of the app's own pages, never used as a raw URL, so a
- * crafted `?from=` can't turn the back arrow into an off-site link. No `from` (a direct visit, a
- * bookmark, a shared link) leaves the authored href exactly as written.
+ * How: nav-panel.js appends `?from=<page>` when it opens a guide; this rewrites the arrow to match. The value
+ * is checked against an ALLOWLIST of the app's own pages, never used as a raw URL, so a crafted `?from=`
+ * can't turn the back arrow into an off-site link. No `from` (a direct visit, a bookmark, a shared link)
+ * leaves the authored href as written.
  *
- * THE FOOTER LINK FOLLOWS IT TOO (owner, Nov 2026). The Railcard, Rangers and FIP guides end with a
- * "← Back to calendar" link (`.guide-back-link`), and it ignored `?from=` while the header's ← obeyed
- * it — one page offering two different ways back. It now goes where the arrow goes and names that
- * page the way the arrow's label does ("← Back to Admin"); with no or an unknown `from` it stays
- * "← Back to calendar" to `./`, as authored.
+ * THE FOOTER LINK FOLLOWS IT TOO (owner, Nov 2026). The Railcard, Rangers and FIP guides end with a "← Back
+ * to calendar" link (`.guide-back-link`); it goes where the arrow goes and names that page as the arrow's
+ * label does ("← Back to Admin") — one page, one way back. With no or an unknown `from` it stays "← Back to
+ * calendar" to `./`.
  *
- * GOING BACK IS GOING BACK, WHERE THE PAGE BEFORE IS THE ONE NAMED (Nov 2026). A link to Admin is a
- * NEW visit to Admin, pushed on top of the guide. The drawer opens a guide by REPLACING its own
- * history entry (nav-panel.js), so after Admin → drawer → guide → ← the history read Admin, guide,
- * Admin — and the phone's Back, from Admin, landed on the guide again. So when the page this guide
- * was opened from IS the destination — same origin, same path, read from `document.referrer` — the
- * back links call `history.back()` instead, which returns to that entry and leaves nothing behind.
- * The href stays as the fallback, and is followed whenever that is not certain: no referrer, another
- * origin, a tab with no history, or a reader who has since moved within the guide (the FIP guide's
- * country links push a `#fragment` entry each, and `history.back()` from one of them would only go
- * back a country). The entry the guide LOADED on is marked in `history.state`, so the links know.
+ * GOING BACK IS GOING BACK, WHERE THE PAGE BEFORE IS THE ONE NAMED. A link to Admin is a NEW visit pushed on
+ * top of the guide, and the drawer opens a guide by REPLACING its own entry (nav-panel.js), so Admin → drawer
+ * → guide → ← would leave Admin, guide, Admin, and the phone's Back from Admin landed on the guide again. So
+ * when the page this guide was opened from IS the destination — same origin and path, from
+ * `document.referrer` — the back links call `history.back()`. The href stays as the fallback, followed
+ * whenever that is not certain: no referrer, another origin, a tab with no history, or a reader who has since
+ * moved within the guide (the FIP guide's country links push a `#fragment` entry each). The entry the guide
+ * LOADED on is marked in `history.state`, so the links know.
  *
- * ⚠ THE ALLOWLIST IS WRITTEN BY `npm run generate:copies` (26 Nov 2026), from scripts/app-pages.mjs
- * and the drawer's page names. It was hand-kept, and it fell a page behind (v22.48, external review):
- * `overtime.html` sent `?from=overtime.html` from the day it shipped, this file did not know the value,
- * and the arrow silently dropped a reviewer on the calendar. Nothing errors on an unrecognised `from`,
- * which is right for a hostile value and is exactly what hid a legitimate one. It stays a FIXED list in
- * this file, because the allowlist is what stops `?from=https://elsewhere` becoming the back arrow;
- * generated, it simply cannot miss a page. Never edit its rows by hand.
+ * ⚠ THE ALLOWLIST IS WRITTEN BY `npm run generate:copies`, from scripts/app-pages.mjs and the drawer's page
+ * names — hand-kept, it fell a page behind (`?from=overtime.html` dropped a reviewer on the calendar), and
+ * nothing errors on an unrecognised `from`, which is right for a hostile value and exactly what hid a
+ * legitimate one. It stays a FIXED list in this file, because the allowlist is what stops
+ * `?from=https://elsewhere` becoming the back arrow. Never edit its rows by hand.
  */
 (function () {
     'use strict';

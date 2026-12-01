@@ -1,18 +1,17 @@
 // @ts-check
 /**
- * trains-cards.js — paints each card of trains.html from the page's state: the overview, the changes
- * list, Find a train (the one lookup: a station and a time, or a time alone), the station picker and card,
- * Last trains and the stopping grid.
+ * trains-cards.js — paints each card of trains.html from the page's state: the overview, the changes list,
+ * Find a train (the one lookup: a station and a time, or a time alone), the station picker and card, Last
+ * trains and the stopping grid.
  *
- * Split from trains-app.js, which keeps the page's STATE and its wiring — which view is on screen,
- * what a press changes, focus after a redraw. Here, each card reads the timetables through
- * trains-stations.js and trains-headlines.js, takes its words from trains-render.js, and is written
- * to the page; nothing here decides what is on screen or reads the network.
+ * trains-app.js keeps the page's STATE and wiring — which view is on screen, what a press changes, focus
+ * after a redraw. Here, each card reads the timetables through trains-stations.js and trains-headlines.js,
+ * takes its words from trains-render.js, and is written to the page; nothing here decides what is on screen
+ * or reads the network.
  *
- * Every painter reads `phase()` afresh, never a value kept from an earlier render, so a page left
- * open over the change turns with it (trains-app.js → "On and after the change"). And every HTML
- * write goes through `setHTML`, which skips an unchanged region, so a live region is not announced
- * again for a press that did not change it.
+ * Every painter reads `phase()` afresh, never a value kept from an earlier render, so a page left open over
+ * the change turns with it (trains-app.js → "On and after the change"). Every HTML write goes through
+ * `setHTML`, which skips an unchanged region, so a live region is not announced again for a press that did not change it.
  */
 
 import { lsGet, lsSet } from './ls.js';
@@ -71,11 +70,11 @@ export function renderOverview(p) {
     if (partial) { partial.toggleAttribute('hidden', DEC_STOPS_KNOWN); partial.textContent = partialStopsNote(); }
     // Chiltern's further changes are not in its books; the note, worded from their dates, goes once they end.
     const festive = el('trFestive');
-    // No Chiltern train runs on Christmas Day (owner, 28 Nov 2026): said first, on the day, over the books' ordinary Friday.
-    // Only inside the festive weeks this note is worded for: on a later Christmas Day it opened the note
-    // again, still naming THIS year's further changes, which by then had ended a year before.
-    // "Today" is the CALENDAR's: from 00:00 to 03:00 on the 26th the railway day is still the 25th, and the line stood on
-    // Boxing Day's calendar date — and was missing for the first three hours of Christmas Day itself.
+    // No Chiltern train runs on Christmas Day (owner, 28 Nov 2026): said first, on the day, over the books'
+    // ordinary Friday — and only inside the festive weeks this note is worded for, or a later Christmas Day
+    // would reopen a note naming changes a year gone. "Today" is the CALENDAR's: from 00:00 to 03:00 on the
+    // 26th the railway day is still the 25th, and by the railway day the line stood on Boxing Day and was
+    // missing for Christmas Day's first three hours.
     const christmas = p.festive && holidayOf(londonNow()) === 'Christmas Day' ? `<strong>${NO_TRAINS_TODAY}</strong> ` : '';
     if (festive) { festive.hidden = !p.festive; setHTML(festive, christmas + renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL)); }
     // "What changed … from 13 December" read as a change still going on; it happened ON the day (words review, Nov 2026).
@@ -94,9 +93,8 @@ export function renderChanges(state) {
 }
 
 /**
- * The journey box's station chips, under the box on a wide screen (trains.css shows them from 1024px): the busiest
- * stations of the timetable running, as the Stations tab offers them, each opening its station's card — what the
- * desktop's "Jump to a station" card did until the two lookups became one (Nov 2026).
+ * The journey box's station chips, under the box on a wide screen (trains.css shows them from 1024px): the
+ * busiest stations of the timetable running, as the Stations tab offers them, each opening its station's card.
  * @param {PageState} state @param {ReturnType<typeof phase>} p
  */
 export function renderJump(state, p) {
@@ -157,12 +155,11 @@ export function renderStationCard(state) {
 }
 
 /**
- * A time with its a.m. or p.m. still to come: "5.15 ", "5 " (words review, Nov 2026). The answer the box
- * gave a keystroke ago stands until the tail is typed — "5 " otherwise put the hint, "Type a time like…",
- * up on the way to "5 pm" and the polite live region read it out. A tail begun, "5.15p" or "515a", is no
- * longer pending: it is a time (`parseTypedTime`), answered as one — kept pending, "5.15p" left the last
- * answer up beneath it indefinitely, a 05:15 one (24-hour check, 22 Nov 2026). Only an hour that CAN
- * take a.m. or p.m. (1 to 12): "17:15 " is not waiting for anything.
+ * A time with its a.m. or p.m. still to come: "5.15 ", "5 ". The answer the box gave a keystroke ago stands
+ * until the tail is typed — else "5 " put the hint, "Type a time like…", up on the way to "5 pm", and the
+ * polite live region read it out. A tail begun, "5.15p" or "515a", is no longer pending: it is a time
+ * (`parseTypedTime`), answered as one (kept pending, "5.15p" left a 05:15 answer up beneath it). Only an hour
+ * that CAN take a.m. or p.m. (1 to 12): "17:15 " is not waiting for anything.
  * @param {string} raw  the box's value, untrimmed — a trailing space is part of the question
  * @returns {boolean}
  */
@@ -187,17 +184,19 @@ const DATES = Object.freeze({ change: CHANGE_DATE, festiveUntil: FURTHER_CHANGES
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /**
- * THE ONE LOOKUP (owner, Nov 2026: "bring the existing time and station lookups together"). One box takes where
- * the customer is going and, if they say, when — "Aylesbury, after 17:15" — and answers with the first train there
- * (trains-journey.js, trains-render-journey.js → `renderJourney`). A TIME ALONE is answered as it always was, "what happens
- * to the 17:15?", the two timetables side by side for the day chosen (`lookupHtml`).
+ * THE ONE LOOKUP (owner, Nov 2026: "bring the existing time and station lookups together"). One box takes
+ * where the customer is going and, if they say, when — "Aylesbury, after 17:15" — and answers with the first
+ * train there (trains-journey.js, trains-render-journey.js → `renderJourney`). A TIME ALONE is answered "what
+ * happens to the 17:15?", the two timetables side by side for the day chosen (`lookupHtml`).
  *
- * The journey is for a DATE: the day the question names ("tomorrow", "on Saturday": `dayDate`), else today's railway
- * day while the day chosen is today's kind, else the next date of the kind chosen (`journeyDate`) — and from now, today, when no time is given. In the small hours a time typed that
- * has gone on the railway day is the next one to come (`journeyDateAt`): at 01:00, "after 08:00" is this morning's.
+ * The journey is for a DATE: the day the question names ("tomorrow", "on Saturday": `dayDate`), else today's
+ * railway day while the day chosen is today's kind, else the next date of the kind chosen (`journeyDate`) —
+ * and from now, today, when no time is given. In the small hours a time typed that has gone on the railway
+ * day is the next one to come (`journeyDateAt`): at 01:00, "after 08:00" is this morning's.
  *
- * "THE NEXT TRAIN" COUNTS THE MINUTE NOW: a train leaving at 17:30 is still the answer at 17:30:40 — it may be at
- * the platform — and is gone from 17:31:00, when the page's redraw comes on the minute (trains-app.js → `onEachMinute`).
+ * "THE NEXT TRAIN" COUNTS THE MINUTE NOW: a train leaving at 17:30 is still the answer at 17:30:40 — it may
+ * be at the platform — and is gone from 17:31:00, when the page's redraw comes on the minute (trains-app.js →
+ * `onEachMinute`).
  * @param {PageState} state
  */
 export function renderLookup(state, { submit = false } = {}) {
@@ -206,9 +205,9 @@ export function renderLookup(state, { submit = false } = {}) {
 }
 
 /**
- * The question the answer on screen is for, trimmed — '' when the box is clear. An answer is kept for an a.m./p.m.
- * still to come only when it is THIS question's: "Banbury 5.15 ", typed over "Aylesbury" in one go and Entered,
- * left Aylesbury's 17:30 on screen beneath it.
+ * The question the answer on screen is for, trimmed — '' when the box is clear. An answer is kept for an
+ * a.m./p.m. still to come only when it is THIS question's: "Banbury 5.15 ", typed over "Aylesbury" and
+ * Entered, must not leave Aylesbury's 17:30 beneath it.
  */
 let answeredFor = '';
 
@@ -221,9 +220,8 @@ function answerLookup(state, submit) {
     const typed = raw.trim();
     const result = el('trLookupResult');
     // An a.m./p.m. still being typed keeps the answer on screen (`amPmPending`) — for the day it answered,
-    // and only when there is one: a day tab pressed meanwhile, or a box empty until now, answers afresh.
-    // Only THIS question's answer is kept: another question's is cleared, never left beside it (`answeredFor`).
-    // Enter answers at once (`submit`).
+    // and only when there is one: a day tab pressed meanwhile, or a box empty until now, answers afresh. Only
+    // THIS question's answer is kept; another's is cleared (`answeredFor`). Enter answers at once (`submit`).
     if (!submit && amPmPending(raw) && lookupDay === state.day && result?.innerHTML) {
         if (answeredFor === typed) return;
         answeredFor = ''; lookupKey = '';

@@ -1,25 +1,24 @@
 // @ts-check
 /**
- * calendar-day-sheet.js — the day panel's LIFT on a phone (owner, 29 Nov 2026): while the day panel is a bottom
- * sheet, the tapped day is kept in view above it.
+ * calendar-day-sheet.js — the day panel's LIFT on a phone (owner, 29 Nov 2026): while the day panel is a
+ * bottom sheet, the tapped day is kept in view above it.
  *
  * Owns: the lift (`liftDayAboveSheet`) and the decision it makes as a pure function (`liftFor`, for
  * calendar-day-sheet.test.mjs).
- * Does NOT own: the sheet — whether a panel is one, and the drag on its handle — which is every sheet's, in
- * sheet-drag.js (moved there when the pickers became sheets too), nor its shape and slide (shared.css,
- * `.lb-sheet`), the panel's content (calendar-al-lightbox.js) or its lifecycle (`createLightbox`, overlay.js).
+ * Does NOT own: the sheet — whether a panel is one, and the drag on its handle — which is every sheet's
+ * (sheet-drag.js), nor its shape and slide (shared.css, `.lb-sheet`), the panel's content
+ * (calendar-al-lightbox.js) or its lifecycle (`createLightbox`, overlay.js).
  *
- * THE TAPPED DAY STAYS ABOVE THE SHEET — the day panel's alone: every other sheet opens from a button, so it
+ * THE TAPPED DAY STAYS ABOVE THE SHEET — the day panel's alone: every other sheet opens from a button and
  * lifts nothing, and index.css keys the lift to `#dayDetailLightbox`. A sheet rises over the last weeks of
- * the month, which is where a day near the end of it is. So before the open the sheet's height is measured
- * (the overlay shown for one synchronous read, invisible, nothing painted between) and the page's
- * `.container` is given the lift that clears the day, `--dd-lift`; index.css raises the page by it while
- * the sheet is up and settles it back as the sheet leaves. A TRANSFORM, NOT A SCROLL, for two reasons
- * measured on a 375×812 phone: the Calendar there scrolls only 58px, against the 238px a last-row day needs;
- * and `createLightbox` fixes the body at the scroll it finds and restores that scroll on close (overlay.js,
- * `lockBodyScroll`), so a scroll made for the sheet would have to live inside the lock. The transform leaves
- * the lock alone and the page returns to exactly where it was. A day already clear of the sheet lifts
- * nothing, and no lift takes the day's own top off the screen.
+ * the month, where a day near its end is. So before the open the sheet's height is measured (the overlay
+ * shown for one synchronous read, invisible, nothing painted between) and the page's `.container` is given
+ * the lift that clears the day, `--dd-lift`; index.css raises the page by it while the sheet is up and
+ * settles it back as the sheet leaves. A TRANSFORM, NOT A SCROLL, measured on a 375×812 phone: the Calendar
+ * there scrolls only 58px, against the 238px a last-row day needs; and `createLightbox` fixes the body at the
+ * scroll it finds and restores it on close (overlay.js, `lockBodyScroll`), so a scroll would have to live
+ * inside the lock. The transform leaves the lock alone and the page returns to exactly where it was. A day
+ * already clear of the sheet lifts nothing, and no lift takes the day's own top off the screen.
  */
 
 import { isSheet } from './sheet-drag.js';

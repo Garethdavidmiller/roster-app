@@ -43,22 +43,20 @@ const countWords = (/** @type {number} */ was, /** @type {number} */ is) => {
 };
 
 /**
- * One sentence a member of staff can repeat, then the rest of what changed. The order is the order of
- * what matters to a passenger: whether there is a service at all, how often, how many, then when. Every
- * claim is one the figures table beside it shows, so the sentence can never say something the numbers
- * do not. Coming back, the minutes are when trains leave the station on the card (`boardingTime`).
+ * One sentence a member of staff can repeat, then the rest of what changed. The order is what matters to a
+ * passenger: whether there is a service at all, how often, how many, then when. Every claim is one the
+ * figures table beside it shows, so the sentence can never say something the numbers do not. Coming back, the
+ * minutes are when trains leave the station on the card (`boardingTime`).
  *
- * THE REST IS SAID TOO, BOTH WAYS (external reviews, 15 and 18 Nov 2026). The sentence chose one fact,
- * so Aylesbury's card read "6 more trains a day: 47, was 41." above a table whose first train moved 34
- * minutes earlier and whose fastest journey grew from 51 minutes to 53 — the one fact a colleague
- * repeated was the good one. `also` carries each of the others that clears its bar (`balanceFacts`).
+ * THE REST IS SAID TOO, BOTH WAYS. A sentence that chooses one fact repeats the good one: Aylesbury's card
+ * read "6 more trains a day: 47, was 41." above a first train 34 minutes earlier and a fastest journey grown
+ * from 51 minutes to 53. `also` carries each of the others that clears its bar (`balanceFacts`).
  *
- * WHERE THE WEEKDAYS DISAGREE, `days` NAMES THE DAYS (see the header): the sentence is the real day's,
- * so it says whose — "Tuesday to Thursday, 1 fewer train a day: 46, was 47." — and each other group
- * of days gets one line after the rest: its count, then whatever of its own balance the lines above
- * do not already say, as one sentence its days begin — "Mondays and Fridays, 1 more train a day: 55,
- * was 54; fastest journey 2 minutes longer: 24 min, was 22." One sentence, not two, because a second
- * would read as every day's.
+ * WHERE THE WEEKDAYS DISAGREE, `days` NAMES THE DAYS (the header): the sentence is the real day's, so it says
+ * whose — "Tuesday to Thursday, 1 fewer train a day: 46, was 47." — and each other group of days gets one
+ * line after the rest: its count, then whatever of its own balance the lines above do not say, as one
+ * sentence its days begin — "Mondays and Fridays, 1 more train a day: 55, was 54; fastest journey 2 minutes
+ * longer: 24 min, was 22." One sentence, because a second would read as every day's.
  * @param {StationSummary} now
  * @param {StationSummary|null} dec
  * @param {PairedTrain[]|null} trains
@@ -128,14 +126,13 @@ function leadOf(now, dec, trains, dir, change, started) {
     if (sameRegularity(now, dec) && now.minutes.join() !== dec.minutes.join()) {
         return { tone: 'moved', kind: 'minutes', text: `Same number of trains a day. In the daytime they leave at ${minutesWords(dec.minutes)} past the hour, was ${minutesWords(now.minutes)}.` };
     }
-    // A train that leaves on time but gets there later is a change too: "No change." sat above
-    // "Fastest journey 159 → 164 min" at Cradley Heath (v24.83). Counted on one real day, as every count
-    // on the card is: the list below shows a Mondays-and-Fridays train AND its Tuesday-to-Thursday twin,
-    // and counting both said "7 are different" at Islip, where 6 are on any one day (18 Nov 2026).
-    // And it counts DECEMBER'S trains that differ: a kept train that moved, at either end, and a train
-    // new to this station. A stop moved from one train to another is one change, not two — counting the
-    // train that stops calling AND the one that starts said "11 are different" at Kings Sutton, of a
-    // day of 10 (Trains review, Nov 2026). With the count held, every train that leaves the list is
+    // A train that leaves on time but gets there later is a change too ("No change." must not sit above
+    // "Fastest journey 159 → 164 min"). Counted on one real day, as every count on the card is: the list
+    // shows a Mondays-and-Fridays train AND its Tuesday-to-Thursday twin, and counting both overstates
+    // (Islip: 7 for 6).
+    // It counts DECEMBER'S trains that differ: a kept train that moved, at either end, and a train new to
+    // this station. A stop moved from one train to another is one change, not two (counting both said "11 are
+    // different" at Kings Sutton, of a day of 10). With the count held, every train that leaves the list is
     // matched by one that joins it, so the joiners are the whole story.
     const moved = (trains ?? []).filter(t => runsOn(t.days, REAL_DAY) && t.dec && (!t.now
         || t.kind !== 'same' || (/** @type {StationTrain} */ (t).farShift ?? 0) !== 0)).length;
@@ -144,12 +141,12 @@ function leadOf(now, dec, trains, dir, change, started) {
 }
 
 /**
- * The rest of what the figures table says changed, as sentences to go after the verdict's own: the
- * day's count when the sentence was about the daytime, the fastest journey, and the first and last
- * train — each only past its bar (`EDGE_SHIFT_MIN`, `JOURNEY_SHIFT_MIN`), each with both figures, as
- * the sentence has. The facts that go the sentence's way come first, then the ones that go against it,
- * so a gain is never said without its cost — "6 more trains a day" is followed by the earlier first
- * train, then the longer fastest journey. A sentence that leans neither way takes the gains first.
+ * The rest of what the figures table says changed, as sentences after the verdict's own: the day's count when
+ * the sentence was about the daytime, the fastest journey, and the first and last train — each only past its
+ * bar (`EDGE_SHIFT_MIN`, `JOURNEY_SHIFT_MIN`), each with both figures. The facts that go the sentence's way
+ * come first, then the ones against it, so a gain is never said without its cost — "6 more trains a day" is
+ * followed by the earlier first train, then the longer fastest journey. A sentence that leans neither way
+ * takes the gains first.
  * @param {StationSummary} now
  * @param {StationSummary} dec
  * @param {{ tone: string, kind: string }} lead
@@ -208,21 +205,21 @@ export function rateWords(s, { short = false } = {}) {
 }
 
 /**
- * Whether one station's daytime times, today and from the change, can be compared minute for minute:
- * the same number of times repeat in most hours on both sides, so a difference is a train that MOVED.
- * A train whose minute only wobbles stops "repeating" without going anywhere — Beaconsfield's December
- * :13 arrival is :10 in two hours of six — and comparing lists of different lengths said "from :13 and :39 to :39" of a
- * station that keeps all three trains an hour (v24.80, seen once December's stops were known).
+ * Whether one station's daytime times, today and from the change, can be compared minute for minute: the same
+ * number of times repeat in most hours on both sides, so a difference is a train that MOVED. A train whose
+ * minute only wobbles stops "repeating" without going anywhere (Beaconsfield's December :13 is :10 in two
+ * hours of six), and comparing lists of different lengths said "from :13 and :39 to :39" of a station keeping
+ * all three trains an hour.
  * @param {StationSummary} now
  * @param {StationSummary} dec
  */
 export const sameRegularity = (now, dec) => now.minutes.length > 0 && now.minutes.length === dec.minutes.length;
 
 /**
- * Trains an hour as the card's figures cell states it: the typical hour, with the exception as small
- * print (`hourNote`) — "2", "2 (1 in some hours)", "1 (none in one hour)" — or, where no count is
- * shared by most hours, the range itself: "1 to 3", "1 every 2 hours". A rounded average said "2" of a
- * station with two one-train hours; a tie broken upwards said "3" of 3, 3, 2, 2, 1, 1 (v24.83).
+ * Trains an hour as the card's figures cell states it: the typical hour, with the exception as small print
+ * (`hourNote`) — "2", "2 (1 in some hours)", "1 (none in one hour)" — or, where no count is shared by most
+ * hours, the range itself: "1 to 3", "1 every 2 hours". Never a rounded average (it said "2" of a station
+ * with two one-train hours) or a tie broken upwards ("3" of 3, 3, 2, 2, 1, 1).
  * @param {StationSummary} s
  * @returns {string}
  */

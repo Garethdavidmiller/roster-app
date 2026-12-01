@@ -73,16 +73,11 @@ export function unlockBodyScroll() {
 }
 
 /**
- * Open a one-time NOTICE only if nothing else is on screen — otherwise leave it for the next load.
- *
- * A notice is dismissed once and then never shown again, so it must never appear stacked behind (or
- * in front of) another overlay: the reader either cannot see it, or cannot see what it covered.
- * Returning without opening leaves the notice UNSEEN and UNARCHIVED — the "seen" flag is written in
- * `onClose`, which cannot run — so it simply gets its turn next time.
- *
- * Which one wins when two are due is DOM/registration order, and that is fine: the point is that
- * exactly one shows per load, not which. The `new-notice` skill's actionable pattern already had
- * this guard inline; the close-only pattern (which both of the app's current notices use) did not.
+ * Open a one-time NOTICE only if nothing else is on screen — otherwise leave it for the next load. A notice
+ * is dismissed once and never shown again, so it must never appear stacked behind (or in front of) another
+ * overlay. Returning without opening leaves it UNSEEN and UNARCHIVED — the "seen" flag is written in
+ * `onClose`, which cannot run — so it gets its turn next time. Which of two due notices wins is
+ * DOM/registration order: the point is exactly one per load, not which.
  * @param {{ open: (...a: any[]) => void }} lightbox - the createLightbox handle
  * @returns {boolean} true if it opened
  */
@@ -141,10 +136,10 @@ export function dismissOverlay(el, { onKey, focusReturn, afterClose, backHandler
 }
 
 /**
- * Close on a tap on the BACKDROP: a press and a release on the overlay itself. A mouse drag that starts
- * inside the card and ends on the backdrop — selecting a prompt's text — arrives as a `click` on the
- * overlay too, because a click goes to the nearest element the press and the release share, and it
- * closed the prompt under the selection. A click with no press seen (one made in code) still counts.
+ * Close on a tap on the BACKDROP: a press and a release on the overlay itself. A mouse drag from inside the
+ * card to the backdrop — selecting a prompt's text — arrives as a `click` on the overlay (the nearest element
+ * press and release share), and must not close the prompt under the selection. A click with no press seen
+ * (one made in code) still counts.
  * @param {Element} overlay
  * @param {() => void} close
  */

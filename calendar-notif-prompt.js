@@ -7,37 +7,27 @@
  *     self-heal in notif.js), and show nothing;
  *   · permission never ASKED → show the one-off `#notifPrompt` strip on the Calendar, once per
  *     device, and never again once it has been answered either way.
- *
- * ── WHY IT LEFT THE COORDINATOR ────────────────────────────────────────────────────────
- *
- * Because calendar-app.js stood four lines under its ratchet and this was the largest self-contained
- * thing in it: an IIFE that closed over nothing the coordinator owns — it needed notif.js, ls.js,
- * the auth promise and the access type, and the last two now arrive as arguments, exactly the shape
- * install-prompt.js already takes. Moving it BEFORE the next Calendar rule arrives is the ratchet
- * working as designed; moving it under the pressure of that rule would have been the alternative.
+ * Kept out of calendar-app.js: it closes over nothing the coordinator owns — notif.js, ls.js, the auth
+ * promise and the access type, the last two passed in, the shape install-prompt.js takes.
  *
  * ── THE TWO ACCESS RULES ─────────────────────────────────────────────────────────────────────────
- *
  * Both halves run for `named` access only:
  *   1. RENEWAL re-stamps the subscription's `owner` with the current Firebase uid, so it runs only
  *      as a member whose own subscription it is.
  *   2. THE PROMPT is offered to a member signed in by name: somebody who wants notifications wants
  *      them on their own phone, where they are signed in.
- * Both are gated on AUTH rather than access: a lapsed subscription re-subscribes, which is a
- * Firestore write. (The rule was written for the retired staff PIN's shared viewer, whose uid was
- * the same on every office PC; an anonymous `open` mode went at v24.34.)
+ * Both are gated on AUTH rather than access: a lapsed subscription re-subscribes, which is a Firestore write.
  *
  * ── TWO ORDERINGS THAT MUST SURVIVE AN EDIT ─────────────────────────────────────────────────────
+ * `notifSupported()` is checked FIRST: it folds in the `'Notification' in window` test, so in a plain iOS
+ * Safari tab (no Notification global) we return before touching `Notification.permission`, which threw
+ * unguarded at module top level and took the nav panel, error reporter and keyboard navigation down with it.
+ * And `requestPermission()` runs INSIDE the tap, before any await: iOS/WebKit silently rejects a request
+ * outside a user gesture and Chrome demotes it to the quiet UI. Only the Firestore subscription SAVE needs
+ * auth, and that comes after.
  *
- * `notifSupported()` is checked FIRST. It folds in the `'Notification' in window` test, so in a
- * plain iOS Safari tab (no Notification global) we return before touching `Notification.permission`
- * — reading it unguarded threw at module top level and took the nav panel, error reporter and
- * keyboard navigation down with it. And `requestPermission()` runs INSIDE the tap, before any await:
- * iOS/WebKit silently rejects a request outside a user gesture and Chrome demotes it to the quiet
- * UI. Only the Firestore subscription SAVE needs auth, and that comes after.
- *
- * The coordinator wires this BEFORE install-prompt.js, which hides this strip when it shows its
- * own — one ask at a time, install first. That precedence is install-prompt.js's to argue.
+ * The coordinator wires this BEFORE install-prompt.js, which hides this strip when it shows its own — one ask
+ * at a time, install first. That precedence is install-prompt.js's to argue.
  */
 import { notifSupported, getNotifState, enableNotifications, onPagesMirror } from './notif.js';
 import { lsGet, lsSet } from './ls.js';
@@ -48,10 +38,9 @@ import { teamMembers } from './roster-data.js';
 import { sentPayReminder } from './pay-audience.js';
 
 /**
- * Say what the strip will bring THIS member: the pay reminder goes to CEA and CES only
- * (`sentPayReminder`, pay-audience.js — the server's own rule, which Settings asks too), and the offer
- * promised it to everybody. Its ending is index.html's; this shows it or
- * not. Asked when the strip is shown, because a member signing in at the front door has no session before then.
+ * Say what the strip will bring THIS member: the pay reminder goes to CEA and CES only (`sentPayReminder`,
+ * pay-audience.js — the server's own rule, which Settings asks too). Its ending is index.html's; this shows
+ * it or not. Asked when the strip is shown, because a member signing in at the front door has no session before then.
  */
 function sayWhatItBrings() {
     const pay = sentPayReminder(teamMembers.find(m => m.name === getSession()?.name) ?? null);
@@ -79,11 +68,9 @@ function announce(words) {
  *   asynchronously.
  */
 export function initNotifPrompt({ authReady, getAccessType }) {
-    // Guard support FIRST. notifSupported() folds in the `'Notification' in window` check and the
-    // iOS-standalone rule, so in a plain iOS Safari tab (where the Notification global is absent)
-    // we return before ever touching `Notification.permission` — reading it unguarded threw a
-    // ReferenceError at module top level, aborting the rest of the module (nav panel, error
-    // reporter, keyboard nav). Do not reorder this below the permission checks.
+    // Guard support FIRST (the header): in a plain iOS Safari tab `Notification.permission` read unguarded
+    // throws at module top level, aborting the nav panel, error reporter and keyboard nav. Do not reorder
+    // this below the permission checks.
     if (!notifSupported()) return;
 
     // Already granted — getNotifState() handles VAPID rotation and keeps the
@@ -101,10 +88,10 @@ export function initNotifPrompt({ authReady, getAccessType }) {
 
     if (Notification.permission === 'denied') return;
     if (lsGet(NOTIF_PROMPT_DONE)) return;
-    // NOT ON THE PAGES MIRROR (owner, 26 Nov 2026). A subscription made there belongs to an address that
-    // will close; the move notice sends the member to the main address, where this strip asks instead
-    // (another origin, with its own storage, so nothing is flagged here). The renewal above still runs
-    // on the mirror: a device already subscribed there keeps working until the member turns it off.
+    // NOT ON THE PAGES MIRROR (owner, 26 Nov 2026). A subscription made there belongs to an address that will
+    // close; the move notice sends the member to the main address, where this strip asks instead (another
+    // origin, with its own storage, so nothing is flagged here). The renewal above still runs on the mirror:
+    // a device already subscribed there keeps working until the member turns it off.
     if (onPagesMirror()) return;
 
     const prompt     = document.getElementById('notifPrompt');
@@ -116,9 +103,8 @@ export function initNotifPrompt({ authReady, getAccessType }) {
     // Offered to NAMED sessions only, and only once access is settled: a staff member who
     // wants notifications wants them on their own phone, where they are signed in.
     authReady.then(() => {
-        // Same rule as the renewal above: a named member only — and not once the install notice has
-        // taken this visit's ask (it hides this strip when it yields; this keeps the strip from
-        // landing AFTER that, v24.96).
+        // A named member only, as for the renewal — and not once the install notice has taken this visit's
+        // ask (it hides this strip when it yields; this keeps the strip from landing AFTER that).
         if (getAccessType() !== 'named' || installNoticeHasTheVisit()) return;
         sayWhatItBrings();
         _prompt.style.display = 'flex';
@@ -132,16 +118,13 @@ export function initNotifPrompt({ authReady, getAccessType }) {
     });
 
     /**
-     * GRANTED, BUT NOT SWITCHED ON. The system said yes and the
-     * subscription still failed — no signal (the Calendar works offline), or a push service that
-     * would not register — and `enableNotifications` answers 'off-lapsed'. The strip had already
-     * gone, and with permission now 'granted' it is never offered again (the granted branch above
-     * only renews), so the member believed they would be told about the Huddle and the pay cut-off
-     * and were not. It comes back saying so instead: its second line (index.html), with Turn on to try
-     * again and where to try later. Spoken as well as shown, through the Calendar's polite announcer:
-     * the strip was off the page while the system asked, so a screen reader has nothing to notice it
-     * coming back by. Access is asked again first — a Calendar re-locked while the system asked is no
-     * longer a member's, and the strip's first showing asks the same.
+     * GRANTED, BUT NOT SWITCHED ON. The system said yes and the subscription still failed — no signal (the
+     * Calendar works offline), or a push service that would not register — and `enableNotifications` answers
+     * 'off-lapsed'. With permission 'granted' the strip is never offered again (the granted branch only
+     * renews), so the member would believe they will be told about the Huddle and the pay cut-off. It comes
+     * back saying so: its second line (index.html), with Turn on to try again and where to try later. Spoken
+     * as well as shown, through the polite announcer, since it was off the page while the system asked.
+     * Access is asked again first — a Calendar re-locked meanwhile is no longer a member's.
      */
     function showFailed() {
         if (getAccessType() !== 'named') return;
@@ -159,26 +142,23 @@ export function initNotifPrompt({ authReady, getAccessType }) {
     enableBtn.addEventListener('click', async () => {
         hide();
         try {
-            // Request the permission FIRST, inside the click's transient user activation.
-            // Awaiting an auth round-trip first ran requestPermission outside the gesture:
-            // iOS/WebKit silently rejects a no-gesture request and Chrome demotes it to the quiet
-            // UI, so the tap did nothing. Only the Firestore subscription SAVE needs auth.
+            // Request the permission FIRST, inside the click's transient user activation: run after an auth
+            // round trip, iOS/WebKit silently rejects it and Chrome demotes it to the quiet UI, so the tap does nothing.
             const perm = await Notification.requestPermission();
             if (perm !== 'granted') {
                 lsSet(NOTIF_PROMPT_DONE, '1');   // asked and declined — don't re-prompt
                 return;
             }
-            // GRANTED: the done flag is notif.js's to set, once the subscription is SAVED (`subscribe`).
-            // So a subscription that fails leaves it unset and the strip comes back saying so
-            // (`showFailed`) — both halves of "Enable answers it" (.claude/rules/calendar.md).
-            // Already resolved — the prompt is only shown from inside a `authReady`
-            // callback — but kept so the gesture/auth ordering above stays explicit at the one
-            // place it matters.
+            // GRANTED: the done flag is notif.js's to set, once the subscription is SAVED (`subscribe`), so a
+            // subscription that fails leaves it unset and the strip comes back saying so (`showFailed`) —
+            // both halves of "Enable answers it" (.claude/rules/calendar.md). Already resolved (the prompt is
+            // shown only from inside an `authReady` callback), but kept so the gesture/auth ordering stays
+            // explicit where it matters.
             await authReady;
-            // Permission already granted → straight to subscribe. Its answer is READ: 'off-lapsed'
-            // is a subscription that failed, and the strip says so rather than vanishing.
-            // And 'on' is SAID (owner, 26 Nov 2026): the strip leaves the screen as the system asks, so a
-            // screen reader heard nothing come of the tap.
+            // Permission already granted → straight to subscribe. Its answer is READ: 'off-lapsed' is a
+            // subscription that failed, and the strip says so rather than vanishing. And 'on' is SAID (owner,
+            // 26 Nov 2026): the strip left the screen as the system asked, so a screen reader heard nothing
+            // come of the tap.
             const answer = await enableNotifications();
             if (answer === 'off-lapsed') showFailed();
             else if (answer === 'on') announce('Notifications are on.');

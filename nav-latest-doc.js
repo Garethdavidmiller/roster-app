@@ -1,15 +1,15 @@
 // @ts-check
 /**
- * nav-latest-doc.js — The drawer's two document rows, the Circular and the Newsletter: one tap opens the latest
- * issue in a new tab, or says in the drawer's info panel why it cannot.
+ * nav-latest-doc.js — The drawer's two document rows, the Circular and the Newsletter: one tap opens the
+ * latest issue in a new tab, or says in the drawer's info panel why it cannot.
  *
- * Moved out of nav-panel.js (25 Nov 2026), which builds one opener per `initNavPanel` and calls it from its
- * delegated click. What a tap must get right, each argued where it is decided below: the document GATE before
- * the blank tab opens (`canReadDocuments`); the blank tab opened ON the gesture, so Safari does not call the
- * later navigation a popup; ONE budget for the read and the short-lived link; an access refusal told apart from
- * a connection fault; a phone that gives no tab back (an installed iOS app) handed to the Calendar's in-app
- * viewer through the drawer's own link path; and every late answer dropped unless THIS drawer is still the
- * open surface — a rebuilt drawer (`resetNavPanel`) removes the old element, so `panel.isConnected` says so.
+ * nav-panel.js builds one opener per `initNavPanel` and calls it from its delegated click. What a tap must
+ * get right, each argued where it is decided below: the document GATE before the blank tab opens
+ * (`canReadDocuments`); the blank tab opened ON the gesture, so Safari does not call the later navigation a
+ * popup; ONE budget for the read and the short-lived link; an access refusal told apart from a connection
+ * fault; a phone that gives no tab back (an installed iOS app) handed to the Calendar's in-app viewer through
+ * the drawer's own link path; and every late answer dropped unless THIS drawer is still the open surface — a
+ * rebuilt drawer (`resetNavPanel`) removes the old element, so `panel.isConnected` says so.
  */
 
 import { isSafeStorageUrl, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
@@ -39,32 +39,28 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
     let _docFetching = false;
 
     /**
-     * Failure/no-doc fallback for _openLatestDoc, GUARDED on the drawer still being the open
-     * surface: the fetch can settle up to 8s later, and over App Notices or About it would unlock
-     * THAT lightbox's scroll and stack on its history entry. If the panel is no longer open, the
-     * fallback is dropped (the spinner was already cleared by the .finally).
+     * Failure/no-doc fallback for _openLatestDoc, GUARDED on the drawer still being the open surface: the
+     * fetch can settle up to 8s later, and over App Notices or About it would unlock THAT lightbox's scroll
+     * and stack on its history entry. Otherwise dropped (the .finally already cleared the spinner).
      * @param {HTMLElement} triggerEl @param {string} [msg]
      */
     function _docFailureFallback(triggerEl, msg) {
-        // …and only THIS drawer: a slow read that answers after `resetNavPanel` rebuilt the drawer belongs
-        // to one no longer on the page, and closing "the open drawer" then closed the new one's state
-        // under it — Escape stopped working (review, 21 Nov 2026). A rebuild removes the old element.
+        // …and only THIS drawer: a slow read answering after `resetNavPanel` rebuilt the drawer belongs to
+        // one no longer on the page, and closing "the open drawer" then would close the new one's state under
+        // it (Escape stopped working). A rebuild removes the old element.
         if (!isPanelOpen() || panel.isConnected === false) return;
         _closePanelVisualOnly();
         _openComingSoon(triggerEl, msg);
     }
 
     /**
-     * Opens the latest Circular or Newsletter in a new tab — DIRECTLY, in one tap.
-     * A PDF opens by its own URL (browsers render it inline); a Word (.docx) document
-     * would DOWNLOAD if opened directly, so it is routed through Microsoft's Office
-     * Online viewer (officeViewerUrl) which renders it — with images — in the same tab.
-     * The nav link is a real user gesture, so window.open is allowed (unlike a
-     * notification tap, which has no activation and must route through the in-app
-     * #circular/#newsletter viewer's Open button — calendar-doc-viewer.js).
-     * Opens a blank tab synchronously (same event tick = user gesture) so Safari
-     * doesn't classify the later window.open() inside .then() as a popup.
-     * Falls back to the coming-soon lightbox if no document exists or fetch fails.
+     * Opens the latest Circular or Newsletter in a new tab — DIRECTLY, in one tap. A PDF opens by its own URL
+     * (browsers render it inline); a Word (.docx) document would DOWNLOAD, so it goes through Microsoft's
+     * Office Online viewer (officeViewerUrl), which renders it with images. The nav link is a real user
+     * gesture, so window.open is allowed (a notification tap has no activation and goes through the in-app
+     * #circular/#newsletter viewer's Open button — calendar-doc-viewer.js). A blank tab opens synchronously
+     * (the gesture's tick) so Safari doesn't call the later window.open() inside .then() a popup. Falls back
+     * to the coming-soon lightbox if no document exists or the fetch fails.
      * @param {HTMLElement} triggerEl
      * @param {() => Promise<any>} fetchFn
      * @param {string} docId - open-counter id ('circular' | 'newsletter'), recorded on the success path
@@ -90,11 +86,11 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         // killing BOTH doc links and orphaning the blank tab. On timeout the .catch closes the tab.
         const timed = new Promise((_res, reject) =>
             setTimeout(() => reject(new Error('doc-fetch-timeout')), DOC_FETCH_BUDGET_MS));
-        // Wait for a Firebase session before reading (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"): the document collections
-        // require access, so a read fired before the session lands is refused. BOUNDED, not plain:
-        // the in-place-login pages leave `sessionReady` UNRESOLVED until the user signs in, so a plain
-        // await sat a signed-out tap through the whole 8s race. Waiting a moment then reading anyway
-        // refuses a visitor with no session straight into the fallback.
+        // Wait for a Firebase session before reading (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"): the
+        // document collections require access, so a read fired before the session is refused. BOUNDED, not
+        // plain: the in-place-login pages leave `sessionReady` UNRESOLVED until the user signs in, so a plain
+        // await held a signed-out tap through the whole 8s race. A moment, then read anyway: a visitor with
+        // no session is refused straight into the fallback.
         const authOrSoon = Promise.race([authReady, new Promise(r => setTimeout(r, DOC_AUTH_WAIT_MS))]);
         // The short-lived url is requested ALONGSIDE the document read (the server picks the latest
         // itself) and never rejects (document-url.js). It races the SAME budget as the read, or a token
@@ -112,10 +108,9 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
             const safeUrl = isSafeStorageUrl(url) ? url : null;
             if (safeUrl) {
                 // ── THE SHORT-LIVED URL, AND WHY AWAITING IS SAFE *HERE* ─────────────────────────
-                // Elsewhere awaiting inside a click handler spends the user gesture; here `newTab` was
-                // opened ON the gesture, above, so there is no gesture left to lose. `docId` is the KIND
-                // the endpoint takes; a null is ordinary (no IAM grant, lapsed claim, timeout) and the
-                // stored url is then used.
+                // Elsewhere awaiting inside a click handler spends the user gesture; here `newTab` was opened
+                // ON the gesture, above, so there is none left to lose. `docId` is the KIND the endpoint
+                // takes; a null is ordinary (no IAM grant, lapsed claim, timeout), and the stored url is then used.
                 const signed = await signedP;
                 const open = resolveDocumentOpenUrl({ signed, stored: safeUrl, fileType: data.fileType, storagePath: data.storagePath });
                 // Unreachable while `safeUrl` is non-null, but this branch hands a url to window.open,
@@ -133,10 +128,10 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
                     if (isPanelOpen() && panel.isConnected !== false) closePanel();
                 } else {
                     // NO TAB CAME BACK — a popup blocker, or a home-screen app on iOS (iOS audit B5).
-                    // Navigating THIS page to the storage url left an installed app on a bare PDF with
-                    // no way back, so hand over to the Calendar's in-app viewer (calendar-doc-viewer.js,
-                    // the notification tap's route). On the Calendar that is a hash change after the
-                    // drawer's Back echo; elsewhere a navigation, and the drawer's entry goes with the page.
+                    // Navigating THIS page to the storage url would leave an installed app on a bare PDF with
+                    // no way back, so hand over to the Calendar's in-app viewer (calendar-doc-viewer.js, the
+                    // notification tap's route): on the Calendar a hash change after the drawer's Back echo;
+                    // elsewhere a navigation, and the drawer's entry goes with the page.
                     if (panel.isConnected === false) {
                         // The drawer the tap came from has been rebuilt: nothing of it is left to hand over from.
                     } else if (isPanelOpen() && _onCalendarPage()) {
@@ -159,9 +154,8 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
             }
         }).catch((/** @type {any} */ err) => {
             if (newTab) newTab.close();
-            // AN ACCESS REFUSAL IS NOT A CONNECTION FAULT (`isAccessFailure`, claim-retry.js). The gate
-            // above answers a page that knows it has no access; this is the SERVER refusing one that
-            // thought it had (review, 22 Nov 2026).
+            // AN ACCESS REFUSAL IS NOT A CONNECTION FAULT (`isAccessFailure`, claim-retry.js): the gate above
+            // answers a page that knows it has no access; this is the SERVER refusing one that thought it had.
             _docFailureFallback(triggerEl, isAccessFailure(err)
                 ? 'Couldn’t open — your sign-in may have ended. Sign in again to read it.'
                 : 'Couldn’t connect — check your connection and try again.');

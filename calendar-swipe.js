@@ -23,20 +23,19 @@ import { buildCalendarContainer, getSwipeDirection } from './calendar-renderer.j
 import { ensureOverridesCached, _initialFetchInProgress } from './calendar-overrides.js';
 
 let _swipeCooldown = false;
-// True from pointerdown until the gesture RESOLVES (tap / abandon / commit-restore / snap-back /
-// cancel). Broader than _swipeCooldown, which only turns on once horizontal INTENT is confirmed
-// mid-pointermove — background code gating on the cooldown alone could still wipe the carousel
-// DOM inside the pre-intent window (finger down, <5px moved).
+// True from pointerdown until the gesture RESOLVES (tap / abandon / commit-restore / snap-back / cancel).
+// Broader than _swipeCooldown, which turns on only once horizontal INTENT is confirmed — gating on the
+// cooldown alone could still wipe the carousel DOM in the pre-intent window (finger down, <5px moved).
 let _gestureActive = false;
 
 /** Returns true while a swipe animation is in progress. */
 export function isSwipeCooldown() { return _swipeCooldown; }
 
-/** True while a pointer gesture is live on the calendar OR its commit animation is settling.
- *  Background re-renders (a read landing, the date turning, a held change of name) must wait on
- *  THIS — renderCalendar wipes #calendarDisplay, detaching the carousel panels mid-gesture and
- *  leaving the grid frozen on the old month while title/state advance. ONE place asks it:
- *  calendar-redraw.js, which holds whatever has to wait behind a single poll. */
+/** True while a pointer gesture is live on the calendar OR its commit animation is settling. Background
+ *  re-renders (a read landing, the date turning, a held change of name) must wait on THIS: renderCalendar
+ *  wipes #calendarDisplay, detaching the carousel panels mid-gesture and freezing the grid on the old month
+ *  while title and state advance. ONE place asks it: calendar-redraw.js, which holds whatever has to wait
+ *  behind a single poll. */
 export function isSwipeGestureActive() { return _gestureActive || _swipeCooldown; }
 
 /**
@@ -116,9 +115,9 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         if (months) return months.buildPanel(monthDelta);
         // Shared rollover + boundary clamp (calendar-state.js) — same arithmetic as changeDisplay.
         const { month: m, year: y } = addMonths(getDisplayMonth(), getDisplayYear(), monthDelta);
-        // The same two rules renderCalendar applies while the first 3-month read is running
-        // no Try again — a retry then started no read, leaving a
-        // "Checking" panel with nothing behind it — and no "couldn't check", which was not true.
+        // The same two rules renderCalendar applies while the first 3-month read is running: no Try again (a
+        // retry then started no read, leaving a "Checking" panel with nothing behind it), and no "couldn't
+        // check", which would not be true.
         return buildCalendarContainer(m, y, {
             onDayDetail: openDayDetail ?? undefined,
             onRetryMonth: _initialFetchInProgress ? undefined : onRetryMonth,
@@ -126,9 +125,8 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         });
     }
 
-    // Position a panel off-screen without transition.
-    // Static layout (position/top/left/width) is in the .carousel-panel CSS class.
-    // gestureW is cached on pointerdown — no layout recalculation needed here.
+    // Position a panel off-screen without transition. Static layout is in the .carousel-panel CSS class;
+    // gestureW is cached on pointerdown, so no layout is recalculated here.
     function parkPanel(/** @type {HTMLElement} */ panel, /** @type {string} */ side) {
         panel.classList.add('carousel-panel');
         panel.style.transition = 'none';
@@ -143,35 +141,28 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         nextPanel = null;
     }
 
-    // pointerdown — record start position and pre-build adjacent panels.
-    // Panels are built here (not in pointermove) so DOM construction and layer promotion
-    // happen during the dead-zone before horizontal intent is confirmed. By the time the
-    // user has moved far enough to trigger dragging, GPU layers are already ready —
-    // eliminating the jank spike that occurred when panels were built mid-swipe.
+    // pointerdown — record the start and pre-build the adjacent panels, during the dead zone before
+    // horizontal intent is confirmed, so DOM construction and GPU layer promotion are done before dragging
+    // starts (built mid-swipe, they caused a jank spike).
     calendarDisplay.addEventListener('pointerdown', (e) => {
         lastPointerType = e.pointerType;
-        // A right or middle press is not a swipe. And now that a right-click opens the browser's
-        // menu (the contextmenu handler below), the menu can take the pointerup that would have
-        // ended the gesture, leaving `_gestureActive` set behind it — so it never starts one.
+        // A right or middle press is not a swipe — and since a right-click opens the browser's menu (the
+        // contextmenu handler below), the menu can take the pointerup that would have ended the gesture,
+        // leaving `_gestureActive` set. So it never starts one.
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         if (!e.isPrimary || _swipeCooldown || isTeamViewMode()) return;
-        // NO left-edge guard here, and the asymmetry with admin-week-swipe.js is deliberate
-        // That module skips `e.clientX < 24` to stay clear of the iOS back-swipe region,
-        // and copying it looked like an obvious parity fix — but the two grids sit differently.
-        // MEASURED at 390px: `.week-grid` starts at x=26, so the guard costs admin nothing;
-        // `#calendarDisplay` starts at x=3, so the same 24px would swallow 21px of real grid —
-        // the left of the Sunday column — on every device. What the guard buys is only that iOS
-        // Safari does not begin an animation it is about to take over, and Safari takes that
-        // gesture whether or not we look at it. Paying a permanent strip of the app's signature
-        // gesture on the Android phones the staff actually use, to tidy one browser's edge case,
-        // is the wrong trade.
+        // NO left-edge guard here — the asymmetry with admin-week-swipe.js is deliberate. That module skips
+        // `e.clientX < 24` to clear the iOS back-swipe region, but the grids sit differently. MEASURED at
+        // 390px: `.week-grid` starts at x=26, so the guard costs admin nothing; `#calendarDisplay` starts at
+        // x=3, so the same 24px would swallow 21px of the Sunday column on every device. The guard buys only
+        // that iOS Safari does not begin an animation it is about to take over (it takes the gesture either
+        // way) — not worth a permanent strip of the app's signature gesture on the Android phones staff use.
 
         gestureCurrentPanel = /** @type {HTMLElement|null} */ (document.querySelector('.calendar-container:not(.carousel-panel)'));
         if (!gestureCurrentPanel) return;
 
-        // Prime the Vibration API once on the first user gesture only.
-        // Chrome Android requires a user activation before navigator.vibrate() works,
-        // but we only need to do it once per page lifetime, not on every pointerdown.
+        // Prime the Vibration API once, on the first user gesture: Chrome Android needs a user activation
+        // before navigator.vibrate() works, once per page lifetime.
         if (!_vibratePrimed && navigator.vibrate) { navigator.vibrate(0); _vibratePrimed = true; }
 
         touchStartX    = e.clientX;
@@ -207,9 +198,8 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         }
     });
 
-    // pointermove — confirm direction then track finger position.
-    // Deferring setPointerCapture to here (not pointerdown) is the key fix for iOS Safari,
-    // which is stricter than Android about gesture arbitration.
+    // pointermove — confirm direction, then track the finger. Deferring setPointerCapture to here (not
+    // pointerdown) is the key fix for iOS Safari, which suppresses pointermove if captured on pointerdown.
     calendarDisplay.addEventListener('pointermove', (e) => {
         if (!e.isPrimary || !isListening) return;
 
@@ -249,9 +239,8 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
             ? deltaX * RESISTANCE
             : deltaX;
 
-        // RAF-throttle transform writes — pointermove fires faster than the display
-        // refresh rate (up to 120 Hz on ProMotion). translate3d is used instead of
-        // translateX — functionally equivalent but more reliably GPU-composited on iOS.
+        // RAF-throttle transform writes: pointermove fires faster than the display refreshes (up to 120 Hz on
+        // ProMotion). translate3d, not translateX, because it is more reliably GPU-composited on iOS.
         pendingX = effectiveDeltaX;
         if (!rafId) {
             rafId = requestAnimationFrame(() => {
@@ -326,10 +315,9 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
 
             let _restored = false;
             function restoreIncoming() {
-                // Idempotent: the safety timer AND a late transitionend must not both run. A late
-                // transitionend (backgrounded/janky tab, firing >50ms after the safety timer) would
-                // otherwise re-null the SHARED prev/next/gestureCurrentPanel — wiping the state of a
-                // NEW gesture the user has already started, silently dropping that swipe.
+                // Idempotent: the safety timer AND a late transitionend (a backgrounded or janky tab, >50ms
+                // after the timer) must not both run, or the second re-nulls the SHARED
+                // prev/next/gestureCurrentPanel of a NEW gesture already started, silently dropping that swipe.
                 if (_restored) return;
                 _restored = true;
                 incomingPanel?.removeEventListener('transitionend', onEnd);
@@ -347,9 +335,8 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
                 _gestureActive = false;
                 // Another page's months settle by its own rule, and touch nothing of the Calendar's below.
                 if (months) { months.settled(); return; }
-                // Always persist — ensureOverridesCached is a no-op for pre-cached
-                // months and won't call renderCalendar (which is where persist
-                // normally happens), so we must persist unconditionally here.
+                // Always persist: ensureOverridesCached is a no-op for pre-cached months and won't call
+                // renderCalendar, where persisting normally happens.
                 persistViewedMonth();
                 // No member or mode guard here: the read is every member's, so whatever is on screen
                 // when it lands is waiting on it. The dep routes the repaint to the live surface.
@@ -384,11 +371,10 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         }
     });
 
-    // Pre-intent abandon fallback: before horizontal intent confirms there is NO pointer
-    // capture, so a pointerup/pointercancel landing OUTSIDE #calendarDisplay never reaches the
-    // element handlers — _gestureActive would stay true forever, permanently blocking the deferred
-    // background renders and member applies that gate on it. Document-level (bubble phase, so the
-    // element handler has already run and cleared isListening for on-element ups).
+    // Pre-intent abandon fallback: before horizontal intent there is NO pointer capture, so a
+    // pointerup/pointercancel OUTSIDE #calendarDisplay never reaches the element handlers, and _gestureActive
+    // would stay true for ever — blocking every deferred background render and member change. Document-level,
+    // bubble phase, so the element handler has already run for on-element ups.
     /** @param {PointerEvent} e */
     function _abandonUncaptured(e) {
         if (!e.isPrimary || !isListening || isDragging) return;
@@ -420,12 +406,11 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         discardPanels();
     });
 
-    // A LONG PRESS OPENS NO MENU; A RIGHT-CLICK DOES. On a touch screen the
-    // long-press menu (copy, share, select) lands in the middle of the app's signature gesture, so
-    // it is cancelled. On a desktop the right-click menu is the browser's own, and cancelling it for
-    // every pointer took it away from the month entirely. The event's own pointer type where the
-    // engine gives one; the last press's where it does not (a keyboard menu key gives none).
-    // `user-select: none` on the grid stays: the mouse drag-to-page needs it.
+    // A LONG PRESS OPENS NO MENU; A RIGHT-CLICK DOES. On a touch screen the long-press menu (copy, share,
+    // select) lands in the middle of the app's signature gesture, so it is cancelled; on a desktop the
+    // right-click menu is the browser's own and stays. The event's own pointer type where the engine gives
+    // one, the last press's where it does not (a keyboard menu key gives none). `user-select: none` on the
+    // grid stays: the mouse drag-to-page needs it.
     calendarDisplay.addEventListener('contextmenu', (e) => {
         const type = /** @type {{ pointerType?: string }} */ (e).pointerType || lastPointerType;   // not every engine's contextmenu is a PointerEvent
         if (type === 'touch' || type === 'pen') e.preventDefault();

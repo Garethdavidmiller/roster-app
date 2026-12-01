@@ -1,17 +1,16 @@
 // @ts-check
 /**
- * calendar-about.js — the Calendar's About panel, opened from its header logo, and Team Week View's ? panel
- * (left calendar-app.js on 1 Dec 2026).
+ * calendar-about.js — the Calendar's About panel, opened from its header logo, and Team Week View's ? panel.
  *
  * Owns: what the About panel adds on this page — its content swapping with the view (Calendar or Team Week),
- *   the print button's words, the bug report's "Calendar shown" line (`calendarShownLine`, pure and
- *   unit-tested) — the header logo as the keyboard-operable control that opens it, and the delegated click
- *   that opens the shared Tips panel from Team View's redrawn `#teamHelpBtn`.
+ * the print button's words, the bug report's "Calendar shown" line (`calendarShownLine`, pure and
+ * unit-tested) — the header logo as the keyboard-operable control that opens it, and the delegated click that
+ * opens the shared Tips panel from Team View's redrawn `#teamHelpBtn`.
  * Does NOT own: the About panel's lifecycle, update status, bug link and print machinery (about-lightbox.js),
- *   the Tips panel (tips-lightbox.js, its content calendar-tips.js), or the paper a print uses — the VIEW decides
- *   that (calendar-team-chrome.js → `applyTeamPrintPage`).
+ * the Tips panel (tips-lightbox.js, its content calendar-tips.js), or the paper a print uses — the VIEW
+ * decides that (calendar-team-chrome.js → `applyTeamPrintPage`).
  * Edit here for: the Calendar's About panel or Team View's ?. The Calendar's header logo opens About, never
- *   navigates: home has no "back" target (nav-drawer.md → Sub-page header logo).
+ * navigates: home has no "back" target (nav-drawer.md → Sub-page header logo).
  */
 
 import { initAboutLightbox } from './about-lightbox.js';

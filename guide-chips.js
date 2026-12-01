@@ -9,18 +9,14 @@
 //   1. the JUMP — a chip scrolls to its section (instantly under Reduce Motion) and lands focus there;
 //   2. the SCROLLSPY — which chip is marked current while the reader scrolls, and after a jump or a link;
 //   3. the STICKY STACK — the bar's `top` and every id's scroll margin, from the MEASURED header: a
-//      stale `top` after a late font swap once let page content show through the gap (v18.82);
+//      stale `top` after a late font swap once let page content show through the gap;
 //   4. the DEEP-LINK LANDING — a search result opened at a #fragment lands below that stack.
 //
-// ONE COPY (Nov 2026). This was railcard-guide.js and rangers-guide.js, identical but for their
-// comments, and the chip bar arriving on the two document guides would have made it four. A classic
-// script needs no module to be shared: each page loads this file. fip-guide.js carried a fifth copy
-// until Nov 2026, woven into its country finder and held to this one by four exact strings, so a
-// change to one copy passed with the other untouched. It needed nothing of its own: a chip jumps to a
-// section heading, never to a country, and the opening of a country's <details> on a jump is a
-// country LINK's (fip-guide.js), which this file does not handle. The FIP guide's single column needs
-// nothing of the two-column rule below either — it measures as one column and the rule stands aside.
-// The ⤓ PDF button is guide-print.js's, and the ← arrow is guide-back.js's.
+// ONE COPY, for every guide: a classic script needs no module to be shared, so each page loads this file
+// (copies kept in step by exact strings drifted). The FIP guide needs nothing of its own here: a chip jumps
+// to a section heading, never a country — opening a country's <details> is a country LINK's (fip-guide.js) —
+// and its single column measures as one column, so the two-column rule below stands aside. The ⤓ PDF button
+// is guide-print.js's, the ← arrow guide-back.js's.
 
 (function () {
     'use strict';
@@ -53,45 +49,39 @@
     }
 
     // ── Scrollspy ─────────────────────────────────────────────────────────────────────────────────────
-    // On a page read top to bottom, the current section is the LAST chipped section whose top has scrolled
-    // up past the sticky header + chip bar. Above the first section the first chip wins (it covers the page
-    // intro); at the bottom of the page the last chip wins (a short final section may never reach the line).
-    // A section whose heading sits inside a navy banner (the Staff Guide's "Admin Guide") starts where its
-    // BANNER starts, because that is where a jump or a link puts it (adjustScrollOffsets): measured to the
-    // heading, the banner sat under the bar while the bar still named the section before it.
+    // On a page read top to bottom, the current section is the LAST chipped section whose top has scrolled up
+    // past the sticky header + chip bar. Above the first section the first chip wins (it covers the intro);
+    // at the bottom of the page the last chip wins (a short final section may never reach the line). A
+    // section whose heading sits inside a navy banner (the Staff Guide's "Admin Guide") starts where its
+    // BANNER starts, where a jump or a link puts it (adjustScrollOffsets).
     //
-    // TWO COLUMNS HAVE NO CURRENT SECTION. The two document guides set their sections side by side from
-    // 641px (guide-doc.css), so on a desktop "What it does" and "Pay types" begin on the same line, and
-    // which of them is being read is up to the reader's eye, not the scroll position. The rule above
-    // would light a right-hand chip while the left column was being read. So it runs only while the
+    // TWO COLUMNS HAVE NO CURRENT SECTION. The two document guides set their sections side by side from 641px
+    // (guide-doc.css), so on a desktop which of two sections is being read is up to the reader's eye, and the
+    // rule above would light a right-hand chip while the left column was read. So it runs only while the
     // chipped sections still read top to bottom — measured from where they ARE (`oneColumn`), not from a
-    // width, so a change to that breakpoint cannot leave this behind. On two columns a chip is current
-    // only after a jump or a link to it.
+    // width, so a change to that breakpoint cannot leave this behind. On two columns a chip is current only
+    // after a jump or a link to it.
     //
-    // A JUMP'S CHIP HOLDS UNTIL THE READER MOVES ON. The chip just chosen answers "where am I" for as long
-    // as its section stays where the jump put it — even where the rule above would answer differently: a
-    // section near the end of the page cannot scroll up to the line, and at the bottom the last chip wins.
-    // The section moving more than 2px hands the bar back to the rule, and so does a jump that never
-    // arrived because the reader stopped it (jumpArrived). It is the SECTION that is watched, not the
-    // scroll position: a resize, or a phone turned on its side, reflows the page without scrolling it,
-    // and a hold kept by the scroll position went on naming a section that was no longer at the top.
+    // A JUMP'S CHIP HOLDS UNTIL THE READER MOVES ON — as long as its section stays where the jump put it,
+    // even where the rule above would answer differently (a section near the end cannot scroll up to the
+    // line). The section moving more than 2px hands the bar back to the rule, and so does a jump the reader
+    // stopped (jumpArrived). The SECTION is watched, not the scroll position: a resize or a turned phone
+    // reflows the page without scrolling it.
     //
-    // A LINK HOLDS THE SAME WAY. A search result or a shared link opened at a #fragment is a jump the
-    // reader chose before the page existed. So the chip of the section it lands in (chipFor: a link can
-    // name a card inside a section) is lit from the first paint and held through the landing below, and
-    // then on a tap's terms. The tap's arrival rule does not judge it: the landing moves the target more
-    // than once, and on the narrowest phones leaves it below the line on purpose. It holds if its target
-    // is on screen when the landing ends. A reload or Back/Forward restores the reader's own position,
-    // not the link, so it holds nothing; nor does a hash changed in place — the FIP guide's A–Z and
-    // popular-country links, a fragment typed by hand, or Back across one — which ends the link's answer.
+    // A LINK HOLDS THE SAME WAY. A search result or a shared link opened at a #fragment is a jump chosen
+    // before the page existed, so the chip of the section it lands in (chipFor: a link can name a card inside
+    // a section) is lit from the first paint and held through the landing below, then on a tap's terms. The
+    // tap's arrival rule does not judge it — the landing moves the target more than once, and on the
+    // narrowest phones leaves it below the line on purpose — it holds if its target is on screen when the
+    // landing ends. A reload or Back/Forward restores the reader's own position, so holds nothing; nor does a
+    // hash changed in place (the FIP guide's A–Z and popular-country links, a fragment typed by hand, Back
+    // across one), which ends the link's answer.
     //
-    // A TAP'S JUMP IS JUDGED WHEN IT ENDS. Where the browser says a scroll has ended (scrollend), that is
-    // when; the 1.5 s timer stands in only where it does not. The timer used to run everywhere, so a jump
-    // that outlasted it was judged in flight, as though the reader had stopped it, and the chip let go —
-    // the FIP guide's jump to Ferries in a tall window took longer than that in CI's Safari engine (Nov
-    // 2026). Where scrollend exists the timer is only a net, for a jump that never ends. And a jump with
-    // nowhere to go — its section already at the line, or the page already at its end — fires no
-    // scrollend at all, so it stands at once, as an instant one does.
+    // A TAP'S JUMP IS JUDGED WHEN IT ENDS: at scrollend where the browser has it, the 1.5 s timer standing in
+    // only where it does not (and as a net for a jump that never ends). A timer everywhere judged a long jump
+    // in flight — the FIP guide's jump to Ferries in a tall window in CI's Safari engine — and the chip let
+    // go. A jump with nowhere to go (its section already at the line, or the page at its end) fires no
+    // scrollend, so it stands at once, as an instant one does.
     var spyPaused = false;
     var spyTimer = 0;
     var spyTicking = false;
@@ -152,9 +142,8 @@
 
     /**
      * Did the jump ARRIVE? Its section sits at the line it was sent to (its own scroll margin), or the page
-     * ran out below it. A scroll that settled anywhere else was the reader's, not the jump's — a finger that
-     * stopped the smooth scroll halfway leaves the page where the reader wants it, and the chip must not
-     * claim a section the reader is not at.
+     * ran out below it. A scroll that settled anywhere else was the reader's — a finger that stopped the
+     * smooth scroll halfway — and the chip must not claim a section the reader is not at.
      * @param {Element} target
      */
     function jumpArrived(target) {
@@ -208,14 +197,12 @@
 
     // ── Deep-link landing ─────────────────────────────────────────────────────────────────────────
     // A guide-search result IS a deep link (rangers-guide.html#rr-thames). The browser scrolls to the
-    // #fragment as soon as the target is laid out, using the stylesheet's FALLBACK scroll-margin,
-    // because the real sticky stack is known only once adjustScrollOffsets has measured it — and
-    // Chromium stops re-applying a fragment once the page has loaded. On a phone serving the page from
-    // its cache the load usually finishes first, so a card arrived with its name under the chip bar
-    // (whole-app review, Nov 2026: 48px short at 375px). So each measurement re-lands the fragment
-    // itself while the page is still LANDING: until it has loaded and measured with its fonts, or the
-    // reader touches, clicks, scrolls with a wheel or types — whichever comes first. A reload or
-    // Back/Forward restores the reader's own position, not the fragment, so it is left alone.
+    // #fragment as soon as the target is laid out, using the stylesheet's FALLBACK scroll-margin — the real
+    // sticky stack is known only once adjustScrollOffsets has measured it — and Chromium stops re-applying a
+    // fragment once the page has loaded, which on a phone serving from cache is usually first (a card landed
+    // 48px short, under the chip bar, at 375px). So each measurement re-lands the fragment while the page is
+    // still LANDING: until it has loaded and measured with its fonts, or the reader touches, clicks, scrolls
+    // with a wheel or types. A reload or Back/Forward restores the reader's own position, so it is left alone.
     var landingId = '';
     (function () {
         var nav = /** @type {PerformanceNavigationTiming|undefined} */ (
@@ -299,23 +286,19 @@
         updateSpy();
     }
 
-    // Adjust sticky chip-bar top offset to sit directly below the sticky page header,
-    // then set scroll-margin-top on every id in the page body so a jump to it isn't hidden
-    // under the combined sticky header + chip-bar height when scrolled into view.
-    // Runs after fonts are loaded so the header height measurement is accurate —
-    // measuring at rAF can give the wrong height if Inter hasn't applied yet and
-    // the subtitle wraps at a different line height under the fallback font.
+    // Put the sticky chip bar directly below the sticky page header, and give every id in the body a
+    // scroll-margin-top so a jump to it isn't hidden under the header + chip bar. Runs after fonts load:
+    // measured at rAF, before Inter applies, the subtitle can wrap at the fallback font's line height and
+    // give the wrong height.
     function adjustScrollOffsets() {
         var hdr = /** @type {HTMLElement} */ (document.querySelector('.page-header'));
         var bar = /** @type {HTMLElement} */ (document.querySelector('.chip-bar'));
         var hdrH = hdr.offsetHeight;
         bar.style.top = hdrH + 'px';
         var stickyH = hdrH + bar.offsetHeight + 8;
-        // EVERY id, not a list of card classes: anything with an id can be linked to, and one a list
-        // missed kept the stylesheet's fallback margin (the FIP guide's ferry cards did, Nov 2026).
-        // A heading inside a navy banner (the Staff Guide's "Admin Guide" divider, guide-doc.css's
-        // `.guide-header`) lands with its BANNER clear of the stack, not just its words: measured to the
-        // words alone, the banner's top edge and icon went under the chip bar.
+        // EVERY id, not a list of card classes: anything with an id can be linked to, and one a list missed
+        // kept the fallback margin. A heading inside a navy banner (the Staff Guide's "Admin Guide" divider,
+        // guide-doc.css's `.guide-header`) lands with its BANNER clear of the stack, not just its words.
         document.querySelectorAll('main [id]').forEach(function (el) {
             var banner = el.closest('.guide-header');
             var inset = banner ? el.getBoundingClientRect().top - banner.getBoundingClientRect().top : 0;
@@ -339,12 +322,11 @@
     ]).then(function () {
         requestAnimationFrame(function () { adjustScrollOffsets(); endLanding(); });
     });
-    // Re-sync the sticky stack whenever the header's box changes after the one-shot measurement (late
-    // font swap, font-scale change, rotation) — else the chip-bar's sticky `top` goes stale and page
-    // content shows through the gap (v18.82). The BAR is watched as well: a bar
-    // that wraps (guide-shell.css) gains or loses a row without the header changing at all — a window
-    // made taller or shorter across 600px — and margins measured for one row landed a jump under the
-    // second. Only the lit chip's colours change, never its size, so this cannot feed itself.
+    // Re-sync the sticky stack whenever the header's box changes after the one-shot measurement (late font
+    // swap, font-scale change, rotation), or the chip bar's sticky `top` goes stale and page content shows
+    // through the gap. The BAR is watched as well: a bar that wraps (guide-shell.css) gains or loses a row
+    // with no header change (a window resized across 600px), and margins measured for one row landed a jump
+    // under the second. Only the lit chip's colours change, never its size, so this cannot feed itself.
     if (typeof ResizeObserver === 'function') {
         var _hdrEl = document.querySelector('.page-header');
         if (_hdrEl) {

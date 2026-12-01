@@ -2,17 +2,15 @@
 /**
  * trains-render.js — the Trains page's HTML, as strings, from trains-stations.js's answers.
  *
- * Pure: no DOM, no state. The coordinator (trains-app.js) decides WHAT to show and wires the
- * clicks; this decides how each answer reads. Kept apart so the coordinator stays a coordinator,
- * and so the words can be checked without a browser. Find a train's answer is trains-render-journey.js's.
+ * Pure: no DOM, no state. The coordinator (trains-app.js) decides WHAT to show and wires the clicks; this
+ * decides how each answer reads, so the words can be checked without a browser. Find a train's answer is
+ * trains-render-journey.js's.
  *
  * ── FOR DUMMIES, AT A GLANCE ───────────────────────────────────────────────────────────────────
- *
- * Every view answers first and explains on tap (owner brief, 7 Oct 2026): a station card opens on
- * its one-sentence verdict, the basic hour is a single picture, and the changes list is sentences a
- * colleague can repeat to a customer. Station names, never codes; numbers people already use (trains
- * an hour, minutes past the hour, journey minutes, first and last train). Colour never carries a
- * meaning alone — every tone has its word.
+ * Every view answers first and explains on tap (owner brief, 7 Oct 2026): a station card opens on its
+ * one-sentence verdict, the basic hour is a single picture, and the changes list is sentences a colleague can
+ * repeat to a customer. Station names, never codes; numbers people already use (trains an hour, minutes past
+ * the hour, journey minutes, first and last train). Colour never carries a meaning alone — every tone has its word.
  */
 
 import { escapeHtml as esc } from './roster-data.js';
@@ -41,20 +39,18 @@ export const DAYTIME = `${String(PATTERN_HOURS.from).padStart(2, '0')}:00 to ${S
 const DEFAULT_LABELS = Object.freeze({ old: 'Now', new: `From ${dateWords(CHANGE_DATE, 0, { short: true })}` });
 
 /**
- * THE TIMES COME FROM TIMETABLES THAT HAVE ENDED (whole-app check, Nov 2026). Once December's books run out
- * (`timetablePhase` → 'ended'), the overview says both timetables have ended — and the lookup and the station
- * card went on answering from them in the present tense, "The 17:15 to Oxford: Same time as before 13 December".
- * So the two cards that answer a question say first where their times come from, with the planner one tap away,
- * as the overview's own line does (trains-cards.js → `renderOverview`).
+ * THE TIMES COME FROM TIMETABLES THAT HAVE ENDED. Once December's books run out (`timetablePhase` → 'ended'),
+ * the lookup and the station card would go on answering from them in the present tense ("Same time as before
+ * 13 December"). So the two cards that answer a question say first where their times come from, with the
+ * planner one tap away, as the overview's own line does (trains-cards.js → `renderOverview`).
  */
 const ENDED_NOTE = '<p class="card-explainer tr-lead tr-ended"><strong>These times come from timetables that have ended.</strong> '
     + `Check <a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a> for today’s trains.</p>`;
 
 /**
- * The changes view's name, in the tense of the change as the chips are (`changeLabel`): what is
- * coming, then what came. The tab, the card's title, the section, its `?` panel and its chevron all
- * go by it — only the tab and the title turned, so from 13 December a screen reader and the panel
- * went on saying "What’s changing" under a tab that said "What changed" (whole-app fix, Nov 2026).
+ * The changes view's name, in the tense of the change as the chips are (`changeLabel`): what is coming, then
+ * what came. The tab, the card's title, the section, its `?` panel and its chevron all go by it, so a screen
+ * reader and the panel never say "What’s changing" under a tab that says "What changed".
  * @param {boolean} started
  * @returns {string}
  */
@@ -69,9 +65,9 @@ export const partialStopsNote = () => `Where ${monthWords(CHANGE_DATE)}’s trai
     + 'so each train is compared by where it ends. Through stations fill in when it is.';
 
 /**
- * The overview's opening line, in the tense of the change: "This page compares today’s timetable with the
- * new one…" before it, "…the timetable that ran until…" from it. A sentence with a verb: "Today’s
- * timetable beside the new one that starts on…" was a caption, and read as one (words review, Nov 2026).
+ * The overview's opening line, in the tense of the change: "This page compares today’s timetable with the new
+ * one…" before it, "…the timetable that ran until…" from it. A sentence with a verb — a caption ("Today’s
+ * timetable beside the new one…") read as one.
  * @param {string} change  'YYYY-MM-DD'
  * @param {boolean} started
  * @returns {string}
@@ -85,10 +81,9 @@ export function leadWords(change, started) {
 }
 
 /**
- * The note for the weeks after the change in which Chiltern says it will change times again
- * (`#trFestive`, shown until `FURTHER_CHANGES_UNTIL`). Its dates, and the holidays it names, come from
- * the two dates (`holidaysWithin`): it was typed into trains.html, so moving the dates for the next
- * books would have left it saying "13 December and 10 January" and "Christmas" in May.
+ * The note for the weeks after the change in which Chiltern says it will change times again (`#trFestive`,
+ * shown until `FURTHER_CHANGES_UNTIL`). Its dates and the holidays it names come from the two dates
+ * (`holidaysWithin`), so the next books' dates never leave it saying "Christmas" in May.
  * @param {string} change  'YYYY-MM-DD'
  * @param {string} until   'YYYY-MM-DD', the last day of the further changes
  * @returns {string} HTML
@@ -99,23 +94,22 @@ export function renderFurtherChanges(change, until) {
     // spaces, "13 December" broke after the 13 on a 390px phone (whole-app check, Nov 2026).
     const together = (/** @type {string} */ words) => words.replace(/ /g, '&nbsp;');
     const when = `between ${together(dateWords(change))} and ${together(dateWords(until))}`;
-    // It is the holidays' TIMES that are missing, not the holidays — and "changing times again" had no
-    // "first time" before the change. The present tense holds on both sides of 13 December: an
-    // arrangement before it, what is happening during it (words review, Nov 2026).
+    // It is the holidays' TIMES that are missing, not the holidays — and "changing times again" had no "first
+    // time" before the change. The present tense holds on both sides of 13 December: an arrangement before
+    // it, what is happening during it.
     return holidays
         ? `<strong>${esc(holidays)} times are not on this page.</strong> Chiltern is changing some times ${when}, most of all over the holidays.`
         : `<strong>Chiltern’s further changes are not on this page.</strong> Chiltern is changing some times ${when}.`;
 }
 
 /**
- * What the Trains sign-in card says (login-overlay.js → `about`): what the page is for, as every other
- * page's card says it (login-core.js). The line and link that sent a station computer to the staff PIN
- * went with the PIN (owner, 23 Nov 2026): only a member's own sign-in opens this page now.
+ * What the Trains sign-in card says (login-overlay.js → `about`): what the page is for, as every page's card
+ * says it (login-core.js). Only a member's own sign-in opens this page (owner, 23 Nov 2026: the staff PIN's
+ * line and link went with the PIN).
  */
 export const SIGN_IN_ABOUT = Object.freeze({
-    // Its date is derived, and it holds in every phase — "before and after", not "what will change"
-    // (words review, Nov 2026). The date holds together, as renderFurtherChanges's does: at 390px "13"
-    // ended a line and "December" began the next.
+    // Its date is derived, and it holds in every phase — "before and after", not "what will change". The date
+    // holds together, as renderFurtherChanges's does: at 390px "13" ended a line and "December" began the next.
     lines: Object.freeze([`Chiltern’s trains from Marylebone before and after the timetable change on ${dateWords(CHANGE_DATE).replace(' ', ' ')}: by station, by time, and where each train stops.`]),
 });
 
@@ -128,13 +122,11 @@ const dot = (kind, words) => `<span class="tr-dot${kind ? ` tr-dot--${kind}` : '
 /**
  * The ranked changes list.
  *
- * A ROW IS A LEAD AND ITS DETAIL (v24.92). Every word of every row was bold and the chip said "More
- * trains" on seven rows of eight, so nothing stood out and the Aylesbury row ran to six lines on a
- * phone. Now the one clause a colleague repeats is the bold line, the figures and every further
- * clause sit beneath it in smaller, quieter type, and the chip carries the number ("+6 a day") or
- * the exception ("New route", "New times") — trains-stations.js writes all three. NOTHING IS
- * CLIPPED: the stations a new train also calls at are said in that detail and nowhere else on the
- * page, so a two-line clamp would have hidden a fact rather than depth.
+ * A ROW IS A LEAD AND ITS DETAIL. The one clause a colleague repeats is the bold line; the figures and every
+ * further clause sit beneath it in smaller, quieter type, and the chip carries the number ("+6 a day") or the
+ * exception ("New route", "New times") — trains-stations.js writes all three. (All bold, with "More trains"
+ * on seven chips of eight, nothing stood out.) NOTHING IS CLIPPED: the stations a new train also calls at are
+ * said in that detail and nowhere else on the page, so a two-line clamp would hide a fact rather than depth.
  * @param {{ crs: string, tone: string, text: string, lead?: string, detail?: string, chip?: string }[]} items
  *   lead / detail / chip as `headlineChanges` returns them; a bare `text` renders as the lead alone
  * @param {{ showAll: boolean, partial: boolean }} opts  partial: December's stops are not in yet
@@ -151,9 +143,9 @@ export function renderHeadlines(items, { showAll, partial }) {
             + (h.detail ? `<span class="tr-head-detail">${esc(h.detail)}</span>` : '')
             + `</span><span class="tr-head-go" aria-hidden="true">›</span></button></li>`).join('')}</ul>`
         : '<p class="card-explainer tr-lead">No big changes found for this day.</p>';
-    // "Show all 10 changes" read as the whole list, when every retimed train is on a station's card
-    // instead (v24.83): say how many more LINES, and where the small changes are. A row is "a change",
-    // as the `?` panel calls it: on a railway page, "choose a line" read as the Aylesbury line.
+    // "Show all 10 changes" read as the whole list, when every retimed train is on a station's card instead:
+    // say how many more LINES, and where the small changes are. A row is "a change", as the `?` panel calls
+    // it: on a railway page, "choose a line" read as the Aylesbury line.
     const more = !showAll && items.length > shown.length
         ? `<button type="button" class="tr-more" id="trHeadsMore">Show ${items.length - shown.length} more</button>` : '';
     const small = items.length
@@ -184,12 +176,11 @@ export function endWords(to, crs, stations, leaving) {
 }
 
 /**
- * One station's card body. The train list shows the trains that CHANGE; the ones that stay the same
- * are one tap away, counted, so the few real changes are not buried under rows of "No change".
- *
- * Every time is when the passenger gets on (trains-stations.js → "Every time is where the passenger
- * gets on"): leaving Marylebone going there, leaving the station on the card coming back — and then
- * each train's time into Marylebone is the small print beneath it.
+ * One station's card body. The train list shows the trains that CHANGE; the ones that stay the same are one
+ * tap away, counted, so the few real changes are not buried under rows of "No change".
+ * Every time is when the passenger gets on (trains-stations.js → "Every time is where the passenger gets
+ * on"): leaving Marylebone going there, leaving the station on the card coming back — with each train's time
+ * into Marylebone as small print beneath it.
  * @param {ReturnType<typeof import('./trains-stations.js').stationView>} view
  * @param {{ stations: Readonly<Record<string, string>>, dir: 'dep'|'arr', showTrains: boolean, allTrains?: boolean,
  *   labels?: { old: string, new: string }, started?: boolean, ended?: boolean, leafFall?: { minutes: number, until: string }|null }} ctx
@@ -213,9 +204,9 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     // than the answer, inside its accented box — so the cost of a gain is read with it, not found later.
     const also = (view.verdict.also ?? []).map(t => ` <span class="tr-verdict-also">${esc(t)}</span>`).join('');
     const verdict = `<p class="tr-verdict tr-verdict--${view.verdict.tone}">${esc(view.verdict.text)}${also}</p>`;
-    // No direct train in the new timetable: the next step is the journey planner, which finds a route with
-    // a change of train — "No direct trains" alone left a colleague with nothing to tell the customer
-    // (words review, Nov 2026). Not once the books have ended: `ENDED_NOTE` already links it.
+    // No direct train in the new timetable: the next step is the journey planner, which finds a route with a
+    // change of train — "No direct trains" alone left a colleague nothing to tell the customer. Not once the
+    // books have ended: `ENDED_NOTE` already links it.
     const planner = dec && !dec.total && !ended
         ? `<p class="card-explainer tr-note">For a journey with a change of train, check <a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>.</p>`
         : '';
@@ -266,32 +257,28 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     // Today's Amersham-line book is Chiltern's leaf-fall timetable and December's is not (trains-data.js,
     // LEAF_FALL): a few minutes' difference coming back may be the season, not the new timetable.
     const leafNote = leafFall && !leaving
-        // "On this line" was untrue on Aylesbury's card, which holds trains via High Wycombe too, and
-        // leaf fall itself went unexplained (words review, Nov 2026): the route is named, and what the
-        // season is, in one clause.
+        // The route is named ("on this line" was untrue on Aylesbury's card, which holds trains via High
+        // Wycombe too), and what the season is, in one clause.
         ? `<p class="card-explainer tr-note"><strong>Leaf fall:</strong> until ${esc(leafFall.until)}, trains to London via Amersham leave up to ${leafFall.minutes} minutes earlier than usual `
             + '(Chiltern’s autumn timetable: fallen leaves make the rails slippery, so these trains leave earlier to give them more time). '
             // Only a LATER December time can be the season: leaf fall moves today's trains earlier, so a
-            // December train that is earlier still is a real change (v24.89, the 48-hour review — the
-            // note said "a change of 3 minutes or less", and ten such earlier rows sat beneath it).
-            // "Check the journey planner before 10 January" read as a deadline, and left out the 10th, the
-            // last leaf-fall day — the note is still up on it (trains-cards.js).
+            // December train earlier still is a real change. "Check the journey planner before 10 January"
+            // read as a deadline and left out the 10th, the last leaf-fall day — the note is still up on it
+            // (trains-cards.js).
             + `The ${esc(labels.old)} column includes that and the ${esc(labels.new)} column does not, so a train up to ${leafFall.minutes} minutes later in the ${esc(labels.new)} column may be leaf fall, not a real change. For trains up to and including ${esc(leafFall.until)}, check the journey planner.</p>`
         : '';
     if (!trains) return endedNote + verdict + planner + table + minutesNote + leafNote;
     const changed = trains.filter(t => t.kind !== 'same' || (/** @type {any} */ (t).farShift ?? 0) !== 0);
     const same = trains.length - changed.length;
-    // When NOTHING changes, the unchanged trains are the list: "Every train keeps its time" with a second
-    // button for Little Kimble's four rows was two taps to a list that had nothing to hide (words review,
-    // Nov 2026).
+    // When NOTHING changes, the unchanged trains are the list — a second button for a handful of rows is two
+    // taps to a list with nothing to hide.
     const whole = allTrains || !changed.length;
     const shown = whole ? trains : changed;
     const CHIP = /** @type {Record<string, string>} */ ({ earlier: 'moved', later: 'moved', terminus: 'rerouted', passes: 'gone', calls: 'new' });
-    // Coming back on a leaf-fall line, a December time LATER by no more than the leaf-fall minutes may
-    // be the season rather than the timetable — the note above the list says so — and nine of
-    // Aylesbury's 42 rows coming back wore an amber chip for a shift of 3 minutes or less, among the
-    // new trains and reroutes. Those rows read as quiet text that says why, and the tally counts
-    // them, so the chips left on the list are the changes worth finding (v24.92; measured).
+    // Coming back on a leaf-fall line, a December time LATER by no more than the leaf-fall minutes may be the
+    // season rather than the timetable, as the note above the list says. Such rows (nine of Aylesbury's 42
+    // coming back, measured) read as quiet text that says why, and the tally counts them, so the chips left
+    // are the changes worth finding.
     // Never for a train via High Wycombe: leaf fall is the Amersham line's, and Aylesbury's card holds both.
     const mayBeLeaf = (/** @type {import('./trains-stations.js').StationTrain} */ t) =>
         !!leafFall && !leaving && t.kind === 'later' && (t.shift ?? 0) <= leafFall.minutes && t.via !== 'H';
@@ -315,9 +302,9 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
             + `<td>${decT ? esc(decT) : none}${!s.now && days ? small(days) : ''}${decT ? end(s.decTo) : ''}${!leaving && s.decIn ? small(`in ${s.decIn}`) : ''}</td>`
             + `<td><span class="tr-chip tr-chip--${chip}">${esc(changeLabel(s, stations, dir, { started, withTime: false, here: view.crs }) + (quiet ? ' · may be leaf fall' : ''))}</span></td></tr>`;
     }).join('');
-    // Never "0 stay the same": Amersham coming back read "38 change, 0 stay the same" (v24.83).
-    // THE TENSE FOLLOWS THE CHANGE, as the chips beside it do (`changeLabel`): "5 change" until
-    // 13 December read as a prediction for months after it had happened (whole-app fix, Nov 2026).
+    // Never "0 stay the same" (Amersham coming back read "38 change, 0 stay the same").
+    // THE TENSE FOLLOWS THE CHANGE, as the chips beside it do (`changeLabel`): "5 change" read as a
+    // prediction for months after it had happened.
     const was = (/** @type {string} */ before, /** @type {string} */ after) => started ? after : before;
     const tally = (changed.length && !same ? (changed.length === 1 ? was('Its one train changes', 'Its one train changed') : `All ${changed.length} ${was('change', 'changed')}`)
         : changed.length ? `${changed.length} ${was(changed.length === 1 ? 'changes' : 'change', 'changed')}, ${same} ${was(same === 1 ? 'stays' : 'stay', 'stayed')} the same`
@@ -329,9 +316,9 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         : `<p class="card-explainer tr-lead">${was('Every train keeps its time.', 'Every train kept its time.')}</p>`;
     const more = !whole && same
         ? `<button type="button" class="tr-more" id="trAllTrains">Show the ${same} that ${was(same === 1 ? 'stays' : 'stay', 'stayed')} the same</button>` : '';
-    // The figures and their notes are ONE block: on a desktop it is the left column beside the train list
-    // (trains.css), and as separate grid items every note took the same cell, so the leaf-fall note was drawn
-    // on top of the times note (whole-app check, Nov 2026). On a phone the block is ordinary flow.
+    // The figures and their notes are ONE block: on a desktop the left column beside the train list
+    // (trains.css) — as separate grid items every note took the same cell, the leaf-fall note drawn over the
+    // times note. On a phone it is ordinary flow.
     return endedNote + label + verdict + planner + `<div class="tr-st-figures">${table + minutesNote + leafNote + throughNote}</div>`
         + `<details class="tr-route"${showTrains || allTrains ? ' open' : ''}><summary class="tr-route-sum"><span class="tr-route-name">Train by train</span>`
         + `<span class="tr-route-what">${esc(tally)} · leaving ${esc(leaving ? 'Marylebone' : name)}</span></summary>`
@@ -340,19 +327,18 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
 
 /**
  * The basic hour as a stopping-pattern grid. A column is every daytime hour's train at that minute
- * (trains-stations.js, `stoppingGrid`): a full dot where all of them stop, a half dot where only some
- * do, and "4 of 6 hours" under a minute that does not run every hour. In the December view, a column
- * paired with today's marks a stop it gains (a ring with a plus) and one it loses (a ring struck
- * through), each with words for a screen reader — two SHAPES, because the green and the red were
- * 1.04:1 apart in lightness (trains.css → `.tr-dot--new`), and the `?` panel names them by shape too.
+ * (trains-stations.js, `stoppingGrid`): a full dot where all of them stop, a half dot where only some do, and
+ * "4 of 6 hours" under a minute that does not run every hour. In the December view, a column paired with
+ * today's marks a stop it gains (a ring with a plus) and one it loses (a ring struck through), each with
+ * words for a screen reader — two SHAPES, because the green and the red were 1.04:1 apart in lightness
+ * (trains.css → `.tr-dot--new`), and the `?` panel names them by shape too.
  *
- * ONE TRAIN AT A TIME, AND THE TWO LINES NAMED (v24.92). On a phone the grid is 39 rows and four of
- * its seven columns, read two ways at once. Each column head is a button: pressed, the grid shows
- * only the stations that train stops at (and, in December's view, any it stopped at and no longer
- * does), so "does the :06 stop at Beaconsfield?" is answered down one short column. And the rows
- * are banded as the books divide them — the main line, then Aylesbury via Amersham — so the empty
- * region where one line's dots end reads as structure, not as a gap. Nothing is faded: the other
- * columns are left out, never dimmed (css-tokens.md → opacity on a group).
+ * ONE TRAIN AT A TIME, AND THE TWO LINES NAMED. On a phone the grid is 39 rows and four of its seven columns,
+ * read two ways at once. Each column head is a button: pressed, the grid shows only the stations that train
+ * stops at (in December's view, also any it no longer stops at), so "does the :06 stop at Beaconsfield?" is
+ * answered down one short column. The rows are banded as the books divide them — the main line, then
+ * Aylesbury via Amersham — so where one line's dots end reads as structure, not a gap. Nothing is faded: the
+ * other columns are left out, never dimmed (css-tokens.md → opacity on a group).
  * @param {ReturnType<typeof import('./trains-stations.js').stoppingGrid>} nowGrid
  * @param {ReturnType<typeof import('./trains-stations.js').stoppingGrid>} decGrid
  * @param {'now'|'dec'} mode
@@ -440,11 +426,10 @@ export function renderGrid(nowGrid, decGrid, mode, stations, { focus = null, ban
 /** @typedef {import('./trains-change.js').TrainRow} TrainRow */
 
 /**
- * The overview's totals: trains a day leaving Marylebone, one real day of each kind. A row a day under
- * one label (the polish of 2 Nov 2026): as one run-on line the three days wrapped mid-sequence on a
- * phone, a "+5 ·" stranded at a line's end. Each row reads, in order and as drawn, "Saturdays 100 →
- * 105 +5" — and the weekdays take a row for each kind of weekday when their counts differ
- * (trains-weekdays.js → `weekdayGroups`): "Mon and Fri 144 → 158 +14", "Tue to Thu 145 → 158 +13".
+ * The overview's totals: trains a day leaving Marylebone, one real day of each kind, a row a day under one
+ * label (one run-on line wrapped mid-sequence on a phone). Each row reads "Saturdays 100 → 105 +5", and the
+ * weekdays take a row for each kind of weekday when their counts differ (trains-weekdays.js →
+ * `weekdayGroups`): "Mon and Fri 144 → 158 +14", "Tue to Thu 145 → 158 +13".
  * @param {{ now: Record<string, { dep: TrainRow[] }>, dec: Record<string, { dep: TrainRow[] }> }} timetables
  * @returns {string}
  */
@@ -453,11 +438,10 @@ export function renderTotals(timetables) {
         const delta = dec === now ? '' : ` <span class="tr-delta tr-delta--${dec > now ? 'up' : 'down'}">${dec > now ? '+' : '−'}${Math.abs(dec - now)}</span>`;
         return `<li class="tr-total"><span class="tr-total-day">${esc(label)}</span> <span class="tr-total-n"><span class="tr-total-was">${now}</span> → <strong>${dec}</strong></span>${delta}</li>`;
     };
-    // A ROW FOR EACH KIND OF WEEKDAY, WHEN THEY DIFFER (external review, 18 Nov 2026): "Weekdays 145 → 158
-    // +13" was a Tuesday to Thursday's, and a Monday or Friday has 144 and gains 14. One row when every
-    // weekday agrees. Named as a train's days are marked beneath its time — "Mon and Fri", "Tue to Thu" —
-    // because this is a box of figures, not a sentence: "Mondays and Fridays" needs 125px, and on a 320px
-    // phone or under enlarged text it pushed the counts out of the day's 5.6em column (measured).
+    // A ROW FOR EACH KIND OF WEEKDAY, WHEN THEY DIFFER: "Weekdays 145 → 158 +13" was a Tuesday to Thursday's,
+    // and a Monday or Friday has 144 and gains 14. One row when every weekday agrees. Named as a train's days
+    // are marked — "Mon and Fri", "Tue to Thu" — because this is a box of figures: "Mondays and Fridays"
+    // needs 125px, and on a 320px phone or under enlarged text it pushed the counts out of the 5.6em column (measured).
     const weekdays = weekdayGroups(timetables.now.SX.dep, timetables.dec.SX.dep, rows => rows.length);
     const cells = weekdays.map(g => total(weekdays.length > 1 ? weekdayWords(g.days, { short: true }) : DAY_NAMES.SX, g.now, g.dec)).join('')
         + /** @type {const} */ (['SO', 'SU']).map(d => total(DAY_NAMES[d], aRealDay(timetables.now[d].dep).length, aRealDay(timetables.dec[d].dep).length)).join('');
@@ -475,25 +459,23 @@ export function renderTotals(timetables) {
 export function renderPicks(offered, { typed, selected, stations, last = null }) {
     if (!offered.length) return '<p class="card-explainer tr-lead">No station matches that.</p>';
     const chip = (/** @type {string} */ crs) => `<button type="button" class="tr-pick" data-station="${esc(crs)}" aria-pressed="${crs === selected}">${esc(stations[crs] ?? crs)}</button>`;
-    // Before anything is typed, the station this device looked at last comes first, under its own
-    // label (v24.94): a member asks about the same station again and again — their own commute, the
-    // barrier's regulars — and it is one chip rather than a search. Never while typing: the matches
-    // are the answer to what was typed. The label is "You looked at": on a page of train times,
-    // "Last time" read as one (words review, Nov 2026).
+    // Before anything is typed, the station this device looked at last comes first, under its own label: a
+    // member asks about the same station again and again (their commute, the barrier's regulars). Never while
+    // typing: the matches are the answer to what was typed. "You looked at", because on a page of train times
+    // "Last time" read as one.
     const remembered = !typed && last && stations[last] ? `<p class="tr-picks-label">You looked at</p>${chip(last)}` : '';
     return remembered + `<p class="tr-picks-label">${typed ? 'Matching stations' : 'Busiest stations'}</p>`
         + offered.filter(crs => !remembered || crs !== last).map(chip).join('');
 }
 
 /**
- * "What happens to the 17:15?" — the trains leaving near a typed time, before and after, and the one
- * asked about answered in a sentence first.
+ * "What happens to the 17:15?" — the trains leaving near a typed time, before and after, and the one asked
+ * about answered in a sentence first.
  *
- * Which train is "the 17:15" depends on WHICH TIMETABLE IS RUNNING: today's until the change, and
- * December's from it — until v24.83 it was always today's, so from 13 December a member typing a
- * train that ran said "No train leaves at exactly …". The answer names a train's days when it has
- * them (a Mondays-and-Fridays train and its partner read as two trains four minutes apart), the day
- * the member chose rather than "today", and the stops a kept train gains or loses on the way.
+ * Which train is "the 17:15" depends on WHICH TIMETABLE IS RUNNING: today's until the change, December's from
+ * it (always today's, a train that ran from 13 December read "No train leaves at exactly …"). The answer
+ * names a train's days when it has them (a Mondays-and-Fridays train and its partner read as two trains four
+ * minutes apart), the day the member chose rather than "today", and the stops a kept train gains or loses on the way.
  * @param {{ at: string, day: 'SX'|'SO'|'SU', nowRows: TrainRow[], decRows: TrainRow[], started: boolean, ended?: boolean,
  *   labels: { old: string, new: string }, change: string, stations: Readonly<Record<string, string>> }} o
  *   at: the parsed time · change: the change date, 'YYYY-MM-DD' · ended: both timetables have ended, so the
@@ -509,10 +491,10 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
         to && to !== r.station ? stations[to] ?? to : routeName(stations, r.station, r.via);
     /** "A, B and C" — or, with `word`, "A, B or C". */
     const stopsWords = (/** @type {TrainRow|undefined} */ n, /** @type {TrainRow|undefined} */ d) => {
-        // Across Aylesbury's two routes the route is the story. Asked of the ROUTE a train takes, not of
-        // its row's code: one run on to Aylesbury Vale Parkway carries no code (onward stops have none)
-        // but takes its line's, and compared by code the stops it dropped went unsaid (whole-app check,
-        // Nov 2026). A train whose end moves to another line keeps the comparison, as it always did.
+        // Across Aylesbury's two routes the route is the story. Asked of the ROUTE a train takes, not its
+        // row's code: one run on to Aylesbury Vale Parkway carries no code (onward stops have none) but takes
+        // its line's, and compared by code the stops it dropped went unsaid. A train whose end moves to
+        // another line keeps the comparison.
         const via = (/** @type {TrainRow} */ r) => LINES[routeKey(r)]?.via ?? r[2];
         if (!n || !d || via(n) !== via(d)) return '';
         const { lost, gained } = stopChanges(n, d);
@@ -522,9 +504,8 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
             ...(gained.length ? [`also stops at ${andList(gained.map(c => stations[c] ?? c))}`] : [])];
         return bits.length ? ` From ${from} it ${bits.join(', and ')}.` : '';
     };
-    // When a train gets to its end. A kept train can leave on time and still arrive at a different
-    // time — the 21:02 to Stourbridge gets there 6 minutes later — which the station cards say and
-    // the lookup answered "No change" (v24.89, the 48-hour review).
+    // When a train gets to its end. A kept train can leave on time and still arrive differently — the 21:02
+    // to Stourbridge gets there 6 minutes later — which the station cards say, so the lookup must not say "No change".
     const arrives = (/** @type {TrainRow|undefined} */ r) => r ? parseStops(r).find(x => x.crs === r[1])?.time : undefined;
     const mins = minsWords;
     const lc = (/** @type {string} */ s) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -532,13 +513,12 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
     const exact = pairs.filter(({ t }) => started
         ? t.dec === at && (t.kind !== 'rerouted' || t.side === 'new')
         : t.now === at && (t.kind !== 'rerouted' || t.side === 'old'));
-    // A DECEMBER TRAIN IS NEW ON THE WEEKDAYS NOTHING BECAME IT (review of v26.60, Nov 2026). December's 17:41 to
-    // Princes Risborough runs every weekday and was the 17:37 only Tuesday to Thursday: "Until 12 December it left
-    // at 17:37 on Tuesday to Thursday" was all a Monday passenger read, where Princes Risborough's card lists it as
-    // new on a Monday. So where today's trains that became one December train leave weekdays out, those days are
-    // said. Two of today's trains become one December train only as a Monday-and-Friday version and its partner
-    // (`foldWeekdayVariants`), which between them leave no weekday out, so the sentence is never said twice of one
-    // train. A train new on every day already says so.
+    // A DECEMBER TRAIN IS NEW ON THE WEEKDAYS NOTHING BECAME IT. December's 17:41 to Princes Risborough runs
+    // every weekday and was the 17:37 only Tuesday to Thursday, so a Monday passenger must read that it is
+    // new on a Monday, as Princes Risborough's card lists it. So where today's trains that became one
+    // December train leave weekdays out, those days are said. Two of today's trains become one December train
+    // only as a Monday-and-Friday version and its partner (`foldWeekdayVariants`), which between them leave
+    // no weekday out, so the sentence is never said twice of one train. A train new on every day already says so.
     const newOn = (/** @type {import('./trains-change.js').PairedTrain} */ t, /** @type {string} */ subject) => {
         // A December train new on every day is one pair with no days, which runs on all of them.
         const its = pairs.filter(({ t: p }) => p.dec === t.dec && p.decTo === t.decTo);
@@ -554,21 +534,19 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
             const when = t.kind === 'earlier' || t.kind === 'later' ? ` (${t.dec})` : '';
             const stops = stopsWords(n, d);
             const label = changeLabel(far ? { ...t, farShift: far } : t, stations, 'dep', { withTime: false });
-            // A new end that comes with a new time says the time FIRST, the way a plain retime does
-            // ("4 mins later (17:33)"): "Will end at Birmingham Moor Street, 16:41" read as arriving at
-            // Moor Street at 16:41, when 16:41 is the new time it leaves Marylebone (words review, Nov 2026).
+            // A new end that comes with a new time says the time FIRST, as a plain retime does ("4 mins later
+            // (17:33)"): "Will end at Birmingham Moor Street, 16:41" read as arriving at 16:41, when it is
+            // the new time it leaves Marylebone.
             const moved = t.shift && (t.kind === 'terminus' || t.kind === 'rerouted')
                 ? `${mins(Math.abs(t.shift))} ${t.shift > 0 ? 'later' : 'earlier'} (${t.dec}), ${lc(label)}` : '';
-            // "No change. From 13 December it also stops at Kings Sutton." contradicted itself in one
-            // breath, while the Kings Sutton card called the same train "Will stop here": with a stop
-            // changed, the TIME is what has not (v24.96, the 72-hour review).
+            // With a stop changed, the TIME is what has not: "No change. From 13 December it also stops at
+            // Kings Sutton." contradicted itself, while the Kings Sutton card called the same train "Will stop here".
             const head = moved || (label === 'No change' && stops ? 'Same time' : label);
             return `<p class="tr-answer"><strong>The ${esc(at)} to ${esc(named(r, t.nowTo))}${days ? ` (${esc(days)})` : ''}:</strong> `
                 + `${esc(head)}${esc(when)}.${esc(stops)}</p>`;
         }
-        // From the change, the same pairing read the other way: what the running train used to be.
-        // The days in the cards' own words (trains-weekdays.js): typed here as "Tuesdays to Thursdays",
-        // with a 'Wednesdays' for any code it did not know (words review, Nov 2026).
+        // From the change, the same pairing read the other way: what the running train used to be. The days
+        // in the cards' own words (trains-weekdays.js), never typed here.
         const on = days ? ` on ${weekdayWords(WEEKDAYS.filter(w => runsOn(t.days, w)))}` : '';
         const o = t.other;
         // A new end that came with a new time keeps the old time too, as the before-change answer
@@ -581,12 +559,12 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
         return `<p class="tr-answer"><strong>The ${esc(at)} to ${esc(named(r, t.decTo))}:</strong> ${esc(was)}.${esc(stopsWords(n, d))}${esc(newOn(t, 'it is'))}</p>`;
     }).join('');
     const adj = /** @type {Record<string, string>} */ ({ SX: 'weekday', SO: 'Saturday', SU: 'Sunday' })[day];
-    // NO TRAIN AT THAT TIME IN THE RUNNING TIMETABLE — BUT ONE IN THE OTHER (words review, Nov 2026). Before
-    // the change, 09:31 answered "No weekday train leaves at exactly 09:31" under a headline about the new
-    // 09:31 to Stratford-upon-Avon. So the other timetable's train at that time is said next: from the
-    // change, what it will be; after it, the mirror — what the train at that time was, and what became of it.
-    // "In the current timetable", not "today’s": the day chosen above need not be today. "From 13 December",
-    // never "From Sunday 13 December": on the Weekdays tab, a Sunday read as the wrong day.
+    // NO TRAIN AT THAT TIME IN THE RUNNING TIMETABLE — BUT ONE IN THE OTHER. Before the change, 09:31
+    // answered "No weekday train leaves at exactly 09:31" under a headline about the new 09:31 to
+    // Stratford-upon-Avon. So the other timetable's train at that time is said next: from the change, what it
+    // will be; after it, the mirror — what the train at that time was, and what became of it. "In the current
+    // timetable", not "today’s": the day chosen above need not be today. "From 13 December", never "From
+    // Sunday 13 December": on the Weekdays tab, a Sunday read as the wrong day.
     /** Where a train's end moves to, as a clause: ", and ends at Birmingham Moor Street". */
     const endMove = (/** @type {import('./trains-change.js').PairedTrain} */ t, /** @type {string} */ where) =>
         t.kind === 'rerouted' ? `, and runs to ${where}`
@@ -612,8 +590,8 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
         + `${otherSide.map(w => ` ${esc(w)}`).join('')}</p>`;
     const where = (/** @type {string} */ st, /** @type {string} */ via) => {
         // A train that runs on past its line's station is named by the line, then where it goes on to —
-        // "Birmingham Moor Street, on to Stourbridge": "Stourbridge Junction" alone reads as a train
-        // that misses Birmingham.
+        // "Birmingham Moor Street, on to Stourbridge": "Stourbridge Junction" alone reads as a train that
+        // misses Birmingham.
         const line = lineOf(st);
         if (line && line.station !== st) {
             const on = endWords(st, line.station, stations, true);
@@ -621,11 +599,10 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
         }
         return esc(routeName(stations, st, via));
     };
-    // A train's IDENTITY is its time, end and route; the days it runs are not part of it. December's
-    // rows carry no weekday exception, so the Tue–Thu 17:33 to Snow Hill and its December self, which
-    // runs every weekday, are one train — v24.94 keyed on the days too and marked that train "only in
-    // this timetable" on BOTH sides (v24.96, the 72-hour review). Two identical lists — days included —
-    // are shown ONCE and said to be the same, which a member was comparing them by eye to learn; where
+    // A train's IDENTITY is its time, end and route; the days it runs are not part of it. December's rows
+    // carry no weekday exception, so the Tue–Thu 17:33 to Snow Hill and its every-weekday December self are
+    // one train — keyed on the days, it was marked "only in this timetable" on BOTH sides. Two identical
+    // lists (days included) are shown ONCE and said to be the same, which a member was checking by eye; where
     // they differ, a row whose identity the other side lacks is marked.
     const ident = (/** @type {TrainRow} */ r) => r.slice(0, 3).join('|');
     const key = (/** @type {TrainRow} */ r) => r.slice(0, 4).join('|');
@@ -661,10 +638,10 @@ export function renderLookup({ at, day, nowRows, decRows, started, ended = false
 }
 
 /**
- * "Last trains": every station's last train from Marylebone, before and after, for one kind of day
- * (v24.94). One row per station in the books' order, banded by line like the grid. December's time is
- * bold where it moved, with a chip saying by how much; "New" or "No train" where a side has none. A
- * station whose last train keeps its time is a quiet row, so the changes are what stand out.
+ * "Last trains": every station's last train from Marylebone, before and after, for one kind of day. One row
+ * per station in the books' order, banded by line like the grid. December's time is bold where it moved, with
+ * a chip saying by how much; "New" or "No train" where a side has none. A station whose last train keeps its
+ * time is a quiet row, so the changes stand out.
  * @param {ReturnType<typeof import('./trains-stations.js').lastTrains>} rows
  * @param {{ stations: Readonly<Record<string, string>>, labels: { old: string, new: string },
  *   bands?: { label: string, stations: string[] }[], started?: boolean }} o

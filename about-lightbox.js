@@ -2,19 +2,16 @@
 /**
  * about-lightbox.js — Shared About (#iconLightbox) panel for every app page.
  *
- * One implementation of the version display, service-worker update status,
- * pre-filled bug-report mailto link, and optional print button that was
- * previously copy-pasted into every page coordinator (and had drifted —
- * missing focus traps, missing initial focus on some pages).
+ * One implementation of the version display, service-worker update status, pre-filled bug-report mailto link
+ * and optional print button, for every page coordinator (copies drift — missing focus traps, missing initial focus).
  *
- * Owns: open/close lifecycle (via createLightbox), SW status refresh, bug link, the panel's
- *   page links (each replaces the panel's history entry — `followLinkOutOf`, overlay.js),
- *   and `wireHeaderLogo` — the sub-page header logo's back-to-calendar wiring.
- * Does NOT own: the trigger that OPENS About — each page wires its drawer logo
- *   to the returned `.open` (pages differ: the calendar header logo opens About;
- *   sub-page header logos navigate back to the calendar and only the drawer logo
- *   opens About). Store `.open`, never the returned object: Trains stored the
- *   object and called it, so its About panel never opened.
+ * Owns: open/close lifecycle (via createLightbox), SW status refresh, bug link, the panel's page links (each
+ * replaces the panel's history entry — `followLinkOutOf`, overlay.js), and `wireHeaderLogo` — the sub-page
+ * header logo's back-to-calendar wiring.
+ * Does NOT own: the trigger that OPENS About — each page wires its drawer logo to the returned `.open` (the
+ * calendar header logo opens About; sub-page header logos navigate back to the calendar and only the drawer
+ * logo opens About). Store `.open`, never the returned object: Trains stored the object and called it, so its
+ * About panel never opened.
  *
  * @module about-lightbox
  */
@@ -101,10 +98,10 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         bugLink.href = `mailto:${CONFIG.SUPPORT_EMAIL}?subject=${encodeURIComponent(`Bug Report — ${appLabel} Version ${APP_VERSION}`)}&body=${encodeURIComponent(body)}`;
     }
 
-    // ONE TAP, ONE PRINT. The panel stays on screen, and tappable, through its close fade, so each
-    // further tap on Print queued another print: the print dialog came back after the first was
-    // closed, and in a home-screen app two "Printing isn't available here" dialogs stacked. One print
-    // per opening of the panel; opening it again re-arms the button.
+    // ONE TAP, ONE PRINT. The panel stays on screen, and tappable, through its close fade, so each further
+    // tap on Print would queue another print (the dialog came back after the first was closed; in a
+    // home-screen app two "Printing isn't available here" dialogs stacked). One print per opening; opening
+    // again re-arms the button.
     let printQueued = false;
 
     const lb = createLightbox({
@@ -117,29 +114,26 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
         },
     });
 
-    // A PAGE LINK REPLACES THE PANEL'S HISTORY ENTRY — "Calendar" (it read "View staff roster" until 21 Nov 2026), a guide, Admin,
-    // Operations: followed as plain links, the page they opened sat on top of the panel's own entry, and one
-    // Back from it landed on a step of this page that nothing answered (`followLinkOutOf`, overlay.js, says
-    // why). On the PANEL, so every page's links are covered. The unsaved-work question still comes first: it
-    // listens on the document in the capture phase and re-clicks the link on "Leave" (page-session.js). Mail,
-    // a new tab and an external `_blank` link are left to the browser.
+    // A PAGE LINK REPLACES THE PANEL'S HISTORY ENTRY — "Calendar", a guide, Admin, Operations: followed as
+    // plain links, the page they opened sat on top of the panel's own entry, and one Back from it landed on a
+    // step of this page nothing answered (`followLinkOutOf`, overlay.js, says why). On the PANEL, so every
+    // page's links are covered. The unsaved-work question still comes first: it listens on the document in
+    // the capture phase and re-clicks the link on "Leave" (page-session.js). Mail, a new tab and an external
+    // `_blank` link are left to the browser.
     content?.addEventListener('click', e => { followLinkOutOf(lb, /** @type {MouseEvent} */ (e)); });
 
-    // Optional print button — close first so the lightbox doesn't appear in the output, then print
-    // once the close has LANDED: `lb.close()` resolves when the fade (or its fallback, or the
-    // reduced-motion finish) AND the Back echo are both done.
-    // A fixed 500 ms timer did that job before the promise existed, and made reduced-motion users
-    // wait half a second for a close that had finished at once.
-    // Through the print guard: in a home-screen app on iOS 27 `window.print()` does nothing,
-    // so the tap explains and offers Safari instead — on every page that has this button.
+    // Optional print button — close first so the lightbox isn't in the output, then print once the close has
+    // LANDED: `lb.close()` resolves when the fade (or its fallback, or the reduced-motion finish) AND the
+    // Back echo are both done — no fixed timer making reduced-motion users wait for a close already finished.
+    // Through the print guard: in a home-screen app on iOS 27 `window.print()` does nothing, so the tap
+    // explains and offers Safari instead — on every page that has this button.
     const printBtn = document.getElementById('lightboxPrintBtn');
     if (printBtn) printBtn.addEventListener('click', () => {
         if (printQueued) return;
         printQueued = true;
-        // Landed, not merely started: the close pops the lightbox's history entry, and the dialog the
-        // explain path opens pushes its own — had the Back echo not landed yet it would consume the
-        // dialog's entry and the next hardware Back would leave the page (24-hour review). The print
-        // path touches no history and is unaffected.
+        // Landed, not merely started: the close pops the lightbox's history entry, and the dialog the explain
+        // path opens pushes its own — before the echo, the echo would consume the dialog's entry and the next
+        // hardware Back would leave the page. The print path touches no history.
         lb.close().then(() => printOrExplain({ print: printFn ?? (() => window.print()), explain: () => explainNoPrint(confirmDialog) }));
     });
 
@@ -147,14 +141,13 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
 }
 
 /**
- * THE APP'S NAME IS NEVER CUT FOR THE PAGE BADGE (owner, 27 Nov 2026: "Marylebone Ro…" beside "NEW CEA LINK" on
- * an Android phone with larger text). The header gives the name what the badge leaves, and a long badge under
- * larger text left too little. A width rule cannot see text size, so the header is MEASURED: when the name would
- * be cut, the badge shows its emoji alone (`.app-header--tight`, shared.css) — its colour still says which page,
- * and the words stay in the page for a screen reader. Re-measured whenever the header's size changes (a rotation,
- * a text-size change) — and when the fonts finish loading, because Inter arrives with `font-display: swap`
- * (shared.css): the swap changes the name's WIDTH and not the header's box, so no ResizeObserver sees it, and a
- * measure taken against the fallback face would stand for the visit. `document.fonts.ready` and every later
+ * THE APP'S NAME IS NEVER CUT FOR THE PAGE BADGE (owner, 27 Nov 2026: "Marylebone Ro…" beside "NEW CEA LINK"
+ * on an Android phone with larger text). The header gives the name what the badge leaves, and a width rule
+ * cannot see text size, so the header is MEASURED: when the name would be cut, the badge shows its emoji
+ * alone (`.app-header--tight`, shared.css) — its colour still says which page, and the words stay for a
+ * screen reader. Re-measured whenever the header's size changes (a rotation, a text-size change) — and when
+ * the fonts finish loading: Inter arrives with `font-display: swap` (shared.css), which changes the name's
+ * WIDTH and not the header's box, so no ResizeObserver sees it. `document.fonts.ready` and every later
  * `loadingdone` re-measure (guide-chips.js's precedent); a browser without `document.fonts` keeps the rest.
  * Every sub-page reaches it through `wireHeaderLogo`; the Calendar has its own header.
  */
@@ -175,13 +168,11 @@ function fitHeaderBadge() {
 }
 
 /**
- * The sub-page header logo is a BACK-TO-CALENDAR control (v11.21 — About lives on the drawer logo).
+ * The sub-page header logo is a BACK-TO-CALENDAR control (About lives on the drawer logo).
  *
- * ONE copy, because the copies were the bug: five pages each carried
- * the same nine lines, and the two pages that arrived later — Trains and Overtime — shipped the
- * `#appIcon` labelled "Back to calendar" with nobody wiring it, so tapping it did nothing. Idempotent
- * (`data-wired`) because Overtime's start() re-runs on an in-place sign-in. The only module allowed to
- * wire `#appIcon`: page-contract-parity.test.mjs refuses any other.
+ * ONE copy, because the copies were the bug: two later pages shipped the `#appIcon` labelled "Back to
+ * calendar" with nobody wiring it. Idempotent (`data-wired`) because Overtime's start() re-runs on an
+ * in-place sign-in. The only module allowed to wire `#appIcon`: page-contract-parity.test.mjs refuses any other.
  * @param {() => void} [onActivate] - What a tap does. Default: go to the app root. A page with
  *   unsaved work passes its own confirm-then-go here, exactly as its other exits do.
  */

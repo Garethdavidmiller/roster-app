@@ -16,27 +16,29 @@ import { formatISO } from './roster-data.js';
 
 /** @typedef {import('./calendar-overrides.js').ReadTicket} ReadTicket */
 
-/** The sync's own failure deadline — the point at which the chip says "Couldn't update".
- *  Phase 2's auth wait is bounded by the SAME value, deliberately: if we are going to declare the
- *  sync failed at 10s, there is no sense waiting for a session past it. That also makes the async
- *  IIFE ALWAYS settle, which the state machine depends on — a never-settling `await authReady` meant
- *  neither `catch` nor `finally` ran, so `_initialFetchInProgress` stayed true, the three months
- *  stayed claimed (so no later navigation could re-fetch them) and `.calendar-fetching` stayed on
- *  the grid, permanently. The 10s timer painted a retry chip, but only where a `.calendar-header`
- *  exists — not in first-run or Team View, which is exactly where the stall was invisible. */
+/**
+ * The sync's own failure deadline — the point at which the chip says "Couldn't update".
+ * Phase 2's auth wait is bounded by the SAME value, deliberately: once the sync is declared failed there is
+ * no sense waiting for a session past it, and it makes the async IIFE ALWAYS settle, which the state machine
+ * depends on. A never-settling `await authReady` ran neither `catch` nor `finally`, so
+ * `_initialFetchInProgress` stayed true, the three months stayed claimed (no later navigation could re-fetch
+ * them) and `.calendar-fetching` stayed on the grid — invisibly in first-run and Team View, which have no
+ * `.calendar-header` for the retry chip.
+ */
 const SYNC_TIMEOUT_MS = 10000;
 
-/** How long a user-initiated RETRY will wait for a session before reading anyway.
- *  Not a tuned number and not a general timeout: the retry chip only exists after the 10s failure
- *  timeout, so auth has already had 10s+ to settle. This is just the "you tapped, here's a response"
- *  budget before an unresponsive control reads as broken. The READ itself is never bounded here. */
+/**
+ * How long a user-initiated RETRY waits for a session before reading anyway. Not a tuned number or a general
+ * timeout: the retry chip exists only after the 10s failure timeout, so auth has had 10s+ already; this is
+ * the "you tapped, here's a response" budget. The READ itself is never bounded here.
+ */
 const RETRY_AUTH_WAIT_MS = 2000;
 
-/** How long a user-initiated RETRY may say "Retrying…" before it hands the control back (owner,
- *  10 Nov 2026). The read itself was never bounded, so one that never answered left the chip on
- *  "Retrying…" — disabled, with no way to ask again. The first load's 10s, because a person is
- *  watching and the first load already called failure at that mark. The read is NOT cancelled: a late
- *  answer still lands, and its success clears the chip as an on-time one does. */
+/**
+ * How long a user-initiated RETRY may say "Retrying…" before it hands the control back (owner, 10 Nov 2026) —
+ * an unbounded read that never answered left the chip disabled on "Retrying…" with no way to ask again. The
+ * first load's 10s, because a person is watching. The read is NOT cancelled: a late success still clears the chip.
+ */
 const RETRY_TIMEOUT_MS = SYNC_TIMEOUT_MS;
 
 /** THE CHIP'S STATES, each written once (`.claude/rules/calendar.md` → "Sync chip state machine"): hidden
@@ -55,17 +57,13 @@ const CHIP = Object.freeze({
 /**
  * Kick off the initial 3-month Firestore fetch and wire the sync chip + visibility handler.
  *
- * TWO-PHASE since v19.01 (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). Phase 1 paints from the local Firestore cache
- * without waiting for a session — no network read, no sign-in. It is NOT free of auth, though:
- * Firestore holds every operation, this cache read included, until Firebase Auth has initialised,
- * and for a returning device that means after the stored user's `accounts:lookup` round trip
- * (measured Sep 2026; CALENDAR_DATA.md 10). So the cache paint cannot beat that lookup. Phase 2 awaits
- * `authReady` and then runs the authoritative server read. The phases are ordered this way so that
- * requiring a session for reads (Track E, E2/E5) can never put a `signInAnonymously` round-trip in
- * front of data the device already holds — the failure mode that would break offline-first on the
- * app's primary surface. Reads now need Calendar access, and this runs only once access is granted,
- * so both phases are permitted whenever they run.
- *
+ * TWO-PHASE (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). Phase 1 paints from the local Firestore cache
+ * without waiting for a session — no network read, no sign-in — though Firestore still holds it until
+ * Firebase Auth has initialised, which on a returning device is after the stored user's `accounts:lookup`
+ * round trip (CALENDAR_DATA.md 10). Phase 2 awaits `authReady`, then runs the authoritative server read.
+ * Ordered so that requiring a session for reads can never put a sign-in round trip in front of data the
+ * device already holds — which would break offline-first on the app's primary surface. This runs only once
+ * access is granted, so both phases are permitted whenever they run.
  * @param {{ isTeamViewMode: () => boolean, renderCalendar: () => void, renderTeamView?: () => void,
  *           refetchTeamView?: () => void, authReady?: Promise<any>, onAccessLost?: (() => void)|null }} deps
  *   authReady — resolves once a usable Firebase Auth session exists (the calendar passes
@@ -93,9 +91,8 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
-  // Mark all three months as fetched before awaiting — prevents
-  // ensureOverridesCached() from issuing redundant per-month fetches
-  // if renderCalendar() fires while the initial query is in flight.
+  // Mark all three months as fetched before awaiting, so ensureOverridesCached() issues no redundant
+  // per-month fetch if renderCalendar() fires while the query is in flight.
   setInitialFetchInProgress(true);
   const _initialMonthKeys = [
     monthKey(prev.getFullYear(), prev.getMonth()),
@@ -108,16 +105,14 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   /** @type {any} */
   let syncStatus = null;
   let syncResolved = false;
-  // Distinct from syncResolved (which means "settled" — set true on BOTH success AND failure): this
-  // is set true ONLY when a fetch actually POPULATED the cache. The retry catch uses it so a failed
-  // retry that follows an already-SUCCEEDED original doesn't needlessly clear fetchedMonths, WITHOUT
-  // breaking the ordinary offline path (original failed → retry failed) where syncResolved is also true.
+  // Distinct from syncResolved ("settled", true on success AND failure): true ONLY when a fetch POPULATED the
+  // cache. The retry catch uses it so a failed retry after a SUCCEEDED original does not clear fetchedMonths,
+  // without breaking the offline path (original failed → retry failed), where syncResolved is also true.
   let _dataLoaded = false;
   const calGrid = document.getElementById('calendarDisplay');
 
-  // Announce sync state via a dedicated visually-hidden role="status" region.
-  // The chip itself is a <button> (the retry control); aria-live on a focusable
-  // control is announced unreliably, so the spoken status lives in its own node.
+  // Spoken sync state, in its own visually-hidden role="status" region: the chip is a <button> (the retry
+  // control), and aria-live on a focusable control is announced unreliably.
   /** @param {string} msg */
   function announceSync(msg) {
     const header = document.querySelector('.calendar-header');
@@ -133,21 +128,18 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   }
 
   // ── WHOSE OUTCOME IS IT? One answer for everything the first load does ─────────────
-  //
-  // The first load is a series of ATTEMPTS: the boot's read, then each retry the chip starts. Each
-  // takes a read ticket as it begins (calendar-overrides.js → THE READ TICKET), and whatever later acts
-  // on its outcome (its failure, a time limit, the cache's early paint) asks `standing` first. The read
-  // inside takes its own ticket when it is issued; that one decides the cache writes. Three answers,
-  // and they are handled differently on purpose:
-  //   'overtaken'  — a newer attempt has begun. The chip is ITS now: touch nothing. (Without this, a
-  //                  retry's success followed by the original's late failure re-showed the error chip
-  //                  over data that had loaded.)
+  // The first load is a series of ATTEMPTS: the boot's read, then each retry the chip starts. Each takes a
+  // read ticket as it begins (calendar-overrides.js → THE READ TICKET), and whatever later acts on its
+  // outcome (its failure, a time limit, the cache's early paint) asks `standing` first; the read inside takes
+  // its own ticket, which decides the cache writes. Three answers, handled differently on purpose:
+  //   'overtaken'  — a newer attempt has begun. The chip is ITS now: touch nothing (else a retry's
+  //                  success then the original's late failure re-showed the error over loaded data).
   //   'superseded' — the access this attempt began under has gone (`answerStillWanted`). The months
   //                  belong to whoever holds the Calendar now: take the chip away and report nothing.
   //                  A refusal from an earlier grant must never re-lock a newer one.
   //   'current'    — the outcome is the first load's to report.
-  // Whether the first load has already SUCCEEDED is a different question, `_dataLoaded`, asked where a
-  // retry could follow a success.
+  // Whether the first load has already SUCCEEDED is a different question, `_dataLoaded`, asked where a retry
+  // could follow a success.
   const _bootAttempt = issueReadTicket();
   /** @type {ReadTicket} */ let _latestAttempt = _bootAttempt;
 
@@ -161,20 +153,18 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     return answerStillWanted(attempt, err) ? 'current' : 'superseded';
   }
 
-  // Show "↻ Updating shifts…" chip after 800 ms if Firestore hasn't responded yet. NEUTRAL, NOT
-  // "your": the same chip stands over a colleague's calendar.
-  // Through setChipState like every other chip state: a hand-built chip was the one state a
-  // header rebuild could take away for good, and with it went the only label on a cached grid — the
-  // renderer withholds its own while this check runs, so a swipe left the grid saying nothing at all.
+  // Show "↻ Updating shifts…" after 800 ms if Firestore hasn't answered — NEUTRAL, not "your": the chip also
+  // stands over a colleague's calendar. Through setChipState like every state: a hand-built chip was the one
+  // a header rebuild could take away for good, and with it the only label on a cached grid (the renderer
+  // withholds its own while this check runs).
   const loadingTimer = setTimeout(() => {
     if (!syncResolved) setChipState(CHIP.UPDATING);
     if (calGrid) calGrid.classList.add('calendar-fetching');
   }, 800);
 
-  // Re-attach the chip if a re-render detached it. The chip lives inside .calendar-header,
-  // which renderCalendar()/swipe commits REBUILD — writing an error/retry state onto a detached
-  // node announces "activate to retry" to screen readers while sighted users see nothing and have
-  // nothing to tap (v16.69 review fix; the original-fetch catch always had this re-create logic).
+  // Re-attach the chip if a re-render detached it. It lives inside .calendar-header, which
+  // renderCalendar()/swipe REBUILD, and an error/retry state written onto a detached node announces "activate
+  // to retry" while sighted users have nothing to tap.
   /** @returns {HTMLButtonElement|null} the attached chip (existing, re-created, or null when no header) */
   function ensureChipAttached() {
     if (syncChip && syncChip.isConnected) return syncChip;
@@ -188,17 +178,11 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   }
 
   // ── The failed-sync state, held OUTSIDE the chip DOM ───────────────────────────────
-  //
-  // Until now "the sync failed and can be retried" was represented ONLY by the existence of an
-  // error chip. That is fine while `.calendar-header` exists — and it does not exist in FIRST RUN
-  // or TEAM VIEW, the two states this module already documents as chip-less. There the failure was
-  // simply dropped: ensureChipAttached() returned null, nothing recorded that a retry was owed, and
-  // nothing looked again. Releasing the pre-claimed months (below) meant a later navigation could
-  // silently re-fetch, but the user was never told anything had gone wrong and had nothing to press.
-  //
-  // So the state lives here instead, and the DOM becomes a VIEW of it: record first, render if we
-  // can, and if we cannot, watch for a header and render then. A user who picks their name, or
-  // toggles out of Team View, now gets the retry chip at that moment rather than never.
+  // "The sync failed and can be retried" must not be ONLY the existence of an error chip: FIRST RUN and TEAM
+  // VIEW have no `.calendar-header`, and there the failure was dropped — nothing recorded that a retry was
+  // owed, and the user was never told or given anything to press. So the state lives here and the DOM is a
+  // VIEW of it: record first, render if we can, else watch for a header and render then. Picking a name, or
+  // leaving Team View, then brings the retry chip.
   /** @type {{text: string, className: string, announce: string, disabled?: boolean}|null} */
   let _chipState = null;
   /** @type {any} */
@@ -213,19 +197,18 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
 
   function renderChipState() {
     if (!_chipState) return;
-    // A FAILURE THE SERVER HAS SINCE ANSWERED (cal-data-5, 10 Nov 2026). The chip sits above the month
-    // on screen, and once that month has been confirmed — its own read after the failure render, or a
-    // visit once the signal is back — "Couldn't update" is false there; the watcher below put it back
-    // after every render all the same. Withdrawn as the month panel's Try again withdraws it: each
-    // month's own read is the recovery from here (the window's months were released, so a visit reads).
+    // A FAILURE THE SERVER HAS SINCE ANSWERED (cal-data-5, 10 Nov 2026). The chip sits above the month on
+    // screen, and once that month is confirmed — its own read after the failure render, or a visit once the
+    // signal is back — "Couldn't update" is false there, yet the watcher below put it back after every
+    // render. Withdrawn as the month panel's Try again withdraws it: each month's own read is the recovery
+    // from here (the window's months were released, so a visit reads).
     if (_chipState.className.includes('sync-chip-error')
         && knowledgeOf(monthKey(getDisplayYear(), getDisplayMonth())) === 'authoritative') { dismissSyncError(); return; }
     const chip = ensureChipAttached();
-    // Keep watching whether or not we could render. With no header we are waiting for one to
-    // appear; WITH one we are waiting for the next re-render to destroy the chip — and that is the
-    // common case, not the exotic one: `buildCalendarContainer` rebuilds `.calendar-header` on
-    // every swipe and month navigation, so the very first swipe after a failed sync used to take
-    // the retry away permanently. Stop only when the state itself is cleared.
+    // Keep watching whether or not we could render: with no header, for one to appear; WITH one, for the next
+    // re-render to destroy the chip — the common case, since `buildCalendarContainer` rebuilds
+    // `.calendar-header` on every swipe and month change, and the first swipe after a failed sync took the
+    // retry away for good. Stop only when the state is cleared.
     watchForHeader();
     if (!chip) return;
     syncChip = chip;
@@ -236,12 +219,10 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     announceSync(_chipState.announce);
   }
 
-  // Watch for a `.calendar-header` appearing. Deliberately a MutationObserver rather than a hook on
-  // the injected renderCalendar: the header is rebuilt by buildCalendarContainer on EVERY calendar
-  // render, and most of those (swipe, month navigation, member change, first-run name selection) do
-  // not pass through this module's callbacks — so a callback hook would miss exactly the transitions
-  // that matter. The observer exists only while a chip is owed — it keeps watching once the chip is
-  // up, because a rebuild can take it away — and disconnects when the state is cleared.
+  // Watch for a `.calendar-header` appearing — a MutationObserver, not a hook on the injected renderCalendar:
+  // the header is rebuilt on EVERY calendar render, and most (swipe, month navigation, member change,
+  // first-run name selection) do not pass through this module's callbacks. It exists only while a chip is
+  // owed, keeps watching once the chip is up (a rebuild can take it away), and disconnects when the state is cleared.
   function watchForHeader() {
     if (_headerWatcher || typeof MutationObserver !== 'function' || !document.body) return;
     _headerWatcher = new MutationObserver(() => {
@@ -258,11 +239,9 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     _headerWatcher = null;
   }
 
-  // `syncChip` is now assigned inside renderChipState(), which the type checker's control-flow
-  // analysis cannot see across the function boundary — so at the `finally` below it wrongly narrows
-  // to `never` (it only observes the `= null` on the success path). Reading through an accessor with
-  // a declared return type restores the real type. Preferred over a cast, which would ASSERT
-  // non-null and hide exactly the case the guard is there to handle.
+  // `syncChip` is assigned inside renderChipState(), which the type checker's control-flow analysis cannot
+  // see, so at the `finally` below it narrows wrongly to `never`. An accessor with a declared return type
+  // restores the real type — preferred over a cast, which would ASSERT non-null and hide the case the guard handles.
   /** @returns {HTMLButtonElement|null} */
   function currentChip() { return syncChip; }
 
@@ -274,13 +253,12 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   }
 
   // THE FIRST LOAD STANDS DOWN (`standing` → 'superseded'). The access it began under has gone, so its
-  // outcome is nobody's news: nothing is recorded, no claim is released, and the chip goes. The months
-  // are HANDED to whoever holds the Calendar now. That grant's own repaint ran while this load was still
-  // out, and the month grid does not read while the first load is in progress, so without this a
-  // re-unlocked Calendar sat on "Checking this month" until somebody navigated. So the flag comes down
-  // first, then the grid is drawn again. A Calendar still locked has nothing to draw and must not be
-  // made to read. ONE action for the load's failure, its retry's failure and both time limits (10 Nov
-  // 2026); before, each of the four did a different part of it.
+  // outcome is nobody's news: nothing is recorded, no claim released, and the chip goes. The months are
+  // HANDED to whoever holds the Calendar now: that grant's own repaint ran while this load was out, and the
+  // month grid does not read while the first load is in progress, so a re-unlocked Calendar sat on "Checking
+  // this month" until somebody navigated. So the flag comes down first, then the grid is drawn again. A
+  // Calendar still locked has nothing to draw and must not be made to read. ONE action for the load's
+  // failure, its retry's failure and both time limits (10 Nov 2026).
   function standDown() {
     clearChip();
     setInitialFetchInProgress(false);
@@ -297,11 +275,10 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     if (s === 'overtaken') return;
     if (s === 'superseded') { standDown(); return; }
     setChipState(CHIP.FAILED);
-    // Say the same thing in both places. This is the moment the sync DECLARES failure, so
-    // a withheld grid must stop saying "Checking this month" beside a chip offering a retry. The
-    // request may still land afterwards — `noteKnowledge` is monotonic, so a late success overrules
-    // this and the grid appears. On a device phase 1 painted, the month is already `cached` and this
-    // is a no-op: the grid stays up, which is exactly right, because there IS something to show.
+    // Say the same thing in both places: the sync DECLARES failure here, so a withheld grid must stop saying
+    // "Checking this month" beside a retry chip. `noteKnowledge` is monotonic, so a late success overrules
+    // this; on a device phase 1 painted the month is already `cached` and this is a no-op, rightly — there IS
+    // something to show.
     noteKnowledge(_initialMonthKeys, 'error');
     if (isTeamViewMode()) renderTeamView(); else renderCalendar();
     if (calGrid) calGrid.classList.remove('calendar-fetching');
@@ -311,18 +288,16 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     if (!syncChip) return;
     const attempt = issueReadTicket();
     _latestAttempt = attempt;   // overtakes every earlier attempt (`standing`)
-    // Through setChipState, NOT a direct write: _chipState must stay the single source, or a
-    // re-render landing mid-retry would repaint the error state still recorded underneath and tell
-    // the user the sync had failed while it was in fact still running.
+    // Through setChipState, NOT a direct write: _chipState must stay the single source, or a re-render
+    // mid-retry would repaint the error state still recorded underneath while the sync was still running.
     setChipState(CHIP.RETRYING);
 
-    // A TIME LIMIT ON "Retrying…" (owner, 10 Nov 2026). Past it the retry is reported as failed and
-    // the control comes back, exactly as a failed read leaves it: the months released and owed a
-    // re-check, and "Couldn't update — try again" to press. Not if a load has landed, or a later retry
-    // has overtaken it: those own the chip now. And if the access it began under has gone, it stands
-    // down as a failure of the same retry would (`standDown`): "Retrying…" was left showing for a grant
-    // that nothing was retrying for. Focus goes back to the chip only if nothing else has it: ten
-    // seconds on, the member may have moved on.
+    // A TIME LIMIT ON "Retrying…" (owner, 10 Nov 2026). Past it the retry is reported failed and the control
+    // comes back as a failed read leaves it: the months released and owed a re-check, and "Couldn't update —
+    // try again" to press. Not if a load has landed or a later retry overtook it (those own the chip); if the
+    // access it began under has gone, it stands down (`standDown`) rather than leave "Retrying…" for a grant
+    // nothing is retrying for. Focus returns to the chip only if nothing else has it: ten seconds on, the
+    // member may have moved on.
     const retryLimit = setTimeout(() => {
       if (_dataLoaded) return;
       const s = standing(attempt);
@@ -343,17 +318,13 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     const endStr   = formatISO(new Date(next.getFullYear(), next.getMonth() + 1, 0));
 
     try {
-      // A retry is user-initiated with a visible "Retrying…" state, so waiting is expected — but it
-      // must not be UNBOUNDED, which a plain `await authReady` would be.
-      // The auth promise starts at page load, and this chip only appears after the 10s timeout, so
-      // an auth promise still pending HERE has already hung for 10s+ and may never settle. Awaiting
-      // it plainly would strand the chip on "Retrying…" — disabled, with no handler and no way back,
-      // which is worse than the failure it was trying to recover from.
-      //
-      // So: give it a short moment, then read regardless. Override reads require an identity (a
-      // member's claim or `admin`), so a read that goes
-      // without one fails RETRYABLY into the error chip, which is the recoverable outcome. (Phase 1 deliberately does NOT do this — there the right answer is
-      // never to wait at all. Bounded-wait is right here precisely because a user is watching.)
+      // A retry is user-initiated with a visible "Retrying…" state, so waiting is expected — but not
+      // UNBOUNDED: this chip appears only after the 10s timeout, so an auth promise still pending here has
+      // hung for 10s+ and may never settle, and a plain `await authReady` would strand the chip disabled on
+      // "Retrying…" — worse than the failure it was recovering from.
+      // So: a short moment, then read regardless. Override reads require an identity, so a read without one
+      // fails RETRYABLY into the error chip, the recoverable outcome. (Phase 1 never waits at all; a bounded
+      // wait is right here because a user is watching.)
       /** @type {ReturnType<typeof setTimeout>|undefined} */ let authWait;
       try {
         await Promise.race([authReady, new Promise(r => { authWait = setTimeout(r, RETRY_AUTH_WAIT_MS); })]);
@@ -364,9 +335,9 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       noteKnowledge(_initialMonthKeys, 'authoritative');
       syncResolved = true;
       _dataLoaded  = true;
-      // Release the in-progress flag before rendering — same reason as the original success path:
-      // the render's ensureOverridesCached must be able to top up an out-of-window display month.
-      // Reachable here when the ORIGINAL fetch is still hung (its finally hasn't run).
+      // Release the in-progress flag before rendering, as the original success path does: the render's
+      // ensureOverridesCached must be able to top up an out-of-window display month. Reachable while the
+      // ORIGINAL fetch is still hung (its finally hasn't run).
       setInitialFetchInProgress(false);
       clearChip();
       // A user-initiated retry succeeded — confirm it to screen readers, then clear.
@@ -377,24 +348,20 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     } catch (err) {
       console.error('[Firestore] Retry failed:', err);
       const s = standing(attempt, err);
-      // Bail if a later retry overtook this one OR if a fetch has meanwhile actually LOADED the
-      // cache (_dataLoaded — success only, NOT the settle-on-failure syncResolved): a failed retry
-      // that follows an already-succeeded original must not un-mark the three months as fetched and
-      // force a needless re-query. Using syncResolved here would have wrongly bailed on the ordinary
-      // offline path (original failed → retry failed) and stranded the chip on "Retrying…".
+      // Bail if a later retry overtook this one OR a fetch has meanwhile LOADED the cache (`_dataLoaded`,
+      // success only): a failed retry after a succeeded original must not un-mark the three months and force
+      // a re-query. syncResolved here would wrongly bail on the offline path (original failed → retry failed)
+      // and strand the chip on "Retrying…".
       if (s === 'overtaken' || _dataLoaded) return;
-      // Begun under access that has gone (v24.57, review; `READ_SUPERSEDED` and a shut Calendar,
-      // 10 Nov 2026): it says nothing about the access held now, and must not release that grant's
-      // month claims, mark its months failed, or leave a retry chip on a calendar that is working or
-      // locked. The grant that holds the Calendar now reads those months itself.
+      // Begun under access that has gone (`READ_SUPERSEDED`, or a shut Calendar): it says nothing about the
+      // access held now, and must not release that grant's month claims, mark its months failed, or leave a
+      // retry chip on a calendar that is working or locked. The grant holding the Calendar now reads those months itself.
       if (s === 'superseded') { standDown(); return; }
-      // Mirror the initial fetch's failure path: release the re-claimed months so a later
-      // render/navigation can re-fetch them — otherwise a failed retry re-strands all three
-      // for the session (the chip is a recovery path only while the calendar header exists).
+      // Mirror the initial fetch's failure path: release the re-claimed months so a later render or
+      // navigation can re-fetch them, or a failed retry re-strands all three for the session.
       _initialMonthKeys.forEach(clearFetchedMonth);
-      // Access gone, not network. Hand it to the access layer and take the chip away: leaving a
-      // "try again" beside the unlock card would offer two competing recoveries, only one of
-      // which can work.
+      // Access gone, not network: hand it to the access layer and take the chip away — a "try again" beside
+      // the unlock card would be a second recovery, only one of which can work.
       if (onAccessLost && isAccessFailure(err)) {
         clearChip();
         onAccessLost();
@@ -406,19 +373,17 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       // Only a RETRY moves focus: the user pressed something, so the result belongs under their
       // cursor. The initial fetch's failure is unsolicited and must not steal focus.
       if (syncChip && syncChip.isConnected) syncChip.focus();
-      // Deliberately NO repaint here, unlike the two paths above. This chip only exists
-      // because the timeout or the original catch already ran, and both of those recorded `error`
-      // and repainted — so the screen is already in its failed state and a render would change
-      // nothing except to rebuild `.calendar-header` and throw away the focus just set.
+      // Deliberately NO repaint here: this chip exists only because the timeout or the original catch ran,
+      // and both recorded `error` and repainted — a render would only rebuild `.calendar-header` and throw
+      // away the focus just set.
     } finally {
       clearTimeout(retryLimit);   // settled either way: the read has answered, so the limit has nothing to say
     }
   }
 
-  // Resolves the moment PHASE 1 has settled — true if the local cache painted, false if it had
-  // nothing (or threw). Exposed so the boot can give the cache a brief, bounded chance to win the
-  // first paint instead of rendering "Checking this month…" beside a cache hit that was
-  // milliseconds away. Never rejects: it is a timing signal, not a result.
+  // Resolves the moment PHASE 1 has settled — true if the local cache painted, false if it had nothing (or
+  // threw) — so the boot can give the cache a brief, bounded chance to win the first paint. Never rejects: a
+  // timing signal, not a result.
   /** @type {(v: boolean) => void} */
   let _resolveCacheSettled = () => {};
   const cacheSettled = /** @type {Promise<boolean>} */ (new Promise(r => { _resolveCacheSettled = r; }));
@@ -429,28 +394,23 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       const endStr   = formatISO(new Date(next.getFullYear(), next.getMonth() + 1, 0));
 
       // ── Phase 1: paint from the local cache (no network, no session) ───────────────────────
-      // Deliberately NOT gated on authReady — that is the whole point of the split — though the SDK
-      // still queues it behind Auth's own initialisation (see the JSDoc above). It never
-      // touches syncResolved/_dataLoaded: those mean "the authoritative read settled", and the chip
-      // must still say "Updating…" while phase 2 runs. A cache miss returns false and paints nothing.
-      // NO `.catch()` chained here, deliberately: it would add a microtask tick to the phase-1
-      // chain, and a throw is already handled by the IIFE's own catch below, which settles the
-      // signal too. Tick parity matters because it is observable — the suite flushes a fixed
-      // number of microtasks, so an extra link makes four unrelated tests fail on the render they
-      // were asserting had happened.
+      // NOT gated on authReady — the point of the split — though the SDK still queues it behind Auth's own
+      // initialisation (the JSDoc above). It never touches syncResolved/_dataLoaded, which mean "the
+      // authoritative read settled": the chip still says "Updating…" while phase 2 runs. A cache miss returns
+      // false and paints nothing.
+      // NO `.catch()` chained here: it would add a microtask tick to the phase-1 chain, and a throw is
+      // already handled by the IIFE's own catch, which settles the signal too. Tick parity is observable —
+      // the suite flushes a fixed number of microtasks, and an extra link fails four unrelated tests.
       const _cachedMonths = /** @type {string[]} */ ([]);
       const _painted = await fetchOverridesForRangeFromCache(startStr, endStr, _cachedMonths);
-      // The device holds a previously-known state for this window, so the grid may be drawn — but
-      // only as `cached`, never as current. An EMPTY cache stays `unknown`, deliberately:
-      // "nothing cached" and "no overrides" are indistinguishable from here, and that conflation is
-      // precisely the bug this model exists to stop. The chip already says "Updating…" meanwhile.
-      // PER MONTH: one month with cached rows used to mark all three.
+      // The device holds a previously-known state for this window, so the grid may be drawn — as `cached`,
+      // never current. An EMPTY cache stays `unknown`: "nothing cached" and "no overrides" are
+      // indistinguishable here, and that conflation is the bug this model exists to stop. PER MONTH: one
+      // month with cached rows must not mark all three.
       if (_painted) noteKnowledge(_cachedMonths, 'cached');
-      // Settle AFTER the knowledge is recorded, never before. A boot awaiting this signal is about
-      // to render, and it renders from `knowledgeOf` — so signalling first left the ordering to
-      // microtask scheduling. It happened to work (the continuation here is synchronous, so it beat
-      // the awaiting microtask), but nothing said so and moving either line would have made the
-      // first paint say "Checking this month…" over data that was already in the cache.
+      // Settle AFTER the knowledge is recorded, never before: a boot awaiting this signal renders from
+      // `knowledgeOf`, and signalling first would leave the order to microtask scheduling — moving either
+      // line could make the first paint say "Checking this month…" over data already in the cache.
       _resolveCacheSettled(!!_painted);
       // Skip the paint if this load's outcome is no longer its own to show: a retry has overtaken it,
       // or the access it began under has gone (`standing`, as the catch below asks).
@@ -459,11 +419,10 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       }
 
       // ── Phase 2: the authoritative server read, once a session exists ─────────────────────
-      // BOUNDED by the sync's own failure deadline. Waiting for a session is the point of
-      // this phase, but waiting FOREVER is not: an unbounded await meant the IIFE could never
-      // settle, so neither catch nor finally ran and the fetch state leaked permanently (see
-      // SYNC_TIMEOUT_MS). Past the deadline we read anyway: reads have needed Calendar access since
-      // v20.12, so one made without it fails into the catch below, which is the recoverable path.
+      // BOUNDED by the sync's own failure deadline: waiting for a session is the point, waiting FOREVER is
+      // not — the IIFE could never settle and the fetch state leaked permanently (SYNC_TIMEOUT_MS). Past the
+      // deadline we read anyway; reads need Calendar access, so one without it fails into the catch below,
+      // the recoverable path.
       /** @type {ReturnType<typeof setTimeout>|undefined} */ let authWait;
       try {
         await Promise.race([authReady, new Promise(r => { authWait = setTimeout(r, SYNC_TIMEOUT_MS); })]);
@@ -476,10 +435,9 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       noteKnowledge(_initialMonthKeys, 'authoritative');
       syncResolved = true;
       _dataLoaded  = true;
-      // Release the in-progress flag BEFORE the success render: initInitialFetch now
-      // starts before the first renderCalendar, so if the persisted display month sits OUTSIDE
-      // the 3-month window, this render's ensureOverridesCached must be allowed to top it up —
-      // waiting for the finally would skip that fetch and leave the month override-less.
+      // Release the in-progress flag BEFORE the success render: this fetch starts before the first
+      // renderCalendar, so if the persisted display month sits OUTSIDE the 3-month window, this render's
+      // ensureOverridesCached must top it up — waiting for the finally would leave the month override-less.
       setInitialFetchInProgress(false);
       if (isTeamViewMode()) renderTeamView(); else renderCalendar();
 
@@ -497,37 +455,31 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       // stand down and hand the months over (v24.57; `READ_SUPERSEDED` and a shut Calendar, 10 Nov 2026).
       if (s === 'superseded') { standDown(); return; }
       console.error('[Firestore] Initial override fetch failed', err);
-      // Release the 3 pre-claimed months so ensureOverridesCached() can re-fetch them on a later
-      // render/navigation. Without this they stay marked fetched forever and their overrides never
-      // load for the session — and the retry chip below only exists inside `.calendar-header`, which
-      // is absent in team-view and first-run, leaving those states with NO recovery path at all.
+      // Release the 3 pre-claimed months so ensureOverridesCached() can re-fetch them later. Without this
+      // they stay marked fetched for the session, and the retry chip exists only inside `.calendar-header`,
+      // absent in team-view and first-run — no recovery path at all.
       _initialMonthKeys.forEach(clearFetchedMonth);
-      // Access gone, not network — see the retry path above for why these must not share a state.
-      // Nothing is recorded against the months first (cal-data-6): a refusal says nothing about them,
-      // and an `error` left across the lock was the first thing the next grant drew.
+      // Access gone, not network — see the retry path above for why these must not share a state. Nothing is
+      // recorded against the months first (cal-data-6): a refusal says nothing about them, and an `error`
+      // left across the lock was the first thing the next grant drew.
       if (onAccessLost && isAccessFailure(err)) {
         clearChip();
         onAccessLost();
         return;
       }
-      // NOT "base roster will be used" any more — a device with no cache now withholds the
-      // grid instead. `noteKnowledge` is monotonic, so on a device phase 1 DID paint this is a no-op
-      // and the cached grid stays up behind the retry chip, which is the right answer there — and it
-      // is asked for again the next time the page comes into view (cal-data-4; Team View included,
-      // whose failure repaint below reads nothing).
+      // A device with no cache withholds the grid. `noteKnowledge` is monotonic, so where phase 1 DID paint
+      // this is a no-op and the cached grid stays up behind the retry chip — and it is asked for again the
+      // next time the page comes into view (cal-data-4; Team View included, whose failure repaint below reads nothing).
       noteKnowledge(_initialMonthKeys, 'error');
       oweRecheck(_initialMonthKeys);
-      // A renderCalendar() call between the fetch start and the catch (e.g. from visibilitychange)
-      // rebuilds the calendar header, detaching the chip — setChipState re-creates it. When there
-      // is NO header at all (first run, Team View) the state is still recorded and rendered the
-      // moment one appears, instead of the failure being silently dropped.
+      // A renderCalendar() between the fetch start and the catch (e.g. from visibilitychange) rebuilds the
+      // header, detaching the chip — setChipState re-creates it. With NO header (first run, Team View) the
+      // state is recorded and rendered when one appears, never dropped.
       setChipState(CHIP.FAILED);
-      // Release the in-progress flag BEFORE the failure render — the same ordering, and the same
-      // reason, as the success path above. The withheld grid's "Try again" is only drawn when a
-      // per-month fetch is safe to start, and that is decided by THIS flag at render time; leaving
-      // it to the `finally` painted the failure panel with no action on it, which is the state the
-      // whole change exists to remove. Caught by e2e/calendar-*.spec.js, not by any unit test — the
-      // flag, the render and the button live in three different modules.
+      // Release the in-progress flag BEFORE the failure render, as on the success path: the withheld grid's
+      // "Try again" is drawn only when a per-month fetch is safe to start, decided by THIS flag at render
+      // time, and leaving it to the `finally` painted the failure panel with no action on it. Caught by
+      // e2e/calendar-*.spec.js, not by a unit test — the flag, the render and the button live in three modules.
       setInitialFetchInProgress(false);
       // Repaint so a withheld grid moves from "Checking this month" to the failure panel.
       // The months were released just above, so the month grid's render re-reads the month on screen
@@ -546,17 +498,16 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     }
   })();
 
-  // If the tab is suspended on iOS during the initial fetch and then restored,
-  // re-render from whatever cached data we have so the calendar is not blank.
-  //
-  // And once the page is settled, coming back into view RE-READS what has gone stale (Oct 2026
-  // review): a month older than STALE_MONTH_MS is released and the re-render fetches it again behind
-  // the grid already on screen. Also on a back/forward-cache restore, which fires no visibilitychange
-  // on every engine. See releaseStaleMonths for why a failed re-read cannot blank a good grid.
+  // If the tab is suspended on iOS during the initial fetch and restored, re-render from whatever is cached
+  // so the calendar is not blank.
+  // And once settled, coming back into view RE-READS what has gone stale: a month older than STALE_MONTH_MS
+  // is released and the re-render fetches it again behind the grid on screen. Also on a back/forward-cache
+  // restore, which fires no visibilitychange on every engine. releaseStaleMonths says why a failed re-read
+  // cannot blank a good grid.
   const STALE_MONTH_MS = 10 * 60_000;
-  // Team View RE-READS here rather than repainting: `renderTeamView`
-  // is a cache repaint, so released months were never asked for again and invariant 18 held for the
-  // month grid only. The month grid's own render already re-reads what it is missing.
+  // Team View RE-READS here rather than repainting: `renderTeamView` is a cache repaint, so released months
+  // were never asked for again and invariant 18 held for the month grid only. The month grid's own render
+  // already re-reads what it is missing.
   const refreshIfStale = () => {
     if (releaseStaleMonths(STALE_MONTH_MS).length) { if (isTeamViewMode()) refetchTeamView(); else renderCalendar(); }
   };
@@ -568,18 +519,18 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     refreshIfStale();
   });
   globalThis.addEventListener?.('pageshow', (/** @type {any} */ e) => { if (e.persisted) refreshIfStale(); });   // globalThis: the Node suites have no window
-  // …AND WHILE IT STAYS IN VIEW (cal-data-8, 10 Nov 2026). A page that is never hidden — a window
-  // beside Admin, a station PC left on Team View — never came BACK into view, so it showed what each
-  // month held when first read, as current, for as long as it was open: the shared-PC case the release
-  // exists for. The same check every STALE_MONTH_MS while the page is visible and holds access. unref():
-  // in Node (the suites) a live interval would hold the process open; a browser returns a number.
+  // …AND WHILE IT STAYS IN VIEW (cal-data-8, 10 Nov 2026). A page never hidden — a window beside Admin, a
+  // station PC left on Team View — never came BACK into view, so it showed each month as first read, as
+  // current, for as long as it was open: the shared-PC case the release exists for. The same check every
+  // STALE_MONTH_MS while visible and holding access. unref(): in Node (the suites) a live interval would hold
+  // the process open; a browser returns a number.
   /** @type {any} */ (setInterval(() => { if (!document.hidden && hasOverrideAccess()) refreshIfStale(); }, STALE_MONTH_MS)).unref?.();
 
-  // THE PANEL'S RETRY TAKES OVER FROM THE CHIP (48-hour review). The month panel's Try again re-reads
-  // the month without passing through `doRetry`, so a recorded failure outlived a retry that worked
-  // and the header watcher re-attached "Couldn't update" above the grid it had just loaded. From that
-  // press the panel is the recovery path (a failed re-read repaints it, and the other two months were
-  // released, so navigating re-reads them), so the chip's claim is withdrawn rather than left standing.
+  // THE PANEL'S RETRY TAKES OVER FROM THE CHIP. The month panel's Try again re-reads the month without
+  // `doRetry`, so a recorded failure outlived a retry that worked, and the header watcher re-attached
+  // "Couldn't update" above the grid just loaded. From that press the panel is the recovery path (a failed
+  // re-read repaints it; the other two months were released, so navigating re-reads them), so the chip's
+  // claim is withdrawn.
   function dismissSyncError() {
     if (!_chipState?.className.includes('sync-chip-error')) return;
     clearChip();

@@ -1,24 +1,23 @@
 // @ts-check
 /**
- * calendar-month-jump.js — the Calendar's month/year jump picker (`#monthJumpOverlay`), opened from
- * the month heading (left calendar-app.js on 25 Nov 2026).
+ * calendar-month-jump.js — the Calendar's month/year jump picker (`#monthJumpOverlay`), opened from the month heading.
  *
- * Owns: filling the two selects once, opening the picker from the heading (click, Enter, Space),
- *   Go to month and Cancel, and closing it when Calendar access is lost.
- * Does NOT own: the displayed month (calendar-state.js), drawing it (`renderCalendar`, handed in),
- *   announcing it (`announceMonthChange`, handed in), or whether the Calendar is open
- *   (`getAccessType`, handed in; calendar-access.js decides).
+ * Owns: filling the two selects once, opening the picker from the heading (click, Enter, Space), Go to month
+ * and Cancel, and closing it when Calendar access is lost.
+ * Does NOT own: the displayed month (calendar-state.js), drawing it (`renderCalendar`, handed in), announcing
+ * it (`announceMonthChange`, handed in), or whether the Calendar is open (`getAccessType`, handed in;
+ * calendar-access.js decides).
  * Edit here for: the picker's behaviour. Its markup is in index.html.
  *
- * THE LINKS SELECTOR'S MONTH HEADING TOO (owner, 28 Nov 2026: "The month doesn't have the drop down selector in links
- * selector"). That page draws the Calendar's month and heading, and keeps its own month: it hands in `month` — what is
- * shown, how to move it, and the years it may reach — and the picker reads and writes that instead of calendar-state.js.
- * Without `month` the Calendar's behaviour is unchanged, its own state and CONFIG's years.
+ * THE LINKS SELECTOR'S MONTH HEADING TOO (owner, 28 Nov 2026). That page draws the Calendar's month and
+ * heading but keeps its own month: it hands in `month` — what is shown, how to move it, and the years it may
+ * reach — and the picker reads and writes that instead of calendar-state.js. Without `month`, the Calendar's
+ * own state and CONFIG's years.
  *
- * ON A PHONE A BOTTOM SHEET (owner, 29 Nov 2026: "Do the pickers too"), as the day and leave panels are: the
- * markup's `lb-sheet` shapes it (shared.css) and its handle, `#monthJumpGrab`, closes it by a press or a drag
- * down through the picker's own close (sheet-drag.js) — so a month dragged away is a Cancel, never a Go. The
- * Links Selector's copy of the markup is the same sheet, with the same handle.
+ * ON A PHONE A BOTTOM SHEET (owner, 29 Nov 2026), as the day and leave panels are: the markup's `lb-sheet`
+ * shapes it (shared.css) and its handle, `#monthJumpGrab`, closes it by a press or a drag down through the
+ * picker's own close (sheet-drag.js) — so a month dragged away is a Cancel, never a Go. The Links Selector's
+ * copy of the markup is the same sheet, with the same handle.
  */
 
 import { CONFIG, MONTH_NAMES } from './roster-data.js';
