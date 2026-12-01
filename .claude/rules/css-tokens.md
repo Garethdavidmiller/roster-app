@@ -15,8 +15,8 @@ Depth comes from three layered surfaces, defined in `shared.css :root`:
 
 **On the NAVY canvas the third rung is a white overlay, not an off-white fill** — `--on-navy-raised`
 (white 9%), `--on-navy-hairline` (white 12%) and `--on-navy-raised-strong` (white 16%, the
-pressed/hover rung above it), with `--on-navy-muted` (0.70) and `--on-navy-faint` (0.55) for text, all
-in `shared.css :root` (a card surface would be a hole punched in the navy). The drawer's pills and the
+pressed/hover rung above it), with `--on-navy-muted` (0.70) and `--on-navy-faint` (0.55) for text, and
+`--on-glass-muted` (0.65) for secondary text on the see-through glass panels, all in `shared.css :root` (a card surface would be a hole punched in the navy). The drawer's pills and the
 calendar's install/notification prompt strips use them — never a local copy of the literals.
 
 Form fields rest on `--field-bg` (= sunken) and **brighten to `white` on `:focus-visible`**. **Focus rules use the literal value `white`, NOT `var(--surface)`** —
@@ -193,8 +193,8 @@ Two corners a few pixels apart in one card, or a field on a fainter hairline tha
 as assembled rather than designed. A field that is the second half of another (Settings' `@chilternrailways.co.uk` suffix)
 wears the same edge, or the join it exists to hide shows.
 
-**Use the tokens, never a literal**, for a new field or button. Nothing tests this app-wide; where it
-drifted it is pinned: the Calendar's two pairs of arrows (`calendar-controls-parity.test.mjs` 9), every
+**Use the tokens, never a literal**: `radius-scale-parity.test.mjs` refuses a corner literal a token
+names (12px offers both `--radius-button` and `--radius`). Where a corner drifted it is pinned too: the Calendar's two pairs of arrows (`calendar-controls-parity.test.mjs` 9), every
 Trains tab (`e2e/trains.spec.js`), and every show-more button on Trains and Pay (`e2e/trains.spec.js`,
 `e2e/paycalc-calendar-fill.spec.js`). Trains' "Change station" and the grid's "Show every station" stay PILLS by
 decision: they act rather than reveal (`trains.css` says why); the Trains test leaves them out by name.
@@ -471,6 +471,11 @@ to the ring and the focus pair rather than refusing it.
   matrix genuinely use the space.
 - `--content-max-width` (1100px) — **every other page**: forms and prose stay a comfortable width and
   the app does not re-lay-out on every desktop hop.
+- **Below 1024px every sub-page is ONE column, `--tablet-max-width` (720px)** (owner, 1 Dec 2026), so
+  ☰ and the badge stand still on a hop. A page's column and `.app-header` read `--sub-page-max-width`,
+  which is the tablet column and becomes `--content-max-width` from 1024px; the Links Selector takes the
+  Calendar's width from 1024px. Pinned by `e2e/pages.spec.js` → "below 1024px ☰ and the page badge
+  stand in the same place on every sub-page".
 
 **There are no exceptions**: shrinking a PAGE to fit one FIELD moves the chrome between pages. **Route every new page's desktop `max-width` through
 one of these two tokens**, and if the content does not fill the band, **make the content fill it** — do
@@ -634,6 +639,16 @@ that cross-page borrowing, and is deliberately **not** a general "every class ex
 
 **A button under a field matches the field** — full width, as the login overlay and the mobile layout
 already do. A button capped narrower than the field above it leaves every card ending with a gutter.
+
+## Notes, group labels and error words — one recipe each
+
+- **A note inside a card is `.note-box`** (shared.css), with a tone: info (default, navy bar), `--gold`,
+  `--amber`, `--error`. The bar and the tint carry the tone; the ink stays dark. The page's own class says
+  what the note is and keeps only a margin, weight or size; a retone goes through `--note-tone`,
+  `--note-ground`, `--note-ink`. (Pay's `.note` is a label's aside, not this.)
+- **A group label on the navy canvas is `.group-label`** (an h2; Settings and Operations).
+- **Error WORDS read `--error-text`**; `--error-red` is for borders, bars and fills
+  (`error-text-parity.test.mjs` refuses `color: var(--error-red)`).
 
 ## The picker chevrons are tokens
 
