@@ -197,26 +197,50 @@ export async function withOvertimeBeta(page, names) {
         /OVERTIME_BETA:\s*(\/\*\*[^*]*\*\/\s*)?\(?\[[^\]]*\]\)?/, `OVERTIME_BETA: ${JSON.stringify(names)}`);
 }
 
+/** The invented roster rows recorded for each page, served by ONE route (`withRosterRows`). @type {WeakMap<any, string[]>} */
+const _extraRows = new WeakMap();
+
 /**
- * Add one INVENTED "Other Staff" login to the served roster for this page (owner, 23 Nov 2026). Call BEFORE page.goto().
- * `fields` is JavaScript source for any further properties of the row — `roleHistory: [...]` for a colleague moved
- * to Other Staff from a priced grade.
+ * Serve INVENTED members in the real roster module for this page — the one route for extra roster rows. Each row is
+ * a plain object (written as JSON) or the JavaScript source of one, for a field JSON cannot carry
+ * (`roleHistory: [{ role: 'CEA', until: new Date(2026, 9, 1) }]`). They go in at the end of `teamMembers`, so the
+ * app reads them exactly as it would a real row. A test that names a member beside a record uses one of these, never
+ * a colleague looked up from `teamMembers`: a failing assertion copies that line into the CI log.
+ *
+ * Calls ADD rows, and one route applies them all, as `_setConfigOverride` does for CONFIG: Playwright runs only the
+ * newest matching route, so a second `page.route` for the file would silently drop the first one's rows. Call BEFORE
+ * page.goto(), for the same reason as the CONFIG overrides above.
+ * @param {import('@playwright/test').Page} page
+ * @param {Array<Record<string, unknown> | string>} rows
+ */
+export async function withRosterRows(page, rows) {
+    if (page.url() !== 'about:blank') throw new Error(`withRosterRows: set after the page loaded ${page.url()} — call it BEFORE page.goto()`);
+    const first = !_extraRows.has(page);
+    const recorded = _extraRows.get(page) || [];
+    recorded.push(...rows.map(r => (typeof r === 'string' ? r : JSON.stringify(r))));
+    _extraRows.set(page, recorded);
+    if (!first) return;
+    await page.route('**/roster-member-data.js', async route => {
+        const res = await route.fetch();
+        const body = await res.text();
+        const end = /\n\];\s*$/;
+        if (!end.test(body)) throw new Error('withRosterRows: roster-member-data.js no longer ends with the `];` of teamMembers — re-anchor it');
+        const added = (_extraRows.get(page) || []).map(r => `    ${r},`).join('\n');
+        await route.fulfill({ response: res, contentType: 'text/javascript', body: body.replace(end, `\n${added}\n];\n`) });
+    });
+}
+
+/**
+ * Add one INVENTED "Other Staff" login to the served roster for this page (owner, 23 Nov 2026), through
+ * `withRosterRows`. Call BEFORE page.goto(). `fields` is JavaScript source for any further properties of the row —
+ * `roleHistory: [...]` for a colleague moved to Other Staff from a priced grade.
  * @param {import('@playwright/test').Page} page
  * @param {string} name
  * @param {string} [fields]
  */
 export async function withOtherStaff(page, name, fields = '') {
-    // An INVENTED "Other Staff" login (owner, 23 Nov 2026), served in the real roster module: the row goes in just
-    // before the array's end, after the comment that documents its shape, so the app reads it exactly as it would a
-    // real one. BEFORE page.goto(), for the same reason as the CONFIG overrides above.
-    if (page.url() !== 'about:blank') throw new Error('withOtherStaff: call it BEFORE page.goto()');
-    const row = `    { name: ${JSON.stringify(name)}, currentWeek: 1, rosterType: 'main', role: 'Other Staff', hidden: true, otherStaff: true${fields ? `, ${fields}` : ''} },`;
-    await page.route('**/roster-member-data.js', async route => {
-        const body = await (await route.fetch()).text();
-        const anchor = 'Operations → Set up accounts.\n];';
-        if (!body.includes(anchor)) throw new Error('withOtherStaff: the Other Staff anchor in roster-member-data.js has moved — re-anchor it');
-        await route.fulfill({ contentType: 'text/javascript', body: body.replace(anchor, `Operations → Set up accounts.\n${row}\n];`) });
-    });
+    await withRosterRows(page, [`{ name: ${JSON.stringify(name)}, currentWeek: 1, rosterType: 'main', role: 'Other Staff', `
+        + `hidden: true, otherStaff: true${fields ? `, ${fields}` : ''} }`]);
 }
 
 /**

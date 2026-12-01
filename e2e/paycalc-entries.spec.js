@@ -6,7 +6,7 @@
  * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
  * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withRosterRows } from './fixtures.js';
 import { collectFatalErrors, seedSession, clickInView } from './helpers.js';
 // The REAL pay tables, imported rather than restated: the unsupported-role block below asserts that
 // a CES is priced as a CES, and a literal rate there would go stale on the next award — or, worse,
@@ -216,13 +216,7 @@ const WEEKDAY_MEMBER = 'Test Weekday Member';
 test('paycalc: a payslip with no special-rate hours counts as entered once ticked — and hours typed take the tick away', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(PAY_2026_27_DAY);
-    await page.route('**/roster-member-data.js', async (route) => {
-        const res = await route.fetch();
-        const entry = `{ name: '${WEEKDAY_MEMBER}', currentWeek: 4, rosterType: 'fixed', role: 'CEA' }`;
-        const body = (await res.text()).replace(/\n\];\s*$/, `\n    ${entry},\n];\n`);
-        expect(body, 'premise: the invented member reached the served roster').toContain(WEEKDAY_MEMBER);
-        await route.fulfill({ response: res, body });
-    });
+    await withRosterRows(page, [{ name: WEEKDAY_MEMBER, currentWeek: 4, rosterType: 'fixed', role: 'CEA' }]);
     await seedSession(page, WEEKDAY_MEMBER);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
     await page.goto('/paycalc.html?payday=2026-10-23');

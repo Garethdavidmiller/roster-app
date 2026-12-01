@@ -6,7 +6,7 @@
  * one paycalc-*.spec.js file needs is in paycalc-helpers.js, including the roster rows these tests sign
  * in as, which are chosen by shape and never written down (payroll-anonymity.test.mjs).
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withRosterRows } from './fixtures.js';
 import { collectFatalErrors, seedSession, clickInView, isTouchProject } from './helpers.js';
 // The REAL pay tables, imported rather than restated: the unsupported-role block below asserts that
 // a CES is priced as a CES, and a literal rate there would go stale on the next award — or, worse,
@@ -114,14 +114,8 @@ test('paycalc: a manager is told who the calculator is for — with nothing prom
 const PROMOTED_MANAGER = 'Test Promoted Manager';
 async function openAsPromotedManager(/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ path) {
     await page.clock.setFixedTime(new Date('2026-11-25T09:00:00Z'));
-    await page.route('**/roster-member-data.js', async (route) => {
-        const res = await route.fetch();
-        const entry = `{ name: '${PROMOTED_MANAGER}', currentWeek: 9, rosterType: 'ces', role: 'Management', hidden: true, `
-            + `managerOnly: true, roleHistory: [{ role: 'CES', until: new Date(2026, 10, 21) }] }`;
-        const body = (await res.text()).replace(/\n\];\s*$/, `\n    ${entry},\n];\n`);
-        expect(body, 'premise: the invented member reached the served roster').toContain(PROMOTED_MANAGER);
-        await route.fulfill({ response: res, body });
-    });
+    await withRosterRows(page, [`{ name: '${PROMOTED_MANAGER}', currentWeek: 9, rosterType: 'ces', role: 'Management', hidden: true, `
+        + `managerOnly: true, roleHistory: [{ role: 'CES', until: new Date(2026, 10, 21) }] }`]);
     await seedSession(page, PROMOTED_MANAGER);
     // The page's two one-time notices are answered, so neither covers the controls this test presses.
     await page.addInitScript(() => {
