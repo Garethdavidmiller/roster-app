@@ -954,6 +954,18 @@ describe('Find a train — a 12-hour time, a day, "last train", said as read', (
     test('a time in words is read and said back; "tonight" makes it the evening\'s', async (t) => {
         assert.match((await onPage(t, 'Aylesbury half five', '2026-11-30T12:00:00Z')).text, /^“half five” is read as 17:30\. For 05:30, type “05:30”\. .* 17:30 to Aylesbury/);
         assert.match((await onPage(t, 'Aylesbury 9.15 tonight', '2026-11-30T12:00:00Z')).text, /^“9\.15” is read as 21:15\. .* First train to Aylesbury after 21:15 21:27 /);
+        // "Tonight" is the evening whatever the clock says: at 19:40, "7:30 tonight" is 19:30 — the first train after it
+        // tonight — never the next 07:30 tomorrow morning, which the next-one-to-come rule alone would choose.
+        const late = await onPage(t, 'Aylesbury 7:30 tonight', '2026-11-30T19:40:00Z');
+        assert.match(late.text, /^“7:30” is read as 19:30\. .* Monday 30 November /);
+        assert.doesNotMatch(late.text, /read as 07:30|Tuesday 1 December/);
+    });
+    test('a spaced dash inside a station\'s own name is not read as "to"', () => {
+        // "Aylesbury - Marylebone" is a journey; "Haddenham - Thame Parkway" is one station, dash and all.
+        for (const typed of ['Haddenham - Thame Parkway 17:15', 'Haddenham - Thame 17:15']) {
+            assert.equal(findStation(parseQuestion(typed).place, STATIONS).crs, 'HDM', typed);
+        }
+        assert.equal(parseQuestion('Aylesbury - Marylebone 17:15').place.toLowerCase(), 'aylesbury');
     });
     test('a day named is the date answered for, said first — and past the books\' last day, no train', async (t) => {
         const sat = await onPage(t, 'Aylesbury after 17:15 on Saturday', '2026-11-30T12:00:00Z');

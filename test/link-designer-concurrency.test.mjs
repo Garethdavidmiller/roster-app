@@ -11,7 +11,8 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { conflictOf, baselineAfterWrite, baselineAfterCommit, baselineFromEntry, canAdvanceBaseline, nextRevision, listRowSig, mergeListAnswer } from '../link-designer-concurrency.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -170,33 +171,42 @@ describe('the design protocol has exactly one owner', () => {
         // legitimate target-set transaction put its `doc(...)` on the third line. A guard that
         // depends on where the author breaks a line reports formatting, not structure.
         const offenders = [];
-        const lineOf = (/** @type {number} */ at) => app.slice(0, at).split('\n').length;
-        /** Judge the call opening at `at` by what it targets. @param {string} what @param {number} at */
-        const judge = (what, at) => {
-            let i = app.indexOf('(', at), depth = 0;
-            for (; i < app.length; i++) {
-                const ch = app[i];
-                if (ch === '(' || ch === '{') depth++;
-                else if (ch === ')' || ch === '}') { if (--depth === 0) break; }
+        /** Every write call in one module's source. @param {string} file @param {string} app */
+        const scan = (file, app) => {
+            const lineOf = (/** @type {number} */ at) => app.slice(0, at).split('\n').length;
+            /** Judge the call opening at `at` by what it targets. @param {string} what @param {number} at */
+            const judge = (what, at) => {
+                let i = app.indexOf('(', at), depth = 0;
+                for (; i < app.length; i++) {
+                    const ch = app[i];
+                    if (ch === '(' || ch === '{') depth++;
+                    else if (ch === ')' || ch === '}') { if (--depth === 0) break; }
+                }
+                offenders.push(`${file}: ${what} @ ${lineOf(at)}: ${app.slice(at, Math.min(i + 1, at + 80))}`);
+            };
+            // EVERY write firebase-client.js exports, not four of them (test audit, 7 Nov 2026): a design written with
+            // `updateDoc`, or through a batch, passed this while the same write by `setDoc` failed it.
+            for (const m of app.matchAll(/(setDoc|addDoc|deleteDoc|updateDoc|runTransaction)\s*\(/g)) judge(m[1], m.index);
+            // A batch names its targets in its own `.set` / `.update` / `.delete` calls, never in `writeBatch(db)`, so each
+            // of those is judged, up to the batch's commit. A batch with no name to follow cannot be judged at all.
+            for (const m of app.matchAll(/writeBatch\s*\(/g)) {
+                const name = /(?:const|let|var)\s+(\w+)\s*=\s*$/.exec(app.slice(Math.max(0, m.index - 80), m.index))?.[1];
+                if (!name) { offenders.push(`${file}: writeBatch @ ${lineOf(m.index)} (no name to follow)`); continue; }
+                const end = app.indexOf(`${name}.commit(`, m.index);
+                const body = app.slice(0, end === -1 ? app.length : end);
+                for (const op of body.slice(m.index).matchAll(new RegExp(`\\b${name}\\.(set|update|delete)\\s*\\(`, 'g'))) {
+                    judge(`${name}.${op[1]}`, m.index + /** @type {number} */ (op.index));
+                }
             }
-            offenders.push(`${what} @ ${lineOf(at)}: ${app.slice(at, Math.min(i + 1, at + 80))}`);
         };
-        // EVERY write firebase-client.js exports, not four of them (test audit, 7 Nov 2026): a design written with
-        // `updateDoc`, or through a batch, passed this while the same write by `setDoc` failed it.
-        for (const m of app.matchAll(/(setDoc|addDoc|deleteDoc|updateDoc|runTransaction)\s*\(/g)) judge(m[1], m.index);
-        // A batch names its targets in its own `.set` / `.update` / `.delete` calls, never in `writeBatch(db)`, so each
-        // of those is judged, up to the batch's commit. A batch with no name to follow cannot be judged at all.
-        for (const m of app.matchAll(/writeBatch\s*\(/g)) {
-            const name = /(?:const|let|var)\s+(\w+)\s*=\s*$/.exec(app.slice(Math.max(0, m.index - 80), m.index))?.[1];
-            if (!name) { offenders.push(`writeBatch @ ${lineOf(m.index)} (no name to follow)`); continue; }
-            const end = app.indexOf(`${name}.commit(`, m.index);
-            const body = app.slice(0, end === -1 ? app.length : end);
-            for (const op of body.slice(m.index).matchAll(new RegExp(`\\b${name}\\.(set|update|delete)\\s*\\(`, 'g'))) {
-                judge(`${name}.${op[1]}`, m.index + /** @type {number} */ (op.index));
-            }
-        }
+        // The page file, and every module split out of it (the save row, the working state, …): code that left the
+        // coordinator must not take a write with it. The three that DO write are the stores this test exists to point at.
+        const WRITERS = new Set(['link-designer-design-store.js', 'link-designer-target-sets-store.js', 'link-designer-generator-targets.js']);
+        const modules = readdirSync(fileURLToPath(REPO_ROOT_URL)).filter(f => /^link-designer.*\.js$/.test(f) && !WRITERS.has(f));
+        assert.ok(modules.includes('link-designer-app.js') && modules.length > 10, 'premise: the Link Designer modules are found');
+        for (const f of modules) scan(f, f === 'link-designer-app.js' ? app : strip(readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8')));
         assert.deepEqual(offenders, [],
-            'link-designer-app.js writes a design document itself — design persistence belongs in ' +
+            'a Link Designer module writes a document itself — design persistence belongs in ' +
             'link-designer-design-store.js, where the protocol is applied once instead of per call site');
     });
 

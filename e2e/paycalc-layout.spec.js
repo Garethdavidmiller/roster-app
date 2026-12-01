@@ -360,7 +360,13 @@ test('paycalc: with reduced motion "How is this calculated?" opens without slidi
     // the slide is seen to exist before its absence is believed.
     await seedSession(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
-    const slides = () => page.locator('#hppNoteBody').evaluate(el => el.getAnimations().filter(a => a.playState === 'running').length);
+    // Counted by the transition's own start event, heard from before the tap: a count of animations still RUNNING
+    // misses a 0.35s slide that has already finished on a loaded machine.
+    const listen = () => page.locator('#hppNoteBody').evaluate(el => {
+        /** @type {any} */ (window).__slides = 0;
+        el.addEventListener('transitionrun', e => { if (e.target === el) /** @type {any} */ (window).__slides++; });
+    });
+    const slides = () => page.evaluate(() => /** @type {any} */ (window).__slides);
     for (const motion of /** @type {const} */ (['no-preference', 'reduce'])) {
         await page.emulateMedia({ reducedMotion: motion });
         await page.goto('/paycalc.html');
@@ -369,9 +375,15 @@ test('paycalc: with reduced motion "How is this calculated?" opens without slidi
             await page.locator('#hppCardToggle .collapse-chevron').click();
         }
         await expect(page.locator('#hppCardBody')).toHaveCSS('visibility', 'visible');
+        await listen();
         await page.locator('#hppToggleBtn').click();
         await expect(page.locator('#hppNoteBody')).toHaveClass(/open/);
-        expect(await slides(), `${motion}: the note's slide`).toBe(motion === 'reduce' ? 0 : 1);
+        if (motion === 'reduce') {
+            await page.waitForTimeout(500);   // longer than the slide: one that was going to start has started
+            expect(await slides(), 'reduce: the note opens without sliding').toBe(0);
+        } else {
+            await expect.poll(slides, { message: 'no-preference: the note slides open' }).toBe(1);
+        }
     }
 });
 
