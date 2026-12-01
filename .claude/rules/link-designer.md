@@ -11,7 +11,7 @@ paths:
 **This is the Link Designer's contract: what an editor must not break.** It holds the ten numbered
 invariants and the decisions that are not changed without the owner, each with its reason in a line.
 **How each part works, the measurements behind these rules and the layout notes are in
-`docs/LINK_DESIGNER_REFERENCE.md`** — open the matching section before changing a feature.
+`docs/archive/LINK_DESIGNER_REFERENCE.md`** while the page is paused (`docs/LINK_DESIGNER_REFERENCE.md` says how it comes back) — open the matching section, and check it against the code, before changing a feature.
 `DECISIONS.md` → The new CEA link holds what the December 2026 plan settled, and `ROADMAP.md` →
 The new CEA link what is still open. Most rules exist because something
 shipped wrong once, and the module header beside the code says how: read it before changing a rule.
@@ -31,7 +31,7 @@ the modules added after it, and nothing says so.
 ## Invariants
 
 The short list, for someone about to change something. Each states WHAT must hold; the WHY is in
-`docs/LINK_DESIGNER_REFERENCE.md`, or in the module header beside the code.
+`docs/archive/LINK_DESIGNER_REFERENCE.md`, or in the module header beside the code.
 
 | # | Invariant | Where it lives |
 |---|---|---|
@@ -48,7 +48,7 @@ The short list, for someone about to change something. Each states WHAT must hol
 
 ## Where the detail is
 
-| You are changing | Read first, in `docs/LINK_DESIGNER_REFERENCE.md` |
+| You are changing | Read first, in `docs/archive/LINK_DESIGNER_REFERENCE.md` |
 |---|---|
 | a module's job, who may read or write, the bin | → The module set · Access control · Deletion — a permanent bin |
 | the welcome panel, leaving with unsaved work, phone use | → The page |

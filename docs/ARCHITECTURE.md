@@ -32,7 +32,7 @@ changed once.
 | **Calendar truth** | `CALENDAR_DATA.md` | What may be shown, and when — knowledge states, the access gate |
 | **Overtime availability** | `OVERTIME_AVAILABILITY.md` | Participants, deadlines, revisions, retention, audience |
 | **Pay calculator** | `.claude/rules/paycalc.md` · `PAYCALC_REFERENCE.md` · `PAYCALC_BACKPAY.md` | The rules file: the invariants, the payroll and design decisions, the payslip line names. The reference: the pay figures (their one home), the payroll mechanics, state, layout. The back-pay file: the back-pay card, the mid-year rate step, the back-pay assembly |
-| **link designer** | `.claude/rules/link-designer.md` · `LINK_DESIGNER_REFERENCE.md` | The rules file: the invariants and the decisions. The reference: grid, generator, coverage, fatigue, concurrency in full |
+| **link designer** | `.claude/rules/link-designer.md` · `LINK_DESIGNER_REFERENCE.md` | The rules file: the invariants and the decisions. The reference (grid, generator, coverage, fatigue, concurrency in full) is parked in the archive while the page is paused; the live stub says how it comes back |
 | **Guide pages** | `.claude/rules/guide-pages.md` | The guides' shell, design principles, factual standards |
 | **Firestore collections** | `docs/DATA_MODEL.md` | What every collection holds and what its fields mean. Access is summarised there and OWNED by `firestore.rules` |
 | **CSS tokens & surfaces** | `.claude/rules/css-tokens.md` | Colour, type, spacing, focus, overlays |
@@ -65,30 +65,31 @@ A `VAL` row is *built, and the assumption under it is unproven*. An `EXC` row is
 deliberately not switched on yet*. Collapsing them into one register would lose exactly the
 distinction §4 exists to sharpen.
 
-### Plans, and why none of them are archived
+### Plans, and the archive
 
 Plans describe how something was built. Once it is built the contract above outranks the plan — but
-in this repo **the plans are cited from code**, by name and by phase number, so moving them breaks
-live anchors:
+in this repo **the plans are cited from code**, by name and by phase number, so a plan that is done
+leaves a stub under each cited heading when it moves:
 
 | Plan | State | Why it stays where it is |
 |---|---|---|
 | `SECURITY_RELEASE_PLAN.md` | **Live** (C2, C5 pending; C6, F and D proposed; Track E undecided) | The canonical track-status table, and ONLY the open work: what ships moves to `AUTH_AND_SESSIONS.md`. The admin reset is INTERIM — superseded in design by C6. **C5's second route is an OPEN owner decision** and must not be actioned as though it were settled. Absorbed `AUTH_PLAN.md`, `PASSWORD_DESIGN.md` and `CREDENTIAL_LIFECYCLE.md` (26 Nov 2026; the shipped design went to `AUTH_AND_SESSIONS.md`) |
 | `OTHER_DAYS.md` | Shipped | Code comments cite "OTHER_DAYS.md decision N" |
-| `LATENCY.md` | **CLOSED 19 Sep 2026 — nothing open.** The wall is the `accounts:lookup` round trip. The fast path built against it rarely fired, and was retired on 26 Sep 2026 and replaced by the own-roster copy (`CALENDAR_DATA.md` 17); Phase 2 closed on its own rule; Phase 3 measured and declined; Phase 4's trigger unfired. The App Speed card that carried its instruments was trimmed on 25 Oct 2026 | Holds the readings, the decision rules, and THE CLOSING READ of 19 Sep 2026 |
+| `LATENCY.md` | **CLOSED 19 Sep 2026 — nothing open; the readings are in the archive.** The wall is the `accounts:lookup` round trip. The fast path built against it rarely fired, and was retired on 26 Sep 2026 and replaced by the own-roster copy (`CALENDAR_DATA.md` 17); Phase 2 closed on its own rule; Phase 3 measured and declined; Phase 4's trigger unfired. The App Speed card that carried its instruments was trimmed on 25 Oct 2026 | A stub: the verdict and the headings code cites; the readings, the decision rules and THE CLOSING READ are `archive/LATENCY.md` |
 | `BRASS_PLAN.md` | **Gated on owner answers** | The Part 2 payslip questions decide the design; nothing ships before them |
-| `DECISIONS.md` | Historical | **The closed decisions.** Features declined, and choices recorded so they are not re-argued |
+| `DECISIONS.md` | Historical | **The closed decisions.** Features declined, and choices recorded so they are not re-argued — each in a few lines; the full arguments are `archive/DECISIONS.md` |
 | `A11Y_BASELINE.md` | Live baseline | The axe triage the gate is measured against |
 | `ANDROID_RELEASE_CHECKLIST.md` | Release pass | The Android checks no test here can run — run by hand: a Chrome tab, the installed app, Samsung Internet, the largest text |
 | `IPHONE_RELEASE_CHECKLIST.md` | Release pass | The iOS checks no test here can run — run by hand, on four real devices |
 
-**There is no archive document, and there should not be one: git is the archive.** If a plan above
-genuinely dies, move each decision in it that still binds to `DECISIONS.md` or the area rule file it
-binds, then delete the plan, naming the last commit that held it. `ROADMAP_HISTORY.md`, the archive
-this repo kept until 25 Nov 2026, went that way: its last text is `git show 28b217d0:docs/ROADMAP_HISTORY.md`.
-So did `LINKS_DEC2026_PLAN.md` and `AL_UPLOADER_PLAN.md` on 26 Nov 2026, their work shipped: their decisions
-are `DECISIONS.md` → "The new CEA link" and "The annual leave uploader", what is open is `ROADMAP.md`, and
-their last text is `git show 16386f9b:docs/<name>`.
+**`docs/archive/` is settled history, kept for the record and never the authority** (its `README.md`): closed
+decisions told in full, finished plans and their readings, resolved limitations, and the reference of a
+paused feature. It is not kept current, stamped or capped. A live document says what is true now and points
+there for the story; a cited heading that moves leaves a one-line stub, so every pointer still lands. If a
+plan genuinely dies, move each decision in it that still binds to `DECISIONS.md` or the area rule file it
+binds, then archive or delete it, naming the last commit that held it: `ROADMAP_HISTORY.md` (25 Nov 2026,
+`git show 28b217d0:docs/ROADMAP_HISTORY.md`), `LINKS_DEC2026_PLAN.md` and `AL_UPLOADER_PLAN.md` (26 Nov 2026,
+`git show 16386f9b:docs/<name>`) went that way.
 
 ---
 

@@ -687,7 +687,7 @@ test('the symbol guard would catch the two defects that motivated it — guard t
  * history doc recording "`X` was in `functions/index.js` before the split" cannot be made to
  * fail by writing the truth. Do not read the passing mutation as a reason to delete it.
  */
-const PAST_DOCS = /experiments\//;
+const PAST_DOCS = /experiments\/|^docs\/archive\//;
 
 /** leading-underscore · lowerCamel with an inner capital · UPPER_SNAKE. */
 const LOCATABLE = String.raw`_[A-Za-z][A-Za-z0-9_]{3,}|[a-z][a-z0-9]*[A-Z][A-Za-z0-9_]*|[A-Z][A-Z0-9]*_[A-Z0-9_]+`;
@@ -1538,4 +1538,100 @@ test('every .claude/rules file names a paths: list, and every glob in it matches
         for (const g of globs) if (!tracked.some(t => path.matchesGlob(t, g))) dead.push(`${f}: "${g}"`);
     }
     assert.deepEqual(dead, [], `globs that match nothing — the rules never load for them:\n${dead.join('\n')}`);
+});
+
+// ── CONTRACT 9: every `X.md → "Heading"` pointer lands on text that exists (1 Dec 2026) ─────────────
+//
+// Code comments, tests, rule files, skills and documents cite a section by its words — `DECISIONS.md →
+// "No build step"` — and nothing checked that the words were still there. The day `docs/archive/` took the
+// settled history out of the live documents, every such pointer became a way to strand a reader: a section
+// moved without its stub leaves a comment in a SERVED file (which cannot be edited without a version bump)
+// pointing at nothing. So: every quoted pointer, in every tracked text file, must name a markdown file that
+// exists — live or archived, by its name alone, as the pointers are written — and quote words that file
+// contains (a heading, a bold rule, a table cell: whatever the pointer meant). A section that leaves a live
+// document either stays as a one-line stub under the same heading or has every pointer to it updated.
+// `git show <sha>:path → "…"` names an old commit, not the tree, so it is not checked here; nor are the
+// pointers INSIDE a record of the past (`docs/archive/`, a dated HISTORY.md), which are kept as written, or
+// the examples in this file.
+
+/** Files whose own pointers are not checked: records of the past, and this file's examples. */
+const POINTERS_AS_WRITTEN = /^docs\/archive\/|(?:^|\/)HISTORY\.md$|^test\/doc-parity\.test\.mjs$/;
+
+/** Text compared the way a reader would: no markdown emphasis, one kind of quote, one space. */
+const pointerText = (/** @type {string} */ s) => s
+    .replace(/^[ \t]*(?:>|\/\/|\*(?!\*)|#)[ \t]?/gm, ' ')
+    .replace(/[`*_]/g, '')
+    .replace(/[‘’“”"]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim().toLowerCase();
+
+/** What the app serves: a root page, script or stylesheet, the rules, and the Cloud Functions. */
+const SERVED = /^(?:[^/]+\.(?:m?js|html|css)|(?:firestore|storage)\.rules|functions\/.+)$/;
+
+/** `name.md → "quoted words"`, the form every pointer in this repository takes. */
+const POINTER = /([A-Za-z0-9_./-]+\.md)`?\*{0,2}\s*(?:→|->)\s*\*{0,2}"([^"\n]{2,160})"/g;
+
+/** Every quoted pointer in `text`, as { file, quote }, leaving out the ones into git history. */
+function pointersIn(/** @type {string} */ text) {
+    const out = [];
+    for (const m of text.matchAll(POINTER)) {
+        if (/git show\s+[0-9a-f]{7,40}:$/.test(text.slice(Math.max(0, m.index - 60), m.index))) continue;
+        out.push({ file: m[1], quote: m[2].replace(/(?:…|\.\.\.)\s*$/, '') });
+    }
+    return out;
+}
+
+test('every X.md → "Heading" pointer names words that file still holds — live or archived', () => {
+    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
+    /** @type {string[]} */ let tracked;
+    try { tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
+    catch {
+        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
+        tracked = /** @type {string[]} */ (readdirSync('.', { recursive: true }))
+            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
+    }
+    tracked = tracked.filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
+    /** @type {Map<string, string[]>} every markdown file, by the name a pointer uses */
+    const byName = new Map();
+    for (const f of tracked.filter(t => t.endsWith('.md'))) {
+        const name = f.slice(f.lastIndexOf('/') + 1);
+        byName.set(name, [...(byName.get(name) ?? []), f]);
+    }
+    assert.ok([...byName.keys()].includes('DECISIONS.md') && (byName.get('DECISIONS.md') ?? []).length === 2,
+        'the live DECISIONS.md and its archive are not both found — the scan is wrong');
+    /** @type {Map<string, string>} */ const contents = new Map();
+    const holds = (/** @type {string} */ f) => {
+        if (!contents.has(f)) contents.set(f, pointerText(read(f)));
+        return /** @type {string} */ (contents.get(f));
+    };
+    let seen = 0;
+    /** @type {string[]} */ const dangling = [];
+    for (const f of tracked.filter(t => /\.(?:md|m?js|html|css|rules|ya?ml|json)$|^githooks\//.test(t) && !POINTERS_AS_WRITTEN.test(t))) {
+        for (const { file, quote } of pointersIn(read(f))) {
+            seen++;
+            const name = file.slice(file.lastIndexOf('/') + 1);
+            const homes = byName.get(name) ?? [];
+            if (!homes.length) { dangling.push(`${f}: ${file} → "${quote}" — no such document`); continue; }
+            // A SERVED file must land on a LIVE document: it cannot be re-pointed without a version bump, and the
+            // archive is not the authority, so a section it cites keeps a stub under its heading when it moves.
+            const allowed = SERVED.test(f) ? homes.filter(h => !h.startsWith('docs/archive/')) : homes;
+            if (!allowed.some(h => holds(h).includes(pointerText(quote)))) dangling.push(`${f}: ${file} → "${quote}"` + (allowed.length < homes.length ? ' (a served file: only a live document counts)' : ''));
+        }
+    }
+    assert.ok(seen > 200, `only ${seen} pointers found — the pointer pattern has stopped matching`);
+    assert.deepEqual(dangling, [],
+        'these pointers name words their document no longer holds. If the section moved to docs/archive/, leave a ' +
+        'one-line stub under the same heading in the live document (a SERVED file cannot be edited without a bump) ' +
+        'or point the citation at the archive:\n  ' + dangling.join('\n  '));
+});
+
+test('the pointer reader finds what it is meant to, and skips git history — guard the guard', () => {
+    assert.deepEqual(pointersIn('see `DECISIONS.md` → "No build step".'), [{ file: 'DECISIONS.md', quote: 'No build step' }]);
+    assert.deepEqual(pointersIn('css-tokens.md → "A grid track is only as narrow…"'), [{ file: 'css-tokens.md', quote: 'A grid track is only as narrow' }]);
+    assert.deepEqual(pointersIn('`git show 28b217d0:docs/ROADMAP_HISTORY.md` → "Removed features"'), []);
+    assert.ok(SERVED.test('calendar-access-core.js') && SERVED.test('functions/doc-url-core.js') && SERVED.test('firestore.rules'));
+    assert.ok(!SERVED.test('test/doc-parity.test.mjs') && !SERVED.test('docs/DECISIONS.md') && !SERVED.test('e2e/a.spec.js'));
+    assert.deepEqual(pointersIn('`git show\n  28b217d0:docs/ROADMAP_HISTORY.md` → "Removed features"'), []);
+    assert.equal(pointerText("No 'sign out everywhere'"), pointerText('No "sign out everywhere"'));
+    assert.ok(pointerText('## **The `provisional` paint**\n> retired').includes(pointerText('The provisional paint retired')));
 });
