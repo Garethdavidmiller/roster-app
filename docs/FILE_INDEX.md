@@ -633,6 +633,7 @@ roster-app/
 │   ├── card-header-parity.test.mjs ← the card-header conventions
 │   ├── page-identity-parity.test.mjs ← page colour through `--page-accent`
 │   ├── coordinator-ratchet.test.mjs ← **coordinators coordinate; domain modules decide** — a size RATCHET
+│   ├── any-ratchet.test.mjs ← a served script may not hold more `{any}` (or checker opt-outs) than it does today — a RATCHET, not a ban, and why
 │   ├── stylesheet-ratchet.test.mjs ← the stylesheet size ratchet
 │   ├── doc-size-ratchet.test.mjs ← every document's size ceiling in characters, so a document cannot quietly grow
 │   ├── public-data-classification.test.mjs ← **`roster-data.js` is served to anyone who asks**: every field needs a classification

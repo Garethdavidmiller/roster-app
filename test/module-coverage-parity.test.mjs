@@ -113,6 +113,11 @@ const UNNAMED_BY_DESIGN = {
  *  meant to police. A guard that reads its own answer back is not a guard. */
 const SELF = 'module-coverage-parity.test.mjs';
 
+/** …and for the same reason `any-ratchet.test.mjs` is left out: its table names every module that holds
+ *  an `{any}` — a count of type-checker gaps, not a test of what the module does. Read as coverage, it
+ *  would have answered "named" for well over a hundred modules at once, this check's blind spot. */
+const NAMES_WITHOUT_TESTING = new Set([SELF, 'any-ratchet.test.mjs']);
+
 /** COMMENTS ARE NOT COVERAGE (v24.28 review). The corpus used to be the raw text, so a test whose
  *  header merely MENTIONED a module — "see also calendar-keyboard.js", a cross-reference, a history
  *  note — counted as naming it, and the sweep went quiet for exactly the module it exists to find.
@@ -124,7 +129,7 @@ function stripComments(/** @type {string} */ src) {
 
 function testCorpus() {
     return [
-        ...readdirSync(here('test/')).filter(f => f.endsWith('.test.mjs') && f !== SELF).map(f => read('test/' + f)),
+        ...readdirSync(here('test/')).filter(f => f.endsWith('.test.mjs') && !NAMES_WITHOUT_TESTING.has(f)).map(f => read('test/' + f)),
         ...readdirSync(here('e2e')).filter(f => f.endsWith('.js'))
             .map(f => readFileSync(new URL('./e2e/' + f, REPO_ROOT_URL), 'utf8')),
     ].map(stripComments).join('\n');
