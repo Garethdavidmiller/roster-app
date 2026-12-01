@@ -1,31 +1,23 @@
 // @ts-check
 /**
- * client-errors.js — the pure RULES of the client error log: what gets captured, and how what
- * is captured is ordered and retained.
+ * client-errors.js — the pure RULES of the client error log: what gets captured, and how what is captured is
+ * ordered and retained.
  *
- * No DOM, no Firebase: this is the "humble object" core of getClientErrors() in
- * analytics-client.js, split out so the policy (which errors show, in what order,
- * which get pruned) is unit-testable without the Firestore SDK. analytics-client.js
- * keeps only the I/O (the two queries + the deletes). Tested by client-errors.test.mjs.
+ * No DOM, no Firebase: the "humble object" core of getClientErrors() in analytics-client.js, which keeps only
+ * the I/O (two queries + the deletes). Tested by client-errors.test.mjs.
  *
- * Records are plain objects shaped like a Firestore doc: { id, resolved, timestamp,
- * resolvedAt }, where timestamp/resolvedAt are Firestore Timestamps (a `.toMillis()`
- * method) or absent. The helpers only ever call `.toMillis?.()`, so any object with
- * that shape works — which is exactly what makes them testable.
+ * Records are plain objects shaped like a Firestore doc: { id, resolved, timestamp, resolvedAt }, the times
+ * Firestore Timestamps or absent. The helpers only call `.toMillis?.()`, so any object of that shape works.
  */
 
 /** Origins the app's OWN dependencies load from — a crash inside those is a real failure. */
 const APP_SCRIPT_ORIGINS = ['www.gstatic.com', 'cdn.jsdelivr.net'];
 
 /**
- * PURE: should this error reach the Error Log? Extracted from `_report` so the noise
- * filters are unit-testable.
+ * PURE: should this error reach the Error Log?
  *
- * They were not, and that is the wrong way round for this particular code: a filter that is too
- * NARROW merely leaves noise in the log, which is visible and annoying; a filter that is too BROAD
- * silently swallows real errors, and nothing ever tells you. The failure mode is invisible by
- * construction, so it needs tests more than most code, not fewer.
- *
+ * A filter too NARROW leaves visible noise; a filter too BROAD silently swallows real errors and nothing ever
+ * says so. That failure is invisible by construction, so these filters need tests more than most code.
  * @param {string} message trimmed error message
  * @param {string} src     source URL (window.onerror) or the current pathname
  * @param {string} hostname `location.hostname`
@@ -41,72 +33,50 @@ export function shouldReport(message, src, hostname, stack = '') {
     // Chrome fires this for layout side-effects of third-party content; cosmetic, unactionable.
     if (message.includes('ResizeObserver loop')) return false;
 
-    // Browsers emit these from the DECLARATIVE cross-document view transition the app opts into
-    // (`@view-transition { navigation: auto }` in shared.css) whenever they abandon a transition.
-    // Not thrown app code (no stack; the app makes no startViewTransition() call).
+    // The DECLARATIVE cross-document view transition the app opts into (`@view-transition { navigation: auto
+    // }`, shared.css) emits these whenever the browser abandons one. Not thrown app code (no stack; the app
+    // never calls startViewTransition()), so it surfaces as an unhandled rejection, and the navigation it
+    // names has already completed correctly.
     //
-    // TWO MESSAGES, ONE CAUSE (the second added v22.67, from a live report on Android Chrome 152).
-    // The first is Chromium's own worded skip; the second is the DOMException it rejects the
-    // transition promise with when the document stops being fully active mid-navigation — a tap
-    // through to another page, the app switcher, a back gesture. There is no promise for the app to
-    // handle, because the app never asked for the transition: the CSS did. So it surfaces as an
-    // unhandled rejection here, and the navigation it names has already completed correctly.
-    //
-    // MATCHED IN FULL, not on a fragment. "Transition was aborted" alone would also swallow any
-    // future overlay or animation failure the app might genuinely want to see, and this log's
-    // recorded failure direction is the filter that is too broad.
-    //
-    // A THIRD WORDING, SAME CAUSE (v23.03, live report — paycalc.html, Android Edge 152, 6 Sep
-    // 2026). This is the DOMException Chromium rejects with when the transition is SKIPPED rather
-    // than aborted; the v22.67 pair does not match it, so it reached the log on a device already
-    // carrying that filter. The three arrive from the same declarative opt-in and mean the same
-    // thing to a member: nothing. The navigation they name completed correctly.
+    // Three wordings, one cause: Chromium's worded skip, the DOMException when the document stops being fully
+    // active mid-navigation (aborted), and the one when it is SKIPPED (below). Each MATCHED IN FULL, not on a
+    // fragment: "Transition was aborted" alone would also swallow a future overlay or animation failure, and
+    // this log's failure direction is the filter that is too broad.
     if (message.includes('Skipping view transition')) return false;
     if (message.includes('Transition was aborted because of invalid state')) return false;
-    // ANCHORED, NOT A SUBSTRING, AND THE TEST CAUGHT THE FIRST TRY. Chromium's message is the whole
-    // string — bare, or behind its error name — so a plain `includes` also swallows
-    // "Transition was skipped by the overlay because it never opened", which is an app fault in a
-    // real lightbox. `skip` is an ordinary word this app uses about real things (a skipped save, a
-    // skipped roster row), so this one rule earns an anchor where the two above are distinctive
-    // enough not to need one.
+    // ANCHORED, NOT A SUBSTRING: Chromium's message is the whole string, bare or behind its error name, and a
+    // plain `includes` would also swallow "Transition was skipped by the overlay because it never opened" —
+    // an app fault. `skip` is an ordinary word in this app (a skipped save, a skipped roster row).
     if (/(^|:\s*)Transition was skipped\.?$/.test(message.trim())) return false;
 
-    // Chrome emits this as an unhandled rejection when its own background SW-update check fails on
-    // a network blip. Only suppress alongside a recognised network phrase — a genuine SW
-    // installation failure (a script that cannot be parsed) is worded differently and must log.
+    // Chrome emits this as an unhandled rejection when its own background SW-update check fails on a network
+    // blip. Suppressed only alongside a recognised network phrase — a genuine SW installation failure is
+    // worded differently and must log.
     if (message.includes('Failed to update a ServiceWorker') &&
         (message.includes('net::') || message.includes('NetworkError') ||
          message.includes('Failed to fetch') || message.includes('Load failed'))) return false;
 
-    // WebKit tears down IndexedDB connections when it suspends or reclaims a page — backgrounding
-    // the PWA, screen lock, the app switcher, memory pressure. Firebase Auth's indexedDBLocalPersistence
-    // POLLS its object store on an interval (Safari's storage events are unreliable across tabs), so
-    // a poll landing in that window throws from deep inside the SDK with no app frame on the stack.
-    // Firebase wraps it in `_withRetries` precisely because it expects this; when the retries are
-    // spent the rejection escapes to us. The identity is already restored by then and the connection
-    // reopens on the next foreground, so it is environmental noise — but it recurs on every iPhone.
+    // WebKit tears down IndexedDB connections when it suspends or reclaims a page (backgrounding, screen
+    // lock, memory pressure). Firebase Auth's indexedDBLocalPersistence POLLS its store, so a poll in that
+    // window throws from inside the SDK once `_withRetries` is spent. The identity is already restored and
+    // the connection reopens on the next foreground — environmental noise, on every iPhone.
     //
-    // SCOPED TO THE AUTH SCRIPT BY NAME, NOT TO THE SDK'S ORIGIN. It used to
-    // drop these phrases from anything on www.gstatic.com, on the reasoning that the same words from
-    // our own origin would mean Firestore's persistent cache was failing, and those would still log.
-    // They never could: the app's own code does not touch IndexedDB. Firestore's cache does, from
-    // firebase-firestore.js on the same origin as Auth, so the origin rule swallowed exactly the
-    // failure it said it kept — the cache the Calendar's offline-first paint depends on. The noise
-    // comes from one file, so the rule names that file, in the source URL or anywhere in the stack.
+    // SCOPED TO THE AUTH SCRIPT BY NAME, NOT TO THE SDK'S ORIGIN: Firestore's persistent cache uses IndexedDB
+    // from the same origin (firebase-firestore.js), and an origin rule swallowed exactly that failure — the
+    // cache the Calendar's offline-first paint depends on. The app's own code does not touch IndexedDB. So
+    // the rule names the Auth file, in the source URL or anywhere in the stack.
     if (_IDB_TEARDOWN.some(p => message.includes(p)) &&
         (_AUTH_SDK_SCRIPT.test(src) || _AUTH_SDK_SCRIPT.test(stack))) return false;
 
-    // Browser extensions inject scripts under their own URL scheme. Matched EXPLICITLY rather than
-    // by "not http", because an unhandledrejection passes `location.pathname` (e.g. "/index.html"),
-    // which is also not http — a blanket non-http rule would silently swallow every rejection the
-    // app makes, which is most of what this log is for. Safari names a web extension's script
-    // `safari-web-extension://…`, and since Safari 16 often hides it as `webkit-masked-url://hidden/`
-    // (WebKit bug 246010 — masked so a page cannot tell which extensions are installed).
+    // Browser extensions inject scripts under their own URL scheme. Matched EXPLICITLY rather than by "not
+    // http", because an unhandledrejection passes `location.pathname` ("/index.html"), which is also not http
+    // — a blanket rule would swallow every rejection the app makes. Safari names a web extension's script
+    // `safari-web-extension://…`, and since Safari 16 often hides it as `webkit-masked-url://hidden/` (WebKit
+    // bug 246010).
     if (/^(?:(?:chrome|moz|safari|safari-web|ms-browser)-extension|webkit-masked-url):\/\//.test(src)) return false;
 
-    // Errors whose source URL is a different origin usually belong to extensions or injected
-    // scripts — out of scope. But the app's own dependencies load from CDNs, and a crash inside
-    // those is a genuine app-breaking failure that must reach the Error Log.
+    // A different origin usually means an extension or injected script — out of scope. But the app's own
+    // dependencies load from CDNs, and a crash inside those must reach the Error Log.
     if (src && src.startsWith('http') && !src.includes(hostname) &&
         !APP_SCRIPT_ORIGINS.some(o => src.includes(o))) return false;
 
@@ -128,9 +98,8 @@ const _AUTH_SDK_SCRIPT = /www\.gstatic\.com\/firebasejs\/[^/\s]+\/firebase-auth\
 export const CLIENT_ERROR_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 /**
- * True if a resolved record is past the retention window, measured from when it was
- * resolved. Records with no `resolvedAt` (resolved before the field existed) are never
- * expired — they are left alone rather than guessed at.
+ * True if a resolved record is past the retention window, measured from when it was resolved. Records with no
+ * `resolvedAt` are never expired — left alone rather than guessed at.
  * @param {{resolved?: boolean, resolvedAt?: {toMillis?: () => number}}} rec
  * @param {number} now - Date.now()
  * @param {number} [retentionMs]
@@ -157,11 +126,9 @@ export function expiredResolvedIds(resolved, now, retentionMs = CLIENT_ERROR_RET
 }
 
 /**
- * Build the ordered list for the Error Log card: every UNRESOLVED record first
- * (newest-first), then up to `resolvedLimit` recent, non-expired resolved records
- * (newest-first). Unresolved records are always listed first; within expected
- * operational volume (< 100 unresolved at once), a backlog of resolved records
- * cannot displace them.
+ * Build the ordered list for the Error Log card: every UNRESOLVED record first (newest-first), then up to
+ * `resolvedLimit` recent, non-expired resolved records (newest-first), so a backlog of resolved records
+ * cannot displace an unresolved one.
  * @param {any[]} unresolved
  * @param {any[]} resolved
  * @param {number} now
@@ -176,17 +143,17 @@ export function orderClientErrors(unresolved, resolved, now, { retentionMs = CLI
     return [...u, ...r];
 }
 
-/** The prefix every slow-save DIAGNOSTIC entry starts with (error-reporter.js, v24.55). The admin's
- *  Error Log notification counts these apart through a CommonJS copy in functions/error-log-notice.js,
- *  held equal to this one by error-log-notice.test.mjs. */
+/**
+ * The prefix every slow-save DIAGNOSTIC entry starts with (error-reporter.js). The admin's Error Log
+ * notification counts these apart through a CommonJS copy in functions/error-log-notice.js, held equal to
+ * this one by error-log-notice.test.mjs.
+ */
 export const DIAGNOSTIC_PREFIX = 'Slow save (diagnostic)';
 
 /**
- * Whether an Error Log entry is a DIAGNOSTIC rather than an error. They share the
- * collection because the rules allow a client one write-only log, but they are not problems: an
- * iPhone saving all shift left three per page load, and counted as "unresolved errors" they buried
- * real ones under the count chip, the Needs-attention strip and the 100-row cap. They stay listed
- * and resolvable; they are not COUNTED.
+ * Whether an Error Log entry is a DIAGNOSTIC rather than an error. They share the collection (the rules allow
+ * a client one write-only log), but counted as "unresolved errors" they buried real ones under the count
+ * chip, the Needs-attention strip and the 100-row cap. They stay listed and resolvable; they are not COUNTED.
  * @param {{ message?: string }} e
  * @returns {boolean}
  */
@@ -195,11 +162,9 @@ export function isDiagnosticEntry(e) {
 }
 
 /**
- * Split the over-fetched unresolved rows into the shown set + a truncation flag (extracted from
- * getClientErrors, v18.28, so the no-silent-caps logic is unit-tested). getClientErrors deliberately
- * fetches `cap + 1` rows so a (cap+1)th row PROVES "> cap exist" — a plain `limit(cap)` can't tell
- * "exactly cap" from "cap+". Returns the first `cap` rows and whether more genuinely exist (so the
- * card can show a "showing the first N" banner rather than silently hiding the overflow).
+ * Split the over-fetched unresolved rows into the shown set + a truncation flag. getClientErrors fetches `cap
+ * + 1` rows so a (cap+1)th row PROVES "> cap exist" — `limit(cap)` can't tell "exactly cap" from "cap+" — so
+ * the card shows a "showing the first N" banner rather than silently hiding the overflow.
  * @template T
  * @param {T[]} fetchedUnresolved  rows fetched with `limit(cap + 1)`
  * @param {number} cap

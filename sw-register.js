@@ -2,19 +2,15 @@
 /**
  * sw-register.js — Service worker registration and update lifecycle.
  *
- * Shared by every app page's coordinator — grep for the import rather than keeping a list here,
- * because a list here goes stale whenever a page is added.
+ * Shared by every app page's coordinator (grep for the import; a list here goes stale).
  *
- * Pattern: register → activate any waiting worker immediately → listen for
- * future updates → on controllerchange, reload (or call beforeReload).
- * An hourly update check is wired via visibilitychange so it pauses when the
- * tab is hidden and fires immediately on return.
+ * Pattern: register → activate any waiting worker immediately → on controllerchange, reload (or call
+ * beforeReload). An hourly update check is wired via visibilitychange, so it pauses while hidden and fires on
+ * return.
  *
- * No reload an update causes runs while a write no page started is on its way (the forced password
- * change's, or the record after a password change) — not the default, `reloadWhenNotBusy`,
- * `reloadWhileHidden`, `reloadForUpdate` or `lazyImport`'s — on any page, whatever its own busy check
- * says, and a notification tap finds such a page busy. Why that is asked here, once, rather than by
- * each page: the note beside `backgroundWriteOnItsWay`, below.
+ * No reload an update causes — the default, `reloadWhenNotBusy`, `reloadWhileHidden`, `reloadForUpdate`,
+ * `lazyImport` — runs while a write no page started is on its way, on any page, whatever its own busy check
+ * says; and a notification tap finds such a page busy. Why: the note beside `backgroundWriteOnItsWay`.
  */
 
 import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
@@ -26,32 +22,27 @@ import './festive.js';
 
 // ── A WRITE NO PAGE STARTED HOLDS EVERY UPDATE RELOAD ─────────────────────────────
 //
-// The forced password change (password-force.js) can open on any page after a sign-in, and its
-// password write and the record that follows it (`changeOwnPassword`) are counted while they are on
-// their way (`trackBackgroundWrite`, claim-retry.js). Only Admin, Settings and Operations read that
-// count, in their own busy checks. So on the Pay Calculator, Trains, New link, Link Designer and Overtime,
-// and on the Calendar once it was hidden, an update arriving in the second the write took reloaded
-// the page under it, and the member was asked to choose a password again at the next sign-in
-// (found by the sign-in audit, and closed at v26.01).
-// Asking on each page meant changing every page's start-up, so it is asked HERE, once, by every
-// reload this file makes. A held reload waits the way `reloadWhenNotBusy` always has: for the next
-// time the page is hidden with nothing on its way. Nothing is shown — the member did not ask for
-// the write and has nothing to wait for — and with nothing on its way every path is what it was.
+// The forced password change (password-force.js) can open on any page after a sign-in; its password write and
+// the record after it (`changeOwnPassword`) are counted while on their way (`trackBackgroundWrite`,
+// claim-retry.js). Only Admin, Settings and Operations read that count in their own busy checks, so elsewhere
+// an update arriving in that second reloaded the page under the write, and the member was asked to choose a
+// password again at the next sign-in.
+// So it is asked HERE, once, by every reload this file makes. A held reload waits, as `reloadWhenNotBusy`
+// does, for the next time the page is hidden with nothing on its way. Nothing is shown — the member did not
+// ask for the write.
 const backgroundWriteOnItsWay = () => backgroundWritesInFlight() > 0;
 
 // ── A NOTIFICATION TAP IS TAKING THIS PAGE SOMEWHERE: NO UPDATE RELOAD UNTIL IT HAS GONE ─────────
 //
-// A reload started while a page load is on its way CANCELS that load, and the browser stays where it
-// was. On Android a tap usually wakes a backgrounded PWA that a release claimed while it slept, so the
-// woken page's update reload (the Calendar's 500ms timer, or a page's default reload) fired while the
-// tap's `navigate()` to Pay, Operations or Trains was still loading — and the member landed on the
-// Calendar instead (owner, 26 Nov 2026: "it almost always takes me to the calendar"). The page that
-// loads is served by the new worker anyway, so the update loses nothing by waiting.
+// A reload started while a page load is on its way CANCELS that load. On Android a tap usually wakes a
+// backgrounded PWA a release claimed while it slept, so the woken page's update reload fired while the tap's
+// `navigate()` was still loading, and the member landed on the Calendar instead (owner, 26 Nov 2026: "it
+// almost always takes me to the calendar"). The page that loads is served by the new worker anyway, so the
+// update loses nothing by waiting.
 //
-// So once this page has told a tap it is free to go (answerNotificationTaps), or the member has said
-// "Open it", or the page is unloading (`pagehide`, not into the back-forward cache), every update
-// reload this file makes holds: for `LEAVE_HOLD_MS`, after which a tap that never arrived (a
-// navigate() that failed and opened a new window instead) leaves the held reload to the next hide.
+// So once this page has told a tap it is free to go (answerNotificationTaps), the member has said "Open it",
+// or the page is unloading (`pagehide`, not into the back-forward cache), every update reload here holds for
+// `LEAVE_HOLD_MS`; after that, a tap that never arrived leaves the held reload to the next hide.
 const LEAVE_HOLD_MS = 10_000;
 let _leavingUntil = 0;
 /** This page is on its way somewhere else. @param {number} [ms] */
@@ -61,51 +52,43 @@ const leaving = () => Date.now() < _leavingUntil;
 /** Every update reload asks this: a write no page started still on its way, or this page leaving. */
 const holdUpdateReload = () => backgroundWriteOnItsWay() || leaving();
 
-// Once-per-page-life guard: coordinators whose init() can be RE-INVOKED (the in-place
-// sign-in re-entry on operations/links/paycalc) must not stack a second controllerchange handler
-// + a second hourly update interval — each registration call wired its own set.
+// Once-per-page-life guard: a coordinator whose init() is RE-INVOKED (the in-place sign-in re-entry on
+// operations/links/paycalc) must not stack a second controllerchange handler and hourly interval.
 let _registered = false;
-// Latches TRUE once the single page-life controllerchange listener is attached, and — unlike
-// `_registered` — is NEVER reset on a register() failure (review B3). `_registered` resets in the
-// .catch so the in-place-login re-invocation can RETRY registration; but the controllerchange listener
-// is attached BEFORE register() (v16.88 first-install race fix), so without this a retry stacked a
-// SECOND listener — each with its own beforeReload closure, firing a DOUBLE "reload?" confirm on the
-// next SW update (links/paycalc). The listener needs attaching exactly once per page life.
+// Latches TRUE once the single controllerchange listener is attached, and — unlike `_registered`, which the
+// .catch resets so a re-invocation can RETRY registration — is NEVER reset. The listener is attached BEFORE
+// register(), so without this a retry stacked a SECOND listener and fired a double "reload?" confirm on the
+// next update.
 let _controllerListenerAttached = false;
-// The same latch for the notification-tap `message` listener, and for the same reason: it is attached
-// before register() too, so a retry after a failed registration stacked a second one and one tap was
-// answered twice — two "Open it anyway?" dialogs, and cancelling one left the other up.
+// The same latch for the notification-tap `message` listener, for the same reason: a stacked second one
+// answered one tap twice (two "Open it anyway?" dialogs).
 let _tapListenerAttached = false;
 
 /** TEST-ONLY: reset the once-per-page-life guards between test cases. */
 export function _resetForTest() { _leavingUntil = 0; _registered = false; _controllerListenerAttached = false; _tapListenerAttached = false; _hiddenReloadArmed = false; _busyReloadArmed = false; _updateClaimed = false; }
 
-// A newer release has taken control of this page (a genuine update, not the first-install claim).
-// While its reload is held — `deferWhileVisible`, a declined confirm — the new worker serves the
-// NEW release's files, so a LAZY import now fetches new code that links against the old static
-// modules already loaded, and a missing export fails it. `lazyImport` turns that into a reload.
+// A newer release has taken control of this page (a genuine update, not the first-install claim). While its
+// reload is held, the new worker serves the NEW release's files, so a LAZY import fetches new code that links
+// against the old static modules, and a missing export fails it. `lazyImport` turns that into a reload.
 let _updateClaimed = false;
 
 /**
- * Has a newer release taken control of this page and not yet reloaded it? The About panel's "Update
- * ready" reads this: it checked `registration.waiting` alone, which this
- * worker never leaves set — it `skipWaiting()`s at install — so while the Calendar held a release's
- * reload, or a busy page waited for a quiet moment, the panel showed the OLD version as "Up to date".
+ * Has a newer release taken control of this page and not yet reloaded it? About's "Update ready" reads this:
+ * `registration.waiting` alone is never left set (the worker `skipWaiting()`s at install), so a held reload
+ * showed the OLD version as "Up to date".
  * @returns {boolean}
  */
 export function hasPendingUpdate() { return _updateClaimed; }
 
 /**
- * Run a lazy `import()`. If it fails AFTER a newer release has claimed the page, reload onto that
- * release instead of leaving the control that asked for it dead; either way the rejection still
- * reaches the caller, which keeps its own fallback. Only for pages where a reload loses nothing
- * the member typed — the Calendar's cards and Team View, not a page with unsaved work.
+ * Run a lazy `import()`. If it fails AFTER a newer release has claimed the page, reload onto that release
+ * instead of leaving the control dead; either way the rejection still reaches the caller, which keeps its own
+ * fallback. Only for pages where a reload loses nothing the member typed (the Calendar's cards and Team
+ * View).
  *
- * NOT while a write no page started is on its way (the note above), because that write is the one
- * thing on such a page a reload WOULD lose. The tap then gets the caller's own fallback, as it does
- * when no update is pending; the release's reload stays held for the page (the Calendar's, until the
- * member looks away with the write landed), and a tap once it has landed is handled as before. A
- * control that fails for a second is the cheaper loss: the other is choosing a password again.
+ * NOT while a write no page started is on its way (the note above): that write is the one thing a reload
+ * WOULD lose here. The tap gets the caller's fallback; a control failing for a second is the cheaper loss
+ * than choosing a password again.
  * @template T
  * @param {() => Promise<T>} load  e.g. `() => import('./login-overlay.js')`
  * @returns {Promise<T>}
@@ -120,52 +103,42 @@ export async function lazyImport(load) {
 
 // ── THE MARKER THAT SAYS "THIS LOAD FOLLOWED A RELEASE" ──────────────────────────────────────────
 //
-// v22.90 stopped a release interrupting a member mid-read. Nothing could then say how often that
-// path runs, or what the load after it costs, because the latency instrumentation is structurally
-// blind to it: a reload arrives as one more ordinary page-load sample, so an interrupted member
-// looks like two unremarkable opens. `perf-reporter.js` reads this marker on the NEXT load and
-// records a `readyUpdate` sample beside the ordinary `ready` one.
+// A reload arrives as one more ordinary page-load sample, so the latency instrumentation cannot see an
+// interrupted member. `perf-reporter.js` reads this marker on the NEXT load and records a `readyUpdate`
+// sample beside the ordinary `ready` one.
 //
-// WRITTEN WHERE THE RELOAD ACTUALLY HAPPENS, AND NOWHERE ELSE (whole App Speed review, Oct 2026).
-// `run()` used to stamp it at controllerchange, before asking `beforeReload` — and a `beforeReload`
-// may decline (links' confirm offers Cancel) or hold the reload while the page is busy, so the
-// marker then sat in sessionStorage and labelled whatever that tab opened next. Every reload path
-// now stamps immediately before its own `reload()`: `reloadWhileHidden`, `reloadWhenNotBusy` (and
-// `reloadForUpdate`, which reloads through it) and `lazyImport` — on a held reload too, when it finally
-// runs, never when it was armed. A TIMESTAMP still, not a flag: the reader compares it with
-// when its own load STARTED, so a marker that outlived its reload is refused there.
+// WRITTEN WHERE THE RELOAD ACTUALLY HAPPENS, AND NOWHERE ELSE: a `beforeReload` may decline or hold the
+// reload, and a marker stamped at controllerchange then labelled whatever that tab opened next. Every reload
+// path stamps immediately before its own `reload()` — `reloadWhileHidden`, `reloadWhenNotBusy` (and
+// `reloadForUpdate` through it), `lazyImport` — on a held reload when it finally runs, never when armed. A
+// TIMESTAMP, not a flag: the reader compares it with when its own load STARTED, so a marker that outlived its
+// reload is refused there.
 //
-// sessionStorage, so it dies with the tab and never reaches another one. iOS private mode throws on
-// any access, hence the wrapper — and a failure here must never stop the reload, which is why this
-// is a statement of its own and not folded into the reload expression.
-// The spelling lives in `storage-keys.js`, with every other key two modules have to agree on.
+// sessionStorage, so it dies with the tab. iOS private mode throws on any access, hence the wrapper — and a
+// failure here must never stop the reload, which is why this is a statement of its own. The spelling lives in
+// `storage-keys.js`.
 
 // ── THE RELOAD ITSELF MUST CHECK AGAIN ──────────────────────────────────────────────────
 //
-// `deferWhileVisible` decides at controllerchange time. The Calendar's `beforeReload` then waits
-// 500ms before reloading, and nothing looked again when that timer fired. On Android a backgrounded
-// PWA is FROZEN: its timers stop and its events queue. So an update that claimed the page while it
-// was frozen ran its controllerchange on resume, still hidden, and armed that timer — and the timer
-// fired a moment later, when the member was already looking at the page. The commonest resume is a
-// notification tap, and the Huddle viewer had just taken `#huddle` off the URL (so a repeat tap
-// re-fires hashchange), so the reload brought back the Calendar with no Huddle. Reported by the
-// owner, 26 Sep 2026: "the huddle notification isn't always opening". The intermittency is the
-// release cadence — it needs an update to have landed while the app sat in the background.
+// `deferWhileVisible` decides at controllerchange time, and the Calendar's `beforeReload` then waits 500ms.
+// On Android a backgrounded PWA is FROZEN, so an update that claimed it while frozen ran controllerchange on
+// resume, still hidden, and the timer fired a moment later with the member looking — usually after a
+// notification tap, so the reload brought back the Calendar with no Huddle (owner, 26 Sep 2026: "the huddle
+// notification isn't always opening"). The reload asks again when it would run.
 
 let _hiddenReloadArmed = false;
 
 /**
- * Reload now if nobody is looking; otherwise wait until they look away. For a `beforeReload` that
- * delays its reload: whatever the page looked like when the update arrived, this is decided when
- * the reload would actually happen. Hidden with a write no page started still on its way (the note
- * beside `backgroundWriteOnItsWay`), it waits for the next hide after the write has landed.
+ * Reload now if nobody is looking; otherwise wait until they look away. For a `beforeReload` that delays its
+ * reload: decided when the reload would actually happen. Hidden with a write no page started still on its way
+ * (the note beside `backgroundWriteOnItsWay`), it waits for the next hide after the write has landed.
  * @param {() => void} [reload]
  */
 export function reloadWhileHidden(reload = () => window.location.reload()) {
     // Nobody looking, and nothing still on its way — asked now, and again at every hide.
     const clear = () => document.visibilityState === 'hidden' && !holdUpdateReload();
-    // Stamped as the reload actually runs (the marker's note, above): on the re-armed path that can be
-    // hours after the update arrived, and perf-reporter compares it with when the next load started.
+    // Stamped as the reload actually runs (the marker's note, above) — on the re-armed path hours after the
+    // update arrived.
     if (clear()) { markUpdateReload(); reload(); return; }
     if (_hiddenReloadArmed) return;   // one reload serves every update that arrives while they read
     _hiddenReloadArmed = true;
@@ -178,13 +151,11 @@ export function reloadWhileHidden(reload = () => window.location.reload()) {
 }
 
 /**
- * Reload once nothing is in flight — now if the page is idle, otherwise the next time it is hidden
- * AND idle. The shape Admin had hand-rolled and Operations had got slightly
- * wrong (`{ once: true }`: hidden-while-busy spent the one listener, and the page never reloaded);
- * Settings and Overtime had no guard at all, so a release landing while a password change's two
- * writes were half done reloaded between them. `isBusy` is asked again at the moment of reloading,
- * never only when the update arrived — and a write no page started counts as busy whatever `isBusy`
- * says (the note beside `backgroundWriteOnItsWay`): Overtime's check, for one, knows only its form.
+ * Reload once nothing is in flight — now if the page is idle, otherwise the next time it is hidden AND idle.
+ * Not `{ once: true }`: hidden-while-busy would spend the one listener and the page would never reload.
+ * `isBusy` is asked again at the moment of reloading, never only when the update arrived — and a write no
+ * page started counts as busy whatever `isBusy` says (the note beside `backgroundWriteOnItsWay`): Overtime's
+ * check, for one, knows only its form.
  * @param {() => boolean} isBusy  unsaved work on screen, or a write still on its way
  * @param {() => void} [reload]
  */
@@ -211,13 +182,10 @@ function markUpdateReload() {
 }
 
 /**
- * Reload onto the update that has just claimed this page — and say so first, so the next load's
- * speed sample knows a release caused it. For a `beforeReload` that reloads directly once it has its
- * answer (links' confirm), and for the default path below. Now — unless a write no page started is
- * on its way (the note beside `backgroundWriteOnItsWay`), when it waits for the next time the page is
- * hidden with nothing on its way; a Reload answered in Link Designer's question in that second takes effect
- * when the member next looks away. It is `reloadWhenNotBusy` for a page with nothing of its own to
- * wait for, so the single armed listener and the stamp before the reload are that function's.
+ * Reload onto the update that has just claimed this page, stamping the marker first. For a `beforeReload`
+ * that reloads directly once it has its answer (links' confirm), and for the default path. Unless a write no
+ * page started is on its way (the note beside `backgroundWriteOnItsWay`): then it waits for the next hide
+ * with nothing on its way. It is `reloadWhenNotBusy` for a page with nothing of its own to wait for.
  * @param {() => void} [reload]
  */
 export function reloadForUpdate(reload = () => window.location.reload()) {
@@ -234,17 +202,12 @@ function sameDocument(url) {
 }
 
 /**
- * A NOTIFICATION TAP MUST NOT THROW AWAY WORK. The worker's `notificationclick`
- * used to navigate the first app window it found, so tapping a Huddle notice while Admin held staged
- * edits — or while a range booking was still committing in chunks — took the page away under them.
- * The worker now ASKS first (`myb-busy?` over a MessageChannel) and, when told busy, leaves the page
- * where it is and sends `myb-open-later` instead, which this page turns into a question. A page that
- * does not answer within the worker's half-second is navigated exactly as before, so an older release
- * still on screen behaves as it always did. Every page answers — `isBusy` absent means "not busy",
- * answered at once, so the Calendar and the Pay Calculator pay no wait for a check they do not need.
- * And every page is busy while a write no page started is on its way, whatever `isBusy` says: it is
- * the hold every update reload here keeps (the note beside `backgroundWriteOnItsWay`), and a tap that
- * navigated would take the page away from the same write.
+ * A NOTIFICATION TAP MUST NOT THROW AWAY WORK. The worker's `notificationclick` ASKS first (`myb-busy?` over
+ * a MessageChannel) and, when told busy, leaves the page where it is and sends `myb-open-later`, which this
+ * page turns into a question. A page that does not answer within the worker's half-second is navigated as
+ * before, so an older release still on screen behaves as it always did. Every page answers — `isBusy` absent
+ * means "not busy", answered at once. And every page is busy while a write no page started is on its way (the
+ * note beside `backgroundWriteOnItsWay`): a tap that navigated would take the page away from that write.
  * @param {(() => boolean)|undefined} isBusy  the same predicate the page's update reload waits on
  */
 function answerNotificationTaps(isBusy) {
@@ -256,25 +219,22 @@ function answerNotificationTaps(isBusy) {
             let busy;
             try { busy = backgroundWriteOnItsWay() || !!isBusy?.(); } catch { busy = true; }   // a predicate that throws must not cost work
             // The worker navigates this page next, so no update reload may cancel it — unless it is going to
-            // THIS document (a #huddle tap on the Calendar): nothing unloads then, and holding the reload only
-            // cost a failed import its recovery. An older worker sends no url.
+            // THIS document (a #huddle tap on the Calendar), where nothing unloads. An older worker sends no
+            // url.
             if (!busy && !sameDocument(data.url)) markLeaving();
             e.ports[0].postMessage({ busy });
         } else if (data.type === 'myb-open-later' && typeof data.url === 'string') {
             const url = new URL(data.url, location.href);
             if (url.origin !== location.origin) return;
-            // SAME PAGE, NEW #hash (same-day bug check): that is a same-document hop — nothing unloads,
-            // nothing is lost — so it goes straight through. The 🙋 reset-request notice tapped while
-            // Operations reviews an upload was being told it would "open another page".
+            // SAME PAGE, NEW #hash: a same-document hop — nothing unloads, nothing is lost — so it goes
+            // straight through.
             const samePage = url.pathname === location.pathname && url.search === location.search;
             if (samePage && url.hash && url.hash !== location.hash) { markLeaving(); location.href = url.href; return; }
-            // THE ANSWER IS A LEAVE, AND IT DOES WHAT IT SAYS (confirm review, Nov 2026). Two things went wrong
-            // after "Open it": page-session was never told the question had been answered, so the browser's own
-            // "Leave site?" asked a second time on a desktop and a draft was kept of the work the member had just
-            // chosen to leave; and "Reload" on this page at its own #hash assigned the URL it was already on,
-            // which is a same-document hop that reloads nothing. The answer is announced to page-session.js
+            // THE ANSWER IS A LEAVE, AND IT DOES WHAT IT SAYS. It is announced to page-session.js
             // (`LEAVE_ANSWERED`, spelled here because importing it would put the Firebase client behind this
-            // module), which stands both aside; and the address the page is already on is a real reload.
+            // module), which then stands aside — without it the browser's "Leave site?" asked a second time
+            // and a draft was kept of the work the member chose to leave. And the address the page is already
+            // on is a real reload: assigning it is a same-document hop that reloads nothing.
             const go = samePage && url.hash === location.hash ? () => location.reload() : () => { location.href = url.href; };
             import('./overlay.js').then(({ confirmDialog }) => confirmDialog({
                 title: 'Open the notification?',
@@ -311,34 +271,22 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
     // whether the one-shot listener that will run it has been attached.
     let pendingReload = /** @type {null | (() => void)} */ (null);
     let hiddenHookAttached = false;
-    // TRUE first install = no registration existed when the page started. The
-    // first-install reload suppression used to key on `navigator.serviceWorker.controller`
-    // alone — but a HARD RELOAD (or any SW-bypassed load) also leaves controller null while
-    // the registration and its active SW still exist. Keying on the controller alone
-    // misclassified the NEXT genuine update's controllerchange on such a page as a
-    // "first-install claim" and swallowed its reload (and its beforeReload), leaving the tab
-    // on old JS against the new SW's version cache for a whole deploy cycle.
+    // TRUE first install = no registration existed when the page started. Not the controller alone: a HARD
+    // RELOAD also leaves controller null while the registration exists, and keying on it swallowed the NEXT
+    // genuine update's reload, leaving the tab on old JS against the new SW's cache for a whole deploy cycle.
     navigator.serviceWorker.getRegistration().catch(() => undefined)
         .then(existing => {
-            // First-install claim suppression: the page went uncontrolled → controlled, but it
-            // was just loaded straight from the network, so it already IS the newest version —
-            // reloading there double-loaded every brand-new device (and could eat mid-typing
-            // login input). The claim only matters for future fetches. A hard-reloaded page
-            // (existing registration, null controller) does NOT suppress: when a new SW claims
-            // it, that is a genuine update and must reload.
+            // First-install claim suppression: the page was just loaded from the network, so it already IS
+            // the newest version — reloading double-loaded every new device (and could eat login input). A
+            // hard-reloaded page (existing registration, null controller) does NOT suppress: a new SW
+            // claiming it is a genuine update.
             let suppressNextClaim = !existing && !navigator.serviceWorker.controller;
-            // Attach the controllerchange listener BEFORE register() (v16.88 — first-install race
-            // fix). Attached inside register().then (as it was), a very fast first-install claim
-            // could fire its controllerchange in the microtask gap AFTER register() resolves but
-            // BEFORE the listener existed — the claim would be MISSED, suppressNextClaim would stay
-            // unconsumed, and the NEXT genuine update's controllerchange would then be wrongly
-            // suppressed (leaving the device on old JS against the new SW's cache for a whole deploy
-            // cycle). Registering it here — before register() is even called — guarantees the FIRST
-            // controllerchange (the first-install claim) is the event that consumes the flag. The
-            // handler needs no `registration` reference, so the earlier attach is behaviour-neutral
-            // for every other path. Not {once:true}: a beforeReload that declines to reload (links'
-            // confirm → Cancel) must still receive the NEXT update's controllerchange, or that page
-            // silently never updates again. The default path double-fire is guarded by reloadFired.
+            // Attach the controllerchange listener BEFORE register(): attached inside register().then, a fast
+            // first-install claim could fire in the microtask gap before the listener existed, leave
+            // suppressNextClaim unconsumed, and so suppress the NEXT genuine update. Here, the FIRST
+            // controllerchange is the one that consumes the flag. Not {once:true}: a beforeReload that
+            // declines (links' confirm → Cancel) must still receive the NEXT update's controllerchange, or
+            // that page never updates again. The default path's double-fire is guarded by reloadFired.
             if (!_controllerListenerAttached) {
                 _controllerListenerAttached = true;
                 navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -354,28 +302,21 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
                     };
                     // ── A RELEASE MUST NOT TAKE THE PAGE AWAY WHILE SOMEBODY IS READING IT ──────
                     //
-                    // An update reloads, and that is right: it is how a device stops running old JS
-                    // against the new SW's version cache. What was wrong is WHEN. This app shipped
-                    // 62 releases in the 14 days to 5 Sep 2026 — 17 on one day — and each one claims
-                    // the moment it installs, so a member with the Calendar open watched their
-                    // roster vanish and rebuild, paying a second full boot INCLUDING the auth round
-                    // trip that `LATENCY.md` measures as the wall. It reads as "the calendar is
-                    // slow", and the latency instrumentation cannot see it: a reload is recorded as
-                    // one more page-load sample, so the ladder shows two ordinary loads rather than
-                    // one member interrupted.
+                    // An update must reload (or the device runs old JS against the new cache); what was wrong
+                    // is WHEN. Releases are frequent and each claims on install, so a member with the
+                    // Calendar open watched their roster vanish and rebuild, paying a second full boot
+                    // including the auth round trip (`LATENCY.md`).
                     //
-                    // So the reload waits for the member to look away. On a phone that is seconds —
-                    // locking the screen or switching apps both fire it — and they come back to a
-                    // page that is already new. If they never look away they keep a working page on
-                    // the old version until they navigate, which is the correct trade: the update is
-                    // not urgent, and interrupting them is what caused the complaint.
+                    // So the reload waits for the member to look away — on a phone, seconds (locking the
+                    // screen or switching apps). If they never do, they keep a working page on the old
+                    // version until they navigate: the update is not urgent, and interrupting them is what
+                    // caused the complaint.
                     //
-                    // OPT-IN, and the Calendar is the only caller. The pages with work to lose decide
-                    // for themselves: Admin, Operations, Settings and Overtime wait for an idle moment
-                    // (`reloadWhenNotBusy`), and Link Designer asks first while it holds unsaved edits —
-                    // holding THAT question until the app is backgrounded would greet the member with
-                    // a confirm dialog on return. The rest reload at once. And every one of them waits
-                    // for a write no page started (the note beside `backgroundWriteOnItsWay`).
+                    // OPT-IN, and the Calendar is the only caller. Admin, Operations, Settings and Overtime
+                    // wait for an idle moment (`reloadWhenNotBusy`); Link Designer asks first while it holds
+                    // unsaved edits (held until backgrounded, that confirm would greet the member on return);
+                    // the rest reload at once. Every one waits for a write no page started (the note beside
+                    // `backgroundWriteOnItsWay`).
                     //
                     // Already hidden ⇒ run now: nobody is watching, which is the whole condition.
                     if (deferWhileVisible && document.visibilityState === 'visible') {
@@ -397,12 +338,9 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
             return navigator.serviceWorker.register('./service-worker.js').then(registration => {
                 /** @param {ServiceWorker} w */
                 function activate(w) { w.postMessage({ type: 'SKIP_WAITING' }); }
-                // Skip the SKIP_WAITING message on first install (waiting but no controller) —
-                // the SW self-activates anyway (skipWaiting on install); messaging it is
-                // redundant there. The first-install RELOAD suppression is the suppressNextClaim
-                // check in the controllerchange handler above — this guard alone never
-                // prevented it, because the SW's own install-time skipWaiting + claim fire
-                // controllerchange regardless of whether we send the message.
+                // Skip SKIP_WAITING on first install (waiting but no controller): the SW self-activates at
+                // install anyway. The first-install RELOAD suppression is `suppressNextClaim`, not this
+                // guard.
                 if (registration.waiting && navigator.serviceWorker.controller) activate(registration.waiting);
                 registration.addEventListener('updatefound', () => {
                     const nw = registration.installing;
@@ -419,21 +357,17 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
                 if (bfcache) {
                     window.addEventListener('pagehide', () => clearInterval(updateInterval));
                     window.addEventListener('pageshow', (e) => {
-                        // A RESTORE only. An ordinary load fires pageshow too, and its navigation has
-                        // already made the browser check for an update — a second check there is waste.
+                        // A RESTORE only: an ordinary load's navigation has already checked for an update.
                         if (!(/** @type {PageTransitionEvent} */ (e)).persisted) return;
                         clearInterval(updateInterval);
-                        // Check immediately on bfcache restore (mirrors the visibilitychange path) —
-                        // otherwise a restored tab waits up to a full hour for the next check.
+                        // Check immediately on bfcache restore, or a restored tab waits up to an hour.
                         registration.update().catch(() => {});
                         updateInterval = setInterval(() => registration.update().catch(() => {}), 60 * 60 * 1000);
                     });
                 }
             });
         })
-        // Release the once-guard on failure: _registered latches synchronously, so a
-        // transient register() rejection would otherwise leave the page PERMANENTLY without a
-        // SW registration — the in-place sign-in re-invocation (the very flow the guard exists
-        // for) used to retry it, and still can this way.
+        // Release the once-guard on failure, or a transient register() rejection leaves the page PERMANENTLY
+        // unregistered — the in-place sign-in re-invocation retries it.
         .catch(e => { _registered = false; console.warn('[SW] Registration failed:', e); });
 }

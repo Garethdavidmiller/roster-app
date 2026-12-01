@@ -2,92 +2,65 @@
 /**
  * install-prompt.js — the one-off "add the roster to your home screen" strip on the calendar.
  *
- * ── WHY IT IS ON THE CALENDAR AT ALL, HAVING BEEN KEPT OFF IT ──────────────────────────────────
+ * ── WHY IT IS ON THE CALENDAR ──────────────────────────────────
  *
- * v22.13 put an install affordance in Settings and said, in its commit, "not on the calendar,
- * which is meant to stay one thing". That was an implementation judgement, not a recorded product
- * decision, and it has been reversed by the owner: the people this helps most are the
- * ones who have never been to Settings. The calendar already carries exactly one one-off
- * dismissable strip — the notification prompt — so this is a second instance of an existing idiom
- * rather than a new kind of furniture, and it shares that strip's markup, styling and slot so the
- * two can never drift apart or, more importantly, appear together.
+ * The owner chose it: the people this helps most are the ones who have never been to Settings. It is a second
+ * instance of the calendar's one existing dismissable strip (the notification prompt), sharing its markup,
+ * styling and slot so the two can never drift apart or appear together. The Settings row STAYS — the
+ * permanent, findable place; this catches somebody who would never look.
  *
- * The Settings row STAYS. It is the permanent, findable place; this is the prompt that catches
- * somebody who would never look.
+ * ── ONE ASK AT A TIME, AND INSTALL OUTRANKS NOTIFICATIONS ─────────────────────────
+ *   1. On iOS, `notifSupported()` is FALSE until the app is installed — Web Push does not exist in a Safari
+ *      tab — so install is a prerequisite for the other strip's offer.
+ *   2. On Chromium both can fire, and two dismissable bars stacked above the roster is the harm (as with the
+ *      one-time notices: hence `openNoticeIfClear`).
+ *   3. Installing makes push more reliable everywhere.
  *
- * ── THE COLLISION WITH NOTIFICATIONS, WHICH IS THE REAL DESIGN PROBLEM ─────────────────────────
- *
- * **One ask at a time, and install outranks notifications.** Three reasons, and the first is not a
- * preference but arithmetic:
- *
- *   1. On iOS, `notifSupported()` is FALSE until the app is installed — Web Push simply does not
- *      exist in a Safari tab. So on an iPhone the notification prompt cannot come first; install is
- *      a prerequisite for the thing the other strip is offering.
- *   2. On Chromium both can fire, and two dismissable bars stacked above the roster is the harm.
- *      This repo has already learned that lesson once, in the one-time notices: two open at once
- *      meant one Escape archived a notice nobody had read (hence `openNoticeIfClear`).
- *   3. Installing makes push more reliable everywhere, so it is the higher-value ask of the two.
- *
- * The mechanism is deliberately blunt: when this strip is shown it hides `#notifPrompt` WITHOUT
- * setting its done flag, so the notification ask simply returns on a later visit. Suppressing it
- * permanently would trade one prompt for the other, which is not what "one at a time" means.
+ * When this strip is shown it hides `#notifPrompt` WITHOUT setting its done flag, so the notification ask
+ * returns on a later visit. Suppressing it permanently would trade one prompt for the other.
  *
  * ── WHO IS NEVER ASKED ────────────────────────────────────────────────────────────────────────
  *
- * · **Anyone already inside the installed app** — `beforeinstallprompt` never fires there, and the
- *   iOS branch checks `display-mode: standalone` for the same reason.
- * · **Anyone on the GitHub Pages mirror.** This one is easy to miss and would quietly work against
- *   the migration: `myb-roster.web.app` is the primary install target. Most staff still open the app
- *   on the mirror (CLAUDE.md → Project identity — the changeover is deliberate and gradual), so it is
- *   no rump; but an install offer there would create NEW installs on the origin the app is moving
- *   off, which is why the mirror's answer is to install from the main address instead.
+ * · **Anyone already inside the installed app** — `beforeinstallprompt` never fires there, and the iOS branch
+ * checks `display-mode: standalone`.
+ * · **Anyone on the GitHub Pages mirror.** `myb-roster.web.app` is the primary install target; many staff
+ * still open the mirror (CLAUDE.md → Project identity), but an install there would create NEW installs on the
+ * origin the app is moving off, so the mirror's answer is to install from the main address.
  *
  * ── THE TWO PLATFORMS ARE DIFFERENT THINGS ────────────────────────────────────────────────────
  *
- * Chromium fires `beforeinstallprompt`, which must be `preventDefault()`ed to stay usable and is
- * SINGLE-USE — after `prompt()` the reference is spent. So that branch offers a real button and
- * disappears whichever way the member answers.
+ * Chromium fires `beforeinstallprompt`, which must be `preventDefault()`ed to stay usable and is SINGLE-USE —
+ * after `prompt()` it is spent. So that branch offers a real button and disappears whichever way the member
+ * answers.
  *
- * WebKit fires nothing: iOS has no programmatic install, and the only route is Share → Add to Home
- * Screen (Share sits under ••• in iOS 26's default Safari layout, and an email or chat app's browser
- * has no Add to Home Screen at all). So that branch offers INSTRUCTIONS and no button — the copy is
- * in index.html. It is shown on the app's own judgement rather than the browser's, which is why it
- * carries the extra guards above.
+ * WebKit fires nothing: the only route is Share → Add to Home Screen (Share sits under ••• in iOS 26's
+ * default Safari layout; an email or chat app's browser has no Add to Home Screen at all). So that branch
+ * offers INSTRUCTIONS and no button (copy in index.html), shown on the app's own judgement — hence the extra
+ * guards above.
  *
- * ── AND IT IS MOBILE-ONLY, WHICH IS A BEHAVIOUR AND NOT JUST A LAYOUT ─────────────────────────
+ * ── MOBILE-ONLY, WHICH IS A BEHAVIOUR AND NOT JUST A LAYOUT ─────────────────────────
  *
- * `.top-prompt` is hidden at desktop widths (index.css, "Mobile-only UI: hide on desktop"), as the
- * notification strip already was: the strip is a phone's offer, inherited rather than chosen. (The
- * old reason, a desktop calendar that locked the body's height, went with that lock.)
+ * `.top-prompt` is hidden at desktop widths (index.css, "Mobile-only UI: hide on desktop"). But
+ * `preventDefault()` on `beforeinstallprompt` SUPPRESSES CHROME'S OWN install promotion, so doing it where
+ * the strip is invisible leaves a desktop member with no offer from anyone. So the width test happens BEFORE
+ * the event is captured, read off the stylesheet (`--prompt-available`) rather than a second copy of the
+ * breakpoint.
  *
- * But it cannot be left to CSS alone, because `preventDefault()` on `beforeinstallprompt` SUPPRESSES
- * CHROME'S OWN install promotion. Doing that at a width where the strip is then invisible leaves a
- * desktop member with no offer from us and none from the browser either — strictly worse than not
- * shipping the feature. So the width test happens BEFORE the event is captured, and it reads the
- * decision off the stylesheet (`--prompt-available`) rather than keeping a second copy of the
- * breakpoint here.
- *
- * **The width is read ONCE, at init.** A tablet rotated from landscape to portrait mid-session gets
- * no strip, which is right rather than merely tolerable: we have already let that session's event
- * through to the browser, and re-arming on resize would put up a button with nothing behind it.
+ * **The width is read ONCE, at init.** A tablet rotated mid-session gets no strip, which is right: that
+ * session's event already went to the browser, and re-arming on resize would put up a button with nothing
+ * behind it.
  *
  * ── AND THE NOTICE THAT MAKES THE SAME ASK IN FULL ───────────────────────────────────
  *
- * `install-app-2026` (calendar-notices.js) is a one-time notice asking the same thing with the
- * reasons, and this module is where it learns what to say: `installRoute()` is the detection above,
- * read for a notice rather than for the strip. Three rules keep the two from asking twice:
- *
- *   · **One held offer, module-wide.** Chromium's event is single-use, so the strip and the notice
- *     spend the SAME one (`promptInstall`) — two holders would be two buttons the browser honours
- *     once. It is still captured only where the strip would have captured it: a member who
- *     dismissed the strip long ago is not given one, and the notice tells them the browser menu
- *     route instead, which works without it.
- *   · **The notice takes the visit.** The moment it is decided (`yieldToInstallNotice`), the strip
- *     and the notification ask leave the screen for the rest of the visit, unflagged — the
- *     strip's own precedence rule, one level up.
- *   · **An answered notice retires the strip** (`retireInstallStrip`). A member who has read the
- *     whole case and said "Not now" is not asked again by a one-line version of it on the next
- *     visit; Settings keeps the install card as the place to find it.
+ * `install-app-2026` (calendar-notices.js) asks the same thing with the reasons; `installRoute()` is the
+ * detection above, read for a notice. Three rules keep the two from asking twice:
+ *   · **One held offer, module-wide.** Chromium's event is single-use, so the strip and the notice spend the
+ *   SAME one (`promptInstall`). It is captured only where the strip would have captured it; a member who
+ *   dismissed the strip long ago is told the browser menu route instead.
+ *   · **The notice takes the visit.** Once it is decided (`yieldToInstallNotice`), the strip and the
+ *   notification ask leave the screen for the rest of the visit, unflagged.
+ *   · **An answered notice retires the strip** (`retireInstallStrip`): a member who said "Not now" to the
+ *   whole case is not asked again by a one-line version; Settings keeps the install card.
  */
 import { lsGet, lsSet } from './ls.js';
 import { isIOS, isStandalonePWA, onPagesMirror } from './notif.js';
@@ -111,21 +84,18 @@ let _yieldTook = [];
  *  @type {(() => void)|null} */
 let _showOnRelease = null;
 
-// The installed app (`isStandalonePWA`) and the GitHub Pages mirror, which must never offer an
-// install (`onPagesMirror` — see the header), are read through notif.js, the app's one copy of each
-// this module kept a private pair that had to be kept in step with it.
+// The installed app (`isStandalonePWA`) and the GitHub Pages mirror, which must never offer an install
+// (`onPagesMirror` — see the header), are read through notif.js, the app's one copy of each.
 
 /**
- * Can this strip be seen at this width at all? Read from the stylesheet's own `--prompt-available`,
- * so the breakpoint is declared once, in CSS.
+ * Can this strip be seen at this width at all? Read from the stylesheet's own `--prompt-available`, so the
+ * breakpoint is declared once, in CSS.
  *
- * **Requires the flag to be exactly `'1'`, and fails CLOSED otherwise** (v22.32, external review).
- * It read `!== '0'` first, on the reasoning that an offer nobody sees is a smaller harm than
- * swallowing the browser's own — which had it backwards. An unreadable property returns `''`, and
- * `'' !== '0'` is true, so a browser that fired `beforeinstallprompt` but could not report a custom
- * property would have had its own install offer suppressed while our strip stayed CSS-hidden: no
- * offer from anyone, which is the one outcome this whole check exists to prevent. Failing closed
- * costs at most our strip on a browser that cannot read CSS variables, and the browser keeps its.
+ * **Requires the flag to be exactly `'1'`, and fails CLOSED otherwise.** An unreadable property returns `''`,
+ * and `'' !== '0'` is true, so a browser that fired `beforeinstallprompt` but could not report a custom
+ * property would have its own offer suppressed while our strip stayed CSS-hidden: no offer from anyone, the
+ * one outcome this check exists to prevent. Failing closed costs at most our strip, and the browser keeps
+ * its.
  * @param {HTMLElement} strip
  */
 function canBeSeen(strip) {
@@ -133,15 +103,14 @@ function canBeSeen(strip) {
 }
 
 /**
- * How this device would install the roster — for the install notice, which asks only where there is
- * something to install. `null` for a desktop, and for the installed app itself.
+ * How this device would install the roster — for the install notice, which asks only where there is something
+ * to install. `null` for a desktop, and for the installed app itself.
  *
- * A phone or tablet is read off `(pointer: coarse)`, the test the app already uses for touch-only UI;
- * the strip's width flag would count a narrowed desktop window as a phone. `how` is what to do in
- * THIS browser: 'prompt' (Chromium handed over its offer — one tap, through `promptInstall`), 'ios'
- * (Share, then Add to Home Screen) or 'menu' (any other browser's own menu). `mirror` is the Pages
- * mirror, where the answer is to install from the main address instead — never from here — and where
- * `how` is never 'prompt', because no offer is captured there.
+ * A phone or tablet is read off `(pointer: coarse)`, as the app's other touch-only UI; the strip's width flag
+ * would count a narrowed desktop window as a phone. `how` is what to do in THIS browser: 'prompt' (Chromium
+ * handed over its offer, spent through `promptInstall`), 'ios' (Share, then Add to Home Screen) or 'menu'
+ * (any other browser's menu). `mirror` is the Pages mirror, where the answer is to install from the main
+ * address and `how` is never 'prompt', because no offer is captured there.
  * @returns {{ how: 'prompt'|'ios'|'menu', mirror: boolean } | null}
  */
 export function installRoute() {
@@ -151,8 +120,8 @@ export function installRoute() {
 }
 
 /**
- * Spend the held offer: the browser's own install dialog. Call it first thing in a click handler —
- * the browser wants the member's gesture behind it.
+ * Spend the held offer: the browser's own install dialog. Call it first thing in a click handler — the
+ * browser wants the member's gesture behind it.
  * @returns {boolean} false when there was none to spend
  */
 export function promptInstall() {
@@ -177,13 +146,10 @@ export function yieldToInstallNotice() {
 }
 
 /**
- * The install notice could not open after all — another notice or overlay had the screen at its
- * moment (`openNoticeIfClear` refused it), or access went in the wait — so the visit's ask is given
- * back: what the yield took down returns as it was, and a strip that asked to show meanwhile shows
- * now. Without it the visit had no ask at all: from 6 December the timetable notice is wired first
- * and waits for nobody, so on a phone browser still owed the install notice it took the screen, the
- * install notice was refused, and the strip and the notification ask had already gone for the visit
- * A no-op unless the notice yielded.
+ * The install notice could not open after all (`openNoticeIfClear` refused it, or access went in the wait),
+ * so the visit's ask is given back: what the yield took down returns, and a strip that asked to show
+ * meanwhile shows now. Without it a visit could end with no ask at all — another notice wired first takes the
+ * screen, and the strip and notification ask have already gone. A no-op unless the notice yielded.
  */
 export function releaseInstallNoticeYield() {
     if (!_yielded) return;
@@ -198,9 +164,10 @@ export function releaseInstallNoticeYield() {
 /** The member has answered the install notice, so the strip does not ask again on this device. */
 export function retireInstallStrip() { lsSet(DISMISSED_KEY, '1'); }
 
-/** Whether the install notice has taken this visit's one ask (yieldToInstallNotice). The strip's own
- *  show() checks it; the Calendar's notification ask does too since v24.96, so neither can land after
- *  the yield and sit beside the notice. @returns {boolean} */
+/**
+ * Whether the install notice has taken this visit's one ask (yieldToInstallNotice). The strip's show() and
+ * the Calendar's notification ask both check it, so neither lands beside the notice. @returns {boolean}
+ */
 export function installNoticeHasTheVisit() { return _yielded; }
 
 /**
@@ -224,15 +191,11 @@ export function initInstallPrompt({ accessReady, getAccessType }) {
     const stepsEl    = document.getElementById('installPromptSteps');
     if (!actionBtn || !dismissBtn || !stepsEl) return;
 
-    // ANSWERED IS ANSWERED, FOR THE REST OF THE VISIT. Chromium fires
-    // `beforeinstallprompt` AGAIN when the member cancels the dialog Install opened — "typically
-    // immediately after the userChoice property has resolved" (web.dev, "Customize install") — and
-    // the handler below showed the strip whenever the event came, so somebody who had just said no
-    // was asked again at once. Held in memory: the flag on disk answers for LATER visits (the early
-    // return above), and `lsSet` forgives a storage that throws (iOS private mode), so the visit must
-    // not depend on it. The re-fired offer is still HELD (the handler's `preventDefault` runs
-    // first): the browser's own promotion stays quiet for the visit the member has just answered,
-    // and the install notice may still spend it.
+    // ANSWERED IS ANSWERED, FOR THE REST OF THE VISIT. Chromium fires `beforeinstallprompt` AGAIN when the
+    // member cancels the Install dialog (web.dev, "Customize install"), which would show the strip again at
+    // once. Held in memory, because `lsSet` forgives a storage that throws (iOS private mode); the flag on
+    // disk answers for LATER visits. The re-fired offer is still HELD (`preventDefault` runs first), so the
+    // browser's promotion stays quiet and the install notice may still spend it.
     let _answered = false;
 
     /** Hide the notification ask for THIS visit only — it returns next time. See the header. */
