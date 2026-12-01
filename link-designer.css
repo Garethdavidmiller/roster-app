@@ -264,7 +264,7 @@ body:not(.auth-ready) .app-header { display: none; }
 }
 .link-designer-save-status { font-size: var(--type-label); color: var(--text-mid); }
 .link-designer-save-status.ok  { color: var(--success-green); }
-.link-designer-save-status.err { color: var(--error-red); }
+.link-designer-save-status.err { color: var(--error-text); }
 .link-designer-last-saved  { font-size: var(--type-badge); color: var(--text-light); }
 .link-designer-last-saved-when { white-space: nowrap; }
 
@@ -404,7 +404,7 @@ body:not(.auth-ready) .app-header { display: none; }
 /* No spares on a timetable: the cell keeps the columns aligned, without the spare tint. */
 .dem-cell.dem-pad { background: var(--surface-sunken); }
 .dem-note { margin-top: 6px; }
-.dem-finding { color: var(--error-red); font-weight: 700; }
+.dem-finding { color: var(--error-text); font-weight: 700; }
 .dem-source {
     display: block;
     margin-top: 6px;
@@ -833,7 +833,7 @@ body:not(.auth-ready) .app-header { display: none; }
 .check-section-meta { font-weight: 600; color: var(--text-light); margin-left: auto; }
 /* A breached hard limit: the only place the counts may shout. The heading rank matches the ORR
    section's; what separates them is that only a hard-limit row can go red. */
-.check-section-meta-breach { color: var(--error-red); font-weight: 700; }
+.check-section-meta-breach { color: var(--error-text); font-weight: 700; }
 
 /* The ORR's family label: quieter than the section head, a label inside a section. */
 .check-family {
@@ -885,7 +885,7 @@ body:not(.auth-ready) .app-header { display: none; }
 .check-icon { font-size: var(--type-body); flex-shrink: 0; margin-top: 1px; }
 .check-tick      { color: var(--success-green); }
 .check-warn      { color: var(--warning-amber); }
-.check-cross     { color: var(--error-red); }
+.check-cross     { color: var(--error-text); }
 .check-info-icon { color: var(--text-mid); }
 .check-body { flex: 1; min-width: 0; }
 /* Explanations hold to the desktop reading width; the row keeps its width and tint. `.check-prose` is
@@ -959,7 +959,7 @@ body:not(.auth-ready) .app-header { display: none; }
     font-family: inherit;
 }
 @media (hover: hover) and (pointer: fine) {
-    .gen-remove-btn:hover { color: var(--error-red); }
+    .gen-remove-btn:hover { color: var(--error-text); }
 }
 .gen-remove-btn:active { opacity: 0.6; }
 .gen-remove-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 2px; }
@@ -970,7 +970,7 @@ body:not(.auth-ready) .app-header { display: none; }
     font-weight: 700;
     color: var(--text-dark);
 }
-.gen-total-row td.gen-total-over { color: var(--error-red); }
+.gen-total-row td.gen-total-over { color: var(--error-text); }
 /* HOURS A WEEK — a sentence, so left-aligned like the spare row. */
 .gen-hours-row td {
     background: var(--surface-sunken);
@@ -1094,7 +1094,7 @@ body:not(.auth-ready) .app-header { display: none; }
 @media (hover: hover) and (pointer: fine) {
     .btn-set:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--surface-sunken); color: var(--text-dark); }
     /* The same (0,4,0) as the rule above, and after it: at (0,3,0) Delete's red words lost to it. */
-    .btn-set--danger:hover:not(:disabled):not([aria-pressed="true"]) { color: var(--error-red); border-color: var(--error-red); }
+    .btn-set--danger:hover:not(:disabled):not([aria-pressed="true"]) { color: var(--error-text); border-color: var(--error-red); }
 }
 .btn-set:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .btn-set:disabled { opacity: 0.4; cursor: default; }
@@ -1122,7 +1122,7 @@ body:not(.auth-ready) .app-header { display: none; }
 
 .gen-error {
     font-size: var(--type-small);
-    color: var(--error-red);
+    color: var(--error-text);
     margin-bottom: 10px;
     min-height: 1em;
 }
@@ -1368,8 +1368,8 @@ body:not(.auth-ready) .app-header { display: none; }
 .dm-menu-btn--primary .dm-menu-ic { background: color-mix(in oklch, var(--accent-gold) 22%, white); color: var(--gold-text); }
 .dm-menu-btn small { display: block; font-weight: 400; color: var(--text-mid); font-size: var(--type-small); margin-top: 1px; }
 .dm-menu-rule { border: none; border-top: 1px solid var(--border-light); margin: 6px 12px; }
-.dm-menu-btn--danger { color: var(--error-red); }
-.dm-menu-btn--danger .dm-menu-ic { background: color-mix(in oklch, var(--error-red) 9%, white); color: var(--error-red); }
+.dm-menu-btn--danger { color: var(--error-text); }
+.dm-menu-btn--danger .dm-menu-ic { background: color-mix(in oklch, var(--error-red) 9%, white); color: var(--error-text); }
 @media (hover: hover) and (pointer: fine) { .dm-menu-btn--danger:hover:not(:disabled) { background: color-mix(in oklch, var(--error-red) 9%, white); } }
 /* Compare mode ON is a state, so its tile takes the page's colour; the primary tile's gold marks an
    action. */
@@ -1420,7 +1420,7 @@ body:not(.auth-ready) .app-header { display: none; }
 .bin-status { font-size: var(--type-small); margin: 12px 0 0; min-height: 1em; }
 .bin-status:empty { margin: 0; min-height: 0; }   /* in flow, so the live region stays in the tree */
 .bin-status.ok  { color: var(--success-green); }
-.bin-status.err { color: var(--error-red); }
+.bin-status.err { color: var(--error-text); }
 
 /* Compare picker row (shown in compare mode below the main chips) */
 .compare-picker-row {
@@ -1966,7 +1966,7 @@ body:not(.auth-ready) .app-header { display: none; }
     font-weight: 700;
     color: var(--text-dark);
 }
-.check-triage--fix .check-triage-head { color: var(--error-red); }
+.check-triage--fix .check-triage-head { color: var(--error-text); }
 .check-triage--discuss .check-triage-head { color: var(--warning-amber); }
 /* The no-findings line is a statement, not a status: normal weight, ordinary text colour. */
 .check-triage--none .check-triage-head { font-weight: 600; color: var(--text-mid); }

@@ -142,7 +142,7 @@ body {
     margin-top: 6px;
     font-family: var(--font-sans);
     font-size: var(--type-small);
-    color: var(--error-red);
+    color: var(--error-text);
     text-decoration: underline;
     cursor: pointer;
     line-height: 1.4;
@@ -159,7 +159,7 @@ body {
    child, so its 18px sat as a gap under every settled card, and the card bottoms did not match. */
 .contact-feedback:empty { min-height: 0; }
 .contact-feedback.ok  { color: var(--success-green); }
-.contact-feedback.err { color: var(--error-red); }
+.contact-feedback.err { color: var(--error-text); }
 
 /* ---- Notifications card ---- */
 /* "You'll get:" — each kind and the "·" after it stay on one line (settings.html says why). */

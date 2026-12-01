@@ -916,8 +916,10 @@
         }
         .time-error-msg {
             display: none;
-            font-size: var(--type-micro);
-            color: var(--error-red);
+            /* A sentence to read on the row's gold tint: --type-small and the error TEXT colour (10px
+               --error-red measured 4.29:1 there). */
+            font-size: var(--type-small);
+            color: var(--error-text);
             padding-top: 2px;
             flex-basis: 100%;
         }
@@ -1490,7 +1492,7 @@
             justify-content: center;
         }
         .rp-clear.visible { display: inline-flex; }
-        .rp-clear:active { color: var(--error-red); }
+        .rp-clear:active { color: var(--error-text); }
         .rp-nav {
             display: flex;
             align-items: center;
@@ -2316,7 +2318,7 @@
         /* AL-remaining header chip — base look from the shared .card-year-chip; these recolour
            the low/none states. Low is the banner's own `--al-low` (Nov 2026): brand gold was 1.69:1. */
         .al-left-chip.balance-low  { color: var(--al-low); }
-        .al-left-chip.balance-none { color: var(--error-red); }
+        .al-left-chip.balance-none { color: var(--error-text); }
 
         /* ---- Staged changes bar (fixed bottom, shown when pending saves exist) ---- */
         #stagedBar {

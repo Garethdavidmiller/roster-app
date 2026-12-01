@@ -343,7 +343,7 @@ body.auth-ready .container { display: grid; }
    base pattern ONE DAY out (detectShiftedRow) — the independent check on the AI read. */
 .roster-shift-warning {
     font-size: var(--type-small);
-    color: var(--error-red);
+    color: var(--error-text);
     background: color-mix(in oklch, var(--error-red) 8%, white);
     border: 1px solid color-mix(in oklch, var(--error-red) 40%, white);
     border-radius: var(--radius-sm);
@@ -1011,7 +1011,7 @@ body.auth-ready .container { display: grid; }
     transform: scale(var(--press-scale));
 }
 .email-set-btn--remove {
-    color: var(--error-red);
+    color: var(--error-text);
     border-color: var(--border-mid);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1080,7 +1080,7 @@ body.auth-ready .container { display: grid; }
 .email-set-error {
     width: 100%;
     font-size: var(--type-small);
-    color: var(--error-red);
+    color: var(--error-text);
     min-height: 1em;
 }
 
@@ -1286,7 +1286,7 @@ body.auth-ready .container { display: grid; }
 #authSetupResult.visible  { display: block; }
 .auth-result-line  { margin: 0 0 6px; }
 .auth-result-info  { color: var(--primary-blue); }
-.auth-result-error { color: var(--error-red); }
+.auth-result-error { color: var(--error-text); }
 
 /* Warning shown when the admin sign-in couldn't be confirmed. Prepended into .container, a grid:
    it spans both desktop columns and keeps the cards' one left edge — the grid gap spaces it
@@ -1359,8 +1359,8 @@ body.auth-ready .container { display: grid; }
 .error-when    { font-size: var(--type-small); color: var(--text-faint); white-space: nowrap; }
 .error-member  { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); }
 .error-page    { font-size: var(--type-small); color: var(--text-mid); font-family: monospace; }
-.error-version { font-size: var(--type-badge); color: var(--text-faint); font-family: monospace; }
-.error-msg     { font-size: var(--type-small); color: var(--error-red); flex: 1 1 100%; word-break: break-word; margin-top: 2px; }
+.error-version { font-size: var(--type-badge); color: var(--text-light); font-family: monospace; }
+.error-msg     { font-size: var(--type-small); color: var(--error-text); flex: 1 1 100%; word-break: break-word; margin-top: 2px; }
 
 .error-stack-details { margin-bottom: 6px; }
 .error-stack-details summary {
@@ -1398,7 +1398,7 @@ body.auth-ready .container { display: grid; }
 .error-log-toolbar { margin: 2px 0 12px; }
 /* Error Log header count chip: red text on the shared .card-year-chip base — an error
    count wants the eye. Only ever visible when non-empty (0 → :empty hides it), so no state class. */
-.errorlog-count-chip { color: var(--error-red); }
+.errorlog-count-chip { color: var(--error-text); }
 /* Per-card "Try again" button (B2) — retries just this monitoring card, not a whole-page reload. */
 .card-retry-btn { margin-top: 10px; }
 
@@ -1929,7 +1929,7 @@ body.auth-ready .container { display: grid; }
 .speed-verdict--ok   { background: color-mix(in oklch, var(--warning-amber) 12%, white); border-color: color-mix(in oklch, var(--warning-amber) 45%, white); }
 .speed-verdict--ok   .speed-verdict-num { color: var(--warning-amber); }
 .speed-verdict--bad  { background: var(--error-bg);                                      border-color: color-mix(in oklch, var(--error-red) 35%, white); }
-.speed-verdict--bad  .speed-verdict-num { color: var(--error-red); }
+.speed-verdict--bad  .speed-verdict-num { color: var(--error-text); }
 .speed-verdict--none .speed-verdict-num { color: var(--text-mid); }
 
 .speed-legend {

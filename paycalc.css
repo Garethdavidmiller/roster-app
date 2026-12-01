@@ -183,7 +183,7 @@
       padding: 2px 0; touch-action: manipulation;
       text-decoration: underline; text-underline-offset: 2px;
     }
-    .clear-btn:active       { color: var(--error-red); }
+    .clear-btn:active       { color: var(--error-text); }
     .clear-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     /* THE SMALL TEXT CONTROLS GET THE APP'S INVISIBLE HIT AREA under a thumb (the `.btn-card-tips` pattern):
        drawn 13–16px tall they fail the tap-target ratchet (e2e/pages.spec.js). It grows vertically and only
@@ -305,7 +305,7 @@
     }
     .sum-row.sum-gross .lbl { font-weight: 700; color: var(--text-dark); }
     .sum-row.sum-gross .val { font-size: var(--type-button); }
-    .sum-row.sum-ded .val  { color: var(--error-red); }
+    .sum-row.sum-ded .val  { color: var(--error-text); }
     .sum-row.sum-net .lbl  { font-weight: 700; color: var(--primary-blue); font-size: var(--type-button); }
     /* Baseline, not centre: the qualifier below turns the label into two lines of unequal size, and
        centring would float the £ figure between them instead of sitting on the headline. */
@@ -536,13 +536,13 @@
 
     /* Validation warning */
     .val-warn {
-      font-size: var(--type-micro); color: var(--error-red); font-weight: 600;
+      font-size: var(--type-micro); color: var(--error-text); font-weight: 600;
       margin-top: 3px; display: none;
     }
     .val-warn.show { display: block; }
     /* Corrupt-saved-period warning appended to the back-pay notice / HPP basis line — the estimate
        excluded a period it couldn't read, so it may be too low (no-silent-caps). */
-    .pay-skip-warn { display: block; margin-top: 6px; font-size: var(--type-small); color: var(--error-red); font-weight: 600; }
+    .pay-skip-warn { display: block; margin-top: 6px; font-size: var(--type-small); color: var(--error-text); font-weight: 600; }
 
     /* Stepper */
     .stepper {
@@ -996,7 +996,7 @@
     }
 
   /* ── CLEAR BUTTON confirming state ── */
-  .clear-btn.confirming { color: var(--error-red) !important; }
+  .clear-btn.confirming { color: var(--error-text) !important; }
 
     /* ── ABOUT LIGHTBOX — tighter side padding than shared.css's 40px ── */
     #iconLightboxContent { padding: 36px 32px 28px; }
@@ -1790,7 +1790,7 @@
 /* Status is a live region — it must be readable, not decorative. */
 .pt-status { font-size: var(--type-small); margin: 4px 0 0; color: var(--text-mid); }
 .pt-status--ok   { color: var(--success-text); }
-.pt-status--warn { color: var(--error-red); }
+.pt-status--warn { color: var(--error-text); }
 .pt-status:empty { display: none; }
 
 /* ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR ────────────────────────────────────────
