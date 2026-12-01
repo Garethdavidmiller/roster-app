@@ -209,7 +209,7 @@ export function watchLocalDate(onChange, env = {}) {
  * keep its month, and its time, fresh for the next launch to open on.
  */
 export function persistViewedMonth() {
-    if (/** @type {any} */ (globalThis).document?.visibilityState === 'hidden') return;
+    if (/** @type {{ document?: Document }} */ (globalThis).document?.visibilityState === 'hidden') return;
     const today = new Date();
     if (_month === today.getMonth() && _year === today.getFullYear()) {
         lsDel(VIEWED_MONTH);

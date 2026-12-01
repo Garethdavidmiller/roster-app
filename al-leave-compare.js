@@ -143,6 +143,7 @@ import { projectAlBooking } from './admin-al-projection.js';
 import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
 import { leaveYearOf } from './leave-year.js';
 import { usedRow } from './al-leave-file.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The states a sheet day can be in, in the order the card lists them. */
 export const DAY_STATES = Object.freeze(['not-in-app', 'rest-day', 'free-in-app', 'other-year', 'differs', 'worked',
@@ -167,7 +168,7 @@ export const TIMED_SHIFT = /^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0
  * Can the app record leave for this person in this year? `null` when it can; otherwise why not, as
  * one of the leave file's own codes (`NOT_IMPORTED_REASONS`). Stage 1 uses it to decide who goes in
  * the file at all; the card asks it again, because the roster may have changed since.
- * @param {any} member a teamMembers entry, or undefined when the name is not on the roster
+ * @param {TeamMember|null|undefined} member a teamMembers entry, or undefined when the name is not on the roster
  * @param {number} year
  * @returns {null|'leaver'|'manager'|'no-allowance'|'not-in-app'}
  */
@@ -457,7 +458,7 @@ function leaveDayState({ member, date, ov, winners, chargedTo }) {
 
 /**
  * The whole file against the app.
- * @param {{ file: any, members: any[], recordsByName: Map<string, any[]>, todayStr: string }} args
+ * @param {{ file: import('./al-leave-file.js').LeaveFile, members: any[], recordsByName: Map<string, any[]>, todayStr: string }} args
  * @returns {{ people: PersonComparison[], notChecked: Array<{ name: string, reason: string }>,
  *             notInFile: Array<{ name: string, reason: string }>, absent: string[],
  *             totals: Record<string, number> }}
@@ -485,11 +486,11 @@ export function compareLeaveFile({ file, members, recordsByName, todayStr }) {
     // keeps only those the app can still record leave for, plus anybody added to the roster since; a
     // person left out of the file is shown with why they would be left out now — and one the app
     // could compare today, but whose days the file does not carry, as `since`.
-    const listed = new Set([...file.people.map((/** @type {any} */ p) => p.name), ...file.notImported.map((/** @type {any} */ n) => n.name)]);
+    const listed = new Set([...file.people.map((/** @type {import('./al-leave-file.js').LeavePerson} */ p) => p.name), ...file.notImported.map((/** @type {{ name: string }} */ n) => n.name)]);
     const recordable = (/** @type {string} */ n) => leaveRecordability(byName.get(n), file.year) === null;
     const absent = new Set(file.absentFromWorkbook.filter(recordable));
     for (const m of members) if (!listed.has(m.name) && leaveRecordability(m, file.year) === null) absent.add(m.name);
-    const notInFile = file.notImported.map((/** @type {any} */ n) => ({
+    const notInFile = file.notImported.map((/** @type {{ name: string }} */ n) => ({
         name: n.name, reason: leaveRecordability(byName.get(n.name), file.year) ?? 'since' }));
 
     /** @type {Record<string, number>} */ const totals = Object.fromEntries(COUNT_KEYS.map(s => [s, 0]));

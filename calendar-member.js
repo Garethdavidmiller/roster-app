@@ -206,7 +206,7 @@ export function populateTeamMemberDropdown() {
     }
 }
 
-/** @returns {any} the resolved teamMembers entry — callers read .name/.role/etc. (`object` hid every property from the checker) */
+/** @returns {import('./roster-data.js').TeamMember} the resolved teamMembers entry — callers read .name/.role/etc. */
 export function getCurrentMember() {
     const selectedIndex = getSelectedMemberIndex();
     const member = teamMembers[selectedIndex];
@@ -218,7 +218,7 @@ export function getCurrentMember() {
 }
 
 /** A Date at local midnight — what every member date must be (a time component breaks the pro-rata
- *  and the day comparisons; .claude/rules/roster-data.md). @param {any} d @returns {boolean} */
+ *  and the day comparisons; .claude/rules/roster-data.md). @param {unknown} d @returns {boolean} */
 const isMidnightDate = (d) => d instanceof Date && !isNaN(+d) && d.getHours() === 0 && d.getMinutes() === 0
     && d.getSeconds() === 0 && d.getMilliseconds() === 0;
 
@@ -240,11 +240,11 @@ export function validateTeamMembers() {
     const cycle = { main: CONFIG.MAIN_ROSTER_WEEKS, bilingual: CONFIG.BILINGUAL_ROSTER_WEEKS, ces: CONFIG.CES_ROSTER_WEEKS,
                     dispatcher: CONFIG.DISPATCHER_ROSTER_WEEKS, fixed: undefined };
     const grades = /** @type {string[]|undefined} */ (CONFIG.GRADE_ORDER);
-    const knownType = (/** @type {any} */ t) => Object.prototype.hasOwnProperty.call(cycle, t);
+    const knownType = (/** @type {string} */ t) => Object.prototype.hasOwnProperty.call(cycle, t);
     // A FIXED member's currentWeek names a `fixedRoster` pattern, not a week of a cycle, so it is bounded
     // by the patterns that exist — unchecked, a missing one drew every day blank.
     const fixedPatterns = new Set(Object.keys(fixedRoster ?? {}));
-    const fixedWeekOk = (/** @type {any} */ type, /** @type {any} */ week) => type !== 'fixed' || fixedPatterns.has(String(week));
+    const fixedWeekOk = (/** @type {unknown} */ type, /** @type {unknown} */ week) => type !== 'fixed' || fixedPatterns.has(String(week));
     // One name, one member: `memberName` keys every override, so a second row of a name shares the first's.
     const seen = new Set();
     teamMembers.forEach((member, index) => {

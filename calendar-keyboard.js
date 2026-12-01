@@ -37,7 +37,7 @@ export function initCalendarTooltip() {
     _byMouse = e.pointerType === 'mouse';
     if (!_byMouse) tip.hidden = true;
   };
-  for (const type of ['pointerover', 'pointermove', 'pointerdown']) document.addEventListener(type, /** @type {any} */ (notePointer), true);
+  for (const type of ['pointerover', 'pointermove', 'pointerdown']) document.addEventListener(type, /** @type {EventListener} */ (notePointer), true);
 
   let _tipW = 0, _tipH = 0;
   document.addEventListener('mouseover', e => {

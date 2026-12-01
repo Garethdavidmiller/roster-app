@@ -36,7 +36,7 @@ import { speakAfterMount } from './status-text.js';
 
 /** @type {HTMLElement|null} */
 let _panel = null;
-/** @type {any} */
+/** @type {ReturnType<typeof setTimeout>|null} */
 let _skeletonTimer = null;
 
 /**

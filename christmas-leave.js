@@ -61,6 +61,7 @@
 
 import { getPatternShift, isChristmasRD, isWorkedShift, formatISO, parseISODate } from './roster-data.js';
 import { resolveEffectiveShift, isOverrideDisplaySuppressed, winnersByDate } from './override-utils.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The first Christmas these rules apply to. Earlier years keep showing Rest, as they always did. */
 export const CHRISTMAS_LEAVE_FROM_YEAR = 2026;
@@ -69,7 +70,7 @@ export const CHRISTMAS_LEAVE_FROM_YEAR = 2026;
  * Is `date` one of the member's Christmas leave days — 25 or 26 December from 2026, not a Sunday, on
  * which their PATTERN had them due at work: a shift, never a spare day (rule 1). A day before their
  * start date is a rest day in the pattern, so it is never one (rules 1 and 2).
- * @param {any} member  teamMembers entry
+ * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {Date} date
  * @returns {boolean}
  */
@@ -138,7 +139,7 @@ export function isUncountedChristmasLeave(shift, dateStr, christmasLeave) {
  * was a bank holiday, whose day the app's own bank-holiday count put in that year; the app no longer
  * counts a Dispatcher's bank holidays (al-contract.js), so the exception went with it. The member is
  * still taken, so the callers need not change if a rule by person ever returns.
- * @param {any} _member  teamMembers entry
+ * @param {TeamMember|null|undefined} _member  teamMembers entry
  * @param {number|string} year  the Boxing Day's year
  * @returns {number}  the allowance year
  */
@@ -166,7 +167,7 @@ export function boxingDayForAllowance(year) {
  * left over (`boxingDayLieuYear`, al-entitlement.js), so any day's leave — not only Boxing Day's work —
  * can move it from one to the other. A January day adds the year before too, because it can be charged
  * there (leave-year.js), moving that year's day in lieu the same way.
- * @param {any} _member  teamMembers entry (the years no longer depend on who; kept for the callers)
+ * @param {TeamMember|null|undefined} _member  teamMembers entry (the years no longer depend on who; kept for the callers)
  * @param {string} dateStr  ISO `YYYY-MM-DD`
  * @returns {number[]}  ascending
  */
@@ -188,7 +189,7 @@ export function allowanceYearsOf(_member, dateStr) {
  * Boxing Day was a bank holiday, because the app's own bank-holiday count had the day; that count is
  * gone (a Dispatcher's bank-holiday days in lieu are the clerks' `lieuDays`), so a Dispatcher due at
  * work on Boxing Day who works it earns this day as a CEA or a CES does, in any year.
- * @param {any} member  teamMembers entry
+ * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {number|string} year  the ALLOWANCE year, not the Boxing Day's
  * @param {Array<any>} [overrides] the member's overrides (any others are ignored)
  * @returns {number}

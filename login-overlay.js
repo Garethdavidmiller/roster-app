@@ -341,7 +341,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             return;
         }
         nameSelect.appendChild(new Option('— Select your name —', ''));
-        getMembersForGrade(grade).forEach(m => nameSelect.appendChild(new Option(/** @type {any} */ (m).name, /** @type {any} */ (m).name)));
+        getMembersForGrade(grade).forEach(m => nameSelect.appendChild(new Option(/** @type {import('./roster-data.js').TeamMember} */ (m).name, /** @type {import('./roster-data.js').TeamMember} */ (m).name)));
         nameSelect.disabled = false;
     }
 
@@ -412,7 +412,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // have offered, so a hidden member, a leaver or a misspelling falls through to the ordinary
     // path rather than landing the form in a state a member could not have reached by hand.
     const presetGrade = presetName
-        ? (GRADE_ORDER.find(g => getMembersForGrade(g).some(m => /** @type {any} */ (m).name === presetName)) || '')
+        ? (GRADE_ORDER.find(g => getMembersForGrade(g).some(m => /** @type {import('./roster-data.js').TeamMember} */ (m).name === presetName)) || '')
         : '';
     const namePreset = !!presetGrade;
 

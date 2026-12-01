@@ -53,7 +53,7 @@ function isFormParsedJson(body) {
     return keys.length === 1 && /^\s*[{[]/.test(keys[0]) && body[keys[0]] === '';
 }
 
-/** `jsonBodyOf` for a request. @param {any} req @returns {Record<string, any>} */
+/** `jsonBodyOf` for a request. @param {import('express').Request & { rawBody?: Buffer }} req @returns {Record<string, any>} */
 const readJsonBody = (req) => jsonBodyOf(req && req.body, req && req.rawBody);
 
 /**
@@ -71,7 +71,7 @@ function headerText(req, name) {
 
 /**
  * The token in an `Authorization: Bearer …` header — the scheme matched in any case — or `''`.
- * @param {any} req
+ * @param {import('express').Request & { rawBody?: Buffer }} req
  * @returns {string}
  */
 function bearerToken(req) {
@@ -84,8 +84,8 @@ function bearerToken(req) {
  * is verified WITH `checkRevoked` — a disabled or revoked admin's cached token must be refused at
  * once, not honoured for up to an hour (v17.42) — and must carry `admin === true`, strictly, so any
  * other value fails closed. Answers 401/403 itself and returns null; otherwise the decoded token.
- * @param {any} req
- * @param {any} res
+ * @param {import('express').Request & { rawBody?: Buffer }} req
+ * @param {import('express').Response} res
  * @param {string} [logTag]  logged on a refused token, as parseRosterPDF always did
  * @returns {Promise<Record<string, any>|null>}
  */
@@ -120,8 +120,8 @@ async function requireAdmin(req, res, logTag) {
  * index.js names the cap beside the others.
  * On any failure it sends the HTTP error response itself and returns null; otherwise the trimmed
  * text. The caller does its own whitespace-strip / charset-validate / decode.
- * @param {any} req
- * @param {any} res
+ * @param {import('express').Request & { rawBody?: Buffer }} req
+ * @param {import('express').Response} res
  * @param {string} logTag  console prefix (the calling function's name)
  * @param {number} maxBytes  the most the body may hold
  * @returns {Promise<string|null>} trimmed body, or null if a response was already sent
@@ -152,11 +152,11 @@ async function readRawBody(req, res, logTag, maxBytes) {
         });
         return Buffer.concat(chunks).toString('utf8').trim();
     } catch (err) {
-        if (err && /** @type {any} */ (err).message === 'BODY_TOO_LARGE') {
+        if (err && /** @type {{ message?: string }} */ (err).message === 'BODY_TOO_LARGE') {
             res.status(413).json({ error: 'File exceeds the size limit' });
             return null;
         }
-        console.error(`[${logTag}] Failed to read body:`, err && /** @type {any} */ (err).message);
+        console.error(`[${logTag}] Failed to read body:`, err && /** @type {{ message?: string }} */ (err).message);
         res.status(400).json({ error: 'Could not read request body' });
         return null;
     }

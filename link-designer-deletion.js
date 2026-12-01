@@ -69,7 +69,7 @@ export function tsMillis(ts) {
  *
  * Restore clears the field entirely (`deleteField()`), so an absent key is unambiguous.
  *
- * @param {any} data - the Firestore document data
+ * @param {{ deletedAt?: unknown }|null|undefined} data - the Firestore document data
  * @returns {boolean}
  */
 export function isDeleted(data) {

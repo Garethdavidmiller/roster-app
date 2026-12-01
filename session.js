@@ -287,7 +287,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
     // the browser's storage wedged it never settled, and every protected page sat with sessionReady
     // pending — no sign-in offered, no error. A timeout is TRANSIENT, so ensureNamedSession still
     // retries it before the page falls back to its sign-in.
-    /** @type {any} */ let _readyTimer;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let _readyTimer;
     const _ready = await Promise.race([
         authReady.then(() => true),
         new Promise(r => { _readyTimer = setTimeout(() => r(false), AUTH_READY_TIMEOUT_MS); }),
@@ -337,7 +337,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
             await firebaseSignOut(auth);
         } catch (err) {
             console.warn('[Auth] could not sign out the account restored here — sign-in attempt ended:',
-                /** @type {any} */ (err)?.code ?? /** @type {any} */ (err)?.message);
+                /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ message?: string }|null|undefined} */ (err)?.message);
             recordError('auth/previous-user-shed-failed');
             return commit('none', false);
         }
@@ -650,7 +650,7 @@ export function clearSession() {
     // EVERY sign-out ends here, so this is where the Calendar's copy of the member's own roster is
     // deleted (calendar-snapshot.js). A shared device must not keep it past the session.
     lsDel(CALENDAR_SNAPSHOT);
-    firebaseSignOut(auth).catch((/** @type {any} */ err) => console.warn('[Auth] signOut failed:', err));
+    firebaseSignOut(auth).catch((/** @type {unknown} */ err) => console.warn('[Auth] signOut failed:', err));
     _feedAuth({ type: 'SIGN_OUT' });   // store: signedOut
 }
 
@@ -697,7 +697,7 @@ export async function reconcileExpiredIdentity() {
         await firebaseSignOut(auth);
         console.warn('[Auth] Signed out a Firebase identity whose local session had expired (Finding #9).');
     } catch (err) {
-        console.warn('[Auth] expired-identity signOut failed:', /** @type {any} */ (err)?.message);
+        console.warn('[Auth] expired-identity signOut failed:', /** @type {{ message?: string }|null|undefined} */ (err)?.message);
     }
 }
 
@@ -720,7 +720,7 @@ const TOKEN_FRESH_MS = 65 * 60_000;
  * refused only when its token next refreshes — which `getIdTokenResult` does when the one held has
  * expired. So a leaver's phone stops renewing within the hour of the account being disabled, and their
  * session then ends as it always did. Fire-and-forget; never throws.
- * @param {{ name: string, expiry: number }} live @param {any} u
+ * @param {{ name: string, expiry: number }} live @param {import('firebase/auth').User} u
  * @returns {Promise<boolean>} whether the session was renewed
  */
 export async function renewWhenServerVouches(live, u) {
@@ -771,7 +771,7 @@ export async function releasePushForEndingHold() {
         const { releaseDevicePush } = await import('./notif.js');
         await releaseDevicePush();
     } catch (err) {
-        console.warn('[Auth] could not release this device\'s push record:', /** @type {any} */ (err)?.message);
+        console.warn('[Auth] could not release this device\'s push record:', /** @type {{ message?: string }|null|undefined} */ (err)?.message);
     }
 }
 

@@ -288,7 +288,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
             if (outcome.status === 'failed')  { reauthed = outcome.reauthed; throw outcome.error; }
             onWriteConfirmed(outcome.value);
         } catch (e) {
-            const code = /** @type {any} */ (e)?.code || '';
+            const code = /** @type {{ code?: string }|null|undefined} */ (e)?.code || '';
             refocus = saveBtn;
             // Map by CAUSE and by STAGE — the ladder the forced change reads too (auth-identity.js).
             // A stale sign-in is this card's own: its remedy here is to sign out and back in.

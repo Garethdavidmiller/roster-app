@@ -26,9 +26,10 @@
 
 /**
  * The periods belonging to a tax year's own window (its 13 payslips).
+ * @template {{ num: number, payday: Date }} P
  * @param {{ first: number, last: number }} ty  Tax year from CONFIG.TAX_YEARS.
- * @param {Array<{ num: number, payday: Date }>} periods  The full grid (getPeriods()).
- * @returns {Array<{ num: number, payday: Date }>} in payday order.
+ * @param {P[]} periods  The full grid (getPeriods()).
+ * @returns {P[]} in payday order.
  */
 export function periodsInTaxYear(ty, periods) {
     if (!ty || !Array.isArray(periods)) return [];
@@ -45,9 +46,10 @@ export function periodsInTaxYear(ty, periods) {
  * Returns null when the grid doesn't reach that far (e.g. asking 2026/27 for its January 2028
  * payslip before the grid is extended at the April rollover) — callers treat that as "not yet".
  *
+ * @template {{ num: number, payday: Date }} P
  * @param {{ hppPaidJan?: number }} ty
- * @param {Array<{ num: number, payday: Date }>} periods
- * @returns {{ num: number, payday: Date }|null}
+ * @param {P[]} periods
+ * @returns {P|null}
  */
 export function hppPayslipForTaxYear(ty, periods) {
     if (!ty || !ty.hppPaidJan || !Array.isArray(periods)) return null;
@@ -60,10 +62,11 @@ export function hppPayslipForTaxYear(ty, periods) {
  * The tax year whose premium lands on `p` — the inverse of hppPayslipForTaxYear.
  * Null for any payslip that isn't an HPP-carrying January one (i.e. almost every payslip).
  *
+ * @template {{ hppPaidJan?: number }} T
  * @param {{ num: number, payday: Date }|null|undefined} p  The payslip being viewed.
  * @param {Array<{ num: number, payday: Date }>} periods
- * @param {Array<{ hppPaidJan?: number }>} taxYears  CONFIG.TAX_YEARS.
- * @returns {any|null} the tax year object, or null.
+ * @param {T[]} taxYears  CONFIG.TAX_YEARS.
+ * @returns {T|null} the tax year object, or null.
  */
 export function hppTaxYearForPayslip(p, periods, taxYears) {
     if (!p || !p.payday || !Array.isArray(taxYears)) return null;
@@ -81,10 +84,12 @@ export function hppTaxYearForPayslip(p, periods, taxYears) {
  * `ty`'s 13 payslips. That is the PRIOR tax year, never `ty` itself (whose premium is paid a year
  * later), which is exactly the inversion "This tax year so far" got wrong before v18.84.
  *
+ * @template {{ num: number, payday: Date }} P
+ * @template {{ hppPaidJan?: number }} T
  * @param {{ first: number, last: number }} ty  The tax year being summarised.
- * @param {Array<{ num: number, payday: Date }>} periods
- * @param {Array<{ hppPaidJan?: number }>} taxYears
- * @returns {{ taxYear: any, payslip: { num: number, payday: Date } }|null}
+ * @param {P[]} periods
+ * @param {T[]} taxYears
+ * @returns {{ taxYear: T, payslip: P }|null}
  *   The premium's OWN tax year plus the payslip inside `ty` that carries it; null if `ty`'s window
  *   holds no January payslip, or no tax year claims that January.
  */

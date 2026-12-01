@@ -33,6 +33,7 @@ import { numVal } from './paycalc-inputs.js';
 import { readBpFields, bpFieldWrites, resolveAuthoritativeRates, allRatesOnRecord, resolvePaidInPeriod, blobFitsGrade } from './paycalc-backpay-state.js';
 
 import { setStatus } from './status-text.js';
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /** The notice's tax line once a payslip is chosen, in each tense (both of the card's paths write it). */
 const LUMP_TAX_PAST = 'ℹ️ The lump sum was taxed in full on that payslip.';
@@ -684,7 +685,7 @@ export function calcBackPay() {
   // The window (awardWindow, the one definition): the award tax year's payslips from its first —
   // never a following year's — none paid on or after the award date (they owe no arrears), up to the
   // cap. A cap of 0 means none here, hence `|| Infinity`.
-  awardWindow(periods, awardTy, { capNum: _capPNum || Infinity, awardFrom: _awardFrom }).forEach(/** @param {any} p */ p => {
+  awardWindow(periods, awardTy, { capNum: _capPNum || Infinity, awardFrom: _awardFrom }).forEach(/** @param {Period} p */ p => {
     try {
       _inWindow++;
       if (getProRateFactor(p) > 0) _employedInWindow++;

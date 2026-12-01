@@ -40,6 +40,7 @@ import { teamMembers, getBaseShift, isSunday, parseISODate } from './roster-data
 import { isRestShift, collectOverrideRecords, shouldReplaceOverride, isBeforeMemberStart, isChristmasOrBoxingDay } from './override-utils.js';
 import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
 import { shiftSpanMinutes } from './overtime-format.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** @typedef {'authoritative'|'error'} RosterKnowledge */
 /** @typedef {{ shift: string, isRest: boolean, hasTime: boolean, overnight: boolean, start: string, end: string, rosteredMinutes: number|null, permanentShift?: string }} DayContext */
@@ -153,7 +154,7 @@ export async function loadRosterForMembers(memberNames, dates) {
  * The single place that turns (member, date, override) into a DayContext, so the member's form and
  * the reviewer's workspace cannot disagree about what somebody is rostered to do — which is the
  * whole reason the reviewer's rows were given the roster in the first place.
- * @param {any} member @param {string[]} dates @param {Record<string, any>} overrides
+ * @param {TeamMember} member @param {string[]} dates @param {Record<string, any>} overrides
  * @returns {Record<string, DayContext>}
  */
 function resolveWeek(member, dates, overrides) {

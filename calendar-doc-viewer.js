@@ -282,7 +282,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
             const signedP = authOrSoon.then(() => (seq === _openSeq ? fetchSignedDocumentUrl(/** @type {any} */ (key)) : null));
             // The deadline timer is CLEARED once the race settles: left armed, every successful open
             // kept an 8 s timer alive for nothing (and held the test runner open for as long).
-            /** @type {any} */ let fetchTimer;
+            /** @type {ReturnType<typeof setTimeout>|undefined} */ let fetchTimer;
             /** @type {any} */ let doc;
             try {
                 doc = await Promise.race([

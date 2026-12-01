@@ -20,6 +20,7 @@ import { isChristmasLeaveDay, resolveDayShift } from './christmas-leave.js';
 import { noteKnowledge, noteCheckFailed, knowledgeOf, forget as forgetKnowledge } from './calendar-data-state.js';
 import { hasCalendarAccess, grantNumber, setCalendarAccess, onCalendarAccess } from './calendar-access-state.js';
 import { lsGet, lsSet } from './ls.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** The error a month read answered by the OFFLINE CACHE is turned into. */
 export const SERVED_FROM_CACHE = 'served-from-cache';
@@ -269,7 +270,7 @@ export function issueReadTicket() { return { grant: grantNumber(), seq: ++_readS
  */
 export function answerStillWanted(ticket, err) {
     return hasCalendarAccess() && ticket.grant === grantNumber()
-        && /** @type {any} */ (err)?.code !== READ_SUPERSEDED;
+        && /** @type {{ code?: string }|null|undefined} */ (err)?.code !== READ_SUPERSEDED;
 }
 
 // ── THE MONTHS THIS DEVICE HAS READ WHOLE (cal-data-3) ───────────────────────────────────────────
@@ -557,7 +558,7 @@ export async function ensureOverridesCached(year, month, renderFn) {
         } else {
             // A cache-served read that held this month's records is the labelled last-known grid, not a
             // failure; anything else is `error` — actionable, earning a Retry where `unknown` waits.
-            noteKnowledge(key, /** @type {any} */ (err)?.code === SERVED_FROM_CACHE && /** @type {any} */ (err).painted ? 'cached' : 'error');
+            noteKnowledge(key, /** @type {{ code?: string }|null|undefined} */ (err)?.code === SERVED_FROM_CACHE && /** @type {any} */ (err).painted ? 'cached' : 'error');
         }
         // ACCESS GONE, not a network blip. Without this a revoked or disabled account (a password
         // reset revokes every device's tokens) would render the month from the base roster on its next
@@ -601,7 +602,7 @@ function _repaintWaiters(waiters) {
  * for the given member, after applying roster pattern + Firestore overrides.
  * Used by updateLegend() to show/hide Spare, RDW, AL, and Absent legend items.
  * Result is memoised; cache cleared by fetchOverridesForRange() on new data.
- * @param {any} member
+ * @param {TeamMember} member
  * @param {number} year
  * @param {number} month - 0-indexed
  * @param {Map<string, any>|null} [snapshot]  the member's stored copy of the month, where the grid draws it

@@ -197,7 +197,7 @@ export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) 
                 if (!(await whenOwnWritesSentFor(touched))) {
                     throw Object.assign(new Error(UNSENT_SAVES_DETAIL), { code: 'unavailable', unsent: true });
                 }
-                await runTransaction(db, async (/** @type {any} */ tx) => {
+                await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     const snaps = await Promise.all(deletes.map(({ id }) => tx.get(doc(db, COLLECTIONS.overrides, id))));
                     const changed = deletes.filter((d, i) => snaps[i].exists() && !sameOverrideRecord(shown.get(d.id), snaps[i].data()));
                     if (changed.length) {

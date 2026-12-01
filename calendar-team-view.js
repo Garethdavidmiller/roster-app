@@ -29,6 +29,7 @@ import { watchOverflowHint } from './overflow-hint.js';
 import { isBeforeMemberStart, parseOtherValue, OTHER_FLAVOURS, isChristmasOrBoxingDay } from './override-utils.js';
 import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave } from './christmas-leave.js';
 import { worstKnowledge, decideDisplay, forget as forgetOverrideKnowledge } from './calendar-data-state.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 // Warn at most once per session per unknown shift type — avoids console spam on every render.
 const _unknownShiftWarned = new Set();
@@ -139,7 +140,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      * The day a member is on, as every surface resolves it: `getBaseShift`, the shared override cache
      * (never an override before the member's start date) and `resolveDayShift`. The grid's cells and the
      * "On with" card both read it, so the two cannot disagree.
-     * @param {any} member @param {Date} date
+     * @param {TeamMember} member @param {Date} date
      * @returns {{ shift: string, rdwTime: string, derivedRdw: boolean, christmasLeave: boolean }}
      */
     function effectiveDay(member, date) {
@@ -154,7 +155,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      * applying any cached Firestore overrides over the base roster.
      * @returns {{ text: string, cls: string, label?: string }}
      */
-    function getTeamCellDisplay(/** @type {any} */ member, /** @type {any} */ date) {
+    function getTeamCellDisplay(/** @type {TeamMember} */ member, /** @type {Date} */ date) {
         const dateStr  = formatISO(date);
         // ONE shared override→effective-shift ladder (calendar renderer + month legend use it too,
         // v16.48) so the Team view can never disagree with them — including the non-contracted

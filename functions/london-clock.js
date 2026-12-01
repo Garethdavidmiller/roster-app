@@ -111,7 +111,7 @@ function londonIsoDate(utcMs) {
 /**
  * True for a real "YYYY-MM-DD" that names a date which actually exists.
  * The round-trip is the point: `2026-02-30` parses happily and rolls into March otherwise.
- * @param {any} isoDate
+ * @param {unknown} isoDate
  */
 function isValidIsoDate(isoDate) {
     if (typeof isoDate !== 'string' || !ISO_DATE_RE.test(isoDate)) return false;

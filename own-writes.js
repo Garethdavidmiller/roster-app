@@ -92,7 +92,7 @@ export async function recordsClearOfOwnWrites(readFromCache, refs) {
     try {
         const states = await Promise.all([...refs].map(async ref => {
             try { return (await readFromCache(ref))?.metadata?.hasPendingWrites === true ? 'queued' : 'clear'; }
-            catch (err) { return /** @type {any} */ (err)?.code === 'unavailable' ? 'clear' : 'unknown'; }
+            catch (err) { return /** @type {{ code?: string }|null|undefined} */ (err)?.code === 'unavailable' ? 'clear' : 'unknown'; }
         }));
         return states.includes('queued') ? 'queued' : states.includes('unknown') ? 'unknown' : 'clear';
     } catch {

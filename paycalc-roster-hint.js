@@ -34,16 +34,18 @@ import { setStatus } from './status-text.js';
 // reaches the gstatic SDK, so it cannot load in Node), and is re-exported here for its importers.
 export { HM_PAIRS } from './paycalc-format.js';
 import { HM_PAIRS, HOURS_LABELS } from './paycalc-format.js';
+/** @typedef {import('./paycalc-periods.js').Period} Period */
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 // ── RENDER CACHE ──────────────────────────────────────────────────────────────
 // Avoids the parse+layout cost of innerHTML when the rendered string is identical
 // (e.g. period change → multiple upstream calls with no change in field values).
-/** @type {any} */ let _lastRosterRowsHtml = null;
+/** @type {string|null} */ let _lastRosterRowsHtml = null;
 
 /**
  * Formats hours+minutes as a compact string: "7h 30m", "7h", or "30m".
- * @param {any} h
- * @param {any} m
+ * @param {number|string} h
+ * @param {number|string} m
  */
 function fmtH(h, m) {
   if (h && m) return `${h}h ${m}m`;
@@ -55,8 +57,8 @@ function fmtH(h, m) {
  * Maps a suggestion category to a confidence badge descriptor.
  * Returns null for base-roster rows — no badge needed when the source is the
  * scheduled rota. Badges only appear when the source or certainty is non-obvious.
- * @param {any} cat
- * @param {any} fromOv
+ * @param {string} cat
+ * @param {unknown} fromOv  read for its truth only
  * @param {number} [estimateHours] the hours of a DEFAULT inside this row's figure — 8 for an untimed
  *        Other rest day, 7 for a bare Training day on a bank holiday — or 0 when there is none
  */
@@ -96,8 +98,8 @@ function renderRosterDayList(days) {
 /**
  * Fills a single H/M field pair if NEITHER box was typed by the member (each blank or previously
  * roster-filled).
- * @param {any} hId
- * @param {any} mId
+ * @param {string} hId
+ * @param {string} mId
  * @param {any} hVal
  * @param {any} mVal
  */
@@ -133,14 +135,14 @@ function _suggestIfBlank(hId, mId, hVal, mVal) {
 
 /**
  * Per-period localStorage key for the last roster snapshot used for auto-fill.
- * @param {any} pNum
+ * @param {number|string} pNum
  */
 export const snapKey = pNum => `${pcPrefix()}snap_${pNum}`;
 
 /**
  * Saves the suggestion values that were just applied so that loadPeriodData can restore
  * the roster-suggested class on those fields after a page reload.
- * @param {any} pNum
+ * @param {number|string} pNum
  * @param {any} s
  */
 function _saveRosterSnap(pNum, s) {
@@ -156,7 +158,7 @@ function _saveRosterSnap(pNum, s) {
 
 /**
  * Merges just these pairs into the snapshot, leaving every other category's entry as it was.
- * @param {any} pNum
+ * @param {number|string} pNum
  * @param {{ hId: string, mId: string, hVal: any, mVal: any }[]} pairs
  */
 function _mergeRosterSnap(pNum, pairs) {
@@ -190,7 +192,7 @@ export function recordCalendarFigures(pNum) {
 /** Re-adds roster-suggested to any field whose current value still matches the last
  *  roster snapshot. Called immediately after writeFormData in loadPeriodData so that
  *  _suggestIfBlank can update those fields when Firestore returns new data.
- * @param {any} pNum
+ * @param {number|string} pNum
  */
 export function _restoreRosterSuggested(pNum) {
   let snap;
@@ -386,7 +388,7 @@ export function updateRosterHint() {
 /**
  * Show (or hide) a notice when the logged-in member started mid-period,
  * explaining that their contracted hours have been pro-rated.
- * @param {any} p - Current period object.
+ * @param {Period|null|undefined} p - Current period object.
  */
 export function updateJoinerNotice(p) {
   const el = document.getElementById('joinerNotice');
@@ -546,7 +548,7 @@ function _hasEntry(cat) {
  * before its clear. On COMPLETE data that null IS the calendar answering "none", so it is answered
  * with zeros the clear can act on. On base-only it stays null — the missing record might be exactly
  * the hours on screen, the rule `clearZeros` already keeps.
- * @param {any} p @param {any} member
+ * @param {Period} p @param {TeamMember|null|undefined} member
  */
 function _suggestionOrNone(p, member) {
   const s = getRosterSuggestion(p, member);
@@ -594,7 +596,7 @@ export function fillCategoryFromRoster(cat, autosave) {
  * 11): the suggestion feeds the live £ but is NOT saved, or merely VIEWING a payslip would count it
  * as "entered" for HPP, the year so far and back pay. Saving needs an explicit act: typing anything
  * (autosave takes the gold values with it) or the Fill from calendar buttons.
- * @param {any} p - the payslip the fetch is for
+ * @param {Period} p - the payslip the fetch is for
  * @param {string} memberName
  * @param {{ calculate: () => void, touchedSinceFetch: () => boolean, loadWasCorrupt: () => boolean }} coordinator
  *   touchedSinceFetch — the member typed into or cleared an hours field while the fetch was in

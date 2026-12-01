@@ -502,7 +502,7 @@ function wireConfirmBar() {
  * v20.73 exists to prevent, arriving from the other end: there the press showed nothing while it
  * worked, here it shows nothing after it worked.
  */
-/** @type {any} */
+/** @type {ReturnType<typeof setTimeout>|null} */
 let confirmHideTimer = null;
 
 /** @param {string} html @param {boolean} ok */

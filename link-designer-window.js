@@ -46,7 +46,7 @@ export const WINDOW_ROWS = /** @type {const} */ (['monSat', 'sun']);
 
 /**
  * Minutes since midnight for "HH:MM", or null if it is not a real time of day.
- * @param {any} value
+ * @param {unknown} value
  */
 export function windowMinutes(value) {
     const m = typeof value === 'string' && value.trim().match(/^(\d{1,2}):(\d{2})$/);
@@ -73,7 +73,7 @@ export function rowMinutes(row) {
  * 12-hour format even at en-GB, so a designer would have been setting "11:55 PM" beside a grid,
  * a heat map and a `formatWindow` line all reading 23:55. Measured in both locales. A text field
  * keeps one clock across the whole workspace; the cost is that padding is ours to do.
- * @param {any} value
+ * @param {unknown} value
  * @returns {string|null} "HH:MM", or null if it is not a time
  */
 export function canonicaliseWindowTime(value) {
@@ -138,7 +138,7 @@ export function windowEditRefusal(start, end) {
  * "6:20" kept as typed read as a window moved from the standard 06:20 — on the masthead, in compare's
  * mismatch flag and on the printed sheet. The editor always pads; this is for a stored value it did
  * not write.
- * @param {any} raw
+ * @param {any} raw  a stored window, unvalidated: what this function exists to check
  * @returns {{monSat: {start: string, end: string}, sun: {start: string, end: string}}}
  */
 export function normaliseWindow(raw) {
@@ -154,7 +154,7 @@ export function normaliseWindow(raw) {
 
 /**
  * The window row that governs a given day key.
- * @param {any} win
+ * @param {unknown} win  a window as stored — `normaliseWindow` reads it
  * @param {string} day - a DAYS key ('sun'…'sat')
  */
 export function windowForDay(win, day) {
@@ -167,7 +167,7 @@ export function windowForDay(win, day) {
  *
  * ANY part, deliberately: the day opens at 06:20, so the 06:00 hour is a staffed hour with cover
  * required in it. Treating it as outside the window would hide a genuine hole in the first duty.
- * @param {any} win
+ * @param {unknown} win  a window as stored — `normaliseWindow` reads it
  * @param {string} day
  * @param {number} hour - 0–23
  */
@@ -186,7 +186,7 @@ export function isHourStaffed(win, day, hour) {
  * OUTSIDE it — which is precisely the thing a reviewer needs to see, since it means the design has
  * put someone on when the station is not open. The span therefore covers the union, and it is
  * `isHourStaffed` that tells the renderer which of those columns is inside the window.
- * @param {any} win
+ * @param {unknown} win  a window as stored — `normaliseWindow` reads it
  * @param {Record<string, {hours: number[]}>} hourly - calcHourlyCoverage output
  * @param {string[]} days
  * @returns {{minH: number, maxH: number}} maxH is EXCLUSIVE
@@ -207,7 +207,7 @@ export function heatSpan(win, hourly, days) {
 
 /**
  * Human-readable, for the Coverage card, the compare column headers and the printed sheet.
- * @param {any} win
+ * @param {unknown} win  a window as stored — `normaliseWindow` reads it
  */
 export function formatWindow(win) {
     const w = normaliseWindow(win);
@@ -219,8 +219,8 @@ export function formatWindow(win) {
  *
  * The guard against the trap in the module header: compare mode diffs cells, so without this two
  * designs built to different spans would read as like-for-like.
- * @param {any} a
- * @param {any} b
+ * @param {unknown} a  a window as stored — `normaliseWindow` reads it
+ * @param {unknown} b  a window as stored — `normaliseWindow` reads it
  */
 export function windowsDiffer(a, b) {
     const x = normaliseWindow(a), y = normaliseWindow(b);
@@ -230,7 +230,7 @@ export function windowsDiffer(a, b) {
 /**
  * Is this window the app default? Used so a design that never moved its boundaries does not shout
  * about it — the default is the norm and needs no announcement, a moved one always does.
- * @param {any} win
+ * @param {unknown} win  a window as stored — `normaliseWindow` reads it
  */
 export function isDefaultWindow(win) {
     return !windowsDiffer(win, DEFAULT_WINDOW);

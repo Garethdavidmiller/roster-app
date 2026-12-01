@@ -8,6 +8,7 @@
 
 import { getShiftKind, SHIFT_KIND_LABELS, shiftBadgeParts } from './roster-data.js';
 import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
  * The full words for a shift value — what the tooltip, the aria-label and the day-detail panel say.
@@ -21,7 +22,7 @@ import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
  * rostered for?", where the time IS the answer ("Changed from Early shift" alone says nothing).
  *
  * @param {string} shift    the shift value (base or effective)
- * @param {any}    member   the member record — `permanentShift` decides whether the time is implied
+ * @param {Partial<TeamMember>}    member   the member record — `permanentShift` decides whether the time is implied
  * @param {boolean} derivedRdw  an Other day the override ladder derived as rest-day-worked
  * @param {boolean} [alwaysTime] state the time even when `permanentShift` would imply it
  * @returns {string}

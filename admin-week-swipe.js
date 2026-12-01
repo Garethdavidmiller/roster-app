@@ -78,7 +78,7 @@ export function initAdminWeekSwipe({
     let swipeListening = false, swipeDragging = false, swipeHapticFired = false, swipeCooldown = false;
 
     // Build a fully-functional adjacent week panel offset off-screen by delta weeks.
-    /** @param {any} delta */
+    /** @param {number} delta */
     function buildAdjPanel(delta) {
         if (!weekStepAllowed(fieldDate.value, delta * 7)) return null;   // past the configured years: nothing to slide in
         const d = parseISODate(fieldDate.value);

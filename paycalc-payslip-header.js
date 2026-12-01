@@ -18,6 +18,7 @@ import { printedStamp, formatClock } from './date-format.js';
 import { CONFIG, periodByNum, todaysPeriodNum, payslipPeriodNum, hasBoxingDay, jumpToTaxYear, isTaxYearVisible, visiblePeriods } from './paycalc-periods.js';
 import { wireIosTap } from './paycalc-inputs.js';
 import { fdShort, fdLong, fdRange } from './paycalc-format.js';
+/** @typedef {import('./paycalc-periods.js').Period} Period */
 
 /**
  * Paint the header for payslip `p` (number `pNum`, tax year `ty`). onPeriodChange() calls it on every
@@ -29,7 +30,7 @@ export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeri
   // Prev / Next button states — over the VISIBLE periods (a new starter is clamped to their join
   // year), so the button state matches what prevPeriod/nextPeriod can actually navigate to.
   const _navPeriods = visiblePeriods();
-  const idx = _navPeriods.findIndex(/** @param {any} x */ x => x.num === pNum);
+  const idx = _navPeriods.findIndex(/** @param {Period} x */ x => x.num === pNum);
   const prevBtn = /** @type {HTMLButtonElement} */ (document.getElementById('prevBtn'));
   const nextBtn = /** @type {HTMLButtonElement} */ (document.getElementById('nextBtn'));
   prevBtn.disabled = (idx <= 0);

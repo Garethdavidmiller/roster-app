@@ -90,7 +90,7 @@ export function initCardCollapse(headerId, bodyId, chevronId, onToggle) {
     // Initialise aria-expanded from the current DOM state
     ctrl.setAttribute('aria-expanded', String(body.classList.contains('open')));
 
-    ctrl.addEventListener('click', e => { /** @type {any} */ (e).stopPropagation?.(); toggle(); });
+    ctrl.addEventListener('click', e => { /** @type {{ stopPropagation?: () => void }} */ (e).stopPropagation?.(); toggle(); });
     ctrl.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
     });

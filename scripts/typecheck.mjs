@@ -6,9 +6,12 @@
  * a real TypeScript diagnostic, OR an abnormal tooling failure (the compiler could not launch, was
  * killed, or crashed before emitting diagnostics).
  *
- * ── THE PROJECTS (two since 25 Nov 2026) ───────────────────────────────────────────────────────
+ * ── THE PROJECTS (three since 1 Dec 2026) ──────────────────────────────────────────────────────
  *
  *   · `jsconfig.json` — the browser modules (`// @ts-check`, DOM lib).
+ *   · `scripts/jsconfig.sw.json` — `service-worker.js` alone, against the WebWorker lib, with the
+ *     service worker's own scope merged in by `scripts/sw-globals.d.ts` (a script cannot redeclare
+ *     `self`). Excluded from the root project, whose DOM lib has no FetchEvent or Clients.
  *   · `functions/jsconfig.json` — the Cloud Functions: CommonJS on Node, every `functions/*.js`, with
  *     the same `strict`. Its types come from `functions/node_modules` (firebase-admin,
  *     firebase-functions, the Anthropic SDK, and the lockfile's `@types/node`), so it needs that
@@ -70,7 +73,7 @@ if (!existsSync(localTsc)) {
 
     console.error(
         `[typecheck] ${localTsc} is not installed, so there is no verdict to give.\n\n`
-        + `  This project type-checks with ${pinned} against jsconfig.json and functions/jsconfig.json.\n`
+        + `  This project type-checks with ${pinned} against jsconfig.json, scripts/jsconfig.sw.json and functions/jsconfig.json.\n`
         + '  Running `npx tsc` instead resolves a DIFFERENT compiler, and on an uninstalled tree it reports\n'
         + '  missing devDependencies as errors — noise that reads like application defects. This gate used\n'
         + '  to do that for you; it no longer will.\n\n'
@@ -87,6 +90,7 @@ if (!existsSync(localTsc)) {
  */
 const PROJECTS = [
     { config: 'jsconfig.json', needs: [], install: 'npm ci' },
+    { config: 'scripts/jsconfig.sw.json', needs: [], install: 'npm ci' },
     {
         config: 'functions/jsconfig.json',
         needs: ['functions/node_modules/firebase-admin/package.json',

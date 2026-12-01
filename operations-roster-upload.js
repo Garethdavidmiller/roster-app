@@ -47,7 +47,7 @@ const PARSE_WAIT_LINE = `Reading the PDF — this takes about ${PARSE_EXPECTED_M
  * PDF that was fine. It is a DROPPED CONNECTION when the device is offline, the screen was left during the
  * read, or the "Load failed" came before the read could have finished; only a late one, or this page's own
  * timeout while online, is a slow read. Exported for operations-roster-upload.test.mjs.
- * @param {any} err @param {{ online: boolean, elapsedMs: number, wasHidden: boolean }} seen
+ * @param {{ name?: string }|null|undefined} err  whatever the read threw @param {{ online: boolean, elapsedMs: number, wasHidden: boolean }} seen
  * @returns {string|null}  null for anything that is not a failure in transit
  */
 export function parseFailureLine(err, { online, elapsedMs, wasHidden }) {
@@ -146,13 +146,13 @@ export async function fetchOverridesForWeek(dates) {
         const snap = await getDocs(q);
         // AN OFFLINE-CACHE ANSWER IS NOT AN ANSWER: offline, getDocs answers from the device, which may know
         // nothing of this week (the refusal admin-override-store.js applies to its own reads).
-        if (/** @type {any} */ (snap).metadata?.fromCache) throw Object.assign(new Error('served from the offline cache'), { code: 'cached-read' });
+        if (/** @type {{ metadata?: { fromCache?: boolean } }} */ (snap).metadata?.fromCache) throw Object.assign(new Error('served from the offline cache'), { code: 'cached-read' });
         // A record this device saved but has not sent yet is its own copy (override-compare.js).
-        return snap.docs.map(/** @param {any} d */ d => overrideFromSnapshot(d));
+        return snap.docs.map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => overrideFromSnapshot(d));
     } catch (err) {
         console.error('[RosterUpload] Could not fetch existing overrides:', err);
         const e = new Error('CONFLICT_READ_FAILED');
-        /** @type {any} */ (e).conflictReadFailed = true;
+        /** @type {Error & { conflictReadFailed?: boolean }} */ (e).conflictReadFailed = true;
         throw e;
     }
 }
@@ -193,7 +193,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
     // In-memory store for the parsed result and computed cell states.
     // Cleared when "Start over" is clicked.
     /** @type {any} */ let _parsedResult = null;      // response from parseRosterPDF Cloud Function
-    /** @type {any} */ let _cellStates   = null;      // computed Map: "memberName|date" → { state, parsedShift, manualValue, manualId, chosen }
+    /** @type {Map<string, any>|null} */ let _cellStates   = null;      // computed Map: "memberName|date" → { state, parsedShift, manualValue, manualId, chosen }
     /** @type {Map<string, any>} */ let _shown = new Map();   // every record the review LOADED, by id: what a deleted one must still be
     /** @type {File|null} */ let _parsedFile = null;  // the PDF that WAS read — the picker may hold a newer one
     // A SAVE STILL WAITING FOR THE SERVER keeps every way to a second one shut (whole-app fix, Nov 2026).
@@ -342,7 +342,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             // Fetch existing overrides for this week from Firestore so we can detect conflicts
             parseFeedback.textContent = 'Checking the changes already saved…';
             const existingOverrides = await fetchOverridesForWeek(_parsedResult.dates);
-            _shown = new Map(existingOverrides.map((/** @type {any} */ o) => [o.id, o]));
+            _shown = new Map(existingOverrides.map((/** @type {{ id: string }} */ o) => [o.id, o]));
             parseFeedback.textContent = '';
 
             // Compute cell states and render the review table
@@ -351,7 +351,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
         } catch (err) {
             console.error('[RosterUpload] Parse failed:', err);
-            const _err = /** @type {any} */ (err);
+            const _err = /** @type {{ conflictReadFailed?: boolean, adminLine?: string, name?: string }} */ (err);
             if (_err.conflictReadFailed) {
                 // The PDF parsed fine, but the existing-overrides SAFETY read failed — fail closed:
                 // wipe any stale review state so an earlier parse's table can't be applied against
@@ -451,8 +451,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                         .map(sec => /** @type {HTMLElement} */ (sec).dataset.member ?? '');
                     const before = computeCellStates(_parsedResult, [..._shown.values()]);
                     const fresh = await fetchOverridesForWeek(_parsedResult.dates);
-                    _shown = new Map(fresh.map((/** @type {any} */ o) => [o.id, o]));
-                    _cellStates = carryReviewAnswers(_cellStates, before, computeCellStates(_parsedResult, fresh), skipped).states;
+                    _shown = new Map(fresh.map((/** @type {{ id: string }} */ o) => [o.id, o]));
+                    _cellStates = carryReviewAnswers(/** @type {Map<string, any>} */ (_cellStates), before, computeCellStates(_parsedResult, fresh), skipped).states;   // a Save runs only from a drawn review
                     lockForSave(false);   // before the redraw, which re-arms Save only when nothing is sending
                     renderReviewTable(_parsedResult, _cellStates);
                     for (const member of skipped) {   // pressed again, so a row that changed under it is skipped too
@@ -731,11 +731,11 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         }
 
         // ---- Event delegation (replace old listener to avoid accumulation) ----
-        const newList = /** @type {any} */ (changeList.cloneNode(true));
-        /** @type {any} */ (changeList.parentNode).replaceChild(newList, changeList);
+        const newList = /** @type {HTMLElement} */ (changeList.cloneNode(true));
+        /** @type {Node} */ (changeList.parentNode).replaceChild(newList, changeList);
         changeList = newList;
 
-        changeList.addEventListener('click', /** @param {any} e */ e => {
+        changeList.addEventListener('click', /** @param {MouseEvent} e */ e => {
             const target = /** @type {Element} */ (e.target);
             if (target.closest('.roster-download-pdf')) {
                 const file = _parsedFile;   // the file this review was READ from, not whatever is picked now
@@ -759,7 +759,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 tickBtn.classList.toggle('off', !approved);
                 tickBtn.setAttribute('aria-pressed', String(approved));
                 tickBtn.textContent = approved ? '✓' : '';
-                /** @type {any} */ (tickBtn.closest('.roster-change-row')).classList.toggle('is-skipped', !approved);
+                /** @type {Element} */ (tickBtn.closest('.roster-change-row')).classList.toggle('is-skipped', !approved);
                 refreshOutcome();
                 return;
             }
@@ -778,7 +778,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                 sec.classList.toggle('section-skipped', nowSkipped);
                 skipAllBtn.textContent = nowSkipped ? 'Restore' : 'Skip all';
                 skipAllBtn.setAttribute('aria-pressed', String(nowSkipped));
-                sec.querySelectorAll('.roster-change-row').forEach(/** @param {any} rowEl */ rowEl => {
+                sec.querySelectorAll('.roster-change-row').forEach(/** @param {Element} rowEl */ rowEl => {
                     const rowHtml = /** @type {HTMLElement} */ (rowEl);
                     const s = cellStates.get(rowHtml.dataset.key ?? '');
                     if (!s) return;
@@ -801,7 +801,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                     } else if (s.state === 'CONFLICT') {
                         // Skipping cancels any "use new roster" choice (keep yours = nothing written).
                         s.chosen = 'manual';
-                        rowEl.querySelectorAll('.roster-choice-btn').forEach(/** @param {any} b */ b => {
+                        rowEl.querySelectorAll('.roster-choice-btn').forEach(/** @param {Element} b */ b => {
                             const bHtml = /** @type {HTMLElement} */ (b);
                             const on = bHtml.dataset.pick === 'manual';
                             b.classList.toggle('is-chosen', on);
@@ -855,7 +855,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
             if (entryHit) {
                 const s = cellStates.get(entryHit.dataset.key ?? '');
                 if (!s || !entryClick(entryHit, s)) return;
-                const pillRow = /** @type {any} */ (entryHit.closest('.roster-change-row'));
+                const pillRow = /** @type {HTMLElement} */ (entryHit.closest('.roster-change-row'));
                 redrawEntry(pillRow, entryHit.dataset.key ?? '', s);
                 paintUnreadableRow(pillRow, s);
                 refreshOutcome();
@@ -889,7 +889,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
                         // In place, never a re-render — `redrawEntry`'s header has the measurement.
                         const nowOpen = !s.draft?.open;
                         s.draft = { ...(s.draft || { type: null, from: '', to: '' }), open: nowOpen };
-                        toggleEntry(/** @type {any} */ (choiceBtn.closest('.roster-change-row')),
+                        toggleEntry(/** @type {HTMLElement} */ (choiceBtn.closest('.roster-change-row')),
                             choiceBtn, choiceBtn.dataset.key ?? '', s, nowOpen);
                         return;
                     }
@@ -904,14 +904,14 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
 
                 s.chosen = choiceBtn.dataset.pick;
                 const usesPDF = s.chosen === 'pdf';
-                /** @type {any} */ (choiceBtn.closest('.roster-pick')).querySelectorAll('.roster-choice-btn').forEach(/** @param {any} b */ b => {
+                /** @type {Element} */ (choiceBtn.closest('.roster-pick')).querySelectorAll('.roster-choice-btn').forEach(/** @param {Element} b */ b => {
                     const bHtml = /** @type {HTMLElement} */ (b);
                     const on = bHtml.dataset.pick === s.chosen;
                     b.classList.toggle('is-chosen', on);
                     b.setAttribute('aria-pressed', String(on));
                 });
                 // Dim the value that will NOT be written.
-                const row    = /** @type {any} */ (choiceBtn.closest('.roster-change-row'));
+                const row    = /** @type {Element} */ (choiceBtn.closest('.roster-change-row'));
                 const mPill  = row.querySelector('.roster-cv-manual');
                 const pPill  = row.querySelector('.roster-cv-pdf');
                 if (mPill) mPill.classList.toggle('cv-dim', usesPDF);
@@ -926,7 +926,7 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         // `shape` is the keystroke rule while typing and the settled one when the box is LEFT: a
         // three-digit "240" stays as typed until then, because it may be the start of "2400"
         // (clock-input.js, whole-app review Oct 2026), and only leaving it says it is 02:40.
-        const entryTime = (/** @type {any} */ e, /** @type {(el: HTMLInputElement) => string} */ shape) => {
+        const entryTime = (/** @type {Event} */ e, /** @type {(el: HTMLInputElement) => string} */ shape) => {
             const el = /** @type {HTMLInputElement} */ (e.target);
             if (!el.classList?.contains('roster-entry-time')) return;
             const s = cellStates.get(el.dataset.key ?? '');
@@ -947,8 +947,8 @@ export function initRosterUpload({ currentUser, parseUrl, getIdToken }) {
         changeList.addEventListener('beforeinput', /** @param {any} e */ e => {
             if (e.target?.classList?.contains('roster-entry-time')) noteClockBoxBefore(e.target);
         });
-        changeList.addEventListener('input', /** @param {any} e */ e => entryTime(e, /** @param {HTMLInputElement} el */ el => shapeClockBoxInPlace(el, e)));
-        changeList.addEventListener('focusout', /** @param {any} e */ e => entryTime(e, /** @param {HTMLInputElement} el */ el => readClockBox(el).shown));
+        changeList.addEventListener('input', /** @param {InputEvent} e */ e => entryTime(e, /** @param {HTMLInputElement} el */ el => shapeClockBoxInPlace(el, e)));
+        changeList.addEventListener('focusout', /** @param {FocusEvent} e */ e => entryTime(e, /** @param {HTMLInputElement} el */ el => readClockBox(el).shown));
 
         // ---- Empty state ----
         if (sectionsShown === 0) {

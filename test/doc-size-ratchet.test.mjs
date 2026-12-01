@@ -77,7 +77,7 @@ const CAPS = {
     '.claude/skills/leaver/SKILL.md':         7_000,
     '.claude/skills/new-notice/SKILL.md':    32_000,
     '.claude/skills/new-starter/SKILL.md':   15_000,
-    'README.md':                             18_000,
+    'README.md':                             17_950,
     'docs/A11Y_BASELINE.md':                 16_000,
     'docs/AI_MAP.md':                        88_900,   // 1 Dec 2026: thirteen modules out of the Calendar, Pay and Link Designer coordinators (grouped headings and their generated export lines)
     'docs/AL_WORKBOOK.md':                   83_000,

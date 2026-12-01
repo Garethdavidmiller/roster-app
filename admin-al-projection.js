@@ -117,7 +117,7 @@ import { carriedFrom, leaveYearOf } from './leave-year.js';
  *   `writes`  — the leave records as the save will write them, with `swapped`, for `overridesAfterSave`.
  *
  * @param {object} args
- * @param {any} args.member the team-member object; without it nothing can be judged
+ * @param {import('./roster-data.js').TeamMember|null|undefined} args.member the team-member object; without it nothing can be judged
  * @param {string[]} args.dates every date the booking covers
  * @param {Map<string, any>|null} [args.ovByDate] the overrides in play, keyed by date
  * @param {Map<string, boolean>|null} [args.swapAnswers] date → `true` (swapped, counts) /
@@ -378,7 +378,7 @@ export function rangeSundayCorrections({ dates, memberObj, ovByDate = null }) {
  * with each in Change a Shift.
  *
  * @param {object} args
- * @param {any} args.member the team-member object; without it nothing is judged
+ * @param {import('./roster-data.js').TeamMember|null|undefined} args.member the team-member object; without it nothing is judged
  * @param {string} args.memberName the name, for the message
  * @param {Array<any>} args.overrides every override the page holds
  * @param {Map<string, any>|null} [args.ovByDate] the member's overrides in play, keyed by date
@@ -501,7 +501,7 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
  * to judge is not refusing to record.
  *
  * @param {object} args
- * @param {any} args.member the team-member object
+ * @param {import('./roster-data.js').TeamMember|null|undefined} args.member the team-member object
  * @param {string} args.memberName the name, for the message
  * @param {Array<any>} args.overrides every override the page holds
  * @param {string[]} args.consuming the dates this save will charge
@@ -539,7 +539,7 @@ export function projectAlOverage({ member, memberName, overrides, consuming, exc
     // Boxing Day the NEXT year too, whose allowance holds that day's lieu (owner, 15 Nov 2026).
     if (after) {
         const before = new Set(overrides), later = new Set(after), touched = new Set();
-        const touch = (/** @type {any} */ o) => { for (const y of allowanceYearsOf(member, String(o.date))) touched.add(String(y)); };
+        const touch = (/** @type {{ date?: unknown }} */ o) => { for (const y of allowanceYearsOf(member, String(o.date))) touched.add(String(y)); };
         for (const o of after) if (o && o.memberName === member.name && !before.has(o)) touch(o);
         for (const o of overrides) if (o && o.memberName === member.name && !later.has(o)) touch(o);
         for (const y of touched) {
@@ -551,7 +551,7 @@ export function projectAlOverage({ member, memberName, overrides, consuming, exc
         // a January day: nothing is booked in that year and its allowance is unchanged, yet it can go over. So
         // each year a changed record's Spare week reaches is counted before and after the save.
         const reached = new Set();
-        const reach = (/** @type {any} */ o) => { for (const d of spareWeekDays(String(o.date))) reached.add(d.substring(0, 4)); };
+        const reach = (/** @type {{ date?: unknown }} */ o) => { for (const d of spareWeekDays(String(o.date))) reached.add(d.substring(0, 4)); };
         for (const o of after) if (o && o.memberName === member.name && !before.has(o)) reach(o);
         for (const o of overrides) if (o && o.memberName === member.name && !later.has(o)) reach(o);
         for (const y of reached) {

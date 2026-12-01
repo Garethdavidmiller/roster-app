@@ -382,7 +382,7 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
                                 // Re-enable so a transient/expired-token failure (the dry-run may be
                                 // confirmed >1h later, after the ID token expired) is retryable — don't
                                 // strand the button on "Disabling…".
-                                resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(/** @type {any} */ (e).message)} — tap Confirm to retry.</p>`);
+                                resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(/** @type {{ message?: string }} */ (e).message)} — tap Confirm to retry.</p>`);
                                 confirmBtn.disabled = false;
                                 confirmBtn.textContent = confirmLabel;
                             }
@@ -402,7 +402,7 @@ export function initAuthSetup({ onAttention, onWithdraw } = {}) {
             // true when the page loaded. Best-effort: the run itself already reported what it did.
             loadGaps().catch(() => {});   // loadGaps shows its own failures; this only stops an unhandled rejection
         } catch (err) {
-            resultEl.innerHTML = `<p class="auth-result-error">❌ ${escapeHtml(/** @type {any} */ (err).message)}</p>`;
+            resultEl.innerHTML = `<p class="auth-result-error">❌ ${escapeHtml(/** @type {{ message?: string }} */ (err).message)}</p>`;
             resultEl.classList.add('visible');
             console.error('[authSetup]', err);
         } finally {

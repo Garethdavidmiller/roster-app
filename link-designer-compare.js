@@ -161,7 +161,7 @@ export function initLinksCompare(deps) {
         // per-design window would become a way to make an unfair comparison look fair. Stated on
         // both columns, and called out when they disagree, so the difference cannot pass unread.
         const differ = windowsDiffer(design.window, other.window);
-        const head = (/** @type {Element|null} */ el, /** @type {string} */ name, /** @type {any} */ win) => {
+        const head = (/** @type {Element|null} */ el, /** @type {string} */ name, /** @type {unknown} */ win) => {
             if (!el) return;
             el.innerHTML = `${escapeHtml(name)}` +
                 `<span class="compare-window${differ ? ' compare-window--differs' : ''}">${escapeHtml(formatWindow(win))}</span>`;
@@ -192,7 +192,7 @@ export function initLinksCompare(deps) {
      * views cannot report a design differently four seconds apart. It scores nothing and picks no
      * winner: `A -> B` and the reader decides, which is the rule the coverage and fatigue panels
      * already follow.
-     * @param {any} a the ACTIVE design @param {any} b the one being compared against
+     * @param {{ name?: string, patterns: Record<string, any>, window?: any }} a the ACTIVE design @param {{ name?: string, patterns: Record<string, any>, window?: any }} b the one being compared against
      */
     function renderSummaryStrip(a, b) {
         const el = document.getElementById('compareSummary');
@@ -218,10 +218,10 @@ export function initLinksCompare(deps) {
         // Nothing was out of range and nothing threw. Import the formatter; never restate it.
         // …and "(partial)" where the Design checks row and the summary chip say it (`complete` false: a whole line
         // had no readable time, so the average covers fewer lines than the design has).
-        const hrs = (/** @type {any} */ h) => hoursFigure(h).text;
+        const hrs = (/** @type {{ exSunday: number|null, all?: number|null, complete: boolean }} */ h) => hoursFigure(h).text;
         // An UNCHANGED figure still renders. Showing only what moved would leave the reader unable
         // to tell "the same" from "not measured", which is this app's most repeated defect.
-        const row = (/** @type {string} */ label, /** @type {any} */ x, /** @type {any} */ y) =>
+        const row = (/** @type {string} */ label, /** @type {unknown} */ x, /** @type {unknown} */ y) =>
             `<li><span class="compare-sum-label">${escapeHtml(label)}</span>` +
             `<span class="compare-sum-val${String(x) === String(y) ? ' compare-sum-val--same' : ''}">` +
             `${escapeHtml(String(x))} → ${escapeHtml(String(y))}</span></li>`;
@@ -255,17 +255,17 @@ export function initLinksCompare(deps) {
      * must not look like "not measured". Fatigue is the exception in FORM only — twenty-odd factors
      * would bury the handful that moved — so the unchanged ones are COUNTED, and any present in both
      * are NAMED, since that is the finding a reader comparing two designs is likeliest to miss.
-     * @param {any} a the ACTIVE design @param {any} b the one being compared against
+     * @param {{ name?: string, patterns: Record<string, any>, window?: any }} a the ACTIVE design @param {{ name?: string, patterns: Record<string, any>, window?: any }} b the one being compared against
      */
     function renderAnalysis(a, b) {
         const el = document.getElementById('compareAnalysis');
         if (!el) return;
         const r = compareDesigns(a, b, { lines: TOTAL_POS });
         const hh = (/** @type {number} */ h) => `${String(h).padStart(2, '0')}:00`;
-        const val = (/** @type {any} */ x, /** @type {any} */ y) =>
+        const val = (/** @type {unknown} */ x, /** @type {unknown} */ y) =>
             `<span class="compare-sum-val${String(x) === String(y) ? ' compare-sum-val--same' : ''}">` +
             `${escapeHtml(String(x))} → ${escapeHtml(String(y))}</span>`;
-        const row = (/** @type {string} */ label, /** @type {any} */ x, /** @type {any} */ y, extra = '') =>
+        const row = (/** @type {string} */ label, /** @type {unknown} */ x, /** @type {unknown} */ y, extra = '') =>
             `<li><span class="compare-sum-label">${label}</span>${val(x, y)}${extra}</li>`;
         const group = (/** @type {string} */ title, /** @type {string} */ body, note = '') =>
             `<div class="compare-an-group"><h4 class="compare-an-head">${escapeHtml(title)}` +
@@ -294,7 +294,7 @@ export function initLinksCompare(deps) {
         // ── Hard limits ──
         // The claim's strength is DERIVED, as on the Design checks card — never typed here.
         const OVER = POLICY_SOURCE_CONFIRMED ? 'over the limit' : 'over the configured limit';
-        const limitVal = (/** @type {any} */ c) => c
+        const limitVal = (/** @type {import('./link-designer-compare-analysis.js').Reading|null|undefined} */ c) => c
             ? (c.status === 'unknown' ? 'not assessable' : `${c.value}${c.status === 'breach' ? ` — ${OVER}` : ''}`)
             : '—';
         const limits = `<ul class="compare-an-list">` +
@@ -306,7 +306,7 @@ export function initLinksCompare(deps) {
         const reading = (/** @type {{status: string, value: any}} */ x) =>
             `${WORD[x.status] ?? x.status}${x.value === undefined || x.value === null || x.value === '' ? '' : ` (${x.value})`}`;
         // The threshold and the "to confirm" flag travel with every row, as on the Design checks card.
-        const factor = (/** @type {any} */ c) => {
+        const factor = (/** @type {import('./link-designer-compare-analysis.js').FactorChange} */ c) => {
             const notes = [
                 c.threshold !== undefined && c.threshold !== null && c.threshold !== '' ? `threshold ${c.threshold}` : '',
                 c.confirm ? 'definition to confirm' : '',
@@ -425,10 +425,10 @@ export function initLinksCompare(deps) {
     /**
      * Render a read-only compare grid into tbodyId/tfootId.
      * Cells that differ from otherPatterns get the .cell-diff class.
-     * @param {any} tbodyId
-     * @param {any} tfootId
-     * @param {any} patterns
-     * @param {any} otherPatterns
+     * @param {string} tbodyId
+     * @param {string} tfootId
+     * @param {Record<string, any>} patterns  a design's, position → day → shift
+     * @param {Record<string, any>} otherPatterns
      */
     function renderCompareGrid(tbodyId, tfootId, patterns, otherPatterns) {
         const tbody = document.getElementById(tbodyId);

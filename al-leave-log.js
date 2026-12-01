@@ -125,7 +125,7 @@ const SHIFT = 'shift';
  * back: it would be shown as "removed in the app since" for good. So such a day leaves every log saved
  * before that Save — unless that Save's own Undo put it back (`restored`), which withdrew the removal and
  * leaves the earlier claim standing.
- * @param {{ logs: UploadLog[], file: any }} a
+ * @param {{ logs: UploadLog[], file: import('./al-leave-file.js').LeaveFile }} a
  * @returns {{ newest: UploadLog|null, undoable: UploadLog|null, unmarked: UploadLog|null, older: boolean, sameFile: boolean,
  *             protectedKeys: Set<string> }}
  */
@@ -327,7 +327,7 @@ const markedBy = (r, id) => typeof id === 'string' && id !== '' && !!r && r.uplo
  * `removed`, `fromAbsence`, `removedReplaced`, `fromShift` and `allowances` go on every log, `[]` when there are none,
  * and `startedAt`, when the Save began (`planUndo` goes from it where it is earlier than `savedAt`) — the page always
  * gives one; a value that is not a real date is left off, as on a log from before it.
- * @param {{ file: any, inLine: string[], added: string[], removed?: string[], fromAbsence?: string[], removedReplaced?: string[],
+ * @param {{ file: import('./al-leave-file.js').LeaveFile, inLine: string[], added: string[], removed?: string[], fromAbsence?: string[], removedReplaced?: string[],
  *           fromShift?: string[], allowances?: string[], savedBy: string, appVersion: string, startedAt?: Date|null }} a
  * @returns {Omit<UploadLog, 'savedAt'>|null}
  */

@@ -398,24 +398,24 @@ export function createRangeBookingSection(cfg) {
                 // Signed out while a chunk waited (claim-retry.js): held for that account, and
                 // earlier chunks may have landed — the same check either way. Or refused
                 // because an earlier write on this page is unconfirmed.
-                ? '⚠ ' + ((/** @type {any} */ (err)).partialCommit ? signedOutLine('the rest of this booking', 'Saved Changes') : saveFailureMessage(err))
-                : (/** @type {any} */ (err)).partialCommit
+                ? '⚠ ' + ((/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).partialCommit ? signedOutLine('the rest of this booking', 'Saved Changes') : saveFailureMessage(err))
+                : (/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).partialCommit
                 // A long range failed mid-way after earlier chunks committed. recordRangeOverrides
                 // has already resynced the Saved-changes list from Firestore, so the admin can see
                 // exactly what did land before retrying. A later part REFUSED because a
                 // colleague had changed one of its days is said as that, not as the connection.
-                ? ((/** @type {any} */ (err)).code === DELETE_REFUSED
+                ? ((/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).code === DELETE_REFUSED
                     ? '⚠ Someone else has changed a day in this range, so it stopped part-way — some days are saved. The saved changes list has been refreshed; check it before trying again.'
                     : '⚠ The connection dropped part-way — some days may already be saved. The saved changes list has been refreshed; check it before trying again.')
-                : (/** @type {any} */ (err)).message === 'cache/load-failed'
+                : (/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).message === 'cache/load-failed'
                     // The initial saved-changes read never succeeded, so recordRangeOverrides refused to
                     // write against an empty cache (would duplicate overrides / erase a worked Sunday).
                     ? `⚠ ${RETRY_LINE}`
-                    : (/** @type {any} */ (err)).message === 'auth/session-expired'
+                    : (/** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }} */ (err)).message === 'auth/session-expired'
                         ? "⚠ You've been signed out — please sign in again."
                         // Everything else is the week grid's own wording (whole-app check): a refused
                         // write (`permission-denied`) is a sign-in problem, not the connection.
-                        : '⚠ ' + saveFailureMessage(err), /** @type {any} */ (err)?.cleared ?? []));
+                        : '⚠ ' + saveFailureMessage(err), /** @type {{ partialCommit?: boolean, code?: string, message?: string, cleared?: any[] }|null|undefined} */ (err)?.cleared ?? []));
         } finally {
             // Restore the button LABEL only — let updatePreview() govern the disabled state. On the
             // SUCCESS path picker.reset() has already cleared the range and updatePreview() disabled

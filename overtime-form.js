@@ -366,7 +366,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
      *
      * `sameAnswer` is structural, never `JSON.stringify`: the saved copy comes back from the
      * server with its own key order, and a member who has touched nothing must not see cream.
-     * @param {any} a @param {string} date
+     * @param {import('./overtime-format.js').OvertimeDay|null|undefined} a @param {string} date
      */
     function dayState(a, date) {
         if (!a) return '';
@@ -415,7 +415,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
      * now. Re-pressing the chosen option keeps the saved answer,
      * so the new time was reachable only by choosing something else first. Offered only where the
      * roster still has that boundary: none on a rest day, and no "after" on an overnight duty.
-     * @param {string} date @param {any} a @param {any} c
+     * @param {string} date @param {any} a  an answer anchored to the roster, so it has a mode @param {import('./overtime-roster.js').DayContext|null} c
      */
     function staleNote(date, a, c) {
         const next = c?.hasTime && modesFor(c).includes(a.mode) ? reanchored(a, c) : null;
@@ -427,7 +427,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
 
     /** The two presses a member would make — another option, then this one — as one, through
      *  overtime-answer.js's own transitions, so the 12-hour tick and a Sunday request survive. */
-    function reanchored(/** @type {any} */ a, /** @type {any} */ c) {
+    function reanchored(/** @type {any} */ a, /** @type {import('./overtime-roster.js').DayContext|null} */ c) {
         return withMode(withMode(a, 'all_day', c), a.mode, c);
     }
 
@@ -441,7 +441,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
      * clock boundaries (`AVAILABILITY_MODES`, overtime-core.js), so after a shift moves the member and
      * the reviewer must both see the time that was SAVED. An unselected option states what pressing
      * it would store — the current roster.
-     * @param {string} date @param {string} mode @param {any} c @param {any} a @param {number} i
+     * @param {string} date @param {string} mode @param {import('./overtime-roster.js').DayContext|null} c @param {import('./overtime-format.js').OvertimeDay|null|undefined} a @param {number} i
      */
     function modeButton(date, mode, c, a, i) {
         const on = a?.mode === mode;
@@ -466,7 +466,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
      * The willingness tick — the SECOND question. It appears ONLY once a day has an available answer
      * (a refinement of one: when, then how long), and NEVER beside "Not available", which the server
      * refuses. "Up to" is exact here: PERMISSION for a long duty, not a commitment to a 12-hour turn.
-     * @param {string} date @param {any} c @param {any} a
+     * @param {string} date @param {import('./overtime-roster.js').DayContext|null} c @param {import('./overtime-format.js').OvertimeDay|null|undefined} a
      */
     function fullTwelveRow(date, c, a) {
         if (!a?.mode || a.mode === 'unavailable') return '';
@@ -490,7 +490,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
      * `class="..."` is read by `native-surface-parity.test.mjs` as a list of class names, so the
      * template's punctuation becomes junk "classes", one of which compiles to a regex matching
      * almost any selector — the guard then reports violations in files this never touched.
-     * @param {string} date @param {any} c @param {any} a
+     * @param {string} date @param {import('./overtime-roster.js').DayContext|null} c @param {import('./overtime-format.js').OvertimeDay|null|undefined} a
      */
     function sundayReleaseRow(date, c, a) {
         // A request ALREADY MADE is shown, so it can be withdrawn, though the Sunday no longer offers
@@ -506,7 +506,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
             ${on ? `<p class="ot-release-said" id="otReleaseSaid-${esc(date)}">${esc(SUNDAY_RELEASE_ASKED)}</p>` : ''}`;
     }
 
-    /** @param {string} date @param {any} a */
+    /** @param {string} date @param {import('./overtime-format.js').OvertimeDay} a */
     function customRow(date, a) {
         return `
             <div class="ot-custom">
@@ -531,7 +531,7 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
      * A DAY'S ANSWER IS ABOUT A DUTY THAT STARTS THAT DAY (owner, Aug 2026;
      * OVERTIME_AVAILABILITY.md), so the hint names the ownership, not merely the fact — or a member
      * would enter the small hours twice.
-     * @param {any} a
+     * @param {import('./overtime-format.js').OvertimeDay} a
      */
     function customHint(a) {
         if (!a.start || !a.end) return 'Enter both times as HH:MM, for example 06:00';

@@ -35,7 +35,7 @@ const OFFICE_VIEWER_BASE = 'https://view.officeapps.live.com/op/view.aspx?src=';
  * The bucket segment MUST be anchored with a trailing '/' — a bare prefix ('/myb-roster') would also
  * match an attacker-registered global bucket named 'myb-rosterX' (GCS bucket names are globally
  * unique and unclaimed variants can be registered), defeating the whole check.
- * @param {any} url
+ * @param {unknown} url
  * @returns {boolean}
  */
 export function isSafeStorageUrl(url) {

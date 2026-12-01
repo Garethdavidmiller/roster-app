@@ -341,7 +341,7 @@ const CACHED_READ = 'served-from-cache';
  * from that tells Admin "no saved changes" and lets a save go ahead: a booking it cannot see is one it
  * does not delete, and a balance from a partial list is too generous. So it is a FAILED load, through
  * the failure path every surface already handles (the failed state, Retry, the save refusal).
- * @param {any} snap
+ * @param {{ metadata?: { fromCache?: boolean } }|null|undefined} snap  a Firestore snapshot
  */
 function refuseCachedRead(snap) {
     if (snap?.metadata?.fromCache) throw Object.assign(new Error('Overrides read was served from the offline cache'), { code: CACHED_READ });
@@ -381,7 +381,7 @@ async function findChangedSince(rows) {
     for (let i = 0; i < rows.length; i += 20) {
         const part = rows.slice(i, i + 20);
         const snaps = await Promise.all(part.map(r => getDoc(doc(db, COLLECTIONS.overrides, r.id))));
-        snaps.forEach((/** @type {any} */ snap, /** @type {number} */ j) => {
+        snaps.forEach((/** @type {import('firebase/firestore').QueryDocumentSnapshot} */ snap, /** @type {number} */ j) => {
             refuseCachedRead(snap);
             if (!snap.exists()) return;
             const now = /** @type {any} */ (snap.data()), was = part[j];
@@ -526,7 +526,7 @@ export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAb
     if (!(await whenOwnWritesSentFor([...expected.keys()].map(id => doc(db, COLLECTIONS.overrides, id))))) {
         throw Object.assign(new Error('this device still has saves it has not sent'), { code: 'unavailable', unsent: true });
     }
-    await runTransaction(db, async (/** @type {any} */ tx) => {
+    await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
         attempt++;
         const ids = [...expected.keys()];
         const snaps = await Promise.all(ids.map(id => tx.get(doc(db, COLLECTIONS.overrides, id))));
@@ -580,7 +580,7 @@ export async function deleteIfUnchanged(items) {
 // device's earlier saves have not reached the server in time (`commitIfUnchanged`): the held batch
 // joins the queue behind them, so they land in the order they were made.
 
-/** How a transaction ends when it never reached the server. */
+/** How a transaction ends when it never reached the server — asked with an error's code, which may be missing. @type {Set<string|undefined>} */
 const NO_SERVER = new Set(['unavailable', 'deadline-exceeded']);
 
 /**
@@ -635,7 +635,7 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
             const { done } = await commitIfUnchanged(items, write, { mustExist, mustBeAbsent, mustExistFirst, line, alreadyDone });
             return { checked: true, done };
         } catch (err) {
-            if (!holdOffline || !NO_SERVER.has(/** @type {any} */ (err)?.code)) throw err;
+            if (!holdOffline || !NO_SERVER.has(/** @type {{ code?: string }|null|undefined} */ (err)?.code)) throw err;
         }
     }
     // HELD OFFLINE, a delete must travel with a set (24-hour check, 27 Nov 2026). A queued delete reads as
@@ -692,7 +692,7 @@ async function _loadOverridesInner(opts) {
             const snap = await getDocs(query(collection(db, COLLECTIONS.overrides), orderBy('date', 'desc'), limit(OVERRIDES_QUERY_CAP + 1)));
             refuseCachedRead(snap);
             /** @type {any[]} */ const rows = [];
-            snap.forEach(/** @param {any} d */ d => rows.push(overrideFromSnapshot(d)));   // this device's unsent save is its own copy
+            snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => rows.push(overrideFromSnapshot(d)));   // this device's unsent save is its own copy
             // More than CAP means the OLDEST overrides beyond it aren't shown — surface that rather than
             // silently showing a partial list (no-silent-caps). Trim the probe row so the list is exactly
             // the CAP newest.
@@ -715,7 +715,7 @@ async function _loadOverridesInner(opts) {
             const snap = await getDocs(query(collection(db, COLLECTIONS.overrides), where('memberName', '==', member)));
             refuseCachedRead(snap);
             /** @type {any[]} */ const fresh = [];
-            snap.forEach(/** @param {any} d */ d => fresh.push(overrideFromSnapshot(d)));
+            snap.forEach(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => fresh.push(overrideFromSnapshot(d)));
             // A replace, not a merge — the read is authoritative for this member, so a document it
             // does not contain has been deleted and must not survive in the cache.
             _allOverrides = replaceMemberSlice(_allOverrides, member, fresh);
@@ -748,7 +748,7 @@ async function _loadOverridesInner(opts) {
         if (tableBody) {
             // RETRY, NOT RELOAD. Refusing to render a list we could not read is right; a reload re-runs
             // sign-in, the SW handshake and every card, and discards staged edits in the week grid.
-            const offline = /** @type {any} */ (err)?.code === CACHED_READ;
+            const offline = /** @type {{ code?: string }|null|undefined} */ (err)?.code === CACHED_READ;
             tableBody.innerHTML = `<div class="override-state">${offline
                 ? 'You\'re offline — saved changes can\'t be checked until you reconnect.'
                 : 'Couldn\'t load saved changes.'}<br>${retryButtonHtml('id="retryLoadLink"')}</div>`;

@@ -458,7 +458,7 @@ export function initPdfViewer() {
             freeCanvas(canvas);
             // A cancelled draw is the viewer closing or the page leaving; anything else is a page PDF.js
             // could not draw, and trying it again in a loop would never end.
-            if (current === mine && /** @type {any} */ (err)?.name !== 'RenderingCancelledException') {
+            if (current === mine && /** @type {{ name?: string }|null|undefined} */ (err)?.name !== 'RenderingCancelledException') {
                 console.error('[pdf-viewer] could not draw a page', err);
                 markFailed(entry);
             }

@@ -156,7 +156,7 @@ export function restoreQuestion(savedAt, now) {
  * @returns {{ loadedRevision: number|null, loadedUpdatedAt: number|null, baselineUnknown: boolean }}
  */
 export function draftBaseline(raw) {
-    const num = (/** @type {any} */ v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const num = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
     const loadedRevision = num(raw?.loadedRevision), loadedUpdatedAt = num(raw?.loadedUpdatedAt);
     const known = raw?.baselineUnknown === false && (loadedRevision !== null || loadedUpdatedAt !== null);
     return { loadedRevision, loadedUpdatedAt, baselineUnknown: !known };

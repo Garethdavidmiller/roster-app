@@ -15,6 +15,7 @@ const SCOPE_PATH = new URL(self.registration.scope).pathname;
 
 // Memoised handle on this version's cache (one caches.open, not one per fetch event). Reset on
 // failure so a transient error doesn't poison the SW for its whole lifetime.
+/** @type {Promise<Cache>|null} */
 let _cacheHandle = null;
 function openCache() {
     if (!_cacheHandle) _cacheHandle = caches.open(CACHE_NAME).catch(err => { _cacheHandle = null; throw err; });
@@ -23,6 +24,7 @@ function openCache() {
 
 // Strip the `redirected` flag before caching or serving to a navigation: Firebase 301s /index.html
 // → /, and a redirected response served to a navigation (redirect mode 'manual') errors on Safari.
+/** @param {Response} res */
 function unredirect(res) {
     return res.redirected
         ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers })
@@ -32,16 +34,18 @@ function unredirect(res) {
 // The fallback for an asset this version's cache misses and the network cannot give: the NEWEST
 // older app cache, never `caches.match()`, which returns the OLDEST copy (pwa.md), so HTML and JS/CSS
 // fall back to the same older release. Any error → null, which every caller degrades from.
-/** Parse 'myb-roster-v16.85' → [16, 85]; newest-first comparator for App caches. */
+/** Parse 'myb-roster-v16.85' → [16, 85]; newest-first comparator for App caches. @param {string} name */
 function _appCacheVersion(name) {
     const parts = name.slice('myb-roster-v'.length).split('.');
     return [parseInt(parts[0], 10) || 0, parseInt(parts[1], 10) || 0];
 }
+/** @param {string} a @param {string} b */
 function compareAppCacheDesc(a, b) {
     const [aMajor, aMinor] = _appCacheVersion(a);
     const [bMajor, bMinor] = _appCacheVersion(b);
     return (bMajor - aMajor) || (bMinor - aMinor);
 }
+/** @param {RequestInfo} request @param {CacheQueryOptions} [opts] @returns {Promise<Response|null>} */
 async function matchNewestManagedCache(request, opts) {
     try {
         const names = (await caches.keys())
@@ -512,6 +516,7 @@ const PRECACHE_MARKER = './__precache-complete';
 
 // The in-flight warm-up. The fetch handler holds it in event.waitUntil, because a detached promise has
 // no lifetime guarantee: Chrome kills an idle SW ~30 s after the last event settles.
+/** @type {Promise<void>|null} */
 let _warmupInFlight = null;
 
 /** Start (or join) the cache warm-up — DETACHED, never inside install's or activate's waitUntil
@@ -527,7 +532,8 @@ function startWarmup() {
 
 /** Run precache fetches a few at a time, not all in parallel — the warm-up fires right after the
  *  post-update reload, and an unbounded burst starved the page's own critical path of the one
- *  mobile connection. Failures are recorded by the precache fn itself. */
+ *  mobile connection. Failures are recorded by the precache fn itself.
+ *  @param {string[]} assets @param {(asset: string) => Promise<unknown>} precacheFn */
 async function fetchInBatches(assets, precacheFn) {
     const BATCH = 8;
     for (let i = 0; i < assets.length; i += BATCH) {
@@ -538,7 +544,8 @@ async function fetchInBatches(assets, precacheFn) {
 /** May this response be CACHED under this path? A managed-device proxy can answer any URL with a 200
  *  login page; cached under a module path it poisons the version cache (SyntaxError → stuck splash).
  *  The extension is matched to its type family; a MISSING type is accepted, and an UNKNOWN extension
- *  only rejects html. It gates caching only, so a rejection costs a re-fetch, nothing more. */
+ *  only rejects html. It gates caching only, so a rejection costs a re-fetch, nothing more.
+ *  @param {string} assetPath @param {Response} res */
 function ctSafe(assetPath, res) {
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (!ct) return true;   // missing type — trust a same-origin 200 (offline-first tolerance)
@@ -571,7 +578,7 @@ async function warmCacheAndSweepOld() {
     let allOk = true;
     // revalidate → cache:'no-cache' (app code, a 304 check); otherwise the HTTP cache, for the immutable
     // fonts and icons (FONT_ASSETS).
-    const precache = (asset, revalidate) => (async () => {
+    const precache = (/** @type {string} */ asset, /** @type {boolean} */ revalidate) => (async () => {
         // The reloaded page fills this cache at the same moment: skip what is already there.
         if (await cache.match(asset)) return;
         await fetchAndStore(new Request(asset, revalidate ? { cache: 'no-cache' } : {}), res => {
@@ -587,7 +594,7 @@ async function warmCacheAndSweepOld() {
     // hostage. Default cache mode: the URLs are immutable.
     let sdkOk = true;
     const sdkCache = await caches.open(SDK_CACHE_NAME);
-    const precacheSdk = sdkUrl => (async () => {
+    const precacheSdk = (/** @type {string} */ sdkUrl) => (async () => {
         if (await sdkCache.match(sdkUrl)) return;   // runtime route may have cached it already
         await fetchAndStore(sdkUrl, res => {
             if (res.ok && ctSafe(sdkUrl, res)) return sdkCache.put(sdkUrl, res);
@@ -619,7 +626,7 @@ async function warmCacheAndSweepOld() {
     console.log(`[SW ${APP_VERSION}] Pre-cached (complete)`);
 }
 
-/** Dotted numeric versions ('25.06', '12.19.0'): is `a` older than `b`? Unparseable → false (keep it). */
+/** Dotted numeric versions ('25.06', '12.19.0'): is `a` older than `b`? Unparseable → false (keep it). @param {string} a @param {string} b */
 function isOlderVersion(a, b) { const x = a.split('.').map(Number), y = b.split('.').map(Number); if ([...x, ...y].some(Number.isNaN)) return false; for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0; } return false; }
 
 // Runs on every wake, so a warm-up killed mid-run resumes. One cache.match when complete.
@@ -822,7 +829,7 @@ self.addEventListener("fetch", event => {
         // Ultimate backstop: if ANYTHING in the doc branch rejects, degrade to a plain network
         // fetch, then a network-error response — never a rejected navigation.
 
-        /** What a network answer for a document becomes. Shared by the two cache-miss paths above. */
+        /** What a network answer for a document becomes. Shared by the two cache-miss paths above. @param {Response} response */
         function finishNetworkDoc(response) {
             if (response && response.status === 200) return unredirect(response);
             // A redirect under redirect-mode 'manual' surfaces as 'opaqueredirect' (status 0). Pass it
@@ -920,6 +927,7 @@ self.addEventListener("push", event => {
     // Neutral defensive fallback for a data-less / unparseable push — we can't know the feature, so
     // do NOT assume a Huddle (it would collide with real Huddle notifications). Well-formed payloads
     // come from buildPushPayload (functions/push-notices.js) and Object.assign over these defaults.
+    /** @type {{ title: string, body: string, url?: string, tag?: string }} */
     let data = { title: "Marylebone Roster", body: "Open the app for the latest update." };
     try { if (event.data) Object.assign(data, event.data.json()); } catch (_) {}
 
@@ -989,7 +997,7 @@ self.addEventListener("notificationclick", event => {
         })
     );
 
-    /** @param {any} focusedClient */
+    /** @param {WindowClient} focusedClient */
     function navigateOrOpen(focusedClient) {
         // ALWAYS navigate, never compare focusedClient.url first: Client.url is the CREATION url and
         // misses the huddle viewer's hash-strip, so a repeat #huddle tap compared equal and did nothing.
@@ -1002,7 +1010,7 @@ self.addEventListener("notificationclick", event => {
     }
 });
 
-/** Is a window holding unsaved work or a save in flight? Unanswered in 500 ms → false. @param {any} client @param {string} targetUrl */
+/** Is a window holding unsaved work or a save in flight? Unanswered in 500 ms → false. @param {Client} client @param {string} targetUrl */
 function askIfBusy(client, targetUrl) {
     return new Promise(resolve => {
         try {
