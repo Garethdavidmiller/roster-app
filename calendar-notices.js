@@ -1,38 +1,21 @@
 // @ts-check
 /**
- * calendar-notices.js — the Calendar page's one-time notices, in one place.
+ * calendar-notices.js — the Calendar page's one-time notices, in one place. `/new-notice` additions for
+ * index.html land HERE (`.claude/skills/new-notice/` holds the template and the "Current notices" table;
+ * history is git and that table).
  *
- * Split out of calendar-app.js at v21.61, when the second live notice took the coordinator over
- * its ratchet cap. The split is the honest response rather than a raise: a notice is a
- * self-contained unit with one lifecycle (show once, archive, retire on a date), notices ARRIVE
- * AND EXPIRE routinely (the two it was split out with were both deleted within months),
- * and each one was growing the page coordinator by ~50 lines of wiring that has nothing to do with
- * coordinating the Calendar. `/new-notice` additions for index.html land HERE from now on.
+ * Two rules, each a shipped bug once: a notice OPENS through `openNoticeIfClear`, never `open()` (one Escape
+ * flagged a buried notice seen for good), and it waits for `calendarAccessReady` (on a locked Calendar it
+ * covered the sign-in card).
  *
- * Everything here follows `.claude/skills/new-notice/` — the HTML template lives in index.html,
- * the "Current notices" table in that skill (it moved there from CLAUDE.md on 7 Nov 2026). Two
- * rules worth restating because both were shipped bugs once: a notice OPENS through
- * `openNoticeIfClear`, never `open()` (two notices up, one Escape flagged the buried one seen for
- * good — v19.53); and it waits for `calendarAccessReady` (on a locked Calendar it would cover the
- * sign-in card, the one control on the page — v20.12).
+ * AND EVERY NOTICE DECLARES AN AUDIENCE: `noticeAudienceAllows` (calendar-access-core.js, pure and tested).
+ * Since the staff PIN was retired (owner, 23 Nov 2026) the only audience is `'members'`; the rule refuses any
+ * other. Open through `_openWhenAudienceAllows`, which FORWARDS the declared audience, so a later notice
+ * cannot skip the check.
  *
- * AND EVERY NOTICE DECLARES AN AUDIENCE. `calendarAccessReady` resolves the moment access
- * is granted and said nothing about WHOSE it was, so both notices of the day opened on a PIN-unlocked
- * station PC — one asking the reader to check their own payslips. The rule is `noticeAudienceAllows`
- * in calendar-access-core.js, where it is pure and tested. Since the staff PIN was retired (owner,
- * 23 Nov 2026) its one audience is `'members'`: the two that existed for the PIN, `'signed-out'` and
- * `'everyone'`, went with it — no live notice used either — and the rule refuses them. Open through
- * `_openWhenAudienceAllows` rather than wiring the check per notice, so a notice added later cannot
- * quietly skip it, and it still FORWARDS the declared audience to the rule rather than hardcoding
- * one: a notice that declares anything else is refused, visibly, in testing.
- *
- * Which notices have come and gone, and why each went: the new-notice skill's table and git log — this
- * header kept that history until 24 Nov 2026, and it belongs with the record, not the code.
- *
- * WHERE STORAGE WILL NOT KEEP A FLAG, NO NOTICE OPENS (App Notices review, 24 Nov 2026). Safari with
- * every cookie blocked, a full quota or a locked-down in-app browser fail every write silently
- * (`lsSet`), so a notice's done flag never stuck and a "one-time" notice opened on every load. Asked
- * once, by writing and reading back (`lsAvailable`, ls.js), before anything is wired.
+ * WHERE STORAGE WILL NOT KEEP A FLAG, NO NOTICE OPENS (24 Nov 2026): a silently failing `lsSet` made a
+ * "one-time" notice open on every load. Asked once by write-and-read-back (`lsAvailable`) before anything is
+ * wired.
  */
 
 import { lsGet, lsSet, lsAvailable } from './ls.js';
@@ -47,28 +30,16 @@ import { installRoute, onPagesMirror, promptInstall, yieldToInstallNotice, relea
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
 
 /**
- * Open a notice once access is decided AND this device is one of its audience.
- *
- * The audience check has to be HERE, after `calendarAccessReady`, because that is the first moment
- * the access type exists — at wiring time every device looks the same. A device outside the
- * audience is left completely untouched: not opened, and NOT flagged seen, so the notice arrives
- * intact the next time that device is signed in.
- *
- * The 1500ms defer is the skill's, and load-bearing for a different reason: it keeps a notice off
- * the Huddle viewer's auto-open. `openNoticeIfClear` is the v19.53 rule — with two overlays up, one
- * Escape ran both onClose callbacks and flagged the buried one seen for good.
- *
- * A notice may add ONE further condition, `alsoWhen`, for a reader who can only be known at that
- * same moment: the Year to Date notice asks whose Pay Calculator this is, and at wiring time a
- * member signing in at the front door has no session yet. It is held to the audience rule's
- * standard — read once, after access, and a refusal leaves the notice untouched and unflagged.
- *
- * And ONE thing to do the moment a notice is decided, `whenDecided`, for a notice that makes the same
- * ask as something already on the page: the install notice takes the install strip down then
- * rather than 1500ms later, on top of it. Its undo, `whenRefused`, runs if the notice then
- * does not open — another notice or overlay has the screen, or access went in the wait — and gives
- * back what the decision took: the visit was otherwise left with no ask at all.
- *
+ * Open a notice once access is decided AND this device is in its audience — checked here, the first moment
+ * the access type exists. A device outside it is left untouched: not opened, NOT flagged, so the notice
+ * arrives intact when it is signed in.
+ * The 1500ms defer (the skill's) keeps a notice off the Huddle viewer's auto-open; `openNoticeIfClear` stops
+ * one Escape flagging a buried notice.
+ * `alsoWhen`: ONE further condition about a reader knowable only now (e.g. whose Pay Calculator this is),
+ * read once after access; a refusal leaves it untouched and unflagged.
+ * `whenDecided` / `whenRefused`: for a notice making the same ask as something on the page (the install
+ * notice takes the install strip down at once); the undo gives it back if the notice then does not open, so
+ * no visit is left with no ask.
  * @param {{ open: () => void }} lb
  * @param {'members'} audience  the only one there is (calendar-access-core.js → `noticeAudienceAllows`)
  * @param {() => boolean} [alsoWhen]
@@ -282,42 +253,22 @@ export function initCalendarNotices({ after } = {}) {
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
     _reviseMoveRecordForReader();
-    // Each notice keeps its own IIFE ON PURPOSE: their bodies bail with early `return`s (done,
-    // snoozed, expired), and as plain blocks those returns leave THIS function — so the first
-    // notice already dismissed silenced every notice after it. Caught by a render check the same
-    // hour it was written; the wrapper is the scope those returns need.
-    // WIRED BEFORE THE INSTALL NOTICE. In the final week, 6–12 December,
-    // this one waits for nobody, so two notices can be due on one load — this one and, on a phone that
-    // never answered it, the install notice — and the first to ask for the screen takes it
-    // (openNoticeIfClear refuses a second, leaving it unflagged for the next load). The time-critical
-    // reminder goes first; the install notice, which keeps for 90 days, comes back the load after.
-    // ── The new timetable starts on Sunday 13 December (v24.94; owner, 23 Oct 2026; brought forward, v26.21) ──
-    //
-    // The first timetable notice ended with October (OCTOBER_LAST_DAY), six weeks before the change,
-    // and from then nothing in the app said the day was coming. This was to be offered in the final
-    // week only, from Sunday 6 December; the owner brought it forward to its posting day, Monday
-    // 16 November (owner, 16 Nov 2026), so it now runs to the end of Saturday the 12th. Members only,
-    // a ONE-OFF on the same rule as the first — every dismissal marks it done. Its words NAME THE DATE,
-    // on every line: they named the weekend ("starts on Sunday",
-    // "This weekend"), which on a Sunday in its run reads as today and names the wrong weekend.
-    // A push goes out on the Saturday evening too (functions/documents.js, sendTimetableReminder) —
-    // to the phones that have notifications on; this reaches the Calendar, which everyone opens.
-    //
-    // AFTER THE OTHERS UNTIL ITS FINAL WEEK, then FIRST (owner, 16 Nov 2026). Until 6 December it
-    // waits for the install notice where that one is this device's to get (`installRoute()`: a phone
-    // or tablet in a browser), and for the New link notice where that one is the member's
-    // (`canOpenNewlink`, asked as that notice asks it): a desk, the installed app, or somebody the New
-    // link page turns away waits for neither, which would otherwise hold this back until they had both
-    // ended. Their flags are read at WIRING time, as every follower's are, so it never comes on the
-    // load another is answered; who the member is, and the route, are asked at OPEN time, because a
-    // front-door sign-in has no session at wiring time. From Sunday 6 December (`FINAL_WEEK`) it waits
-    // for nobody: the change is a week away, the New link notice has ended, and the install notice
-    // keeps until January — which is why this is wired before it.
-    //
-    // A NOTICE THAT STARTS ON A DATE. The start is read from the clock at wiring time, and
-    // a device that arrives early is left UNFLAGGED, exactly as an out-of-audience device is: it gets
-    // the notice when its day comes. calendar-notices.test.mjs reads `STARTS` and keeps a notice out
-    // of the matrix until it is due.
+    // Each notice keeps its own IIFE ON PURPOSE: their early `return`s (done, snoozed, expired) in plain
+    // blocks would leave THIS function, so one dismissed notice silenced every later one.
+    // WIRED BEFORE THE INSTALL NOTICE: in its final week (6–12 December) this waits for nobody, and the first
+    // to ask for the screen takes it (openNoticeIfClear leaves the other unflagged for next load). The
+    // time-critical reminder goes first.
+    // ── The new timetable starts on Sunday 13 December (owner, 23 Oct 2026; brought forward to 16 Nov 2026)
+    // ── Runs to the end of Saturday the 12th; members only; a ONE-OFF (every dismissal marks it done). Its
+    // words NAME THE DATE on every line ("this weekend" named the wrong weekend on a Sunday). A
+    // Saturday-evening push goes too (functions/documents.js, sendTimetableReminder).
+    // AFTER THE OTHERS UNTIL ITS FINAL WEEK, then FIRST (owner, 16 Nov 2026): until 6 December it waits for
+    // the install notice where that is this device's (`installRoute()`) and the New link notice where that is
+    // the member's (`canOpenNewlink`) — never for one the device or member will not get. Flags are read at
+    // WIRING time (never on the load another is answered); who and the route at OPEN time (a front-door
+    // sign-in has no session at wiring). From `FINAL_WEEK` it waits for nobody.
+    // A NOTICE THAT STARTS ON A DATE: a device arriving early is left UNFLAGGED. calendar-notices.test.mjs
+    // reads `STARTS` and keeps a notice out of the matrix until due.
     (function () {
         const DONE_KEY        = 'myb_notice_timetable_soon_2026_done';
         const STARTS          = new Date(2026, 10, 16);    // local midnight, Monday 16 November — its posting day
@@ -356,52 +307,25 @@ export function initCalendarNotices({ after } = {}) {
                 && (newlinkNoticeDone || !canOpenNewlink(getSession()?.name))));
     }());
 
-    // ── Put the roster on your home screen (v24.91; owner, 22 Oct 2026) ────────────────────────────
-    //
-    // "Reminding everyone to install the web app on mobile rather than use the web address." The
-    // install strip (install-prompt.js) has asked since Sep 2026, in one line at the top of the page
-    // that a thumb dismisses at a glance; this is the whole case, made once. A ONE-OFF on the same
-    // rule as the notices above: every dismissal marks it done.
-    //
-    // ONLY WHERE THERE IS SOMETHING TO INSTALL — a phone or tablet in a browser, never a desktop and
-    // never the installed app itself (`installRoute()` is null for both). Read at open time through
-    // the gate, and a refusal leaves it unflagged, so a member who meets the Calendar on a PC first
-    // still gets it on their phone. Offered for 90 days; after that a device that never saw it is
-    // flagged and shown nothing.
-    //
-    // THIRD IN LINE, and never on the load another notice is dismissed — the order the owner
-    // confirmed for the first two. It FOLLOWS the October timetable notice, and it also waits for the
-    // Year to Date notice, but only where that one was the member's to get: a Dispatcher never got it.
-    // Both flags are read at WIRING time, as FOLLOWS always is, so the order held by construction.
-    // BOTH ARE RETIRED: their markup and code went once they had been
-    // inert for three weeks, and their ends stay in `FOLLOWED_ENDS`, so `followedDone` passes on them
-    // for every device — the ones that never answered them included — and this one waits for neither.
-    //
-    // WHAT IT SAYS DEPENDS ON THE BROWSER, chosen as it opens, because Chromium's offer can arrive
-    // after the gate: one tap where Chromium has handed its install offer over; Share, then Add to
-    // Home Screen, on an iPhone or iPad; the browser's own menu anywhere else. On the GitHub Pages
-    // mirror — where about half the staff still open the roster — it never says install HERE: the app does not
-    // make installs on the address it is moving people off (install-prompt.js's header), so it sends
-    // them to myb-roster.web.app, and warns that Pay Calculator figures do not follow by themselves
-    // (they live in this address's own storage; the Pay page's Move Your Pay Data card moves them).
-    // It gives the mirror NO steps and no "already installed" line: with them the card ran past a
-    // phone's screen and put its one button out of sight (measured at 393×851), and the main address
-    // shows the steps itself — its install strip at once, then this notice, for a device that is
-    // new there.
-    //
-    // ON AN iPHONE IT SAYS WHAT THE INSTALL COSTS. A Home Screen app keeps
-    // storage of its own, separate from the browser it was added from — the sign-in, the Pay
-    // Calculator's figures and these notices' own flags all stay behind — and the notice used to
-    // promise the opposite ("your saved pay figures are far less likely to be cleared"). So the iOS
-    // route adds three things: where Share is on iOS 26 (under •••), that an email or chat app has no
-    // Add to Home Screen (open the roster in Safari first), and the storage fact, with the card that
-    // carries the figures across. Android shares one storage between the browser and the app, so none
-    // of that is said there. The iOS route has no button to push out of sight; its card scrolls.
-    //
-    // ONE ASK AT A TIME with the strip: once this notice is decided, the strip and the notification
-    // ask leave the screen for the visit — and come back if the notice then cannot open, so a visit
-    // is never left with no ask at all — and once it is answered the strip does not ask
-    // again on this device. Archived on OPEN, because two of its answers leave the page or the browser.
+    // ── Put the roster on your home screen (owner, 22 Oct 2026) ── The whole case for installing, made once
+    // (the install strip, install-prompt.js, asks in one line). A ONE-OFF.
+    // ONLY WHERE THERE IS SOMETHING TO INSTALL — a phone or tablet in a browser (`installRoute()`), asked at
+    // open time; a refusal leaves it unflagged, so a member who meets the Calendar on a PC first still gets
+    // it on their phone. Offered for 90 days, then flagged silently.
+    // THIRD IN LINE, never on the load another is dismissed. The two notices it followed are RETIRED; their
+    // ends stay in `FOLLOWED_ENDS`, so `followedDone` passes on them for every device.
+    // WHAT IT SAYS DEPENDS ON THE BROWSER, chosen as it opens (Chromium's offer can arrive after the gate):
+    // one tap where Chromium handed its offer over; Share → Add to Home Screen on iOS; the browser menu
+    // elsewhere. On the GitHub Pages mirror it never says install HERE (install-prompt.js's header): it sends
+    // them to myb-roster.web.app, warning that Pay Calculator figures do not follow by themselves (the Move
+    // Your Pay Data card moves them) — with NO steps, which pushed its button off a phone screen (393×851).
+    // ON AN iPHONE IT SAYS WHAT THE INSTALL COSTS: a Home Screen app has its own storage (sign-in, pay
+    // figures, notice flags stay behind) — so the iOS route says where Share is on iOS 26 (under •••), that
+    // an email or chat app has no Add to Home Screen, and the storage fact with the card that moves the
+    // figures. Not said on Android (one shared storage).
+    // ONE ASK AT A TIME with the strip: once decided, the strip and the notification ask leave for the visit
+    // (and come back if it cannot open); once answered the strip does not ask again here. Archived on OPEN,
+    // because two answers leave the page.
     (function () {
         const NOTICE_ID   = 'install-app-2026';
         const NOTICE_DATE = '22 Oct 2026';
@@ -464,23 +388,14 @@ export function initCalendarNotices({ after } = {}) {
             releaseInstallNoticeYield);   // refused at the open: the strip and the ask come back for this visit
     }());
 
-    // ── Move to the app's main address (v26.90; owner, 26 Nov 2026) ──────────────────────────────────────────
-    //
-    // "A sequential app notice on calendar" for those still on the GitHub Pages copy: reinstall from the main address,
-    // and how to move their pay data — "encourage a few more, then mop up the stragglers so I can close the GitHub
-    // Pages version". ONLY ON THE MIRROR (`onPagesMirror`), on every kind of device there: a desk, a phone's browser
-    // and the installed app alike, which is why it is not `installRoute()` (null for a desk and the installed app).
-    // Asked at open time through the gate; a device on the main address is left unflagged, though it never changes
-    // address, so it never gets it.
-    //
-    // IN SEQUENCE, never sharing a visit: after the timetable notice (`FOLLOWS`, which itself comes after the install
-    // and vote notices until its final week) and after the install notice where that one is this device's — on the
-    // mirror it already says to install from the main address, so this is the second, fuller word. Both flags are read
-    // at WIRING time, and both ends are in `FOLLOWED_ENDS`, so neither holds it after it has ended.
-    //
-    // A ONE-OFF on the rule every notice here follows, from its posting day to the end of Thursday 31 December (owner,
-    // 26 Nov 2026). The stragglers get a RE-POST on a NEW key (the new-notice skill's first lesson): this key would hide
-    // it from everyone who closed this one. Its link leaves for the other address, so it is archived on OPEN.
+    // ── Move to the app's main address (owner, 26 Nov 2026) ── For those still on the GitHub Pages copy:
+    // reinstall from the main address and move their pay data, so the mirror can close. ONLY ON THE MIRROR
+    // (`onPagesMirror`), every kind of device there — so not `installRoute()`. Asked at open time; a
+    // main-address device is left unflagged (and never changes address).
+    // IN SEQUENCE: after the timetable notice (`FOLLOWS`) and after the install notice where that is this
+    // device's. Flags read at WIRING time; both ends in `FOLLOWED_ENDS`.
+    // A ONE-OFF to the end of Thursday 31 December (owner, 26 Nov 2026). A re-post for stragglers needs a NEW
+    // key (the new-notice skill's first lesson). Archived on OPEN (its link leaves for the other address).
     (function () {
         const DONE_KEY        = 'myb_notice_move_to_main_2026_done';
         const STARTS          = new Date(2026, 10, 26);    // local midnight, Thursday 26 November — its posting day
@@ -520,39 +435,17 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members', () => onPagesMirror() && (installNoticeDone || !installRoute()));
     }());
 
-    // ── Voting on the new link starts soon (v26.90; owner, 26 Nov 2026) ──────────────────────────────
-    //
-    // "Take down the old new links app notice and create a new one in the sequence to appear on the
-    // calendar page to say voting starts soon on which set of links will go forward and to familiarise
-    // yourself with them now. This should appear for those who see the new links page." It REPLACES the
-    // first New link notice (v25.61, 9 Nov — "See the three proposals for the new link") in its place in
-    // the queue, on a NEW key, so a member who closed that one still gets this. Nothing about how the
-    // vote is run: it is not settled (owner, 26 Nov 2026). A ONE-OFF on the rule every notice here
-    // follows — any dismissal marks it done — and its body names the menu route, so "Not now" loses
-    // nothing.
-    //
-    // ONLY WHERE THE PAGE WOULD LET THEM IN. The question is the drawer pill's own, `canOpenNewlink`
-    // (auth-policy.js), and newlink-config.test.mjs holds that to the page's door for every name on
-    // the roster — so the notice, the pill and the page cannot disagree about who it is for. Asked at
-    // OPEN time through the gate, as the Year to Date notice asks its question: a member signing in at
-    // the front door on this very load has no session at wiring time. Refused, it is left unflagged.
-    // Not newlink-config.js: newlink-boundary.test.mjs keeps the proposals' modules out of the
-    // Calendar's reach, and this needs nothing from them.
-    //
-    // IN SEQUENCE, never sharing a visit. It waits for the install notice — but only where that one is
-    // this device's to get (`installRoute()`: a phone or tablet in a browser). A desktop or the
-    // installed app never gets the install notice, so waiting for its flag there would hold this one
-    // back until both had run out; the managers this is partly for are mostly on a desktop. The flag
-    // is read at WIRING time, as every follower's is, so this never comes on the load the install
-    // notice is answered. And it is wired LAST: on a load where anything else is due, that takes the
-    // screen and this one comes back next time (openNoticeIfClear).
-    //
-    // From its posting day (`STARTS` — before it, a device is left unflagged, not dismissed) to the end
-    // of Saturday 5 December (`LAST_DAY`, the first notice's own end — owner, 26 Nov 2026), so it is gone
-    // before the timetable notice's final week, when that one stops waiting for it. Its words say
-    // what the page says and no more: the month the page gives, the number of proposals the page's
-    // heading gives, and no person (the page names who leads the change). Archived on OPEN, because the
-    // link leaves the page.
+    // ── Voting on the new link starts soon (owner, 26 Nov 2026) ── REPLACES the first New link notice in the
+    // queue, on a NEW key so a member who closed that one still gets this. Nothing about how the vote is run
+    // (not settled, owner). A ONE-OFF; its body names the menu route, so "Not now" loses nothing.
+    // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs
+    // holds it to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js:
+    // newlink-boundary.test.mjs keeps the proposals' modules out of the Calendar.
+    // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it,
+    // and the managers this is for are mostly on desktops). Flag read at WIRING time; wired LAST.
+    // From `STARTS` (before it, unflagged) to the end of Saturday 5 December (`LAST_DAY`; owner, 26 Nov
+    // 2026), gone before the timetable notice's final week. Says what the page says and no more; names no
+    // person. Archived on OPEN.
     (function () {
         const DONE_KEY        = 'myb_notice_newlink_vote_2026_done';   // NOT the first notice's key: it would hide this from all who closed that
         const STARTS          = new Date(2026, 10, 26);    // local midnight, Thursday 26 November — its posting day
@@ -584,25 +477,14 @@ export function initCalendarNotices({ after } = {}) {
             () => canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
     }());
 
-    // ── See who you're on duty with: Team Week View (owner, 27 Nov 2026) ──────────────────────────────────────────
-    //
-    // "An in sequence app notice on calendar to explain team view — see who you are on duty with or could swap shifts
-    // with." Team View is a button many members have never pressed, and it answers two questions they ask a manager
-    // instead: who am I on with, and who is off on the day I want to work. The body names where the button is, so
-    // "Not now" loses nothing, and its own button OPENS Team View on this page — a notice that only points at a
-    // control is one more thing to find.
-    //
-    // FOR MEMBERS ON THE ROSTER. An Other Staff login has no line, so "who is on with you" has no answer for them; asked
-    // at OPEN time, through the gate, because a front-door sign-in has no session at wiring time. Refused, unflagged.
-    //
-    // IN SEQUENCE, never sharing a visit: after the timetable notice (`FOLLOWS`, which itself waits for the install and
-    // New link notices until its final week), after the install notice where that one is this device's
-    // (`FOLLOWS_INSTALL`), and wired after every other notice but the Links Selector one (which follows this), so on a
-    // load where the move notice is also due on the Pages copy, that one takes the screen and this one comes back next
-    // time (openNoticeIfClear). Both followed ends are in `FOLLOWED_ENDS`, so neither holds it after it has ended.
-    //
-    // A ONE-OFF on the rule every notice here follows, from its posting day (`STARTS`) for 90 days — an explanation of
-    // a feature, not news, so it waits as long as the queue in front of it might. Archived on open.
+    // ── See who you're on duty with: Team Week View (owner, 27 Nov 2026) ── Team View answers two questions
+    // members ask a manager instead (who am I on with; who is off on the day I want). The body says where the
+    // button is, and its own button OPENS Team View.
+    // FOR MEMBERS ON THE ROSTER (an Other Staff login has no line), asked at OPEN time; refused → unflagged.
+    // IN SEQUENCE: after the timetable notice (`FOLLOWS`) and the install notice where that is this device's
+    // (`FOLLOWS_INSTALL`); wired after every other notice but the Links Selector one. Both followed ends are
+    // in `FOLLOWED_ENDS`.
+    // A ONE-OFF from `STARTS` for 90 days (an explanation, not news). Archived on open.
     (function () {
         const DONE_KEY        = 'myb_notice_team_view_2026_done';
         const STARTS          = new Date(2026, 10, 27);    // local midnight, Friday 27 November — its posting day
@@ -649,30 +531,16 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members', () => onTheRoster() && (installNoticeDone || !installRoute()));
     }());
 
-    // ── See the proposals as a calendar: the Links Selector (owner, 28 Nov 2026) ─────────────────────────────────────
-    //
-    // "An app notice in sequence in Calendar to last 2 weeks letting people know what the links selector is and providing
-    // a link to it." The page draws a proposal for the new link as the Calendar's own months, so a colleague can see what
-    // their year would look like before the choice is made — but only somebody who opens the drawer finds its pill. The
-    // body says what it is in the reader's terms (a calendar like this one, their shifts and rest days), what to choose
-    // and why the week is theirs to try (the page's own words: "Who starts on which week is decided later"), that their
-    // own roster stays as it is, and the drawer route, so "Not now" loses nothing; the link opens the page, whose own
-    // first-visit panel then takes over the explaining.
-    //
-    // FOR WHOEVER THE PAGE ADMITS (`canOpenSelector` — the drawer pill's own question, as the vote notice asks
-    // `canOpenNewlink`): never an invitation the page then refuses. Asked at OPEN time, through the gate, because a
-    // front-door sign-in has no session at wiring time; refused, unflagged.
-    //
-    // IN SEQUENCE, never sharing a visit, and LAST: after the Team View notice (`FOLLOWS`, which itself waits for the
-    // timetable notice, which waits for the vote notice until 6 December — so the vote notice always comes first), after
-    // the install notice where that one is this device's (`FOLLOWS_INSTALL`), and wired after every other notice. Team
-    // View's audience is everyone on the roster, and everyone this page admits is on the roster
-    // (calendar-notices.test.mjs holds that), so it waits for a notice that is always the member's to get. Both ends
-    // are in `FOLLOWED_ENDS`, so neither holds it after it has ended.
-    //
-    // A ONE-OFF on the rule every notice here follows, for two weeks (owner): from its posting day (`STARTS` — before it,
-    // a device is left unflagged) through the whole of Friday 11 December (`LAST_DAY`). Archived on OPEN, because the
-    // link leaves the page.
+    // ── See the proposals as a calendar: the Links Selector (owner, 28 Nov 2026) ── For two weeks: what the
+    // page is in the reader's terms, what to choose, that their own roster stays as it is, and the drawer
+    // route; the link opens the page, whose first-visit panel explains the rest.
+    // FOR WHOEVER THE PAGE ADMITS (`canOpenSelector`, the pill's own question) — never an invitation the page
+    // refuses. Asked at OPEN time; refused → unflagged.
+    // IN SEQUENCE, and LAST: after the Team View notice (`FOLLOWS`, whose audience includes everyone this
+    // page admits — calendar-notices.test.mjs holds that) and the install notice where that is this device's
+    // (`FOLLOWS_INSTALL`). Both ends in `FOLLOWED_ENDS`.
+    // A ONE-OFF from `STARTS` (before it, unflagged) through Friday 11 December (`LAST_DAY`). Archived on
+    // OPEN.
     (function () {
         const DONE_KEY        = 'myb_notice_links_selector_2026_done';
         const STARTS          = new Date(2026, 10, 28);    // local midnight, Saturday 28 November — its posting day
