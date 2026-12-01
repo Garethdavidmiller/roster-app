@@ -1,4 +1,5 @@
 // @ts-check
+// @lane unit
 /**
  * festive.test.mjs — Christmas 2026's background pattern (festive.js, shared.css): on 1–31 December 2026 by
  * London's calendar, off either side, never next year, and switched on every app page. TEMPORARY: delete with
