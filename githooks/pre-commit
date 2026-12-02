@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks that every root-level module (.js and .mjs) is listed in both AI_MAP and FILE_INDEX,
-# among the other checks below. Blocks the commit if any module is missing from either file.
+# Checks that every root-level module (.js and .mjs) is listed in FILE_INDEX, the one file catalogue,
+# among the other checks below. Blocks the commit if any module is missing from it.
 # To install: git config core.hooksPath githooks
 
 cd "$(git rev-parse --show-toplevel)"
@@ -20,16 +20,17 @@ cd "$(git rev-parse --show-toplevel)"
 # `git config core.hooksPath githooks`. Every path is now a variable, exported so the embedded
 # node scripts read the same value, and `pre-commit-parity.test.mjs` asserts each one exists — so
 # the next reorganisation fails in the test suite rather than in somebody's terminal.
-export DOC_AI_MAP="docs/AI_MAP.md"
 export DOC_CLAUDE="CLAUDE.md"
 # The one-line-per-file catalogue left CLAUDE.md on 11 Sep 2026. The module check follows it —
-# grepping CLAUDE.md for a module name now finds nothing, which would refuse every commit.
+# grepping CLAUDE.md for a module name now finds nothing, which would refuse every commit. Since
+# 2 Dec 2026 it is the ONE catalogue: the export list that was docs/AI_MAP.md's is a generated region
+# of it, so the module check and the export-drift check both read this one path.
 export DOC_FILE_INDEX="docs/FILE_INDEX.md"
 export DOC_OPERATIONS="docs/OPERATIONS_REFERENCE.md"
 export DOC_KNOWN_LIMITATIONS="docs/KNOWN_LIMITATIONS.md"
 export DOC_ROADMAP="docs/ROADMAP.md"
 
-for _doc in "$DOC_AI_MAP" "$DOC_CLAUDE" "$DOC_FILE_INDEX" "$DOC_OPERATIONS" "$DOC_KNOWN_LIMITATIONS" "$DOC_ROADMAP"; do
+for _doc in "$DOC_CLAUDE" "$DOC_FILE_INDEX" "$DOC_OPERATIONS" "$DOC_KNOWN_LIMITATIONS" "$DOC_ROADMAP"; do
   if [ ! -f "$_doc" ]; then
     echo "  pre-commit: $_doc does not exist — this hook cannot check what it cannot read."
     echo "  Fix the path at the top of githooks/pre-commit (and pre-commit-parity.test.mjs will agree)."
@@ -146,17 +147,12 @@ fi
 # The documents AS STAGED, and a mention matched as a whole file name: `grep -q picker.js` matched
 # `date-picker.js`, so a new `picker.js` passed with no entry at all — and five existing modules
 # are the tail of another's name (guide-search.js, leave-year.js, ls.js, overlay.js, session.js).
-git show ":$DOC_AI_MAP" > "$HOOK_TMP/ai-map" 2>/dev/null
 git show ":$DOC_FILE_INDEX" > "$HOOK_TMP/file-index" 2>/dev/null
 mentions() {   # mentions <file> <module name>
   grep -Eq -- "(^|[^A-Za-z0-9_.-])${2//./\\.}([^A-Za-z0-9_-]|$)" "$1"
 }
 while IFS= read -r -d '' f; do
   is_module "$f" || continue
-  if ! mentions "$HOOK_TMP/ai-map" "$f"; then
-    echo "  doc-check: $f not listed in $DOC_AI_MAP (as staged)"
-    ERRORS=$((ERRORS + 1))
-  fi
   if ! mentions "$HOOK_TMP/file-index" "$f"; then
     echo "  doc-check: $f not listed in $DOC_FILE_INDEX (as staged)"
     ERRORS=$((ERRORS + 1))
@@ -165,8 +161,8 @@ done < <(git ls-files -z -- '*.js' '*.mjs')
 
 if [ "$ERRORS" -gt 0 ]; then
   echo ""
-  echo "  Add the missing module(s) to $DOC_AI_MAP and $DOC_FILE_INDEX, stage both, then re-commit."
-  echo "  npm run generate:file-index writes the $DOC_FILE_INDEX rows from each module's header."
+  echo "  Run npm run generate:file-index — it writes the $DOC_FILE_INDEX rows from each module's header"
+  echo "  and the export lines from its code — then stage $DOC_FILE_INDEX and re-commit."
   exit 1
 fi
 
@@ -258,10 +254,10 @@ else
 fi
 
 # Export-drift same-commit check — if a staged JS module CHANGES its exported
-# surface (adds, removes or renames a symbol) vs HEAD, AI_MAP.md must be updated
-# in the SAME commit. Generalises the module add/remove rule at the top of this
-# hook to cover changed exports (the gap that let applyHuddleButtonState linger
-# in the docs after v12.57).
+# surface (adds, removes or renames a symbol) vs HEAD, FILE_INDEX.md's generated export
+# lines must be updated in the SAME commit (they were AI_MAP.md's until 2 Dec 2026).
+# Generalises the module add/remove rule at the top of this hook to cover changed
+# exports (the gap that let applyHuddleButtonState linger in the docs after v12.57).
 #
 # ⚠ IT USED TO CHECK ONLY REMOVALS, AND THAT WAS THE WHOLE BUG (v21.63). The hook was
 # written in response to a REMOVAL, so it computed `removed` and stopped — an export
@@ -277,11 +273,11 @@ if [[ -n "$HAVE_NODE" ]]; then
 const { execSync } = require('child_process');
 const sh = c => { try { return execSync(c, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }); } catch { return null; } };
 
-// The path comes from the hook's own DOC_AI_MAP, never a literal — the heredoc is quoted, so an
+// The path comes from the hook's own DOC_FILE_INDEX, never a literal — the heredoc is quoted, so an
 // interpolated path would be a second copy free to drift from the first.
-const AI_MAP = process.env.DOC_AI_MAP;
+const INDEX = process.env.DOC_FILE_INDEX;
 const list = (/** @type {string} */ v) => (process.env[v] || '').split('\n').filter(Boolean);
-const aiMapStaged = list('STAGED_FILES').includes(AI_MAP);
+const indexStaged = list('STAGED_FILES').includes(INDEX);
 // The modules the hook selected once (is_module), so this and the listing check agree; a renamed
 // one is compared with its OLD path at HEAD, not skipped as new.
 const jsFiles = list('STAGED_MODULES');
@@ -296,7 +292,7 @@ function exportsOf(src) {
     // export { a, b as c } and re-exports export { x as y } from '...'.
     // Re-exported names are part of the module's documented surface too
     // (e.g. firebase-client.js re-exports the Firestore helpers listed in
-    // AI_MAP), so removing one should also trip this gate.
+    // the export lines), so removing one should also trip this gate.
     const blockRe = /export\s*\{([^}]*)\}/g;
     while ((m = blockRe.exec(src))) {
         for (const part of m[1].split(',')) {
@@ -328,30 +324,30 @@ for (const f of jsFiles) {
     if (changes.length) offenders.push({ f, changes, names: [...removed, ...added] });
 }
 
-if (offenders.length && !aiMapStaged) {
+if (offenders.length && !indexStaged) {
     for (const o of offenders) process.stderr.write(`  export-drift: changed export(s) in ${o.f}: ${o.changes.join(', ')}\n`);
     process.stderr.write('\n  An added, removed or renamed export changes the module documented API.\n');
-    process.stderr.write(`  Run: npm run generate:ai-map — it rewrites the export lines in ${AI_MAP} from the code —\n`);
+    process.stderr.write(`  Run: npm run generate:file-index — it rewrites the export lines in ${INDEX} from the code —\n`);
     process.stderr.write('  and stage the result in the SAME commit (and CLAUDE.md if its file-structure line names the export).\n');
     process.exit(1);
 }
 
-// …and STAGING AI_MAP is not the same as DOCUMENTING the change (v21.63). The old gate
-// was satisfied by any AI_MAP edit at all, which is how commit 07f28d9 shipped three new
-// `override-utils.js` exports with an AI_MAP diff that touched only an unrelated heading.
-// Require the staged AI_MAP diff to at least MENTION the module or one of the changed
+// …and STAGING the index is not the same as DOCUMENTING the change (v21.63). The old gate
+// was satisfied by any edit to the export catalogue at all, which is how commit 07f28d9 shipped three
+// new `override-utils.js` exports with a diff that touched only an unrelated heading.
+// Require the staged index diff to at least MENTION the module or one of the changed
 // symbols. Deliberately a mention and not a section-diff: cheap, no false positives worth
 // the noise, and it closes the "edited something else entirely" hole.
 if (offenders.length) {
-    const aiDiff = sh(`git diff --cached -U0 -- "${AI_MAP}"`) || '';
+    const indexDiff = sh(`git diff --cached -U0 -- "${INDEX}"`) || '';
     const unmentioned = offenders.filter(o =>
-        !aiDiff.includes(o.f) && !o.names.some(n => aiDiff.includes(n)));
+        !indexDiff.includes(o.f) && !o.names.some(n => indexDiff.includes(n)));
     if (unmentioned.length) {
         for (const o of unmentioned) {
-            process.stderr.write(`  export-drift: ${AI_MAP} is staged but never mentions ${o.f} or ${o.changes.join(', ')}\n`);
+            process.stderr.write(`  export-drift: ${INDEX} is staged but never mentions ${o.f} or ${o.changes.join(', ')}\n`);
         }
-        process.stderr.write(`\n  Staging ${AI_MAP} is not the same as documenting the change.\n`);
-        process.stderr.write('  Run: npm run generate:ai-map, and stage what it writes.\n');
+        process.stderr.write(`\n  Staging ${INDEX} is not the same as documenting the change.\n`);
+        process.stderr.write('  Run: npm run generate:file-index, and stage what it writes.\n');
         process.exit(1);
     }
 }
@@ -479,7 +475,7 @@ fi
 # Documentation 0.10-checkpoint — BLOCKING for every versioned .md doc.
 # Each doc's version stamp must be at least the latest 0.10 milestone at or below
 # APP_VERSION. Mirrors sw-asset-check.test.mjs exactly, so a missed doc sweep fails
-# at commit time locally, not only in CI. Covers ALL the docs, not just AI_MAP.
+# at commit time locally, not only in CI. Covers ALL the stamped docs, not just one.
 # Read AS STAGED, like every check above: the commit is what has to be swept.
 if [[ -n "$HAVE_NODE" ]]; then
   node - << 'NODEEOF'
@@ -502,7 +498,6 @@ const milestoneStr = `v${(milestone / 100).toFixed(2)}`;
 
 const DOCS = [
     { file: process.env.DOC_CLAUDE,            re: /Documentation milestone[^`]*`(\d+\.\d+)`/ },
-    { file: process.env.DOC_AI_MAP,            re: /Last updated:[^\n]*?v(\d+\.\d+)/ },
     { file: process.env.DOC_OPERATIONS,        re: /Last updated:[^\n]*?v(\d+\.\d+)/ },
     { file: process.env.DOC_KNOWN_LIMITATIONS, re: /Last updated:[^\n]*?v(\d+\.\d+)/ },
     { file: process.env.DOC_ROADMAP,           re: /Last updated:[^\n]*?v(\d+\.\d+)/ },
@@ -545,10 +540,12 @@ fi
 # what its file already holds fails the moment it lands, not ten minutes later in CI.
 # A commit that only DELETES a capped document is measured too (review, 30 Nov 2026): its cap left behind
 # fails "names a document that is gone", and STAGED_FILES holds no deleted path.
-if [[ -n "$HAVE_NODE" ]] && grep -qE '\.(md|css)$|^test/(doc-size|stylesheet)-ratchet\.test\.mjs$' <<< "$STAGED_FILES$STAGED_DELETED"; then
+# The two tests measure through scripts/ratchet-rules.mjs (shared with `npm run ratchets:update`), so it is
+# copied out with them, as staged, and a change to it alone runs this step too.
+if [[ -n "$HAVE_NODE" ]] && grep -qE '\.(md|css)$|^test/(doc-size|stylesheet)-ratchet\.test\.mjs$|^scripts/ratchet-rules\.mjs$' <<< "$STAGED_FILES$STAGED_DELETED"; then
   SIZE_TREE="$HOOK_TMP/sizes/"
   git ls-files -z -- 'docs/*.md' '.claude/rules/*.md' '.claude/skills/*/SKILL.md' README.md '*.css' \
-      test/doc-size-ratchet.test.mjs test/stylesheet-ratchet.test.mjs \
+      test/doc-size-ratchet.test.mjs test/stylesheet-ratchet.test.mjs scripts/ratchet-rules.mjs \
     | xargs -0 -r git checkout-index --prefix="$SIZE_TREE" --
   if ! SIZE_OUT=$(node --test "${SIZE_TREE}test/doc-size-ratchet.test.mjs" "${SIZE_TREE}test/stylesheet-ratchet.test.mjs" 2>&1); then
     echo ""

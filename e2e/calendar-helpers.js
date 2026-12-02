@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * calendar-helpers.js — what more than one of the Calendar specs (e2e/calendar-*.spec.js) needs. Not a
  * spec, and it holds no test.
@@ -7,6 +8,7 @@
  */
 import { expect } from './fixtures.js';
 
+/** @param {import('@playwright/test').Page} page */
 export async function openGuideSearch(page) {
     await page.goto('/');
     await expect(page.locator('#teamMemberSelect option').first()).toBeAttached();

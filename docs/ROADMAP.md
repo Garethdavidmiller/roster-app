@@ -651,8 +651,8 @@ safest made inside a change that needs it, and tested by it. The reviewer advise
 
 **How:** the pattern is already in the repo. The rules move to a pure module tested in Node, and the
 page keeps the wiring (`pdf-viewer-core.js`, `calendar-access-core.js`, `paycalc-calc.js`). One
-seam per change, not a rewrite; `FILE_INDEX.md` and `AI_MAP.md` change in the same commit (the
-pre-commit hook enforces both).
+seam per change, not a rewrite; `FILE_INDEX.md` changes in the same commit (`npm run
+generate:file-index`; the pre-commit hook enforces it).
 
 **Success:** the touched file is smaller, what moved has Node tests of its own, and no browser test
 had to change.
@@ -751,4 +751,4 @@ both would need the governance gate answered before that changed.
 | The annual leave uploader, phase by phase | this file → NOW (Phase 3); what is settled: `DECISIONS.md` → The annual leave uploader |
 | Active constraints and accepted limitations | `KNOWN_LIMITATIONS.md` |
 | Backup, rollback and disaster recovery | `RECOVERY_RUNBOOK.md` |
-| Implementation specs (schema, functions, auth) | `docs/DATA_MODEL.md` (schema), `CLAUDE.md`, `.claude/rules/*`, and each module's header (`AI_MAP.md` routes to it) |
+| Implementation specs (schema, functions, auth) | `docs/DATA_MODEL.md` (schema), `CLAUDE.md`, `.claude/rules/*`, and each module's header (`FILE_INDEX.md` routes to it) |

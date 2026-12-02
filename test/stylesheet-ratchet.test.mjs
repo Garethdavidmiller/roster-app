@@ -19,6 +19,9 @@
  *     is banked as headroom and the ratchet loosens while appearing to hold;
  *   · a sheet crossing LARGE_THRESHOLD without a line here fails — becoming large is a decision.
  *
+ * **The figures are written by `npm run ratchets:update`**, which lowers each cap to that rule for the
+ * sheet's size and never raises one — a raise stays the deliberate edit described below.
+ *
  * ── WHAT A GOOD RESPONSE LOOKS LIKE WHEN THIS FAILS ────────────────────────────────────────────
  *
  * CSS has no "extract the rule into a testable module", so the three responses are different here:
@@ -35,17 +38,13 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { REPO_ROOT_URL, readRepoFile, countLines, LARGE_THRESHOLD, stylesheets } from '../scripts/ratchet-rules.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
-
-const here = new URL('.', REPO_ROOT_URL);
+// Tests live in test/ but address files from the repository root (moved 24 Nov 2026). How a sheet is
+// measured and LARGE_THRESHOLD (below it a stylesheet is free to grow — the same figure as the module
+// ratchet's) are scripts/ratchet-rules.mjs's, shared with `npm run ratchets:update`.
 /** Newline count — what `wc -l` reports, and what the caps below were measured with. */
-const lines = (/** @type {string} */ f) => (readFileSync(new URL(f, here), 'utf8').match(/\n/g) || []).length;
-
-/** Below this a stylesheet is free to grow. The same figure as the module ratchet's. */
-const LARGE_THRESHOLD = 900;
+const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_URL));
 
 /**
  * Measured on 3 Nov 2026 with v25.22 in, + 50, rounded up to the next 50. ⚠️ THESE MAY ONLY GO DOWN.
@@ -144,8 +143,8 @@ describe('an already-large stylesheet may not get larger', () => {
     }
 
     test('every large stylesheet is IN the table — a new one is a decision, not an accident', () => {
-        const untracked = readdirSync(here)
-            .filter(f => f.endsWith('.css') && !(f in CAPS) && lines(f) > LARGE_THRESHOLD);
+        const untracked = stylesheets()
+            .filter(f => !(f in CAPS) && lines(f) > LARGE_THRESHOLD);
         assert.deepEqual(untracked, [],
             `these stylesheets have crossed ${LARGE_THRESHOLD} lines and are not capped:\n  `
             + untracked.map(f => `${f} (${lines(f)})`).join('\n  '));

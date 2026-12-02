@@ -140,7 +140,7 @@ export function devServerPort(base) {
  * port changed in one and not the other is a readiness probe that hangs rather than an error.
  *
  * @param {number} base
- * @returns {{ baseURL: string, webServer: { command: string, url: string, reuseExistingServer: boolean }, globalSetup: string }}
+ * @returns {{ baseURL: string, webServer: { command: string, cwd: string, url: string, reuseExistingServer: boolean }, globalSetup: string }}
  */
 export function devServer(base) {
     const port = devServerPort(base);

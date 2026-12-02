@@ -35,7 +35,7 @@ const isResting = s => s === 'RD' || s === 'OFF';
 /**
  * The first date from `from` — never a Sunday, a bank holiday or one already used — whose pattern
  * shift passes `want`.
- * @param {any} m @param {string} from @param {(shift: string) => boolean} want @param {string[]} [not]
+ * @param {import('../roster-data.js').TeamMember} m @param {string} from @param {(shift: string) => boolean} want @param {string[]} [not]
  */
 export function findDay(m, from, want, not = []) {
     for (let d = from, i = 0; i < 300; d = nextDay(d), i++) {
@@ -55,7 +55,7 @@ const alRecord = (name, date, createdAt = 1_770_000_000_000) => ({ id: `${name}|
  * A person whose figures agree with their own grid days, and whose allowance is the app's own — or
  * `off` days more than it, for the case of an allowance the two sides disagree about — with `lump`
  * days over quota in column E and no date, which no record can be checked against.
- * @param {number} year @param {any} m @param {number} used @param {number} [off] @param {number} [lump]
+ * @param {number} year @param {import('../roster-data.js').TeamMember} m @param {number} used @param {number} [off] @param {number} [lump]
  */
 function person(year, m, used, off = 0, lump = 0) {
     const allowance = (entitlementFor(m, year) ?? 32) + off;

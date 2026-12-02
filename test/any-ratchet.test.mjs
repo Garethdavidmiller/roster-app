@@ -32,17 +32,19 @@
  * ceiling left above the count banks the saving as headroom, and the next `any` would spend it
  * silently. A file not in the table holds none. A NEW module that takes code from a listed one (a
  * split) carries its `{any}` with it: move the figure across, so the total does not rise.
+ *
+ * **The figures are written by `npm run ratchets:update`**, which lowers each to its file's count (and
+ * drops a figure that reaches 0, or names a file that is gone) and never raises one: a new `{any}`, a
+ * split's figure moved across included, stays a deliberate edit.
  */
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { REPO_ROOT_URL, readRepoFile, servedScripts, countAny, countOptOuts } from '../scripts/ratchet-rules.mjs';
 
-// Tests live in test/ but address files from the repository root.
-const REPO_ROOT = new URL('../', import.meta.url);
-
-/** Root scripts that are tooling, not shipped (Firebase Hosting's ignore list). */
-const NOT_SERVED = new Set(['eslint.config.js']);
+// Tests live in test/ but address files from the repository root. WHICH scripts are served (the root
+// `*.js` but eslint.config.js, and `functions/*.js`) and how each is counted are
+// scripts/ratchet-rules.mjs's, shared with `npm run ratchets:update` so the two cannot disagree.
 
 /** Each served script's `{any}` count, 1 Dec 2026. A file not listed holds none. */
 const ANY_CEILINGS = {
@@ -216,15 +218,9 @@ const OPT_OUT_CEILINGS = {
     'huddle.js':          1,
 };
 
-const SCANNED = [
-    ...readdirSync(REPO_ROOT).filter(f => f.endsWith('.js') && !NOT_SERVED.has(f)),
-    ...readdirSync(new URL('functions/', REPO_ROOT)).filter(f => f.endsWith('.js')).map(f => `functions/${f}`),
-].sort();
+const SCANNED = servedScripts();
 
-const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT), 'utf8');
-const countAny = (/** @type {string} */ src) => src.split('{any}').length - 1;
-/** A directive opens its comment; a line that only MENTIONS one (calendar-huddle-viewer.js names purify's) is prose. */
-const countOptOuts = (/** @type {string} */ src) => (src.match(/^\s*(\/\/|\/\*+)\s*@ts-(ignore|expect-error|nocheck)\b/gm) || []).length;
+const read = (/** @type {string} */ f) => readRepoFile(f, REPO_ROOT_URL);
 
 /**
  * Every file whose count differs from its figure, and every figure naming a file that is gone.

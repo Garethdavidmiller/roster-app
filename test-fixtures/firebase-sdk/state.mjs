@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * state.mjs — the one shared record behind the fake Firebase SDK (firebase-client.test.mjs).
  *

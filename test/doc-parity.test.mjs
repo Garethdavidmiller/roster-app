@@ -5,7 +5,7 @@
  *
  * ── WHY A REVIEW IS NOT ENOUGH ──────────────────────────────────────────────────────────────────
  *
- * `sw-asset-check.test.mjs` already forces the five versioned docs to be **re-stamped** at every
+ * `sw-asset-check.test.mjs` already forces the four versioned docs to be **re-stamped** at every
  * 0.10 milestone, and `githooks/pre-commit` enforces the same locally. That is a prompt to look; it
  * verifies nothing. And the record shows looking is not sufficient — every one of these shipped and
  * was found by a human reading, not by a gate:
@@ -32,7 +32,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { NAV_GUIDES } from '../nav-destinations.js';
+import { EXPORT_LINE, EXPORTS_START, EXPORTS_END, renderExports, modulePaths } from '../scripts/module-exports.mjs';
+import { diskOf } from '../scripts/generate-file-index.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -45,7 +48,6 @@ const FILE_INDEX = read('./docs/FILE_INDEX.md');
 // ROUTED anywhere?" must read BOTH, or the split would silently un-route ~430 files — which is the
 // one way this move could have gone wrong and left every suite green.
 const ROUTING = CLAUDE + '\n' + FILE_INDEX;
-const AI_MAP = read('./docs/AI_MAP.md');
 
 /** Strip fenced code and inline code so a name inside an example is not read as a listing. */
 const prose = (/** @type {string} */ s) => s.replace(/```[\s\S]*?```/g, ' ');
@@ -90,16 +92,16 @@ const NOT_ROUTED = new Set([
 
 const rootFiles = readdirSync(new URL('.', REPO_ROOT_URL))
     .filter(f => (f.endsWith('.js') || f.endsWith('.mjs')) && !NOT_ROUTED.has(f));
-// `playwright.*.mjs` are test-runner CONFIG, routed from CLAUDE.md's tree. AI_MAP is a module map
-// and correctly does not carry them — requiring it would be asking the map to describe the harness.
+// `playwright.*.mjs` are test-runner CONFIG, routed from the tree. The export list is a list of MODULES
+// and correctly does not carry them — requiring it would be asking it to describe the harness.
 const modules = rootFiles.filter(f => !f.includes('.test.') && !f.startsWith('playwright.'));
 // The unit suites live in test/ since 24 Nov 2026; nothing named *.test.* is left at the root.
 const tests = readdirSync(new URL('./test/', REPO_ROOT_URL)).filter(f => f.endsWith('.test.mjs'));
 
-// MODULES in both the routing docs (CLAUDE.md + FILE_INDEX.md) and AI_MAP; TESTS in the routing docs
-// only. That asymmetry is the real convention, not a concession: AI_MAP hangs a test off the module
-// it covers ("Tested by x.test.mjs"), which the cross-cutting parity suites have no module to hang
-// from. Requiring them there would force a fictional owner for each, which is worse than not listing them.
+// MODULES have a row AND an export line (contracts 1c, 1d and 1e); TESTS are routed only. That asymmetry
+// is the real convention, not a concession: a module's row hangs a test off the module it covers
+// ("Tested by x.test.mjs"), which the cross-cutting parity suites have no module to hang from. Requiring
+// them on the export list would force a fictional owner for each, which is worse than not listing them.
 
 // ── KNOWN_LIMITATIONS.md STATES WHAT IS STILL TRUE ─────────────────────────────────────────────
 //
@@ -139,12 +141,12 @@ test('KNOWN_LIMITATIONS.md headings state what is still true', () => {
         'genuinely still live:\n  ' + offenders.join('\n  '));
 });
 
-test('every root MODULE is listed in CLAUDE.md and AI_MAP.md', () => {
-    const missing = modules
-        .filter(f => !listed(ROUTING, f) || !listed(AI_MAP, f))
-        .map(f => `${f} — missing from ${!listed(ROUTING, f) ? 'docs/FILE_INDEX.md' : ''}${!listed(ROUTING, f) && !listed(AI_MAP, f) ? ' + ' : ''}${!listed(AI_MAP, f) ? 'docs/AI_MAP.md' : ''}`);
+test('every root MODULE is listed in CLAUDE.md or FILE_INDEX.md', () => {
+    // There were two catalogues until 2 Dec 2026 and this asked for both; the export list that was the
+    // second one's job is now FILE_INDEX's own generated region, held by contracts 1c and 1d below.
+    const missing = modules.filter(f => !listed(ROUTING, f)).map(f => `${f} — missing from docs/FILE_INDEX.md`);
     assert.deepEqual(missing, [],
-        'these modules are not routed from both docs, so nothing points a reader at them:\n  ' +
+        'these modules are not routed, so nothing points a reader at them:\n  ' +
         missing.join('\n  '));
 });
 
@@ -183,7 +185,7 @@ test('a doc that says "`symbol` in `file.js`" is right about the file', () => {
     const claims = [];
     // The two area REFERENCE docs joined 26 Nov 2026, the day they were split out of link-designer.md and
     // paycalc.md: the routing claims moved with the text, and this guard follows them, for the reason above.
-    for (const doc of ['./CLAUDE.md', './docs/AI_MAP.md', './docs/FILE_INDEX.md',
+    for (const doc of ['./CLAUDE.md', './docs/FILE_INDEX.md',
         './docs/LINK_DESIGNER_REFERENCE.md', './docs/PAYCALC_REFERENCE.md', './docs/PAYCALC_BACKPAY.md',
         ...readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(f => f.endsWith('.md')).sort()
             .map(f => `./.claude/rules/${f}`)]) {
@@ -294,53 +296,46 @@ test('the file list itself is non-empty — guard the guard', () => {
     // SHORTENED — the one change these files most need. What a vacuous pass actually requires is a
     // read that returned the wrong thing, so ask for the shape each one must have.
     assert.match(CLAUDE, /^## Project identity/m, 'CLAUDE.md came back without its identity section');
-    assert.ok((AI_MAP.match(/^### `/gm) || []).length > 60, 'AI_MAP.md came back with almost no module entries');
     assert.ok((FILE_INDEX.match(/^├── /gm) || []).length > 60, 'FILE_INDEX.md came back with almost no file rows');
+    assert.ok(FILE_INDEX.split('\n').filter(l => EXPORT_LINE.test(l)).length > 60, 'FILE_INDEX.md came back with almost no export lines');
 });
 
-// ── CONTRACT 1d: AI_MAP gives every module its OWN ENTRY, not merely a mention ─────────────────
+// ── CONTRACT 1d: every module has its OWN EXPORT LINE, not merely a mention ─────────────────────
 //
-// Contract 1 asks whether a module's NAME appears in AI_MAP.md. That is satisfied by a row in the
-// quick-decision table, or by a passing reference inside another module's entry — neither of which
-// is the thing AI_MAP exists to provide. CLAUDE.md's tree says "See AI_MAP.md for full module
-// descriptions and export lists", so a module with no entry is a routing DEAD END reached through a
-// pointer that promised otherwise, and contract 1 goes green over it.
+// A module's name appearing in the catalogue is satisfied by a task-table row or by a passing reference
+// in another file's row — neither of which says what the module exports. Measured 8 Sep 2026: FOUR
+// modules had no entry of their own in the export catalogue of the day (`install-prompt.js`,
+// `text-scale.js`, `admin-boot.js`, `settings-boot.js`), each a routing dead end reached through a
+// pointer that promised otherwise.
 //
-// Measured 8 Sep 2026, auditing the file: FOUR modules had no entry. `install-prompt.js` and
-// `text-scale.js` appeared only as a quick-table row, though both carry real design reasoning that
-// CLAUDE.md's tree routes to at length. `admin-boot.js` and `settings-boot.js` had nothing at all,
-// while three of their four identical siblings each carried a near-identical paragraph — an
-// incomplete set and a fact written three times, which is the pair of failures this file's own
-// size section keeps arguing against.
-//
-// Headings may GROUP modules (`a.js` / `b.js` / `c.js`), which is how the six boot shims and the
-// Overtime cluster are entried, so the check reads every backticked module name out of every `###`
-// heading rather than expecting one heading per file.
-test('every module has its own AI_MAP entry, not just a mention', () => {
-    const entried = new Set();
-    for (const [, heading] of AI_MAP.matchAll(/\n### (.+)/g)) {
-        for (const [, mod] of heading.matchAll(/`(?:functions\/)?([A-Za-z0-9_.-]+\.m?js)`/g)) entried.add(mod);
-    }
-    assert.ok(entried.size > 100, `only ${entried.size} entried modules — the heading scan is wrong`);
+// The list is generated now (contract 1c), so a module could only lack a line if the generator's idea
+// of "a module" drifted from this test's. This reads the folders itself, rather than asking the
+// generator, so that drift fails here instead of agreeing with itself.
+test('every module has its own export line in FILE_INDEX.md, not just a mention', () => {
+    const lines = FILE_INDEX.split('\n');
+    const region = lines.slice(lines.indexOf(EXPORTS_START) + 1, lines.indexOf(EXPORTS_END));
+    const lined = new Set(region.filter(l => EXPORT_LINE.test(l)).map(l => /^- `([^`]+)`/.exec(l)?.[1]));
+    assert.ok(lined.size > 100, `only ${lined.size} export lines — the region scan is wrong`);
 
     const modules = [
-        ...readdirSync(new URL('.', REPO_ROOT_URL)),
-        ...readdirSync(new URL('./functions/', REPO_ROOT_URL)),
-    ].filter(f => f.endsWith('.js') && !f.endsWith('.test.js') && !NOT_ROUTED.has(f));
+        ...readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.js') && !NOT_ROUTED.has(f)),
+        ...readdirSync(new URL('./functions/', REPO_ROOT_URL)).filter(f => f.endsWith('.js') && !f.endsWith('.test.js')).map(f => `functions/${f}`),
+    ];
     assert.ok(modules.length > 100, `only ${modules.length} modules found — the scan is wrong`);
 
-    const noEntry = modules.filter(m => !entried.has(m)).sort();
-    assert.deepEqual(noEntry, [],
-        'these modules are NAMED in AI_MAP.md but have no entry of their own, so a reader sent ' +
-        'there for the full description finds a table row or somebody else\'s paragraph:\n  ' +
-        noEntry.join('\n  ') +
-        '\nGive each one a `### ` entry, or add it to an existing grouped heading.');
+    const noLine = modules.filter(m => !lined.has(m)).sort();
+    assert.deepEqual(noLine, [],
+        'these modules have no export line in docs/FILE_INDEX.md, so a reader looking up what one exports ' +
+        'finds nothing:\n  ' + noLine.join('\n  ') + '\nRun `npm run generate:file-index` and commit what it writes.');
 });
 
-// ── AN AI_MAP ENTRY IS A ROUTING CARD, NOT A HISTORY ────────────────────────────────────────────
+// ── A GROUP NOTE IS A ROUTING CARD, NOT A HISTORY ───────────────────────────────────────────────
 //
-// An entry is the module's purpose and where its rules live; the reasoning is the module's own header,
-// the history is git log, and the export list is GENERATED (contract 1c). One pass on 7 Nov 2026 took
+// FILE_INDEX's "Notes on files that work as a group" are the few entries a one-line row cannot hold —
+// a queue that spans four modules, the rules files, the stylesheets. They came from the export catalogue
+// (`docs/AI_MAP.md`) when it merged into FILE_INDEX (2 Dec 2026), and keep its cap. An entry is a
+// group's purpose and where its rules live; the reasoning is the files' own headers, the history is git
+// log, and the export list is GENERATED (contract 1c). One pass on 7 Nov 2026 took
 // the map from about 757,000 characters to 326,000 and set a 5,000-character cap per entry; the second,
 // on 17 Nov 2026, cut every entry to a routing card, moving any reasoning the header lacked into it.
 //
@@ -352,10 +347,10 @@ test('every module has its own AI_MAP entry, not just a mention', () => {
 // FILE_INDEX row alone, so a module entry is its heading and its generated export line, and the
 // entries left with a note are the few that are not one module (the largest, 712).
 const AIMAP_ENTRY_CAP = 750;
-test('no AI_MAP entry outgrows a routing card', () => {
+test('no group note outgrows a routing card', () => {
     const entries = [];
     let cur = null;
-    for (const line of AI_MAP.split('\n')) {
+    for (const line of FILE_INDEX.split('\n')) {
         if (line.startsWith('### ')) {
             if (cur) entries.push(cur);
             cur = { head: line.slice(4), text: line + '\n' };
@@ -367,13 +362,13 @@ test('no AI_MAP entry outgrows a routing card', () => {
         }
     }
     if (cur) entries.push(cur);
-    assert.ok(entries.length > 150, `only ${entries.length} AI_MAP entries read — the splitter is broken`);
+    assert.ok(entries.length > 5, `only ${entries.length} group notes read — the splitter is broken`);
     const over = entries
-        .map(e => ({ head: e.head, size: [...e.text.split('\n').filter(l => !/^- \*\*Exports(?: of `[^`]+`)?:\*\* /.test(l)).join('\n')].length }))
+        .map(e => ({ head: e.head, size: [...e.text].length }))
         .filter(e => e.size > AIMAP_ENTRY_CAP)
         .map(e => `${e.head.slice(0, 80)} — ${e.size} characters`);
     assert.deepEqual(over, [],
-        `these AI_MAP entries are over the ${AIMAP_ENTRY_CAP}-character cap:\n  ${over.join('\n  ')}\n` +
+        `these group notes are over the ${AIMAP_ENTRY_CAP}-character cap:\n  ${over.join('\n  ')}\n` +
         'Move the reasoning into the module header and leave a pointer; drop version stamps and ' +
         'release history (git log holds it). Do not raise the cap to fit.');
 });
@@ -383,7 +378,7 @@ test('no AI_MAP entry outgrows a routing card', () => {
 // Contract 1 reads FILE_INDEX as one string, so a module whose row was deleted or renamed still
 // passes while any OTHER row names it — `trains-change.js` is named in `trains-app.js`'s row, and
 // renaming its own row to `trains-chang.js` left this file green (whole-app review, I7). That is
-// the AI_MAP dead end contract 1d closed, in the other routing doc.
+// the dead end contract 1d closes for the export list, in the tree.
 //
 // "Its own row" means the FIRST file a tree row names. Test files are left out: they are grouped
 // onto shared rows by convention, which is why contract 1 checks them as a substring.
@@ -443,7 +438,7 @@ const OWNED_COUNTS = [
 ];
 
 /** The docs a staff member or a session actually reads. Plans record history and are exempt. */
-const LIVE_DOCS = ['./CLAUDE.md', './docs/AI_MAP.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS.md',
+const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS.md',
     // DATA_MODEL.md joined on the day it was split out of CLAUDE.md. Material does not stop being
     // live because it moved to a quieter file, and a schema document is exactly where a hardcoded
     // count would go unread for longest — it is consulted a field at a time, so nobody reads far
@@ -490,29 +485,48 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/AI_MAP.md', './docs/ROADMAP.md', './do
     // folder, a new rule file (operations.md, that day) is under this guard the moment it exists.
     ...readdirSync('./.claude/rules').filter(f => f.endsWith('.md')).sort().map(f => `./.claude/rules/${f}`)];
 
-// ── CONTRACT 1c: AI_MAP's export lines ARE the code's exports — generated, never hand-kept ──────
+// ── CONTRACT 1c: the export lines ARE the code's exports — generated, never hand-kept ──────────
 //
-// At v21.62 70 exports (8.6% of the surface) had no mention in the map, because the pre-commit hook
-// checked only REMOVED exports; this contract was then a backstop asking that every root export be
-// named somewhere. On 17 Nov 2026 the map's export lists stopped being prose: `npm run
-// generate:ai-map` writes one `- **Exports:**` line per module from the code (scripts/ai-map-lib.mjs
-// owns the format), so a list can no longer be missing a name, carry a deleted one, or disagree with
-// the module. What is left to check is that somebody RAN it, which is this test — the same shape as
-// guide-index-parity for the search index. It covers the Functions modules too, which the old
-// contract never read.
-test('AI_MAP\'s export lines match the code (npm run generate:ai-map)', async () => {
-    const { renderAiMap, EXPORT_LINE } = await import('../scripts/ai-map-lib.mjs');
-    const expected = renderAiMap(AI_MAP, p => read('./' + p));
-    const have = AI_MAP.split('\n'), want = expected.split('\n');
+// At v21.62 70 exports (8.6% of the surface) had no mention in the export catalogue, because the
+// pre-commit hook checked only REMOVED exports. On 17 Nov 2026 the export lists stopped being prose: a
+// generator writes one line per module from the code (scripts/module-exports.mjs owns the format), so a
+// list can no longer be missing a name, carry a deleted one, or disagree with the module. What is left to
+// check is that somebody RAN it, which is this test — the same shape as guide-index-parity for the search
+// index. Since 2 Dec 2026 the lines are a region of FILE_INDEX.md, written by `npm run generate:file-index`
+// (they were `docs/AI_MAP.md`'s, with a command of their own). It covers the Functions modules too.
+test('FILE_INDEX\'s export lines match the code (npm run generate:file-index)', () => {
+    const disk = diskOf(fileURLToPath(REPO_ROOT_URL));
+    const expected = renderExports(FILE_INDEX, modulePaths(disk), disk.read);
+    const have = FILE_INDEX.split('\n'), want = expected.split('\n');
     const diff = [];
     for (let i = 0; i < Math.max(have.length, want.length) && diff.length < 8; i++) {
-        if (have[i] !== want[i]) diff.push(`line ${i + 1}:\n    map:  ${(have[i] ?? '(none)').slice(0, 140)}\n    code: ${(want[i] ?? '(none)').slice(0, 140)}`);
+        if (have[i] !== want[i]) diff.push(`line ${i + 1}:\n    index: ${(have[i] ?? '(none)').slice(0, 140)}\n    code:  ${(want[i] ?? '(none)').slice(0, 140)}`);
     }
     assert.deepEqual(diff, [],
-        'docs/AI_MAP.md\'s export lines are stale — run `npm run generate:ai-map` and commit the result:\n  '
+        'docs/FILE_INDEX.md\'s export lines are stale — run `npm run generate:file-index` and commit the result:\n  '
         + diff.join('\n  '));
     // Guard the guard: the lines must exist, or a renderer that silently wrote nothing would pass.
-    assert.ok(have.filter(l => EXPORT_LINE.test(l)).length > 250, 'AI_MAP has almost no generated export lines');
+    assert.ok(have.filter(l => EXPORT_LINE.test(l)).length > 250, 'FILE_INDEX has almost no generated export lines');
+});
+
+// ── CONTRACT 1f: the task table sends a reader to files that EXIST ──────────────────────────────
+//
+// "Which file for a task" is hand-written, so nothing regenerates it when a file is renamed or deleted:
+// a row naming a file that has gone is a route to nowhere that reads exactly like a good one. Every
+// backticked file name in the table must be on disk — at the path it gives, or, named bare, at the
+// root or under `functions/`, `scripts/`, `docs/`, `test/`, `e2e/` or `.claude/rules/`.
+test('every file the task table names exists', () => {
+    const lines = FILE_INDEX.split('\n');
+    const at = lines.indexOf('## Which file for a task');
+    assert.ok(at >= 0, 'the task table\'s heading was not found');
+    const rows = [];
+    for (let i = at + 1; i < lines.length && !lines[i].startsWith('## '); i++) if (lines[i].startsWith('| ')) rows.push(lines[i]);
+    assert.ok(rows.length > 80, `only ${rows.length} task-table rows read — the table scan is wrong`);
+    const named = rows.flatMap(r => [...r.matchAll(/`([\w./-]+\.(?:m?js|html|css|md|json|rules))`/g)].map(m => m[1]));
+    assert.ok(named.length > 150, `only ${named.length} file names read from the task table — the pattern is wrong`);
+    const here = (/** @type {string} */ p) => existsSync(new URL(p, REPO_ROOT_URL));
+    const gone = [...new Set(named)].filter(f => (f.includes('/') ? !here(f) : !['', 'functions/', 'scripts/', 'docs/', 'test/', 'e2e/', '.claude/rules/'].some(d => here(d + f))));
+    assert.deepEqual(gone, [], 'the task table names files that are not on disk — re-point or remove each row:\n  ' + gone.join('\n  '));
 });
 
 // ── CONTRACT 1b: no live doc NAMES a symbol the code does not have ─────────────────────────────
@@ -1347,7 +1361,7 @@ test('no doc writes down the size of a roster-owned list', () => {
     ];
     const WORD = { ten: 10, eleven: 11, twelve: 12 };
     const wrong = [];
-    for (const doc of ['./CLAUDE.md', './docs/AI_MAP.md', './docs/KNOWN_LIMITATIONS.md', './docs/OPERATIONS_REFERENCE.md',
+    for (const doc of ['./CLAUDE.md', './docs/KNOWN_LIMITATIONS.md', './docs/OPERATIONS_REFERENCE.md',
                        './docs/SECURITY_RELEASE_PLAN.md', './docs/AUTH_AND_SESSIONS.md', './docs/RECOVERY_RUNBOOK.md',
                        './docs/ARCHITECTURE.md', './.claude/rules/paycalc.md', './docs/PAYCALC_REFERENCE.md']) {
         const lines = read(doc).split('\n');

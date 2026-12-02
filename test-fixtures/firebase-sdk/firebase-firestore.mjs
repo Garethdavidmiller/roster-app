@@ -1,6 +1,17 @@
+// @ts-check
 // Fake of https://www.gstatic.com/firebasejs/<ver>/firebase-firestore.js — a RECORDER with a small
 // in-memory store behind it. See state.mjs for why it records rather than counts.
 import { state } from './state.mjs';
+
+// A document's fields are whatever the client wrote, so `any` in them is honest: the fake stores them as given.
+/** @typedef {Record<string, any>} DocData */
+/** @typedef {{ kind: 'collection', col: string }} CollectionRef */
+/** @typedef {{ kind: 'doc', col: string, id: string, path: string }} DocRef */
+/** @typedef {{ kind: 'where', field: string, opStr: string, value: unknown }
+ *   | { kind: 'orderBy', field: string, dir: string } | { kind: 'limit', n: number }} Constraint */
+/** @typedef {{ kind: 'query', col: string, constraints: Constraint[] }} Query */
+/** @typedef {{ id: string, exists: () => boolean, data: () => DocData | undefined,
+ *   metadata: { fromCache: boolean, hasPendingWrites: boolean } }} Snapshot */
 
 export const SERVER_TS = Object.freeze({ __fake: 'serverTimestamp' });
 const db = { __fake: 'firestore' };
@@ -9,11 +20,14 @@ export function initializeFirestore() { return db; }
 export function getFirestore() { return db; }
 export function persistentLocalCache() { return {}; }
 export function serverTimestamp() { return SERVER_TS; }
+/** @param {number} n */
 export function increment(n) { return { __fake: 'increment', n }; }
 export function deleteField() { return { __fake: 'deleteField' }; }
-export class FieldPath { constructor(...segments) { this.segments = segments; } }
+export class FieldPath { constructor(/** @type {string[]} */ ...segments) { this.segments = segments; } }
 
+/** @param {unknown} _db @param {string} name @returns {CollectionRef} */
 export function collection(_db, name) { return { kind: 'collection', col: name }; }
+/** `doc(collectionRef, id?)` or `doc(db, col, id)`. @param {any} base @param {...string} rest @returns {DocRef} */
 export function doc(base, ...rest) {
     if (base && base.kind === 'collection') {
         const id = rest[0] ?? `auto_${state.ops.length}_${Math.random().toString(36).slice(2, 8)}`;
@@ -22,11 +36,16 @@ export function doc(base, ...rest) {
     const [col, id] = rest;
     return { kind: 'doc', col, id, path: `${col}/${id}` };
 }
+/** @param {string} field @param {string} opStr @param {unknown} value @returns {Constraint} */
 export function where(field, opStr, value) { return { kind: 'where', field, opStr, value }; }
+/** @param {string} field @returns {Constraint} */
 export function orderBy(field, dir = 'asc') { return { kind: 'orderBy', field, dir }; }
+/** @param {number} n @returns {Constraint} */
 export function limit(n) { return { kind: 'limit', n }; }
+/** @param {CollectionRef} ref @param {...Constraint} constraints @returns {Query} */
 export function query(ref, ...constraints) { return { kind: 'query', col: ref.col, constraints }; }
 
+/** @param {string} path */
 function failIfArmed(path) {
     for (const [prefix, armed] of state.failNext) {
         if (!path.startsWith(prefix)) continue;
@@ -37,19 +56,23 @@ function failIfArmed(path) {
     }
 }
 /** A copy the caller cannot mutate the store through — except a Timestamp (anything with `toMillis`),
- *  which is passed as-is: structuredClone would strip the method the retention rules read. */
+ *  which is passed as-is: structuredClone would strip the method the retention rules read.
+ *  @param {any} v  a stored value, of whatever shape the client wrote @returns {any} */
 function clone(v) {
     if (!v || typeof v !== 'object' || typeof v.toMillis === 'function') return v;
     if (Array.isArray(v)) return v.map(clone);
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)]));
 }
 /** A Firestore Timestamp stand-in: the one method the client's helpers call. */
+/** @param {number} ms */
 export function fakeTimestamp(ms) { return { toMillis: () => ms }; }
+/** @param {string} path @param {string} id @returns {Snapshot} */
 function snap(path, id) {
     const data = state.docs.get(path);
     return { id, exists: () => data !== undefined, data: () => (data === undefined ? undefined : clone(data)),
         metadata: { fromCache: state.fromCache, hasPendingWrites: state.queued.has(path) } };
 }
+/** @param {DocData} into @param {DocData} patch @returns {DocData} */
 function merge(into, patch) {
     for (const [k, v] of Object.entries(patch)) {
         if (v && typeof v === 'object' && !Array.isArray(v) && !v.__fake && into[k] && typeof into[k] === 'object') merge(into[k], v);
@@ -58,7 +81,7 @@ function merge(into, patch) {
     return into;
 }
 
-/** Wait, once, for a write the test is holding open (`state.holdNext`). */
+/** Wait, once, for a write the test is holding open (`state.holdNext`). @param {string} path */
 async function heldUntilReleased(path) {
     for (const [prefix, gate] of state.holdNext) {
         if (!path.startsWith(prefix)) continue;
@@ -67,6 +90,7 @@ async function heldUntilReleased(path) {
         return;
     }
 }
+/** @param {DocRef} ref @param {DocData} data @param {{ merge?: boolean }} [opts] */
 export async function setDoc(ref, data, opts) {
     state.ops.push({ op: 'set', path: ref.path, data, opts });
     await heldUntilReleased(ref.path);
@@ -74,6 +98,7 @@ export async function setDoc(ref, data, opts) {
     const prev = state.docs.get(ref.path);
     state.docs.set(ref.path, opts && opts.merge && prev ? merge(prev, data) : { ...data });
 }
+/** `(ref, data)` or `(ref, field, value)`. @param {DocRef} ref @param {DocData | FieldPath | string} data @param {...any} rest */
 export async function updateDoc(ref, data, ...rest) {
     // The (ref, FieldPath, value) form — how the usage prune deletes a key that is not a valid dotted
     // path. Recorded as the path's SEGMENTS, so a test can tell it from a dotted string, which the
@@ -94,11 +119,13 @@ export async function updateDoc(ref, data, ...rest) {
     failIfArmed(ref.path);
     state.docs.set(ref.path, merge(state.docs.get(ref.path) || {}, data));
 }
+/** @param {DocRef} ref */
 export async function deleteDoc(ref) {
     state.ops.push({ op: 'delete', path: ref.path });
     failIfArmed(ref.path);
     state.docs.delete(ref.path);
 }
+/** @param {CollectionRef} colRef @param {DocData} data */
 export async function addDoc(colRef, data) {
     const ref = doc(colRef);
     state.ops.push({ op: 'add', path: ref.path, col: colRef.col, data });
@@ -106,6 +133,7 @@ export async function addDoc(colRef, data) {
     state.docs.set(ref.path, { ...data });
     return ref;
 }
+/** @param {DocRef} ref */
 export async function getDoc(ref) {
     failIfArmed(`read:${ref.path}`);
     // Offline, the real SDK answers from the cache, and a document the cache does not hold REJECTS
@@ -115,6 +143,7 @@ export async function getDoc(ref) {
     }
     return snap(ref.path, ref.id);
 }
+/** @param {Query} q */
 export async function getDocs(q) {
     const col = q.col;
     const wheres = (q.constraints || []).filter((c) => c.kind === 'where');
@@ -126,7 +155,7 @@ export async function getDocs(q) {
     let docs = [...state.docs.keys()]
         .filter((p) => p.startsWith(`${col}/`))
         .map((p) => snap(p, p.slice(col.length + 1)))
-        .filter((s) => wheres.every((w) => s.data()[w.field] === w.value));
+        .filter((s) => wheres.every((w) => /** @type {DocData} */ (s.data())[w.field] === w.value));   // every key listed holds a document
     // limit() is APPLIED, not ignored: a caller that asks for one row too few must get one row too
     // few, or a "fetch cap + 1 to detect overflow" rule is untestable.
     if (cap !== undefined) docs = docs.slice(0, cap);
@@ -135,9 +164,11 @@ export async function getDocs(q) {
 }
 export const getDocsFromCache = getDocs;
 // The cache read is getDoc's answer, and is RECORDED, so a test can say a check asked the cache.
+/** @param {DocRef} ref */
 export async function getDocFromCache(ref) { state.cacheReads.push(ref.path); return getDoc(ref); }
 // The SERVER-only read, which the document upload asks after a refused write (documents-client.js).
 // Offline it rejects whether or not the cache holds the document — that is what it is for.
+/** @param {DocRef} ref */
 export async function getDocFromServer(ref) {
     failIfArmed(`read:${ref.path}`);
     if (state.fromCache) throw Object.assign(new Error('Failed to get document from server.'), { code: 'unavailable' });
@@ -145,20 +176,22 @@ export async function getDocFromServer(ref) {
 }
 export function onSnapshot() { return () => {}; }
 export function writeBatch() {
+    /** @type {Array<() => Promise<void>>} */
     const pending = [];
     return {
-        set: (ref, data, opts) => pending.push(() => setDoc(ref, data, opts)),
-        update: (ref, data) => pending.push(() => updateDoc(ref, data)),
-        delete: (ref) => pending.push(() => deleteDoc(ref)),
+        set: (/** @type {DocRef} */ ref, /** @type {DocData} */ data, /** @type {{ merge?: boolean }} */ opts) => pending.push(() => setDoc(ref, data, opts)),
+        update: (/** @type {DocRef} */ ref, /** @type {DocData} */ data) => pending.push(() => updateDoc(ref, data)),
+        delete: (/** @type {DocRef} */ ref) => pending.push(() => deleteDoc(ref)),
         commit: async () => { for (const p of pending) await p(); },
     };
 }
 /** The SDK's wait for this device's queued writes (v25.95): RECORDED with the instance it was asked
- *  about, and open until `state.pendingWrites` settles — at once when nothing is queued. */
+ *  about, and open until `state.pendingWrites` settles — at once when nothing is queued. @param {unknown} fs */
 export async function waitForPendingWrites(fs) {
     state.ops.push({ op: 'waitForPendingWrites', path: '', db: fs });
     await state.pendingWrites;
 }
+/** @template T @param {unknown} _db @param {(tx: any) => Promise<T>} fn  the client's transaction body */
 export async function runTransaction(_db, fn) {
-    return fn({ get: getDoc, set: (r, d, o) => setDoc(r, d, o), update: updateDoc, delete: deleteDoc });
+    return fn({ get: getDoc, set: (/** @type {DocRef} */ r, /** @type {DocData} */ d, /** @type {{ merge?: boolean }} */ o) => setDoc(r, d, o), update: updateDoc, delete: deleteDoc });
 }

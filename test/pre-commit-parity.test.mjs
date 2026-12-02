@@ -98,7 +98,7 @@ describe('the pre-commit hook can read what it checks', () => {
         // The heredocs are quoted (`<< 'NODEEOF'`), so the shell does not interpolate into them.
         // They must therefore reach for `process.env.DOC_*`; a literal path inside one is a second
         // copy of the answer, free to drift from the first exactly as it did at v22.47.
-        for (const doc of ['AI_MAP.md', 'OPERATIONS_REFERENCE.md', 'KNOWN_LIMITATIONS.md', 'ROADMAP.md']) {
+        for (const doc of ['FILE_INDEX.md', 'OPERATIONS_REFERENCE.md', 'KNOWN_LIMITATIONS.md', 'ROADMAP.md']) {
             const bare = new RegExp(`(?<!docs/)(?<!DOC_[A-Z_]{0,24})\\b${doc.replace('.', '\\.')}`);
             assert.ok(!bare.test(code),
                 `githooks/pre-commit names ${doc} without a path. Use the exported DOC_* variable `
@@ -195,7 +195,6 @@ describe('the hook checks the commit, and says when it could not', () => {
     });
 
     test('the documents are read AS STAGED, and a module name is matched whole', () => {
-        assert.match(code, /git show ":\$DOC_AI_MAP"/);
         assert.match(code, /git show ":\$DOC_FILE_INDEX"/);
         assert.doesNotMatch(code, /grep -q "\$f" "\$DOC_/, 'the module check greps the documents on disk again');
         // The hook's own pattern, run here: `${2//./\\.}` is bash for "the name, dots escaped".
@@ -263,7 +262,7 @@ describe('the hook and CI check the same documents', () => {
     const ciDocs = [...swSrc.matchAll(/^\s*\{ file: '([^']+\.md)',/gm)].map(m => m[1]);
 
     test('CI declares a versioned-document list at all', () => {
-        assert.ok(ciDocs.length >= 5,
+        assert.ok(ciDocs.length >= 4,
             `expected sw-asset-check.test.mjs to list the versioned docs, found ${ciDocs.length}`);
     });
 

@@ -200,6 +200,8 @@ Shift", "Absent", "Year to Date").
 - **`npm run test:offline`** — `e2e/offline.spec.js` under `playwright.offline.mjs`: the service
   worker's offline-first paths with the network cut. Not in `npm test` or any gate; it runs weekly,
   non-blocking, in `offline.yml`.
+- **`npm run ratchets:update`** — lowers the four size ratchets' figures to each test's own rule and
+  never raises one; `-- --check` writes nothing and exits 1 if a figure is due.
 
 **Run one Playwright lane at a time, and do not switch branches under one.** The suites share a dev
 server and `test-results/`, so a concurrent run reads false reds and a branch switch invalidates the
@@ -215,8 +217,8 @@ found serves this checkout's files, and stops if not (`e2e/server-identity.mjs`)
 | Document | What it is |
 |---|---|
 | `docs/ARCHITECTURE.md` | **the index** — which document is authoritative for each subject, and where what is deployed differs from what is documented. Start here |
-| `CLAUDE.md` | the working manual: architecture decisions, conventions, change impact (the file catalogue is `docs/FILE_INDEX.md`, the data model `docs/DATA_MODEL.md`) |
-| `docs/AI_MAP.md` | every module and its exports |
+| `CLAUDE.md` | the working manual: architecture decisions, conventions, change impact (the data model is `docs/DATA_MODEL.md`) |
+| `docs/FILE_INDEX.md` | the file catalogue: which file a task needs, what each file is, its exports |
 | `docs/OPERATIONS_REFERENCE.md` | how the app is run day to day |
 | `docs/KNOWN_LIMITATIONS.md` | what is wrong or deferred, and why |
 | `docs/OWNER_GUIDE.md` | **start here if you run the app** — the plain-English guide to the routine, the problems and the dates |
