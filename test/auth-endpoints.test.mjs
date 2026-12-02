@@ -2516,3 +2516,22 @@ describe('resetMemberPassword when the password write throws', () => {
         assert.doesNotMatch(out.body.error, /Nothing was changed/);
     });
 });
+
+describe('the reset-request kill switch closes the door on the server (whole-app check, 2 Dec 2026)', () => {
+    // The documented way to close the app's only public endpoint during an incident had no test: replaced by `if (false)`,
+    // every suite stayed green. Built CLOSED, it answers 503, records nothing and tells nobody.
+    test('enabled: false → 503, no request recorded, no push', async () => {
+        const { sends, db } = build();
+        delete require.cache[require.resolve('./functions/reset-request.js')];
+        const { buildResetRequestEndpoint } = require('./functions/reset-request.js');
+        const { requestPasswordReset } = buildResetRequestEndpoint({
+            VAPID_PRIVATE_KEY: { value: () => 'private' }, VAPID_PUBLIC_KEY: 'public',
+            STAFF_SITE_URL: 'https://myb-roster.web.app', ADMIN_FUNCTION_ORIGINS: ['https://myb-roster.web.app'],
+            enabled: false, resetRequestAnswerFloorMs: 0,
+        });
+        const out = await call(requestPasswordReset, reqFor(MEMBER));
+        assert.equal(out.code, 503);
+        assert.equal(sends.length, 0, 'nobody is told');
+        assert.equal((await db.collection('resetRequests').doc(MEMBER).get()).exists, false, 'nothing is recorded');
+    });
+});

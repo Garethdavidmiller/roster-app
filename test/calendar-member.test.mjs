@@ -275,7 +275,7 @@ describe('a signed-in login with no visible roster row', () => {
     test('the picker leads with the placeholder and selects nobody', () => {
         _session = HIDDEN;
         const pickerShows = buildPicker();
-        assert.equal(pickerShows(), '— Choose your name —');
+        assert.equal(pickerShows(), 'Choose your name');
     });
 
     test('a pick ends the prompt, and the next load opens on it', () => {
@@ -303,7 +303,7 @@ describe('a signed-in login with no visible roster row', () => {
         _session = HIDDEN;
         assert.equal(page.isFirstRun(), true, 'before the stale key is cleared');
         const pickerShows = buildPicker(page.populateTeamMemberDropdown);
-        assert.equal(pickerShows(), '— Choose your name —', 'the picker selected the default member');
+        assert.equal(pickerShows(), 'Choose your name', 'the picker selected the default member');
         assert.equal(store.get(MEMBER_KEY), undefined, 'premise: building the picker cleared the stale key');
         assert.equal(page.isFirstRun(), true, 'after the stale key is cleared, the grid would draw the default');
     });
@@ -484,7 +484,7 @@ describe('populateTeamMemberDropdown — who the picker offers', () => {
     /** The names the picker offers — what the reader can actually choose. */
     const offeredNames = () => buildDropdown().options
         .map(o => o.textContent)
-        .filter(name => name !== '— Choose your name —');
+        .filter(name => name !== 'Choose your name');
 
     describe('never offers somebody who is not on the roster', () => {
         test('a hidden member is absent from the list — not merely unselected', () => {
@@ -577,9 +577,9 @@ describe('populateTeamMemberDropdown — who the picker offers', () => {
 
         test('first run selects no real name — only the placeholder', () => {
             const { options } = buildDropdown();
-            assert.equal(options[0].textContent, '— Choose your name —');
+            assert.equal(options[0].textContent, 'Choose your name');
             assert.deepEqual(options.filter(o => o.selected).map(o => o.textContent),
-                ['— Choose your name —'],
+                ['Choose your name'],
                 'a brand-new visitor must not be shown somebody else\'s roster as though it were theirs');
         });
     });

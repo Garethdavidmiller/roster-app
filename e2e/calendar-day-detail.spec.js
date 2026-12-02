@@ -1048,7 +1048,7 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
         });
         expect(Math.abs(g.cx - g.vw / 2), 'not centred across').toBeLessThanOrEqual(1);
         expect(Math.abs(g.cy - g.vh / 2), 'not centred down').toBeLessThanOrEqual(1);
-        expect(g.w).toBe(320);
+        expect(g.w, 'the centred panel is 360px, so a long date and a shift’s times sit on one line').toBe(360);
         expect([g.foot, g.edge]).toEqual(['24px', '1px']);
         await expect(page.locator('#dayDetailLightbox'), 'the centred panel keeps today’s blurred backdrop').toHaveCSS('backdrop-filter', 'blur(6px)');
         await expect(page.locator('#dayDetailGrab')).toBeHidden();

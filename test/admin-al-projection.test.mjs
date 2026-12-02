@@ -293,6 +293,29 @@ describe('projectAlOverage — the warning the manager did not get', () => {
         assert.ok(resaved, 'the re-saved January day was not charged to 2026, the year it was moved to');
         assert.match(resaved.headline, /1 day over their 2026 annual leave allowance/);
     });
+
+    // A member already over their allowance, whose leave is booked again (the range card over days already
+    // on record): the save charges nothing, so nothing is said. It once read "will be 1 day over".
+    test('a member already over is not warned by re-booking days already booked, and is by a new one', () => {
+        // Weekdays from 13 April added until the year is one over (the fixture's Easter bank holidays cost nothing).
+        const allowance = /** @type {number} */ (entitlementFor(fixedCea, 2026, existing));
+        /** @type {any[]} */ const extra = [];
+        const counted = () => countedAlDates({ overrides: [...existing, ...extra], member: fixedCea, year: 2026 }).size;
+        for (let d = new Date('2026-04-13T00:00:00'); counted() <= allowance; d.setDate(d.getDate() + 1)) {
+            if (d.getDay() !== 0 && d.getDay() !== 6) extra.push({ id: 'e' + extra.length, memberName: 'F. Fixture', type: 'annual_leave', date: formatISO(d), value: 'AL' });
+        }
+        const over = [...existing, ...extra];
+        const ovByDate = new Map(over.map(o => [o.date, o]));
+        const again = projectAlBooking({ member: fixedCea, dates: extra.slice(-2).map(o => o.date), ovByDate });
+        assert.equal(again.spent, 0, 'premise: re-booking spends nothing');
+        const after = overridesAfterSave(over, { memberName: fixedCea.name, writes: again.writes });
+        assert.equal(projectAlOverage({ member: fixedCea, memberName: 'F. Fixture', overrides: over, consuming: again.consuming, after }), null);
+        const fresh = projectAlBooking({ member: fixedCea, dates: ['2026-05-12'], ovByDate });
+        const freshAfter = overridesAfterSave(over, { memberName: fixedCea.name, writes: fresh.writes });
+        const bar = projectAlOverage({ member: fixedCea, memberName: 'F. Fixture', overrides: over, consuming: fresh.consuming, after: freshAfter });
+        const overBy = countedAlDates({ overrides: freshAfter, member: fixedCea, year: 2026 }).size - allowance;
+        assert.equal(bar?.over, overBy, 'a day that IS spent still says how far over');
+    });
 });
 
 describe('answeredFree — the half of `skipped` that is an ANSWER (v23.88, external review)', () => {

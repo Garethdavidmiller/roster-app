@@ -13,7 +13,7 @@
  * not carry the `admin` claim yet, and one refresh picks it up. Every write says when the server is slow to answer
  * (slow-save.js), and an UNKNOWN outcome says so and stays off (AUTH_AND_SESSIONS 21/22).
  */
-import { CONFIG, signInMembers, isValidEmail, isChilternWorkEmail, workEmailFrom, escapeHtml } from './roster-data.js';
+import { CONFIG, signInMembers, getMembersForGrade, isValidEmail, isChilternWorkEmail, workEmailFrom, escapeHtml } from './roster-data.js';
 import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswordStatus, resetMemberPassword,
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
@@ -86,7 +86,9 @@ export async function initAccountStatus() {
     }
 
     function renderForGrade(/** @type {string} */ grade) {
-        const pool = grade ? eligible.filter(m => m.role === grade) : eligible;
+        // A grade's logins as the sign-in card lists them (`getMembersForGrade`), never a second rule of "which grade".
+        const inGrade = new Set(getMembersForGrade(grade).map(m => m.name));
+        const pool = grade ? eligible.filter(m => inGrade.has(m.name)) : eligible;
         const withEmail = pool.filter(m => emailMap.has(m.name)).length;
         const withPw    = pool.filter(m => migrated(m.name)).length;
         summaryEl.innerHTML =

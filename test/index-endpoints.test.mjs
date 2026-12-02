@@ -1321,3 +1321,28 @@ describe('the retention purge as index.js wires it: armed on 1 December, decided
         }
     });
 });
+
+describe('parseRosterPDF refuses a request it cannot place on the right days, before the model is asked (whole-app check)', () => {
+    // Each refusal had no test: deleting any one of these checks left every suite green. The week-ending check is one of the
+    // defences against a week written onto the wrong days (.claude/rules/roster-import.md). Each request below differs from
+    // the accepted one (`rosterRequest`, the positive control above) in ONE thing.
+    const variant = (/** @type {Record<string, string>} */ headers, body = FAKE_PDF_BASE64) => withHelpers({
+        method: 'POST',
+        headers: { origin: 'https://myb-roster.web.app', authorization: 'Bearer tok', 'x-week-ending': WEEK_ENDING, 'x-roster-type': 'cea', ...headers },
+        rawBody: Buffer.from(body, 'utf8'),
+    });
+    for (const [what, req, status, error] of [
+        ['a week ending on a Friday', () => variant({ 'x-week-ending': '2026-09-04' }), 400, /Saturday/],
+        ['an impossible date', () => variant({ 'x-week-ending': '2026-02-29' }), 400, /valid calendar date/],
+        ['a roster type it does not know', () => variant({ 'x-roster-type': 'guard' }), 400, /Roster-Type/],
+        ['bytes that are not a PDF', () => variant({}, Buffer.from('not a pdf at all, just words').toString('base64')), 400, /not a valid PDF/],
+    ]) {
+        test(`${what}: refused (${status}), and the model is never asked`, async () => {
+            build();
+            const out = await call(index.parseRosterPDF, /** @type {() => any} */ (req)());
+            assert.equal(out.code, status);
+            assert.match(String(out.body?.error), /** @type {RegExp} */ (error));
+            assert.equal(modelCalls().length, 0);
+        });
+    }
+});

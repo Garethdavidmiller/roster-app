@@ -131,6 +131,8 @@ a[href^="tel:"]:not([class]) { white-space: nowrap; }
 .box-yellow { background: var(--yellow-bg); border: 1px solid var(--yellow-bdr); }
 .box-red    { background: var(--red-bg);    border: 1px solid var(--red-bdr); }
 .box-blue   { background: var(--blue-bg);   border: 1px solid var(--blue-bdr); }
+/* The callout's tone as a left bar, as every other guide's callout draws it (guide-doc.css `.info`; whole-app check). */
+.box-yellow, .box-red, .box-blue { border-left-width: 3px; }
 /* Only the FIRST strong is the box title (block). Later strongs are mid-sentence emphasis —
    display:block on ALL of them fractured sentences onto their own lines ("You generally qualify
    after / 12 months' service / with…"), the worst readability defect on the page (v18.79). */

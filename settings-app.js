@@ -423,6 +423,7 @@ export function init() {
         });
 
         saveBtn.addEventListener('click', async () => {
+            let saveUnknown = false;   // the save's outcome is not known: the button stays off (below)
             const email = workEmailFrom(emailInput.value);
             setFeedback('', '');
 
@@ -454,6 +455,7 @@ export function init() {
                 showSavedState(today, email);
             } catch (err) {
                 console.warn('[staffContact] Save failed:', err);
+                saveUnknown = !!unconfirmedWriteLine(err, 'the save', 'that your email is saved');
                 setFeedback(
                     // The app never verifies an email, so the check is the member's: is it SAVED (settings review).
                     unconfirmedWriteLine(err, 'the save', 'that your email is saved') ? /** @type {string} */ (unconfirmedWriteLine(err, 'the save', 'that your email is saved'))
@@ -463,13 +465,16 @@ export function init() {
                     'err'
                 );
             } finally {
-                saveBtn.disabled    = false;
+                // A write whose outcome is unknown keeps the control off until reload, as Operations does
+                // (AUTH_AND_SESSIONS 22): pressed again, it could only be refused.
+                saveBtn.disabled    = saveUnknown;
                 saveBtn.textContent = 'Save email';
             }
         });
 
         if (removeBtn) {
             removeBtn.addEventListener('click', async () => {
+                let removeUnknown = false;
                 if (!await confirmDialog({ title: 'Remove your work email?', message: 'Only you and the admin can see it. You can save it again at any time.',
                     confirmLabel: 'Remove', danger: true })) return;
                 removeBtn.disabled = true;
@@ -480,6 +485,7 @@ export function init() {
                     clearSavedState();
                 } catch (err) {
                     console.warn('[staffContact] Remove failed:', err);
+                    removeUnknown = !!unconfirmedWriteLine(err, 'the removal', 'it is gone');
                     setFeedback(
                         unconfirmedWriteLine(err, 'the removal', 'it is gone') ? /** @type {string} */ (unconfirmedWriteLine(err, 'the removal', 'it is gone'))
                         : (/** @type {{ code?: string }|null|undefined} */ (err))?.code === 'permission-denied'
@@ -488,7 +494,7 @@ export function init() {
                         'err'
                     );
                 } finally {
-                    removeBtn.disabled = false;
+                    removeBtn.disabled = removeUnknown;
                 }
             });
         }

@@ -1003,6 +1003,8 @@ body:not(.auth-ready) .app-header { display: none; }
 /* Where one day's block of shifts gives way to the next. */
 .gen-slot-newblock > td { border-top: 2px solid var(--border-mid); }
 .gen-select { width: 100%; min-width: 122px; }
+/* On touch the face is the platform's, at 16px: 122px cut a time short ("06:20-14:2") on an iPhone (whole-app check). */
+@media (pointer: coarse) { .gen-select { min-width: 9em; } }
 /* THE CLOSED FACE IS THE APP'S, the pop-up list stays the OS's (native by decision,
    select-sheet-parity → NATIVE_BY_DECISION): Safari otherwise drew its own grey face and stepper. Two
    classes, so its right padding beats the base. FINE POINTER ONLY: on a phone the chevron's 24px cut

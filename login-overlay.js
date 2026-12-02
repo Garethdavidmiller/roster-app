@@ -127,7 +127,7 @@ function overlayHtml(pageLabel, alternative, about, showBackLink = true) {
         <input type="text" id="loginUsername" name="username" class="visually-hidden" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
         <div class="login-field">
             <label for="loginGrade">Grade</label>
-            <select id="loginGrade"><option value="">— Select grade —</option></select>
+            <select id="loginGrade"><option value="" disabled hidden selected>— Select grade —</option></select>
         </div>
         <div class="login-field">
             <label for="loginName">Your name</label>
@@ -330,7 +330,10 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             nameSelect.disabled = true;
             return;
         }
-        nameSelect.appendChild(new Option('— Select your name —', ''));
+        // A value holder for "nothing chosen yet", never a row to offer: the sheet drew it ticked (select-sheet.js `readGroups`).
+        const placeholder = new Option('— Select your name —', '', true, true);
+        placeholder.disabled = true; placeholder.hidden = true;
+        nameSelect.appendChild(placeholder);
         getMembersForGrade(grade).forEach(m => nameSelect.appendChild(new Option(/** @type {import('./roster-data.js').TeamMember} */ (m).name, /** @type {import('./roster-data.js').TeamMember} */ (m).name)));
         nameSelect.disabled = false;
     }
