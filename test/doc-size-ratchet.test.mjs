@@ -43,22 +43,26 @@
  * ── THE RULE FOR A CAP ──────────────────────────────────────────────────────────────────────────
  *
  * The size in characters × 1.05, rounded UP to the next 1,000. About 5% of room: enough for a
- * correction or a new paragraph of rule, not for a new section. The generated parts of `AI_MAP.md`
- * and `FILE_INDEX.md` grow by a line per new module, so those two will need a raise now and then
- * for a reason that is real; the reason is then "N new modules".
+ * correction or a new paragraph of rule, not for a new section. `FILE_INDEX.md` grows by a row and a
+ * generated export line per new module, so it will need a raise now and then for a reason that is
+ * real; the reason is then "N new modules".
  *
  * **The figures are written by `npm run ratchets:update`**: it lowers a cap the second test below would
  * refuse, gives a new document its cap, deletes a gone one's, and never raises one or touches its reason.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readdirSync, existsSync } from 'node:fs';
+import {
+    REPO_ROOT_URL, readRepoFile, countChars, docCapFor as capFor, docCapTooGenerous as tooGenerous,
+    DOC_ARCHIVE as ARCHIVE, cappedDocuments as documents,
+} from '../scripts/ratchet-rules.mjs';
 
-// Tests live in test/ but address files from the repository root.
-const REPO_ROOT_URL = new URL('../', import.meta.url);
-
+// Tests live in test/ but address files from the repository root. How a document is measured (in
+// characters), the rule for a cap, its SLACK, the archive exclusion and which documents are covered are
+// scripts/ratchet-rules.mjs's, shared with `npm run ratchets:update` so the two cannot disagree.
 /** Characters, not bytes: a £ or an em dash is one character a reader reads. */
-const size = (/** @type {string} */ f) => [...readFileSync(new URL(f, REPO_ROOT_URL), 'utf8')].length;
+const size = (/** @type {string} */ f) => countChars(readRepoFile(f, REPO_ROOT_URL));
 
 /** @type {Record<string, number>} */
 const CAPS = {
@@ -82,7 +86,7 @@ const CAPS = {
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_100,   // 2 Dec 2026: the `npm run ratchets:update` line in "The test lanes"
     'docs/A11Y_BASELINE.md':                 16_000,
-    'docs/AI_MAP.md':                        89_000,   // 1 Dec 2026: fourteen modules out of the Calendar, Pay and Link Designer coordinators (grouped headings and their generated export lines); the last, link-designer-working-state.js
+    'docs/AI_MAP.md':                        89_000,   // 2 Dec 2026: merged into FILE_INDEX.md; this entry leaves with the file
     'docs/AL_WORKBOOK.md':                   83_000,
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
     'docs/ARCHITECTURE.md':                  20_000,
@@ -91,7 +95,7 @@ const CAPS = {
     'docs/CALENDAR_DATA.md':                 16_000,
     'docs/DATA_MODEL.md':                    60_700,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    36_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
-    'docs/FILE_INDEX.md':                   124_500,   // 1 Dec 2026: 5 new modules (display-mode.js, own-writes.js, shift-words.js, write-gate.js, festive.js)
+    'docs/FILE_INDEX.md':                   210_000,   // 2 Dec 2026: the ONE catalogue — AI_MAP.md's task table, group notes and generated export lines merged in (the two caps were 124,500 + 89,000)
     'docs/GUIDE_SOURCES.md':                127_000,
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             84_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
@@ -117,42 +121,6 @@ const CAPS = {
     'docs/timetable-dec26/tooling/README.md': 10_000,
     'docs/VALIDATION_REGISTER.md':           16_000,
 };
-
-/** The cap the rule above would give a document of this size. */
-const capFor = (/** @type {number} */ n) => Math.ceil(n * 1.05 / 1000) * 1000;
-
-/**
- * How far above `capFor(size)` a cap may sit before it counts as banked headroom: one rounding step.
- * A document may shrink by a sentence or two without touching its cap; past 1,000 characters below
- * the rule's figure, the cap must come down.
- */
-const SLACK = 1000;
-
-/** True when a cap has more room than the rule gives a document of `n` characters. */
-const tooGenerous = (/** @type {number} */ n, /** @type {number} */ cap) => cap > capFor(n) + SLACK;
-
-/** Settled history: never capped. */
-const ARCHIVE = 'docs/archive/';
-
-/** Every document the ratchet covers, found on disk — so a new one cannot slip in uncapped. */
-function documents() {
-    const inDir = (/** @type {string} */ dir, /** @type {(n: string) => boolean} */ keep) =>
-        readdirSync(new URL(dir, REPO_ROOT_URL)).filter(keep).map(n => dir + n);
-    const skills = readdirSync(new URL('.claude/skills/', REPO_ROOT_URL))
-        .map(d => `.claude/skills/${d}/SKILL.md`)
-        .filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
-    return [
-        ...readdirSync(new URL('docs/', REPO_ROOT_URL), { recursive: true })
-            // A `*.local.md` is a private, gitignored working file (docs/AL_WORKBOOK.local.md names colleagues
-            // against their leave): never in the tree or CI, so it is not a document this test caps.
-            .map(String).filter(n => n.endsWith('.md') && !n.endsWith('.local.md')).map(n => 'docs/' + n.split('\\').join('/'))
-            // The archive is settled history and is not capped (this file's header says why).
-            .filter(n => !n.startsWith(ARCHIVE)),
-        ...inDir('.claude/rules/', n => n.endsWith('.md')),
-        ...skills,
-        'README.md',
-    ].sort();
-}
 
 test('every document is at or under its cap', () => {
     const over = Object.entries(CAPS)

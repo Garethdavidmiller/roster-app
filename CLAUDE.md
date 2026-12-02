@@ -11,7 +11,7 @@
 | GitHub repository | `Garethdavidmiller/roster-app` |
 | Firebase project ID | `myb-roster` |
 | Firebase project region | `europe-west2` (London) |
-| Documentation milestone | `27.80` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, AI_MAP, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
+| Documentation milestone | `27.80` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
 | Hosted URL | Deployed to Firebase Hosting via GitHub Actions on push to `main` |
 | Staff-facing URL | `https://myb-roster.web.app` — canonical, the **primary install + notification target**. The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**; the bare origin 404s) still serves about **half the staff**: installed users are roughly level between the two (owner, 27 Nov 2026 — the gradual changeover is working). It serves **no redirects and no HTTP headers**, so weigh any change that relies on Firebase Hosting against the mirror, not the canonical URL — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006; the API key note below. |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules; the two that are easy to get wrong are marked: |
@@ -105,9 +105,9 @@ strings — do not add either back; freshness is `Cache-Control: no-cache` plus 
 **Documentation update policy:** every **0.10 version** (e.g. 10.10 → 10.20), or immediately on: new pay
 grade, auth/Firestore model change, SW strategy change, new page or module, data model change.
 
-**Same-commit rule:** a commit that adds, removes or renames a JS module — **or removes/renames an
-exported symbol** — updates `docs/FILE_INDEX.md` and `docs/AI_MAP.md` too (the export line is written by
-`npm run generate:ai-map`, never by hand). `githooks/pre-commit` enforces it, and also blocks a stale
+**Same-commit rule:** a commit that adds, removes or renames a JS module — **or changes its exports** —
+runs `npm run generate:file-index` and commits `docs/FILE_INDEX.md` with it (an export line is never
+written by hand). `githooks/pre-commit` enforces it, and also blocks a stale
 doc stamp, runs ESLint on staged JS, and refuses a second Firebase SDK version in `firebase-client.js`.
 
 ---
@@ -201,7 +201,7 @@ regression somewhere the author was not looking.
 | the Mammoth version (`huddle.js`) | the CSP `script-src` in `firebase.json` and every page's `<meta>`, which name that version's folder | `dependency-pin-parity.test.mjs` |
 | any `overlay.js` lifecycle | every lightbox in the app, including the one-time notices | `overlay.test.mjs` · `overlay-history.test.mjs` |
 | adding a PAGE | ONE entry in `scripts/app-pages.mjs`, a `PAGE_POLICIES` entry and a nav pill (whose name the Operations reports read), then `npm run generate:copies`, which writes the SW, rules analytics id and guide back-arrow lists | `page-contract-parity.test.mjs` names each list the page has not joined |
-| adding a MODULE or changing its exports | `docs/FILE_INDEX.md` + `docs/AI_MAP.md`, same commit; `npm run generate:copies` | `githooks/pre-commit` · `doc-parity.test.mjs` |
+| adding a MODULE or changing its exports | `npm run generate:file-index` and `npm run generate:copies`, same commit | `githooks/pre-commit` · `doc-parity.test.mjs` |
 | `CONFIG.ADMIN_NAMES` / `MANAGER_NAMES` / `LINKS_DESIGNERS` / `OVERTIME_BETA` / `OVERTIME_ENABLED` / `MAX_YEAR` / `FIRST_PAYDAY` / `PAYDAY_INTERVAL_DAYS`, or any `teamMembers` row | the SERVER's copy — run `npm run generate:roster-members` in the same commit | `sw-asset-check.test.mjs` |
 | a Firebase SDK bump (`firebase-client.js`) | `FIREBASE_SDK_VERSION` in `service-worker.js` and every page's SDK preloads — run `npm run generate:copies`, which writes both | `generated-copies.test.mjs` |
 | the VAPID key | `functions/index.js` **and** `notif.js` — a mismatch is silent AND permanent | `sw-asset-check.test.mjs` |
@@ -210,8 +210,8 @@ regression somewhere the author was not looking.
 
 ## Current file structure
 
-**The file catalogue is `docs/FILE_INDEX.md`** — one line per file. It ROUTES; it does not explain,
-and it is not a changelog. Three homes, one fact each:
+**The ONE file catalogue is `docs/FILE_INDEX.md`** — a task → file table, one line per file, and every
+module's generated exports. It ROUTES; it does not explain, and it is not a changelog. Three homes, one fact each:
 
 | What | Where | Why there |
 |---|---|---|
@@ -220,8 +220,7 @@ and it is not a changelog. Three homes, one fact each:
 | **Release history** — what changed at which version | git log | it describes the past; it cannot be checked, and it is read almost never |
 
 A fact kept in two places drifts, and that drift is behind every stale doc claim this repo has had to
-correct. So a new module gets a one-line `FILE_INDEX.md` entry and its argument in its header
-(`AI_MAP.md` carries each module's generated export list and the task → file table). Reasoning leaves a doc only
+correct. So a new module gets a one-line `FILE_INDEX.md` entry and its argument in its header. Reasoning leaves a doc only
 after it is verified in the module header. `doc-parity.test.mjs` caps this file's size, because it is
 loaded into every session.
 

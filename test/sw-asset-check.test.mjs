@@ -4,7 +4,7 @@
 //     "added a new module but forgot to list it in the SW" mistake.
 //  2. APP_VERSION matches in all 9 bump locations (8 files) — catches a
 //     partial version bump, which would serve staff a stale cached asset.
-//  3. AI_MAP.md is current to the latest 0.10 milestone — makes the
+//  3. every version-stamped doc is current to the latest 0.10 milestone — makes the
 //     "update docs every 0.10 version" policy (CLAUDE.md) self-enforcing
 //     instead of relying on someone remembering to do the sweep.
 //  4. functions/roster-members.json matches what scripts/generate-roster-members.mjs would write,
@@ -455,7 +455,6 @@ const DOC_STAMPS = [
     // exact figure, which rotted on every release (23.23 while the app shipped 23.24, 23.25, 23.26)
     // because bumping a doc row is not part of shipping. The guard only ever required the milestone.
     { file: 'CLAUDE.md',               re: /Documentation milestone[^`]*`(\d+\.\d+)`/, label: '"Documentation milestone" line' },
-    { file: 'docs/AI_MAP.md',               re: /Last updated:[^\n]*?v(\d+\.\d+)/,       label: '"Last updated" header' },
     { file: 'docs/OPERATIONS_REFERENCE.md', re: /Last updated:[^\n]*?v(\d+\.\d+)/,       label: '"Last updated" header' },
     { file: 'docs/KNOWN_LIMITATIONS.md',    re: /Last updated:[^\n]*?v(\d+\.\d+)/,       label: '"Last updated" header' },
     { file: 'docs/ROADMAP.md',              re: /Last updated:[^\n]*?v(\d+\.\d+)/,       label: '"Last updated" header' },

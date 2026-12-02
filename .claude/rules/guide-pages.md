@@ -267,7 +267,7 @@ estimated honestly; each row was checked against the code. The last column says 
 | 15 | `guide-back.js` | already generic: the `←` and, on a card guide, the footer `.guide-back-link` both follow `?from=` | — |
 | 16 | `e2e/visual.spec.js` + baselines | every guide is baselined — the document-style pair at desktop 900, the other three at mobile 390; pick the width that shows the new page's densest state | enforced (`page-contract-parity.test.mjs`) |
 | 17 | `.claude/rules/guide-pages.md` | its `paths:` globs **and** its per-guide section (this file) | remembered |
-| 18 | `docs/FILE_INDEX.md` + `docs/AI_MAP.md` | the file catalogue, same-commit rule | enforced for a new `.js` module (pre-commit, `doc-parity.test.mjs`); the page and stylesheet lines remembered |
+| 18 | `docs/FILE_INDEX.md` | the file catalogue, same-commit rule | enforced for a new `.js` module (pre-commit, `doc-parity.test.mjs`); the page and stylesheet lines remembered |
 
 Note #10 and #12: the open-id mapping has produced a real defect (a substring match filed every Pay
 Calculator Guide open under the Staff Guide), and the register's two-way contract is what stops a

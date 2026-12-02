@@ -1886,7 +1886,7 @@ describe('the version guard exempts only what cannot go stale', () => {
     test('a change that cannot reach a device is exempt', () => {
         for (const f of ['package.json', 'package-lock.json', 'jsconfig.json', 'eslint.config.js',
                          'playwright.config.mjs', 'playwright.visual.mjs', 'githooks/pre-commit',
-                         'docs/AI_MAP.md', 'CLAUDE.md', 'workflow-hygiene.test.mjs',
+                         'docs/FILE_INDEX.md', 'CLAUDE.md', 'workflow-hygiene.test.mjs',
                          'e2e/pages.spec.js', 'scripts/bump-version.mjs',
                          // 10 Nov 2026 review: tooling the app never fetches.
                          '.gitignore', '.prettierrc', '.firebaserc', '.nojekyll', 'generate-sri.mjs']) {
