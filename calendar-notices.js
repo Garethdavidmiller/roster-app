@@ -239,6 +239,17 @@ function payCalcIsTheirs() {
 }
 
 /**
+ * Is whoever is signed in on the roster — a member with a line, not an Other Staff login (who has none)? The Team View
+ * notice's audience, and so also the history notice's question "is the Team View notice yours to wait for?". Read at
+ * OPEN time, as `payCalcIsTheirs` is: a front-door sign-in has no session at wiring time.
+ * @returns {boolean}
+ */
+function onTheRoster() {
+    const m = teamMembers.find(t => t.name === getSession()?.name);
+    return !!m && !isOtherStaff(m);
+}
+
+/**
  * Put the move notice's App Notices record into the words for THIS reader: a Dispatcher or an Other Staff
  * login must not go on reading about pay figures they have none of. Unlike the two records
  * `initCalendarNotices` revises at wiring time, the right words depend on WHO is reading (`payCalcIsTheirs`),
@@ -542,10 +553,6 @@ export function initCalendarNotices({ after } = {}) {
         });
         document.getElementById('teamNoticeLater')?.addEventListener('click', () => lb.close());
 
-        const onTheRoster = () => {
-            const m = teamMembers.find(t => t.name === getSession()?.name);
-            return !!m && !isOtherStaff(m);
-        };
         _openWhenAudienceAllows(lb, 'members', () => onTheRoster() && (installNoticeDone || !installRoute()));
     }());
 
@@ -596,9 +603,15 @@ export function initCalendarNotices({ after } = {}) {
     // happened and where, and names nobody (staff-copy rules). Its photo is vendored (images/notices/CREDITS.md); its two
     // links — the full story, and the BBC's programme told by people who were there — open OUTSIDE the app, in a new
     // tab, through `_wireNoticeLink`'s second case: the Calendar stays where it is.
-    // FOR EVERY MEMBER. IN SEQUENCE, and LAST: after the Links Selector notice (`FOLLOWS`, through its END too, so a
-    // member that page turns away waits only until 12 December) and the install notice where that is this device's
-    // (`FOLLOWS_INSTALL`). Both ends in `FOLLOWED_ENDS`.
+    // FOR EVERY MEMBER, an Other Staff login included (owner, 2 Dec 2026). IN SEQUENCE, and LAST — straight after
+    // whatever THIS member's queue has before it, never a notice that is not theirs (owner: everyone sees it):
+    //   · the timetable notice (`FOLLOWS`), which every member gets, read at wiring time;
+    //   · the Team View notice (`FOLLOWS_TEAM`) only where it is theirs — a member on the roster (`onTheRoster`);
+    //   · the Links Selector notice (`FOLLOWS_SELECTOR`) only where that page admits them (`canOpenSelector`);
+    //   · the install notice (`FOLLOWS_INSTALL`) only where it is this device's (`installRoute`).
+    // So: a Selector colleague after the Selector notice; a bilingual CEA after Team View; an Other Staff login after
+    // the timetable notice. Flags at WIRING time (never on the load another is answered), who at OPEN time; all four
+    // ends in `FOLLOWED_ENDS`.
     // A ONE-OFF from `STARTS` (its posting day; before it, unflagged) through Thursday 31 December (`LAST_DAY`; owner,
     // 2 Dec 2026), so it is up for the anniversary week. Two constants, so a change of run is two lines. Archived on
     // OPEN (its links leave).
@@ -606,8 +619,10 @@ export function initCalendarNotices({ after } = {}) {
         const DONE_KEY        = 'myb_notice_balcombe_street_2026_done';
         const STARTS          = new Date(2026, 11, 2);     // local midnight, Wednesday 2 December — its posting day
         const LAST_DAY        = '31 Dec 2026';             // offered through the whole of the Thursday
-        const FOLLOWS         = 'myb_notice_links_selector_2026_done';
-        const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
+        const FOLLOWS          = 'myb_notice_timetable_soon_2026_done';   // every member's
+        const FOLLOWS_TEAM     = 'myb_notice_team_view_2026_done';        // …where that notice is the member's
+        const FOLLOWS_SELECTOR = 'myb_notice_links_selector_2026_done';   // …where that notice is the member's
+        const FOLLOWS_INSTALL  = 'myb_notice_install_app_2026_done';      // …where that notice is this device's
 
         const overlay = document.getElementById('historyNoticeLb');
         if (!overlay) return;
@@ -615,7 +630,9 @@ export function initCalendarNotices({ after } = {}) {
         if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
         if (Date.now() < STARTS.getTime()) return;
         if (!followedDone(FOLLOWS)) return;
-        const installNoticeDone = followedDone(FOLLOWS_INSTALL);
+        const teamNoticeDone     = followedDone(FOLLOWS_TEAM);
+        const selectorNoticeDone = followedDone(FOLLOWS_SELECTOR);
+        const installNoticeDone  = followedDone(FOLLOWS_INSTALL);
 
         const markDone = () => lsSet(DONE_KEY, '1');
 
@@ -633,7 +650,10 @@ export function initCalendarNotices({ after } = {}) {
         _wireNoticeLink('historyNoticeListen', lb, markDone);
         document.getElementById('historyNoticeLater')?.addEventListener('click', () => lb.close());
 
-        _openWhenAudienceAllows(lb, 'members', () => installNoticeDone || !installRoute());
+        _openWhenAudienceAllows(lb, 'members',
+            () => (teamNoticeDone || !onTheRoster())
+                && (selectorNoticeDone || !canOpenSelector(getSession()?.name))
+                && (installNoticeDone || !installRoute()));
     }());
 }
 

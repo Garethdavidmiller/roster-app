@@ -226,11 +226,14 @@ const LIVE_DAY = new Date(2026, 10, 16, 9, 0).getTime();
  *  also wait for the Year to Date notice only where that one is the member's to get (`followsPay`,
  *  v24.91) — the Pay Calculator's own test decides, as it does for that notice itself — or for the
  *  install notice only where that one is this DEVICE's to get (`followsInstall`, v25.61), or for the
- *  New link notice only where that one is the MEMBER's (`followsNewlink`, v26.21). A notice may also
+ *  New link notice only where that one is the MEMBER's (`followsNewlink`, v26.21), or the Team View notice only
+ *  where the member is on the roster (`followsTeam`) and the Links Selector notice only where that page admits them
+ *  (`followsSelector`, the history notice, 2 Dec 2026). A notice may also
  *  have a final week from which it waits for none of them (`finalWeek`, v26.21). */
 const NOTICES = [...SOURCE.matchAll(/getElementById\('(\w+NoticeLb)'\)[\s\S]*?_openWhenAudienceAllows\(lb, '([a-z-]+)'[,)]/g)]
     .map(m => ({ overlay: m[1], audience: m[2], follows: FOLLOWS_OF(m[1]), followsPay: FOLLOWS_PAY_OF(m[1]),
                  followsInstall: FOLLOWS_INSTALL_OF(m[1]), followsNewlink: FOLLOWS_NEWLINK_OF(m[1]),
+                 followsTeam: FOLLOWS_KEY_OF(m[1], 'FOLLOWS_TEAM'), followsSelector: FOLLOWS_KEY_OF(m[1], 'FOLLOWS_SELECTOR'),
                  starts: STARTS_OF(m[1]), finalWeek: FINAL_WEEK_OF(m[1]) }));
 
 /** The two October notices' done keys (`timetable-2026`, `ytd-figures-2026`). Both were RETIRED on 22 Nov 2026 —
@@ -261,6 +264,11 @@ function DONE_KEY_OF(/** @type {{overlay: string}} */ n) {
 /** The done key of the notice this one waits behind, or null for a notice that waits for none. */
 function FOLLOWS_OF(/** @type {string} */ overlay) {
     return /const FOLLOWS\s*=\s*'([^']+)'/.exec(IIFE_OF(overlay))?.[1] ?? null;
+}
+
+/** The done key a notice declares under `name` (`FOLLOWS_TEAM`, `FOLLOWS_SELECTOR` …), or null. */
+function FOLLOWS_KEY_OF(/** @type {string} */ overlay, /** @type {string} */ name) {
+    return new RegExp(`const ${name}\\s*=\\s*'([^']+)'`).exec(IIFE_OF(overlay))?.[1] ?? null;
 }
 
 /** The done key of a notice this one waits for only where the Pay Calculator is the member's. */
@@ -315,7 +323,12 @@ const rosterRole = (/** @type {string} */ name) => teamMembers.find(m => m.name 
 /** The real rule — pure, so mocking it would only test the mock. */
 const { noticeAudienceAllows } = await import('../calendar-access-core.js');
 /** The New link page's own door — real, as the module under test uses it, so a case that leans on it asks it. */
-const { canOpenNewlink } = await import('../auth-policy.js');
+const { canOpenNewlink, canOpenSelector } = await import('../auth-policy.js');
+/** Is this session's member on the roster — the Team View notice's audience, read from the real roster. */
+const onRosterFor = (/** @type {{ name: string } | null} */ session) => {
+    const m = teamMembers.find(t => t.name === session?.name);
+    return !!m && !isOtherStaff(m);
+};
 
 /**
  * An access type at least one live notice is addressed to, DERIVED rather than written down.
@@ -353,7 +366,9 @@ describe('1 · a notice reaching somebody it is not addressed to', () => {
             && due(n) && !store[DONE_KEY_OF(n)] && (!n.follows || !!store[n.follows])
             && (!n.followsPay || !!store[n.followsPay] || !payCalcFor(session))
             && (inFinalWeek(n) || ((!n.followsInstall || !!store[n.followsInstall])
-                && (!n.followsNewlink || !!store[n.followsNewlink] || !canOpenNewlink(session?.name)))))
+                && (!n.followsNewlink || !!store[n.followsNewlink] || !canOpenNewlink(session?.name))))
+            && (!n.followsTeam || !!store[n.followsTeam] || !onRosterFor(session))
+            && (!n.followsSelector || !!store[n.followsSelector] || !canOpenSelector(session?.name)))
             .map(n => n.overlay).sort();
     }
 
@@ -390,10 +405,10 @@ describe('1 · a notice reaching somebody it is not addressed to', () => {
     test('at least one live notice follows another — or the rows below prove nothing', () => {
         assert.ok(NOTICES.some(n => n.follows), 'no live notice follows another');
     });
-    for (const f of NOTICES.filter(n => n.follows || n.followsInstall || n.followsNewlink)) {
+    for (const f of NOTICES.filter(n => n.follows || n.followsInstall || n.followsNewlink || n.followsTeam || n.followsSelector)) {
         for (const accessType of /** @type {const} */ (['named', 'viewer', 'none'])) {
             test(`${accessType}: ${f.overlay}, once the notices it waits for are done`, async () => {
-                const store = Object.fromEntries([f.follows, f.followsPay, f.followsInstall, f.followsNewlink].filter(Boolean)
+                const store = Object.fromEntries([f.follows, f.followsPay, f.followsInstall, f.followsNewlink, f.followsTeam, f.followsSelector].filter(Boolean)
                     .map(k => [/** @type {string} */ (k), '1']));
                 const shown = await shownTo(accessType, store);
                 assert.deepEqual(shown, expectedFor(accessType, store));
@@ -1490,7 +1505,7 @@ describe('12 · a follower never waits on a retired notice\'s code (16 Nov 2026)
     const opened = () => _openedViaHelper.some(lb => lb._cfg.overlay.id === INST.overlay);
 
     test('every key a live notice follows has an end recorded', () => {
-        const followed = new Set(NOTICES.flatMap(n => [n.follows, n.followsPay, n.followsInstall, n.followsNewlink]).filter(Boolean));
+        const followed = new Set(NOTICES.flatMap(n => [n.follows, n.followsPay, n.followsInstall, n.followsNewlink, n.followsTeam, n.followsSelector]).filter(Boolean));
         assert.ok(followed.size > 0, 'guard: some notice follows another');
         for (const key of followed) assert.ok(ENDS[/** @type {string} */ (key)], `${key} is followed and has no end in FOLLOWED_ENDS`);
     });
@@ -1597,7 +1612,8 @@ describe('13 · every notice\'s link replaces the notice\'s history entry — or
         const out = anchors.filter(a => a.overlay === HIST.overlay && a.id).map(a => /** @type {string} */ (a.id));
         assert.deepEqual(out, ['historyNoticeListen', 'historyNoticeGo'], 'premise: the history notice\'s two answering links');
         mock.timers.setTime(new Date(2026, 11, 3, 9, 0).getTime());
-        const wireIt = () => wire({ accessType: 'named', route: null, store: { [DONE_KEY_OF(SEL)]: '1' },
+        const before = [HIST.follows, HIST.followsTeam, HIST.followsSelector].map(k => [/** @type {string} */ (k), '1']);
+        const wireIt = () => wire({ accessType: 'named', route: null, store: Object.fromEntries(before),
                                     present: [HIST.overlay, ...out, 'historyNoticeLater'] });
         for (const id of out) {
             await wireIt();
@@ -1880,7 +1896,8 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === TV.overlay) + 1);
         assert.deepEqual(after.map(n => n.overlay), ['selectorNoticeLb', 'historyNoticeLb'], 'wired last but for the Links Selector and history notices, so it yields to every other one');
         assert.equal(after[0].follows, DONE, 'and the first follows this, so the two never share a load');
-        assert.equal(after[1].follows, DONE_KEY_OF(after[0]), '…and the second follows the first');
+        assert.equal(after[1].followsTeam, DONE, '…and the second follows this too, where it is the member\'s');
+        assert.equal(after[1].followsSelector, DONE_KEY_OF(after[0]), '…and the first, where that one is the member\'s');
     });
 
     test('on a desk, after the timetable notice, it opens for a member on the roster — nothing flagged yet', async () => {
@@ -2034,7 +2051,7 @@ describe('17 · see the proposals as a calendar: the Links Selector, last in the
         // Wired last but for the history notice (block 18), which follows THIS one, so the two never share a load.
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === SEL.overlay) + 1);
         assert.deepEqual(after.map(n => n.overlay), ['historyNoticeLb'], 'wired last but for the notice that follows it, so it yields to every other one');
-        assert.equal(after[0].follows, DONE, 'and that one follows this');
+        assert.equal(after[0].followsSelector, DONE, 'and that one follows this, wherever this is the member\'s');
     });
 
     test('everyone the page admits is on the roster, so the Team View notice it waits for is always theirs to get', async () => {
@@ -2171,8 +2188,16 @@ describe('18 · the siege beside the station: local history, last in the queue, 
     // costs: sharing a visit breaks one-at-a-time; waiting on a notice a member never gets holds it back for good; flagged
     // where refused, or before its day, that device never sees it; a photo the CSP refuses, or one not in the tree, is
     // a broken image on a notice; and words that name a person, or date, break the staff-copy rules.
-    const HIST = /** @type {{ overlay: string, audience: string, follows: string|null, followsInstall: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'historyNoticeLb'));
+    const HIST = /** @type {{ overlay: string, audience: string, follows: string|null, followsTeam: string|null, followsSelector: string|null, followsInstall: string|null, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'historyNoticeLb'));
     const SEL  = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'selectorNoticeLb'));
+    const TV   = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'teamNoticeLb'));
+    const SOON = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'timetableSoonNoticeLb'));
+    const [SOON_DONE, TV_DONE, SEL_DONE] = [SOON, TV, SEL].map(n => ({ [DONE_KEY_OF(n)]: '1' }));
+    /** Three kinds of member, each a REAL roster row, checked for what they are before a case leans on them. */
+    const SELECTOR_COLLEAGUE = 'G. Miller';
+    const BILINGUAL = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && m.bilingualContract
+        && !CONFIG.ADMIN_NAMES.includes(m.name) && !(CONFIG.MANAGER_NAMES || []).includes(m.name) && !(CONFIG.NEWLINK_PREVIEW || []).includes(m.name))?.name);
+    const OTHER_STAFF = /** @type {string} */ (teamMembers.find(m => isOtherStaff(m))?.name);
     const INST = /** @type {{ overlay: string }} */ (NOTICES.find(n => n.overlay === 'installNoticeLb'));
     const DONE = DONE_KEY_OF(HIST);
     const IIFE = IIFE_OF('historyNoticeLb');
@@ -2183,10 +2208,17 @@ describe('18 · the siege beside the station: local history, last in the queue, 
     const at = html.indexOf('<div id="historyNoticeLb"');
     const block = html.slice(at, html.indexOf('\n    </div>\n', at));
     const LINKS = ['historyNoticeGo', 'historyNoticeListen', 'historyNoticeLater'];
-    /** A colleague's desktop, the Links Selector notice before it answered. */
-    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, store: { [DONE_KEY_OF(SEL)]: '1' }, present: [HIST.overlay, ...LINKS] };
+    /** A Links Selector colleague's desktop, every notice of their queue before this one answered. */
+    const ON_DESK = { accessType: /** @type {const} */ ('named'), route: null, session: { name: SELECTOR_COLLEAGUE },
+                      store: { ...SOON_DONE, ...TV_DONE, ...SEL_DONE }, present: [HIST.overlay, ...LINKS] };
 
-    test('in the matrix, members only, its own key, no snooze, 2 December to the end of 31 December, after the REAL Links Selector and install keys, wired last', () => {
+    test('premise: the three kinds of member are what the cases below take them for', () => {
+        assert.ok(canOpenSelector(SELECTOR_COLLEAGUE) && onRosterFor({ name: SELECTOR_COLLEAGUE }), `${SELECTOR_COLLEAGUE}: a Selector colleague on the roster`);
+        assert.ok(BILINGUAL && !canOpenSelector(BILINGUAL) && onRosterFor({ name: BILINGUAL }), `${BILINGUAL}: on the roster, turned away by the Selector`);
+        assert.ok(OTHER_STAFF && !canOpenSelector(OTHER_STAFF) && !onRosterFor({ name: OTHER_STAFF }), `${OTHER_STAFF}: an Other Staff login, neither`);
+    });
+
+    test('in the matrix, members only, its own key, no snooze, 2 December to the end of 31 December, after the REAL timetable, Team View, Links Selector and install keys, wired last', () => {
         assert.ok(HIST, 'found by the same pattern as every other notice');
         assert.equal(HIST.audience, 'members');
         assert.equal(DONE, 'myb_notice_balcombe_street_2026_done');
@@ -2195,53 +2227,52 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.match(IIFE, /Date\.now\(\) < STARTS\.getTime\(\)\) return;/, 'an early device is left unflagged, not dismissed');
         assert.match(IIFE, /const LAST_DAY\s*=\s*'31 Dec 2026'/);
         assert.match(IIFE, /isNoticeExpired\(LAST_DAY, 1\)/, 'offered through the whole of the Thursday, gone on New Year\'s Day');
-        assert.equal(HIST.follows, DONE_KEY_OF(SEL), 'after the Links Selector notice, which waits for every notice before it');
-        assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the Links Selector notice, through its END too — never its flag alone');
+        assert.equal(HIST.follows, DONE_KEY_OF(SOON), 'after the timetable notice, which every member gets');
+        assert.match(IIFE, /if \(!followedDone\(FOLLOWS\)\) return;/, 'the timetable notice, through its END too — never its flag alone');
+        assert.equal(HIST.followsTeam, DONE_KEY_OF(TV), 'after Team View where that is the member\'s');
+        assert.equal(HIST.followsSelector, DONE_KEY_OF(SEL), 'after the Links Selector notice where that is the member\'s');
+        assert.match(IIFE, /\(teamNoticeDone \|\| !onTheRoster\(\)\)/, 'Team View\'s own audience question, asked at OPEN time');
+        assert.match(IIFE, /\(selectorNoticeDone \|\| !canOpenSelector\(getSession\(\)\?\.name\)\)/, 'the Selector page\'s own question, at OPEN time');
         assert.equal(HIST.followsInstall, DONE_KEY_OF(INST));
         assert.equal(NOTICES[NOTICES.length - 1].overlay, HIST.overlay, 'wired last, so it yields to every other notice');
     });
 
-    test('on a desk, once the Links Selector notice is answered, it opens for every member — an Other Staff login and a colleague the Selector turns away included — nothing flagged yet', async () => {
-        const other = teamMembers.find(m => isOtherStaff(m))?.name;
-        const bilingual = teamMembers.find(m => !m.hidden && m.role === 'CEA' && m.bilingualContract)?.name;
-        assert.ok(other && bilingual, 'precondition: the roster has both');
-        for (const name of ['G. Miller', other, bilingual]) {
+    // EVERYONE GETS IT, STRAIGHT AFTER THEIR OWN PREVIOUS NOTICE (owner, 2 Dec 2026): each kind of member, with exactly
+    // the notices of THEIR queue answered, gets it — and with the last of them still to come, does not.
+    for (const [who, name, theirs] of /** @type {const} */ ([
+        ['a Links Selector colleague', SELECTOR_COLLEAGUE, ['the timetable', 'Team View', 'Links Selector']],
+        ['a bilingual CEA the Links Selector turns away', BILINGUAL, ['the timetable', 'Team View']],
+        ['an Other Staff login, whom Team View never asks either', OTHER_STAFF, ['the timetable']],
+    ])) {
+        test(`${who}: straight after ${theirs[theirs.length - 1]} notice — never waiting on one that is not theirs — and not before it`, async () => {
+            const FLAG = { 'the timetable': SOON_DONE, 'Team View': TV_DONE, 'Links Selector': SEL_DONE };
+            const answered = Object.assign({}, ...theirs.map(t => FLAG[t]));
             mock.timers.setTime(DEC_3);
-            await wire({ ...ON_DESK, session: { name } });
+            await wire({ ...ON_DESK, session: { name }, store: answered });
             await settleAccess();
-            assert.ok(opened(), `${name}: not offered`);
-            assert.deepEqual(_writes, []);
-        }
-    });
-
-    test('it waits for the Links Selector notice, and on a phone browser for the install notice — unflagged', async () => {
-        for (const [what, extra] of /** @type {const} */ ([
-            ['the Links Selector notice still to come', { store: {} }],
-            ['a phone browser before the install notice', { route: { how: 'menu', mirror: false } }],
-        ])) {
+            assert.ok(opened(), `${name}: held back behind a notice that is not theirs`);
+            assert.deepEqual(_writes, [], 'nothing flagged until answered');
+            const withoutLast = { ...answered };
+            delete withoutLast[Object.keys(FLAG[theirs[theirs.length - 1]])[0]];
             mock.timers.setTime(DEC_3);
-            await wire({ ...ON_DESK, ...extra });
+            await wire({ ...ON_DESK, session: { name }, store: withoutLast });
             await settleAccess();
-            assert.equal(opened(), undefined, `it shared a visit with ${what}`);
-            assert.ok(!_writes.some(([k]) => k === DONE));
-        }
-    });
+            assert.equal(opened(), undefined, `${name}: shared a visit with ${theirs[theirs.length - 1]} notice`);
+            assert.ok(!_writes.some(([k]) => k === DONE), 'and left unflagged');
+        });
+    }
 
-    test('…but for a member the Links Selector never asks, only until that notice ends: from 12 December it comes without the flag', async () => {
-        // The Selector notice is only for whoever that page admits, and only its own IIFE sets its flag. Its END in
-        // FOLLOWED_ENDS is what lets everybody else stop waiting — so this reaches them for the last three weeks of its run.
-        const SELECTOR_OVER = (/** @type {string} */ day, /** @type {number} */ days) => day === '11 Dec 2026' && days === 1;
-        mock.timers.setTime(new Date(2026, 11, 12, 9, 0).getTime());
-        await wire({ ...ON_DESK, store: {}, expired: SELECTOR_OVER });
+    test('on a phone browser it waits for the install notice too — unflagged', async () => {
+        mock.timers.setTime(DEC_3);
+        await wire({ ...ON_DESK, route: { how: 'menu', mirror: false } });
         await settleAccess();
-        assert.ok(opened(), 'still waiting on a flag nothing will set');
-        assert.deepEqual(_writes, []);
+        assert.equal(opened(), undefined, 'it shared a visit with the install notice');
+        assert.ok(!_writes.some(([k]) => k === DONE));
     });
 
     test('NOT on the load the Links Selector notice is answered — that flag is read at wiring time — and the load after, it opens', async () => {
         mock.timers.setTime(DEC_3);
-        const TV = DONE_KEY_OF(/** @type {any} */ (NOTICES.find(n => n.overlay === 'teamNoticeLb')));
-        await wire({ ...ON_DESK, present: [...ON_DESK.present, SEL.overlay, 'selectorNoticeGo', 'selectorNoticeLater'], store: { [TV]: '1' } });
+        await wire({ ...ON_DESK, present: [...ON_DESK.present, SEL.overlay, 'selectorNoticeGo', 'selectorNoticeLater'], store: { ...SOON_DONE, ...TV_DONE } });
         await settleAccess();
         const sel = /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === SEL.overlay));
         assert.ok(sel, 'premise: the Links Selector notice has this load');
@@ -2331,7 +2362,7 @@ describe('18 · the siege beside the station: local history, last in the queue, 
         assert.equal(bytes.toString('latin1', 12, 16), 'VP8 ', 'a simple lossy WebP');
         assert.deepEqual([bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff], [Number(img[2]), Number(img[3])], 'width/height match the file');
         assert.ok(img[4].length > 30, 'alt text describes the photo');
-        assert.match(block, /<figcaption class="notice-photo-credit">Balcombe Street today\. Photo:/);
+        assert.match(block, /<figcaption class="notice-photo-credit">Balcombe Street, 2007\. Photo:/, 'the photo\'s own date (owner)');
         assert.match(block, /href="https:\/\/creativecommons\.org\/licenses\/by-sa\/2\.0\/"/, 'the licence is linked');
         assert.match(block, /href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Balcombe_Street_-_geograph\.org\.uk_-_549626\.jpg"[^>]*>Oxyman</, 'the author, linked to the source');
         const credits = readFileSync(new URL('./images/notices/CREDITS.md', here), 'utf8');

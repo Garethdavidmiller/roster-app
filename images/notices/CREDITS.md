@@ -12,9 +12,10 @@ from the app's own origin only, so a notice's photo is kept here rather than lin
   fetched from Geograph on 2 December 2026).
 - **Licence:** Creative Commons Attribution-ShareAlike 2.0 Generic (CC BY-SA 2.0),
   <https://creativecommons.org/licenses/by-sa/2.0/>
-- **Changes:** cropped to a 640 × 128 strip across the middle of the street, metadata removed, and re-encoded as
-  WebP (quality 80). This adaptation is shared under the same licence, CC BY-SA 2.0.
-- **Credited in the app:** the notice's caption, "Balcombe Street today. Photo: Oxyman, CC BY-SA 2.0", links the
+- **Changes:** cropped to 640 × 400 (the top of the original, so the street's buildings are centred), metadata
+  removed, and re-encoded as WebP (quality 72). On a short screen the notice shows a narrower band of it (`object-fit`,
+  `.notice-photo` in shared.css). This adaptation is shared under the same licence, CC BY-SA 2.0.
+- **Credited in the app:** the notice's caption, "Balcombe Street, 2007. Photo: Oxyman, CC BY-SA 2.0", links the
   author's name to the source and the licence name to the licence.
 
 A new version of a photo goes under a NEW file name: the service worker keeps an unprecached image by its address,

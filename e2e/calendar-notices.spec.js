@@ -644,7 +644,7 @@ async function followOutOfTheApp(page, notice, id) {
     await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), { message: 'the notice\'s step is taken back' }).toBeNull();
     expect(await page.evaluate(() => history.length)).toBe(entries);
 }
-for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
+for (const [width, height] of [[360, 740], [375, 667], [390, 844], [412, 915]]) {
     test(`History notice: fits a ${width}x${height} phone without scrolling, its photo is the app's own, and "Read the full story" opens a new page and leaves the Calendar where it was`, async ({ page }) => {
         const errors = collectFatalErrors(page);
         const notice = await openHistoryNotice(page, width, height);
@@ -659,8 +659,13 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
 
         await waitForOverlayAtRest(page.locator('#historyNoticeContent'));   // so the card is measured at rest
         const fit = await page.locator('#historyNoticeContent').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
-        console.log(`[history notice] ${width}x${height}: scrollHeight ${fit.scroll}, clientHeight ${fit.client}`);
+        const box = await photo.evaluate(img => { const r = img.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+        console.log(`[history notice] ${width}x${height}: scrollHeight ${fit.scroll}, clientHeight ${fit.client}, photo ${Math.round(box.w)}x${Math.round(box.h)}`);
         expect(fit.scroll - fit.client, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
+        // The photo takes the shape the screen's height affords (shared.css, `.notice-photo`): a 5:1 strip on a short
+        // screen, 2:1 from 800px tall, the file's whole 8:5 from 900px (owner, 2 Dec 2026).
+        const shape = height >= 900 ? 8 / 5 : height >= 800 ? 2 : 5;
+        expect(Math.abs(box.w / box.h - shape), `the photo is ${shape.toFixed(2)}:1 at ${height}px tall`).toBeLessThan(0.05);
         const lines = await page.locator('#historyNoticeGo').evaluate(el => { const r = document.createRange(); r.selectNodeContents(el);
             return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size; });
         expect(lines, 'the button keeps to one line').toBe(1);

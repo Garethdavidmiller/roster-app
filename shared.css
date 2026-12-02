@@ -1913,10 +1913,13 @@ button.lightbox-bug-link {
 }
 
 /* A PHOTO IN A NOTICE (`<figure class="notice-photo">` first in .notice-main, with its credit; first: the history notice,
-   2 Dec 2026), written once for the next. Off come a figure's UA margin and an inline img's gap; the img keeps its
-   width/height attributes, so the card is laid out — and measured for the no-scroll rule — with its space held. */
+   2 Dec 2026), written once for the next. Its FILE is 8:5, subject centred; the card shows the shape the screen's
+   HEIGHT affords under the no-scroll rule — a 5:1 strip, 2:1 from 800px, the whole 8:5 from 900px (owner) — cropped by
+   `object-fit`. An aspect-ratio at every height, so the box is sized before the file arrives: no layout shift. */
 .notice-photo { display: flex; flex-direction: column; gap: 6px; margin: 0; }
-.notice-photo img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
+.notice-photo img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; border-radius: var(--radius-sm); }
+@media (min-height: 800px) { .notice-photo img { aspect-ratio: 2 / 1; } }
+@media (min-height: 900px) { .notice-photo img { aspect-ratio: 8 / 5; } }
 .notice-photo-credit { font-size: var(--type-badge); line-height: 1.35; color: var(--on-navy-muted); }
 /* A link in a notice's prose (a credit, a quiet second link): its words' colour, underlined — on the navy a colour alone
    marks nothing (axe `link-in-text-block`), and the browser's blue is unreadable there. */
