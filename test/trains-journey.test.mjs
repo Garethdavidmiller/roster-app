@@ -185,7 +185,7 @@ describe('journey — the first train there, then the next', () => {
         assert.equal(j.next.timetable.side, 'dec', 'the morning after is the new timetable\'s');
         assert.equal(j.next.trains[0].dep, departures(TIMETABLES.dec.SU.dep, 'BCF', day(12, 13), '03:00')[0].dep);
         const html = words(renderJourney(j, { crs: 'BCF', stations: STATIONS, asked: 'time', now: day(12, 12) }));
-        assert.match(html, /^Saturday 12 December Timetable until Saturday 12 December Scheduled No more trains to Beaconsfield today after 00:30\. First train tomorrow Sunday 13 December Timetable from Sunday 13 December Scheduled Christmas and New Year times are not on this page\. [^]*? 07:42 to /);
+        assert.match(html, /^Saturday 12 December Timetable until Saturday 12 December Scheduled No more trains to Beaconsfield tonight after 00:30\. First train tomorrow Sunday 13 December Timetable from Sunday 13 December Scheduled Christmas and New Year times are not on this page\. [^]*? 07:42 to /);
         // Asked from the clock, the sentence names no minute, so it does not change (and is not read out) each minute.
         assert.match(words(renderJourney(j, { crs: 'BCF', stations: STATIONS, asked: 'now', now: day(12, 12) })), /No more trains to Beaconsfield today\. First train tomorrow/);
         // On another day than today, the day is named.
@@ -1025,7 +1025,7 @@ describe('a day named is the day the colleague means (external review, 2 Dec 202
         assert.equal(parseQuestion('Aylesbury after 5:15 tonight', new Date(2026, 11, 2, 9, 0)).time, '17:15');
         assert.equal(parseQuestion('Aylesbury after 9.15 tonight', new Date(2026, 11, 2, 9, 0)).time, '21:15');
         const { text } = await onPage(t, 'Aylesbury after 1:30 tonight', '2026-12-02T09:00:00Z');
-        assert.match(text, /^“1:30” is read as 01:30\. For 13:30, type “13:30”\. .* No more trains to Aylesbury today after 01:30\./);
+        assert.match(text, /^“1:30” is read as 01:30\. For 13:30, type “13:30”\. .* No more trains to Aylesbury tonight after 01:30\./);
         assert.doesNotMatch(text, /13:57/);
     });
     test('"Aylesbury before 17:00 today" on the Saturdays tab: the Leave by chip keeps "today", and answers Wednesday', async (t) => {
@@ -1060,8 +1060,48 @@ describe('the Trains page check, 2 December 2026', () => {
         assert.match((await onPage(t, 'tomorrow 00:30', '2026-12-02T09:00:00Z')).text, /No Thursday train leaves at exactly 00:30 .* Thursday 3 December, leaving within/);
         assert.doesNotMatch((await onPage(t, 'Friday 17:33', '2026-12-02T09:00:00Z')).text, /evening before/);
     });
-    test('a time alone on Christmas Day, with no day typed: the answer says no trains run today', async (t) => {
-        assert.match((await onPage(t, '17:30', '2026-12-25T10:00:00Z')).text, /^No Chiltern trains run today, Christmas Day\. These are an ordinary Friday’s trains\. /);
+    test('a time alone on Christmas Day, with no day typed: no trains run — by the RAILWAY day, so 00:00–03:00 on the 26th too', async (t) => {
+        const none = /^No Chiltern trains run on Christmas Day\. For Boxing Day’s trains, check the journey planner ?\.$/;
+        assert.match((await onPage(t, '17:30', '2026-12-25T10:00:00Z')).text, none);
+        assert.match((await onPage(t, '00:05', '2026-12-26T00:02:00Z')).text, none, 'the 26th\'s small hours are still Christmas Day\'s railway day');
+        assert.doesNotMatch((await onPage(t, '00:05', '2026-12-25T00:02:00Z')).text, /Christmas Day/, 'the 25th\'s small hours are Christmas Eve\'s');
         assert.doesNotMatch((await onPage(t, '17:30', '2026-12-24T10:00:00Z')).text, /Christmas Day/);
+        // Boxing Day: the note, and that Saturday's trains, named by date.
+        assert.match((await onPage(t, '17:33', '2026-12-26T10:00:00Z')).text, /^Boxing Day’s trains are not on this page — these are an ordinary Saturday’s\. .* Saturday 26 December, leaving within/);
+    });
+});
+
+describe('the Trains page check, round two (2 December 2026)', () => {
+    test('"today" with a time, after midnight, is the date that time next comes round — never the railway day ending', async (t) => {
+        assert.match((await onPage(t, 'today 17:37', '2026-12-08T01:00:00Z')).text, /^The 17:37 to Princes Risborough \(Tue to Thu only\).* Tuesday 8 December, leaving within/);
+        assert.match((await onPage(t, 'today 10:00', '2026-12-19T01:00:00Z')).text, /Saturday 19 December, leaving within/);
+        assert.match((await onPage(t, 'today 17:00', '2026-12-25T01:00:00Z')).text, /^No Chiltern trains run on Christmas Day\./);
+        assert.match((await onPage(t, 'today 17:00', '2026-12-26T01:00:00Z')).text, /^Boxing Day’s trains are not on this page/);
+    });
+    test('"<day> night 12.30" is that day\'s own night, never the evening before\'s small hours', async (t) => {
+        // Saturday nights have no 00:05 to Banbury; Friday and Sunday nights do.
+        const sat = (await onPage(t, 'Banbury Saturday night 12.01', '2026-12-02T12:00:00Z')).text;
+        assert.match(sat, /Saturday 5 December .* No more trains to Banbury on Saturday 5 December after 00:01\./);
+        assert.match((await onPage(t, 'Banbury Sunday night 12.01', '2026-12-02T12:00:00Z')).text, /Sunday 6 December .* First train to Banbury after 00:01 00:05 to Banbury/);
+        assert.doesNotMatch((await onPage(t, 'Banbury Saturday night 12.30', '2026-12-05T22:00:00Z')).text, /11 December/);
+    });
+    test('a station chip keeps the part of the day said', () => {
+        const q = parseQuestion('Bicester tomorrow evening 7.30', new Date(2026, 11, 2, 12));
+        const again = parseQuestion(questionText('Bicester North', q), new Date(2026, 11, 2, 12));
+        assert.equal(questionText('Bicester North', q), 'Bicester North, after 7.30 in the evening, tomorrow');
+        assert.deepEqual([again.place, again.time, again.day], ['Bicester North', '19:30', 'tomorrow']);
+    });
+    test('answered from now: the time said back is the one typed, never the clock', async (t) => {
+        const { text } = await onPage(t, 'Banbury 1.30 tonight', '2026-12-05T02:00:00Z');
+        assert.match(text, /^“1\.30” is read as 01:30 tonight\. For 13:30, type “13:30”\. 01:30 has passed tonight, so this answer is from now\./);
+    });
+    test('a small-hours deadline gone: "passed tonight", and the answer\'s date named', async (t) => {
+        assert.match((await onPage(t, 'Banbury by 00:00', '2026-12-05T00:15:00Z')).text, /^00:00 has passed tonight, so this answer is for Saturday 5 December\./);
+    });
+    test('"by 3am" is the end of the railway day: the last train that gets there before it', async (t) => {
+        assert.match((await onPage(t, 'Banbury by 3am', '2026-12-04T22:00:00Z')).text, /^Friday 4 December .* Last train to Banbury arriving by 03:00 00:05 to Banbury Arrives at Banbury at 01:26/);
+    });
+    test('a time typed in the small hours, on today\'s railway day, is tonight\'s in the words too', async (t) => {
+        assert.match((await onPage(t, 'Aylesbury after 1:30 tonight', '2026-12-02T20:00:00Z')).text, /No more trains to Aylesbury tonight after 01:30\./);
     });
 });
