@@ -1,6 +1,6 @@
 # KNOWN_LIMITATIONS.md — Intentional constraints and deferred work
 
-*Last updated: December 2026 — v27.80 · Updated every 0.10 version*
+*Last updated: December 2026 — v27.90 · Updated every 0.10 version*
 
 These are documented decisions, not oversights. Read before filing a bug or suggesting a fix.
 
@@ -1118,7 +1118,7 @@ Running Set up accounts promptly for a new starter is still good practice, but n
   `auth-policy.js` → `newlinkAudience` is the gate, because `newlink-boundary.test.mjs` keeps the page's
   modules out of every roster page. `newlink-config.test.mjs` holds them equal, so setting `AUDIENCE` to
   the 26 means changing the role with it (OPERATIONS_REFERENCE.md → "The new link page").
-- **An iPhone on iOS 16.4–17 cannot draw the pack's PDFs in the app** (owner, 2 Dec 2026, moving the viewer to
-  PDF.js 6.5.438, whose legacy build targets Safari 18). It is told so before anything loads and pointed to
+- **An iPhone on iOS 16.4–17.3 cannot draw the pack's PDFs in the app** (owner, 2 Dec 2026, moving the viewer to
+  PDF.js 6.5.438, whose legacy build needs Safari 17.4). It is told so before anything loads and pointed to
   "Open the PDF on its own", or, installed from the mirror where that link would trap it, to the phone's
   browser (`libraryCanRun` / `unsupportedText`, `pdf-viewer-core.js`). The rest of the app still supports 16.4.

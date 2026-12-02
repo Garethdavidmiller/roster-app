@@ -16,7 +16,7 @@
  * PDF.js 6.5.438 — Mozilla's renderer, the same version the server's roster reader runs — VENDORED in
  * pdfjs/6.5.438/ (the legacy build). Moved from 5.7.284 by the owner, 2 Dec 2026, knowing the cost: PDF.js 6's
  * legacy build targets Safari 18 and drops the stand-ins older Safaris need (it calls `Promise.withResolvers`,
- * Safari 17.4's), so an iPhone on iOS 16.4–17 can no longer draw a file here, while the rest of the app still
+ * Safari 17.4's), so an iPhone on iOS 16.4–17.3 can no longer draw a file here, while the rest of the app still
  * supports 16.4. SUCH A PHONE GETS NO BROKEN VIEWER: before the library loads, `libraryCanRun`
  * (pdf-viewer-core.js, which names what it tests and why) asks whether the browser has what the build calls, and
  * where it has not, the panel says the phone's software is too old and points to the way that still works —

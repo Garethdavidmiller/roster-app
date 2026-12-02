@@ -215,7 +215,7 @@ pack's PDFs are drawn in a panel with a ✕ (`pdf-viewer.js`, PDF.js vendored, f
 precached). Not chosen: serving the pack from Firebase too (Firebase serves nothing under `docs/` and no PDF).
 **The viewer moved to PDF.js 6.5.438, the roster reader's version (owner, 2 Dec 2026)**, from 5.7.284, the
 newest release whose legacy build still targeted iOS 16.4. PDF.js 6's legacy build targets Safari 18, so an
-iPhone on iOS 16.4–17 cannot draw a file here: before the library loads, `libraryCanRun` (`pdf-viewer-core.js`)
+iPhone on iOS 16.4–17.3 cannot draw a file here: before the library loads, `libraryCanRun` (`pdf-viewer-core.js`)
 checks for what the build calls with no stand-in, and such a phone is told its software is too old and pointed to
 "Open the PDF on its own", or to the phone's browser where that link is not offered — never a broken panel. The
 rest of the app keeps the 16.4 floor. `useWasm: false` still keeps the CSP narrow (`pdf-viewer.js` header;
