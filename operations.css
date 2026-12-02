@@ -701,7 +701,8 @@ body.auth-ready .container { display: grid; }
     padding: 7px 11px; border-radius: var(--radius-sm);
     border: 1.5px solid var(--border-light);
     background: white; color: var(--text-mid);
-    cursor: pointer; white-space: nowrap;
+    /* A long choice ("💼 RDW 14:30-22:00") ran into its own border: it wraps instead. */
+    cursor: pointer; white-space: normal; text-wrap: balance;
     transition: background var(--dur-med), color var(--dur-med), border-color var(--dur-med);
 }
 .roster-choice-btn.is-chosen { background: var(--success-green); color: white; border-color: var(--success-green); }
@@ -819,8 +820,9 @@ body.auth-ready .container { display: grid; }
 .roster-remove-note { font-size: var(--type-badge); color: var(--text-light); font-style: italic; }
 .roster-cancel-btn {
     display: block; width: 100%;
-    background: none; border: 1.5px solid var(--border-light);
-    color: var(--text-mid); padding: 11px; border-radius: var(--radius-button);
+    /* The page's secondary button (.btn-secondary): grey on nothing read as disabled beside a disabled button. */
+    background: white; border: 1.5px solid var(--border-mid);
+    color: var(--primary-blue); padding: 11px; border-radius: var(--radius-button);
     font-size: var(--type-button); font-weight: 600; cursor: pointer;
     margin-top: 10px; font-family: inherit;
     transition: border-color var(--dur-med), color var(--dur-med);
@@ -950,7 +952,7 @@ body.auth-ready .container { display: grid; }
     font-size: var(--type-medium);
     /* A 44px field like the page's other menus (the roster type, the dates): 6px of padding drew it at 36px. */
     min-height: 44px;
-    padding: 0 10px;
+    padding: 9px 30px 9px 10px;   /* "All grades" sat at the top of its 44px box (whole-app check) */
     border: var(--field-border);
     border-radius: var(--radius-field);
     background-color: var(--field-bg);

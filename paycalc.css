@@ -1476,7 +1476,8 @@
     cursor: pointer; touch-action: manipulation; transition: background var(--dur-fast), border-color var(--dur-fast);
   }
   .roster-row-icon  { font-size: var(--type-body); flex-shrink: 0; width: 20px; text-align: center; }
-  .roster-row-label { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); min-width: 0; }
+  /* One width for every label, so the day counts line up and "Bank Holiday Rostered 17h" leaves room for "2 days". */
+  .roster-row-label { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); min-width: 0; flex: 0 1 10.5em; }
   .roster-row-total { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); min-width: 52px; flex-shrink: 0; }
   /* The meta column is a WRAPPING flex row: too narrow for its text and the chip, the chip drops to its own
      line WHOLE. No " · " (the fill is the separator); below its longest word it takes the next line, never 0px. */
@@ -1678,8 +1679,10 @@
     outline: var(--focus-outline); outline-offset: 2px; background-color: white;
   }
   .actuals-textarea { width: 100%; font-family: inherit; font-size: var(--type-medium); box-sizing: border-box;
-    resize: none; field-sizing: content; min-height: 6lh; max-height: 40vh; overflow: auto; }
-  .actuals-status { font-size: var(--type-small); min-height: 18px; margin: 6px 0; }
+    resize: none; field-sizing: content; min-height: 6lh; max-height: 40vh; overflow: auto;
+    /* The app's field, not the browser's bare box. */
+    padding: 10px 12px; border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); color: var(--text-dark); }
+  .actuals-status { font-size: var(--type-small); min-height: 18px; margin: 6px 0; color: var(--on-navy-muted); }   /* on navy: was dark grey */
 
 
 /* ── Back up your pay data ── deliberately plain, a safety net most staff open once: .btn-action and

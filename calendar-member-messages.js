@@ -25,9 +25,11 @@ export function staleMemberLine({ staleName, fallbackName, inTeamView = false, o
     // them, not about them in quotes.
     // Team View hides the picker (index.css), so there the line says how to reach it.
     const where = inTeamView ? 'Select 📅 Month, then choose a name from the list.' : 'Choose a name from the list below.';
-    const who = staleName === ownName ? 'Your name' : `"${staleName}"`;
+    // A name is never split across lines ("G. / Miller"): its spaces are non-breaking.
+    const nb = (/** @type {string} */ s) => s.replace(/ /g, '\u00a0');
+    const who = staleName === ownName ? 'Your name' : `"${nb(staleName)}"`;
     return fallbackName
-        ? `${who} is no longer in the roster — showing ${fallbackName}’s calendar. ${where}`
+        ? `${who} is no longer in the roster — showing ${nb(fallbackName)}’s calendar. ${where}`
         : `${who} is no longer in the roster. ${where}`;
 }
 

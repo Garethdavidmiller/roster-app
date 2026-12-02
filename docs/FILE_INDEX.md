@@ -181,7 +181,7 @@ roster-app/
 ├── calendar-app.js         ← coordinator for index.html: event wiring, the Prev/Next/Today buttons, the access hooks, notification wiring. See also calendar-loading.spec.js, calendar-redraw.test.mjs.
 ├── calendar-state.js       ← display month/year state for index.html (getters/setters + persistViewedMonth). See also calendar-state.test.mjs.
 ├── calendar-swipe.js       ← Pointer Events swipe carousel for index.html: initSwipeHandler, isSwipeCooldown. See also calendar-swipe-redraw.spec.js.
-├── calendar-swipe-hint.js ← the Calendar's one-time swipe hint on a touch screen (`initSwipeHint`, `dismissSwipeHint`). See also calendar-swipe-redraw.spec.js.
+├── calendar-swipe-hint.js ← the Calendar's one-time swipe hint on a touch screen (`initSwipeHint`, `dismissSwipeHint`). Tested by calendar-swipe-hint.test.mjs; see also calendar-swipe-redraw.spec.js.
 ├── calendar-al-lightbox.js ← the Calendar's annual-leave panel and day-detail panel (`initCalendarLightboxes`), every badge from the grid's own authorities. Tested by calendar-al-lightbox.test.mjs. See also lightbox-transform-parity.test.mjs, day-detail-explains.test.mjs.
 ├── calendar-day-sheet.js ← the tapped day kept above the phone day sheet (`liftDayAboveSheet`). Tested by calendar-day-sheet.test.mjs.
 ├── calendar-initial-fetch.js ← the Calendar's initial three-month override read and the sync chip: two-phase, cache first then the server (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). See also calendar-initial-fetch.test.mjs.

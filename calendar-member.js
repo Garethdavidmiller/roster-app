@@ -153,7 +153,7 @@ export function populateTeamMemberDropdown() {
     if (firstRun) {
         const ph = document.createElement('option');
         ph.value = '';
-        ph.textContent = '— Choose your name —';
+        ph.textContent = 'Choose your name';   // no dashes: inside the picker's 200px it read "— Choose your n…"
         ph.selected = true;
         ph.disabled = true;
         select.appendChild(ph);

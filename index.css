@@ -1742,6 +1742,10 @@
             .tv-day-num { font-size: var(--type-body); }
             .team-table th.tv-name-col { max-width: none; }
         }
+        /* A tablet's width has room for a whole name: at 88px "C. Francisc…" was cut at 768 too (whole-app check). */
+        @media screen and (min-width: 600px) {
+            .team-table th.tv-name-col { max-width: none; }
+        }
         .team-info-key {
             display: flex;
             flex-wrap: wrap;
@@ -2300,7 +2304,7 @@
             border-radius: var(--radius-panel);
             --sheet-pad-x: 24px;   /* the side padding below, named for the sheet's handle (shared.css) */
             padding: 30px var(--sheet-pad-x) 26px;
-            width: min(320px, 90vw);
+            width: min(360px, 90vw);   /* 320 wrapped "Wednesday 9 / December 2026" and a shift's times as a dialog */
             /* CAPPED, SO A TALL PANEL SCROLLS INSIDE ITSELF: centred and uncapped, a busy day on a phone on its
                side ran off both ends, its ✕ out of reach. SIZE only (the note above). */
             max-height: 86vh;
@@ -2928,7 +2932,8 @@
         #huddleViewerBody strong { font-weight: 600; }
         #huddleViewerLoading {
             text-align: center;
-            padding: 40px 20px;
+            padding: 32px 16px;   /* the states it gives way to: the line no longer jumps as it resolves */
+            font-size: var(--type-medium);
             color: var(--text-light);
         }
         .huddle-error {
@@ -3023,6 +3028,10 @@
             transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
         .doc-open-btn:active { transform: scale(var(--press-scale)); }
+        /* On a phone the longest ("Open Weekly Retail Circular") wrapped, its 📄 left behind on the line above. */
+        @media (max-width: 400px) {
+            .doc-open-btn { padding-inline: 16px; font-size: var(--type-body); }
+        }
         @media (hover: hover) and (pointer: fine) {
             .doc-open-btn:hover { background: var(--primary-blue-dark); }
         }

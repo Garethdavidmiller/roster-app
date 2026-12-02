@@ -259,6 +259,7 @@ body {
     /* The last resort, after the soft hyphens a heading's long words carry (newlink-render.js → headingText): a word that
        has none still breaks rather than running into the next heading. Wherever a word fits, nothing breaks. */
     overflow-wrap: anywhere;
+    text-wrap: balance;   /* a soft hyphen meant for 1.3x text broke "Level Cross-/ing" at normal size */
 }
 .nl-fig thead th.nl-today { background: color-mix(in oklch, var(--primary-blue) 72%, white); }
 .nl-fig thead th:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }

@@ -30,7 +30,21 @@ export function initSwipeHint({ accessReady, isFirstRun }) {
     // Not until the Calendar is OPEN: locked, the hint is hidden with the workspace, and its 6s timer
     // would still mark it seen. Nor over the first-run prompt, which has no month to swipe: it waits
     // for the name to be picked.
-    const show = () => { hint.style.display = ''; setTimeout(dismissSwipeHint, 6000); };
+    // Nor while Team View is open (index.css hides the hint there): shown then, the 6s timer marked it seen unseen. It
+    // waits for the month view instead.
+    const show = () => {
+        if (document.body.classList.contains('team-view-active')) {
+            const watch = new MutationObserver(() => {
+                if (document.body.classList.contains('team-view-active')) return;
+                watch.disconnect();
+                show();
+            });
+            watch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            return;
+        }
+        hint.style.display = '';
+        setTimeout(dismissSwipeHint, 6000);
+    };
     accessReady.then(() => {
         if (!isFirstRun()) show(); else document.getElementById('teamMemberSelect')?.addEventListener('change', show, { once: true });
     });

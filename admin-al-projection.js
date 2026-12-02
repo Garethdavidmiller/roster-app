@@ -422,7 +422,13 @@ export function projectAlOverage({ member, memberName, overrides, consuming, exc
     // the year before, which a re-save carries forward (`nextLeaveYear`), so it is charged there.
     const winners = new Map(winningEntriesOfType(overrides, member.name, 'annual_leave').map(o => [o.date, o]));
     const yearFor = (/** @type {string} */ d) => String(carriedFrom(winners.get(d), d) ?? d.substring(0, 4));
-    const yearSet = new Set(consuming.map(yearFor));
+    // A YEAR THIS SAVE SPENDS IN — when the save SPENDS there. With the after picture, a year is judged only
+    // if its counted leave rises: re-saving days already booked charges nothing, and a member already over
+    // must not be told the save "will be N days over" when it uses no day at all. A year whose allowance
+    // the save lowers is added below whichever way its count went.
+    const consumed = new Set(consuming.map(yearFor));
+    const yearSet = new Set(after ? [...consumed].filter(y =>
+        countedAlDates({ overrides: after, member, year: y }).size > countedAlDates({ overrides, member, year: y }).size) : consumed);
     const allowance = after ?? overrides;
     // …AND EVERY YEAR WHOSE ALLOWANCE THE SAVE LOWERS, spent in or not: deleting a worked Boxing Day can
     // leave a member over with nothing booked in the same save. LOWERS, not moves: recording the work RAISES
