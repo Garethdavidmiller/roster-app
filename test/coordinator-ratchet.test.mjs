@@ -246,14 +246,14 @@ const CAPS = {
     // (which is where its reasoning lives too), so what grew here is wiring — a render branch, a
     // change handler and a focus helper — and there is no second rule left to pull out. Bring this
     // down the moment anything else leaves the file.
-    'overtime-form.js':        1000,
+    'overtime-form.js':        900,
     // 560 → 550 on 16 Nov 2026 (tidy-up), brought DOWN: changelog comments cut to their reasons (559 measured lines to 480).
     'admin-overrides.js':      550,
     // NEW TO THE TABLE on 24 Nov 2026 (external review of v26.67), at 922 — the deliberate act this suite asks for. The
     // card's DOM-free rules already left for login-core.js (Nov 2026); what grew is the card's own state, a late answer
     // HELD while the colleague's retry is in flight (`_heldLateSignIn`), which lives where `_attempting` does. Bring this
     // down the moment anything else leaves the file.
-    'login-overlay.js':        930,
+    'login-overlay.js':        900,
     // **950 IS ABSOLUTE, AND THE FILE IS AT IT** (external review of v23.92, 16 Sep 2026). Zero
     // headroom is not a coincidence to be relieved with a bigger number — it is the signal this
     // ratchet exists to produce. The reviewer's instruction, adopted: *the next meaningful
@@ -356,7 +356,7 @@ const CAPS = {
     // 851 → 810 in Nov 2026 (review fixes), an EXTRACT at 851 of 851: the callers of three account
     // endpoints — the admin's Reset and provisioning audit, the locked-out member's reset request — left
     // for account-calls.js, the same injected-handle shape, 851 measured lines down to 760.
-    'firebase-client.js':       810,
+    'firebase-client.js':       750,
     // NEW at v24.84, a decision rather than a discovery: the station PIN reads the Trains page, and
     // the two viewer transitions that took (`holdsStaffPin`, `signOutStaffPin`) carried session.js
     // from 874 lines to 925. They sit beside `reconcileExpiredIdentity` and `shedCalendarViewer` on
@@ -396,7 +396,7 @@ const CAPS = {
     // banner's words and the first-run prompt (calendar-member-messages.js), the swipe hint (calendar-swipe-hint.js),
     // the About and Team-help panels (calendar-about.js) and the first grant's password step (calendar-first-grant.js).
     // WHEN each runs stayed here. Measured + 50, rounded up.
-    'calendar-app.js':         950,
+    'calendar-app.js':         850,
                                        //   ← 1320 until v23.69, when the month LEGEND left for calendar-legend.js (1264 then)
     'roster-data.js':          1050,   // mostly data, not logic
     // 1250 → 1200 on 16 Nov 2026 (v26.2x), an EXTRACT at 1250 of 1250: the seam the v22.50 note below names,
@@ -542,7 +542,7 @@ const CAPS = {
     // 750 → 762 on 7 Nov 2026 (desktop audit), a deliberate RAISE: the tab strip is this file's own declared subject, and the
     // growth is its WIRING — the panels are tabpanels and Tab stops only while the strip shows — which no Node test could hold
     // (e2e/overtime.spec.js does), plus the paused card's own title.
-    'overtime-app.js':          750,   // the young one — this is the cap that matters most
+    'overtime-app.js':          700,   // the young one — this is the cap that matters most
     // NEW at v24.71 with the page, at its measured size plus the standard fix-sized headroom. Every
     // judgement about the timetables is trains-change.js; growth here should be rendering only.
     // 330 → 400 at v24.84, a deliberate RAISE: the station PIN reads the page now, and what that
@@ -707,7 +707,7 @@ const CAPS = {
     // 730 → 700 (16 Nov 2026): comments that had become a changelog cut to their reasons, 720 lines down to 640.
     // 700 → 500 on 23 Nov 2026, a LOWER: the staff PIN left the client (owner) — the unlock exchange, the Lock,
     // the late viewer grant and the PIN-first boot went, 700 lines of cap over 465 measured. 465, plus the room.
-    'calendar-access.js':      500,
+    'calendar-access.js':      450,
     // Crossed 900 at v21.85 on a ONE-LINE import — `setStatus`, so the four back-pay notices stop
     // announcing their leading glyph. It had been sitting at exactly 900 since v21.82, when the
     // response to the same pressure was to trim a comment of my own rather than raise the ceiling;
@@ -722,7 +722,7 @@ const CAPS = {
     // calcBackPay and prefillBackPay they wrap (892 measured lines to 969). Nothing in it is a rule;
     // the room is held to 31 lines for the same reason as before, and bpStoryHtml is still the
     // extraction the next raise should make instead.
-    'paycalc-backpay.js':      1000,
+    'paycalc-backpay.js':      950,
 
     // ── functions/ — capped for the FIRST TIME at v23.54, at their measured sizes ───────────────
     //
@@ -761,7 +761,7 @@ const CAPS = {
     // 1100 → 900 in the staff PIN's server release (Nov 2026): `unlockCalendarViewer` went, and with it
     // a quarter of the file (806 measured after). Brought down with the code — measured + 50, to the
     // next 50 — and kept rather than dropped, so crossing LARGE_THRESHOLD again is still a decision.
-    'functions/index.js':                 700,   // the composition root; its exports ARE the deploy surface
+    'functions/index.js':                 600,   // the composition root; its exports ARE the deploy surface
     // NEW at the v24.28 review, three lines under LARGE_THRESHOLD (897): the auth endpoints — the
     // password reset, account set-up — are the security-sensitive half of the
     // Functions, and a module that close to the line would otherwise cross it with nobody deciding
