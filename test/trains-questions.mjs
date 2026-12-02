@@ -576,4 +576,27 @@ export const QUESTIONS = Object.freeze([
     { ask: 'Aylesbury 9 am London', place: 'AYS', dir: 'in', cue: 'guess', time: '09:00' },
     { ask: 'Aylesbury 9am London', place: 'AYS', dir: 'in', cue: 'guess', time: '09:00', note: 'a time between the place and London is passed over' },
 
+    // ── The Trains page check, round three (2 December 2026) ──
+    { ask: 'Aylesbury no earlier than 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00', note: 'was a deadline: the opposite' },
+    { ask: 'from Banbury no sooner than 9am', place: 'BAN', dir: 'in', cue: 'after', time: '09:00' },
+    { ask: 'Aylesbury not before 5pm', place: 'AYS', dir: 'out', cue: 'after', time: '17:00' },
+    { ask: 'Denham: after 17:15', place: 'DNM', dir: 'out', cue: 'after', time: '17:15', note: 'punctuation on a name once found Haddenham & Thame Parkway' },
+    { ask: 'Islip @ 17:15', place: 'ISP', dir: 'out', cue: 'guess', time: '17:15', note: 'was West Ruislip' },
+    { ask: '(from Islip).', place: 'ISP', dir: 'in', cue: '', time: null },
+    { ask: 'Islip -> London 9am', place: 'ISP', dir: 'in', cue: 'guess', time: '09:00' },
+    { ask: 'Warwick: by 9am', place: 'WRW', dir: 'out', cue: 'by', time: '09:00', note: 'was Warwick Parkway' },
+    { ask: 'Bicester: after 5pm', place: 'Bicester', which: 'BCS BIT', dir: 'out', cue: 'after', time: '17:00' },
+    { ask: 'Aylesbury after 17:15).', place: 'AYS', dir: 'out', cue: 'after', time: '17:15' },
+    { ask: 'Aylesbury eleven twenty three pm', place: 'AYS', dir: 'out', cue: 'guess', time: '23:23', note: 'was 11:20, with "three pm" left over' },
+    { ask: 'Aylesbury six thirty one am', place: 'AYS', dir: 'out', cue: 'guess', time: '06:31' },
+    { ask: 'Aylesbury seven forty-two pm', place: 'AYS', dir: 'out', cue: 'guess', time: '19:42', note: 'was 14:00' },
+    { ask: 'Aylesbury six oh five pm', place: 'AYS', dir: 'out', cue: 'guess', time: '18:05' },
+    { ask: 'Aylesbury after seven nineteen', place: 'AYS', dir: 'out', cue: 'after', time: '19:19', asked: '14:00' },
+    { ask: 'Aylesbury quarter to twelve pm', place: 'AYS', dir: 'out', cue: 'guess', time: '11:45', note: 'was 23:45' },
+    { ask: 'Aylesbury ten to 12pm', place: 'AYS', dir: 'out', cue: 'guess', time: '11:50' },
+    { ask: 'Aylesbury five to twelve am', place: 'AYS', dir: 'out', cue: 'guess', time: '23:55' },
+    { ask: 'London The Hawthorns 5pm', place: 'THW', dir: 'out', cue: 'guess', time: '17:00' },
+    { ask: 'Harrow-on-the-Hill-London', place: 'HOH', dir: 'in', cue: '', time: null },
+    { ask: 'Stratford-upon-Avon-London 9am', place: 'SAV', dir: 'in', cue: 'guess', time: '09:00' },
+
 ]);

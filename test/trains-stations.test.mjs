@@ -1823,3 +1823,11 @@ describe('a train coming back that now starts further out (the Trains page check
         assert.match(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /14:05 in 15:26 14:08 from Birmingham Snow Hill in 15:20 3 mins later, will come from Birmingham Snow Hill/);
     });
 });
+
+describe('the station search splits on punctuation (the Trains page check, round three)', () => {
+    test('"denham:" is Denham, "islip)" Islip — never letters found inside another name', () => {
+        assert.equal(matchStations(STATIONS, 'denham:', 4)[0], 'DNM');
+        assert.equal(matchStations(STATIONS, 'islip)', 4)[0], 'ISP');
+        assert.equal(matchStations(STATIONS, 'warwick/', 4)[0], 'WRW');
+    });
+});

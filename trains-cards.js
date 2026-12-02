@@ -237,14 +237,23 @@ function answerLookup(state, submit) {
     // A day the question names ("tomorrow", "on Saturday") is the date, whatever the tab — the railway day, so its small
     // hours are the evening before's (`railwayDateAsked`); "today" and "tonight" are today's kind of day (`dayKindAsked`).
     const next = /^next\b/i.test(ask.dayText);   // "next Wednesday", asked on a Wednesday, is a week on (`dayDate`)
-    // "Saturday night 12.30" is Saturday's own night, never the evening before's small hours (`Question.half`).
-    const named = railwayDateAsked(ask.day, ask.half === 'night' ? null : ask.time, now, next);
-    const askedOn = named && isoDate(named) !== isoDate(/** @type {Date} */ (dayDate(ask.day, now, next))) ? addDays(named, 1) : named;
+    // "Saturday night 12.30" is Saturday's own night, never the evening before's small hours (`Question.half`) — counted from
+    // the railway day still running, so "Friday night 1:30" asked at 01:00 on Saturday is this night, not next week's.
+    // "By 3am" is the small hours' end: "by 3am tomorrow" is tonight's last trains, never tomorrow night's.
+    // And 03:00–04:59 "tonight" or on a "night" is the next morning, the next railway day (the Trains page check, 2 Dec 2026).
+    const night = ask.half === 'night';
+    const ref = night && ask.day !== 'tomorrow' ? today : now;
+    const named0 = railwayDateAsked(ask.day, night ? null : by && ask.time === '03:00' ? '02:59' : ask.time, ref, next);
+    const lateNight = (night || ask.day === 'tonight') && /^0[34]:/.test(ask.time ?? '');
+    const named = named0 && lateNight ? addDays(named0, 1) : named0 ?? (lateNight && ask.day === 'tonight' ? addDays(today, 1) : null);
+    const asked0 = dayDate(ask.day, ref, next);
+    const askedOn = named && asked0 && isoDate(named) !== isoDate(asked0) && !lateNight ? addDays(named, 1) : named;
     const kind = named ? dayKindOf(named) : dayKindAsked(ask.day, now, state.day);
     const date = named ?? journeyDateAt(now, kind, ask.time, by || ask.clock);
     const isToday = isoDate(date) === isoDate(today);
     // A deadline gone today is tomorrow's question (`journeyDateAt`), and the answer says so.
-    const passed = !named && by && !ask.clock && isoDate(date) !== isoDate(journeyDateAt(now, kind, ask.time));
+    // (03:00 as a deadline is the night's end, never passed in the small hours — see `journeyDateAt`.)
+    const passed = !named && by && !ask.clock && ask.time !== '03:00' && isoDate(date) !== isoDate(journeyDateAt(now, kind, ask.time));
     const p = phase();
     // The calendar date too: "today" and "tomorrow" are the calendar's (`dayWord`), and turn at midnight. The minute, for
     // the next train from now, and for a deadline today, whose trains go as they leave.
@@ -262,8 +271,10 @@ function answerLookup(state, submit) {
         const todayWord = ask.day === 'today' || ask.day === 'tonight';
         // No day typed, with today's kind of day chosen, on the RAILWAY day's Christmas or Boxing Day: today's question too
         // — the books hold an ordinary day's trains, and on Christmas Day none run (00:00–03:00 on the 26th included).
-        const holidayToday = !named && !todayWord && kind === dayKindOf(today) && !!holidayOf(today);
-        const on = named ?? (todayWord && at ? journeyDateAt(now, dayKindOf(today), at) : holidayToday ? today : null);
+        // Which date that is, as a station's question reads it (`journeyDateAt`): at 01:00 on the 26th, "17:30" is Boxing Day's.
+        const bare = at ? journeyDateAt(now, kind, at) : today;
+        const holidayToday = !named && !todayWord && kind === dayKindOf(today) && !!holidayOf(bare);
+        const on = named ?? (todayWord && at ? journeyDateAt(now, dayKindOf(today), at) : holidayToday ? bare : null);
         const onKind = on ? dayKindOf(on) : kind;
         // The calendar date the time falls on: after midnight, the day after the railway day (`renderLookup`, `askedOn`).
         const fallsOn = on && at && Number(at.slice(0, 2)) < 3 ? addDays(on, 1) : on;
@@ -271,13 +282,14 @@ function answerLookup(state, submit) {
         setHTML(result, !at ? timeHint(ask.timeText)
             : on && holidayOf(on) === 'Christmas Day' ? CHRISTMAS_ANSWER
             : (on ? boxingDayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: TIMETABLES.now[onKind].dep, decRows: TIMETABLES.dec[onKind].dep,
-                started, ended: p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE, stations: STATIONS, date: on, askedOn: fallsOn }));
+                started, ended: on ? timetableOn(on, DATES).ended : p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE,
+                stations: STATIONS, date: on, askedOn: fallsOn }));
         return;
     }
     // Equal matches in the Stations tab's search order, on the timetable running (`searchOrder`); a town with two
     // stations is asked, never chosen (`which`).
     const found = findStation(ask.place, STATIONS, searchOrder(TIMETABLES, p.started));
-    if (found.which) { setHTML(result, renderWhichStation(ask.place, found.which, STATIONS, found.unused)); return; }
+    if (found.which) { setHTML(result, renderWhichStation(ask.place, found.which, STATIONS, [found.unused, ask.unread].filter(Boolean).join(' '))); return; }
     if (!found.crs) { setHTML(result, renderNoStation(ask.place, found.closest, STATIONS)); return; }
     if (ask.timeText && !ask.time) { setHTML(result, timeHint(ask.timeText)); return; }
     // A small-hours time to leave at, gone tonight: answered from now, and said so — tonight's trains after it have left, and
@@ -292,7 +304,7 @@ function answerLookup(state, submit) {
         last: ask.last, leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL });
     setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time && !gone ? 'time' : isToday ? 'now' : 'day', now, gone: gone ? ask.time ?? '' : '',
         others: found.others, unused: [found.unused, ask.unread].filter(Boolean).join(' '), guessed: ask.cue === 'guess', passed, either: !!ask.either,
-        readAs: ask.readAs, dayAsked: named ? ask.dayText : '', dayTyped: ask.dayText, askedOn }));
+        readAs: ask.readAs, dayAsked: named ? ask.dayText : '', dayTyped: ask.dayText, askedOn, halfTyped: ask.halfText }));
 }
 
 /** Whether the lookup's answer moves on with the minute: "the next train from now" — a station with no time — and a

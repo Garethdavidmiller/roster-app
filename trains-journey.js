@@ -110,9 +110,21 @@ const HOUR_WORDS = Object.freeze(/** @type {Record<string, number>} */ ({ one: 1
     seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }));
 /** The minutes said before "past" or "to": a figure, or five, ten, twenty and twenty-five in words. */
 const MINUTE_WORDS = Object.freeze(/** @type {Record<string, number>} */ ({ five: 5, ten: 10, twenty: 20, twentyfive: 25 }));
-/** The minutes said after an hour in words: "six twenty", "five fifty-five", "nine o five" (external review, 2 Dec 2026). */
-const SAID_MINUTES = Object.freeze(/** @type {Record<string, number>} */ ({ ofive: 5, ten: 10, fifteen: 15, twenty: 20, twentyfive: 25,
-    thirty: 30, thirtyfive: 35, forty: 40, fortyfive: 45, fifty: 50, fiftyfive: 55 }));
+/** Numbers said in words, for the minutes after an hour. */
+const UNITS = Object.freeze(/** @type {Record<string, number>} */ ({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 }));
+const TEENS = Object.freeze(/** @type {Record<string, number>} */ ({ ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+    sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 }));
+const TENS = Object.freeze(/** @type {Record<string, number>} */ ({ twenty: 20, thirty: 30, forty: 40, fifty: 50 }));
+const UNIT = Object.keys(UNITS).join('|');
+/**
+ * The minutes said after an hour in words, ANY minute (the Trains page check, 2 Dec 2026): "six twenty", "five fifty-five",
+ * "eleven twenty three", "nine o five", "six oh seven", "seven nineteen" — on fives only, "twenty three pm" lost its "three
+ * pm" and the half of the day with it.
+ */
+const SAID_MINUTE = `(?:o|oh)[\\s-]?(?:${UNIT})|(?:${Object.keys(TENS).join('|')})(?:[\\s-]?(?:${UNIT}))?|${Object.keys(TEENS).join('|')}`;
+/** The minutes those words say. @param {string} said */
+const saidMinutes = (said) => said.toLowerCase().split(/[\s-]+/).filter(w => w !== 'o' && w !== 'oh')
+    .reduce((m, w) => m + (TENS[w] ?? TEENS[w] ?? UNITS[w] ?? 0), 0);
 const HOUR = `(?<h>\\d{1,2}|${Object.keys(HOUR_WORDS).join('|')})`;
 const WORD_HOUR = `(?<h>${Object.keys(HOUR_WORDS).join('|')})`;
 const ENDS = '(?=$|[\\s,;!?]|\\.(?!\\d)|[ap]\\.?m\\b)';   // the hour ends there — a full stop too ("half five.") — or runs into its a.m./p.m.
@@ -132,8 +144,7 @@ const SPOKEN = [
     [new RegExp(`\\bquarter\\s+to\\s+${HOUR}${ENDS}`, 'i'), (h) => [h === 1 ? 12 : h - 1, 45]],
     [new RegExp(`\\b${HOUR}\\s*o['’]?\\s?clock\\b`, 'i'), (h) => [h, 0]],
     // Split as people type them — "forty five", "forty-five", "o five" — the longer first, or "six forty five" read as 18:40.
-    [new RegExp(`\\b${WORD_HOUR}\\s+(?<m>o[\\s-]?five|(?:twenty|thirty|forty|fifty)(?:[\\s-]?five)?|fifteen|ten)${ENDS}`, 'i'),
-        (h, g) => [h, SAID_MINUTES[(g.m ?? '').toLowerCase().replace(/[\s-]/g, '')]]],
+    [new RegExp(`\\b${WORD_HOUR}\\s+(?<m>${SAID_MINUTE})${ENDS}`, 'i'), (h, g) => [h, saidMinutes(g.m ?? '')]],
     [new RegExp(`\\b${WORD_HOUR}(?=\\s*[ap]\\.?m\\b)`, 'i'), (h) => [h, -1]],   // "five pm"
 ];
 /**
@@ -149,7 +160,12 @@ function spokenTime(text) {
         if (!m || !read) continue;
         const [hh, mm] = read;
         const as = mm < 0 ? String(hh) : `${hh}:${String(mm).padStart(2, '0')}`;
-        return { text: text.replace(re, ` ${as} `), said: m[0].trim(), as };
+        // "Quarter to twelve pm" is 11:45 a.m.: counting back from twelve crosses noon (or midnight), so the a.m./p.m. said
+        // after it is the other one ("quarter to twelve pm" was 23:45).
+        const at = /** @type {number} */ (m.index) + m[0].length;
+        const after = h === 12 && hh === 11
+            ? text.slice(at).replace(/^(\s*)([ap])(?=\.?\s*m\b)/i, (_, sp, c) => sp + (c.toLowerCase() === 'a' ? 'p' : 'a')) : text.slice(at);
+        return { text: `${text.slice(0, m.index)} ${as} ${after}`, said: m[0].trim(), as };
     }
     return { text, said: '', as: '' };
 }
@@ -277,12 +293,17 @@ export function parseQuestion(text, now = null) {
     // And (the Trains page check, 2 Dec 2026): "earlier than" is "before", "later than" "after", "17:15 or before" "or earlier",
     // "or after" "or later", and "out of Marylebone" is "from Marylebone".
     const spoken = spokenTime(String(text ?? '').replace(/\bnot? later than\b/gi, ' by ').replace(/\bat the latest\b/gi, ' latest ')
+        // "no earlier than 5pm", "not before 5pm" are AFTER 5pm — read first, or the "earlier than" below made them a deadline.
+        .replace(/\bnot?\s+(?:earlier|sooner)\s+than\b/gi, ' after ').replace(/\bnot\s+before\b/gi, ' after ')
         .replace(/\b(?:earlier|sooner) than\b/gi, ' before ').replace(/\blater than\b/gi, ' after ')
         .replace(/\bor before\b(?!\s*\d)/gi, ' or earlier ').replace(/\bor after\b(?!\s*\d)/gi, ' or later ').replace(/\bout of\b/gi, ' from '));
     // Brackets, quotes and a question's end are not part of a word or a time: "(after 17:15)", "17:15?", "17:15." read as 17:15.
     let tokens = spoken.text.replace(/(\p{L})(?=\d)/gu, '$1 ').trim().split(/[\s,;]+/)
         // A full stop ends any word, not only a time: "Aylesbury to London." lost its London, and so its direction.
-        .map(t => t.replace(/^[(["“]+/, '').replace(/[)\]?!"”]+$/, '').replace(/\.+$/, '')).filter(Boolean);
+        // And any punctuation stuck to the end of a word, in one pass ("Denham:", "Islip).", "17:15)."), an arrow is a dash, and a
+        // token of punctuation alone ("@", "/") is no word — each once reached the station search and found another station.
+        .map(t => t.replace(/^[(["“'‘]+/, '').replace(/[)\]?!"”'’.:]+$/, '').replace(/^(?:-+>|→|=>|>)$/, '-'))
+        .filter(t => /[\p{L}\p{N}&\-–—]/u.test(t));
     const lc = (/** @type {string|undefined} */ t) => (t ?? '').toLowerCase();
     /** Whether token `i` is part of a time (`timeAt`, below). @param {number} i */
     const isTime = (i) => /\d/.test(tokens[i] ?? '') || !!namedTime(tokens[i] ?? '') || (HALF_DAY.test(tokens[i] ?? '') && /\d/.test(tokens[i - 1] ?? ''));
@@ -302,7 +323,10 @@ export function parseQuestion(text, now = null) {
     tokens = tokens.flatMap((t, i) => /^[-–—]+$/.test(t) && word(tokens[i - 1]) && word(tokens[i + 1])
         && (LONDON.has(lc(tokens[i - 1])) || LONDON.has(lc(tokens[i + 1]))) ? ['to']
         : (/^([^-–—]*)[-–—]+([^-–—]*)$/.exec(t) ?? []).slice(1).some(p => LONDON.has(lc(p))) ? t.split(/[-–—]+/).flatMap((p, k) => k ? ['to', p] : [p]).filter(Boolean)
-        : [t]);
+        // A name with dashes of its own, joined to London by one more: "Harrow-on-the-Hill-London".
+        : /^(.+?)[-–—]+(london|marylebone|myb)$/i.exec(t)?.slice(1).flatMap((p, k) => k ? ['to', p] : [p])
+            ?? /^(london|marylebone|myb)[-–—]+(.+)$/i.exec(t)?.slice(1).flatMap((p, k) => k ? ['to', p] : [p])
+            ?? [t]);
     // The London end named: which way it says the train goes; then taken out, so the place is the other station.
     let london = /** @type {'to'|'from'|null} */ (null);
     let arriveLondon = false;   // "arriving Marylebone", "get to London": the time is when the train gets there
@@ -326,7 +350,7 @@ export function parseQuestion(text, now = null) {
             // A place beside London with no word between, as a dash: "Aylesbury London by 9am" comes IN, "London Aylesbury"
             // goes OUT (external review, 2 Dec 2026).
             // A time between them is passed over: "Aylesbury 9am London" comes in, as "Aylesbury London 9am" does.
-            : word(tokens[placeBefore(at)]) ? ['to', at] : word(tokens[k]) ? ['from', at] : null;
+            : word(tokens[placeBefore(at)]) ? ['to', at] : word(tokens[k]) || (lc(tokens[k]) === 'the' && word(tokens[k + 1])) ? ['from', at] : null;
         const rest = span ? [...tokens.slice(0, span[1]), ...tokens.slice(end)] : tokens;
         // Only while another station is left: "Marylebone" alone, or "to Marylebone 17:15", stays the place, and the box
         // says it is where every train here starts or ends (trains-render-journey.js → `renderNoStation`).

@@ -12,7 +12,7 @@
  */
 
 import { escapeHtml as esc } from './roster-data.js';
-import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords } from './trains-change.js';
+import { JOURNEY_PLANNER_URL, dateWords, serviceMinutes, viaWords, railwayToday } from './trains-change.js';
 import { CHANGE_DATE, FURTHER_CHANGES_UNTIL, DEC_VALID_UNTIL } from './trains-data.js';
 import { isoDate, dayWord, questionText, NAMED_DAYS } from './trains-journey.js';
 import { DAY_NAMES, renderFurtherChanges } from './trains-render.js';
@@ -108,7 +108,8 @@ export const JOURNEY_HINT = 'Type a station, a time like 17:15, 1715 or 5.15pm, 
  * the day's last, then the ones before.
  * @param {ReturnType<typeof import('./trains-journey.js').journey>} j
  * @param {{ crs: string, stations: Readonly<Record<string, string>>, asked: 'time'|'now'|'day', now: Date, others?: string[], unused?: string,
- *   guessed?: boolean, passed?: boolean, either?: boolean, readAs?: string, dayAsked?: string, dayTyped?: string, askedOn?: Date|null, gone?: string }} o
+ *   guessed?: boolean, passed?: boolean, either?: boolean, readAs?: string, dayAsked?: string, dayTyped?: string, askedOn?: Date|null, gone?: string,
+ *   halfTyped?: string }} o
  *   asked — a time was typed; no time, today, so from now; or no time on another day, so from its first train ·
  *   now — the clock, whose calendar date "today" means · others — the search's other matches, to choose instead ·
  *   unused — words typed after the station that the box does not read · guessed — no word said what the time
@@ -117,11 +118,12 @@ export const JOURNEY_HINT = 'Type a station, a time like 17:15, 1715 or 5.15pm, 
  *   dayTyped — the day's words as typed, "today" included, which a chip that asks again keeps (external review, 2 Dec 2026:
  *   "Leave by 17:00" dropped "today", and the day tab chose the date) · askedOn — the calendar date the day named, when the
  *   answer is for the railway day before it (a time after midnight: trains-journey.js → `railwayDateAsked`) · gone — a
- *   small-hours time to leave at that has passed tonight, so the answer is from now (trains-cards.js), as typed
+ *   small-hours time to leave at that has passed tonight, so the answer is from now (trains-cards.js), as typed ·
+ *   halfTyped — the part of the day said ("night"), which a chip that asks again keeps, as it keeps the day
  * @returns {string}
  */
 export function renderJourney(j, { crs, stations, asked, now, others = [], unused = '', guessed = false, passed = false, either = false, readAs = '', dayAsked = '',
-    dayTyped = dayAsked, askedOn = null, gone = '' }) {
+    dayTyped = dayAsked, askedOn = null, gone = '', halfTyped = '' }) {
     const name = stations[crs] ?? crs;
     const deadline = j.by || j.leaveBy;
     const lastFirst = deadline || j.last;   // the trains listed last first, then the ones before
@@ -181,7 +183,9 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
         + '</p>' : '';
     // A time after midnight on today's railway day is tonight's, never "today after 02:30" (the Trains page check, 2 Dec 2026).
     const small = asked === 'time' && !!j.at && Number(j.at.slice(0, 2)) < 3;
-    const dayText = (small && dayWord(j.date, now) === 'today' ? 'tonight' : dayWord(j.date, now)) ?? `on ${on(j.date)}`;
+    // Only of the night still running: the night after it is named by its date (`railwayToday`).
+    const tonight = isoDate(j.date) === isoDate(railwayToday(now));
+    const dayText = (small ? (tonight ? 'tonight' : null) : dayWord(j.date, now)) ?? `on ${on(j.date)}`;
     // How the answer took a time no word explained (the header): the first sentence is what a screen reader is told
     // (trains-status.js → `lookupLine`); the second, how to ask the other ways.
     const at = j.at ?? '';
@@ -197,15 +201,17 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
     // A day named, and a time the box chose how to read (the header): said first, with how to ask for the other time.
     // Of the time TYPED: answered from now (`gone`), the answer's own time is the clock's, not what was read.
     const read = gone || at;
-    const otherHalf = read ? `${String((Number(read.slice(0, 2)) + 12) % 24).padStart(2, '0')}${read.slice(2)}` : '';
+    // Twelve o'clock's other half is typed "12:30pm": "12:30" alone is read as the half it was read as already.
+    const otherHalf = !read ? '' : `${String((Number(read.slice(0, 2)) + 12) % 24).padStart(2, '0')}${read.slice(2)}`;
+    const typeIt = read.startsWith('00') ? `12${read.slice(2)}pm` : otherHalf;
     const when = isoDate(j.date) === isoDate(now) ? '' : ` ${dayWord(j.date, now) ?? `on ${on(j.date)}`}`;
     const evening = askedOn && isoDate(askedOn) !== isoDate(j.date) ? ` After midnight, trains run in the timetable of the evening before, ${on(j.date)}.` : '';
     const readDay = dayAsked ? `“${dayAsked}” is read as ${on(askedOn ?? j.date)}.${evening}` : '';
     const readTime = readAs && read ? `“${readAs}” is read as ${read}${dayAsked ? '' : when}.` : '';
     const readas = readDay || readTime ? `<p class="card-explainer tr-note tr-readas"><span class="tr-reading-what">${esc([readDay, readTime].filter(Boolean).join(' '))}</span>`
-        + (readTime ? ` ${esc(`For ${otherHalf}, type “${otherHalf}”.`)}` : '') + '</p>' : '';
+        + (readTime ? ` ${esc(`For ${otherHalf}, type “${typeIt}”.`)}` : '') + '</p>' : '';
     // A bare "before 17:15" (the header): what it was taken to mean, then both readings, each a chip that asks again.
-    const way = (/** @type {'leaveBy'|'by'} */ cue, /** @type {string} */ label) => `<button type="button" class="tr-pick" data-ask="${esc(questionText(name, { dir: j.dir, cue, timeText: at, dayText: dayTyped }))}">${esc(`${label} by ${at}`)}</button>`;
+    const way = (/** @type {'leaveBy'|'by'} */ cue, /** @type {string} */ label) => `<button type="button" class="tr-pick" data-ask="${esc(questionText(name, { dir: j.dir, cue, timeText: at, dayText: dayTyped, halfText: halfTyped }))}">${esc(`${label} by ${at}`)}</button>`;
     const ways = either && j.by && at ? `<p class="card-explainer tr-note tr-reading"><span class="tr-reading-what">${esc(`Answering for trains arriving at ${dest} by ${at}.`)}</span></p>`
         + `<div class="tr-picks tr-jr-ways"><p class="tr-picks-label">${esc(`Leave by ${at} or arrive by ${at}?`)}</p>${way('leaveBy', 'Leave')}${way('by', 'Arrive')}</div>` : '';
     // Past the books' last day: no train, and where to look instead (`beyond`; trains-journey.js → `journey`).
