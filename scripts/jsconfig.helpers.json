@@ -1,0 +1,43 @@
+{
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": true,
+        "target": "ES2022",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "types": ["node"],
+        "noEmit": true,
+        "strict": true,
+        "skipLibCheck": true,
+        "maxNodeModuleJsDepth": 0
+    },
+    "files": [
+        "firebase-sdk.d.ts",
+        "test-helper-globals.d.ts",
+        "../e2e/fixtures.js",
+        "../e2e/helpers.js",
+        "../e2e/notice-flags.js",
+        "../e2e/paycalc-helpers.js",
+        "../e2e/admin-helpers.js",
+        "../e2e/visual-harness.js",
+        "../e2e/calendar-helpers.js",
+        "../e2e/touch-projects.js",
+        "../e2e/al-sheet-fixture.js",
+        "../e2e/dev-server.mjs",
+        "../e2e/signed-in-env.mjs",
+        "../e2e/server-identity.mjs",
+        "../e2e/signed-in-fixtures.js",
+        "../e2e/flaky-reporter.mjs",
+        "../e2e/playwright.signed-in.mjs",
+        "../test-fixtures/xlsx-write.mjs",
+        "../test/trains-questions.mjs",
+        "../test-fixtures/memory-storage.mjs",
+        "../test-fixtures/roster-pdf.mjs",
+        "../test-fixtures/firebase-sdk/state.mjs",
+        "../test-fixtures/firebase-sdk/firebase-firestore.mjs",
+        "../test-fixtures/firebase-sdk/firebase-auth.mjs",
+        "../test-fixtures/firebase-sdk/firebase-app.mjs",
+        "../test-fixtures/firebase-sdk/resolve-gstatic.mjs"
+    ]
+}

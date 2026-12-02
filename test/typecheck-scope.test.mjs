@@ -13,6 +13,11 @@
  * BROWSER PAGE's (DOM lib, no Node types, no FetchEvent): checking either there would be checking it
  * against the wrong platform.
  *
+ * A fourth project (2 Dec 2026), `scripts/jsconfig.helpers.json`, checks the SHARED TEST HELPERS: every
+ * `e2e/` module that is not a spec, the `test-fixtures/` modules that run in Node, and the helper module
+ * in `test/`. Not the specs and suites themselves (about 400 files) — the code they import, where one mistake breaks dozens
+ * of tests at once (`e2e/fixtures.js` and `e2e/helpers.js` are imported by about 60 specs each).
+ *
  * ── THE MEASUREMENTS ────────────────────────────────────────────────────────────────────────────
  *
  * · `functions/` — 447 diagnostics when first measured (28 Aug 2026); 599 on 25 Nov 2026 under the
@@ -35,6 +40,16 @@
  *   on the push payload's defaults. Comments only: the worker's syntax tree is unchanged. Its defects
  *   have all been lifecycle bugs, which no checker sees; what it now catches is a misspelt property
  *   or a wrong argument in the riskiest file in the app.
+ *
+ * · the shared test helpers — 129 diagnostics on 2 Dec 2026, across 11 of the 24 files, with the
+ *   page's `window.__E2E` declared (scripts/test-helper-globals.d.ts). Most were parameters with no
+ *   type: a `page` that took anything, so `page.lokator(…)` would have passed. The rest were the
+ *   Firebase SDK fake's untyped references, tuples passed into the page read as arrays of a union, and
+ *   two JSDoc return types that had drifted from what the function returned (dev-server.mjs's
+ *   `webServer` lacked its `cwd`). All fixed in comments — JSDoc and casts — so every helper's syntax
+ *   tree is unchanged; none was a defect at run time. One import is expected to fail resolution and
+ *   says why: a dynamic `import('./x.js')` inside `page.evaluate` runs in the PAGE, where `./` is the
+ *   site root, and the checker can only resolve it from `e2e/`.
  *
  * ── WHAT THIS TEST IS FOR ───────────────────────────────────────────────────────────────────────
  *
@@ -182,6 +197,77 @@ describe('the type-checker’s scope is a decision, not a drift', () => {
                 'scripts/typecheck.mjs no longer refuses a tree without the Functions install — its '
                 + 'missing-module diagnostics would read as defects');
             assert.equal(JSON.parse(read('./package.json')).scripts.typecheck, 'node scripts/typecheck.mjs');
+        });
+    });
+
+    describe('the shared test helpers are checked, by a project of their own (2 Dec 2026)', () => {
+        const helperConfig = JSON.parse(read('./scripts/jsconfig.helpers.json'));
+        const opts = helperConfig.compilerOptions || {};
+        const listed = new Set((helperConfig.files || [])
+            .filter((/** @type {string} */ f) => !f.endsWith('.d.ts'))
+            .map((/** @type {string} */ f) => f.replace(/^\.\.\//, '')));
+
+        /** Every file under `dir` (recursively), relative to the repository root. @param {string} dir */
+        const walk = (dir) => readdirSync(new URL(`./${dir}/`, REPO_ROOT_URL), { withFileTypes: true })
+            .flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
+
+        // What a SHARED helper is, by shape: a module in e2e/ that is not a spec, a Node module in
+        // test-fixtures/ (its `.js` files run in the PAGE and are the root project's), a module in test/
+        // that is not a suite. A new one is checked from the day it is written, or named here with a reason.
+        const HELPERS = [
+            ...walk('e2e').filter((f) => /\.m?js$/.test(f) && !f.endsWith('.spec.js') && !f.includes('/visual-baselines/')),
+            ...walk('test-fixtures').filter((f) => f.endsWith('.mjs')),
+            ...walk('test').filter((f) => /\.m?js$/.test(f) && !f.includes('.test.')),
+        ].sort();
+        const NOT_CHECKED = new Map([
+            // The signed-in lane's global setup provisions accounts with firebase-admin and the Functions'
+            // own modules, whose types come from functions/node_modules — a different install, and a
+            // different module system. One importer (the lane's config), so it is not a shared helper.
+            ['e2e/signed-in-setup.mjs', 'needs the Functions install'],
+        ]);
+
+        test('strict, checking JavaScript, against the page AND Node', () => {
+            assert.equal(opts.checkJs, true, 'scripts/jsconfig.helpers.json no longer sets checkJs — it checks nothing');
+            assert.equal(opts.strict, true, 'scripts/jsconfig.helpers.json is no longer strict');
+            assert.equal(opts.noEmit, true, 'scripts/jsconfig.helpers.json would EMIT — a type-check must write nothing');
+            assert.ok((opts.lib || []).includes('DOM'),
+                'the helpers\' page.evaluate callbacks run in the page, so they are checked against the DOM');
+            assert.deepEqual(opts.types, ['node'], 'the helpers themselves run in Node, and are checked against Node\'s types');
+            const off = ['noImplicitAny', 'strictNullChecks', 'strictFunctionTypes', 'useUnknownInCatchVariables']
+                .filter(k => opts[k] === false);
+            assert.deepEqual(off, [], `scripts/jsconfig.helpers.json switches off: ${off.join(', ')}`);
+        });
+
+        test('every shared helper is inside it, or named with the reason it is not', () => {
+            assert.ok(HELPERS.length >= 20, `only ${HELPERS.length} helper modules found — the scan is wrong`);
+            const missing = HELPERS.filter((f) => !listed.has(f) && !NOT_CHECKED.has(f));
+            assert.deepEqual(missing, [],
+                'these shared test helpers are not in scripts/jsconfig.helpers.json, so nothing checks them — add '
+                + 'each to its `files`, or name it in NOT_CHECKED above with the reason:\n  ' + missing.join('\n  '));
+            const stale = [...listed].filter((f) => !HELPERS.includes(f));
+            assert.deepEqual(stale, [], `scripts/jsconfig.helpers.json lists what is not a shared helper (gone, or a spec): ${stale.join(', ')}`);
+            const both = [...NOT_CHECKED.keys()].filter((f) => listed.has(f) || !HELPERS.includes(f));
+            assert.deepEqual(both, [], `NOT_CHECKED names a file that is checked, or no longer exists: ${both.join(', ')}`);
+        });
+
+        test('each says `// @ts-check`, and none switches the checker off', () => {
+            // `@ts-check` is redundant under `checkJs`, and it is what an editor reads: a helper that does
+            // not say it is checked in CI and unchecked on the screen of the person editing it.
+            const unmarked = [...listed].filter((f) => !read(`./${f}`).slice(0, 120).includes('@ts-check'));
+            assert.deepEqual(unmarked, [], `these helpers do not declare // @ts-check: ${unmarked.join(', ')}`);
+            const opting = [...listed].filter((f) => /@ts-(nocheck|ignore)\b/.test(read(`./${f}`)));
+            assert.deepEqual(opting, [], `these switch the checker off for a file or a line: ${opting.join(', ')}`);
+            // An expected error is allowed only with its reason beside it (`// @ts-expect-error -- why`): the
+            // one there is today is a page-side import the checker resolves from the wrong folder.
+            const unexplained = [...listed].flatMap((f) => read(`./${f}`).split('\n')
+                .filter((line) => /@ts-expect-error\b/.test(line) && !/@ts-expect-error -- \S/.test(line))
+                .map((line) => `${f}: ${line.trim()}`));
+            assert.deepEqual(unexplained, [], `a @ts-expect-error without its reason:\n  ${unexplained.join('\n  ')}`);
+        });
+
+        test('`npm run typecheck` runs it', () => {
+            assert.match(read('./scripts/typecheck.mjs'), /config: 'scripts\/jsconfig\.helpers\.json'/,
+                'scripts/typecheck.mjs no longer runs the shared test helpers\' project');
         });
     });
 

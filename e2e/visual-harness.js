@@ -42,19 +42,20 @@ export const FIXED_TIME = new Date('2026-07-15T09:00:00Z');
 
 /** Pre-dismiss every one-time overlay/notice so no lightbox floats over the captured layout: every notice
  *  (NOTICE_FLAGS, e2e/notice-flags.js), the Pay page's legacy data-ownership prompt and the Calendar's
- *  notification prompt strip. */
+ *  notification prompt strip. @param {import('@playwright/test').Page} page */
 export function dismissOneTimeOverlays(page) {
     return page.addInitScript((keys) => {
         for (const k of keys) {
             try { localStorage.setItem(k, '1'); } catch { /* iOS private mode — ignore */ }
         }
-    }, [...NOTICE_FLAGS, 'myb_pc_ns_migrated', 'myb_notif_prompt_done']);
+    }, /** @type {string[]} */ ([...NOTICE_FLAGS, 'myb_pc_ns_migrated', 'myb_notif_prompt_done']));
 }
 
 /**
  * Common deterministic setup. Pass `{ width, height }` to size the viewport (tall enough to
  * contain the page — see the CAPTURE STRATEGY note in `visual.spec.js`), or omit it to keep the
  * device's own viewport, which is what a `devices['iPhone 13']` project wants.
+ * @param {import('@playwright/test').Page} page @param {{ width: number, height: number }} [size]
  */
 export async function prep(page, size) {
     await page.clock.setFixedTime(FIXED_TIME);
@@ -70,7 +71,7 @@ export async function prep(page, size) {
 
 /** Wait for the app to settle DETERMINISTICALLY: the key element visible, network idle (stubbed
  *  reads resolved), web fonts fully loaded (no FOUT metric shift), then two animation frames so
- *  the final layout has painted before we capture. */
+ *  the final layout has painted before we capture. @param {import('@playwright/test').Page} page @param {string} ready a selector */
 export async function settle(page, ready) {
     await expect(page.locator(ready).first()).toBeVisible();
     await page.waitForLoadState('networkidle');

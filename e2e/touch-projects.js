@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * touch-projects.js — WHICH PLAYWRIGHT PROJECTS HAVE A REAL COARSE POINTER.
  *

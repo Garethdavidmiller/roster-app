@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * memory-storage.mjs — a real `Storage` in memory, so a unit test runs the REAL ls.js over it.
  *
@@ -36,7 +37,7 @@ export function memoryStorage() {
             if (refuse.read.has(k)) refused('read', k);
             return store.has(k) ? /** @type {string} */ (store.get(k)) : null;
         },
-        setItem(/** @type {string} */ k, /** @type {any} */ v) {
+        setItem(/** @type {string} */ k, /** @type {unknown} */ v) {   // the browser stringifies whatever it is given
             log.push(['set', k, String(v)]);
             if (refuse.write.has(k)) refused('write', k);
             store.set(k, String(v));

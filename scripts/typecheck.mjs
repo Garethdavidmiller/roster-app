@@ -6,7 +6,7 @@
  * a real TypeScript diagnostic, OR an abnormal tooling failure (the compiler could not launch, was
  * killed, or crashed before emitting diagnostics).
  *
- * ── THE PROJECTS (three since 1 Dec 2026) ──────────────────────────────────────────────────────
+ * ── THE PROJECTS (four since 2 Dec 2026) ───────────────────────────────────────────────────────
  *
  *   · `jsconfig.json` — the browser modules (`// @ts-check`, DOM lib).
  *   · `scripts/jsconfig.sw.json` — `service-worker.js` alone, against the WebWorker lib, with the
@@ -17,6 +17,14 @@
  *     firebase-functions, the Anthropic SDK, and the lockfile's `@types/node`), so it needs that
  *     install as well as the root one. Until this date the Functions were excluded from the checker
  *     entirely; `typecheck-scope.test.mjs` records the decision and pins both projects.
+ *   · `scripts/jsconfig.helpers.json` — the SHARED test helpers (2 Dec 2026): every `e2e/` module that
+ *     is not a spec, the `test-fixtures/` modules and the one helper module in `test/`, the code dozens
+ *     of specs and suites import, where one mistake breaks many tests at once. They run in Node, and
+ *     their `page.evaluate` / `addInitScript` callbacks run in the page, so the project has BOTH the
+ *     DOM lib and Node's types; Playwright's come from `@playwright/test`. The specs and the unit
+ *     suites themselves stay outside it. `skipLibCheck` is set because the root project has it too —
+ *     a file named `jsconfig.json` gets it by default, this one does not — and without it the npm
+ *     Firebase SDK's own declarations fail on a `Temporal` this lib does not have.
  *
  * Every project is run, even after one fails, so a report names every broken project at once rather
  * than one per push. The answer is still a single exit status.
@@ -73,7 +81,8 @@ if (!existsSync(localTsc)) {
 
     console.error(
         `[typecheck] ${localTsc} is not installed, so there is no verdict to give.\n\n`
-        + `  This project type-checks with ${pinned} against jsconfig.json, scripts/jsconfig.sw.json and functions/jsconfig.json.\n`
+        + `  This project type-checks with ${pinned} against jsconfig.json, scripts/jsconfig.sw.json, functions/jsconfig.json\n`
+        + '  and scripts/jsconfig.helpers.json.\n'
         + '  Running `npx tsc` instead resolves a DIFFERENT compiler, and on an uninstalled tree it reports\n'
         + '  missing devDependencies as errors — noise that reads like application defects. This gate used\n'
         + '  to do that for you; it no longer will.\n\n'
@@ -97,6 +106,13 @@ const PROJECTS = [
                 'functions/node_modules/firebase-functions/package.json',
                 'functions/node_modules/@types/node/package.json'],
         install: 'npm ci --prefix functions',
+    },
+    {
+        // Node's types arrive in the root install's lockfile (a dependency of the dev tools, not a direct one);
+        // without them every `node:` import and `Buffer` would read as a defect in the helpers.
+        config: 'scripts/jsconfig.helpers.json',
+        needs: ['node_modules/@playwright/test/package.json', 'node_modules/@types/node/package.json'],
+        install: 'npm ci',
     },
 ];
 

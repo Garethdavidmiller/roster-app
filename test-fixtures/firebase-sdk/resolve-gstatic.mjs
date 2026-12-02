@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * resolve-gstatic.mjs — a module resolve hook that answers the Firebase SDK's CDN URLs with the
  * local fakes beside it (registered by firebase-client.test.mjs through `node:module` register).
@@ -12,6 +13,7 @@
 const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z]+)\.js$/;
 const PROVIDED = new Set(['firebase-app', 'firebase-auth', 'firebase-firestore']);
 
+/** @type {import('node:module').ResolveHook} */
 export async function resolve(specifier, context, next) {
     const m = SDK.exec(specifier);
     if (!m) return next(specifier, context);

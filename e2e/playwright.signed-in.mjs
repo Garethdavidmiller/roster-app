@@ -1,3 +1,4 @@
+// @ts-check
 // Playwright configuration for the SIGNED-IN lane — the app's real Firebase SDK against the local
 // emulators (signed-in-fixtures.js says why the lane exists and how it is wired).
 //

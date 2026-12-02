@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Playwright fixtures — hermetic Firebase for the smoke suite.
  *
@@ -46,7 +47,7 @@ const _configOverrides = new WeakMap();
 
 /**
  * Record a CONFIG rewrite for this page. `key` de-duplicates (a helper called twice wins once).
- * @param {any} page
+ * @param {import('@playwright/test').Page} page
  * @param {string} key
  * @param {RegExp} pattern   what to find in the served roster-data.js
  * @param {string} value     what to replace it with
@@ -85,7 +86,7 @@ export async function appTab(context) {
  * @param {import('@playwright/test').Browser} browser @param {import('@playwright/test').TestInfo} info
  */
 export async function freshBrowser(browser, info) {
-    const { baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent } = /** @type {any} */ (info.project.use);
+    const { baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent } = info.project.use;
     const context = await browser.newContext({ baseURL, viewport, isMobile, hasTouch, deviceScaleFactor, userAgent, serviceWorkers: 'block' });
     const page = await context.newPage();
     await routeAppPage(page);
@@ -197,7 +198,7 @@ export async function withOvertimeBeta(page, names) {
         /OVERTIME_BETA:\s*(\/\*\*[^*]*\*\/\s*)?\(?\[[^\]]*\]\)?/, `OVERTIME_BETA: ${JSON.stringify(names)}`);
 }
 
-/** The invented roster rows recorded for each page, served by ONE route (`withRosterRows`). @type {WeakMap<any, string[]>} */
+/** The invented roster rows recorded for each page, served by ONE route (`withRosterRows`). @type {WeakMap<import('@playwright/test').Page, string[]>} */
 const _extraRows = new WeakMap();
 
 /**

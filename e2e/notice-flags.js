@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * notice-flags.js — every one-time notice and first-visit panel the browser suites mark DONE, in ONE list.
  *

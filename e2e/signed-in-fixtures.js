@@ -86,7 +86,7 @@ export function getStorage(...args) { return connect(realGet(...args)); }
 };
 
 /** The emulators the page talks to directly, once the wrappers above have connected the SDK. */
-const EMULATOR_HOSTS = new Set([EMULATOR.auth, EMULATOR.firestore, EMULATOR.storage]);
+const EMULATOR_HOSTS = /** @type {Set<string>} */ (new Set([EMULATOR.auth, EMULATOR.firestore, EMULATOR.storage]));
 
 /**
  * A page's HTML with its `<meta>` CSP widened by exactly the emulator addresses, in `connect-src`.
@@ -106,7 +106,7 @@ export function allowEmulatorsInCsp(html, where) {
     const tag = /(<meta\s+http-equiv="Content-Security-Policy"\s+content=")([^"]*)(")/i;
     const found = html.match(tag);
     if (!found) {
-        throw new Error(`signed-in lane: the CSP <meta> on ${where} is not written <meta http-equiv="Content-Security-Policy" content="…">, so it cannot be widened: ${metas[0].slice(0, 120)}…`);
+        throw new Error(`signed-in lane: the CSP <meta> on ${where} is not written <meta http-equiv="Content-Security-Policy" content="…">, so it cannot be widened: ${/** @type {string} */ (metas[0]).slice(0, 120)}…`);
     }
     const directive = /(^|;)(\s*connect-src\s)([^;]*)/;
     if (!directive.test(found[2])) {
