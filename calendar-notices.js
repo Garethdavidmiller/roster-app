@@ -151,6 +151,17 @@ const SELECTOR_RECORD = {
         + 'month by month. Open it from the menu: ☰\u00a0then 🗓️\u00a0Links\u00a0Selector.',
 };
 
+/**
+ * What App Notices keeps of the Balcombe Street notice. History, so it stays true for the 180 days the record is
+ * listed, whenever it is read: what happened, when, and where — no "this week", no anniversary count, and nobody named.
+ */
+const HISTORY_RECORD = {
+    id: 'balcombe-street-2026', section: 'History', date: '2 Dec 2026',
+    title: 'The siege beside the station',
+    body: 'The Balcombe Street siege, 6\u00a0to 12\u00a0December 1975, in a flat beside Marylebone station — televised and '
+        + 'watched by millions.',
+};
+
 /** What every notice waits for after access — set once by `initCalendarNotices`. @type {Promise<any>} */
 let _after = Promise.resolve();
 
@@ -169,6 +180,7 @@ const FOLLOWED_ENDS = {
     myb_notice_newlink_vote_2026_done: ['5 Dec 2026', 1],
     myb_notice_timetable_soon_2026_done: ['12 Dec 2026', 1],
     myb_notice_team_view_2026_done: ['27 Nov 2026', 90],
+    myb_notice_links_selector_2026_done: ['11 Dec 2026', 1],
 };
 
 /**
@@ -189,15 +201,26 @@ function followedDone(doneKey) {
  * Wire a notice's link: pressing it answers the notice, and a plain click is followed by REPLACING the
  * notice's history entry with the page it opens (`followLinkOutOf`, overlay.js), as the drawer's links
  * replace the drawer's. Left a plain link, that page stacked on top of the notice's entry,
- * and one Back from it landed on a step of the Calendar that nothing answered. A new tab is left to the
- * browser, with the notice still up for its own close; it is answered either way.
+ * and one Back from it landed on a step of the Calendar that nothing answered. A member's own new tab
+ * (a middle or modified click) is left to the browser, with the notice still up for its own close; it is answered either way.
+ *
+ * A LINK OUT OF THE APP IS THE OTHER CASE (`target="_blank"`, the history notice's article, Dec 2026). Nothing
+ * replaces anything: the page opens in a NEW tab and the Calendar stays exactly where it is, so the notice is
+ * answered and CLOSED — its own close, which takes its own history entry back as ✕ does — and the click is never
+ * prevented, so the browser opens the tab from the member's own tap. Handed to `followLinkOutOf` instead, it would
+ * be declined (a new window is not "leaving this document") and the notice would stay up over the Calendar the member
+ * comes back to. On the INSTALLED app a `target="_blank"` link opens in the system browser (or its in-app sheet on
+ * iOS): intended — the app has no tabs, and the member returns to it as they left it.
+ * calendar-notices.test.mjs block 13 holds every notice link to one of the two shapes.
  * @param {string} id  the link's id
  * @param {{ close: () => unknown }} lb  the notice it sits in
  * @param {() => void} answered  what pressing it records
  */
 function _wireNoticeLink(id, lb, answered) {
-    document.getElementById(id)?.addEventListener('click', (/** @type {MouseEvent} */ e) => {
+    const link = /** @type {HTMLAnchorElement|null} */ (document.getElementById(id));
+    link?.addEventListener('click', (/** @type {MouseEvent} */ e) => {
         answered();
+        if (link.target === '_blank') { lb.close(); return; }   // out of the app, in a new tab: this page stays
         followLinkOutOf(lb, e);
     });
 }
@@ -213,6 +236,17 @@ function _wireNoticeLink(id, lb, answered) {
 function payCalcIsTheirs() {
     const name = getSession()?.name;
     return payCalculatorPrices(teamMembers.find(m => m.name === name) ?? null);
+}
+
+/**
+ * Is whoever is signed in on the roster — a member with a line, not an Other Staff login (who has none)? The Team View
+ * notice's audience, and so also the history notice's question "is the Team View notice yours to wait for?". Read at
+ * OPEN time, as `payCalcIsTheirs` is: a front-door sign-in has no session at wiring time.
+ * @returns {boolean}
+ */
+function onTheRoster() {
+    const m = teamMembers.find(t => t.name === getSession()?.name);
+    return !!m && !isOtherStaff(m);
 }
 
 /**
@@ -477,7 +511,7 @@ export function initCalendarNotices({ after } = {}) {
     // button is, and its own button OPENS Team View.
     // FOR MEMBERS ON THE ROSTER (an Other Staff login has no line), asked at OPEN time; refused → unflagged.
     // IN SEQUENCE: after the timetable notice (`FOLLOWS`) and the install notice where that is this device's
-    // (`FOLLOWS_INSTALL`); wired after every other notice but the Links Selector one. Both followed ends are
+    // (`FOLLOWS_INSTALL`); wired after every other notice but the Links Selector and history ones. Both followed ends are
     // in `FOLLOWED_ENDS`.
     // A ONE-OFF from `STARTS` for 90 days (an explanation, not news). Archived on open.
     (function () {
@@ -519,10 +553,6 @@ export function initCalendarNotices({ after } = {}) {
         });
         document.getElementById('teamNoticeLater')?.addEventListener('click', () => lb.close());
 
-        const onTheRoster = () => {
-            const m = teamMembers.find(t => t.name === getSession()?.name);
-            return !!m && !isOtherStaff(m);
-        };
         _openWhenAudienceAllows(lb, 'members', () => onTheRoster() && (installNoticeDone || !installRoute()));
     }());
 
@@ -531,9 +561,9 @@ export function initCalendarNotices({ after } = {}) {
     // route; the link opens the page, whose first-visit panel explains the rest.
     // FOR WHOEVER THE PAGE ADMITS (`canOpenSelector`, the pill's own question) — never an invitation the page
     // refuses. Asked at OPEN time; refused → unflagged.
-    // IN SEQUENCE, and LAST: after the Team View notice (`FOLLOWS`, whose audience includes everyone this
-    // page admits — calendar-notices.test.mjs holds that) and the install notice where that is this device's
-    // (`FOLLOWS_INSTALL`). Both ends in `FOLLOWED_ENDS`.
+    // IN SEQUENCE, last but for the history notice that follows it: after the Team View notice (`FOLLOWS`, whose
+    // audience includes everyone this page admits — calendar-notices.test.mjs holds that) and the install notice
+    // where that is this device's (`FOLLOWS_INSTALL`). Both ends in `FOLLOWED_ENDS`.
     // A ONE-OFF from `STARTS` (before it, unflagged) through Friday 11 December (`LAST_DAY`). Archived on
     // OPEN.
     (function () {
@@ -566,6 +596,64 @@ export function initCalendarNotices({ after } = {}) {
 
         _openWhenAudienceAllows(lb, 'members',
             () => canOpenSelector(getSession()?.name) && (installNoticeDone || !installRoute()));
+    }());
+
+    // ── The siege beside the station: Balcombe Street, 6–12 December 1975 (owner, 2 Dec 2026) ── A piece of the
+    // station's own history, not a feature, under a section of its own (📜 History, `SECTION_MODS`). Says what
+    // happened and where, and names nobody (staff-copy rules). Its photo is vendored (images/notices/CREDITS.md); its two
+    // links — the full story, and the BBC's programme told by people who were there — open OUTSIDE the app, in a new
+    // tab, through `_wireNoticeLink`'s second case: the Calendar stays where it is.
+    // FOR EVERY MEMBER, an Other Staff login included (owner, 2 Dec 2026). IN SEQUENCE, and LAST — straight after
+    // whatever THIS member's queue has before it, never a notice that is not theirs (owner: everyone sees it):
+    //   · the timetable notice (`FOLLOWS`), which every member gets, read at wiring time;
+    //   · the Team View notice (`FOLLOWS_TEAM`) only where it is theirs — a member on the roster (`onTheRoster`);
+    //   · the Links Selector notice (`FOLLOWS_SELECTOR`) only where that page admits them (`canOpenSelector`);
+    //   · the install notice (`FOLLOWS_INSTALL`) only where it is this device's (`installRoute`).
+    // So: a Selector colleague after the Selector notice; a bilingual CEA after Team View; an Other Staff login after
+    // the timetable notice. Flags at WIRING time (never on the load another is answered), who at OPEN time; all four
+    // ends in `FOLLOWED_ENDS`.
+    // A ONE-OFF from `STARTS` (its posting day; before it, unflagged) through Thursday 31 December (`LAST_DAY`; owner,
+    // 2 Dec 2026), so it is up for the anniversary week. Two constants, so a change of run is two lines. Archived on
+    // OPEN (its links leave).
+    (function () {
+        const DONE_KEY        = 'myb_notice_balcombe_street_2026_done';
+        const STARTS          = new Date(2026, 11, 2);     // local midnight, Wednesday 2 December — its posting day
+        const LAST_DAY        = '31 Dec 2026';             // offered through the whole of the Thursday
+        const FOLLOWS          = 'myb_notice_timetable_soon_2026_done';   // every member's
+        const FOLLOWS_TEAM     = 'myb_notice_team_view_2026_done';        // …where that notice is the member's
+        const FOLLOWS_SELECTOR = 'myb_notice_links_selector_2026_done';   // …where that notice is the member's
+        const FOLLOWS_INSTALL  = 'myb_notice_install_app_2026_done';      // …where that notice is this device's
+
+        const overlay = document.getElementById('historyNoticeLb');
+        if (!overlay) return;
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+        if (!followedDone(FOLLOWS)) return;
+        const teamNoticeDone     = followedDone(FOLLOWS_TEAM);
+        const selectorNoticeDone = followedDone(FOLLOWS_SELECTOR);
+        const installNoticeDone  = followedDone(FOLLOWS_INSTALL);
+
+        const markDone = () => lsSet(DONE_KEY, '1');
+
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('historyNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('historyNoticeClose')),
+            onOpen() { archiveNotice(HISTORY_RECORD); },
+            onClose() { markDone(); },
+        });
+
+        // Both links leave the app (target="_blank"): the article, and the BBC programme told by people who were there.
+        // Either answers the notice and closes it, and the browser opens the tab — the same helper as every notice link.
+        _wireNoticeLink('historyNoticeGo', lb, markDone);
+        _wireNoticeLink('historyNoticeListen', lb, markDone);
+        document.getElementById('historyNoticeLater')?.addEventListener('click', () => lb.close());
+
+        _openWhenAudienceAllows(lb, 'members',
+            () => (teamNoticeDone || !onTheRoster())
+                && (selectorNoticeDone || !canOpenSelector(getSession()?.name))
+                && (installNoticeDone || !installRoute()));
     }());
 }
 

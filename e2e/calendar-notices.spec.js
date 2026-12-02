@@ -601,6 +601,92 @@ test('Links Selector notice: never for a colleague the page turns away — and n
     expect(errors).toHaveLength(0);
 });
 
+// ── The history notice: the Balcombe Street siege, beside the station, 2 – 31 December (owner, 2 Dec 2026) ──
+//
+// Who gets it, the order and the dates are calendar-notices.test.mjs block 18. What only a browser shows: it opens once
+// the Links Selector notice is answered (the seeders answer every notice before it); the photo REALLY loads, from the
+// app's own origin (the CSP's img-src allows nothing else); the card fits the phones the app is measured at, photo and
+// all; and its link opens the article in a NEW page while the Calendar stays exactly where it was — no navigation, no
+// step left in Back — the external-link half of `_wireNoticeLink`.
+const HISTORY_NOTICE_DAY = new Date('2026-12-03T09:00:00Z');
+const HISTORY_OUT = { historyNoticeGo: 'https://en.wikipedia.org/wiki/Balcombe_Street_siege',
+                      historyNoticeListen: 'https://www.bbc.co.uk/programmes/w3ct7474' };
+/** Sign a colleague in at this size with every notice before the history one answered, and open the Calendar. The two
+ *  pages its links open are outside the app and the hermetic suite: answered here, for the new page only. */
+async function openHistoryNotice(page, width, height) {
+    for (const host of ['https://en.wikipedia.org/**', 'https://www.bbc.co.uk/**']) {
+        await page.context().route(host, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' }));
+    }
+    await page.setViewportSize({ width, height });
+    await page.clock.setFixedTime(HISTORY_NOTICE_DAY);
+    await seedSession(page, NEWLINK_COLLEAGUE);
+    await seedMemberSession(page, NEWLINK_COLLEAGUE);
+    await clearNoticeFlags(page, ['myb_notice_balcombe_street_2026_done']);   // after the seeders: last write wins
+    await page.goto('/');
+    const notice = page.locator('#historyNoticeLb');
+    await expect(notice, 'every notice before it answered by the seeders, the Links Selector one included').toHaveClass(/\bopen\b/, { timeout: 15_000 });
+    return notice;
+}
+/** Press one of its links: a NEW page opens at that address, and this one stays — same address, no navigation or
+ *  reload, the notice closed and answered, and no step of its own left for Back to land on. */
+async function followOutOfTheApp(page, notice, id) {
+    const here = page.url();
+    const entries = await page.evaluate(() => history.length);
+    await page.evaluate(() => { /** @type {any} */ (window).__stillThisPage = true; });
+    const [opened] = await Promise.all([page.context().waitForEvent('page'), page.locator(`#${id}`).click()]);
+    await opened.waitForLoadState('domcontentloaded');
+    expect(opened.url(), `#${id} opens its page in a new one`).toBe(HISTORY_OUT[id]);
+    await expect(notice).not.toHaveClass(/\bopen\b/);
+    expect(page.url(), 'the Calendar did not navigate').toBe(here);
+    expect(await page.evaluate(() => /** @type {any} */ (window).__stillThisPage), 'nor reload').toBe(true);
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem('myb_notice_balcombe_street_2026_done')), `#${id} answers it`).toBe('1');
+    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), { message: 'the notice\'s step is taken back' }).toBeNull();
+    expect(await page.evaluate(() => history.length)).toBe(entries);
+}
+for (const [width, height] of [[360, 740], [375, 667], [390, 844], [412, 915]]) {
+    test(`History notice: fits a ${width}x${height} phone without scrolling, its photo is the app's own, and "Read the full story" opens a new page and leaves the Calendar where it was`, async ({ page }) => {
+        const errors = collectFatalErrors(page);
+        const notice = await openHistoryNotice(page, width, height);
+        await expect(page.locator('#historyNoticeContent .lightbox-app-name')).toHaveText('The siege beside the station');
+        await expect(page.locator('#historyNoticeContent .notice-badge')).toHaveText('📜 History');
+
+        const photo = page.locator('#historyNoticeContent .notice-photo img');
+        await expect.poll(() => photo.evaluate(img => /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth),
+            { message: 'the photo never loaded' }).toBeGreaterThan(0);
+        expect(await photo.evaluate(img => new URL(/** @type {HTMLImageElement} */ (img).currentSrc).origin === location.origin),
+            'served from the app\'s own origin, as the CSP requires').toBe(true);
+
+        await waitForOverlayAtRest(page.locator('#historyNoticeContent'));   // so the card is measured at rest
+        const fit = await page.locator('#historyNoticeContent').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+        const box = await photo.evaluate(img => { const r = img.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+        console.log(`[history notice] ${width}x${height}: scrollHeight ${fit.scroll}, clientHeight ${fit.client}, photo ${Math.round(box.w)}x${Math.round(box.h)}`);
+        expect(fit.scroll - fit.client, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
+        // The photo takes the shape the screen's height affords (shared.css, `.notice-photo`): a 5:1 strip on a short
+        // screen, 2:1 from 800px tall, the file's whole 8:5 from 900px (owner, 2 Dec 2026).
+        const shape = height >= 900 ? 8 / 5 : height >= 800 ? 2 : 5;
+        expect(Math.abs(box.w / box.h - shape), `the photo is ${shape.toFixed(2)}:1 at ${height}px tall`).toBeLessThan(0.05);
+        const lines = await page.locator('#historyNoticeGo').evaluate(el => { const r = document.createRange(); r.selectNodeContents(el);
+            return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size; });
+        expect(lines, 'the button keeps to one line').toBe(1);
+
+        await followOutOfTheApp(page, notice, 'historyNoticeGo');
+        const filed = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_app_notices') || '[]')
+            .filter((/** @type {any} */ n) => n.id === 'balcombe-street-2026').map((/** @type {any} */ n) => n.section));
+        expect(filed, 'archived on open, under its own section').toEqual(['History']);
+        expect(errors).toHaveLength(0);
+    });
+}
+
+test('History notice: its quiet second link, the BBC programme, opens a new page and leaves the Calendar where it was too', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const notice = await openHistoryNotice(page, 375, 667);
+    await waitForOverlayAtRest(page.locator('#historyNoticeContent'));
+    await expect(page.locator('#historyNoticeListen')).toHaveText('Listen: BBC Witness History, 9 minutes');
+    await followOutOfTheApp(page, notice, 'historyNoticeListen');
+    expect(errors).toHaveLength(0);
+});
+
 test('App Notices with nothing on this device says where notices appear, not that there were none', async ({ page }) => {
     // The archive is this device's own storage, and Safari wipes it, and the installed app keeps a
     // separate one — so an empty list says nothing about whether notices were posted.

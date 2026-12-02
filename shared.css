@@ -187,6 +187,9 @@
     --rest-day-bg: oklch(98.3% 0.0026 286.4deg); /* faint blue-white so cells don't vanish */
     --charcoal:    oklch(29.7% 0 0);              /* rest badge background */
 
+    /* 📜 History notices (no page; owner, 2 Dec 2026): a calm sepia, a hue no badge wears, low chroma so it reads brown. */
+    --history:      oklch(52.0% 0.080 45.0deg);   /* white on it 5.6:1 */
+
     /* Settings page */
     --indigo:       oklch(48.0% 0.175 272.0deg);
     --indigo-hover: color-mix(in oklch, var(--indigo) 91%, black);
@@ -451,6 +454,7 @@
     --on-navy-ops:      oklch(82% 0.15 64.1deg);
     --on-navy-newlink:  oklch(82% 0.11 182.5deg);   /* the New link pill's teal (`--al`'s hue) — v25.61 */
     --on-navy-selector: oklch(82% 0.10 255.7deg);   /* the Links Selector pill's sky blue (`--blue-sky`'s hue) */
+    --on-navy-history:  oklch(82% 0.07 45.0deg);    /* the History badge's sepia (`--history`'s hue): 9.4:1 on navy */
 
     --focus-outline: 2px solid var(--primary-blue);
     --focus-outline-gold: 2px solid var(--accent-gold);
@@ -1732,7 +1736,7 @@ button.lightbox-bug-link {
 /* Page-identity badge — coloured to match the page's nav pill.
    Use class="notice-badge notice-badge--[page]" on every notice lightbox.
    Modifier classes: --pay (green) · --links (purple) · --settings (indigo) · --ops (orange)
-                     --calendar (gold) · --trains (raspberry) · --newlink (teal) · --selector (sky) · no modifier = neutral */
+                     --calendar (gold) · --trains (raspberry) · --newlink (teal) · --selector (sky) · --history · none = neutral */
 .notice-badge {
     display: inline-flex;
     align-items: center;
@@ -1754,6 +1758,7 @@ button.lightbox-bug-link {
    `newlink-2026`. */
 .notice-badge--newlink  { background: var(--al);          color: white; }
 .notice-badge--selector { background: var(--blue-sky);    color: white; }   /* the Links Selector pill's, as the drawer wears it */
+.notice-badge--history  { background: var(--history);     color: white; }   /* no page: local history (📜), 5.6:1 */
 
 /* THE CARD — three zones, and a surface that reads.
    Use class="lb-content notice-lb-content" on every notice content div, and put the children in
@@ -1907,6 +1912,19 @@ button.lightbox-bug-link {
     margin: 0;
 }
 
+/* A PHOTO IN A NOTICE (`<figure class="notice-photo">` first in .notice-main, with its credit; first: the history notice,
+   2 Dec 2026), written once for the next. Its FILE is 8:5, subject centred; the card shows the shape the screen's
+   HEIGHT affords under the no-scroll rule — a 5:1 strip, 2:1 from 800px, the whole 8:5 from 900px (owner) — cropped by
+   `object-fit`. An aspect-ratio at every height, so the box is sized before the file arrives: no layout shift. */
+.notice-photo { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.notice-photo img { display: block; width: 100%; height: auto; aspect-ratio: 5 / 1; object-fit: cover; border-radius: var(--radius-sm); }
+@media (min-height: 800px) { .notice-photo img { aspect-ratio: 2 / 1; } }
+@media (min-height: 900px) { .notice-photo img { aspect-ratio: 8 / 5; } }
+.notice-photo-credit { font-size: var(--type-badge); line-height: 1.35; color: var(--on-navy-muted); }
+/* A link in a notice's prose (a credit, a quiet second link): its words' colour, underlined — on the navy a colour alone
+   marks nothing (axe `link-in-text-block`), and the browser's blue is unreadable there. */
+.notice-main a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
 /* Primary CTA — gold, full-width, tactile press. Usually a link; a <button> where the notice ACTS
    rather than goes somewhere (the install notice's one-tap install, v24.91) — hence the border, font
    and line-height a link inherits and a button does not, which leave a link unchanged. */
@@ -1978,7 +1996,8 @@ button.lightbox-bug-link {
    the sheet — a white dialog's keeps its navy ring. e2e/pages.spec.js reads each computed ring. */
 .notice-lb-content .lb-close:focus-visible, #iconLightboxClose:focus-visible, #navNoticesClose:focus-visible,
 #navComingSoonClose:focus-visible, .notice-lb-content .btn-action:focus-visible, .lightbox-bug-link:focus-visible,
-.lightbox-print-btn:focus-visible, .notice-cta:focus-visible, .notice-later:focus-visible, #navNoticesList:focus-visible {
+.lightbox-print-btn:focus-visible, .notice-cta:focus-visible, .notice-later:focus-visible, #navNoticesList:focus-visible,
+.notice-main a:focus-visible {
     outline: var(--focus-outline-gold); outline-offset: 2px;
 }
 
@@ -2859,6 +2878,7 @@ button.nav-panel-link--notices {
 .notices-item-section--trains   { color: var(--on-navy-trains); }
 .notices-item-section--newlink  { color: var(--on-navy-newlink); }
 .notices-item-section--selector { color: var(--on-navy-selector); }
+.notices-item-section--history  { color: var(--on-navy-history); }
 .notices-item-date {
     font-size: var(--type-badge);
     color: var(--on-navy-muted);   /* 0.70; it was 0.35 (2.79:1), then a 0.65 literal, to clear WCAG AA */
