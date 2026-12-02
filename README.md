@@ -200,6 +200,8 @@ Shift", "Absent", "Year to Date").
 - **`npm run test:offline`** — `e2e/offline.spec.js` under `playwright.offline.mjs`: the service
   worker's offline-first paths with the network cut. Not in `npm test` or any gate; it runs weekly,
   non-blocking, in `offline.yml`.
+- **`npm run ratchets:update`** — lowers the four size ratchets' figures to each test's own rule and
+  never raises one; `-- --check` writes nothing and exits 1 if a figure is due.
 
 **Run one Playwright lane at a time, and do not switch branches under one.** The suites share a dev
 server and `test-results/`, so a concurrent run reads false reds and a branch switch invalidates the

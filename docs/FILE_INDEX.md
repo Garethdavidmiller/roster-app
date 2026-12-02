@@ -649,6 +649,7 @@ roster-app/
 │   ├── any-ratchet.test.mjs ← a served script may not hold more `{any}` (or checker opt-outs) than it does today — a RATCHET, not a ban, and why
 │   ├── stylesheet-ratchet.test.mjs ← the stylesheet size ratchet
 │   ├── doc-size-ratchet.test.mjs ← every document's size ceiling in characters, so a document cannot quietly grow
+│   ├── update-ratchets.test.mjs ← `scripts/update-ratchets.mjs`, run on a scratch tree: it lowers, never raises, keeps every comment
 │   ├── public-data-classification.test.mjs ← **`roster-data.js` is served to anyone who asks**: every field needs a classification
 │   ├── payroll-anonymity.test.mjs ← no roster NAME on the same line as a payroll term anywhere in the tracked tree (the mirror serves it). Its header
 │   ├── doc-parity.test.mjs ← the documentation is CHECKED: routing, wiring, symbols, counts, and this tree's caps
@@ -838,6 +839,8 @@ roster-app/
 │   ├── generate-ai-map.mjs         ← `npm run generate:ai-map` — rewrites the `- **Exports:**` line of every docs/AI_MAP.md entry from the module itself
 │   ├── generate-copies.mjs         ← `npm run generate:copies` — WRITES the facts kept in more than one file from the one place each is edited; its header lists them
 │   ├── generate-file-index.mjs     ← `npm run generate:file-index` — a row in this file for every module that has none (from its header), none for a script that has gone; every other row left as written
+│   ├── update-ratchets.mjs       ← `npm run ratchets:update` — lowers the four ratchet tests' figures in place; never raises one
+│   ├── ratchet-rules.mjs         ← how those ratchets measure a file and round a figure, shared by the tests and that tool
 │   ├── audit-functions-deps.sh ← the Cloud Functions' production-dependency audit, for the deploy gate and the weekly monitor. Its header
 │   ├── signed-in.mjs             ← `npm run test:signed-in`: a throwaway Firebase project, the emulators and the accounts, then Playwright. Writes nothing into the checkout
 │   ├── test-lanes.mjs            ← which lane each Node suite runs in, read from its own `// @lane` line; `run-tests.mjs --lane` and `test-nodeps.mjs` ask it

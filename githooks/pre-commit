@@ -545,10 +545,12 @@ fi
 # what its file already holds fails the moment it lands, not ten minutes later in CI.
 # A commit that only DELETES a capped document is measured too (review, 30 Nov 2026): its cap left behind
 # fails "names a document that is gone", and STAGED_FILES holds no deleted path.
-if [[ -n "$HAVE_NODE" ]] && grep -qE '\.(md|css)$|^test/(doc-size|stylesheet)-ratchet\.test\.mjs$' <<< "$STAGED_FILES$STAGED_DELETED"; then
+# The two tests measure through scripts/ratchet-rules.mjs (shared with `npm run ratchets:update`), so it is
+# copied out with them, as staged, and a change to it alone runs this step too.
+if [[ -n "$HAVE_NODE" ]] && grep -qE '\.(md|css)$|^test/(doc-size|stylesheet)-ratchet\.test\.mjs$|^scripts/ratchet-rules\.mjs$' <<< "$STAGED_FILES$STAGED_DELETED"; then
   SIZE_TREE="$HOOK_TMP/sizes/"
   git ls-files -z -- 'docs/*.md' '.claude/rules/*.md' '.claude/skills/*/SKILL.md' README.md '*.css' \
-      test/doc-size-ratchet.test.mjs test/stylesheet-ratchet.test.mjs \
+      test/doc-size-ratchet.test.mjs test/stylesheet-ratchet.test.mjs scripts/ratchet-rules.mjs \
     | xargs -0 -r git checkout-index --prefix="$SIZE_TREE" --
   if ! SIZE_OUT=$(node --test "${SIZE_TREE}test/doc-size-ratchet.test.mjs" "${SIZE_TREE}test/stylesheet-ratchet.test.mjs" 2>&1); then
     echo ""

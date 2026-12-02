@@ -60,6 +60,8 @@
  * A cap that goes up must not go up quietly, and one that could come down should. When code leaves
  * a file, bring its ceiling with it — a cap left where it was banks the saving as future headroom,
  * which is this mechanism loosening while appearing to hold.
+ * **The figures are written by `npm run ratchets:update`**, which lowers each cap to the rule above
+ * for its file's size and never raises one: a raise stays the deliberate, argued edit described here.
  *
  * ── AND A NEW LARGE FILE IS A DELIBERATE ACT ────────────────────────────────────────────────────
  *
@@ -70,37 +72,15 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import {
+    REPO_ROOT_URL, readRepoFile, countLines, LARGE_THRESHOLD, coordinatorModules,
+} from '../scripts/ratchet-rules.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
-
-const here = new URL('.', REPO_ROOT_URL);
-/** Newline COUNT — the same thing `wc -l` reports, which is where the caps below came from.
- *  `split('\n').length` is one higher on any file ending in a newline, i.e. all of them. */
-const lines = (/** @type {string} */ f) =>
-    (readFileSync(new URL(f, here), 'utf8').match(/\n/g) || []).length;
-
-/** Below this, a module is free to grow — it has not become a coordination problem yet. */
-const LARGE_THRESHOLD = 900;
-
-/**
- * WHERE THIS GUARD LOOKS — and until v23.54 the answer was "the repo root, and nowhere else".
- *
- * `readdirSync` was handed this file's own directory, so the whole of `functions/` sat outside the
- * ratchet with nothing saying so: not a documented exclusion, not a decision anybody recorded, just
- * the shape of the first implementation. Four Cloud Functions modules were over the threshold and
- * uncapped, the largest of them `roster-parse-helpers.js` — 1,351 lines then (1,312 by Nov 2026, after
- * the push design language left for push-notices.js), thirty-five exports, and
- * named "helpers", which is the exact condition the rule at the top of this file describes.
- *
- * That gap mattered more than a root one would: `functions/` is where the roster parser's day-drift
- * defence lives, and a rule that can be wrong about which day somebody worked is the kind this
- * guard exists to push out of a big file. The four are capped at their measured sizes now, so they
- * may shrink and may not grow. **This is a ratchet, not a verdict** — being in the table says a
- * module is large and watched, not that it is wrong.
- */
-const SCANNED_DIRS = ['./', 'functions/'];
+// Tests live in test/ but address files from the repository root (moved 24 Nov 2026). HOW a file is
+// measured, where this guard looks (the root AND functions/, and why) and the threshold are
+// scripts/ratchet-rules.mjs's, shared with `npm run ratchets:update` so the two cannot disagree.
+/** Newline COUNT — what `wc -l` reports (`countLines`). */
+const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_URL));
 
 /**
  * Measured size + 50, rounded up to the next 50 (August 2026, at v21.28).
@@ -805,12 +785,7 @@ describe('an already-large module may not get larger', () => {
     }
 
     test('every large module is IN the table — a new one is a decision, not an accident', () => {
-        const untracked = SCANNED_DIRS
-            .flatMap(dir => readdirSync(new URL(dir, here))
-                // Root entries keep their bare name, because that is how the table spells them
-                // and a key that does not match is a file this guard silently stops watching.
-                .map(f => (dir === './' ? f : dir + f)))
-            .filter(f => /\.js$/.test(f) && !f.includes('.test.'))
+        const untracked = coordinatorModules()
             .filter(f => !(f in CAPS))
             .filter(f => lines(f) > LARGE_THRESHOLD);
         assert.deepEqual(untracked, [],
