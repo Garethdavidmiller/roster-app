@@ -558,4 +558,22 @@ export const QUESTIONS = Object.freeze([
     { ask: 'London Aylesbury 9am', place: 'AYS', dir: 'out', cue: 'guess', time: '09:00' },
     { ask: 'SUD after 17:15', place: 'SUD', dir: 'out', cue: 'after', time: '17:15', note: 'a code is its station, never "which Sudbury?"' },
 
+    // ── The Trains page check, round two (2 December 2026) ──
+    { ask: 'Banbury by six forty five', place: 'BAN', dir: 'out', cue: 'by', time: '18:45', asked: '14:00', note: 'was 18:40, with "five" left over' },
+    { ask: 'Aylesbury after six forty-five', place: 'AYS', dir: 'out', cue: 'after', time: '18:45', asked: '14:00' },
+    { ask: 'Aylesbury after nine o five', place: 'AYS', dir: 'out', cue: 'after', time: '09:05', asked: '06:00' },
+    { ask: 'Aylesbury after six twenty five', place: 'AYS', dir: 'out', cue: 'after', time: '18:25', asked: '14:00' },
+    { ask: 'Aylesbury 17:15 or before', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', either: true, note: 'was "17:15 or later", the opposite' },
+    { ask: 'Aylesbury 17:15 or after', place: 'AYS', dir: 'out', cue: 'after', time: '17:15' },
+    { ask: 'Aylesbury earlier than 17:15', place: 'AYS', dir: 'out', cue: 'by', time: '17:15', either: true },
+    { ask: 'Aylesbury later than 17:15', place: 'AYS', dir: 'out', cue: 'after', time: '17:15' },
+    { ask: 'from Aylesbury, leaving 9am or earlier', place: 'AYS', dir: 'in', cue: 'leaveBy', time: '09:00' },
+    { ask: 'Aylesbury this evening', place: 'AYS', dir: 'out', cue: '', time: null, note: 'no time: "this evening" is said to be unread, never dropped' },
+    { ask: 'Aylesbury out of Marylebone after 17:15', place: 'AYS', dir: 'out', cue: 'after', time: '17:15', note: '"out of" was a place beside London, and the train came back' },
+    { ask: 'Aylesbury ex Marylebone after 17:15', place: 'AYS', dir: 'out', cue: 'after', time: '17:15' },
+    { ask: 'Aylesbury after half five.', place: 'AYS', dir: 'out', cue: 'after', time: '17:30', asked: '14:00' },
+    { ask: 'Aylesbury quarter to six.', place: 'AYS', dir: 'out', cue: 'guess', time: '17:45', asked: '14:00' },
+    { ask: 'Aylesbury 9 am London', place: 'AYS', dir: 'in', cue: 'guess', time: '09:00' },
+    { ask: 'Aylesbury 9am London', place: 'AYS', dir: 'in', cue: 'guess', time: '09:00', note: 'a time between the place and London is passed over' },
+
 ]);

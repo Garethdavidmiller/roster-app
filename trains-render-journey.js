@@ -179,23 +179,29 @@ export function renderJourney(j, { crs, stations, asked, now, others = [], unuse
             + `For any other date, check ${planner}.` : '')
         + (/\bvia\b/i.test(unused) && shownVia ? ' This answer takes trains by either route, and each one says which it takes.' : '')
         + '</p>' : '';
-    const dayText = dayWord(j.date, now) ?? `on ${on(j.date)}`;
+    // A time after midnight on today's railway day is tonight's, never "today after 02:30" (the Trains page check, 2 Dec 2026).
+    const small = asked === 'time' && !!j.at && Number(j.at.slice(0, 2)) < 3;
+    const dayText = (small && dayWord(j.date, now) === 'today' ? 'tonight' : dayWord(j.date, now)) ?? `on ${on(j.date)}`;
     // How the answer took a time no word explained (the header): the first sentence is what a screen reader is told
     // (trains-status.js → `lookupLine`); the second, how to ask the other ways.
     const at = j.at ?? '';
     const took = out ? `from ${london} to ${name}, leaving at ${at} or later` : `from ${name} to ${london}, leaving ${name} at ${at} or later`;
     const other = out ? `If the customer means arriving by ${at}, type “${name}, arriving by ${at}”. For a train coming back, type “from ${name}, after ${at}”.`
         : `If the customer means arriving at ${london} by ${at}, type “from ${name}, arriving by ${at}”.`;
+    // In the small hours a deadline gone is tonight's, and the answer is the night after's: named by its date.
+    const night = now.getHours() < 3;
     const [what, how] = gone ? [`${gone} has passed tonight, so this answer is from now.`, '']
-        : passed && at ? [`${at} has passed today, so this answer is for ${dayWord(j.date, now) ?? on(j.date)}.`, `For the next train from now, type “${out ? name : `from ${name}`}”.`]
+        : passed && at ? [`${at} has passed ${night ? 'tonight' : 'today'}, so this answer is for ${night ? on(j.date) : dayWord(j.date, now) ?? on(j.date)}.`, `For the next train from now, type “${out ? name : `from ${name}`}”.`]
         : guessed && asked === 'time' && at ? [`Answering for trains ${took}.`, other] : ['', ''];
     const reading = what ? `<p class="card-explainer tr-note tr-reading"><span class="tr-reading-what">${esc(what)}</span> ${esc(how)}</p>` : '';
     // A day named, and a time the box chose how to read (the header): said first, with how to ask for the other time.
-    const otherHalf = at ? `${String((Number(at.slice(0, 2)) + 12) % 24).padStart(2, '0')}${at.slice(2)}` : '';
+    // Of the time TYPED: answered from now (`gone`), the answer's own time is the clock's, not what was read.
+    const read = gone || at;
+    const otherHalf = read ? `${String((Number(read.slice(0, 2)) + 12) % 24).padStart(2, '0')}${read.slice(2)}` : '';
     const when = isoDate(j.date) === isoDate(now) ? '' : ` ${dayWord(j.date, now) ?? `on ${on(j.date)}`}`;
     const evening = askedOn && isoDate(askedOn) !== isoDate(j.date) ? ` After midnight, trains run in the timetable of the evening before, ${on(j.date)}.` : '';
     const readDay = dayAsked ? `“${dayAsked}” is read as ${on(askedOn ?? j.date)}.${evening}` : '';
-    const readTime = readAs && at ? `“${readAs}” is read as ${at}${dayAsked ? '' : when}.` : '';
+    const readTime = readAs && read ? `“${readAs}” is read as ${read}${dayAsked ? '' : when}.` : '';
     const readas = readDay || readTime ? `<p class="card-explainer tr-note tr-readas"><span class="tr-reading-what">${esc([readDay, readTime].filter(Boolean).join(' '))}</span>`
         + (readTime ? ` ${esc(`For ${otherHalf}, type “${otherHalf}”.`)}` : '') + '</p>' : '';
     // A bare "before 17:15" (the header): what it was taken to mean, then both readings, each a chip that asks again.

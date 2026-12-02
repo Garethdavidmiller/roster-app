@@ -237,7 +237,8 @@ function answerLookup(state, submit) {
     // A day the question names ("tomorrow", "on Saturday") is the date, whatever the tab — the railway day, so its small
     // hours are the evening before's (`railwayDateAsked`); "today" and "tonight" are today's kind of day (`dayKindAsked`).
     const next = /^next\b/i.test(ask.dayText);   // "next Wednesday", asked on a Wednesday, is a week on (`dayDate`)
-    const named = railwayDateAsked(ask.day, ask.time, now, next);
+    // "Saturday night 12.30" is Saturday's own night, never the evening before's small hours (`Question.half`).
+    const named = railwayDateAsked(ask.day, ask.half === 'night' ? null : ask.time, now, next);
     const askedOn = named && isoDate(named) !== isoDate(/** @type {Date} */ (dayDate(ask.day, now, next))) ? addDays(named, 1) : named;
     const kind = named ? dayKindOf(named) : dayKindAsked(ask.day, now, state.day);
     const date = named ?? journeyDateAt(now, kind, ask.time, by || ask.clock);
@@ -254,18 +255,22 @@ function answerLookup(state, submit) {
     if (!ask.place) {
         // A time alone, for the day it names ("Sunday 9am", "17:15 on Saturday"), else the day tab's, and on the timetable
         // that day runs: the day named was read and then answered for the tab's.
-        // A date named — "today" too — is that date's trains: its weekday's only, and none on Christmas Day.
+        // A date named — "today" too — is that date's trains: its weekday's only, and none on Christmas Day. "Today 10:00" is
+        // the date 10:00 next comes round, as a station's question is (`journeyDateAt`): at 01:00 the railway day still
+        // running is yesterday's, whose daytime has gone (the Trains page check, 2 Dec 2026).
         const at = ask.time;
-        const on = named ?? (ask.day === 'today' || ask.day === 'tonight' ? today : null);
+        const todayWord = ask.day === 'today' || ask.day === 'tonight';
+        // No day typed, with today's kind of day chosen, on the RAILWAY day's Christmas or Boxing Day: today's question too
+        // — the books hold an ordinary day's trains, and on Christmas Day none run (00:00–03:00 on the 26th included).
+        const holidayToday = !named && !todayWord && kind === dayKindOf(today) && !!holidayOf(today);
+        const on = named ?? (todayWord && at ? journeyDateAt(now, dayKindOf(today), at) : holidayToday ? today : null);
+        const onKind = on ? dayKindOf(on) : kind;
         // The calendar date the time falls on: after midnight, the day after the railway day (`renderLookup`, `askedOn`).
         const fallsOn = on && at && Number(at.slice(0, 2)) < 3 ? addDays(on, 1) : on;
-        // No day typed, on Christmas Day, with today's kind of day chosen: the times are an ordinary day's, and none run.
-        const christmas = !on && kind === dayKindOf(today) && holidayOf(now) === 'Christmas Day'
-            ? `<p class="card-explainer tr-lead tr-lead-note"><strong>${NO_TRAINS_TODAY}</strong> These are an ordinary ${now.toLocaleDateString('en-GB', { weekday: 'long' })}’s trains.</p>` : '';
-        const started = named ? timetableOn(named, DATES).side === 'dec' : p.started;
+        const started = on ? timetableOn(on, DATES).side === 'dec' : p.started;
         setHTML(result, !at ? timeHint(ask.timeText)
             : on && holidayOf(on) === 'Christmas Day' ? CHRISTMAS_ANSWER
-            : christmas + (on ? boxingDayNote(on) : '') + lookupHtml({ at, day: kind, nowRows: TIMETABLES.now[kind].dep, decRows: TIMETABLES.dec[kind].dep,
+            : (on ? boxingDayNote(on) : '') + lookupHtml({ at, day: onKind, nowRows: TIMETABLES.now[onKind].dep, decRows: TIMETABLES.dec[onKind].dep,
                 started, ended: p.phase === 'ended', labels: { old: p.oldLabel, new: p.newLabel }, change: CHANGE_DATE, stations: STATIONS, date: on, askedOn: fallsOn }));
         return;
     }
@@ -286,7 +291,7 @@ function answerLookup(state, submit) {
     const j = journey({ crs: found.crs, at, date, timetables: TIMETABLES, dates: DATES, dir: ask.dir, by: ask.cue === 'by', leaveBy: ask.cue === 'leaveBy',
         last: ask.last, leaving: isToday ? hhmm(now) : null, leafFall: LEAF_FALL });
     setHTML(result, renderJourney(j, { crs: found.crs, stations: STATIONS, asked: ask.time && !gone ? 'time' : isToday ? 'now' : 'day', now, gone: gone ? ask.time ?? '' : '',
-        others: found.others, unused: found.unused, guessed: ask.cue === 'guess', passed, either: !!ask.either,
+        others: found.others, unused: [found.unused, ask.unread].filter(Boolean).join(' '), guessed: ask.cue === 'guess', passed, either: !!ask.either,
         readAs: ask.readAs, dayAsked: named ? ask.dayText : '', dayTyped: ask.dayText, askedOn }));
 }
 

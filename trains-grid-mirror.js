@@ -87,6 +87,7 @@ export function syncGridMirror(host) {
     wrap.before(stick);
     const cells = /** @type {HTMLElement[]} */ ([...row.children]);
     let raf = 0;
+    let tall = 0;   // the copy's height once shown: hidden, it measures 0, and the test below flipped it every frame
     const place = () => {
         raf = 0;
         const table = wrap.querySelector('table'), thead = wrap.querySelector('thead');
@@ -96,9 +97,10 @@ export function syncGridMirror(host) {
         // under an installed iPhone's status bar (env(safe-area-inset-top), v24.96) — and the table's
         // foot is not.
         const inset = parseFloat(getComputedStyle(stick).top) || 0;
-        const show = h.height > 0 && h.bottom < inset && t.bottom > inset + stick.offsetHeight + 8;
+        const show = h.height > 0 && h.bottom < inset && t.bottom > inset + (stick.offsetHeight || tall) + 8;
         stick.hidden = !show;
         if (!show) return;
+        tall = stick.offsetHeight || tall;
         const w = wrap.getBoundingClientRect();
         stick.style.left = `${w.left}px`;
         // As wide as the TABLE when it is narrower than its box (600–1023px, where it is not stretched across the

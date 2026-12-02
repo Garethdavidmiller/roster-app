@@ -234,6 +234,14 @@ function wire(state) {
     let pushed = false;     // the history entry the page is on is a station's (Android Back returns to the view it came from)
     /** The view the station entry the page is on (or last left) was opened from — its `from`. @type {View} */
     let entryFrom = 'changes';
+    // A reload on a station's own history entry opens that station, so Back returns to the view under it — drawn on
+    // "What's changing", the first Back did nothing (the Trains page check, 2 Dec 2026).
+    const reloaded = /** @type {{ trains?: unknown, crs?: unknown, from?: unknown }|null} */ (history.state);
+    if (reloaded?.trains === 'station' && typeof reloaded.crs === 'string' && STATIONS[reloaded.crs]) {
+        Object.assign(state, { view: 'stations', station: reloaded.crs, pickerOpen: false });
+        pushed = true;
+        entryFrom = reloaded.from === 'grid' ? 'grid' : 'changes';
+    }
     el('trainsMain')?.addEventListener('click', (e) => {
         const b = /** @type {HTMLElement|null} */ (/** @type {HTMLElement} */ (e.target).closest(
             'button[data-day],button[data-view],button[data-sdir],button[data-grid],button[data-station],button[data-col],button[data-journey],button[data-ask],#trHeadsMore,#trAllTrains,#trGridAll,#trStationChange'));
