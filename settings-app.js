@@ -2,12 +2,11 @@
 /**
  * settings-app.js — Coordinator for settings.html.
  *
- * Owns: login/session check and the page's cards, each reporting its state to settings-status.js.
- * Three left for modules of their own on 25 Nov 2026, when this file reached its size cap: the `?`
- * panels' content (settings-tips.js), the Password card (settings-password-card.js) and the Install
- * card (settings-install-card.js). The Work Email and Pay Calculator Data cards are still wired here.
- * Session is shared with admin-app.js via the same AUTH_KEY in localStorage —
- * a user already signed in on admin.html will arrive here without seeing the login overlay.
+ * Owns: login/session check and the page's cards, each reporting its state to settings-status.js. The `?`
+ * panels' content is settings-tips.js, the Password card settings-password-card.js and the Install card
+ * settings-install-card.js; the Work Email and Pay Calculator Data cards are wired here. The session is
+ * shared with every page via the same AUTH_KEY, so a member signed in elsewhere arrives without the login
+ * overlay.
  */
 
 import { CONFIG, isValidEmail, isChilternWorkEmail, workEmailLocalPart, workEmailFrom, teamMembers } from './roster-data.js';
@@ -40,10 +39,9 @@ import { markPageReady } from './perf-reporter.js';
 
 /**
  * AUTH_AND_SESSIONS.md → "The page shell": the coordinator body is an exported init() invoked by
- * settings-boot.js (a 2-line bootstrap — CSP `script-src 'self'` blocks inline module scripts).
- * The seam would let a test `import { init }` without the coordinator auto-running, but no
- * test does: the page is driven in a browser (e2e/settings.spec.js), and its rules live in the
- * Node-tested modules it calls (settings-status.js, own-password.js, paycalc-inventory.js).
+ * settings-boot.js (CSP `script-src 'self'` blocks inline module scripts). The page is driven in a browser
+ * (e2e/settings.spec.js); its rules live in the Node-tested modules it calls (settings-status.js,
+ * own-password.js, paycalc-inventory.js).
  */
 export function init() {
     // Listen for the browser's install offer NOW, before the sign-in wait (Sep 2026 review):
@@ -53,14 +51,12 @@ export function init() {
 
     // ── IS THIS ACCOUNT AND THIS DEVICE SET UP? ──────────────────────────
     //
-    // Each card reports its own state as its own data lands; this paints the chip, opens the card
-    // if it needs looking at, and repaints the one line at the top. The RULES are in
-    // settings-status.js and nothing here duplicates them — in particular, nothing here decides
-    // that an unreported card is fine.
+    // Each card reports its own state as its data lands; this paints the chip, opens the card if it needs
+    // looking at, and repaints the line at the top. The RULES are in settings-status.js and nothing here
+    // duplicates them — in particular, nothing here decides that an unreported card is fine.
     //
-    // `_cardHandles` holds the collapse handles so a card can be opened AFTER it was wired, which
-    // is the whole difficulty: three of the four states arrive over the network or from the
-    // browser, long after the page has drawn.
+    // `_cardHandles` holds the collapse handles so a card can be opened AFTER it was wired: three of the four
+    // states arrive long after the page has drawn.
 
     /** @type {Record<string, import('./settings-status.js').CardState>} */
     const _states = {};
@@ -93,10 +89,9 @@ export function init() {
             // screen reader walks would otherwise announce the tick as a word (status-text.js).
             if (el) {
                 setStatus(el, chip);
-                // The chip's colour is the state that wrote its words, set here and only
-                // here so the two cannot disagree: a report without a chip leaves both alone.
-                // shared.css (THE STATUS STRIP) colours `ok` and `action`/`blocked` with the summary strip's own
-                // declarations; every other tone — `'plain'` included — stays neutral.
+                // The chip's colour is the state that wrote its words, set here and only here so the two
+                // cannot disagree: a report without a chip leaves both alone. shared.css (THE STATUS STRIP)
+                // colours `ok` and `action`/`blocked`; every other tone — `'plain'` included — stays neutral.
                 el.dataset.tone = tone;
             }
         }
@@ -129,9 +124,8 @@ export function init() {
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures; this only keeps an unexpected one from going unhandled
 
     // ── Check session ─────────────────────────────────────────────────────────────
-    // `let` (not const): after an in-place sign-in (AUTH_AND_SESSIONS.md → "In-place sign-in") these two are refreshed
-    // inside initAuthorised() from the just-saved session — the module loaded while signed out, so the
-    // load-time values are null.
+    // `let`: after an in-place sign-in (AUTH_AND_SESSIONS.md → "In-place sign-in") these are refreshed inside
+    // initAuthorised() from the just-saved session — the module loaded while signed out.
     let currentSession   = getSession();
     let currentUser      = currentSession?.name ?? null;
 
@@ -140,12 +134,11 @@ export function init() {
     /** @type {any} */
     let openAboutLightbox = null;
 
-    // Nav panel. NOT wired at module scope for a signed-out visitor — initAuthorised() wires it, so the drawer renders ONCE
-    // with the signed-in identity. (This comment said "always initialised … so the user can navigate
-    // rather than being stranded" for as long as that had been untrue, which is the sentence a reader
-    // would have restored the two-identity double render from. A signed-out visitor is not stranded:
-    // the full-screen login overlay carries its own "← Back to calendar" — login-overlay.js.)
-    // It is only ever wired for a signed-in member, so Sign out is always there.
+    // Nav panel. NOT wired at module scope for a signed-out visitor — initAuthorised() wires it, so the
+    // drawer renders ONCE, with the signed-in identity (do not restore a module-scope call: it
+    // double-rendered with two identities). A signed-out visitor is not stranded: the full-screen login
+    // overlay carries its own "← Back to calendar" (login-overlay.js). Only ever wired for a signed-in
+    // member, so Sign out is always there.
     function wireNavPanel() {
         initNavPanel({
         // Drawer Circular/Newsletter read waits for the session (AUTH_AND_SESSIONS.md → "The two-phase load (E1)").
@@ -155,44 +148,44 @@ export function init() {
             ...navGatesFor(currentUser),   // the pill gates (auth-policy.js); all false signed out
             onLogoClick: () => openAboutLightbox?.(),
             onSignOut:   () => signOutAndLeave({ to: './' }),
-            // A SAVE ON ITS WAY IS ASKED ABOUT FIRST (settings review, Nov 2026). Signing out mid-save said
-            // nothing: the email's write and the password's change are counted by `writesInFlight`, and
-            // the password's re-authentication — before anything is written — by `passwordSaving()`, which asks
-            // "without saving?" only until the change is sent: after that "still saving" is the whole truth.
+            // A SAVE ON ITS WAY IS ASKED ABOUT FIRST: the email's write and the password's change are counted
+            // by `writesInFlight`, and the password's re-authentication — before anything is written — by
+            // `passwordSaving()`, which asks "without saving?" only until the change is sent: after that
+            // "still saving" is the whole truth.
             beforeSignOut: askBeforeSignOut(() => passwordSaving() && writesInFlight() === 0),
         });
     }
 
-    // ── Wired BEFORE the sign-in decision, as Operations does (Nov 2026 review) ──────────────────────
-    // initAuthorised() has no try/catch on the signed-in path, so a throw in any card's wiring used to
-    // skip all of these (the set-password step now runs in the start-up, before initAuthorised). Hold a release's
-    // reload, and a notification tap, while a save is on its way: the contact card's writes are
-    // counted by slow-save; the password's change and its "own password" record by `trackBackgroundWrite`
-    // (claim-retry.js), which `writesInFlight` reads; and the re-authentication before them, which
-    // writes nothing, by `passwordSaving()` (settings-password-card.js). Behaviour-tested in e2e/settings.spec.js.
+    // ── Wired BEFORE the sign-in decision, as Operations does ──────────────────────
+    // initAuthorised() has no try/catch on the signed-in path, so a throw in any card's wiring would skip
+    // these. Hold a release's reload, and a notification tap, while a save is on its way: the contact card's
+    // writes are counted by slow-save; the password's change and its "own password" record by
+    // `trackBackgroundWrite` (claim-retry.js), which `writesInFlight` reads; and the re-authentication before
+    // them, which writes nothing, by `passwordSaving()` (settings-password-card.js). Behaviour-tested in
+    // e2e/settings.spec.js.
     const _busy = () => writesInFlight() > 0 || passwordSaving();
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });
     // The ? buttons are static markup, signed in or not. The Notifications panel's admin-only kinds are asked
     // at each open, by the same gate that lists them on the card (below).
     initTipsLightbox(CARD_TIPS, { getIsAdmin: () => !!currentUser && navGatesFor(currentUser).isAdmin });
 
-    // The start-up every card-opening page shares (page-start.js): the Back guard, the Phase-3 policy
-    // (auth-policy.js; AUTH_AND_SESSIONS.md → Architecture, Layer 2) decided from the LOCAL session — "any named user"
-    // (role null, Other Staff admitted), so 'login' iff there is no local session — and the in-place
-    // sign-in, which runs initAuthorised() in place and reloads if it throws mid-wiring. Before
+    // The start-up every card-opening page shares (page-start.js): the Back guard, the policy
+    // (auth-policy.js; AUTH_AND_SESSIONS.md → Architecture, Layer 2) decided from the LOCAL session — "any
+    // named user" (role null, Other Staff admitted), so 'login' iff there is no local session — and the
+    // in-place sign-in, which runs initAuthorised() in place and reloads if it throws mid-wiring. Before
     // initAuthorised runs, the start-up re-establishes the member's own Firebase session, fulfils
-    // `sessionReady`, guards it (an own session that cannot be confirmed signs in again now; one revoked
-    // LATER does too), runs the forced set-password step (AUTH_AND_SESSIONS.md → "The forced password overlay") NOW with the session
-    // as its barrier — before any card can throw, so the sign-in's one-shot marker is spent as the page
-    // opens — and starts the error reporter and the usage and latency counts behind it.
+    // `sessionReady`, guards it, runs the forced set-password step (AUTH_AND_SESSIONS.md → "The forced
+    // password overlay") NOW with the session as its barrier — before any card can throw, so the sign-in's
+    // one-shot marker is spent as the page opens — and starts the error reporter and the usage and latency
+    // counts behind it.
     startPage({ page: 'settings', label: 'Settings', run: initAuthorised,
         // Not reachable while the policy admits every named member: a refusal added later fails closed,
         // back to the roster, rather than open.
         refuse: () => window.location.replace('./') });
 
     /**
-     * The authorised (signed-in) init body. Called directly on a normal already-signed-in load, or from
-     * the login overlay's onSuccess on the in-place path. Runs exactly once per page life either way.
+     * The authorised (signed-in) init body: on an already-signed-in load, or from the login overlay's
+     * onSuccess on the in-place path. Runs exactly once per page life either way.
      */
     function initAuthorised() {
         // Refresh identity — on the in-place path the module loaded signed-out, so re-read the just-saved
@@ -203,11 +196,9 @@ export function init() {
         // so a throw in any card's wiring must not leave a signed-in member without Sign out.
         wireNavPanel();
         initApp();
-        // Usable from here: the cards are wired. On the sign-in path that is AFTER the sign-in, which
-        // is where the sign-in timing ends (perf-reporter.js). It was marked when the sign-in FORM
-        // appeared from v21.71 until the App Speed review (Oct 2026) — a second meaning of "usable"
-        // in one figure, and a mark before "Sign in" was pressed would leave that sign-in untimed. A
-        // load that asked somebody to type records no "usable" either way; its sign-in is the figure.
+        // Usable from here: the cards are wired — on the sign-in path, AFTER the sign-in, which is where the
+        // sign-in timing ends (perf-reporter.js). A load that asked somebody to type records no "usable"; its
+        // sign-in is the figure.
         markPageReady();
     }
 
@@ -215,10 +206,10 @@ export function init() {
     function initApp() {
         // notif card collapse is wired by initNotificationsCard() below.
 
-        // EACH CARD IS WIRED ON ITS OWN (settings review, Nov 2026). One card that threw stopped every
-        // card after it, and the summary — which waits for all of them — said "Checking…" for good.
-        // A card that cannot be set up says so on its own chip, and the summary reports a check that
-        // failed instead of waiting for one that is never coming.
+        // EACH CARD IS WIRED ON ITS OWN: one card that threw would stop every card after it, and the summary
+        // — which waits for all of them — would say "Checking…" for good. A card that cannot be set up says
+        // so on its own chip, and the summary reports a failed check instead of waiting for one that never
+        // comes.
 
         // Work Email card
         wireCard('work-email', initContactCard);
@@ -226,11 +217,11 @@ export function init() {
         // Password card (AUTH_AND_SESSIONS.md → "Chosen passwords" — chosen password + migration status; settings-password-card.js)
         wireCard('password', () => initPasswordCard({ member: currentUser, reportSetting, cardHandles: _cardHandles }));
 
-        // Notifications card. It reports its own state — notif-card-core.js's words are the authority, and a second
-        // `peekNotifState` read here could disagree with the screen. It names the pay reminder only to those it is
-        // SENT to — the server's own rule, `sentPayReminder`, which the Calendar's strip asks too (26 Nov 2026; it
-        // asked `payCalculatorPrices`, the Pay page's wider question) — and the two admin-only kinds to the admin,
-        // and re-registers this device once `sessionReady` is true (notif-card.js).
+        // Notifications card. It reports its own state — notif-card-core.js's words are the authority, and a
+        // second `peekNotifState` read here could disagree with the screen. It names the pay reminder only to
+        // those it is SENT to — the server's own rule, `sentPayReminder`, which the Calendar's strip asks too
+        // — and the two admin-only kinds to the admin, and re-registers this device once `sessionReady` is
+        // true (notif-card.js).
         wireCard('notifications', () => {
         _cardHandles['notifications'] = initNotificationsCard({
             onState: (state, chip, tone) => reportSetting('notifications', state, chip, tone),
@@ -278,29 +269,26 @@ export function init() {
 
     // ── Pay Calculator Data — what this device is actually holding ────────────────
     //
-    // "Saved in this browser only" is a warning about nothing until it says how much. The engine
-    // that already answers this for the backup card is `paycalc-inventory.js`, so it answers here
-    // too rather than a second count being written — the whole point of that module is that the
-    // summary, the itemised list and the damage preflight cannot disagree.
+    // "Saved in this browser only" is a warning about nothing until it says how much. `paycalc-inventory.js`
+    // already answers this for the backup card, so it answers here too — the summary, the itemised list and
+    // the damage preflight cannot disagree.
     //
-    // It reports `n/a`: there is no wrong amount of pay data, so this card can never be a to-do
-    // and can never delay "all set". The chip is information, not a verdict.
+    // It reports `n/a`: there is no wrong amount of pay data, so this card can never be a to-do or delay "all
+    // set". The chip is information, not a verdict.
     /** @returns {boolean} whether this browser holds ANY of this member's pay calculator figures — what the line says */
     function initPayDataCard() {
         const line = document.getElementById('payDataInventory');
         try {
-            // The keys are namespaced per member, so the namespace has to be set before they can
-            // be found — Settings never opens the pay calculator, which is where that normally
-            // happens. `lsKeys` is the iOS-safe enumerator (ls.js); a private-mode SecurityError
-            // returns an empty list rather than throwing.
+            // The keys are namespaced per member, so the namespace must be set before they can be found —
+            // Settings never opens the pay calculator, where that normally happens. `lsKeys` is the iOS-safe
+            // enumerator (ls.js); a private-mode SecurityError returns an empty list.
             setPaycalcNamespace(currentUser || undefined);
-            // `selectBackupKeys` is the ONE selector — it filters to this member's prefix and
-            // drops the device-level flags. Handing `inventoryOf` unfiltered keys would slice
-            // every unrelated key by the prefix length and classify the wreckage as 'unknown',
-            // so a phone with no pay data at all would report a pile of it.
-            // EVERY kind it holds, not payslips and tax years alone (settings review, Nov 2026): pension
-            // history, settings or back pay on their own read "None saved", and hid the Install card's
-            // copy-your-figures step from a member who had figures to lose. `inventorySummary` words it.
+            // `selectBackupKeys` is the ONE selector — this member's prefix, minus the device-level flags.
+            // Unfiltered keys would be sliced by the prefix length and classified 'unknown', so a phone with
+            // no pay data would report a pile of it.
+            // EVERY kind it holds, not payslips and tax years alone: pension history, settings or back pay
+            // alone would otherwise read "None saved" and hide the Install card's copy-your-figures step from
+            // a member with figures to lose. `inventorySummary` words it.
             const sum = inventorySummary(inventoryOf(selectBackupKeys(lsKeys(), pcPrefix()), pcPrefix()));
             if (line) line.textContent = sum.any
                 ? `${sum.line} — saved in this browser on this device`
@@ -321,10 +309,9 @@ export function init() {
         const saveBtn    = /** @type {HTMLButtonElement} */ (document.getElementById('workEmailSaveBtn'));
         const removeBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('workEmailRemoveBtn'));
         const feedback   = /** @type {HTMLElement} */ (document.getElementById('contactFeedback'));
-        // REPORT BEFORE BAILING. `unknown` outranks every other state, so a card that never
-        // reports does not merely lose its own chip — it holds the whole summary on "Checking your
-        // settings…" for the life of the page, hiding a genuine to-do on a DIFFERENT card. The
-        // markup is missing, so nothing was learnt: that is `error`, not `n/a`.
+        // REPORT BEFORE BAILING. `unknown` outranks every other state, so a card that never reports holds the
+        // whole summary on "Checking your settings…" for the life of the page, hiding a genuine to-do on a
+        // DIFFERENT card. The markup is missing, so nothing was learnt: `error`, not `n/a`.
         if (!emailInput || !saveBtn) { reportSetting('work-email', 'error', 'Couldn’t check'); return; }
 
         _cardHandles['work-email'] = initCardCollapse('contactToggleHeader', 'contactBody', 'contactChevron');
@@ -415,10 +402,9 @@ export function init() {
                 emailInput.value = workEmailLocalPart(data.workEmail);
                 showSavedState(formatDate(data.updatedAt), data.workEmail);
             } else if (data?.workEmail && userHasTyped) {
-                // User started typing before the load finished — keep their input, and clear the loading message
-                // without a "✓ Saved" that would answer a Save they have not pressed. But an address IS saved, so the
-                // card says which and offers Remove (18 Nov 2026): it told the summary "✓ Saved" and left the
-                // subtitle asking for an email and Remove hidden.
+                // User started typing before the load finished — keep their input, and clear the loading
+                // message without a "✓ Saved" that would answer a Save they have not pressed. But an address
+                // IS saved, so the card says which and offers Remove.
                 setFeedback('', '');
                 markSaved(data.workEmail);
             } else {

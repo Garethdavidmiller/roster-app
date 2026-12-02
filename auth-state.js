@@ -2,22 +2,19 @@
 /**
  * auth-state.js — the auth STORE (AUTH_AND_SESSIONS.md → Architecture, the store).
  *
- * Holds the single identity state (reduced by auth-state-core.js) and lets the rest of the
- * app OBSERVE it (`subscribeAuth` / `getAuthSnapshot`). The "shell adapter" role — the actual
- * Firebase/localStorage I/O — is fulfilled by the existing `session.js`, which FEEDS this store
- * via `dispatchAuth()`. Reusing the proven auth path (rather than re-wrapping Firebase, which
- * would duplicate session.js and add risk) keeps the dependency graph ACYCLIC:
+ * Holds the single identity state (reduced by auth-state-core.js) and lets the rest of the app OBSERVE it
+ * (`subscribeAuth` / `getAuthSnapshot`). The Firebase/localStorage I/O is the existing `session.js`, which
+ * FEEDS this store via `dispatchAuth()` — reusing the proven auth path rather than re-wrapping Firebase keeps
+ * the dependency graph ACYCLIC:
  *
  *     session.js → auth-state.js → auth-state-core.js
  *
  * `auth-state.js` imports NEITHER `session.js` NOR `firebase-client.js`.
  *
- * `session.js` feeds the store purely as a side-effect (wrapped so a store error can never break
- * auth), so `sessionReady` and every page behave exactly as before. The store is now CONSUMED via
- * the policy layer: `guardNamedSession` (page-session.js), which every named page runs, and paycalc
- * call `requirePage(getAuthSnapshot(), …)` (auth-policy.js) for their B1 enforcement decision, and the
- * forced password overlay reads it. ONLY the session.js bridge dispatches, and everything else reads a
- * snapshot once — `subscribeAuth` has no production subscriber (see it, below).
+ * `session.js` feeds the store purely as a side-effect (wrapped so a store error can never break auth). The
+ * store is CONSUMED via the policy layer: `guardNamedSession` (page-session.js), which every named page runs,
+ * and paycalc call `requirePage(getAuthSnapshot(), …)` (auth-policy.js), and the forced password overlay
+ * reads it. ONLY the session.js bridge dispatches; everything else reads a snapshot once.
  */
 import { reduceAuthState, INITIAL_STATE } from './auth-state-core.js';
 
@@ -34,13 +31,13 @@ export function getAuthSnapshot() {
 }
 
 /**
- * Subscribe to identity changes. The listener is called IMMEDIATELY with the current state,
- * then again on every change. Returns an unsubscribe function. A listener that throws is
- * isolated (logged, never breaks dispatch or other listeners).
+ * Subscribe to identity changes. The listener is called IMMEDIATELY with the current state, then on every
+ * change. Returns an unsubscribe function. A listener that throws is isolated (logged, never breaks dispatch
+ * or other listeners).
  *
- * NOTHING IN PRODUCTION SUBSCRIBES: every page decides once, from `getAuthSnapshot()`, and its
- * tests are the only callers. It is the store's documented API (AUTH_AND_SESSIONS.md → Architecture), which no page
- * has needed — so do not read a page as reacting to a later change of state.
+ * NOTHING IN PRODUCTION SUBSCRIBES: every page decides once, from `getAuthSnapshot()`. It is the store's
+ * documented API (AUTH_AND_SESSIONS.md → Architecture) — so do not read a page as reacting to a later change
+ * of state.
  * @param {(s: AuthState) => void} listener
  * @returns {() => void}
  */
@@ -51,9 +48,8 @@ export function subscribeAuth(listener) {
 }
 
 /**
- * Feed an event into the store (the session.js bridge is the only caller in production).
- * A no-op transition — the reducer returning the SAME state, e.g. an unknown event or a
- * RETRY from a non-degraded state — does not notify listeners.
+ * Feed an event into the store (the session.js bridge is the only production caller). A no-op transition —
+ * the reducer returning the SAME state — does not notify listeners.
  * @param {{ type: string, member?: string|null, error?: string|null }} event
  */
 export function dispatchAuth(event) {

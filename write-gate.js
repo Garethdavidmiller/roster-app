@@ -21,18 +21,17 @@ export function signedOutLine(what, whereToCheck) {
     return `You were signed out before ${what} was confirmed. Sign in again, then check ${whereToCheck}.`;
 }
 
-// ── ONE WRITE OF UNKNOWN OUTCOME STOPS THE NEXT (v24.39, external review) ──────────────────────
+// ── ONE WRITE OF UNKNOWN OUTCOME STOPS THE NEXT ──────────────────────
 //
-// abandonOnSignOut ends the WAIT; it does not cancel the WRITE, which Firestore keeps for that
-// account and may still send. Every caller written before v24.36 assumed "rejected = not written",
-// and where a save mints fresh document ids — roster import, a long leave range, a new Link Designer design
-// — a second attempt then wrote a SECOND copy beside the first, with nothing on screen to say so and
-// no rule to stop it (overrides have no uniqueness on member + date). A duplicate override also
-// resurfaces later: delete the winning copy and the other one takes its place.
+// abandonOnSignOut ends the WAIT; it does not cancel the WRITE, which Firestore keeps for that account and
+// may still send. Where a save mints fresh document ids — roster import, a long leave range, a new Link
+// Designer design — a second attempt would write a SECOND copy beside the first, with nothing on screen to
+// say so and no rule to stop it (overrides have no uniqueness on member + date); delete the winning copy and
+// the other takes its place.
 //
-// So the rule is made once, here, rather than remembered at every caller: once a write on this page
-// has ended unconfirmed, no new write starts until the page is reloaded — and a reload re-reads the
-// store, where a write still held for this account shows as pending. Reads are unaffected.
+// So the rule is made once, here, not remembered at every caller: once a write on this page has ended
+// unconfirmed, no new write starts until the page is reloaded — and a reload re-reads the store, where a
+// write still held for this account shows as pending. Reads are unaffected.
 
 /** The code a write is refused with while an earlier one on this page is unconfirmed. */
 export const UNCONFIRMED_CODE = 'writes/unconfirmed';
@@ -49,14 +48,12 @@ export function hasUnconfirmedWrite() { return _unconfirmedWrites > 0; }
 export function _resetUnconfirmedWrites() { _unconfirmedWrites = 0; }
 
 // ── WRITES NO PAGE STARTED, COUNTED WHERE THEY START ──────────────────────────
-// The "you have set your own password" record is written by `changeOwnPassword` in the background, after
-// the password itself has changed — from Settings' card or from the forced change, which can open on
-// any page — and the forced change's password write is counted the same way.
-// Only Settings held a release's reload for them, so a reload landing in that moment could lose one, and
-// the member was made to choose a password again at the next sign-in. Counted here, every update reload
-// on every page waits for them: sw-register.js reads `backgroundWritesInFlight` itself, as
-// does every busy check that reads `writesInFlight` (slow-save.js) — Admin, Settings and Operations. No
-// notice is shown: the member did not ask for these writes and has nothing to wait for.
+// The "you have set your own password" record is written by `changeOwnPassword` in the background, after the
+// password has changed — from Settings' card or the forced change, which can open on any page — and the
+// forced change's password write is counted the same way. A reload landing in that moment could lose one, and
+// the member was made to choose a password again at the next sign-in. Counted here, every update reload on
+// every page waits for them: sw-register.js reads `backgroundWritesInFlight` itself, as does every busy check
+// that reads `writesInFlight` (slow-save.js). No notice is shown: the member did not ask for these writes.
 let _background = 0;
 
 /**

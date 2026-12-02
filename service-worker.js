@@ -908,8 +908,8 @@ self.addEventListener("fetch", event => {
 // ============================================
 // MESSAGE — SKIP_WAITING
 // ============================================
-// SKIP_WAITING: sent by the app if it detects a waiting SW. skipWaiting() already fires on install,
-// so this covers the rare case where auto-activation did not occur (multiple tabs, older Chrome).
+// Sent by the app if it detects a waiting SW: covers the rare case where install's skipWaiting() did not
+// auto-activate (multiple tabs, older Chrome).
 self.addEventListener("message", event => {
     if (event.data && event.data.type === "SKIP_WAITING") {
         console.log(`[SW ${APP_VERSION}] SKIP_WAITING received — activating`);

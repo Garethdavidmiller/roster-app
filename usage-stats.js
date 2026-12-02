@@ -2,17 +2,13 @@
 /**
  * usage-stats.js — pure date-bucketing + aggregation for anonymous usage analytics.
  *
- * No DOM, no Firebase: the "humble object" core shared by the usage helpers in
- * analytics-client.js (recordPageView / recordActiveAccount / getUsageStats, re-exported by
- * firebase-client.js) and the
- * client-side dedup decisions in usage-reporter.js. Split out so the policy (which
- * day buckets count toward the rolling window, when an account should be re-counted,
- * how page counts order, which daily keys are stale) is unit-testable without the
- * Firestore SDK. Tested by usage-stats.test.mjs.
+ * No DOM, no Firebase: the "humble object" core shared by the usage helpers in analytics-client.js
+ * (re-exported by firebase-client.js) and the client-side dedup decisions in usage-reporter.js, so the policy
+ * (which day buckets count, when an account is re-counted, how page counts order, which daily keys are stale)
+ * is unit-testable. Tested by usage-stats.test.mjs.
  *
- * Privacy note: every metric here is an anonymous integer count. Uniqueness of
- * "active accounts" is deduped on the client (see usage-reporter.js) so the server
- * never stores who was active — only how many. There is no member identity in any
+ * Privacy: every metric here is an anonymous integer count. "Active accounts" are deduped on the client
+ * (usage-reporter.js), so the server never stores who was active — only how many. No member identity in any
  * value this module touches.
  */
 
@@ -27,9 +23,8 @@ export function monthKey(d) {
 }
 
 /**
- * "YYYY-MM" for the calendar month BEFORE the given date — the comparison window for the
- * Operations cards ("this month" vs "last month"). Crosses the year boundary correctly
- * (Jan → previous Dec) because `new Date(y, -1, 1)` rolls the year back.
+ * "YYYY-MM" for the calendar month BEFORE the given date — the Operations cards' "last month". Crosses the
+ * year boundary because `new Date(y, -1, 1)` rolls the year back.
  * @param {Date} d
  */
 export function prevMonthKey(d) {
@@ -51,26 +46,21 @@ export function shouldCountMonth(lastCountedMonth, now) {
 }
 
 /**
- * Where this account-device's ONE rolling-window count should sit after an open now (v25.00).
+ * Where this account-device's ONE rolling-window count should sit after an open now.
  *
- * Each account-device holds a single +1 in the daily buckets, so summing the buckets over the window
- * counts it at most once — once PER DEVICE AND ADDRESS, never a headcount (v19.86): one person on two
- * devices counts twice, and somebody using both addresses appears in both.
+ * Each account-device holds a single +1 in the daily buckets, so summing over the window counts it at most
+ * once — once PER DEVICE AND ADDRESS, never a headcount: one person on two devices counts twice, and somebody
+ * using both addresses appears in both.
  *
- * ── WHY THE COUNT MOVES (v25.00) ─────────────────────────────────────────────────────────────────
- * Until v25.00 the +1 was placed on the day an account-device was first seen and then frozen for 30
- * days (`shouldCountRolling`). The window therefore summed the days accounts were FIRST seen, not the
- * days they were last active, and anyone whose +1 had just aged out while they kept using the app was
- * missed until their next open after day 30 placed a new one. Simulated over a year of habits, that
- * missed about 1 in 30 daily users, 1 in 6 weekly ones and 1 in 5 monthly ones — and it under-read
- * the very figure that decides when the old address can be retired. Now every open on a new day
- * MOVES the +1 to today, so the window holds each account-device once, on its LATEST active day,
- * which is what "active in the last 30 days" says.
+ * ── WHY THE COUNT MOVES ─────────────────────────────────────────────────────────────────
+ * A +1 frozen on the day an account-device was first seen sums FIRST-seen days, and missed anyone whose +1
+ * had aged out while they kept using the app (about 1 in 5 monthly users, simulated) — under-reading the
+ * figure that decides when the old address can be retired. So every open on a new day MOVES the +1 to today:
+ * the window holds each account-device once, on its LATEST active day, which is what "active in the last 30
+ * days" says.
  *
- * At most one write per account-device per day: an open on a day already holding the count moves
- * nothing. The device flag keeps its old meaning (when the count was last placed), so a flag written
- * by the old code is read correctly — the day it names is the day its +1 sits on.
- *
+ * At most one write per account-device per day. The device flag means when the count was last placed, so the
+ * day it names is the day its +1 sits on.
  * @param {number} lastCountedMs - epoch ms the count was last placed on this device (NaN/0 if never)
  * @param {Date} now
  * @param {number} [windowDays]
@@ -105,13 +95,11 @@ export function recentDayKeys(now, days = ROLLING_WINDOW_DAYS) {
 }
 
 /**
- * Sum of the daily counters over the rolling window — the "active accounts in the
- * last N days" figure.
+ * Sum of the daily counters over the rolling window — the "active accounts in the last N days" figure.
  *
- * Never below zero (v25.00). A count MOVES by a -1 on its old day and a +1 on today (`rollingMove`),
- * and if the original +1 was ever lost — a write refused or dropped — the -1 lands on a day that never
- * had it. The total then reads one short until that day leaves the window, which is the right
- * direction to fail in; a negative total is not a figure at all.
+ * Never below zero. A count MOVES by a -1 on its old day and a +1 on today (`rollingMove`); if the original
+ * +1 was ever lost, the -1 lands on a day that never had it and the total reads one short until that day
+ * leaves the window — the right direction to fail in; a negative total is not a figure.
  * @param {Record<string, any>} daily
  * @param {Date} now
  * @param {number} [days]
@@ -121,8 +109,8 @@ export function sumDailyWindow(daily, now, days = ROLLING_WINDOW_DAYS) {
 }
 
 /**
- * Page-view counts → [{ page, count }] sorted by count desc, then page name asc
- * (stable ordering so equal counts don't reshuffle between reads).
+ * Page-view counts → [{ page, count }] sorted by count desc, then page name asc (so equal counts don't
+ * reshuffle).
  * @param {Record<string, any>} counts
  * @returns {Array<{page: string, count: number}>}
  */
@@ -143,11 +131,10 @@ function oldestKeptDay(now, keepDays) {
 /**
  * Daily counter keys outside the retention window — safe to prune.
  *
- * ONLY KEYS OLDER THAN THE WINDOW, and keys that are not a day at all (whole-app check, 17 Nov
- * 2026). A key after `now` used to go too, and `now` was the admin device's clock: one running
- * weeks fast deleted the whole live window. It is now the server's time as far as analytics-client.js
- * can prove it, which is a LOWER bound — the true date may already be the next day — so a key at or
- * after the window's first day is never stale, today's included, whatever `now` reads.
+ * ONLY KEYS OLDER THAN THE WINDOW, and keys that are not a day at all. `now` is the server's time as far as
+ * analytics-client.js can prove it — a LOWER bound, the true date may already be the next day — so a key at
+ * or after the window's first day is never stale, whatever `now` reads (a fast admin clock once deleted the
+ * whole live window).
  * @param {Record<string, any>} daily
  * @param {Date} now
  * @param {number} [keepDays]
@@ -158,19 +145,14 @@ export function staleDailyKeys(daily, now, keepDays = DAILY_RETENTION_DAYS) {
     return Object.keys(daily || {}).filter(k => !/^\d{4}-\d{2}-\d{2}$/.test(k) || k < oldest);
 }
 
-// ── ORIGIN / MIGRATION TRACKING (v19.23) ──────────────────────────────────────
-// The app is served from TWO addresses during the move off the GitHub Pages mirror, and nothing
-// recorded which one a member was actually using. These helpers key the anonymous per-origin
-// counters in `analytics/origins`.
+// ── ORIGIN / MIGRATION TRACKING ──────────────────────────────────────
+// The app is served from TWO addresses during the move off the GitHub Pages mirror. These helpers key the
+// anonymous per-origin counters in `analytics/origins`.
 
 /**
- * The address a hostname belongs to, as a short STABLE LABEL — never the raw hostname.
- *
- * Three reasons it is a label: a `.` in a Firestore map key is a field-path hazard (it nests the
- * value wrongly — the same trap `perfSampleKey` sanitises for); the key space stays bounded and
- * therefore readable; and the label survives a domain change, so a future custom domain is one line
- * here rather than a broken chart.
- *
+ * The address a hostname belongs to, as a short STABLE LABEL — never the raw hostname: a `.` in a Firestore
+ * map key is a field-path hazard (the trap `perfSampleKey` sanitises for); the key space stays bounded; and a
+ * future custom domain is one line here rather than a broken chart.
  * @param {string} hostname `location.hostname`
  * @returns {'web'|'pages'|'fb'|'other'}
  */
@@ -187,10 +169,9 @@ export function originLabel(hostname) {
 const ORIGIN_LABELS = Object.freeze(['web', 'pages', 'fb', 'other']);
 
 /**
- * Key for the "an account used this address today" counter, and — with `pwa` — the "…from the
- * INSTALLED app" counter. Two counters rather than one keyed by mode, because they are deduped
- * INDEPENDENTLY: someone whose first open in the window was a browser tab must still be counted as
- * installed when they later open the installed app.
+ * Key for the "an account used this address today" counter, and — with `pwa` — the "…from the INSTALLED app"
+ * counter. Two counters, because they are deduped INDEPENDENTLY: someone whose first open in the window was a
+ * browser tab must still be counted as installed when they later open the installed app.
  * @param {string} day `dayKey(now)`
  * @param {string} origin an `originLabel` value
  * @param {boolean} [installed] true for the installed-app counter
@@ -200,8 +181,8 @@ export function originKey(day, origin, installed = false) {
 }
 
 /**
- * Split an origin key back into its parts. Returns null for anything unparseable, so a stray key
- * can never be counted as a date.
+ * Split an origin key back into its parts. Null for anything unparseable, so a stray key can never be counted
+ * as a date.
  * @param {string} key
  * @returns {{ day: string, origin: string, installed: boolean }|null}
  */
@@ -216,21 +197,15 @@ export function parseOriginKey(key) {
 /**
  * Roll the per-day origin counters up into the migration picture for the rolling window.
  *
- * `accounts` is an account-DEVICE signal, not a headcount (each account-device holds ONE +1 per
- * address, on its latest active day — `rollingMove` — so summing the days cannot double-count).
- * `installed` is the same rule applied to opens of the INSTALLED app, so it is a subset: an
- * account-device whose only opens in the window were browser tabs is in `accounts` and not in
- * `installed`, which is correct.
+ * `accounts` is an account-DEVICE signal, not a headcount (one +1 per address, on its latest active day —
+ * `rollingMove`). `installed` is the same rule for opens of the INSTALLED app, so a subset of `accounts`.
  *
- * Each row is clamped (v25.00): never below zero, and `installed` never above `accounts` — a count
- * that moves by -1/+1 can leave a lost write's -1 behind for a while (`sumDailyWindow` says why), and
- * a bar is not drawn from a negative share. A row with nobody left on it is dropped.
+ * Each row is clamped: never below zero, and `installed` never above `accounts` (a lost write's -1,
+ * `sumDailyWindow`). A row with nobody left on it is dropped.
  *
- * A LABEL NO WRITER USES COUNTS AS 'other' (Nov 2026). The keys are written by any signed-in session,
- * and an origin of `__proto__` landed on `Object.prototype` here — every object on the admin's page
- * then inherited `accounts: NaN`. The accumulator has no prototype, and only the labels
- * `originLabel` writes reach a row, so nothing the Usage card looks up can be an inherited name.
- *
+ * A LABEL NO WRITER USES COUNTS AS 'other'. Any signed-in session writes the keys, and an origin of
+ * `__proto__` once gave every object on the admin's page `accounts: NaN`. The accumulator has no prototype,
+ * and only `originLabel`'s labels reach a row, so nothing the Usage card looks up can be an inherited name.
  * @param {Record<string, any>} daily the `analytics/origins` daily map
  * @param {Date} now
  * @param {number} [days]
@@ -257,11 +232,9 @@ export function summariseOrigins(daily, now, days = ROLLING_WINDOW_DAYS) {
 }
 
 /**
- * Origin keys outside the retention window — pruned by the Operations card, exactly as the
- * activeAccounts daily buckets are: only a day OLDER than the window, never a later one
- * (`staleDailyKeys` says why). Keys that do not parse are ALSO returned: they are junk that
- * `summariseOrigins` would ignore for ever, so sweeping them keeps the doc from growing without
- * bound if a future writer ever malforms a key.
+ * Origin keys outside the retention window, pruned by the Operations card exactly as the daily buckets are
+ * (`staleDailyKeys` says why). Unparseable keys are ALSO returned: `summariseOrigins` would ignore them for
+ * ever, so sweeping them keeps the doc bounded.
  * @param {Record<string, any>} daily
  * @param {Date} now
  * @param {number} [keepDays]

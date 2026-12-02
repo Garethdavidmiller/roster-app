@@ -3,28 +3,21 @@
  * fetch-timeout.js — a bound on every call the app makes to a Cloud Function.
  *
  * Owns: `fetchWithTimeout`, and the one rule for choosing a budget.
- * Does NOT own: what a caller SAYS when the bound fires — see the warning below, which is the part
- *   that actually matters and the part a shared helper cannot decide for you.
+ * Does NOT own: what a caller SAYS when the bound fires — see the warning below, the part that actually
+ * matters and that a shared helper cannot decide for you.
  *
  * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
- * Five client calls reached Cloud Functions through a bare `fetch()` with no bound (external review,
- * v20.52). A stalled transport never rejects, so the awaiting UI simply stops: the reset-request
- * button sits on "Sending…" for ever, "Set up accounts" never reports, the roster upload never
- * returns to the review table. None of those are wrong ANSWERS — they are the absence of an answer,
- * which is worse, because the member cannot tell a slow network from a broken app and their only
- * move is to reload and possibly repeat the action.
- *
- * The Calendar's PIN exchange (`calendar-access.js`) kept its own bound from v20.45 until the Sep
- * 2026 review moved it here: that bound, like this one then, was cleared when the HEADERS arrived,
- * so a body that stalled after them hung `res.json()` for ever. The deadline now covers the body
- * read too — see the end of `fetchWithTimeout`.
+ * A stalled transport never rejects, so a bare `fetch()` leaves the awaiting UI simply stopped: the
+ * reset-request button on "Sending…" for ever, "Set up accounts" never reporting, the roster upload never
+ * returning to the review table. The absence of an answer is worse than a wrong one: the member cannot tell a
+ * slow network from a broken app, and their only move is to reload and possibly repeat the action. The
+ * deadline covers the body read too — see the end of `fetchWithTimeout`.
  *
  * ── CHOOSING A BUDGET: ABOVE THE SERVER'S OWN TIMEOUT, NEVER BELOW ──────────────────────────────
  * Each function declares `timeoutSeconds` (functions/index.js). A client that gives up FIRST turns a
- * slow-but-succeeding operation into a reported failure — which for `setupRosterAuth` or
- * `resetMemberPassword` means telling an admin that a change did not happen while the server is
- * still making it happen. So the budget is the server's ceiling plus headroom, and it is chosen per
- * endpoint rather than shared:
+ * slow-but-succeeding operation into a reported failure — for `setupRosterAuth` or `resetMemberPassword`,
+ * telling an admin a change did not happen while the server is still making it. So the budget is the server's
+ * ceiling plus headroom, chosen per endpoint:
  *
  *   requestPasswordReset  30s server → 35s      parseRosterPDF     120s server → 130s *
  *   resetMemberPassword   60s server → 65s      setupRosterAuth    120s server → 130s
@@ -37,32 +30,27 @@
  *     fall back on, so waiting long to improve on it is the wrong trade (document-url.js,
  *     `DOCUMENT_URL_TIMEOUT_MS`).
  *
- * That makes the bound long by UI standards, and that is the correct trade: it exists to end an
- * INFINITE wait, not to make a slow call feel fast.
+ * Long by UI standards, correctly: it exists to end an INFINITE wait, not to make a slow call feel fast.
  *
  * ── ⚠️ A TIMEOUT ON A STATE-CHANGING CALL DOES NOT MEAN IT DID NOT HAPPEN ────────────────────────
- * `AbortController` stops us WAITING; it does not stop the server WORKING. A `resetMemberPassword`
- * that times out may still reset the password a second later. So a caller must never turn this
- * error into "that failed" for a write — it has to say it could not confirm, and tell the reader how
- * to check. This is the same distinction `password-force.js` draws between `withTimeout` (safe for
- * reads and idempotent re-auth) and `settleOrTimeout` (required for a write), written down there
- * after the v18.96 review found the honest-reporting bug it prevents. Reads may say "failed" freely.
+ * `AbortController` stops us WAITING; it does not stop the server WORKING. A `resetMemberPassword` that times
+ * out may still reset the password a second later. So a caller must never turn this error into "that failed"
+ * for a write — it has to say it could not confirm, and how to check. The same distinction as `withTimeout`
+ * (reads, idempotent re-auth) against `settleOrTimeout` (a write) in own-password.js. Reads may say "failed"
+ * freely.
  *
- * ── THREE OUTCOMES, NOT TWO (v20.56) ────────────────────────────────────────────────────────────
- * A caller may now pass its OWN `signal` — before this, `{...options, signal: ctrl.signal}` silently
- * DROPPED it, so no caller could cancel a request at all and the "caller abort" case existed only in
- * theory. Now it exists, and it has to be told apart from our bound, because the two want opposite
- * copy on screen:
+ * ── THREE OUTCOMES, NOT TWO ────────────────────────────────────────────────────────────
+ * A caller may pass its OWN `signal`, and a caller's cancel must be told apart from our bound, because the
+ * two want opposite copy on screen:
  *
  *   FETCH_TIMEOUT_CODE   our budget expired  → "may still have gone through — go and check"
  *   FETCH_ABORTED_CODE   the caller cancelled → say nothing, or "cancelled"; the user did this
  *   anything else        network / HTTP       → the request did not land
  *
- * The middle one is NOT proof the write did not happen either — aborting stops us listening, not the
- * server working — but it is the one case where the user already knows why, and a scary
- * "your form may have been saved" fired by their own navigation is noise that trains people to
- * ignore the message when it matters. When BOTH fire, the timeout wins: it is the outcome that asks
- * the reader to go and check, and over-checking is the safe direction.
+ * An abort is NOT proof the write did not happen either, but the user already knows why, and a scary "your
+ * form may have been saved" fired by their own navigation trains people to ignore the message when it
+ * matters. When BOTH fire, the timeout wins: it asks the reader to go and check, and over-checking is the
+ * safe direction.
  */
 
 /** Thrown-error `code` when OUR bound fired, as opposed to a network error or an HTTP status. */
@@ -82,8 +70,7 @@ function abortedError() {
 }
 
 /**
- * `fetch`, with a deadline — and, since v20.56, with the caller's own `signal` honoured.
- *
+ * `fetch`, with a deadline — and with the caller's own `signal` honoured.
  * @param {string} url
  * @param {RequestInit} [options] `options.signal`, when supplied, can cancel the request — the
  *   body read included; the resulting error carries `FETCH_ABORTED_CODE`, never `FETCH_TIMEOUT_CODE`.
@@ -126,14 +113,13 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_FE
         release();
         throw classify(err);
     }
-    // ── THE BODY IS INSIDE THE DEADLINE TOO (review, Sep 2026) ──────────────────────────────────
-    // `fetch` resolves on HEADERS, and the bound used to be cleared there — so a body that stalled
-    // after them left `r.json()` waiting for ever, the exact infinite wait this module ends. The
-    // timer stays armed until the body has been read (aborting the request aborts its body), and a
-    // body cut off by it rejects with OUR timeout code, so callers' copy stays right.
-    // …AND SO IS THE CALLER'S SIGNAL (Nov 2026). It was detached when the headers arrived, so a
-    // cancel during the body was ignored: the read carried on and resolved, and a request its
-    // caller had cancelled was reported as a success. It is now released with the timer.
+    // ── THE BODY IS INSIDE THE DEADLINE TOO ──────────────────────────────────
+    // `fetch` resolves on HEADERS, so a bound cleared there leaves a stalled body hanging `r.json()` for ever
+    // — the exact infinite wait this module ends. The timer stays armed until the body has been read
+    // (aborting the request aborts its body), and a body cut off by it rejects with OUR timeout code, so
+    // callers' copy stays right.
+    // …AND SO IS THE CALLER'S SIGNAL: detached at the headers, a cancel during the body was ignored and a
+    // cancelled request reported as a success. It is released with the timer.
     const reads = ['json', 'text', 'arrayBuffer', 'blob', 'formData'].filter(m => typeof (/** @type {any} */ (res))?.[m] === 'function');
     if (!reads.length) { release(); return res; }
     for (const m of reads) {
@@ -146,14 +132,14 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_FE
 }
 
 /**
- * A file's bytes, bounded by how long it goes WITHOUT PROGRESS rather than by the whole download (the New link review,
- * 22 Nov 2026). `fetchWithTimeout`'s one deadline covers headers to last byte, which is right for a Cloud Function's small
- * answer and wrong for a 1.4 MB proposal sheet: below about 260 kbit/s the whole file could never arrive inside 45 seconds,
- * and "Try again" started again from nothing. Here the clock restarts every time data arrives, so a slow line that is still
- * delivering is never cut off, while one that has stopped is, after `stallMs` of silence — the infinite wait this module
- * exists to end, ended the same way: the same codes, so `isFetchTimeout` and `isFetchAborted` read it as they read the rest.
- * A response that is not ok is returned as `{ ok: false, status }` without its body. A platform with no streaming body
- * reads it whole, under the same clock started once.
+ * A file's bytes, bounded by how long it goes WITHOUT PROGRESS rather than by the whole download.
+ * `fetchWithTimeout`'s one deadline (headers to last byte) is right for a Cloud Function's small answer and
+ * wrong for a 1.4 MB proposal sheet: below about 260 kbit/s it could never arrive inside 45 seconds, and "Try
+ * again" started from nothing. Here the clock restarts whenever data arrives, so a slow line still delivering
+ * is never cut off, while one that has stopped is, after `stallMs` of silence — with the same codes, so
+ * `isFetchTimeout` and `isFetchAborted` read it as they read the rest. A response that is not ok is returned
+ * as `{ ok: false, status }` without its body. A platform with no streaming body reads it whole, under the
+ * same clock started once.
  * @param {string} url @param {{ signal?: AbortSignal|null }} [options]
  * @param {number} [stallMs] how long without a byte before the read is given up
  * @returns {Promise<{ ok: true, status: number, bytes: Uint8Array } | { ok: false, status: number }>}
@@ -212,12 +198,11 @@ export function isFetchAborted(/** @type {unknown} */ err) {
 }
 
 /**
- * The server's REFUSAL inside an error a Cloud Function caller threw, or null (whole-app review, Oct
- * 2026). The admin callers throw `Server responded <status>: <body>`, and the bodies are JSON with an
- * `error` sentence written for the admin ("No Firebase account for … — run Set up accounts first").
- * Operations' Reset turned every one of those into a bare "Retry" button that could never succeed,
- * with the sentence only in the console. A 4xx is an ANSWER — retrying cannot change it — so it is
- * returned with its reason; a 5xx, a network failure or a timeout is not a refusal and returns null.
+ * The server's REFUSAL inside an error a Cloud Function caller threw, or null. The admin callers throw
+ * `Server responded <status>: <body>`, and the bodies are JSON with an `error` sentence written for the admin
+ * ("No Firebase account for … — run Set up accounts first") — which must not become a bare "Retry" that can
+ * never succeed. A 4xx is an ANSWER — retrying cannot change it — so it is returned with its reason; a 5xx, a
+ * network failure or a timeout is not a refusal and returns null.
  * @param {{ message?: string }|null|undefined} err
  * @returns {{ status: number, reason: string }|null}
  */

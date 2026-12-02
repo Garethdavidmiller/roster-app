@@ -1,77 +1,68 @@
 // @ts-check
 /**
- * unsaved-draft.js — a copy of unsaved work, kept on this device for the moments a page goes away
- * without asking (iPhone audit, Nov 2026).
+ * unsaved-draft.js — a copy of unsaved work, kept on this device for the moments a page goes away without
+ * asking (iPhone audit, Nov 2026).
  *
  * ── WHY IT EXISTS ───────────────────────────────────────────────────────────────────────────────
  *
- * iOS never shows the browser's "Leave page?" (`beforeunload`), so `warnOnUnload` protects nothing
- * on an iPhone; iOS also discards a page it has put in the background whenever it wants the memory;
- * and a swipe back, or away to another app, asks nothing on any phone. The in-page questions — the
- * drawer, the About panel, the logo, sign-out — cover the exits the app draws itself. These are the
- * ones it does not, and the Link Designer grid and Admin's staged week lived only in memory through all of
- * them: the member came back to a page that had quietly started again.
+ * iOS never shows the browser's "Leave page?" (`beforeunload`), so `warnOnUnload` protects nothing on an
+ * iPhone; iOS also discards a background page whenever it wants the memory; and a swipe back, or away to
+ * another app, asks nothing on any phone. The in-page questions (drawer, About panel, logo, sign-out) cover
+ * the exits the app draws itself; these are the ones it does not, and in-memory work (the Link Designer grid,
+ * Admin's staged week) was silently lost through them.
  *
- * So when the page becomes hidden WITH unsaved work, a copy goes into localStorage
- * (`keepDraftWhenHidden`, page-session.js), and the next load by the SAME signed-in member asks
- * "Restore your unsaved changes from 14:20?" before anything is put back.
+ * So when the page becomes hidden WITH unsaved work, a copy goes into localStorage (`keepDraftWhenHidden`,
+ * page-session.js), and the next load by the SAME signed-in member asks "Restore your unsaved changes from
+ * 14:20?" before anything is put back.
  *
  * ── THE RULES ───────────────────────────────────────────────────────────────────────────────────
- *
- *   1. NEVER APPLIED SILENTLY. A draft is offered, and only Restore puts it back; Discard deletes it.
- *      Putting the question away unanswered — a tap outside it, Escape, Android Back — is neither:
- *      the question arrives a moment after the page, so a tap meant for the page lands on its
- *      backdrop, and that must not delete the work. The draft waits and is asked about next load.
- *   2. NEVER ACROSS MEMBERS. One slot per page per signed-in member: the key carries the name, and a
- *      read refuses a draft whose stored name is not the reader's, so a colleague signing in on the
- *      same phone is offered nothing. An ANSWERED sign-out or leave keeps nothing either: the member
- *      chose to discard (`keepDraftWhenHidden`, page-session.js).
- *   3. IT MIRRORS THE UNSAVED STATE AT THE LAST HIDE. Hidden while dirty writes it; hidden while
- *      clean deletes it, which is what clears it after a save, a discard, or a design switched away
- *      from; a save clears it at once as well, and Restore and Discard both delete the copy they
- *      answered — that copy only, as another tab may have kept a newer one while the question waited
- *      (`dropIfStill`, external review, 14 Nov 2026). The one thing
- *      a clean hide may NOT delete is a draft an EARLIER page life left that has not been answered
- *      yet — the page can be hidden while it is still loading the data its offer waits for — or one
- *      ANOTHER TAB kept (v26.03): each page life marks what it keeps (`life`), and `forget` deletes
- *      only its own. A clean tab once deleted the copy a second tab had just kept of work that
- *      existed nowhere else. A draft from before the mark carries none, and is forgotten as before.
- *   4. A DAY, THEN GONE. A draft older than `DRAFT_MAX_AGE_MS` — or dated in the future, whose age
- *      cannot be judged — is not offered, and is deleted when it is read. Every page that keeps
- *      drafts also sweeps such drafts away for EVERY member when it opens, because one is otherwise
- *      read only by its own member on its own page: a colleague's staged week, left on a shared PC by
- *      somebody who never opened that page there again, stayed in storage for good.
- *   5. A DRAFT IS WORK, NOT A DECISION. What it puts back is unsaved again, and saving it asks the
- *      page's own questions. Link Designer restores the concurrency baseline the edits were made against
- *      (`draftBaseline`), so a colleague's save since still meets "Someone else saved"; Admin puts
- *      back only the rows whose saved record is still the one the row was DRAWN from, compared whole
- *      by the rule a save uses (`keptRecord` / `sameKeptRecord`, override-compare.js — v26.08: an
- *      `id|type|value` signature missed a moved leave year, a note and a fresh save), and names the
- *      days it left alone.
- *   6. WORK A SAVE HAS SINCE LANDED IS NOT UNSAVED (v25.97). A page hidden while a save was still
- *      waiting for its answer keeps that save's rows, and rightly: a save held only in memory (the
- *      app open in a second tab, where the IndexedDB lease is single-tab) or a transaction still
- *      waiting is lost with the page. But a save held in this device's queue usually lands, and the
- *      next load then asked "Restore your unsaved changes?" about changes that WERE saved — and
- *      Restore named each day as changed since, about the member's own save (found on the real SDK,
- *      13 Nov 2026). So `offer` takes `unsaved`: the draft's data with what has since landed taken
- *      out, or null when that is all of it. Null deletes the draft without a question; anything else
- *      is what is asked about and put back. Admin judges it from what the save was SENDING when the
- *      page went (`sendingDays`, admin-week-editor.js) against what each day holds now
- *      (`unsavedWeekDraft`, admin-week-row-state.js) — the outcome, never a guess about which queue
- *      the save was in. Link Designer keeps the copy a QUEUED save wrote until the server confirms it
- *      (link-designer-design-store.js rule 6) — a second tab's queue is memory only — and takes out a draft
+ *   1. NEVER APPLIED SILENTLY. A draft is offered, and only Restore puts it back; Discard deletes it. Putting
+ *      the question away unanswered — a tap outside it, Escape, Android Back — is neither: the question
+ *      arrives a moment after the page, so a tap meant for the page lands on its backdrop, and that must not
+ *      delete the work. The draft waits and is asked about next load.
+ *   2. NEVER ACROSS MEMBERS. One slot per page per signed-in member: the key carries the name, and a read
+ *      refuses a draft whose stored name is not the reader's, so a colleague signing in on the same phone is
+ *      offered nothing. An ANSWERED sign-out or leave keeps nothing either: the member chose to discard
+ *      (`keepDraftWhenHidden`, page-session.js).
+ *   3. IT MIRRORS THE UNSAVED STATE AT THE LAST HIDE. Hidden while dirty writes it; hidden while clean
+ *      deletes it (which clears it after a save, a discard, or a design switched away from); a save clears it
+ *      at once as well, and Restore and Discard both delete the copy they answered — that copy only, as
+ *      another tab may have kept a newer one while the question waited (`dropIfStill`). A clean hide may NOT
+ *      delete a draft an EARLIER page life left that has not been answered yet (the page can be hidden while
+ *      still loading the data its offer waits for), or one ANOTHER TAB kept: each page life marks what it
+ *      keeps (`life`), and `forget` deletes only its own — otherwise a clean tab deletes the copy a second
+ *      tab just kept of work that exists nowhere else. A draft with no mark is forgotten as before.
+ *   4. A DAY, THEN GONE. A draft older than `DRAFT_MAX_AGE_MS` — or dated in the future, whose age cannot be
+ *      judged — is not offered, and is deleted when read. Every page that keeps drafts also sweeps such
+ *      drafts away for EVERY member when it opens: one is otherwise read only by its own member on its own
+ *      page, and a colleague's staged week on a shared PC would stay in storage for good.
+ *   5. A DRAFT IS WORK, NOT A DECISION. What it puts back is unsaved again, and saving it asks the page's own
+ *      questions. Link Designer restores the concurrency baseline the edits were made against
+ *      (`draftBaseline`), so a colleague's save since still meets "Someone else saved"; Admin puts back only
+ *      the rows whose saved record is still the one the row was DRAWN from, compared whole by the rule a save
+ *      uses (`keptRecord` / `sameKeptRecord`, override-compare.js — a shorter signature missed a moved leave
+ *      year, a note and a fresh save), and names the days it left alone.
+ *   6. WORK A SAVE HAS SINCE LANDED IS NOT UNSAVED. A page hidden while a save was still waiting keeps that
+ *      save's rows, rightly: a save held only in memory (a second tab, where the IndexedDB lease is
+ *      single-tab) or a transaction still waiting is lost with the page. But a save in this device's queue
+ *      usually lands, and the next load must not ask "Restore your unsaved changes?" about changes that WERE
+ *      saved. So `offer` takes `unsaved`: the draft's data with what has since landed taken out, or null when
+ *      that is all of it. Null deletes the draft without a question; anything else is what is asked about and
+ *      put back. Admin judges it from what the save was SENDING when the page went (`sendingDays`,
+ *      admin-week-editor.js) against what each day holds now (`unsavedWeekDraft`, admin-week-row-state.js) —
+ *      the outcome, never a guess about which queue the save was in. Link Designer keeps the copy a QUEUED
+ *      save wrote until the server confirms it (link-designer-design-store.js rule 6) and takes out a draft
  *      the design now holds exactly (`_draftStillUnsaved`, link-designer-app.js).
  *
  * ── WHAT IT IS NOT ──────────────────────────────────────────────────────────────────────────────
  *
- * Not for Overtime: its availability form deliberately keeps no copy (`confirmDiscard`,
- * overtime-app.js) — a declaration about somebody's own availability, kept where the server cannot
- * see it, is a different trade from a staged roster edit or a shared link design.
+ * Not for Overtime: its availability form deliberately keeps no copy (`confirmDiscard`, overtime-app.js) — a
+ * declaration about somebody's own availability, kept where the server cannot see it, is a different trade
+ * from a staged roster edit or a shared link design.
  *
- * Storage goes through ls.js, so a browser whose storage throws (Safari's Block All Cookies) loses
- * only this safety net and never the page. Pure apart from that one dependency (and date-format.js, which
- * imports nothing); unit-tested in page-session.test.mjs, beside the trigger that writes it.
+ * Storage goes through ls.js, so a browser whose storage throws (Safari's Block All Cookies) loses only this
+ * safety net and never the page. Pure apart from that (and date-format.js, which imports nothing);
+ * unit-tested in page-session.test.mjs, beside the trigger that writes it.
  */
 
 import { lsGet, lsSet, lsDel, lsKeys } from './ls.js';
@@ -149,9 +140,8 @@ export function restoreQuestion(savedAt, now) {
 
 /**
  * The concurrency baseline a Link Designer draft was edited against, as read back from storage (rule 5).
- * Anything unusable reads as UNKNOWN, never as "no baseline": `conflictOf` treats a null baseline
- * that is not flagged unknown as safe to overwrite, which is the silent overwrite link-designer.md
- * invariant 5 exists to stop.
+ * Anything unusable reads as UNKNOWN, never as "no baseline": `conflictOf` treats an unflagged null baseline
+ * as safe to overwrite — the silent overwrite link-designer.md invariant 5 exists to stop.
  * @param {any} raw
  * @returns {{ loadedRevision: number|null, loadedUpdatedAt: number|null, baselineUnknown: boolean }}
  */
@@ -197,31 +187,28 @@ function sweepStaleDrafts(now) {
 /**
  * One page's draft slot for the signed-in member.
  *
- * `peek` reads what may be offered. `keep` writes this page's unsaved work; `forget` deletes it,
- * except a draft an earlier page life left that has not been answered yet, or one another tab kept
- * (rule 3). `offer` asks
- * once, through the page's own `confirmDialog`: Discard deletes the draft; Restore runs `apply`
- * and deletes it afterwards — each only the copy it asked about, never a newer one another tab kept
- * meanwhile — unless `apply` could not put it back (it returned false, or threw),
- * in which case it stays for the next load; and a question dismissed unanswered leaves it waiting,
- * still unanswered (rule 1), for the next load to ask. Before asking, an `unsaved` hook takes out
- * what has since saved (rule 6); when nothing is left the draft is deleted and nothing is asked.
+ * `peek` reads what may be offered. `keep` writes this page's unsaved work; `forget` deletes it, except a
+ * draft an earlier page life left unanswered, or one another tab kept (rule 3). `offer` asks once, through
+ * the page's own `confirmDialog`: Discard deletes the draft; Restore runs `apply` and deletes it afterwards —
+ * each only the copy it asked about — unless `apply` could not put it back (returned false, or threw), when
+ * it stays for the next load; a question dismissed unanswered leaves it waiting (rule 1). Before asking, an
+ * `unsaved` hook takes out what has since saved (rule 6); when nothing is left the draft is deleted and
+ * nothing is asked.
  *
- * `usable(data)` is the page's own test of a draft it could put back WHOLE: one that fails it is
- * neither offered nor kept. A Link Designer draft whose patterns were unreadable would otherwise come back
- * as an empty grid, and a Save would write that over the shared design — restored whole or not at
- * all, as an import is (link-designer.md, invariant 6).
+ * `usable(data)` is the page's own test of a draft it could put back WHOLE: one that fails it is neither
+ * offered nor kept. A Link Designer draft with unreadable patterns would come back as an empty grid, and a
+ * Save would write that over the shared design — restored whole or not at all, as an import is
+ * (link-designer.md, invariant 6).
  * @param {{ page: string, by: string, now?: () => number, usable?: (data: Record<string, any>) => boolean }} opts
  */
 export function createDraftSlot({ page, by, now = Date.now, usable = () => true }) {
     sweepStaleDrafts(now());
     const key = draftKey(page, by);
     /**
-     * Delete the stored copy only while it is still `raw`, the exact copy this page read (external
-     * review, 14 Nov 2026). Two tabs share the slot and a question waits for a person: going to one tab
-     * to answer it is what hides the other, which keeps a NEWER copy then — and answering the old
-     * question deleted whatever the slot held by then, the only copy of that work. Each keep is its
-     * own copy (its time and its page life are in it), so the text itself is the revision.
+     * Delete the stored copy only while it is still `raw`, the exact copy this page read. Two tabs share the
+     * slot and a question waits for a person: going to one tab to answer it hides the other, which keeps a
+     * NEWER copy — and deleting whatever the slot held by then would delete the only copy of that work. Each
+     * keep's text (its time and page life are in it) is the revision.
      * @param {string|null} raw
      */
     const dropIfStill = (raw) => { if (raw !== null && lsGet(key) === raw) lsDel(key); };
@@ -253,11 +240,10 @@ export function createDraftSlot({ page, by, now = Date.now, usable = () => true 
         /** @param {Record<string, any>} scope @param {Record<string, any>} data */
         keep(scope, data) {
             if (!by) return;
-            // AN UNUSABLE COPY NEVER REPLACES A USABLE ONE (external audit of v26.92). `usable` was asked
-            // only on READING, so keeping an empty week deleted the last week that could be put back —
-            // the next read found the empty one, judged it unusable and dropped it. A page that means to
-            // throw its draft away calls `forget`; keeping something that could never be restored is not
-            // that, so it writes nothing and the slot keeps what it had.
+            // AN UNUSABLE COPY NEVER REPLACES A USABLE ONE: keeping an empty week would delete the last week
+            // that could be put back, and the next read would judge the empty one unusable and drop it. A
+            // page that means to throw its draft away calls `forget`; keeping something that could never be
+            // restored writes nothing, and the slot keeps what it had.
             let restorable = false;
             try { restorable = !!usable(data); } catch { /* a test that cannot read it has its answer */ }
             if (!restorable) return;

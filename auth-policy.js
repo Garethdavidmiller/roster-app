@@ -2,30 +2,24 @@
 /**
  * auth-policy.js — the page-AUTHORISATION layer (AUTH_AND_SESSIONS.md → Architecture, Layer 2).
  *
- * Authentication ("who are you?") is `auth-state.js` (the store). This module answers the
- * SEPARATE question "is this identity allowed on this page?" via a declarative policy map
- * (`PAGE_POLICIES`) and a PURE decision function (`requirePageAuth`). `needsLogin`/`forbidden`
- * are decisions here, never identity states — the same `named` user is allowed on Admin but
- * forbidden on Operations.
+ * Authentication ("who are you?") is `auth-state.js` (the store). This module answers "is this identity
+ * allowed on this page?" via a declarative policy map (`PAGE_POLICIES`) and a PURE decision function
+ * (`requirePageAuth`). `needsLogin`/`forbidden` are decisions here, never identity states — the same `named`
+ * user is allowed on Admin but forbidden on Operations.
  *
  * ── THE INVARIANT (read first) ────────────────────────────────────────────────────────────
- * This is CLIENT-side UX, NEVER the security boundary. The real boundary is Firestore Rules +
- * Cloud Functions claim checks (server-side). A decision here only chooses what the client
- * *renders* and *attempts*; it can never grant access the server would refuse. So the role
- * check below (does the member's NAME appear in CONFIG.ADMIN_NAMES / MANAGER_NAMES /
- * LINKS_DESIGNERS) is a UX optimisation, not enforcement.
+ * This is CLIENT-side UX, NEVER the security boundary. The real boundary is Firestore Rules + Cloud Functions
+ * claim checks (server-side). A decision here only chooses what the client *renders* and *attempts*; it can
+ * never grant access the server would refuse. So the role check below (does the member's NAME appear in
+ * CONFIG.ADMIN_NAMES / MANAGER_NAMES / LINKS_DESIGNERS) is a UX optimisation, not enforcement.
  *
- * ── Reads hydrate optimistically; writes authorise strictly ───────────────────────────────
- * Phase 3 is PAGE-level (may the user be on this page / see privileged UI). The finer
- * read-vs-write distinction is an ACTION-level concern realised when coordinators consume this
- * (Phase 4+): the policy keys can later grow `page → page.action` WITHOUT changing the reducer,
- * because granularity lives entirely in this authz layer. Not built on day one.
+ * The policy is PAGE-level; a finer read-vs-write distinction could grow the keys `page → page.action`
+ * without changing the reducer.
  *
- * Pure: `requirePageAuth(snapshot, policy, roles)` has no I/O. The thin `rolesFor(member)` glue
- * (which reads CONFIG) and the `requirePage(snapshot, page)` convenience are the only impure bits.
- * WIRED IN (Phase 4–7): every protected coordinator calls `requirePage(...)` for its access gate, and
- * `guardNamedSession` (page-session.js) for the B1 enforcement decision — behaviour-preserving (CLIENT UX only; Firestore
- * Rules + Functions claim checks remain the real boundary).
+ * Pure: `requirePageAuth(snapshot, policy, roles)` has no I/O; `rolesFor(member)` (which reads CONFIG) and
+ * `requirePage(snapshot, page)` are the only impure bits. Every protected coordinator calls
+ * `requirePage(...)` for its access gate, and `guardNamedSession` (page-session.js) for the B1 enforcement
+ * decision.
  */
 import { CONFIG, teamMembers, isOtherStaff } from './roster-data.js';
 
@@ -51,27 +45,24 @@ export function selectorRoles(open) {
 }
 
 /**
- * Per-page access policy — the single home for "what does this page require?". GROUNDED in the
- * coordinators' actual gates:
+ * Per-page access policy — the single home for "what does this page require?", grounded in the coordinators'
+ * actual gates:
  *  - operations: admin ONLY (non-admins, incl. managers, are redirected) → role ['admin'].
  *  - links: designer ONLY → role ['designer'].
- *  - admin / settings: ANY named user (staff get self-service; the admin/manager split gates
- *    ACTIONS, not page access) → role null.
+ *  - admin / settings: ANY named user (staff get self-service; the admin/manager split gates ACTIONS, not
+ *    page access) → role null.
  *  - paycalc: any identity, SOFT (a local-first calculator — never blocked).
- *  - calendar: no named session required at the PAGE level — the Calendar's own gate
- *    (calendar-access.js) decides, and only a member's sign-in opens it; an anonymous session grants
- *    nothing. guides: no auth.
+ *  - calendar: no named session required at the PAGE level — the Calendar's own gate (calendar-access.js)
+ *    decides, and only a member's sign-in opens it; an anonymous session grants nothing. guides: no auth.
  *
- * There is no `staffPin` flag: the shared staff PIN is retired (owner, 23 Nov 2026) and its account deleted,
- * so no page admits it and no session can carry it.
+ * There is no `staffPin` flag: the shared staff PIN is retired (owner, 23 Nov 2026) and its account deleted.
  *
- * `otherStaff: true` — an "Other Staff" login may open this page (owner, 23 Nov 2026). That grade is somebody
- * with no roster and no manager or admin rights who signs in under their own name and is shown the Calendar,
- * Trains and their own Settings — what the staff PIN used to show, plus Settings. Every
- * other NAMED page refuses them (`requirePageAuth`), the Pay Calculator included. The pill gate that hides the
- * rest from their drawer is `isNotOtherStaff` (`navGatesFor`), and nav-gates.test.mjs holds the two to one answer.
- * It is UX like the rest of this module: they hold a plain member login, so the rules treat them as a member
- * with no roster — which can read the roster, and write nothing of anybody else's.
+ * `otherStaff: true` — an "Other Staff" login may open this page (owner, 23 Nov 2026): somebody with no
+ * roster and no manager or admin rights, signed in under their own name, shown the Calendar, Trains and their
+ * own Settings. Every other NAMED page refuses them (`requirePageAuth`), the Pay Calculator included. The
+ * pill gate that hides the rest from their drawer is `isNotOtherStaff` (`navGatesFor`), and
+ * nav-gates.test.mjs holds the two to one answer. UX like the rest: the rules treat them as a member with no
+ * roster — who can read the roster, and write nothing of anybody else's.
  * @type {Record<string, PagePolicy>}
  */
 export const PAGE_POLICIES = Object.freeze({
@@ -82,24 +73,20 @@ export const PAGE_POLICIES = Object.freeze({
     admin:      { requireNamed: true,  role: null },
     operations: { requireNamed: true,  role: ['admin'] },
     links:      { requireNamed: true,  role: ['designer'] },
-    // Overtime during the restricted live beta: reviewers, plus invited beta PARTICIPANTS.
-    // `manager` is a first-class role here rather than an also-ran — this is the first page in the
-    // app whose PRIMARY audience is the manager rather than the admin. `overtimeBeta` is not a role
-    // in the claim sense at all: it names members the server intends to ASK, and without
-    // it the first beta CEA would have been refused by this very policy while her form sat waiting
-    // on the server. At full launch the whole role list drops away and this becomes a plain
-    // named-user page, because participation — not a role — decides what is shown.
+    // Overtime during the restricted live beta: reviewers, plus invited beta PARTICIPANTS. `manager` is
+    // first-class here — the page's PRIMARY audience. `overtimeBeta` is not a claim: it names members the
+    // server intends to ASK, who would otherwise be refused by this policy while their form waited. At full
+    // launch the role list drops away and participation decides what is shown.
     overtime:   { requireNamed: true,  role: ['admin', 'manager', 'overtimeBeta'] },
     // Trains: every named member's since v24.81 (owner, 20 Oct 2026) — an admin preview from v24.71.
     // Public data, so the sign-in is the app's ordinary front door rather than a protection. (The station
     // PIN read it too from v24.84 until the PIN was retired, 23 Nov 2026.)
     trains:     { requireNamed: true,  role: null, otherStaff: true },
-    // The new link (v25.06; the December link until v25.10): a preview of the admin's and the named previewers' until v25.60
-    // (CONFIG.NEWLINK_PREVIEW: S. Silva, its contact, since v25.33). OPEN since v25.60 (owner, 9 Nov 2026: "send the new
-    // links section live for everyone with a cea contract and the managers"): `newlinkAudience` — every colleague on a
-    // normal CEA contract, and the managers. newlink-config.js → PHASE says 'open' — or 'decided', which follows
-    // CHOSEN — with it, and newlink-config.test.mjs fails if the two part. Signed-in only (owner, 2 Nov 2026:
-    // "No, signed-in only").
+    // The new link: OPEN (owner, 9 Nov 2026: "send the new links section live for everyone with a cea
+    // contract and the managers") — `newlinkAudience`, every colleague on a normal CEA contract, and the
+    // managers, plus the preview list (CONFIG.NEWLINK_PREVIEW). newlink-config.js → PHASE says 'open' — or
+    // 'decided', which follows CHOSEN — with it, and newlink-config.test.mjs fails if the two part. Signed-in
+    // only (owner, 2 Nov 2026: "No, signed-in only").
     newlink:    { requireNamed: true,  role: NEWLINK_ROLES },
     // The Links Selector (owner, 27 Nov 2026): a beta for the admin until CONFIG.LINKS_SELECTOR_OPEN, then exactly the New
     // link page's audience (owner: "Same as new link page"). Read once, here, so the page and `canOpenSelector` agree.
@@ -184,11 +171,12 @@ export function rolesFor(member) {
         // member's, read from the member's own row (roster-member-data.js → `otherStaff`). It TAKES pages away
         // rather than granting them: `requirePageAuth` refuses such a login every page not marked `otherStaff`.
         otherStaff: !!m && teamMembers.some(t => t.name === m && isOtherStaff(t)),
-        // Not a claim either: who the New link page is for since it opened (v25.60, owner, 9 Nov 2026) — every colleague on
-        // a normal CEA contract, and the managers. The CONTRACT, not the line, and never a CEA bilingual contract, whose
-        // holders keep their own links (owner, 8 Nov 2026). Spelt out here rather than imported: newlink-config.js →
-        // audienceNames() is the page's own copy, and newlink-boundary.test.mjs keeps the page's modules out of this one,
-        // which every roster page loads. newlink-config.test.mjs holds the two to one answer for every name on the roster.
+        // Not a claim either: who the New link page is for (owner, 9 Nov 2026) — every colleague on a normal
+        // CEA contract, and the managers. The CONTRACT, not the line, and never a CEA bilingual contract,
+        // whose holders keep their own links (owner, 8 Nov 2026). Spelt out here rather than imported:
+        // newlink-config.js → audienceNames() is the page's own copy, and newlink-boundary.test.mjs keeps the
+        // page's modules out of this one, which every roster page loads. newlink-config.test.mjs holds the
+        // two to one answer for every name on the roster.
         newlinkAudience: !!m && (isNormalCeaContract(m) || (CONFIG.MANAGER_NAMES || []).includes(m)),
         // NOT a claim, unlike the three below — an invitation to submit one's own availability
         // during the restricted beta. It grants no read of anybody else's, which is why it is a
@@ -201,11 +189,10 @@ export function rolesFor(member) {
         // list were ever absent (uniform with MANAGER_NAMES, which was already guarded).
         admin:    !!m && (CONFIG.ADMIN_NAMES || []).includes(m),
         manager:  !!m && (CONFIG.MANAGER_NAMES || []).includes(m),
-        // NOTE: the CLIENT role label is `designer`, but the SERVER custom claim set by
-        // setupRosterAuth is `linksDesigner`. They differ ON PURPOSE — this UX layer derives the
-        // flag from CONFIG.LINKS_DESIGNERS (not the token), so it stays correct without the claim.
-        // Do NOT "fix" this by wiring the check to the `linksDesigner` claim name; server rules are
-        // the real boundary, and the names are deliberately decoupled.
+        // NOTE: the CLIENT role label is `designer`, but the SERVER custom claim set by setupRosterAuth is
+        // `linksDesigner`. They differ ON PURPOSE — this UX layer derives the flag from
+        // CONFIG.LINKS_DESIGNERS (not the token), so it stays correct without the claim. Do NOT "fix" this by
+        // wiring the check to the `linksDesigner` claim name; server rules are the real boundary.
         designer: !!m && (CONFIG.LINKS_DESIGNERS || []).includes(m),
     };
 }
@@ -213,15 +200,11 @@ export function rolesFor(member) {
 /**
  * Is this member a reviewer for Overtime Availability — i.e. manager or admin?
  *
- * ONE declaration, because the nav drawer's Overtime pill is gated on it and the drawer is
- * initialised by SEVEN different coordinators. It shipped with the predicate written in exactly one
- * of them, so the pill appeared only on the Overtime page itself — the one page you are already on
- * — and the feature was reachable solely by typing its URL. Seven copies of
- * `ADMIN_NAMES.includes(x) || MANAGER_NAMES.includes(x)` would have been the same bug waiting for
- * the eighth page.
+ * ONE declaration, because the drawer's Overtime pill is gated on it and the drawer is drawn by every
+ * coordinator; written in one of them only, the pill appeared only on the Overtime page itself.
  *
- * CLIENT UX only, like everything else here. The page gates itself and every endpoint re-checks the
- * claim; this decides whether a destination is offered, never whether it is permitted.
+ * CLIENT UX only. The page gates itself and every endpoint re-checks the claim; this decides whether a
+ * destination is offered, never whether it is permitted.
  * @param {string|null|undefined} member
  */
 export function isOvertimeReviewer(member) {
@@ -230,19 +213,15 @@ export function isOvertimeReviewer(member) {
 }
 
 /**
- * May this member REACH the Overtime page at all — as a reviewer, or as an invited beta
- * participant with a form of their own?
+ * May this member REACH the Overtime page at all — as a reviewer, or as an invited beta participant with a
+ * form of their own?
  *
- * Two audiences, one destination, and the distinction is the point. Reviewing is the
- * `admin`/`manager` claim; PARTICIPATING is `CONFIG.OVERTIME_BETA`, an invitation to fill in your
- * own availability and nothing more. The first beta CEA exposed that the page had only ever had
- * the reviewer answer: the pill was `overtimeReviewerOnly` and the page policy demanded an
- * admin/manager role, so a member the server had every intention of asking would have found no
- * link in the drawer and a "not open to everyone yet" panel if she typed the URL.
+ * Two audiences, one destination. Reviewing is the `admin`/`manager` claim; PARTICIPATING is
+ * `CONFIG.OVERTIME_BETA`, an invitation to fill in your own availability and nothing more.
  *
- * Keep the two predicates separate rather than widening `isOvertimeReviewer`. Everything that
- * decides whether somebody may SEE COLLEAGUES' declarations reads that one, and a beta invitation
- * must never drift into meaning that.
+ * Keep the two predicates separate rather than widening `isOvertimeReviewer`. Everything that decides whether
+ * somebody may SEE COLLEAGUES' declarations reads that one, and a beta invitation must never drift into
+ * meaning that.
  * @param {string|null|undefined} member
  */
 export function canOpenOvertime(member) {
@@ -284,12 +263,11 @@ export function canOpenSelector(member) {
 }
 
 /**
- * The drawer's pill gates for this member — the six `initNavPanel` options `PILL_GATES`
- * (nav-destinations.js) reads. EVERY page spreads this rather than building its own: ten pages built
- * the four by hand in four styles, which is how one page once passed `canOpenOvertime: !!member` and
- * drew the paused Overtime pill for every member. One answer, here, beside the page policy it must
- * agree with — `nav-gates.test.mjs` holds the pills it draws to what `requirePage` admits, for every
- * member and both directions. `null` (signed out) gets every gate false but `isNotOtherStaff`. UX only.
+ * The drawer's pill gates for this member — the six `initNavPanel` options `PILL_GATES` (nav-destinations.js)
+ * reads. EVERY page spreads this rather than building its own (one hand-built `canOpenOvertime: !!member`
+ * drew the paused Overtime pill for every member). `nav-gates.test.mjs` holds the pills it draws to what
+ * `requirePage` admits, for every member and both directions. `null` (signed out) gets every gate false but
+ * `isNotOtherStaff`. UX only.
  * @param {string|null|undefined} member
  * @returns {{ isAdmin: boolean, isLinksDesigner: boolean, canOpenOvertime: boolean, canOpenNewlink: boolean, canOpenSelector: boolean, isNotOtherStaff: boolean }}
  */
@@ -310,16 +288,14 @@ export function navGatesFor(member) {
 /**
  * Is Overtime switched on at all? `CONFIG.OVERTIME_ENABLED` (paused, owner, Nov 2026).
  *
- * The ONE reading of the switch on the client: `canOpenOvertime` consults it, so the pill leaves
- * every menu, and overtime.html consults it before its own gate, so the page says it is paused —
- * to everyone, the admin included, signed in or not. Like the rest of this module it is UX: while
- * paused the server does not deploy the Overtime endpoints at all (functions/index.js exports only the
- * retention purge, from the generated copy of the same switch), so every call answers 404.
+ * The ONE reading of the switch on the client: `canOpenOvertime` consults it, so the pill leaves every menu,
+ * and overtime.html consults it before its own gate, so the page says it is paused — to everyone, the admin
+ * included. UX: while paused the server does not deploy the Overtime endpoints at all (functions/index.js
+ * exports only the retention purge, from the generated copy of the same switch), so every call answers 404.
  *
- * `__E2E.overtimeEnabled` is a TEST SEAM, the same shape as text-scale.js's: the browser suites set
- * it so they go on driving the real page while it is paused for everyone else — which is what keeps
- * the feature ready to return. Nothing in production sets __E2E, and setting it by hand switches on
- * only a page whose every call the server refuses.
+ * `__E2E.overtimeEnabled` is a TEST SEAM (as text-scale.js's): the browser suites keep driving the real page
+ * while it is paused, which keeps the feature ready to return. Nothing in production sets __E2E, and setting
+ * it by hand switches on only a page whose every call the server refuses.
  * @returns {boolean}
  */
 export function overtimeEnabled() {
@@ -330,13 +306,12 @@ export function overtimeEnabled() {
 /**
  * Is the Link Designer switched on at all? `CONFIG.LINK_DESIGNER_ENABLED` (paused, owner, 27 Nov 2026).
  *
- * The Overtime pause's shape, and for the same reasons: the ONE reading of the switch on the client. `navGatesFor`
- * consults it, so the pill leaves every menu, and link-designer.html consults it before its own gate, so the page says
- * it is paused, to everyone, the admin included, signed in or not. Paused, never deleted: every saved design and target
- * set stays in Firestore, untouched, and the rules still admit a designer, so switching it back on loses nothing.
+ * The Overtime pause's shape: the ONE reading of the switch on the client. `navGatesFor` consults it, so the
+ * pill leaves every menu, and link-designer.html consults it before its own gate, so the page says it is
+ * paused, to everyone. Paused, never deleted: every saved design and target set stays in Firestore, and the
+ * rules still admit a designer, so switching it back on loses nothing.
  *
- * `__E2E.linkDesignerEnabled` is a TEST SEAM, `overtimeEnabled`'s: a suite that cannot rewrite roster-data.js (the
- * signed-in lane) sets it to go on driving the real page. Nothing in production sets __E2E.
+ * `__E2E.linkDesignerEnabled` is a TEST SEAM, as `overtimeEnabled`'s. Nothing in production sets __E2E.
  * @returns {boolean}
  */
 export function linkDesignerEnabled() {
@@ -353,12 +328,10 @@ export function linkDesignerEnabled() {
  * @returns {AuthDecision}
  */
 export function requirePage(snapshot, pageName) {
-    // An OWN-property lookup, never a bare index: that would also match Object.prototype members
-    // ('toString', 'constructor', …), returning a truthy FUNCTION as the "policy" — requirePageAuth
-    // would then see requireNamed undefined and ALLOW it as a public page, inverting the fail-closed
-    // guarantee for exactly the misconfiguration class this guard exists for.
-    // `hasOwnProperty.call` dates from when iPhones below iOS 15.4, which lack `Object.hasOwn`, were
-    // still served; the floor is 16.4 now, so either would do, and this one is left as it is.
+    // An OWN-property lookup, never a bare index: that would match Object.prototype members ('toString',
+    // 'constructor', …), returning a truthy FUNCTION as the "policy" — requirePageAuth would then see
+    // requireNamed undefined and ALLOW it as a public page, inverting the fail-closed guarantee.
+    // (`Object.hasOwn` would do equally now the iOS floor is 16.4.)
     const policy = Object.prototype.hasOwnProperty.call(PAGE_POLICIES, pageName) ? PAGE_POLICIES[pageName] : null;
     const roles  = rolesFor(snapshot && snapshot.member);
     if (!policy) {

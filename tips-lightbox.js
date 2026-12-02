@@ -2,25 +2,22 @@
 /**
  * tips-lightbox.js — Shared per-card Tips (#tipsLightbox) panel.
  *
- * Used by every page whose cards carry a `?` Tips button — grep for the import rather than keeping a
- * list here: one went stale twice, each time missing the page that arrived last, which is the failure
- * mode a module header shares with help text. Each
- * page keeps only its CARD_TIPS content data; the lifecycle, renderer, and
- * ? button wiring live here (previously copy-pasted four times, with drift:
- * two pages never moved focus into the dialog, two never updated the dialog's
- * aria-label, and none trapped Tab).
+ * Used by every page whose cards carry a `?` Tips button — grep for the import rather than keeping a list
+ * here (a list went stale twice). Each page keeps only its CARD_TIPS content; the lifecycle, renderer and ?
+ * button wiring live here, once — copies drifted (focus never moved into the dialog, a stale aria-label, no
+ * Tab trap).
  *
  * Content shape (keyed by the data-card attribute on each .btn-card-tips):
  *   { title, sections: [{ heading?, adminOnly?, staffOnly?,
  *       items: [{ icon, html, adminOnly?, staffOnly? }] }] }
- * adminOnly/staffOnly filtering only applies when getIsAdmin is supplied
- * (admin.html shows different tips to admins and staff).
+ * adminOnly/staffOnly filtering only applies when getIsAdmin is supplied (admin.html shows different tips to
+ * admins and staff).
  *
- * THE GLOSSARY OPENS IN THE SAME PANEL (26 Nov 2026). "Glossary" (glossary.js) is one more set of
- * tips, keyed `GLOSSARY_KEY`, so it needs no overlay of its own: a panel whose text uses one of its words ends
- * with a "What these words mean" button that redraws THIS panel as the glossary — no second overlay, so no
- * shared Escape and no second history entry — and the drawer's Reference row opens it through `openGlossary`,
- * which reaches the page's panel. Focus goes to the ✕, because the button that had it is redrawn away.
+ * THE GLOSSARY OPENS IN THE SAME PANEL (26 Nov 2026). "Glossary" (glossary.js) is one more set of tips, keyed
+ * `GLOSSARY_KEY`: a panel whose text uses one of its words ends with a "What these words mean" button that
+ * redraws THIS panel as the glossary — no second overlay, so no shared Escape and no second history entry —
+ * and the drawer's Reference row opens it through `openGlossary`. Focus goes to the ✕, because the button
+ * that had it is redrawn away.
  *
  * @module tips-lightbox
  */
@@ -41,17 +38,17 @@ const GLOSSARY_TIPS = Object.freeze({
 });
 
 /**
- * The ONE panel built on this page's `#tipsLightbox`, once built: a second `createLightbox` on the same overlay would
- * close twice on one ✕, unlocking the scroll twice and taking a second history entry off. A later `initTipsLightbox`
- * hands its content to this one instead (regression review, 26 Nov 2026).
+ * The ONE panel built on this page's `#tipsLightbox`: a second `createLightbox` on the same overlay would
+ * close twice on one ✕, unlocking the scroll twice and taking a second history entry off. A later
+ * `initTipsLightbox` hands its content to this one instead.
  * @type {{ lb: HTMLElement, set: (tips: object, getIsAdmin: Function|undefined) => void, open: (key: string) => void }|null}
  */
 let built = null;
 
 /**
  * Open the page's `?` panel as the glossary — the drawer's "Glossary". A page that has not built its panel
- * yet (Overtime while paused, Pay's refusal card: no card is drawn, so nothing asked) has it built here, with no cards;
- * the page's own later call fills them in. False only on a page with no `#tipsLightbox` at all.
+ * yet (Overtime while paused, Pay's refusal card) has it built here, with no cards; the page's own later call
+ * fills them in. False only on a page with no `#tipsLightbox` at all.
  * @returns {boolean}
  */
 export function openGlossary() {
@@ -119,10 +116,9 @@ export function initTipsLightbox(cardTips, { getIsAdmin, trigger = { selector: '
         /** @type {HTMLElement} */ (lb).setAttribute('aria-label', tips.title);
         /** @type {HTMLElement} */ (titleEl).textContent = tips.title;
         /** @type {HTMLElement} */ (bodyEl).innerHTML = render(tips, !!getIsAdmin?.());
-        // EVERY CARD'S PANEL OPENS AT ITS TOP (Nov 2026). One sheet serves every `?` on a page, so a panel
-        // scrolled to its end left the NEXT card's panel opening part-way down, its first section and
-        // heading out of sight above — found on the Pay page, where the panels are long. AFTER open():
-        // a closed overlay is `display: none`, where a scroll write is lost and the old offset comes back.
+        // EVERY CARD'S PANEL OPENS AT ITS TOP: one sheet serves every `?` on a page, so a panel scrolled to
+        // its end left the next card's opening part-way down. AFTER open(): a closed overlay is `display:
+        // none`, where a scroll write is lost.
         lightbox.open();
         if (content) content.scrollTop = 0;
     }

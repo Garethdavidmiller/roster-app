@@ -1,76 +1,68 @@
 // @ts-check
 /**
- * page-start.js — ONE page start-up for every page that opens the shared sign-in card (the Template
- * Method pattern: this module owns the ORDER and the two decisions; each page supplies only its own
- * parts).
+ * page-start.js — ONE page start-up for every page that opens the shared sign-in card (the Template Method
+ * pattern: this module owns the ORDER and the two decisions; each page supplies only its own parts).
  *
- * WHY IT EXISTS (maintainability review, Nov 2026). Eight coordinators — Admin, Operations, Settings,
- * Link Designer, the Pay Calculator, Trains, New link and Overtime — each wrote the same skeleton by hand:
- * install the Back guard, decide access, open the sign-in card on 'login' with an in-place
- * continuation, re-establish the member's Firebase session, start the error reporter and the usage
- * counts once the session is ready. A real defect came from one page writing it differently: Admin
- * decided "not for this login" only at load, so an Other Staff login made on Admin's OWN card got the
- * whole page. And its refusal path had dropped the session step twice over — no `sessionReady`
- * until v26.72, and never the forced set-password step. A skeleton cannot forget a step on one path.
+ * WHY: eight coordinators wrote the same skeleton by hand, and one written differently is a real defect —
+ * Admin decided "not for this login" only at load, so an Other Staff login made on its OWN card got the whole
+ * page, and its refusal path had dropped the session step. A skeleton cannot forget a step on one path.
  *
  * ── THE ORDER (what `startPage` does, and nothing a page may reorder) ─────────────────────────────
- *
- *   1. THE BACK GUARD FIRST (`reloadIfRestoredForSomeoneElse`), so no decision below — a sign-in, a
- *      refusal — can return before it is installed.
- *   2. DECIDE, from the LOCAL session (`requirePage`, or the page's own `decide`): the auth store is
- *      often still initialising here, and a role-gated page must not read `pending` as `allow`.
+ *   1. THE BACK GUARD FIRST (`reloadIfRestoredForSomeoneElse`), so no decision below can return before it is
+ *      installed.
+ *   2. DECIDE, from the LOCAL session (`requirePage`, or the page's own `decide`): the auth store is often
+ *      still initialising here, and a role-gated page must not read `pending` as `allow`.
  *   3. 'login' → `beforeCard` (what the page puts up first — Overtime's drawer; Trains waits, within a
  *      budget, for a leftover session's teardown), then the shared card, whose `onSuccess` is the
  *      continuation below.
- *   4. THE CONTINUATION, after an in-place sign-in: no named session by now → RELOAD into a fresh
- *      sign-in, never run the page for nobody (re-entering 'login' would find the card still mounted
- *      and soft-lock on "Signed in…"); the page is now theirs (`rebaseRestoreGuard`, or a Back to it
- *      reloads for nothing); then DECIDE AGAIN for whoever actually signed in — the card was opened
- *      for nobody, and a login the page is not for gets the refusal, never the page. A throw anywhere
- *      in it reloads, so the in-place path is never less robust than the reload one. Nothing in it is
- *      awaited (the login freeze, AUTH_AND_SESSIONS.md → "The login freeze").
- *   5. 'forbidden' → the card dismissed, the session step (only where the refusal is a page of its own
- *      for a signed-in member, `refusalKeepsSession`; otherwise `sessionReady` is settled `false`, a
- *      one-shot promise other modules may await), then the page's `refuse`.
- *   6. 'allow' → the card dismissed, the session step, then the page's `run` (or, for a page written
- *      as one long `init`, `true` so it carries on inline — `again`, below).
+ *   4. THE CONTINUATION, after an in-place sign-in: no named session by now → RELOAD into a fresh sign-in,
+ *      never run the page for nobody (re-entering 'login' would find the card still mounted and soft-lock on
+ *      "Signed in…"); the page is now theirs (`rebaseRestoreGuard`, or a Back to it reloads for nothing);
+ *      then DECIDE AGAIN for whoever actually signed in — the card was opened for nobody, and a login the
+ *      page is not for gets the refusal, never the page. A throw anywhere in it reloads, so the in-place path
+ *      is never less robust than the reload one. Nothing in it is awaited (the login freeze,
+ *      AUTH_AND_SESSIONS.md → "The login freeze").
+ *   5. 'forbidden' → the card dismissed, the session step (only where the refusal is a page of its own for a
+ *      signed-in member, `refusalKeepsSession`; otherwise `sessionReady` is settled `false`, a one-shot
+ *      promise other modules may await), then the page's `refuse`.
+ *   6. 'allow' → the card dismissed, the session step, then the page's `run` (or, for a page written as one
+ *      long `init`, `true` so it carries on inline — `again`, below).
  *
- * THE SESSION STEP (`establish`, on by default) is what every named page did first: the member's own
- * Firebase session re-established (`ensureNamedSession` — without it a returning member's every write
- * fails), `sessionReady` fulfilled (`resolveSession`), `guardNamedSession` (sign in again now if it
- * cannot be confirmed, and later if it goes), the forced set-password step NOW with the session as its
- * barrier (its one-shot marker is spent as the page opens — password-force.js), and the error reporter
- * and the usage count behind `sessionReady` (never bare: AUTH_AND_SESSIONS 13), with the page-latency
- * sample on an allowed page unless the page times it itself (`recordLatency: false` — Overtime, whose
- * content needs two round trips first). They are registered BEFORE `run`, so the reporter is listening
- * before the page's own `sessionReady` work starts.
+ * THE SESSION STEP (`establish`, on by default): the member's own Firebase session re-established
+ * (`ensureNamedSession` — without it a returning member's every write fails), `sessionReady` fulfilled
+ * (`resolveSession`), `guardNamedSession` (sign in again now if it cannot be confirmed, and later if it
+ * goes), the forced set-password step NOW with the session as its barrier (its one-shot marker is spent as
+ * the page opens — password-force.js), and the error reporter and usage count behind `sessionReady` (never
+ * bare: AUTH_AND_SESSIONS 13), with the page-latency sample on an allowed page unless the page times it
+ * itself (`recordLatency: false` — Overtime, whose content needs two round trips first). Registered BEFORE
+ * `run`, so the reporter is listening before the page's own `sessionReady` work starts.
  *
  * ── TWO WAYS A PAGE HANDS OVER ITS START ──────────────────────────────────────────────────────────
  *
- * `run(member, { inPlace })` — the page's start as a function. The skeleton calls it after an 'allow',
- * at load and after an in-place sign-in alike. Admin, Settings, Trains, New link and Overtime.
- * `again` — the page's whole `init`, for a coordinator whose start is the rest of `init` itself
- * (Operations, Link Designer, the Pay Calculator): `if (!startPage({ …, again: init })) return;`. After an
- * in-place sign-in the continuation runs `init` again, and its `startPage` decides afresh — so the
- * re-decision is still this module's, and the page's body is reached only when it says 'allow'.
+ * `run(member, { inPlace })` — the page's start as a function, called after an 'allow', at load and after an
+ * in-place sign-in alike. Admin, Settings, Trains, New link and Overtime.
+ * `again` — the page's whole `init`, for a coordinator whose start is the rest of `init` itself (Operations,
+ * Link Designer, the Pay Calculator): `if (!startPage({ …, again: init })) return;`. After an in-place
+ * sign-in the continuation runs `init` again and its `startPage` decides afresh, so the page's body is
+ * reached only on 'allow'.
  * Exactly one of the two; anything else throws, at the first load, where every test sees it.
  *
  * ── WHAT IT DELIBERATELY DOES NOT OWN ─────────────────────────────────────────────────────────────
  *
  * Steps whose position each page argues in its own comments stay in the page:
- *   - THE DRAWER. Settings wires it once, with the signed-in identity; Overtime wires it while signed
- *     out, on purpose, and rebuilds it after a sign-in; Admin hangs its Calendar pill's month on it.
- *   - THE SERVICE WORKER. Every page registers it BEFORE this call (a signed-out or refused view must
- *     still take an update), with a busy check that is the page's own and that
- *     page-contract-parity.test.mjs reads from the page.
- *   - THE EXPIRED-IDENTITY TEARDOWN (`reconcileExpiredIdentity`), also before this call — Trains races
- *     it against a budget before its card, which `beforeCard` is for.
+ *   - THE DRAWER. Settings wires it once, with the signed-in identity; Overtime wires it while signed out, on
+ *     purpose, and rebuilds it after a sign-in; Admin hangs its Calendar pill's month on it.
+ *   - THE SERVICE WORKER. Every page registers it BEFORE this call (a signed-out or refused view must still
+ *     take an update), with a busy check that is the page's own and that page-contract-parity.test.mjs reads
+ *     from the page.
+ *   - THE EXPIRED-IDENTITY TEARDOWN (`reconcileExpiredIdentity`), also before this call — Trains races it
+ *     against a budget before its card, which `beforeCard` is for.
  * The Calendar is not a card-opening page in this sense: its lock cards sign in through `finishSignIn`
- * (calendar-access.js), which rebuilds the month. And none of this decides ACCESS: `auth-policy.js`
- * does, and the Firestore rules are the boundary.
+ * (calendar-access.js). And none of this decides ACCESS: `auth-policy.js` does, and the Firestore rules are
+ * the boundary.
  *
- * `page:` is written FIRST in every call: page-contract-parity.test.mjs and firestore-contract-parity
- * read the page id from `startPage({ page: '…'`.
+ * `page:` is written FIRST in every call: page-contract-parity.test.mjs and firestore-contract-parity read
+ * the page id from `startPage({ page: '…'`.
  */
 
 import { getSession, ensureNamedSession, resolveSession, sessionReady } from './session.js';

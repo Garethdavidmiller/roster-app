@@ -2,38 +2,30 @@
 /**
  * notif-card-core.js — what the Settings Notifications card SAYS, for each state this device can be in.
  *
- * Owns: the card's words and the state it reports to the Settings summary (`notifCardWords`), which
- *   kinds of notification it lists (the timetable change only while one is due — `timetableListed`),
- *   the installed app's name as the member sees it under its icon (`homeScreenLabel`), and the
- *   separators between the listed kinds (`punctuateKinds`).
- * Does NOT own: any read. The browser's permission, the subscription and the platform are read by
- *   notif-card.js through notif.js and handed in; nothing here touches the DOM's live state, the
- *   Notification API or storage. What a card state MEANS to the summary is settings-status.js's.
+ * Owns: the card's words and the state it reports to the Settings summary (`notifCardWords`), which kinds of
+ * notification it lists (the timetable change only while one is due — `timetableListed`), the installed app's
+ * name under its icon (`homeScreenLabel`), and the separators between the listed kinds (`punctuateKinds`).
+ * Does NOT own: any read. The permission, subscription and platform are read by notif-card.js through
+ * notif.js and handed in. What a card state MEANS to the summary is settings-status.js's.
  * Edit here for: a wording change, a new state, or the next timetable change's date.
  *
- * ── WHY THE WORDS ARE A PURE FUNCTION ────────────────────────────────────────────────────────────
+ * The words are a pure function of plain inputs because each state has been wrong at least once (a Disable
+ * read back as "stopped", a blocked phone told to tap a padlock it did not have, an iPhone given the install
+ * steps twice); they are tested in Node for every platform (notif-card-core.test.mjs), the wiring by
+ * notif-card.test.mjs.
  *
- * The card's words are its whole product: every state ends in a sentence and a chip, and each one has
- * been wrong at least once (a Disable read back as "stopped", a blocked phone told to tap a padlock it
- * did not have, an iPhone given the install steps twice). As one function of plain inputs they are
- * tested in Node for every platform without a browser (notif-card-core.test.mjs); the wiring that
- * feeds them is notif-card.test.mjs's.
- *
- * ── TWO PLATFORMS, SERVED EQUALLY ────────────────────────────────────────────────────────────────
- *
- * Every blocked-notification route is the platform's own, and none assumes Chrome is the browser:
- * an iPhone's permission lives in iOS Settings under the app's Home Screen name; an installed Android
- * app's in the phone's Settings → Apps (it has no address bar); an Android tab's behind the address
- * bar's site icon; a computer's is Chrome's route with a pointer for every other browser, since this
- * module names no step it cannot verify.
+ * TWO PLATFORMS, SERVED EQUALLY: every blocked-notification route is the platform's own, and none assumes
+ * Chrome — an iPhone's permission is in iOS Settings under the app's Home Screen name; an installed Android
+ * app's in Settings → Apps (no address bar); an Android tab's behind the address bar's site icon; a
+ * computer's is Chrome's route with a pointer for other browsers. This module names no step it cannot verify.
  */
 import { installNeed } from './settings-status.js';
 import { MAIN_ADDRESS } from './mirror-move-words.js';
 
 /**
- * The next timetable change — a CLIENT COPY of `TIMETABLE_CHANGE` in functions/documents.js, which
- * sends the one-off reminder the evening before (month 0-based, as there). The two are held equal by
- * notif-card-core.test.mjs, which reads the function file as text, so the next change cannot move one.
+ * The next timetable change — a CLIENT COPY of `TIMETABLE_CHANGE` in functions/documents.js, which sends the
+ * one-off reminder the evening before (month 0-based, as there). Held equal by notif-card-core.test.mjs,
+ * which reads the function file as text.
  */
 export const TIMETABLE_CHANGE = Object.freeze({ year: 2026, month: 11, day: 13 });   // Sunday 13 December 2026
 /** The hour, London time, of `sendTimetableReminder`'s daily run (its schedule, '0 18 * * *'). Pinned
@@ -54,10 +46,10 @@ function londonNow(now) {
 }
 
 /**
- * Is the timetable reminder still to come? It is sent ONCE, at 18:00 London on the evening before the
- * change, so the card lists "Timetable changes" up to and including that send and never after it — a
- * member turning notifications on later agrees to a list that contains only what they will be sent
- * (owner, 22 Nov 2026). The next change moves `TIMETABLE_CHANGE` and the item returns by itself.
+ * Is the timetable reminder still to come? It is sent ONCE, at 18:00 London on the evening before the change,
+ * so the card lists "Timetable changes" up to and including that send and never after — a member turning
+ * notifications on later agrees only to what they will be sent (owner, 22 Nov 2026). The next change moves
+ * `TIMETABLE_CHANGE` and the item returns by itself.
  * @param {Date} [now]
  * @returns {boolean}
  */
@@ -69,11 +61,10 @@ export function timetableListed(now = new Date()) {
 }
 
 /**
- * The installed app's name as it appears under its icon, READ from the page's own
- * `<meta name="apple-mobile-web-app-title">` rather than written here (owner, 22 Nov 2026). The advice
- * then follows the label if it is ever renamed, and the source holds no app name in copy — the label is
- * the one place the station code may name the app (CLAUDE.md, app-name-parity.test.mjs), because a
- * dozen characters is all an iPhone shows under an icon. `null` when the meta is missing or empty.
+ * The installed app's name as it appears under its icon, READ from the page's `<meta
+ * name="apple-mobile-web-app-title">` rather than written here (owner, 22 Nov 2026), so the advice follows a
+ * rename and the source holds no app name in copy — that label is the one place the station code may name the
+ * app (CLAUDE.md, app-name-parity.test.mjs). `null` when the meta is missing or empty.
  * @param {{ querySelector(sel: string): { getAttribute(name: string): string|null } | null } | null | undefined} doc
  * @returns {string|null}
  */
@@ -83,9 +74,9 @@ export function homeScreenLabel(doc) {
 }
 
 /**
- * Each listed kind with its separator: " ·" after every one but the last. A kind is one unbreakable
- * run with its separator inside it (settings.html), so hiding the LAST kind — the timetable change,
- * once it has been sent — would otherwise leave the list ending on a stray "·".
+ * Each listed kind with its separator: " ·" after every one but the last. A kind is one unbreakable run with
+ * its separator inside it (settings.html), so hiding the LAST kind (the timetable change, once sent) would
+ * otherwise leave a stray "·".
  * @param {string[]} kinds the kinds being shown, in order, with or without separators
  * @returns {string[]}
  */
@@ -136,25 +127,21 @@ export { MAIN_ADDRESS };
 const MIRROR_OFF_LEAD = 'This is the app’s older address, which will close. Turn notifications on at ';
 const MIRROR_OFF_TAIL = ' instead.';
 /**
- * The same sentence as plain text, the address written out where the card has its link: what the drawer's bell
- * says in its info panel when it is tapped OFF on the mirror (nav-bell.js), which draws text, not links. One
- * sentence, two surfaces — built from the card's own two halves, so the bell cannot drift from the card.
+ * The same sentence as plain text, for the drawer's bell info panel when tapped OFF on the mirror
+ * (nav-bell.js), which draws text, not links. Built from the card's own two halves, so the bell cannot drift
+ * from the card.
  */
 export const MIRROR_OFF_LINE = MIRROR_OFF_LEAD + MAIN_ADDRESS.text + MIRROR_OFF_TAIL;
 
 /**
  * What the card says for this device in this state.
  *
- * ── A DEVICE THAT CANNOT GET THEM IS NOT PROMISED ANY ────────────────────────────────────────────
- *
- * An iPhone in a browser cannot receive a push until the app is on its Home Screen (WebKit gives a
- * tab none), so its chip says "Home Screen first" and the list is the installed app's. Whether installing
- * is the answer is `installNeed`'s (settings-status.js), the same function the Install card reads, so
- * the two cards cannot disagree — and the line here is A POINTER, NOT A SECOND COPY of the steps
- * (polish round 2, owner-approved): the Install card lists the taps, on the main address and on the
- * Pages mirror alike (it starts the mirror's steps at the main address), so this one never does.
- * Every other device without push truly cannot, says why, and lists nothing.
- *
+ * A DEVICE THAT CANNOT GET THEM IS NOT PROMISED ANY. An iPhone in a browser cannot receive a push until the
+ * app is on its Home Screen, so its chip says "Home Screen first" and the list is the installed app's.
+ * Whether installing is the answer is `installNeed`'s (settings-status.js), which the Install card reads too,
+ * so the two cannot disagree — and the line here is A POINTER, NOT A SECOND COPY of the steps
+ * (owner-approved): the Install card lists the taps on both addresses. Every other device without push says
+ * why and lists nothing.
  * @param {NotifDevice} d
  * @returns {NotifWords}
  */
@@ -181,13 +168,12 @@ export function notifCardWords(d) {
     }
     if (d.onMirror && d.state !== 'denied') {
         // ── NOT TURNED ON AT THE ADDRESS THAT IS CLOSING (owner, 26 Nov 2026) ─────────────────────
-        // A subscription made on the GitHub Pages mirror belongs to the mirror's origin, which will
-        // close, and the member would then have to turn them on again at the main address — and
-        // until they turned these off, get each one twice. So an OFF card there offers no button and
-        // sends them to the main address. `n/a` to the summary: nothing here is the member's to do
-        // (the move notice and the Install card make that ask), and "Turn on notifications" would be
-        // a to-do this page refuses. A BLOCKED card keeps its steps below: they say where the
-        // permission lives, which is true on either address.
+        // A subscription made on the Pages mirror belongs to the mirror's origin, which will close; the
+        // member would have to turn them on again at the main address, and get each one twice until they
+        // turned these off. So an OFF card there offers no button and sends them to the main address. `n/a`
+        // to the summary: the move notice and the Install card make that ask, and "Turn on notifications"
+        // would be a to-do this page refuses. A BLOCKED card keeps its steps: where the permission lives is
+        // true on either address.
         return { report: 'n/a', chip: 'Off', button: null, steps: null, kinds: 'shown',
             status: MIRROR_OFF_LEAD, link: { ...MAIN_ADDRESS, tail: MIRROR_OFF_TAIL } };
     }
@@ -213,15 +199,14 @@ export function notifCardWords(d) {
 }
 
 /**
- * Where a blocked device allows notifications again. See the header: the platform's own route, and
- * no step this module cannot verify.
+ * Where a blocked device allows notifications again — the platform's own route (see the header).
  * @param {NotifDevice} d
  * @returns {{ text: string } | { lead: string, route: string, tail: string }}
  */
 function blockedSteps(d) {
-    // An installed web app's permission lives in the phone's Settings under the name under its icon, not
-    // under a browser — named, when the page can read it. Android draws the
-    // manifest's `short_name` there, the same name as the iOS title meta that `appLabel` reads.
+    // An installed web app's permission lives in the phone's Settings under the name under its icon, named
+    // when the page can read it. Android draws the manifest's `short_name` there, the same name as the iOS
+    // title meta `appLabel` reads.
     const app = d.appLabel ? `${d.appLabel} (the name under its icon)` : 'this app by the name under its icon';
     if (d.ios) {
         return { text: `On iPhone or iPad: open Settings → Notifications, find ${app}, and turn on Allow Notifications.${COME_BACK}` };

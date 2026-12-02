@@ -1,28 +1,27 @@
 // @ts-check
 /**
- * perf-stats.js — PURE latency maths for the performance-instrumentation pipeline (Project 0).
- * No DOM, no Firebase, no timing reads: just bucketing + the Firestore sample-key shape. The pure
- * analogue of usage-stats.js. Tested by perf-stats.test.mjs (part of test:hygiene).
+ * perf-stats.js — PURE latency maths for the performance-instrumentation pipeline (Project 0). No DOM, no
+ * Firebase, no timing reads: bucketing + the Firestore sample-key shape. Tested by perf-stats.test.mjs (part
+ * of test:hygiene).
  *
- * The reporter (perf-reporter.js) reads navigation timing and calls firebase-client.recordPerfSample,
- * which increments an anonymous monthly counter `analytics/perf_<YYYY-MM>.samples[<key>]`. NO member
- * identity is ever part of a key — only coarse, non-identifying dimensions: app version, page, metric,
- * a duration BUCKET (never a raw millisecond value), PWA display mode, and connection class.
+ * The reporter (perf-reporter.js) calls firebase-client.recordPerfSample, which increments an anonymous
+ * monthly counter `analytics/perf_<YYYY-MM>.samples[<key>]`. NO member identity is ever part of a key — only
+ * app version, page, metric, a duration BUCKET (never raw milliseconds), PWA display mode, and connection
+ * class.
  */
 
 /** Coarse latency buckets (ids are Firestore-map-key-safe: no `.`, `|`, `<`). Ordered fast→slow. */
 export const PERF_BUCKETS = ['lt500ms', '500ms-1s', '1-3s', '3-8s', 'over8s'];
 
 /**
- * Bucket a duration in milliseconds into one of PERF_BUCKETS. Returns null for a non-finite or
- * negative value (e.g. a timing field the browser never populated) so the caller skips it.
+ * Bucket a duration in milliseconds into one of PERF_BUCKETS. Null for a non-finite or non-positive value (a
+ * timing field never populated), so the caller skips it.
  * @param {number} ms
  * @returns {string|null}
  */
 export function bucketDuration(ms) {
-    // <= 0 (not < 0): an UNPOPULATED PerformanceNavigationTiming field reads 0, not negative —
-    // bucketing it as lt500ms recorded a fake "Quick" sample. A genuine 0ms duration is not a
-    // real page-load measurement, so dropping 0 loses nothing (v16.23).
+    // <= 0 (not < 0): an UNPOPULATED PerformanceNavigationTiming field reads 0, and bucketing it recorded a
+    // fake "Quick" sample. A genuine 0ms is not a real page-load measurement.
     if (typeof ms !== 'number' || !isFinite(ms) || ms <= 0) return null;
     if (ms < 500)  return 'lt500ms';
     if (ms < 1000) return '500ms-1s';
@@ -32,26 +31,23 @@ export function bucketDuration(ms) {
 }
 
 /**
- * Build the flat Firestore sample key from its dimensions, pipe-separated. The app version contains
- * dots (`14.89`) and a `.` is HAZARDOUS in a Firestore map key (it can be interpreted as a field
- * path, nesting the value wrongly), so dots in the version are swapped for `_` → `14_89`. Every other
- * component is a dot-free, `|`-free fixed token (page/metric id, a PERF_BUCKETS id, mode, conn class),
- * so the key is a safe map key and round-trips with parsePerfSampleKey.
+ * Build the flat Firestore sample key from its dimensions, pipe-separated. A `.` is HAZARDOUS in a Firestore
+ * map key (read as a field path, nesting the value wrongly), so the version's dots become `_` (`14.89` →
+ * `14_89`). Every other component is a dot-free, `|`-free fixed token, so the key round-trips with
+ * parsePerfSampleKey.
  * @param {{ version: string, page: string, metric: string, bucket: string, mode: string, conn: string }} d
  * @returns {string}
  */
 export function perfSampleKey({ version, page, metric, bucket, mode, conn }) {
-    // Sanitise EVERY component: a `.` is a Firestore field-path hazard in a map key (it nests the
-    // value wrongly) and a `|` would break parsePerfSampleKey. Only the version has a dot today and
-    // the rest are fixed tokens — but `conn` comes from navigator.connection.effectiveType, so harden
-    // defensively in case a non-conforming browser ever returns an unexpected string.
+    // Sanitise EVERY component (`.` nests the value; `|` breaks parsePerfSampleKey): `conn` comes from
+    // navigator.connection.effectiveType, so a non-conforming browser could return anything.
     const safe = (/** @type {unknown} */ x) => String(x).replace(/[.|]/g, '_');
     return [version, page, metric, bucket, mode, conn].map(safe).join('|');
 }
 
 /**
- * Inverse of perfSampleKey — split a stored key back into its dimensions (for the future Operations
- * latency card; keeps the read side pure + tested alongside the write side).
+ * Inverse of perfSampleKey — split a stored key back into its dimensions, keeping the read side pure and
+ * tested alongside the write side.
  * @param {string} key
  * @returns {{ version: string, page: string, metric: string, bucket: string, mode: string, conn: string }}
  */
@@ -61,8 +57,8 @@ export function parsePerfSampleKey(key) {
 }
 
 // ── Plain-language summary for the Operations "App speed" card ──────────────────
-// The fine PERF_BUCKETS roll up into THREE non-technical speed bands. A non-technical admin reads
-// "Quick / A moment / Slow", never milliseconds. Order matters: good → bad (drives bar/legend order).
+// The fine PERF_BUCKETS roll up into THREE bands a non-technical admin reads — "Quick / A moment / Slow",
+// never milliseconds. Order matters: good → bad (drives bar/legend order).
 /** @typedef {{ label: string, sub: string, tone: 'good'|'ok'|'bad', buckets: string[] }} SpeedGroup */
 /** @type {Record<'quick'|'ok'|'slow', SpeedGroup>} */
 export const SPEED_GROUPS = {
@@ -73,9 +69,11 @@ export const SPEED_GROUPS = {
     slow:  { label: 'Slow',     sub: 'over 3s',  tone: 'bad',  buckets: ['3-8s', 'over8s'] },
 };
 
-/** bucket id → speed group id ('quick'|'ok'|'slow'). NO PROTOTYPE (Nov 2026): the bucket comes from a
- *  sample key any signed-in session can write, and a bucket of `constructor` found the inherited
- *  `Object` here — truthy, so it was counted in a total while landing in no band. */
+/**
+ * bucket id → speed group id ('quick'|'ok'|'slow'). NO PROTOTYPE: the bucket comes from a sample key any
+ * signed-in session can write, and `constructor` found the inherited `Object` — truthy, counted in a total
+ * while landing in no band.
+ */
 const _BUCKET_GROUP = (() => {
     /** @type {Record<string, 'quick'|'ok'|'slow'>} */ const m = Object.create(null);
     for (const g of /** @type {Array<'quick'|'ok'|'slow'>} */ (Object.keys(SPEED_GROUPS))) {
@@ -85,11 +83,11 @@ const _BUCKET_GROUP = (() => {
 })();
 
 /**
- * Add the total and three whole percentages that ALWAYS SUM TO 100 (App Speed review, Oct 2026).
- * Rounding each band on its own printed 34 + 34 + 33 = 101 for an even split, on the one line that
- * states all three. Largest remainder instead: floor every band, then hand the points left over to
- * the bands that lost most to the floor (ties to the faster band, so the order is stable).
- * @param {{quick:number, ok:number, slow:number}} g */
+ * Add the total and three whole percentages that ALWAYS SUM TO 100 (rounding each printed 34 + 34 + 33 =
+ * 101). Largest remainder: floor every band, then hand the points left over to the bands that lost most to
+ * the floor (ties to the faster band, so the order is stable).
+ * @param {{quick:number, ok:number, slow:number}} g
+ */
 function _withPct(g) {
     const total = g.quick + g.ok + g.slow;
     const pcts = [0, 0, 0];
@@ -111,10 +109,9 @@ const PAGE_ID_TOKEN = /^[a-z][a-z0-9-]{0,39}$/;
 const PERF_COUNT_MAX = 1_000_000;
 
 /**
- * A stored count, or 0 for anything a real counter could not hold. The sample VALUES are written by
- * any signed-in session and the rules cannot check them (firestore.rules → perf_), and `Number()`
- * read `true` as 1, `"7"` as 7 and 1e308 as a count — two of the last summed to Infinity and the card
- * printed "∞ page opens" (App Speed review, Oct 2026). A counter only ever holds a whole number.
+ * A stored count, or 0 for anything a real counter could not hold. The VALUES are written by any signed-in
+ * session and the rules cannot check them (firestore.rules → perf_); `Number()` reads `true` as 1, `"7"` as 7
+ * and 1e308 as a count (two summed to "∞ page opens"). A counter only ever holds a whole number.
  * @param {unknown} raw @returns {number}
  */
 function _count(raw) {
@@ -122,9 +119,9 @@ function _count(raw) {
 }
 
 /**
- * Roll the raw `analytics/perf_<month>.samples` map up into the three speed bands — overall and
- * per page — for ONE metric (default 'domReady', i.e. how fast the page opened). PURE; no identity
- * is involved (the keys never carry one). Malformed/zero counts are skipped.
+ * Roll the raw `analytics/perf_<month>.samples` map up into the three speed bands — overall and per page —
+ * for ONE metric (default 'domReady', how fast the page opened). PURE; the keys never carry an identity.
+ * Malformed/zero counts are skipped.
  * @param {Record<string, number>} samples
  * @param {{ metric?: string }} [opts]
  * @returns {{ total: number, overall: ReturnType<typeof _withPct>, byPage: Array<{ page: string } & ReturnType<typeof _withPct>> }}
@@ -140,11 +137,10 @@ export function summarisePerf(samples, { metric = 'domReady' } = {}) {
         const { page, metric: mtr, bucket } = parsePerfSampleKey(key);
         if (mtr !== metric) continue;
         const group = _BUCKET_GROUP[bucket];
-        // A page id is a fixed lower-case token ('calendar', 'guide-staff'). Sample keys are writable
-        // by any signed-in session, and the busiest page's id is RENDERED on the admin's card — so
-        // anything else is nobody's page and is dropped here, before it can reach the DOM. So is a
-        // token that names something every object inherits (`constructor`): it landed on the `Object`
-        // function, counted in the total with no row, and the card looks page ids up in a plain object.
+        // A page id is a fixed lower-case token ('calendar', 'guide-staff'). Sample keys are writable by any
+        // signed-in session, and the busiest page's id is RENDERED on the admin's card — so anything else is
+        // dropped here, before it can reach the DOM. So is a token every object inherits (`constructor`),
+        // which counted in the total with no row (the card looks page ids up in a plain object).
         if (!group || !PAGE_ID_TOKEN.test(page || '') || Object.hasOwn(Object.prototype, page)) continue;
         overall[group] += n;
         (pages[page] || (pages[page] = { quick: 0, ok: 0, slow: 0 }))[group] += n;
@@ -158,16 +154,16 @@ export function summarisePerf(samples, { metric = 'domReady' } = {}) {
 
 // ── WHY a page is slow, not just THAT it is ── Every sample carries VERSION, PWA MODE and CONNECTION class
 // (`perfSampleKey`); breaking a page down by them distinguishes fixes of very different cost (vendoring the
-// SDK, trimming the network before first paint, bisecting a release). Read-side only: nothing new is
-// recorded, so no new privacy surface — the dimensions are coarse and non-identifying.
+// SDK, trimming the network before first paint, bisecting a release). Read-side only: no new privacy surface.
 
 /** The dimensions a breakdown can group by, and how each renders for a non-technical reader. */
 export const PERF_DIMENSIONS = {
     conn: {
         label: 'By connection',
-        /** `navigator.connection.effectiveType`. It reports how the network BEHAVES, not the radio
-         *  in use — a 4G phone in a basement reports `3g` — so the labels say "-like" rather than
-         *  naming a technology the number does not actually claim. */
+        /**
+         * `navigator.connection.effectiveType` reports how the network BEHAVES, not the radio — a 4G phone in
+         * a basement reports `3g` — so the labels say "-like".
+         */
         labels: {
             '4g': '4G-like', '3g': '3G-like', '2g': '2G-like', 'slow-2g': 'Very slow',
             unknown: 'Not reported',
@@ -189,9 +185,8 @@ export const PERF_DIMENSIONS = {
 
 /**
  * Break ONE page's samples down by one dimension ("slow for whom"; `summarisePerf`'s `byPage` is "which
- * page"). Same three bands and row shape, so one bar builder renders both.
- * **Rows carry their own `total` and the card must show it**: four samples can read 100% slow and mean
- * nothing.
+ * page"). Same three bands and row shape, so one bar builder renders both. **Rows carry their own `total` and
+ * the card must show it**: four samples can read 100% slow and mean nothing.
  * @param {Record<string, number>} samples raw `analytics/perf_<month>.samples`
  * @param {{ page: string, metric?: string, dimension?: 'conn'|'mode'|'version', minSamples?: number, splitAt?: string }} opts
  *   `minSamples` and `splitAt` only affect `version` — see `_bucketVersions`.
@@ -199,9 +194,8 @@ export const PERF_DIMENSIONS = {
  */
 export function summarisePerfBy(samples, { page, metric = 'domReady', dimension = 'conn', minSamples = 0, splitAt = '' }) {
     const dim = PERF_DIMENSIONS[dimension];
-    // NO PROTOTYPE (v25.06, whole-app review): the dimension value comes from a sample KEY any signed-in
-    // session can write, so `…|__proto__` landed on Object.prototype on the admin's page and dropped its
-    // row while still counting in `total`. With a null prototype it is just another row.
+    // NO PROTOTYPE: the dimension value comes from a sample KEY any signed-in session can write, and
+    // `…|__proto__` landed on Object.prototype, dropping its row while still counting in `total`.
     /** @type {Record<string, {quick:number, ok:number, slow:number}>} */
     const groups = Object.create(null);
     let total = 0;
@@ -212,9 +206,8 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension 
         if (parsed.page !== page || parsed.metric !== metric) continue;
         const group = _BUCKET_GROUP[parsed.bucket];
         if (!group) continue;
-        // A key written by an older/odd client may be missing a component entirely. Bucket those as
-        // 'unknown' rather than dropping them: a silently shrinking total would make the breakdown
-        // disagree with the per-page count above it, and the reader would have no way to tell.
+        // A key from an older/odd client may lack a component. Bucket it as 'unknown' rather than dropping
+        // it: a silently shrinking total would make the breakdown disagree with the per-page count above it.
         const value = /** @type {any} */ (parsed)[dimension] || 'unknown';
         (groups[value] || (groups[value] = { quick: 0, ok: 0, slow: 0 }))[group] += n;
         total += n;
@@ -242,12 +235,12 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension 
 }
 
 /**
- * Roll the version dimension into buckets big enough to mean something — individual versions (0.01 per
- * change, ~30 a month) gave rows of 1–9 loads, all "(few)". Walk newest→oldest, closing a bucket once it
- * holds enough (`v20.10–v20.19`); newest-first so the release being judged is not diluted by old ones. The
- * oldest remainder MERGES into the previous bucket (no trailing "(few)" row), unless it is the only bucket.
- * NO ROW CROSSES `splitAt` (Oct 2026): timings are taken differently from CLEAN_TIMINGS_FROM, so a bucket
- * closes at the split even when thin, never merged across it, and each row says its side (`afterSplit`).
+ * Roll the version dimension into buckets big enough to mean something (one version alone gives rows of a few
+ * loads). Walk newest→oldest, closing a bucket once it holds enough (`v20.10–v20.19`), so the release being
+ * judged is not diluted by old ones. The oldest remainder MERGES into the previous bucket (no trailing
+ * "(few)" row), unless it is the only bucket. NO ROW CROSSES `splitAt`: timings are taken differently from
+ * CLEAN_TIMINGS_FROM, so a bucket closes at the split even when thin, and each row says its side
+ * (`afterSplit`).
  * @param {Record<string, {quick:number, ok:number, slow:number}>} groups
  * @param {number} minSamples
  * @param {string} [splitAt] a version; '' for none
@@ -284,10 +277,11 @@ function _bucketVersions(groups, minSamples, splitAt = '') {
     }));
 }
 
-/** A stored version as the card prints it: `20_18` → `v20.18`. Versions are stored dot-swapped because
- *  a `.` is a Firestore field-path hazard; a leading `v` is dropped first, because a key any session
- *  can write may carry one and the card printed "vv24.98" for it (App Speed review, Oct 2026).
- *  @param {string} value */
+/**
+ * A stored version as the card prints it: `20_18` → `v20.18` (stored dot-swapped — a `.` is a field-path
+ * hazard). A leading `v` is dropped first: a key any session can write may carry one ("vv24.98").
+ *  @param {string} value
+ */
 function _versionText(value) {
     return 'v' + String(value).replace(/^v/i, '').replace(/_/g, '.');
 }
@@ -307,16 +301,13 @@ function _compareVersionsDesc(a, b) {
 }
 
 /**
- * WHAT A MEMBER SEES BEFORE THE SIGN-IN CHECK (v24.85) — the moment their shifts first appear.
+ * WHAT A MEMBER SEES BEFORE THE SIGN-IN CHECK — the moment their shifts first appear.
  *
- * Since v24.59 the Calendar paints a signed-in member's own roster from the copy kept on their phone
- * (calendar-snapshot.js) before the check answers, and nothing timed it: "Usable" times the grid
- * AFTER that check, so it reported the wait for the confirmed roster as though it were the wait to
- * see one, and the card could not say whether the stored copy was doing its job. It is reported only
- * when the copy was painted — the member's own calendar, signed in, a copy under 14 days old; Team
- * View, the station PIN and a first visit have none — so its count is also how often the copy got
- * the chance. One of the four readings the App Speed card kept when it was trimmed (Oct 2026): the
- * copy is new, and this is its only instrument.
+ * The Calendar paints a signed-in member's own roster from the copy on their phone (calendar-snapshot.js)
+ * before the check answers, and "Usable" times the grid AFTER the check — so without this the card could not
+ * say whether the stored copy does its job. Reported only when the copy was painted (the member's own
+ * calendar, signed in, a copy under 14 days old; Team View and a first visit have none), so its count is also
+ * how often the copy got the chance.
  */
 export const EARLY_ROSTER = /** @type {const} */ ([
     { metric: 'rosterSnapshot', label: 'Own roster', sub: 'from opening the Calendar until the stored copy was on screen' },
@@ -358,10 +349,9 @@ function _metricTotal(samples, page, metric) {
 }
 
 /**
- * A share in words: "under 1%" for one that is real but rounds to nothing (it printed "0%" beside a
- * row of 1 open), "over 99%" for one that rounds up to a whole it is not, otherwise the whole percent.
- * Null with nothing to divide, or a part LARGER than its whole — judged on the raw counts, because the
- * old check ran on the rounded figure and let 251 of 250 through as "100%".
+ * A share in words: "under 1%" for one that is real but rounds to nothing, "over 99%" for one that rounds up
+ * to a whole it is not, otherwise the whole percent. Null with nothing to divide, or a part LARGER than its
+ * whole — judged on the raw counts (a check on the rounded figure let 251 of 250 through as "100%").
  * @param {number} part @param {number} whole @returns {string|null}
  */
 export function shareLabel(part, whole) {
@@ -373,9 +363,8 @@ export function shareLabel(part, whole) {
 }
 
 /**
- * A band's whole percentage as a narrow column prints it — `shareLabel`'s rule in three characters.
- * The rounded figure alone lies at both ends: 1 open in 400 rounds to "0%", which reads as none at
- * all, and 399 in 400 to "100%", which reads as every one (App Speed review, Oct 2026).
+ * A band's whole percentage as a narrow column prints it — `shareLabel`'s rule in three characters. The
+ * rounded figure alone lies at both ends: 1 in 400 reads "0%" (none at all), 399 in 400 "100%" (every one).
  * @param {number} pct the rounded percentage @param {number} count the opens in the band
  * @param {number} total @returns {string}
  */
@@ -386,10 +375,9 @@ export function compactPct(pct, count, total) {
 }
 
 /**
- * How often a member was shown the stored copy, in words: `rosterSnapshot` over `ready`, BOTH counted
- * only on versions at or after EARLY_ROSTER_FROM, and only once there are enough opens to make a
- * claim (THIN_SAMPLE — the share said "33%" over 3 opens until v24.96). Every version's `ready` was
- * the divisor until v24.89, so the month the metric shipped printed 19% for a true 60%.
+ * How often a member was shown the stored copy, in words: `rosterSnapshot` over `ready`, BOTH counted only on
+ * versions at or after EARLY_ROSTER_FROM (every version's `ready` as divisor printed 19% for a true 60%), and
+ * only once there are enough opens to make a claim (THIN_SAMPLE).
  * @param {Record<string, number>} samples @param {{ page: string }} opts @returns {string|null}
  */
 export function earlyRosterShareLabel(samples, { page }) {
@@ -420,17 +408,16 @@ export function summariseUpdateOpens(samples, { page }) {
 }
 
 /**
- * THE MONTH THE MEASUREMENT CHANGED (Oct 2026). From CLEAN_TIMINGS_FROM a load nobody watched, and
- * time somebody spent typing, are left out of every page timing (perf-reporter.js); older versions
- * counted both. A month holding enough opens from older versions mixes the two, and the card says
- * so rather than presenting the improvement as the app getting faster. Like UPDATE_OPENS_FROM, this
- * MUST be the release that ships the recorder change.
+ * THE MONTH THE MEASUREMENT CHANGED. From CLEAN_TIMINGS_FROM a load nobody watched, and time spent typing,
+ * are left out of every page timing (perf-reporter.js); older versions counted both. A month mixing the two
+ * says so rather than presenting the change as the app getting faster. Like UPDATE_OPENS_FROM, this MUST be
+ * the release that ships the recorder change.
  */
 export const CLEAN_TIMINGS_FROM = '24.98';
 
 /**
- * The share of a month's code-loaded opens (`domReady` — recorded on every watched open, on every
- * page) written by versions BEFORE `from`. 0 when there is nothing to divide.
+ * The share of a month's code-loaded opens (`domReady` — recorded on every watched open, on every page)
+ * written by versions BEFORE `from`. 0 when there is nothing to divide.
  * @param {Record<string, number>} samples @param {string} [from] @returns {number}
  */
 export function shareMeasuredBefore(samples, from = CLEAN_TIMINGS_FROM) {
@@ -455,15 +442,13 @@ const PERF_RECORD_LIMIT_FIELDS = 20000;
 /**
  * How full the month's record is, as a fraction of whichever Firestore limit is nearer (1 = full).
  *
- * Every release adds keys, because the version is part of each one — September shipped about a
- * hundred versions — and once the record is full the merged write that adds to it is refused, the
- * app swallows the error as it must, and the card simply stops changing for the rest of the month.
- * Nothing else would show that, so the card states the figure (App Speed review, Oct 2026).
+ * Every release adds keys (the version is part of each), and once the record is full the merged write is
+ * refused, the app swallows the error as it must, and the card silently stops changing for the month — so the
+ * card states the figure.
  *
- * Bytes by Firestore's own sizing rules: a field name is its UTF-8 length plus one, a count is 8
- * bytes, and the document's name, its `month` field and the `samples` map itself come to under 128.
- * Unindexing the counters (firestore.indexes.json) lifted the 40,000-index-entry ceiling, which was
- * the nearest; these two are what is left.
+ * Bytes by Firestore's own sizing rules: a field name is its UTF-8 length plus one, a count is 8 bytes, and
+ * the document's name, its `month` field and the `samples` map come to under 128. Unindexing the counters
+ * (firestore.indexes.json) lifted the 40,000-index-entry ceiling; these two are what is left.
  * @param {Record<string, number>} samples @returns {number}
  */
 export function perfRecordFullness(samples) {
@@ -477,8 +462,8 @@ export function perfRecordFullness(samples) {
 
 /**
  * The shared body of the closer-look rows. One function, not one per block: the bucket banding, the
- * thin-sample total and the deliberately-inverted `pctOver1s` are one reading, and two copies of them
- * is how a card comes to state the same figure two ways.
+ * thin-sample total and the deliberately-inverted `pctOver1s` are one reading, and two copies is how a card
+ * states the same figure two ways.
  * @param {Record<string, number>} samples @param {string} page
  * @param {ReadonlyArray<{metric: string, label: string, sub: string}>} wanted
  */
@@ -508,11 +493,10 @@ function _summariseMetricRows(samples, page, wanted) {
         if (!p.total) continue;
         rows.push({
             metric: milestone.metric, label: milestone.label, sub: milestone.sub,
-            // The share OVER a second — the complement of pctQuick, and deliberately that way round:
-            // every column in the section states a bad-when-high number. Derived from the DISPLAYED
-            // pctQuick, as the breakdown rows do, so the same split never reads 87% in one block and
-            // 88% in another (it was rounded separately until Oct 2026). `over1s` is the count behind
-            // it, which is what tells a real "under 1%" from a true zero.
+            // The share OVER a second — the complement of pctQuick, deliberately: every column in the section
+            // states a bad-when-high number. Derived from the DISPLAYED pctQuick, as the breakdown rows do,
+            // so one split never reads 87% in one block and 88% in another. `over1s` is the count behind it,
+            // which tells a real "under 1%" from a true zero.
             pctOver1s: 100 - p.pctQuick,
             over1s: p.ok + p.slow,
             ...p,
@@ -525,10 +509,9 @@ function _summariseMetricRows(samples, page, wanted) {
 /**
  * Plain-English verdict copy per journey: 'login' signing in · 'fcp' first appearing · 'pages' the CODE
  * finishing (DOMContentLoaded) · 'ready' the page's own content on screen. `pages` is not "fully ready" —
- * that phrase belongs to `ready` (the Calendar's access decision can land after DCL on a blank page).
- * `ok` is a wide band, so it has several sentences, chosen by `perfVerdict` (one sentence once read "mostly
- * feels quick" beside its own 8% quick); `momentSlow` mentions slower loads only when there were some. `none`
- * and `thin` name no month: the headline also renders for a finished month.
+ * that phrase belongs to `ready` (the Calendar's access decision can land after DCL on a blank page). `ok` is
+ * a wide band, so it has several sentences, chosen by `perfVerdict`; `momentSlow` mentions slower loads only
+ * when there were some. `none` and `thin` name no month: the headline also renders for a finished month.
  */
 const VERDICT_TEXT = {
     pages: {
@@ -577,15 +560,11 @@ const VERDICT_TEXT = {
 /**
  * Below how many samples a set of percentages is not worth reading as a finding.
  *
- * DECLARED HERE, not in the card, because the card was applying it to only some of its own figures
- * (v21.16). The breakdown rows have marked thin groups `(few)` since v20.19 on the reasoning that
- * "four samples can say 100% slow and mean nothing" — while the headline verdict above them and the
- * per-page table below them applied no such test at all. Measured on a real month, that produced a
- * confident amber headline about signing in from **19 samples** — one below the card's own bar for
- * meaninglessness — and a full-width RED bar against a page with **three** opens.
+ * DECLARED HERE, not in the card, so every figure applies it — the breakdown rows marked thin groups `(few)`
+ * while the headline verdict and per-page table did not, and produced a confident headline from 19 samples
+ * and a full RED bar for a page with three opens.
  *
- * Marked rather than hidden, for the same reason as the rows: a small group that is always slow is
- * still a lead, it just is not yet a finding.
+ * Marked rather than hidden: a small group that is always slow is still a lead, just not yet a finding.
  */
 export const THIN_SAMPLE = 20;
 
@@ -632,13 +611,10 @@ export function loginDurationBucket(t0, now, maxMs = LOGIN_MAX_MS) {
 }
 
 /**
- * Coalesce perf samples into ONE merged write per month (review F5, Sep 2026).
- *
- * `recordPerfSample` used to issue a `setDoc` per sample, and a Calendar open records a dozen or
- * more — every one queued on Firestore's single operation queue ahead of, or beside, the roster's own
- * reads. Batched, the open costs one write, issued after the burst. Holds only counts; the TIMING is
- * injected (`arm` is handed the flush to schedule) so this stays free of timers and the DOM.
- *
+ * Coalesce perf samples into ONE merged write per month. A Calendar open records a dozen or more samples, and
+ * a `setDoc` each queued on Firestore's single operation queue beside the roster's own reads; batched, the
+ * open costs one write, issued after the burst. Holds only counts; the TIMING is injected (`arm` is handed
+ * the flush to schedule), so this stays free of timers and the DOM.
  * @param {(month: string, counts: Record<string, number>) => void} write  one merged write per month
  * @param {(flush: () => void) => void} arm  schedule `flush` — called once per batch, on its first sample
  * @returns {{ add: (month: string, key: string) => void, flush: () => void }}
