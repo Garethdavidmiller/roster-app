@@ -479,7 +479,7 @@ roster-app/
 ├── links-selector-render.js ← one proposal month from the Calendar's own cell builders (calendar-renderer.js); why not `buildCalendarContainer` is its header
 ├── links-selector-tips.js  ← CARD_TIPS for the Links Selector's one `?` panel — what it is and how to read it — which is also its first-visit orientation
 ├── pdf-viewer.js           ← the in-app PDF viewer (`#pdfViewer`, newlink.html), drawing with PDF.js; why it exists is pdf-viewer-core.js's header. See also newlink.spec.js.
-├── pdf-viewer-core.js      ← the PDF viewer's pure rules, including never offering to open a file inside an installed app's scope
+├── pdf-viewer-core.js      ← the PDF viewer's pure rules, including never offering to open a file inside an installed app's scope, and what a phone too old for PDF.js is told
 ├── link-designer.html              ← the link design workspace (visible to `CONFIG.LINKS_DESIGNERS` only)
 ├── link-designer.css               ← CSS for link-designer.html
 ├── link-designer-app.js            ← coordinator for link-designer.html: the working copy and `dirty`, the save conversation and the wiring; no Firestore I/O of its own. Body is `init()`, run by link-designer-boot.js. See also coordinator-ratchet.test.mjs.
@@ -534,7 +534,7 @@ roster-app/
 ├── guide-doc.css           ← shared styles for the two document-style guides (staff-guide.html, paycalc-guide.html)
 ├── staff-guide.css / paycalc-guide.css / fip-guide.css ← page-specific guide CSS
 ├── purify.es.mjs           ← self-hosted DOMPurify v3.4.18. Upgrade: `npm pack dompurify@<ver>`, extract purify.es.mjs
-├── pdfjs/                  ← PDF.js, the legacy build, vendored for pdf-viewer.js in a folder named for its version; an upgrade is a NEW folder. dependency-pin-parity.test.mjs has the steps
+├── pdfjs/                  ← PDF.js 6.5.438, the legacy build, vendored for pdf-viewer.js in a folder named for its version; an upgrade is a NEW folder. dependency-pin-parity.test.mjs has the steps
 ├── service-worker.js       ← the single service worker for all pages; the cache name includes `APP_VERSION`. See also coordinator-ratchet.test.mjs.
 ├── manifest.json           ← PWA manifest for all pages
 ├── guide.html · fip.html · links.html ← LEGACY URLs, kept as redirect stubs (the Pages mirror serves no redirects): the two old guide addresses, and links.html → link-designer.html (the page was renamed Link Designer); they go when the mirror does
@@ -1352,7 +1352,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-year-card.js` — `initYearCard` · `renderYearCard`
 - `paycalc-year-summary.js` — `computeYearSoFar`
 - `paycalc-ytd-card.js` — `ytdHasFigures` · `refreshYtdSrc` · `updateYtdNote` · `wireYtdCard`
-- `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `isPlainClick` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`
+- `pdf-viewer-core.js` — `ZOOM_STEPS` · `MAX_DEVICE_PIXEL_RATIO` · `MAX_CANVAS_PIXELS` · `MAX_FIT_WIDTH` · `zoomAfter` · `zoomLabel` · `pageLayout` · `canOpenOutside` · `isPlainClick` · `classifyFailure` · `FAILURE_TEXT` · `failureAction` · `libraryCanRun` · `unsupportedText` · `PAGE_FAILURE_TEXT` · `pageLabel` · `pagesLabel`
 - `pdf-viewer.js` — `initPdfViewer`
 - `perf-reporter.js` — `markLoginStart` · `clearLoginStart` · `loadFollowedRelease` · `markAwaitingInput` · `markMilestone` · `markPageReady` · `recordPageLatency`
 - `perf-stats.js` — `PERF_BUCKETS` · `bucketDuration` · `perfSampleKey` · `parsePerfSampleKey` · `SPEED_GROUPS` · `summarisePerf` · `PERF_DIMENSIONS` · `summarisePerfBy` · `EARLY_ROSTER` · `summariseEarlyRoster` · `EARLY_ROSTER_FROM` · `shareLabel` · `compactPct` · `earlyRosterShareLabel` · `UPDATE_OPENS` · `UPDATE_OPENS_FROM` · `summariseUpdateOpens` · `CLEAN_TIMINGS_FROM` · `shareMeasuredBefore` · `perfRecordFullness` · `THIN_SAMPLE` · `perfVerdict` · `LOGIN_MAX_MS` · `loginDurationBucket` · `createPerfBatcher`

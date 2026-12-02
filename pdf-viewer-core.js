@@ -164,6 +164,38 @@ export function failureAction(kind) {
 }
 
 /**
+ * Can this browser run the vendored PDF.js at all? Asked BEFORE the library loads, so a phone too old for it is told
+ * so plainly instead of being handed a library that fails part-way (pdf-viewer.js's header, THE LIBRARY).
+ *
+ * PDF.js 6's legacy build targets Safari 18 and brings stand-ins for most newer calls, but not for these two, which it
+ * calls on every file: `Promise.withResolvers` (main thread and worker) and `ArrayBuffer.prototype.transferToFixedLength`
+ * (the worker, for every font it hands over). Both arrived in Safari 17.4 and Chrome 114/119, so an iPhone on iOS
+ * 16.4–17.3 fails here. A browser that passes but is still older than the build's target (iOS 17.4–17.x) loads it,
+ * and a file that then cannot be read gets the ordinary "could not be shown" failure. A re-vendor re-checks the list:
+ * dependency-pin-parity.test.mjs says how.
+ *
+ * @param {{ Promise?: any, ArrayBuffer?: any }} [env]  the globals to test — `globalThis` in the browser
+ * @returns {boolean}
+ */
+export function libraryCanRun(env = globalThis) {
+    return typeof env?.Promise?.withResolvers === 'function'
+        && typeof env?.ArrayBuffer?.prototype?.transferToFixedLength === 'function';
+}
+
+/**
+ * What the viewer says on a phone that cannot run it (libraryCanRun), by whether "Open the PDF on its own" is offered
+ * beneath (canOpenOutside). Where it is, that link is the way to the file. Where it is not — the app installed, the file
+ * inside its scope — the browser is: a page opened there is a browser tab, and the link appears.
+ * @param {{ outside: boolean }} p
+ * @returns {string}
+ */
+export function unsupportedText({ outside }) {
+    return outside
+        ? 'This phone’s software is too old to show files inside the app. Use ‘Open the PDF on its own’, below, to read it.'
+        : 'This phone’s software is too old to show files inside the app. To read it now, open Marylebone Roster in your phone’s browser instead of from the home screen. Updating the phone’s software will let files open here.';
+}
+
+/**
  * What a page says in its own box when the file opened but that page could not be drawn — PDF.js refused it,
  * or the browser gave its canvas no memory. Its button tries that page again.
  */

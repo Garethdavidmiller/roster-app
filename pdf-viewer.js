@@ -13,14 +13,17 @@
  * like every other overlay. It is not a fourth hand-rolled exception.
  *
  * ── THE LIBRARY ─────────────────────────────────────────────────────────────────────────────────
- * PDF.js 5.7.284 — Mozilla's renderer — VENDORED in pdfjs/5.7.284/ (the legacy build, which supports Safari
- * 16.4, the oldest iOS the app supports): the NEWEST PDF.js whose legacy build still does (owner, 24 Nov
- * 2026). The server's roster reader is on PDF.js 6 and this does NOT follow, on purpose: from 6.0.227 the
- * legacy build targets Safari 18 and drops the stand-ins older Safaris need (6.5.438 calls
- * `Promise.withResolvers`, Safari 17.4's), and this viewer only opens the app's own PDFs
- * (dependency-pin-parity.test.mjs holds the version, and says how to move it). Served from our own origin
+ * PDF.js 6.5.438 — Mozilla's renderer, the same version the server's roster reader runs — VENDORED in
+ * pdfjs/6.5.438/ (the legacy build). Moved from 5.7.284 by the owner, 2 Dec 2026, knowing the cost: PDF.js 6's
+ * legacy build targets Safari 18 and drops the stand-ins older Safaris need (it calls `Promise.withResolvers`,
+ * Safari 17.4's), so an iPhone on iOS 16.4–17 can no longer draw a file here, while the rest of the app still
+ * supports 16.4. SUCH A PHONE GETS NO BROKEN VIEWER: before the library loads, `libraryCanRun`
+ * (pdf-viewer-core.js, which names what it tests and why) asks whether the browser has what the build calls, and
+ * where it has not, the panel says the phone's software is too old and points to the way that still works —
+ * "Open the PDF on its own" where that is offered, the phone's browser where it is not — and nothing is fetched.
+ * (dependency-pin-parity.test.mjs holds the version, and says how to move it.) Served from our own origin
  * because its worker must be: a browser will not start a Worker from another origin, and `worker-src 'self'`
- * would refuse one anyway. NOT precached — about 1.8 MB most members never need — so the service worker's
+ * would refuse one anyway. NOT precached — about 1.9 MB most members never need — so the service worker's
  * cache-first branch keeps it once used. Loaded by URL, not a static import, so no page pays for it until a
  * file opens and the typecheck never reads the minified bundle.
  * EACH VERSION HAS A FOLDER OF ITS OWN. That cache-first branch keeps a file under its ADDRESS, from any
@@ -37,11 +40,11 @@
  *  2. A CLOSED VIEWER STOPS. Closing aborts the download, cancels drawing and destroys the document
  *     (and PDF.js's worker). Every await re-checks that its load is still the current one, so a slow
  *     file that arrives after the reader has closed it — or opened another — draws nothing.
- *  3. `useWasm: false`, with `wasmUrl` naming the build's two JavaScript image decoders. PDF.js 5
+ *  3. `useWasm: false`, with `wasmUrl` naming the build's two JavaScript image decoders. PDF.js
  *     decodes JPEG 2000 and JBIG2 images (and compiles some PDF functions, and reads ICC colour) with
  *     WebAssembly, which the CSP forbids — no 'wasm-unsafe-eval', on purpose. Asked for none, it
  *     imports the plain-JavaScript decoders from pdfjs/<version>/wasm/, so a scanned sheet still
- *     draws. (5.7.284 builds no `new Function` from a PDF at all.)
+ *     draws. (6.5.438 builds no `new Function` from a PDF at all.)
  *
  * ── A PAGE THAT CANNOT BE DRAWN SAYS SO (external review, 10 Nov 2026) ─────────────────────────
  * The file can open and one page still fail: PDF.js refuses it, or the browser gives its canvas no memory (an
@@ -55,11 +58,11 @@ import { fetchBytesWhileArriving, isFetchTimeout } from './fetch-timeout.js';
 import { isStandalone } from './display-mode.js';
 import {
     ZOOM_STEPS, zoomAfter, zoomLabel, pageLayout, canOpenOutside, classifyFailure, FAILURE_TEXT, failureAction,
-    PAGE_FAILURE_TEXT, pageLabel, pagesLabel,
+    PAGE_FAILURE_TEXT, pageLabel, pagesLabel, libraryCanRun, unsupportedText,
 } from './pdf-viewer-core.js';
 
 /** The vendored build's own folder, named for its version — a re-vendor is a NEW folder (header). */
-const PDFJS_DIR = './pdfjs/5.7.284/';
+const PDFJS_DIR = './pdfjs/6.5.438/';
 const LIBRARY_URL = new URL(`${PDFJS_DIR}pdf.min.mjs`, import.meta.url).href;
 const WORKER_URL = new URL(`${PDFJS_DIR}pdf.worker.min.mjs`, import.meta.url).href;
 /** The JavaScript JPEG 2000 and JBIG2 decoders PDF.js imports in place of WebAssembly (header, 3). Absolute, with the slash PDF.js requires. */
@@ -226,6 +229,12 @@ export function initPdfViewer() {
         // falls to the page for the whole wait and after. The pages box is the viewer's own Tab stop, and
         // where the file appears.
         if (retryBtn.contains(document.activeElement)) pagesEl.focus({ preventScroll: true });
+        // A PHONE TOO OLD FOR THE LIBRARY is told so, with the way to the file that still works, and nothing is
+        // fetched (header, THE LIBRARY). No Try again: it would fail the same way.
+        if (!libraryCanRun()) {
+            showStatus(unsupportedText({ outside: !footEl.hidden }));
+            return;
+        }
         showStatus('Opening…', { busy: true });
         try {
             const lib = await loadLibrary();

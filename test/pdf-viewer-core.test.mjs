@@ -2,7 +2,8 @@
 // @lane hygiene
 /**
  * pdf-viewer-core.test.mjs — the in-app PDF viewer's rules (pdf-viewer-core.js): how big a page is drawn, the zoom
- * steps, when a file may be opened outside the app, which clicks the viewer takes, and what a failure says.
+ * steps, when a file may be opened outside the app, which clicks the viewer takes, what a failure says, and whether
+ * this browser can run the library at all.
  * The viewer's wiring — the panel, PDF.js, the drawing — is e2e/newlink.spec.js.
  */
 import { test, describe } from 'node:test';
@@ -10,6 +11,7 @@ import assert from 'node:assert/strict';
 import {
     ZOOM_STEPS, MAX_DEVICE_PIXEL_RATIO, MAX_CANVAS_PIXELS, MAX_FIT_WIDTH, zoomAfter, zoomLabel, pageLayout,
     canOpenOutside, isPlainClick, classifyFailure, FAILURE_TEXT, failureAction, PAGE_FAILURE_TEXT, pageLabel, pagesLabel,
+    libraryCanRun, unsupportedText,
 } from '../pdf-viewer-core.js';
 
 const A4 = { pageWidth: 594.96, pageHeight: 841.92 };      // the proposal sheets, the rules, the shortlist
@@ -177,6 +179,34 @@ describe('failures', () => {
         // The same voice as the file's failure ("This file could not be shown"); what to do is the button beside it.
         assert.equal(PAGE_FAILURE_TEXT, 'This page could not be shown.');
         assert.match(FAILURE_TEXT.broken, /^This file could not be shown\./, 'the two failures say it the same way');
+    });
+});
+
+// A PHONE TOO OLD FOR PDF.js 6 GETS NO BROKEN VIEWER (owner, 2 Dec 2026). The build calls these two with no stand-in;
+// an iPhone on iOS 16.4–17.3 has neither. The browser-side wiring (nothing fetched, the words shown) is e2e/newlink.spec.js.
+describe('a browser too old for the library', () => {
+    const modern = { Promise: { withResolvers() {} }, ArrayBuffer: { prototype: { transferToFixedLength() {} } } };
+    test('one with both calls can run it — and Node, which runs the server\'s copy, does', () => {
+        assert.equal(libraryCanRun(modern), true);
+        assert.equal(libraryCanRun(), true, 'the default reads globalThis');
+    });
+    test('one missing either cannot', () => {
+        assert.equal(libraryCanRun({ ...modern, Promise: {} }), false, 'no Promise.withResolvers (Safari before 17.4)');
+        assert.equal(libraryCanRun({ ...modern, ArrayBuffer: { prototype: {} } }), false, 'no transferToFixedLength (Safari before 17.4)');
+        assert.equal(libraryCanRun({}), false);
+        assert.equal(libraryCanRun(/** @type {any} */ (undefined)), true, 'undefined is the default, globalThis');
+        assert.equal(libraryCanRun(/** @type {any} */ (null)), false, 'nothing to read is not a browser that can run it');
+    });
+    test('it says what is wrong and the way to the file that still works, calmly and without jargon', () => {
+        const withLink = unsupportedText({ outside: true });
+        const without = unsupportedText({ outside: false });
+        assert.match(withLink, /‘Open the PDF on its own’/, 'names the link beneath, in its own words');
+        assert.match(without, /phone’s browser instead of from the home screen/, 'the installed app is pointed to the browser');
+        assert.doesNotMatch(without, /Open the PDF on its own/, 'no link is offered there, so none is named');
+        for (const text of [withLink, without]) {
+            assert.match(text, /^This phone’s software is too old to show files inside the app\./);
+            assert.doesNotMatch(text, /PDF\.js|Safari|iOS|\d|!|'/, 'no library, browser or version names, no exclamation, curly apostrophes only');
+        }
     });
 });
 

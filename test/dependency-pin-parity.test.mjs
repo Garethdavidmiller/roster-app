@@ -120,23 +120,25 @@ describe('pdfjs-dist — the geometry reader is tested on the version it runs on
 
 describe('pdfjs-dist — the copy the PDF viewer loads is the version it declares, and its worker agrees', () => {
     // The in-app PDF viewer (pdf-viewer.js, v25.67) loads PDF.js from pdfjs/<version>/ — the legacy build, VENDORED, so no
-    // package manager sees it. Until v25.91 it was the roster reader's version as well. It is NOT now, on purpose: PDF.js 6's
-    // legacy build targets Safari 18, and the app supports iOS 16.4 (DECISIONS.md → "The oldest iOS supported is 16.4"),
-    // so the viewer stays on a version whose legacy build reaches 16.4 — 5.7.284, the newest that does (owner, 24 Nov 2026) —
-    // while the server reads rosters with the first version that bounds the Type 4 hang (functions/roster-geometry.js
-    // header). The viewer opens only the app's own PDFs.
-    // VIEWER is that decision, written once. Change it only by RE-VENDORING INTO A NEW FOLDER: `npm pack pdfjs-dist@<ver>`,
-    // copy legacy/build/pdf.min.mjs and pdf.worker.min.mjs, with the package's LICENSE, into pdfjs/<ver>/, and
-    // wasm/jbig2_nowasm_fallback.js and wasm/openjpeg_nowasm_fallback.js, with their four LICENSE_* files, into
-    // pdfjs/<ver>/wasm/ — never over the old files — then point PDFJS_DIR in pdf-viewer.js at it, set VIEWER, delete the
-    // old folder, check that version's legacy build still targets the app's oldest iOS (`ENV_TARGETS` in pdf.js's
-    // gulpfile.mjs at that tag, and that the build still carries the stand-ins it needs), and run the viewer's e2e
-    // (e2e/newlink.spec.js) in both engines. Why a new
+    // package manager sees it. From v25.91 it stayed on 5.7.284, the newest legacy build that reached iOS 16.4, while the
+    // server read rosters on PDF.js 6; on 2 Dec 2026 the owner moved it to 6.5.438, the server's version, knowing that 6's
+    // legacy build targets Safari 18. An iPhone on iOS 16.4–17 is told so before the library loads (`libraryCanRun`,
+    // pdf-viewer-core.js) and pointed to the file another way; the rest of the app still supports 16.4 (DECISIONS.md →
+    // "The New link pack's PDFs open in the app"). VIEWER is that decision, written once. It is not tied to the server's
+    // pin: the two may part again, by decision.
+    // Change it only by RE-VENDORING INTO A NEW FOLDER: `npm pack pdfjs-dist@<ver>` (check its integrity against
+    // `npm view pdfjs-dist@<ver> dist.integrity`), copy legacy/build/pdf.min.mjs and pdf.worker.min.mjs, with the package's
+    // LICENSE, into pdfjs/<ver>/, and wasm/jbig2_nowasm_fallback.js and wasm/openjpeg_nowasm_fallback.js, with their four
+    // LICENSE_* files, into pdfjs/<ver>/wasm/ — never over the old files — then point PDFJS_DIR in pdf-viewer.js at it, set
+    // VIEWER, delete the old folder, and RE-CHECK `libraryCanRun`'s list against the new build: grep its unminified
+    // legacy/build/pdf.mjs and pdf.worker.mjs for calls newer than the oldest iOS the app supports that the build carries no
+    // core-js stand-in for (6.5.438: `Promise.withResolvers`, `ArrayBuffer.prototype.transferToFixedLength`). Then run the
+    // viewer's e2e (e2e/newlink.spec.js) in both engines. Why a new
     // folder: the service worker keeps these files by ADDRESS, from any version's cache, and fetches a miss through the
     // HTTP cache, so new bytes under an old name can reach a phone as a new library beside an old worker (pdf-viewer.js's
     // header). Its two files must agree with EACH OTHER — PDF.js refuses a worker of another version outright, so a library
     // updated alone opens no file at all.
-    const VIEWER = '5.7.284';
+    const VIEWER = '6.5.438';
     const DIR = `./pdfjs/${VIEWER}/`;
     const found = (/** @type {string} */ f, /** @type {RegExp} */ re) => [...new Set([...read(f).matchAll(re)].map(m => m[1]))];
 
@@ -178,20 +180,23 @@ describe('pdfjs-dist — the copy the PDF viewer loads is the version it declare
         assert.match(src, /getDocument\(\{[^}]*\bwasmUrl: DECODERS_URL\b/, 'pdf-viewer.js no longer passes the decoders\' folder as wasmUrl');
         assert.match(src, /const DECODERS_URL = new URL\(`\$\{PDFJS_DIR\}wasm\/`, import\.meta\.url\)\.href;/,
             'DECODERS_URL is not the wasm/ folder of PDFJS_DIR, with the trailing slash PDF.js requires');
-        assert.doesNotMatch(src, /getDocument\(\{[^}]*isEvalSupported/,'isEvalSupported is ignored by PDF.js 5.7; passing it implies a protection that is not there');
-        for (const [file, name] of [['jbig2_nowasm_fallback.js', 'JBig2'], ['openjpeg_nowasm_fallback.js', 'OpenJPEG']]) {
-            assert.match(read(`${DIR}wasm/${file}`), new RegExp(`export default ${name}\\b`), `${DIR}wasm/${file} is missing or not the ${name} decoder`);
+        assert.doesNotMatch(src, /getDocument\(\{[^}]*isEvalSupported/,'isEvalSupported is ignored since PDF.js 5.7; passing it implies a protection that is not there');
+        // From PDF.js 6 each decoder is one generated module whose default export is a function (5.x named it JBig2 / OpenJPEG).
+        for (const [file, name] of [['jbig2_nowasm_fallback.js', 'JBIG2'], ['openjpeg_nowasm_fallback.js', 'OpenJPEG']]) {
+            assert.match(read(`${DIR}wasm/${file}`), /^\/\* THIS FILE IS GENERATED - DO NOT EDIT \*\/\nexport default function\b/,
+                `${DIR}wasm/${file} is missing or not the generated ${name} decoder`);
         }
         for (const lic of ['LICENSE_JBIG2', 'LICENSE_PDFJS_JBIG2', 'LICENSE_OPENJPEG', 'LICENSE_PDFJS_OPENJPEG']) {
             assert.ok(read(`${DIR}wasm/${lic}`).length > 0, `${DIR}wasm/${lic} is missing — the decoders carry their own licences`);
         }
     });
 
-    test('the viewer\'s header names the version it loads, and says why it is not the server\'s', () => {
+    test('the viewer\'s header names the version it loads, what it costs, and what an older phone gets', () => {
         // The reason lives in pdf-viewer.js's header, where an editor about to "bring it into line" is already looking.
         const header = read('./pdf-viewer.js');
         assert.match(header, new RegExp(`PDF\\.js ${VIEWER.replace(/\./g, '\\.')}\\b`), `pdf-viewer.js no longer names PDF.js ${VIEWER}`);
-        assert.match(header, /Safari 18/, 'pdf-viewer.js no longer says why it stays behind the server (PDF.js 6 targets Safari 18)');
+        assert.match(header, /Safari 18/, 'pdf-viewer.js no longer says what PDF.js 6 costs (its legacy build targets Safari 18)');
+        assert.match(header, /libraryCanRun/, 'pdf-viewer.js no longer says how a phone too old for the build is told');
     });
 });
 
