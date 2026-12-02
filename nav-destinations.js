@@ -110,9 +110,10 @@ export const NAV_GUIDES = Object.freeze([
  * neutral grey; `calendar-notices.test.mjs` fails on an archived section with no entry here, and on
  * an entry with no `--on-navy-*` colour in shared.css.
  * `Links` stays beside `Link Designer`: a notice archived before the page was renamed keeps the old section name.
+ * `History` is the one section with no page: the station's own history (📜, the Balcombe Street notice, 2 Dec 2026).
  * @type {Readonly<Record<string, string>>}
  */
-export const SECTION_MODS = Object.freeze({ Pay: 'pay', 'Link Designer': 'links', Links: 'links', Settings: 'settings', Operations: 'ops', Calendar: 'calendar', Trains: 'trains', 'New CEA Link': 'newlink', 'New link': 'newlink', 'Links Selector': 'selector' });
+export const SECTION_MODS = Object.freeze({ Pay: 'pay', 'Link Designer': 'links', Links: 'links', Settings: 'settings', Operations: 'ops', Calendar: 'calendar', Trains: 'trains', 'New CEA Link': 'newlink', 'New link': 'newlink', 'Links Selector': 'selector', History: 'history' });
 
 /**
  * Each flag a `NAV_PAGES` entry may carry, and the gate (an `initNavPanel` option, from `navGatesFor`)

@@ -1333,6 +1333,22 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
+    test('the history notice open (calendar) — the sepia History badge, a photo, its credit and a link in its prose (owner, 2 Dec 2026)', async ({ page }) => {
+        // The first notice with a section of no page (📜 History, sepia under white type), a photo with alt text, a credit
+        // line of small links and a quiet link in its prose. Every member, 2 – 31 December, last in the queue: the seeders
+        // mark every notice before it answered, so clearing this flag alone is the setup, on every project.
+        await page.clock.setFixedTime(new Date('2026-12-03T09:00:00Z'));
+        await seedSession(page, 'G. Miller');
+        await seedMemberSession(page, 'G. Miller');
+        await seedMember(page);
+        await clearNoticeFlags(page, ['myb_notice_balcombe_street_2026_done']);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        await expect(page.locator('#historyNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        const v = await scan(page, { exclude: ['.other-month'] });
+        expect(v.length, report(v)).toBe(0);
+    });
+
     test('the Holiday Pay Premium notice open (pay) — the Pay page\'s own notice, on its own page (v26.22)', async ({ page }) => {
         // Every Pay page notice is suppressed in this suite, so none had been scanned on the page it opens
         // over: the green Pay badge was measured on the Calendar's glass (the Year to Date scan above), never

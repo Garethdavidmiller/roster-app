@@ -547,6 +547,7 @@ roster-app/
 ├── guide-print.js          ← the shared ⤓ PDF button on every guide page, through print-guard.js
 ├── guide-back.js           ← the guides' back-arrow retarget; `from` must be one of the app's own pages
 ├── icon-*.png              ← 6 sizes: 120, 152, 167, 180, 192, 512 · icon-badge.png (monochrome notification badge, 96px)
+├── images/notices/         ← photos shown in a one-time notice, served from the app's own origin (the CSP's img-src) and not precached (the SW keeps one cache-first on first use) · `CREDITS.md` names each one's source, author and licence. A changed photo takes a NEW file name
 ├── fonts/
 │   └── inter-latin.woff2   ← self-hosted Inter variable font (latin, wght 100–900)
 ├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs (re-stamped every 0.10 milestone; enforced by `sw-asset-check.test.mjs`)
