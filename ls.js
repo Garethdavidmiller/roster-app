@@ -108,12 +108,10 @@ export function lsSetBothVerified(keyA, valueA, keyB, valueB) {
     // changed beside the old B. Restoring a key that never changed is the cheap direction to be wrong.
     if (!lsSetVerified(keyA, valueA)) { _restore(keyA, beforeA); return false; }
     if (lsSetVerified(keyB, valueB)) return true;
-    // B did not VERIFY, which is not the same as B did not LAND. `lsSetVerified` writes and then
-    // reads back, and a write that succeeded under a read that failed is indistinguishable from a
-    // write that never happened. Rolling back only A would then leave exactly the half-state this
-    // function exists to prevent — the OTHER half of it: old A beside new B. So both keys are put
-    // back. Restoring a key that never changed is a no-op, which is the cheap direction to be
-    // wrong in. (v22.26, external review.)
+    // B did not VERIFY, which is not the same as B did not LAND: a write that succeeded under a read-back
+    // that failed looks the same as one that never happened. Rolling back only A would leave the OTHER
+    // half-state (old A beside new B), so both keys are put back. Restoring a key that never changed is a
+    // no-op — the cheap direction to be wrong in.
     _restore(keyA, beforeA);
     _restore(keyB, beforeB);
     return false;
@@ -140,10 +138,12 @@ export function lsAvailable() {
     } catch (e) { _warnOnce(e); return false; }
 }
 
-/** Snapshot of all localStorage key names (empty array if storage is unavailable).
- *  Uses the standard length/key(i) enumeration so it never clashes with object
- *  methods, and returns a snapshot so callers can safely delete keys while iterating.
- *  @returns {string[]} */
+/**
+ * Snapshot of all localStorage key names (empty array if storage is unavailable). Uses the length/key(i)
+ * enumeration so it never clashes with object methods, and returns a snapshot so callers can safely delete
+ * keys while iterating.
+ *  @returns {string[]}
+ */
 export function lsKeys() { return lsKeysChecked().keys; }
 
 /**

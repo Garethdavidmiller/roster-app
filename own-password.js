@@ -1,45 +1,39 @@
 // @ts-check
 /**
- * own-password.js — re-authenticating with, and changing, the signed-in member's OWN password: the two
- * calls Settings → Password and the forced change (password-force.js) both make.
+ * own-password.js — re-authenticating with, and changing, the signed-in member's OWN password: the two calls
+ * Settings → Password and the forced change (password-force.js) both make.
  *
- * A factory with every Firebase handle injected — the shape documents-client.js and analytics-client.js
- * took for the same reason — so it loads in Node. firebase-client.js builds it once and re-exports both
- * functions under their old names, so no caller changed; firebase-client.test.mjs drives them through
- * the real module against a fake SDK. They left firebase-client.js when it reached its size cap
- * (coordinator-ratchet.test.mjs), and they are one subject: the member's own credential, changed from
- * the page they are signed in to.
+ * A factory with every Firebase handle injected (as documents-client.js and analytics-client.js), so it loads
+ * in Node: firebase-client.js builds it once and re-exports both functions under their old names, and
+ * firebase-client.test.mjs drives them through the real module against a fake SDK.
  *
- * It also holds the SAVE SEQUENCE both pages run around those two calls — `runPasswordSave`, its
- * deadline helpers `withTimeout` and `settleOrTimeout`, and the one `SAVE_TIMEOUT_MS` (below the factory).
+ * It also holds the SAVE SEQUENCE both pages run around those two calls — `runPasswordSave`, its deadline
+ * helpers `withTimeout` and `settleOrTimeout`, and the one `SAVE_TIMEOUT_MS` (below the factory).
  *
  * ── THREE PROPERTIES AN EDIT CAN SILENTLY BREAK ────────────────────────────────────────────────
- *
- *   1. RE-AUTHENTICATION TRIES THE NEXT CANDIDATE ONLY ON A DEFINITIVE REJECTION. The candidate list is
- *      the sign-in's own (`credentialCandidatesFor`: the typed value, or — when it normalises to the
- *      surname — the surname default first, then the typed value), so an un-migrated member typing
- *      their surname in any case re-authenticates at the first attempt. A transient failure — network,
- *      rate limit, provider outage, requires-recent-login — stops at once: retrying behind it duplicates
- *      traffic, worsens rate-limiting and ends on a misleading error (AUTH_AND_SESSIONS.md → "The gated dual-attempt"). The one
- *      shared classifier (`isCredentialRejection`) keeps this ladder and the sign-in's in step.
- *   2. A CHANGED PASSWORD IS NEVER REPORTED AS UNCHANGED. `changeOwnPassword` resolves once the password
- *      HAS changed — the half a deadline belongs on (settings-ops-2): timed together, a slow commit read
- *      as "we couldn't confirm". The `passwordSetAt` stamp is a SEPARATE Firestore write that can fail on
- *      its own (transient, a `permission-denied` surviving the claim retry, an offline queue rejection);
- *      had that failed the change, the member would be told to retry with a password that NO LONGER
- *      EXISTS, and a Firestore error would read as "current password incorrect". So `stamp` settles false
- *      and never rejects: only the migration record (a monitoring signal, not a security control) is
- *      missing until the next successful set. It is counted until it lands (`trackBackgroundWrite`), so
- *      no page's update reload can drop it.
- *   3. IT IS THE PAGE MEMBER'S OWN ACCOUNT, OR NOTHING IS SENT. Both act on
- *      `auth.currentUser`, which another tab on a shared browser can change, while the page's member comes
- *      from its local session. Only the cross-tab reload stood between the two — and the forced change
- *      calls `updatePassword` with no re-authentication, so a colleague signed in from another tab could
- *      have their password set to what this member typed, stamped as this member's. So both refuse, coded
- *      `NOT_THIS_MEMBER`, unless the account's email is `nameToEmail(memberName)` (an account with no
- *      email — the PIN viewer — is nobody's). Settings and the forced change word the refusal through
- *      their shared ladder (`passwordChangeFailure`); it is never a credential rejection, so it can never
- *      read "Current password incorrect" and send somebody to an admin reset.
+ *   1. RE-AUTHENTICATION TRIES THE NEXT CANDIDATE ONLY ON A DEFINITIVE REJECTION. The candidate list is the
+ *      sign-in's own (`credentialCandidatesFor`: the typed value, or — when it normalises to the surname —
+ *      the surname default first, then the typed value), so an un-migrated member typing their surname in any
+ *      case re-authenticates at the first attempt. A transient failure — network, rate limit, provider
+ *      outage, requires-recent-login — stops at once: retrying behind it duplicates traffic, worsens
+ *      rate-limiting and ends on a misleading error (AUTH_AND_SESSIONS.md → "The gated dual-attempt"). The
+ *      one shared classifier (`isCredentialRejection`) keeps this ladder and the sign-in's in step.
+ *   2. A CHANGED PASSWORD IS NEVER REPORTED AS UNCHANGED. `changeOwnPassword` resolves once the password HAS
+ *      changed — the half a deadline belongs on (timed together with the stamp, a slow commit read as "we
+ *      couldn't confirm"). The `passwordSetAt` stamp is a SEPARATE Firestore write that can fail on its own;
+ *      had that failed the change, the member would be told to retry with a password that NO LONGER EXISTS,
+ *      and a Firestore error would read as "current password incorrect". So `stamp` settles false and never
+ *      rejects: only the migration record (a monitoring signal, not a security control) is missing until the
+ *      next successful set. It is counted until it lands (`trackBackgroundWrite`), so no page's update reload
+ *      can drop it.
+ *   3. IT IS THE PAGE MEMBER'S OWN ACCOUNT, OR NOTHING IS SENT. Both act on `auth.currentUser`, which another
+ *      tab on a shared browser can change, while the page's member comes from its local session — and the
+ *      forced change calls `updatePassword` with no re-authentication, so a colleague signed in from another
+ *      tab could have their password set to what this member typed, stamped as this member's. So both refuse,
+ *      coded `NOT_THIS_MEMBER`, unless the account's email is `nameToEmail(memberName)` (an account with no
+ *      email is nobody's). Both surfaces word the refusal through their shared ladder
+ *      (`passwordChangeFailure`); it is never a credential rejection, so it can never read "Current password
+ *      incorrect" and send somebody to an admin reset.
  */
 
 import { credentialCandidatesFor, isCredentialRejection, nameToEmail } from './auth-identity.js';
@@ -114,21 +108,19 @@ export function buildPasswordClient({ auth, reauthenticateWithCredential, EmailA
 }
 
 // ── THE SAVE SEQUENCE BOTH SURFACES RUN ─────────────────────────────────
-// Settings → Password and the forced change (password-force.js) each wrote the same steps out —
-// re-authenticate inside a deadline, change the password inside a SEPARATE deadline that may answer
-// "we don't know", and say which stage a failure came from — with `SAVE_TIMEOUT_MS` declared twice.
-// The sequence is here, Node-tested (password-force.test.mjs); each caller keeps only what the result
-// means on its own screen. The deadline helpers moved with it; password-force.js re-exports them for
-// the sign-in card, which imports `withTimeout` from there.
+// Re-authenticate inside a deadline, change the password inside a SEPARATE deadline that may answer "we don't
+// know", and say which stage a failure came from — once, here, Node-tested (password-force.test.mjs); each
+// caller keeps only what the result means on its own screen. password-force.js re-exports the deadline
+// helpers for the sign-in card, which imports `withTimeout` from there.
 
 /** Ceiling on each password network call — the same 8s budget as sign-in (runNamedSignIn). */
 export const SAVE_TIMEOUT_MS = 8000;
 
 /**
- * Reject `promise` if it hasn't settled in `ms`. Load-bearing, not defensive padding: a promise that
- * never settles reaches neither `catch` nor `finally`, so without this a dead-air mobile connection left
- * the MANDATORY overlay on "Saving…" with its escape hidden — a member who could neither satisfy it nor
- * dismiss it — and Settings' button disabled on "Saving…" until a reload.
+ * Reject `promise` if it hasn't settled in `ms`. Load-bearing: a promise that never settles reaches neither
+ * `catch` nor `finally`, so a dead-air connection would leave the MANDATORY overlay on "Saving…" with its
+ * escape hidden — a member who could neither satisfy nor dismiss it — and Settings' button disabled until a
+ * reload.
  *
  * **Use this only for operations that change NOTHING** — a read, or an idempotent re-auth. For a
  * STATE-CHANGING call, use `settleOrTimeout` below: this one reports a timeout as a rejection, and a
@@ -146,10 +138,10 @@ export function withTimeout(promise, ms) {
 /**
  * Race a promise against a deadline WITHOUT claiming that a slow operation failed.
  *
- * `Promise.race` stops *waiting*, it does not *cancel* — Firebase's `updatePassword` keeps going and can
- * succeed a second after the member was told it failed. They then believe their old password still
- * works, retry against a credential that has already changed, or walk away from a compulsory overlay
- * mis-informed: a route into a genuine lockout, caused by the guard added to prevent one.
+ * `Promise.race` stops *waiting*, it does not *cancel* — `updatePassword` keeps going and can succeed a
+ * second after the member was told it failed. They then believe their old password still works, or retry
+ * against a credential that has already changed: a route into a genuine lockout, caused by the guard added to
+ * prevent one.
  *
  * So this reports THREE outcomes, and hands back a handle on the original work:
  *   { status: 'ok', value }        — settled in time
@@ -157,8 +149,8 @@ export function withTimeout(promise, ms) {
  *   { status: 'pending', settled } — deadline passed, STILL RUNNING; `settled` resolves to an 'ok' or a
  *                                    'failed' record, and never rejects
  *
- * The tracked promise absorbs its own rejection at once, so a late failure can never surface as an
- * unhandled rejection even if the caller stops caring.
+ * The tracked promise absorbs its own rejection at once, so a late failure can never surface as an unhandled
+ * rejection.
  * @template T @param {Promise<T>} promise @param {number} ms
  * @returns {Promise<{status:'ok',value:T}|{status:'failed',error:any}|{status:'pending',settled:Promise<{status:'ok',value:T}|{status:'failed',error:any}>}>}
  */
@@ -175,18 +167,16 @@ export function settleOrTimeout(promise, ms) {
 }
 
 /**
- * Re-authenticate (when asked to) and change the member's own password — the sequence both surfaces
- * run, returning what happened rather than throwing it.
- *
- *   · Re-authentication is time-boxed as a plain failure: it changes nothing, so "it did not happen"
- *     is a true statement about it, and retrying is free.
- *   · The change is timed ALONE and may come back `pending` (settings-ops-2: timed with the migration
- *     stamp, a slow stamp turned a changed password into "we couldn't confirm").
- *   · The change is COUNTED for as long as it runs (`track` — claim-retry.js → trackBackgroundWrite),
- *     past the deadline too, so every page's update reload and sign-out question can see it (audit E5).
- *   · A failure carries `reauthed`, the STAGE it came from: a write refused after the current password
- *     was accepted must never read "Current password incorrect" (`passwordChangeFailure`).
- *
+ * Re-authenticate (when asked to) and change the member's own password — the sequence both surfaces run,
+ * returning what happened rather than throwing it.
+ *   · Re-authentication is time-boxed as a plain failure: it changes nothing, so "it did not happen" is true
+ *   of it, and retrying is free.
+ *   · The change is timed ALONE and may come back `pending` (timed with the migration stamp, a slow stamp
+ *   turned a changed password into "we couldn't confirm").
+ *   · The change is COUNTED for as long as it runs (`track` — claim-retry.js → trackBackgroundWrite), past
+ *   the deadline too, so every page's update reload and sign-out question can see it (audit E5).
+ *   · A failure carries `reauthed`, the STAGE it came from: a write refused after the current password was
+ *   accepted must never read "Current password incorrect" (`passwordChangeFailure`).
  * @param {object} a
  * @param {string} a.member
  * @param {string|null} a.current the typed current password, or null to skip re-authentication (the

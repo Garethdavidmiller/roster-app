@@ -123,16 +123,12 @@ export async function ownWritesSentFor(waitForPendingWrites, readFromCache, refs
 
 // ── HOW EACH WAIT WENT, FOR THE SLOW-SAVE DIAGNOSTIC ──────────────────────────────────
 //
-// An installed iPhone app sent three "Slow save (diagnostic)" reports in one day, each EXACTLY 8.1s
-// to be confirmed, on screen, its sign-in token back in 0.0s. Eight seconds is OWN_WRITES_WAIT_MS:
-// one reading is that `waitForPendingWrites` never answers on that phone, the limit fires, and the
-// save is then held as a batch the server confirms at once — every checked save ≥8s, and a checked
-// removal refused, writing nothing. Another is Firestore's own transaction retries, which also take
-// about eight seconds to give up. The report could not tell them apart, so every wait now says how
-// it went: `ownWritesSent` hands `onSettled` its outcome, and by default announces it here, where
-// slow-save.js listens for the span of each save (`trackOwnWritesWaits`) and error-reporter.js
-// writes it on the diagnostic line. A plain in-module list rather than a DOM event: both modules
-// import this one, and Node can run it.
+// Saves each EXACTLY 8.1s to confirm (OWN_WRITES_WAIT_MS is eight seconds) could be a `waitForPendingWrites`
+// that never answers, or Firestore's own transaction retries, which give up in about the same time. So every
+// wait says how it went: `ownWritesSent` hands `onSettled` its outcome, and by default announces it here,
+// where slow-save.js listens for the span of each save (`trackOwnWritesWaits`) and error-reporter.js writes
+// it on the diagnostic line. A plain in-module list rather than a DOM event: both modules import this one,
+// and Node can run it.
 
 /** @typedef {'drained'|'ran out'|'failed'|`ran out, ${string}`|`skipped, ${string}`} OwnWritesOutcome  'failed': the SDK abandoned the wait (the account changed); "ran out, …" adds what the per-record check found (`ownWritesSentFor`); "skipped, …": online, the records were asked first and were clear, so it did not wait */
 /** @typedef {{ ms: number, outcome: OwnWritesOutcome }} OwnWritesWait */

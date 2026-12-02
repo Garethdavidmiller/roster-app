@@ -3,45 +3,33 @@
  * two-tap.js — the two-tap destructive control: tap once to arm ("Delete?"), tap again to confirm.
  *
  * Owns: `twoTap` (the one way to arm a control, and whether a tap confirms), `disarmConfirm`, and
- *   `TWO_TAP_MIN_MS`.
+ * `TWO_TAP_MIN_MS`.
  * Does NOT own: what the action does, or the feedback line it reports on (feedback-line.js).
- * Used by: the Recorded-dates lists (admin-booked-periods.js), Saved Changes (admin-saved-changes.js)
- *   and Operations' email Remove (operations-app.js). Tested by two-tap.test.mjs, and through each list.
+ * Used by: the Recorded-dates lists (admin-booked-periods.js), Saved Changes (admin-saved-changes.js) and
+ * Operations' email Remove (operations-app.js). Tested by two-tap.test.mjs, and through each list.
  *
- * ── WHY IT IS ITS OWN MODULE (25 Nov 2026) ──────────────────────────────────────────────────────
+ * ONE COPY CANNOT DRIFT: Saved Changes deletes the same records the Recorded-dates lists do, and a second
+ * copy of this control kept a five-second disarm timer running that could disarm a re-armed ✕ early or put
+ * "✕" back over a slow delete's "…".
  *
- * It lived in admin-booked-periods.js, exported from a module whose subject is the recorded-dates
- * list, and Operations imported a leave list to get a button. It has no subject but the control, so
- * it is a module of its own; the reasoning below moved with it.
+ * ── A DOUBLE TAP IS ONE GESTURE, NOT A QUESTION ANSWERED ─────────────
  *
- * ── ONE COPY CANNOT DRIFT ───────────────────────────────────────────────────────────────────────
- *
- * Saved Changes deletes the same records the Recorded-dates lists do, another way. There was a second
- * copy of the two-tap in Saved Changes, and only that copy had been fixed: the lists' copy left its
- * five-second disarm timer running, so it could disarm a re-armed ✕ early or put "✕" back over a slow
- * delete's "…" (whole-app check, 10 Nov 2026). One copy cannot drift.
- *
- * ── A DOUBLE TAP IS ONE GESTURE, NOT A QUESTION ANSWERED (confirm review, Nov 2026) ─────────────
- *
- * The second tap of a double tap met an armed control and deleted at once, so the two-tap asked
- * nothing of the hand that double-tapped — and iOS teaches double taps by swallowing a first tap with
- * the keypad up. The Pay Calculator's Clear had already learned this (`CLEAR_CONFIRM_MIN_MS`,
- * paycalc-clear-confirm.js); here the minimum lives in the one way to arm a control, `twoTap`, so no caller can
- * arm without it. `armConfirm` is deliberately NOT exported: a caller that armed it directly and
- * tested `confirming` itself would be the copy that forgot.
+ * The second tap of a double tap met an armed control and deleted at once — and iOS teaches double taps by
+ * swallowing a first tap with the keypad up. As the Pay Calculator's Clear (`CLEAR_CONFIRM_MIN_MS`,
+ * paycalc-clear-confirm.js), the minimum lives in the one way to arm a control, `twoTap`, so no caller can
+ * arm without it. `armConfirm` is deliberately NOT exported: a caller that armed it directly and tested
+ * `confirming` itself would be the copy that forgot.
  */
 
 /**
- * Arm a two-tap destructive control: its label, class and accessible name change together. A
- * DESTRUCTIVE TWO-STEP CONTROL MUST SAY ITS MEANING CHANGED (v23.16, external review), so the name
- * becomes "Confirm …"; the idle name is kept on the element, so any exit — the timer, a failure,
- * success — can restore it, and a re-arm while armed never reads "Confirm confirm …". It disarms
- * itself after five seconds — but never while it is `disabled`, which is how both delete paths mark
- * a delete in flight.
+ * Arm a two-tap destructive control: its label, class and accessible name change together. A DESTRUCTIVE
+ * TWO-STEP CONTROL MUST SAY ITS MEANING CHANGED, so the name becomes "Confirm …"; the idle name is kept on
+ * the element, so any exit — the timer, a failure, success — can restore it, and a re-arm while armed never
+ * reads "Confirm confirm …". It disarms itself after five seconds — but never while it is `disabled`, which
+ * is how both delete paths mark a delete in flight.
  *
- * The countdown is ONE per control, so a re-arm gets its own five seconds, and it lives ON the
- * control as `armTimer`, where the Saved Changes copy kept it: e2e/axe.spec.js clears it to hold
- * a confirm open for the length of its scan.
+ * The countdown is ONE per control, so a re-arm gets its own five seconds, and it lives ON the control as
+ * `armTimer`: e2e/axe.spec.js clears it to hold a confirm open for its scan.
  * @param {HTMLElement} btn
  * @param {string} armedText what the armed control SHOWS
  * @param {string} idleText what it shows again once disarmed
@@ -65,12 +53,12 @@ function armConfirm(btn, armedText, idleText, armedName) {
     }, 5000);
 }
 
-/** A confirming tap sooner than this after arming is the SAME gesture — a double tap — never a
- *  question read and answered. The figure is the Pay Calculator's `CLEAR_CONFIRM_MIN_MS`, for the
- *  same reason (header). Measured on `performance.now()`, not `Date.now()`: it is monotonic, so a
- *  clock correction between the taps cannot shorten or stretch it, and the end-to-end suites pin
- *  `Date` with `page.clock.setFixedTime`, under which a `Date` gap never grows and no delete could
- *  ever be confirmed. */
+/**
+ * A confirming tap sooner than this after arming is the SAME gesture — a double tap — never a question read
+ * and answered (the Pay Calculator's `CLEAR_CONFIRM_MIN_MS`). On `performance.now()`, not `Date.now()`:
+ * monotonic, so a clock correction cannot shorten or stretch it, and the end-to-end suites pin `Date` with
+ * `page.clock.setFixedTime`, under which a `Date` gap never grows and no delete could ever be confirmed.
+ */
 export const TWO_TAP_MIN_MS = 500;
 
 /**
