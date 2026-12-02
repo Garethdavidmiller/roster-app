@@ -97,7 +97,7 @@ export function syncGridMirror(host) {
         // under an installed iPhone's status bar (env(safe-area-inset-top), v24.96) — and the table's
         // foot is not.
         const inset = parseFloat(getComputedStyle(stick).top) || 0;
-        const show = h.height > 0 && h.bottom < inset && t.bottom > inset + (stick.offsetHeight || tall) + 8;
+        const show = h.height > 0 && h.bottom < inset && t.bottom > inset + (stick.offsetHeight || tall || h.height) + 8;
         stick.hidden = !show;
         if (!show) return;
         tall = stick.offsetHeight || tall;

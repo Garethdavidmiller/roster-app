@@ -602,7 +602,8 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
         const line = lineOf(st);
         if (line && line.station !== st) {
             const on = endWords(st, line.station, stations, true);
-            if (on) return `${esc(routeName(stations, line.station, via))} <span class="tr-near-on">${esc(on)}</span>`;
+            // The LINE's route: a row run on to Aylesbury Vale Parkway carries no route of its own, and its "via Amersham" went unsaid.
+            if (on) return `${esc(routeName(stations, line.station, line.via || via))} <span class="tr-near-on">${esc(on)}</span>`;
         }
         return esc(routeName(stations, st, via));
     };

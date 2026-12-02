@@ -2171,6 +2171,18 @@ test.describe('trains — Find a train', () => {
         await expect(page.locator('#trLookupStatus')).toHaveText(/^No Chiltern trains run on Christmas Day\./);
     });
 
+    // A whole question fits the box: at 60 characters the end was cut off unseen and the rest answered — today's next train
+    // for a Saturday deadline (the Trains page check, 2 Dec 2026).
+    test('a long question is answered whole, never cut off', async ({ page }) => {
+        await open(page, '2026-12-02T14:00:00');
+        const long = 'from Haddenham & Thame Parkway to London Marylebone arriving by 17:15 on Saturday';
+        await ask(page, long);
+        await expect(page.locator('#trLookupInput')).toHaveValue(long);
+        const result = page.locator('#trLookupResult');
+        await expect(result.locator('.tr-jr-meta').first()).toContainText('Saturday 5 December');
+        await expect(result.locator('.tr-jr-first')).toContainText('16:38');
+    });
+
     // The note on words it does not read opens the answer: it ran straight into the date beneath it (29 Nov 2026 polish).
     test('the note on words the box does not read is spaced from the date beneath it', async ({ page }) => {
         await open(page, '2026-11-27T09:00:00');
