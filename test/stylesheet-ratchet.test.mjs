@@ -19,6 +19,9 @@
  *     is banked as headroom and the ratchet loosens while appearing to hold;
  *   · a sheet crossing LARGE_THRESHOLD without a line here fails — becoming large is a decision.
  *
+ * **The figures are written by `npm run ratchets:update`**, which lowers each cap to that rule for the
+ * sheet's size and never raises one — a raise stays the deliberate edit described below.
+ *
  * ── WHAT A GOOD RESPONSE LOOKS LIKE WHEN THIS FAILS ────────────────────────────────────────────
  *
  * CSS has no "extract the rule into a testable module", so the three responses are different here:

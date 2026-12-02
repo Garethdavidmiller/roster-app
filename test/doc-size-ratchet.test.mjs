@@ -46,6 +46,9 @@
  * correction or a new paragraph of rule, not for a new section. The generated parts of `AI_MAP.md`
  * and `FILE_INDEX.md` grow by a line per new module, so those two will need a raise now and then
  * for a reason that is real; the reason is then "N new modules".
+ *
+ * **The figures are written by `npm run ratchets:update`**: it lowers a cap the second test below would
+ * refuse, gives a new document its cap, deletes a gone one's, and never raises one or touches its reason.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -77,7 +80,7 @@ const CAPS = {
     '.claude/skills/leaver/SKILL.md':         7_000,
     '.claude/skills/new-notice/SKILL.md':    32_000,
     '.claude/skills/new-starter/SKILL.md':   15_000,
-    'README.md':                             17_950,
+    'README.md':                             18_100,   // 2 Dec 2026: the `npm run ratchets:update` line in "The test lanes"
     'docs/A11Y_BASELINE.md':                 16_000,
     'docs/AI_MAP.md':                        89_000,   // 1 Dec 2026: fourteen modules out of the Calendar, Pay and Link Designer coordinators (grouped headings and their generated export lines); the last, link-designer-working-state.js
     'docs/AL_WORKBOOK.md':                   83_000,
