@@ -481,12 +481,14 @@ export function renderPicks(offered, { typed, selected, stations, last = null })
  * trains that run on its weekday are answered and listed (`rowsOn`), and the day is named rather than "Weekdays" — the
  * Tuesday-to-Thursday 17:33 was once the first answer.
  * @param {{ at: string, day: 'SX'|'SO'|'SU', nowRows: TrainRow[], decRows: TrainRow[], started: boolean, ended?: boolean,
- *   labels: { old: string, new: string }, change: string, stations: Readonly<Record<string, string>>, date?: Date|null }} o
+ *   labels: { old: string, new: string }, change: string, stations: Readonly<Record<string, string>>, date?: Date|null, askedOn?: Date|null }} o
  *   at: the parsed time · change: the change date, 'YYYY-MM-DD' · ended: both timetables have ended, so the
- *   answer opens by saying so (`ENDED_NOTE`) · date: the railway day the question names, or null for the day tab's kind
+ *   answer opens by saying so (`ENDED_NOTE`) · date: the railway day the question names, or null for the day tab's kind ·
+ *   askedOn: the calendar date the time falls on, when it is the day after `date` (a time after midnight): the answer
+ *   names that date and says the trains are the evening before's, as the journey answer does
  * @returns {string}
  */
-export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, started, ended = false, labels, change, stations, date = null }) {
+export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, started, ended = false, labels, change, stations, date = null, askedOn = date }) {
     const nowRows = date ? rowsOn(allNow, date) : allNow, decRows = date ? rowsOn(allDec, date) : allDec;
     const near = trainsNear(nowRows, decRows, at);
     const from = dateWords(change), until = dateWords(change, -1);
@@ -563,7 +565,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
             : o ? `Until ${until} this was the ${o.time} to ${routeName(stations, o.station, o.via)}` : `New from ${from}`;
         return `<p class="tr-answer"><strong>The ${esc(at)} to ${esc(named(r, t.decTo))}:</strong> ${esc(was)}.${esc(stopsWords(n, d))}${esc(newOn(t, 'it is'))}</p>`;
     }).join('');
-    const adj = date ? date.toLocaleDateString('en-GB', { weekday: 'long' }) : /** @type {Record<string, string>} */ ({ SX: 'weekday', SO: 'Saturday', SU: 'Sunday' })[day];
+    const adj = askedOn ? askedOn.toLocaleDateString('en-GB', { weekday: 'long' }) : /** @type {Record<string, string>} */ ({ SX: 'weekday', SO: 'Saturday', SU: 'Sunday' })[day];
     // NO TRAIN AT THAT TIME IN THE RUNNING TIMETABLE — BUT ONE IN THE OTHER. Before the change, 09:31
     // answered "No weekday train leaves at exactly 09:31" under a headline about the new 09:31 to
     // Stratford-upon-Avon. So the other timetable's train at that time is said next: from the change, what it
@@ -620,9 +622,12 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
                 + `${daysLabel(days) ? ` <span class="tr-days">${esc(daysLabel(days))}</span>` : ''}`
                 + `${mark ? '<span class="sr-only"> — only in this timetable</span>' : ''}</li>`; }).join('')}</ul>`
         : '<p class="card-explainer tr-lead">No trains.</p>';
-    const dayName = date ? dateWords(isoDate(date), 0, { weekday: true }) : DAY_NAMES[day];
+    const dayName = askedOn ? dateWords(isoDate(askedOn), 0, { weekday: true }) : DAY_NAMES[day];
+    // A time after midnight, named by the date it falls on, from the evening before's trains (external review, 2 Dec 2026).
+    const evening = date && askedOn && isoDate(askedOn) !== isoDate(date)
+        ? `<p class="card-explainer tr-lead tr-lead-note">After midnight, trains run in the timetable of the evening before, ${esc(dateWords(isoDate(date), 0, { weekday: true }))}.</p>` : '';
     const within = `${esc(dayName)}, leaving within ${NEAR_WINDOW_MIN} minutes of ${esc(at)}`;
-    const endedNote = ended ? ENDED_NOTE : '';
+    const endedNote = (ended ? ENDED_NOTE : '') + evening;
     if (same) {
         // "In both timetables": the two labels lower-cased read "the same trains until 12 dec and from 13 dec"
         // (words review, Nov 2026).

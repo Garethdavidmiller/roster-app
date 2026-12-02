@@ -1811,3 +1811,15 @@ describe('the lookup and the cards as the words review read them (Nov 2026)', ()
         for (const v of ['5.15p', '5.15 p', '5.15p.', '515a', '12p', '10.15p']) assert.ok(parseTypedTime(v), `${v} is answered as a time`);
     });
 });
+
+describe('a train coming back that now starts further out (the Trains page check, 2 December 2026)', () => {
+    test('the 14:05 from Banbury, now the 14:08 from Birmingham Snow Hill: one train on every card it calls at, never "Will stop running"', () => {
+        for (const crs of ['BAN', 'KGS', 'BCS', 'HDM', 'HWY']) {
+            const t = stationView(TIMETABLES.now.SX.arr, TIMETABLES.dec.SX.arr, crs, 'arr', {}).trains.find(x => x.now === '15:26');
+            assert.equal(t?.kind, 'rerouted', crs);
+        }
+        const html = renderStation(stationView(TIMETABLES.now.SX.arr, TIMETABLES.dec.SX.arr, 'BAN', 'arr', {}),
+            { stations: STATIONS, dir: 'arr', showTrains: true, allTrains: true });
+        assert.match(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /14:05 in 15:26 14:08 from Birmingham Snow Hill in 15:20 3 mins later, will come from Birmingham Snow Hill/);
+    });
+});

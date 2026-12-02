@@ -297,7 +297,11 @@ function wire(state) {
         if (!pushed) return;   // any other entry is the view under a station's, once it was left — not a ✕ over another view
         pushed = false;
         state.view = entryFrom;
+        const lost = document.activeElement === document.body || !!el('trViewStations')?.contains(document.activeElement);
         render(state);
+        // Focus was in the station view, now hidden: it goes to the tab of the view come back to, or the next Tab left the
+        // page from <body> (external review, 2 Dec 2026).
+        if (lost) /** @type {HTMLElement|null} */ (document.querySelector(`.tr-tab[data-view="${state.view}"]`))?.focus();
     });
     // A key redraws its own card — unless the railway day has turned since the page was drawn, when the whole
     // page turns first and the answer is that day's. The lookup waits for typing to pause: "5.15pm" passes

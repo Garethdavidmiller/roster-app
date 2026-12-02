@@ -468,7 +468,7 @@ const ALSO_KNOWN_AS = /** @type {Readonly<Record<string, readonly string[]>>} */
 
 /** Short forms people type for a word in a station's name, each standing for the printed word. */
 const SHORT_FORMS = /** @type {Readonly<Record<string, readonly string[]>>} */ ({
-    birmingham: ['bham', 'brum'], cross: ['x'], parkway: ['pkwy', 'pway'], junction: ['jn', 'jct'],
+    birmingham: ['bham', 'brum'], cross: ['x'], parkway: ['pkwy', 'pway', 'pky', 'pkway', 'prkwy'], junction: ['jn', 'jct'],
     great: ['gt'], street: ['st'], upon: ['on'],
 });
 
