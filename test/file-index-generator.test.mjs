@@ -1,8 +1,9 @@
 // @ts-check
 // @lane hygiene
 /**
- * file-index-generator.test.mjs — `npm run generate:file-index` adds a row for a module that has none and
- * removes the row of a script that has gone, and touches nothing else. Run:
+ * file-index-generator.test.mjs — `npm run generate:file-index` adds a row for a module that has none,
+ * removes the row of a script that has gone, rewrites the export region from the code, and touches nothing
+ * else. Run:
  * node scripts/run-tests.mjs test/file-index-generator.test.mjs   (part of `npm run test:hygiene`)
  *
  * The index is a curated routing table, so what this guards is mostly what the generator must NOT do: rewrite
@@ -13,7 +14,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { planIndex, headerSummary, diskOf, INDEX } from '../scripts/generate-file-index.mjs';
+import { planIndex, planFileIndex, headerSummary, diskOf, INDEX } from '../scripts/generate-file-index.mjs';
+import { renderExports, modulePaths, EXPORT_LINE, EXPORTS_START, EXPORTS_END } from '../scripts/module-exports.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
@@ -171,4 +173,39 @@ test('a shared row goes only when every module it names has gone', () => {
     const { text, removed } = planIndex(FOLDERED, folderedDisk(['deploy.js', 'tide.js'], ['index.js', 'last.js'], onDisk));
     assert.deepEqual(removed.sort(), ['one-a.js', 'one-b.js']);
     assert.ok(!text.includes('two modules on one row'));
+});
+
+// ── The export region (2 Dec 2026, when docs/AI_MAP.md's export lines moved into the index) ──────
+
+test('the real index is current — running the whole generator on it changes nothing', () => {
+    const current = readFileSync(new URL(`../${INDEX}`, import.meta.url), 'utf8');
+    const { text, added, removed, exportsChanged } = planFileIndex(current, diskOf(ROOT));
+    assert.deepEqual({ added, removed, exportsChanged }, { added: [], removed: [], exportsChanged: false }, 'run `npm run generate:file-index`');
+    assert.equal(text, current);
+});
+
+test('the export region is rewritten from the code, and nothing outside it is touched', () => {
+    const SRC = {
+        'ls.js': 'export function lsGet() {}\nexport const lsSet = 1;\nconst hidden = 2;\nexport { hidden as lsDel };\n',
+        'boot.js': 'import "./x.js";\n',
+        'functions/push.js': "module.exports = { fanOutPush, sendTargetedPush };\n",
+        'functions/index.js': "exports.parseRosterPDF = 1;\nObject.assign(exports, buildDocumentEndpoints(x));\n",
+    };
+    const index = ['# Index', '| Task | Primary file(s) |', '| a hand-written row | `ls.js` |', '', EXPORTS_START,
+        '- `ls.js` — `lsGet` · `aDeletedName`', '- `gone.js` — `old`', EXPORTS_END, 'after the region'].join('\n');
+    const paths = modulePaths({ rootModules: ['ls.js', 'boot.js'], functionsModules: ['push.js', 'index.js'] });
+    assert.deepEqual(paths, ['boot.js', 'ls.js', 'functions/index.js', 'functions/push.js'], 'root first, then functions/, each sorted');
+    const out = renderExports(index, paths, p => SRC[/** @type {keyof typeof SRC} */ (p)]);
+    assert.deepEqual(out.split('\n'), ['# Index', '| Task | Primary file(s) |', '| a hand-written row | `ls.js` |', '', EXPORTS_START,
+        '- `boot.js` — none',
+        '- `ls.js` — `lsGet` · `lsSet` · `lsDel`',
+        '- `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints` returns',
+        '- `functions/push.js` — `fanOutPush` · `sendTargetedPush`',
+        EXPORTS_END, 'after the region']);
+    for (const l of out.split('\n').slice(5, 9)) assert.match(l, EXPORT_LINE);
+    assert.equal(renderExports(out, paths, p => SRC[/** @type {keyof typeof SRC} */ (p)]), out, 'a second run changes nothing');
+});
+
+test('an index without the region\'s markers is refused — never given a region in a guessed place', () => {
+    assert.throws(() => renderExports('# Index\n```\n```\n', ['ls.js'], () => ''), /markers were not found/);
 });

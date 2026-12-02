@@ -10,7 +10,7 @@
  * and a "parity" test used to fail when somebody edited one and forgot the other. That catches the
  * drift after the fact and still leaves a human to make every copy by hand. Where a script can write
  * the second copy, it now does: the copy cannot drift, and there is one place to edit. This is the
- * pattern `npm run generate:roster-members` and `npm run generate:ai-map` already follow — the
+ * pattern `npm run generate:roster-members` and `npm run generate:file-index` already follow — the
  * output is COMMITTED, nothing runs at deploy or in the browser, and a test fails, naming this
  * command, when the committed output is not what this script would write now.
  *

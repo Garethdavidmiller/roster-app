@@ -43,9 +43,9 @@
  * ── THE RULE FOR A CAP ──────────────────────────────────────────────────────────────────────────
  *
  * The size in characters × 1.05, rounded UP to the next 1,000. About 5% of room: enough for a
- * correction or a new paragraph of rule, not for a new section. The generated parts of `AI_MAP.md`
- * and `FILE_INDEX.md` grow by a line per new module, so those two will need a raise now and then
- * for a reason that is real; the reason is then "N new modules".
+ * correction or a new paragraph of rule, not for a new section. `FILE_INDEX.md` grows by a row and a
+ * generated export line per new module, so it will need a raise now and then for a reason that is
+ * real; the reason is then "N new modules".
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -79,7 +79,7 @@ const CAPS = {
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             17_950,
     'docs/A11Y_BASELINE.md':                 16_000,
-    'docs/AI_MAP.md':                        89_000,   // 1 Dec 2026: fourteen modules out of the Calendar, Pay and Link Designer coordinators (grouped headings and their generated export lines); the last, link-designer-working-state.js
+    'docs/AI_MAP.md':                        89_000,   // 2 Dec 2026: merged into FILE_INDEX.md; this entry leaves with the file
     'docs/AL_WORKBOOK.md':                   83_000,
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
     'docs/ARCHITECTURE.md':                  20_000,
@@ -88,7 +88,7 @@ const CAPS = {
     'docs/CALENDAR_DATA.md':                 16_000,
     'docs/DATA_MODEL.md':                    60_700,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    36_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
-    'docs/FILE_INDEX.md':                   124_500,   // 1 Dec 2026: 5 new modules (display-mode.js, own-writes.js, shift-words.js, write-gate.js, festive.js)
+    'docs/FILE_INDEX.md':                   210_000,   // 2 Dec 2026: the ONE catalogue — AI_MAP.md's task table, group notes and generated export lines merged in (the two caps were 124,500 + 89,000)
     'docs/GUIDE_SOURCES.md':                127_000,
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             84_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/

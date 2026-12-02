@@ -1,24 +1,28 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * generate-file-index.mjs — `npm run generate:file-index` — keeps docs/FILE_INDEX.md's tree in step with the
- * modules on disk: a row for every module that has none, and no row for a module that has gone.
+ * generate-file-index.mjs — `npm run generate:file-index` — keeps docs/FILE_INDEX.md, the one file catalogue,
+ * in step with the modules on disk: a row for every module that has none, no row for a module that has gone,
+ * and the export list at the end of the file rewritten from the code.
  *
  * ── WHAT IT WRITES, AND WHAT IT LEAVES ALONE ─────────────────────────────────────────────────────
  *
  * The index is a curated routing table: each row says what a file is AND where to look next (its tests,
  * its contract), in words somebody chose. Regenerating every row from the code would throw that away, so
- * this does the two mechanical jobs only (26 Nov 2026, the "hand-kept lists" review):
+ * this does the mechanical jobs only (26 Nov 2026, the "hand-kept lists" review):
  *
  *   1. A module with no row of its own gets one, written from the opening line of its own header
  *      (`headerSummary`), placed after the row whose name it shares the longest prefix with — a new
  *      `paycalc-foo.js` lands among the `paycalc-` rows. Root modules go in the root of the tree,
  *      `functions/` modules in that folder.
  *   2. A row naming a root or `functions/` script that is no longer on disk is removed.
+ *   3. The export region — between the two marker comments at the end of the file — is rewritten from
+ *      the modules themselves, one line each (scripts/module-exports.mjs owns the format). It was a second
+ *      catalogue's job, `docs/AI_MAP.md`, with a second command, until the two became one (2 Dec 2026).
  *
- * Every other row — the pages, stylesheets, folders, tests and every existing module row — is left
- * byte-for-byte as written. A generated row is a starting point: improve its words by hand like any other,
- * and this will not touch it again.
+ * Every other row — the pages, stylesheets, folders, tests and every existing module row — and the
+ * hand-written task table at the top are left byte-for-byte as written. A generated row is a starting
+ * point: improve its words by hand like any other, and this will not touch it again.
  *
  * A module with no header to read is refused by name: the header is where a module's reasoning lives
  * (CLAUDE.md → "Current file structure"), so the fix is to write one, not to invent a row.
@@ -27,13 +31,16 @@
  *
  *   npm run generate:file-index     writes the index if anything changed, and names each row
  *
- * `doc-parity.test.mjs` still requires every module to have its own row, and githooks/pre-commit names
- * this command when one is missing. Importing this module writes nothing; only running it as a script does.
+ * Run it in the SAME COMMIT as a module added, removed or renamed, or any change to a module's exports.
+ * `doc-parity.test.mjs` requires every module to have its own row and a current export line, and
+ * githooks/pre-commit names this command when either is missing. Importing this module writes nothing;
+ * only running it as a script does.
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { modulePaths, renderExports } from './module-exports.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const INDEX = 'docs/FILE_INDEX.md';
@@ -210,14 +217,27 @@ export function diskOf(root) {
     };
 }
 
+/**
+ * The whole index brought up to date: the tree's rows (`planIndex`), then the export region.
+ * @param {string} index  docs/FILE_INDEX.md as it is
+ * @param {ReturnType<typeof diskOf>} disk
+ * @returns {{ text: string, added: string[], removed: string[], exportsChanged: boolean }}
+ */
+export function planFileIndex(index, disk) {
+    const rows = planIndex(index, disk);
+    const text = renderExports(rows.text, modulePaths(disk), disk.read);
+    return { ...rows, text, exportsChanged: text !== rows.text };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const current = readFileSync(join(ROOT, INDEX), 'utf8');
-    const { text, added, removed } = planIndex(current, diskOf(ROOT));
+    const { text, added, removed, exportsChanged } = planFileIndex(current, diskOf(ROOT));
     if (text === current) {
-        console.log(`${INDEX} already has a row for every module, and none for a module that has gone.`);
+        console.log(`${INDEX} already has a row for every module, none for a module that has gone, and every export line current.`);
     } else {
         writeFileSync(join(ROOT, INDEX), text);
         for (const a of added) console.log(`  + ${a}  (from its header — improve the words by hand if they need it)`);
         for (const r of removed) console.log(`  − ${r}  (no longer on disk)`);
+        if (exportsChanged) console.log('  export lines regenerated from the code');
     }
 }

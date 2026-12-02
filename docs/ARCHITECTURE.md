@@ -25,8 +25,7 @@ changed once.
 |---|---|---|
 | **Arriving from outside** | `README.md` | What the app is, and which checks run with nothing installed — the front door, not a summary of this table |
 | **Repository conventions** | `CLAUDE.md` | Version bumping, architecture decisions, wording conventions, change impact |
-| **Module routing** | `AI_MAP.md` | What every module exports, and which file a task needs (what a module IS: `FILE_INDEX.md`) |
-| **File routing** | `FILE_INDEX.md` | What every FILE is, one line each — the catalogue `CLAUDE.md` points to rather than carries |
+| **File routing** | `FILE_INDEX.md` | The ONE catalogue `CLAUDE.md` points to rather than carries: which file a task needs, what every FILE is (one line each), and every module's generated exports |
 | **Authentication & sessions** | `AUTH_AND_SESSIONS.md` | Session ↔ identity ↔ claim, the invariants across them, the client's auth architecture (the two pure layers, degraded state, reads vs writes), and the shipped design decisions behind the sign-in, the passwords, the claim tiers and the read closure |
 | **Security work still to do** | `SECURITY_RELEASE_PLAN.md` | The canonical status of every security track, and the design and ORDER of the work not yet built — recovery codes, step-up, email recovery, App Check, the rest of Track E. Holds the one open decision about what retiring the surname should MEAN |
 | **Calendar truth** | `CALENDAR_DATA.md` | What may be shown, and when — knowledge states, the access gate |
