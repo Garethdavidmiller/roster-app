@@ -8,9 +8,9 @@
  *
  * ── WHY IT EXISTS ─────────────────────────────────────────────────────────────────────────────────
  *
- * Owner, 13 Nov 2026: "Do the phone notification, only for my login the master admin". Until then the
- * Error Log told nobody anything. The Operations strip counts real errors only, so the slow-save
- * readings — the evidence the slow-iPhone-saves investigation is waiting for — arrived silently.
+ * Owner, 13 Nov 2026: "Do the phone notification, only for my login the master admin". The Operations
+ * strip counts real errors only, so the slow-save readings — the evidence the slow-iPhone-saves
+ * investigation is waiting for — would otherwise arrive silently.
  *
  * ── THE RULES ─────────────────────────────────────────────────────────────────────────────────────
  *
@@ -28,7 +28,7 @@
  *   5. THE WORDS CARRY COUNTS AND NOTHING ELSE. A push renders on a LOCK SCREEN: no member's name, no
  *      page, no message text, ever. The Error Log is where those are read.
  *   6. THE FIRST CHECK SEEDS. With no record of a previous notice the line starts NOW: the backlog
- *      already in the log is not news, and "37 new" on the day this shipped would have been untrue.
+ *      already in the log is not news.
  */
 
 /** The client's spelling of a slow-save entry (client-errors.js → DIAGNOSTIC_PREFIX). Copied, not
@@ -90,15 +90,13 @@ function summariseNewEntries(entries) {
  */
 function noticeWords({ errors, slowSaves, more }) {
     const open = 'Tap to open the Error Log.';
-    // Rule 3 FIRST, flood or not. Until 26 Nov 2026 the flood was answered before this count, so 101
-    // entries the admin had already RESOLVED rang the phone with "100+ new" — every one of them read.
+    // Rule 3 FIRST, flood or not, or 101 entries the admin had already RESOLVED ring the phone "100+ new".
     const total = errors + slowSaves;
     if (!(total > 0)) return null;
     // A flood says so, unsplit: the counts cover only the first NOTICE_SCAN_LIMIT, and a split of part
     // of a flood would read as the whole of it. "N+" from the UNRESOLVED count among them — "at least",
-    // never "more than": the entries past the limit are unread here, and may all be resolved.
-    // Since that fix the count can be 1 — a flood all but one of which is resolved — so the noun follows
-    // it: "At least 1 new entry". The headline's "1+ new" needs no noun, and reads as "one or more".
+    // never "more than": the entries past the limit are unread here, and may all be resolved. The count
+    // can be 1, so the noun follows it ("At least 1 new entry"); the headline's "1+ new" needs none.
     if (more) return { headline: `Error Log — ${total}+ new`, body: `At least ${total} new ${total === 1 ? 'entry' : 'entries'}. ${open}` };
     const parts = [];
     if (errors > 0) parts.push(`${errors} ${errors === 1 ? 'error' : 'errors'}`);

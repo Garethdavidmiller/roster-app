@@ -48,12 +48,11 @@ export function toDate(v) {
 }
 
 /**
- * WHEN A DESIGN WAS LAST SAVED, for display — the newer of the server's stamp and this device's
- * record of a save that came back without one (Sep 2026 polish; `recordSave` in
- * link-designer-design-doc.js writes `savedAt` and says why it is a separate field). A queued save, or one
- * whose read-back failed, has no server stamp, and reading `updatedAt` alone left the pill on the
- * PREVIOUS save's time beside a save row stating the new one. Display only: the concurrency
- * baseline stays `updatedAt`, which is the one thing that must never hold a local clock value.
+ * WHEN A DESIGN WAS LAST SAVED, for display — the newer of the server's stamp and this device's record of a save that
+ * came back without one (`recordSave` in link-designer-design-doc.js writes `savedAt` and says why). A queued save or
+ * failed read-back has no server stamp, and `updatedAt` alone left the pill on the PREVIOUS save's time beside a save
+ * row stating the new one. Display only: the concurrency baseline stays `updatedAt`, which must never hold a local
+ * clock value.
  * @param {{updatedAt?: any, savedAt?: any}|null|undefined} entry
  * @returns {Date|null}
  */
@@ -66,23 +65,17 @@ export function lastSaveTime(entry) {
 }
 
 /**
- * The group key for a design with no `updatedBy`. A control character, so it cannot collide with
- * any real trimmed name — and written as an ESCAPE, never as a literal.
- *
- * It was a literal NUL byte from v23.30 until v23.33, which worked (the value is identical) and
- * cost something invisible: a source file containing a NUL is BINARY to git, so this module landed
- * with `Bin 0 -> 17180 bytes` in its own diffstat and every later change to it would have shown as
- * no diff at all on a pull request. A module nobody can review a diff of is the one place a silent
- * change lives. Keep the escape.
+ * The group key for a design with no `updatedBy`: a control character, so it cannot collide with a real trimmed name —
+ * written as an ESCAPE, never a literal. A literal NUL makes the file BINARY to git, so every later change would show
+ * as no diff on a pull request — and a module nobody can review a diff of is where a silent change lives. Keep the
+ * escape.
  */
 const NO_DESIGNER = '\u0000';
 
 /**
- * Group designs for the picker: the current user's own first, then other designers alphabetically,
- * newest save first within each group (a name tie-break keeps the order stable when dates match).
- * A design with no `updatedBy` is grouped under "Last saver not recorded" rather than dropped — a document
- * the picker cannot show is a document nobody can open.
- *
+ * Group designs for the picker: the current user's own first, then other designers alphabetically, newest save first
+ * within each group (a name tie-break keeps the order stable). A design with no `updatedBy` is grouped under "Last
+ * saver not recorded", never dropped — a document the picker cannot show is one nobody can open.
  * @param {DesignEntry[]} designs
  * @param {string} currentUser
  * @returns {DesignGroup[]}
@@ -139,14 +132,10 @@ function sameDay(when, now) {
 }
 
 /**
- * The status pill's words and tone. `long` is the desktop sentence, `short` the phone one — the
- * phone row has room for a dot and two words beside the badge and two buttons.
- *
- * `queued` (links-app-4): the open design's last write is only in THIS BROWSER's queue — made offline,
- * or not answered by the server — so nobody else has it yet. It is neither a success nor a failure,
- * and its tone has no colour of its own: the pill's neutral base. Saying "Saved", or "Saved today at
- * 14:20" off this device's clock, would tell the designer a colleague can already see it.
- *
+ * The status pill's words and tone: `long` the desktop sentence, `short` the phone one (room for a dot and two words).
+ * `queued`: the open design's last write is only in THIS BROWSER's queue (offline, or unanswered), so nobody else has
+ * it — neither success nor failure, with the pill's neutral tone. "Saved", or "Saved today at 14:20" off this device's
+ * clock, would say a colleague can already see it.
  * @param {{ saved: boolean, dirty: boolean, saving?: boolean, updatedAt?: any, now?: Date, proposal?: boolean, queued?: boolean }} s
  * @returns {{ tone: 'saved'|'dirty'|'new'|'saving'|'proposal'|'queued', long: string, short: string }}
  */
@@ -179,10 +168,8 @@ export function whoCopy({ saved, updatedBy, currentUser }) {
 }
 
 /**
- * The name pre-filled into the first-save prompt: `"G. Miller · 8 Sep"`, then `"… 2"`, `"… 3"` if
- * that is already taken. Honest rather than clever — it says who and when, which is what a
- * colleague scanning the list actually wants to know about a design nobody has named yet.
- *
+ * The name pre-filled into the first-save prompt: `"G. Miller · 8 Sep"`, then `"… 2"`, `"… 3"` if taken — who and when,
+ * what a colleague scanning the list wants to know about an unnamed design.
  * @param {string} currentUser
  * @param {Array<{id?: string, name?: string}>} existing
  * @param {Date} [now]
@@ -238,10 +225,9 @@ export function proposeNewDesignName(currentUser, existing = [], now = new Date(
  */
 
 /**
- * One row of the picker sheet. A plain `<button>`, so the sheet needs no listbox ARIA:
- * `aria-current` marks where you are and the tick shows it without relying on colour alone.
- * The classes are the SHARED `.picker-opt` set from shared.css, which `select-sheet.js` also
- * emits — one dropdown in the app, one definition of what its rows look like.
+ * One row of the picker sheet: a plain `<button>`, so no listbox ARIA — `aria-current` marks where you are and the tick
+ * shows it without relying on colour. The SHARED `.picker-opt` classes (shared.css), as `select-sheet.js` emits: one
+ * dropdown in the app.
  * @param {{ id?: string, name: string, meta: string, current: boolean }} row
  */
 function pickRow({ id, name, meta, current }) {
@@ -294,19 +280,16 @@ export function createDesignHeader(els, handlers, extra = {}) {
     const picker = build(extra.picker);
 
     /**
-     * ONE ACTION PER OPENING (whole-app fix, Nov 2026). A sheet stays tappable through its fade, and a
-     * second `close()` hands back the same landing promise, so each extra tap ran the row again: a
-     * double tap on Delete stacked two confirms and filed the design in the bin twice. The first
-     * action spends the opening and `openSheet` re-arms it — select-sheet.js's "one tap, one pick".
+     * ONE ACTION PER OPENING. A sheet stays tappable through its fade, and a second `close()` returns the same landing
+     * promise, so a double tap on Delete stacked two confirms and binned the design twice. The first action spends the
+     * opening and `openSheet` re-arms it — select-sheet.js's "one tap, one pick".
      */
     const spent = new WeakSet();
     const openSheet = (/** @type {any} */ lb) => { if (!lb) return; spent.delete(lb); lb.open(); };
     /**
-     * Close `lb`, then run `fn` once the close has LANDED: the fade finished and the history echo of
-     * its `history.back()` arrived, which `createLightbox`'s `close()` resolves on. A fixed 500 ms
-     * stood in for that until Nov 2026 — a wait with no promise about the echo, and a dialog opened
-     * before the echo pops itself (select-sheet.js has the account). `fn` gets no argument, whatever
-     * the close resolves with.
+     * Close `lb`, then run `fn` once the close has LANDED (the fade finished and its `history.back()` echo arrived,
+     * which `createLightbox`'s `close()` resolves on). A fixed delay made no promise about the echo, and a dialog
+     * opened before the echo pops itself (select-sheet.js has the account). `fn` gets no argument.
      */
     const closeThen = (/** @type {any} */ lb, /** @type {() => void} */ fn) => {
         if (!lb) { fn(); return; }   // nothing to fade, so nothing to wait out
@@ -417,20 +400,18 @@ export function createDesignHeader(els, handlers, extra = {}) {
         if (els.faceName) els.faceName.textContent = name;
         if (els.eyebrow)  els.eyebrow.textContent = eyebrow;
         if (els.count)    els.count.textContent = count;
-        // The face's spans are aria-hidden — they are a styled title, not a label — so the button
-        // needs a name that says WHICH design is open. The <select> announced that for free.
-        // The name is the face's own words, in the face's order, then the action (v25.27, WCAG
-        // 2.5.3 Label in Name): a voice user says what they see. Below 760px only the design's name
-        // shows and from 760px the eyebrow and count above it too, and this one name holds both.
+        // The face's spans are aria-hidden (a styled title, not a label), so the button needs a name saying WHICH
+        // design is open. The face's own words in its order, then the action (WCAG 2.5.3 Label in Name): a voice user
+        // says what they see. Below 760px only the name shows, from 760px the eyebrow and count too; this name holds
+        // both.
         els.pickerButton?.setAttribute('aria-label', `${eyebrow}, ${count}, ${name} — choose a different design`);
         els.masthead?.classList.toggle('is-unnamed', open && !saved && !isProposal);
         els.masthead?.classList.toggle('is-proposal', isProposal);
         els.masthead?.classList.toggle('is-empty', !open);
 
         // ── who + status ──
-        // A proposal has no author to draw initials for — "S" for "Shortlist" read as a person. It
-        // gets a mark instead, and its ref (code · fingerprint) is the line under it: the one detail
-        // that matches the grid on screen to the printed sheet.
+        // A proposal has no author for initials ("S" for "Shortlist" read as a person), so it gets a mark, and its ref
+        // (code · fingerprint) is the line under it — what matches the grid on screen to the printed sheet.
         const who = isProposal
             ? { name: 'Shortlisted', role: proposals.find(d => d.id === proposalId)?.ref || 'Built-in proposal' }
             : whoCopy({ saved, updatedBy: entry?.updatedBy, currentUser });

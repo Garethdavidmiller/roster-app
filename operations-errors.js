@@ -2,9 +2,9 @@
 /**
  * operations-errors.js — the Error Log card on operations.html.
  *
- * One of the three reporting cards split out of operations-reports.js at v21.32 — see that
- * module's header for why. It awaits `sessionReady`, reads Firestore, and renders into its own
- * card by id; it touches no coordinator state and no other card.
+ * One of the three reporting cards (operations-reports.js's header says why they are split). It awaits
+ * `sessionReady`, reads Firestore, and renders into its own card by id; it touches no coordinator state and
+ * no other card.
  */
 import { sessionReady } from './session.js';
 import { formatDayMonthYear, formatClock } from './date-format.js';
@@ -26,17 +26,18 @@ function writeLine(text) {
 }
 /** Whether the notification-tap re-read below is wired — once per page. */
 let _tapRereadWired = false;
-/** Numbers each read. Two can overlap (a notification tap, a retry, the refresh after "Resolve all
- *  shown"), and only the NEWEST may paint: an older snapshot landing last would repaint the card,
- *  chip and strip with entries since resolved (whole-app review, 24 Nov 2026). */
+/**
+ * Numbers each read. Two can overlap (a notification tap, a retry, the refresh after "Resolve all shown"),
+ * and only the NEWEST may paint: an older snapshot landing last would repaint the card, chip and strip with
+ * entries since resolved.
+ */
 let _loadSeq = 0;
 /**
- * A tap on the admin's Error Log notification (v26.04, functions/error-log-notify.js) while Operations is
- * ALREADY open only changes the hash, so without this the card opened over the entries read at page
- * load — "2 new" beside a log without them, the reset-request card's Sep 2026 bug again. The page's deep
- * link (operations-app.js) opens the card and STRIPS the hash in the same event, so this reads the hash
- * the event carried (`newURL`), never `location.hash`. It lives here rather than beside that deep link
- * because the re-read must carry this card's `opts` (the header below says why), and they arrive here.
+ * A tap on the admin's Error Log notification (functions/error-log-notify.js) while Operations is ALREADY
+ * open only changes the hash, so without this the card opens over the entries read at page load — "2 new"
+ * beside a log without them. The page's deep link (operations-app.js) opens the card and STRIPS the hash in
+ * the same event, so this reads the hash the event carried (`newURL`), never `location.hash`. It lives here
+ * rather than beside that deep link because the re-read must carry this card's `opts`, and they arrive here.
  * Wired once, from the first call; a re-entry reuses it.
  * @param {object} opts  initErrorLog's own options, forwarded
  */
@@ -112,9 +113,9 @@ async function initErrorLog(opts = {}) {
             content.appendChild(note);
         }
 
-        // Resolve-all toolbar — after a bad release spikes many similar errors, clearing them one
-        // tap per row (with no refresh) is a grind. This resolves every unresolved error currently
-        // shown, then refreshes the card in place to pull the next batch (B3).
+        // Resolve-all toolbar — after a bad release spikes many similar errors, one tap per row is a grind.
+        // This resolves every unresolved error currently shown, then refreshes the card in place to pull the
+        // next batch.
         let unresolvedShown = errors.filter(e => !e.resolved);
         // Header count chip: the unresolved backlog at a glance while the card is collapsed.
         // A floor ("2+") when the query cap hid entries; empty (→ :empty hides it) at a known zero.
@@ -149,9 +150,9 @@ async function initErrorLog(opts = {}) {
                 allBtn.disabled = true;
                 allBtn.textContent = 'Resolving…';
                 bar.querySelector('.email-set-error')?.remove();
-                // The batch is captured ONCE (Nov 2026 review). A row's own Resolve finishing meanwhile
-                // replaces `unresolvedShown` with a shorter array, and matching the results by index
-                // against THAT blamed a neighbour — "try again" then re-stamped a row that had resolved.
+                // The batch is captured ONCE: a row's own Resolve finishing meanwhile replaces
+                // `unresolvedShown` with a shorter array, and matching results by index against THAT would
+                // blame a neighbour — "try again" then re-stamping a row that had resolved.
                 const batch   = unresolvedShown;
                 const count   = batch.length;
                 const results = await Promise.allSettled(batch.map(e => withSlowSaveNotice(resolveClientError(e.id))));
@@ -165,9 +166,9 @@ async function initErrorLog(opts = {}) {
                     // reset their 90-day retention clock and inflate the count.
                     const succeeded = count - failedItems.length;
                     unresolvedShown = failedItems;
-                    // Chip in step with the pruned snapshot (v18.23 review fix — this path bypassed
-                    // _syncResolveAllBtn because it sets its own "✗ N didn't resolve" button text,
-                    // so the header chip stranded on the pre-resolve count).
+                    // Chip in step with the pruned snapshot: this path sets its own "✗ N didn't resolve"
+                    // button text and so bypasses `_syncResolveAllBtn`, which would leave the header chip on
+                    // the pre-resolve count.
                     _setCountChip();
                     allBtn.disabled = !!unknown;
                     allBtn.textContent = unknown ? `${failedItems.length} not confirmed` : `✗ ${failedItems.length} didn’t resolve — try again`;
@@ -177,12 +178,10 @@ async function initErrorLog(opts = {}) {
                 }
                 content.setAttribute('aria-busy', 'true');
                 await initErrorLog(opts);   // in-place refresh — pulls the next batch, no page reload
-                // Announce on the FRESH live region, after aria-busy cleared (the refresh's
-                // finally removes it): setting it before the refresh put the message inside an
-                // aria-busy subtree that was then destroyed — screen readers heard nothing
-                // (v16.69 review fix).
-                // It names what it resolved: a slow-save diagnostic is not an error, and was counted as
-                // one here while the chip and the strip leave it out (whole-app check, 17 Nov 2026).
+                // Announce on the FRESH live region, after aria-busy cleared (the refresh's finally removes
+                // it): set before the refresh, the message sat inside an aria-busy subtree that was then
+                // destroyed, and screen readers heard nothing. It names what it resolved: a slow-save
+                // diagnostic is not an error, and the chip and the strip leave it out.
                 const freshStatus = content.querySelector('[role="status"]');
                 const diag = batch.filter(isDiagnosticEntry).length;
                 const said = [[count - diag, 'error'], [diag, 'slow-save diagnostic']]
@@ -277,14 +276,14 @@ async function initErrorLog(opts = {}) {
                 resolveBtn.addEventListener('click', async () => {
                     resolveBtn.disabled = true;
                     try {
-                        // withSlowSaveNotice (Nov 2026 review): a write the server has not answered
-                        // says so, as Admin's and Settings' do, rather than sitting on a disabled button.
+                        // withSlowSaveNotice: a write the server has not answered says so, as Admin's and
+                        // Settings' do, rather than sitting on a disabled button.
                         await withSlowSaveNotice(resolveClientError(err.id));
                         row.classList.add('error-row--resolved');
                         resolveBtn.remove();
-                        // Prune this doc from the resolve-all snapshot: without this, a later
-                        // "Resolve all shown" re-stamps it (fresh resolvedAt → a NEW 90-day
-                        // retention clock) and overcounts (v16.69 review fix).
+                        // Prune this doc from the resolve-all snapshot: without this, a later "Resolve all
+                        // shown" re-stamps it (fresh resolvedAt → a NEW 90-day retention clock) and
+                        // overcounts.
                         unresolvedShown = unresolvedShown.filter(u => u.id !== err.id);
                         _syncResolveAllBtn();
                         errStatus.textContent = `Error from ${err.memberName ?? 'unknown'} marked resolved`;
@@ -310,9 +309,9 @@ async function initErrorLog(opts = {}) {
     } catch (e) {
         console.error('[ErrorLog]', e);
         if (superseded()) return;   // a newer read owns the card, its chip and the strip
-        // The count is now UNKNOWN — clear the header chip rather than let a pre-failure count
-        // (possibly just resolved server-side) keep advertising on the collapsed card (v18.23
-        // review fix; re-looked-up because _countChip is scoped inside the try).
+        // The count is now UNKNOWN — clear the header chip rather than let a pre-failure count (possibly just
+        // resolved server-side) keep advertising on the collapsed card. Re-looked-up because _countChip is
+        // scoped inside the try.
         const _chip = document.getElementById('errorLogCountChip');
         if (_chip) _chip.textContent = '';
         opts.onWithdraw?.();   // …and the strip with it — one fact, two voices
@@ -323,9 +322,9 @@ async function initErrorLog(opts = {}) {
 }
 
 /**
- * Build the plain-text block that gets pasted into Claude for diagnosis. It carries no member's name
- * (whole-app check, 17 Nov 2026): the row shows whose error it was, and a block pasted into a chat
- * outside the app does not need to — the message, page, version, device and time are the diagnosis.
+ * Build the plain-text block that gets pasted into Claude for diagnosis. It carries no member's name: the row
+ * shows whose error it was, and a block pasted into a chat outside the app does not need to — the message,
+ * page, version, device and time are the diagnosis.
  */
 function _formatForClaude(/** @type {any} */ err) {
     const at = err.timestamp?.toDate ? err.timestamp.toDate() : null;

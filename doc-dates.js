@@ -1,38 +1,30 @@
 // @ts-check
 /**
- * doc-dates.js — the date of the latest Daily Huddle, Weekly Retail Circular and Marylebone Newsletter, as this
- * device last heard it, for the ☰ menu (owner, 27 Nov 2026: "show the issue date in the menu before opening the
- * document, so staff can tell whether it's the one they've already read").
+ * doc-dates.js — the date of the latest Daily Huddle, Weekly Retail Circular and Marylebone Newsletter, as
+ * this device last heard it, for the ☰ menu (owner, 27 Nov 2026: "show the issue date in the menu before
+ * opening the document, so staff can tell whether it's the one they've already read").
  *
  * ── WHERE EACH DATE COMES FROM ───────────────────────────────────────────────────────────────────
- *
- * Nothing here reads the server on its own. The Newsletter's date is newsletter-recency.js's, which already
- * keeps it (that module decides whether the row shows at all; this one only words it). The Huddle's is what
- * the Calendar's own Huddle listener delivers (calendar-huddle-viewer.js), and the Circular's what the
- * Calendar's once-a-load check reads (`checkLatestCircular`, the Newsletter check's twin), so every page's
- * drawer shows the dates the Calendar last heard. A device that has never heard shows no date: a date this
- * device does not know is never guessed.
+ * Nothing here reads the server on its own. The Newsletter's date is newsletter-recency.js's (which decides
+ * whether the row shows at all; this only words it), the Huddle's is what the Calendar's Huddle listener
+ * delivers (calendar-huddle-viewer.js), and the Circular's what the Calendar's once-a-load check reads
+ * (`checkLatestCircular`), so every page's drawer shows the dates the Calendar last heard. A date this device
+ * has never heard is never guessed.
  *
  * ── WHAT A DATE MEANS ────────────────────────────────────────────────────────────────────────────
- *
- * A Huddle's date is the day it plans, so it reads "for Sat 28 Nov". A Circular's or Newsletter's is its issue
- * date, "Fri 27 Nov". Another year's date carries its year.
+ * A Huddle's date is the day it plans ("for Sat 28 Nov"); a Circular's or Newsletter's is its issue date
+ * ("Fri 27 Nov"). Another year's date carries its year.
  *
  * ── A HUDDLE THE FLOW DELIVERS AFTER MIDDAY IS TOMORROW'S (owner, 27 Nov 2026) ─────────────────────
- *
  * The Power Automate flow files every Huddle under the London date its email ARRIVED, and the evening's
- * Huddle plans the next day — so the date on file is a day early for it, and the menu said "for Fri 27 Nov"
- * beside Saturday's Huddle. `huddleForDate` works out the day it is for: delivered BY THE FLOW (`uploadedBy`
+ * Huddle plans the next day. `huddleForDate` works out the day it is for: delivered BY THE FLOW (`uploadedBy`
  * is `HUDDLE_FLOW_UPLOADER`, the value functions/huddle-ingest.js writes), filed under the day it arrived,
  * and arrived at 12:00 London time or later, it is the next day's.
- *
- * ONLY THE FLOW'S. An upload BY HAND names its own day: the Operations card offers today's date and the admin
- * changes it or not, so the date on file is the one they meant — and it writes `uploadedAt` too, so a Huddle
- * put up by hand for today at 13:00 was shown "for" tomorrow. A hand upload records the member's name in
- * `uploadedBy`, and a Huddle with no `uploadedBy` at all is taken as filed: a day this device cannot work
- * out is never guessed. Any other date is taken as filed too — an older one filled in later names its own —
- * so the rule can never move a date twice. And a Huddle with no arrival time (a write still pending in
- * this device's cache) is taken as filed.
+ * ONLY THE FLOW'S. An upload BY HAND names its own day (the admin chose the date on file), though it writes
+ * `uploadedAt` too — a hand upload for today at 13:00 must not read "for" tomorrow. A Huddle with no
+ * `uploadedBy` is taken as filed (a day this device cannot work out is never guessed); so is any other date —
+ * an older one filled in later names its own — so the rule can never move a date twice; and so is a Huddle
+ * with no arrival time (a write still pending in this device's cache).
  *
  * Pure apart from `ls.js` (and newsletter-recency.js's store); the read is handed in. Tested by
  * doc-dates.test.mjs.

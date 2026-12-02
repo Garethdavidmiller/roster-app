@@ -1,39 +1,35 @@
 // @ts-check
 /**
- * paycalc-store.js — the ONE way the Pay Calculator writes or deletes a member's pay data, and the
- *   one place that refuses to while the page is unread.
+ * paycalc-store.js — the ONE way the Pay Calculator writes or deletes a member's pay data, and the one place
+ * that refuses to while the page is unread.
  *
- * Owns: whether a pay-data write may happen now (`setUnread`, `unreadNow`), the writes themselves
- *   (`paySet`, `payDel`, `paySetVerified`, `payDelVerified`, `paySetBothVerified` — ls.js's own
- *   helpers, same arguments, same answers), and reporting a refusal.
+ * Owns: whether a pay-data write may happen now (`setUnread`, `unreadNow`), the writes themselves (`paySet`,
+ * `payDel`, `paySetVerified`, `payDelVerified`, `paySetBothVerified` — ls.js's own helpers, same arguments,
+ * same answers), and reporting a refusal.
  * Does NOT own: deciding what is unread (paycalc-app.js → `loadPeriodData`, `_becomeUnread`, from
- *   paycalc-unread.js → `unreadPart`), what the page SAYS about it (paycalc-unread.js), the keys
- *   (paycalc-migrations.js and its siblings build them), or any read: a read goes to ls.js as before.
+ * paycalc-unread.js → `unreadPart`), what the page SAYS about it (paycalc-unread.js), the keys
+ * (paycalc-migrations.js and its siblings build them), or any read: a read goes to ls.js as before.
  *
- * WHY IT EXISTS (review of v27.69). "Nothing writes until a read has worked" (paycalc-unread.js rule
- * 4) was a guard in EVERY writer — the payslip's save, its clear, the setting carried into it, the
- * Settings card, the Year to Date card, the Holiday Pay Premium card — and a review still found three
- * writers that had been missed, each a way to write a default over a member's real figures. A rule
- * every writer must remember is broken by the next writer. So the rule lives HERE, once: a writer
- * that goes through this module is refused while anything is unread, whether or not it remembered.
+ * WHY IT EXISTS: "Nothing writes until a read has worked" (paycalc-unread.js rule 4) as a guard in EVERY
+ * writer still missed three writers, each a way to write a default over a member's real figures. A rule every
+ * writer must remember is broken by the next writer, so the rule lives HERE, once.
  *
  * ── THE RULES ─────────────────────────────────────────────────────────────────────────────────
  *
- * 1. EVERY PAY-DATA WRITE COMES THROUGH HERE. A key built from `pcPrefix()`/`SK` (a payslip, its
- *    calendar snapshot, a tax year's Year to Date figures and source, its premium, its back pay, the
- *    settings) is written or deleted only by these functions. `paycalc-store-parity.test.mjs` fails a
- *    paycalc*.js file that calls ls.js's write helpers itself, unless the key is a device flag or the
- *    call is one of its named, argued exemptions (a migration, a load's one-time conversion, a restore).
- * 2. WHILE ANYTHING IS UNREAD, NOTHING IS WRITTEN — and the answer says so. A refused write returns
- *    what the ls.js helper returns for a write that did not land (`false`), so a caller that already
- *    handles "not kept" (a "Not saved" line, a receipt that counts only kept writes) handles a
- *    refusal the same way, and one that ignored the answer still writes nothing.
- * 3. A REFUSAL IS REPORTED, never silent: once per key while the page stays unread, on the console
- *    (a re-price runs on every keystroke). What the MEMBER is told stays the page's: the status line
- *    already says what could not be loaded, with Try again beside it.
- * 4. A WRITER'S OWN GUARD IS KEPT WHERE IT DOES MORE THAN REFUSE — a message of its own, a status line
- *    left alone, work skipped (paycalc-unread.js rule 4 names them). It is no longer what keeps the
- *    stored figures safe: this is.
+ * 1. EVERY PAY-DATA WRITE COMES THROUGH HERE. A key built from `pcPrefix()`/`SK` (a payslip, its calendar
+ *    snapshot, a tax year's Year to Date figures and source, its premium, its back pay, the settings) is
+ *    written or deleted only by these functions. `paycalc-store-parity.test.mjs` fails a paycalc*.js file
+ *    that calls ls.js's write helpers itself, unless the key is a device flag or the call is one of its
+ *    named, argued exemptions (a migration, a load's one-time conversion, a restore).
+ * 2. WHILE ANYTHING IS UNREAD, NOTHING IS WRITTEN — and the answer says so. A refused write returns what the
+ *    ls.js helper returns for a write that did not land (`false`), so a caller that already handles "not
+ *    kept" handles a refusal the same way, and one that ignored the answer still writes nothing.
+ * 3. A REFUSAL IS REPORTED, never silent: once per key while the page stays unread, on the console (a
+ *    re-price runs on every keystroke). What the MEMBER is told stays the page's: the status line already
+ *    says what could not be loaded, with Try again beside it.
+ * 4. A WRITER'S OWN GUARD IS KEPT WHERE IT DOES MORE THAN REFUSE — a message of its own, a status line left
+ *    alone, work skipped (paycalc-unread.js rule 4 names them). It is no longer what keeps the stored figures
+ *    safe: this is.
  *
  * Pure apart from storage; tested by paycalc-store.test.mjs, on the page by e2e/paycalc-unread.spec.js.
  */

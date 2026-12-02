@@ -60,10 +60,9 @@ import { SLOW_SAVE_MS } from './slow-save.js';
 const _offlineByDefault = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 /**
- * Answers from this page's OWN write machinery (claim-retry.js): the gate refusing a write while an
- * earlier one is unconfirmed, and an account that signed out mid-write. Neither is the absence of a
- * server, whatever the browser says — read as offline, the page said "Saved in this browser" about a
- * write never issued.
+ * Answers from this page's OWN write machinery (claim-retry.js): the gate refusing a write while an earlier one is
+ * unconfirmed, and an account that signed out mid-write. Neither is the absence of a server — read as offline, the page
+ * said "Saved in this browser" about a write never issued.
  */
 const NEVER_OFFLINE = new Set([UNCONFIRMED_CODE, SIGNED_OUT_CODE]);
 
@@ -96,10 +95,10 @@ export function createDesignStore(deps) {
         throw new TypeError('createDesignStore: ownWritesSent is required (RULE 5) — a transaction would read the server before this device\'s own unsent saves');
     }
     /**
-     * Every transaction this store runs (RULE 5): this device's own queued writes first, then the
-     * server. It names the ONE design the transaction touches, so the wait can ask that record when
-     * the whole queue does not drain. A record of ours still on its way — or an undrained queue and
-     * an unreadable record — is answered as no server, so each caller takes its offline path.
+     * Every transaction this store runs (RULE 5): this device's own queued writes first, then the server. It names the
+     * ONE design touched, so the wait can ask that record when the whole queue does not drain. A record of ours still
+     * on its way — or an undrained queue and an unreadable record — is answered as no server, so each caller takes its
+     * offline path.
      */
     const runTx = async (/** @type {any[]} */ refs, /** @type {(tx: any) => Promise<any>} */ fn) => {
         if (!(await ownWritesSent(refs))) {
@@ -168,12 +167,10 @@ export function createDesignStore(deps) {
     };
 
     /**
-     * The revision a QUEUED write stamps. Not `known + 1`: that is precisely what a colleague's
-     * online save from the same revision commits, so the two collided and their next save matched ours
-     * and overwrote it unasked. Not absent either: a document with no revision restarts at 1 on its
-     * next save, and a tab left open on an old revision 1 would then match. The clock in ms is far
-     * above any counter a transaction produces, and still an int >= 1 as `firestore.rules` requires;
-     * `max` keeps it monotonic if an earlier queued write already moved the counter there.
+     * The revision a QUEUED write stamps. Not `known + 1`: a colleague's online save from the same revision commits
+     * exactly that, so their next save matched ours and overwrote it unasked. Not absent: a document with no revision
+     * restarts at 1, which a tab open on an old revision 1 would match. The clock in ms is far above any transaction
+     * counter and still an int >= 1 as `firestore.rules` requires; `max` keeps it monotonic.
      * @param {number|null} known
      */
     const queuedRevision = (known) => Math.max((known ?? 0) + 1, Date.now());
@@ -223,11 +220,8 @@ export function createDesignStore(deps) {
         },
 
         /**
-         * Create a design and ARM its baseline from the server.
-         *
-         * The read-back is what makes the first content-save guarded. Without it a just-created
-         * design carried `updatedAt: null`, the guard treated that as "nothing to compare", and a
-         * concurrent edit was clobbered silently.
+         * Create a design and ARM its baseline from the server: without the read-back a new design carried `updatedAt:
+         * null`, the guard read that as "nothing to compare", and a concurrent edit was clobbered silently.
          * @param {Record<string, unknown>} payload
          * @returns {Promise<{ id: string, updatedAt: any, queued?: boolean, settled?: Promise<Settled>, baseline: { loadedRevision: number|null, loadedUpdatedAt: number|null, baselineUnknown: boolean } }>}
          */
@@ -278,14 +272,12 @@ export function createDesignStore(deps) {
              *  baseline needs no read-back and has no window in it. */
             let committed = 0;
             if (forcing) {
-                // ── WHAT THE USER ACTUALLY CONSENTED TO ── "Replace THE VERSION I WAS SHOWN", not whatever
-                // exists when the button is pressed (Alice approves replacing Bob's R2 while Charlie saves
-                // R3; an unconditional write destroys R3 unseen). So the approved revision is re-checked
-                // INSIDE the transaction — a compare-and-set, not a second kind of write — and anything else
-                // is a fresh conflict.
-                // A DELETE was never consented to: `docPayload` has no `deletedAt`, so an unguarded force
-                // would resurrect a binned design. A document gone ENTIRELY (purged meanwhile) takes the same
-                // exit; "save mine as new" is right for both.
+                // ── WHAT THE USER ACTUALLY CONSENTED TO ── "Replace THE VERSION I WAS SHOWN", not whatever exists when
+                // the button is pressed (Alice approves replacing Bob's R2 while Charlie saves R3; an unconditional
+                // write destroys R3 unseen). So the approved revision is re-checked INSIDE the transaction — a
+                // compare-and-set — and anything else is a fresh conflict. A DELETE was never consented to
+                // (`docPayload` has no `deletedAt`, so a force would resurrect a binned design), nor was a document
+                // purged meanwhile; "save mine as new" is right for both.
                 let deletedData = null;
                 let gone = false;
                 /** @type {{by: string, at: any, rev: number|null}|null} */
@@ -337,11 +329,10 @@ export function createDesignStore(deps) {
                 const updatedAt = await readStamp(ref);
                 return { status: 'saved', updatedAt, baseline: baselineAfterCommit(committed) };
             }
-            // THE TRANSACTION IS TRIED FIRST EVEN WHEN THE BROWSER ALREADY SAYS OFFLINE, deliberately.
-            // It costs six to ten seconds of "Saving…" on a device that really is offline (the SDK's
-            // back-off), but `navigator.onLine` is the browser's view, not Firestore's, and a wrong
-            // "offline" may not buy the path rule 2 keeps for the absence of a server. (Create and
-            // delete, with no read to serialise, ask `offlineNow()` first.) `rename` tries first too.
+            // THE TRANSACTION IS TRIED FIRST EVEN WHEN THE BROWSER SAYS OFFLINE: it costs six to ten seconds of
+            // "Saving…" on a truly offline device, but `navigator.onLine` is the browser's view, not Firestore's, and a
+            // wrong "offline" must not buy the path rule 2 keeps for no server. (Create and delete, with no read to
+            // serialise, ask `offlineNow()` first.) `rename` tries first too.
             try {
                 await withClaimRetry(() => runTx([ref], async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                     const snap = await tx.get(ref);
@@ -368,17 +359,15 @@ export function createDesignStore(deps) {
                 if (e?.message === 'concurrent-edit') return { status: 'conflict', conflict: e.conflict };
                 // RULE 2. Only the absence of a server may take the unserialised path.
                 if (!isOffline(e)) throw err;
-                // Offline still CONSULTS what we hold before writing (usually IndexedDB): it proves
-                // nothing about the server, but can carry a deletion or a co-editor's save that
-                // reached this device first. A blind write over a design our cache says was deleted
-                // would resurrect it on sync — what `deleted-elsewhere` exists to prevent.
+                // Offline still CONSULTS what we hold before writing: it proves nothing about the server, but can carry
+                // a deletion or a co-editor's save that reached this device first — and a blind write over a design our
+                // cache says was deleted would resurrect it on sync.
                 try {
                     const cached = await cacheRead(ref);
-                    // NOT EXISTING here is the read KNOWING it was removed for good: through
-                    // `getDocFromCache`, the cache's own record of the deletion; through plain `getDoc`,
-                    // only a server answer, because offline `getDoc` rejects for a document it does not
-                    // hold, a known deletion included (`cacheRead`). A read that cannot tell lands in the
-                    // catch below, and the write is queued with nothing to consult.
+                    // NOT EXISTING here is the read KNOWING it was removed for good: via `getDocFromCache`, the cache's
+                    // own record; via plain `getDoc`, only a server answer, since offline `getDoc` rejects for a
+                    // document it does not hold (`cacheRead`). A read that cannot tell lands in the catch below, and
+                    // the write is queued with nothing to consult.
                     if (!cached.exists()) return { status: 'deleted-elsewhere', deletedData: null };
                     if (isDeleted(cached.data())) {
                         return { status: 'deleted-elsewhere', deletedData: cached.data() };
@@ -435,21 +424,19 @@ export function createDesignStore(deps) {
                         ? liveRev === preRevision
                         : canAdvanceBaseline(seen.updatedAt?.toMillis?.() ?? null, preBaseline);
                     committed = nextRevision(snap.data());
-                    // On a STALE baseline the name and the revision are written and the "last saved
-                    // by" is not: the content under this rename is a colleague's save we never took
-                    // in, and signing it as ours made our next conflict dialog name US as the one
-                    // whose version would be replaced — so we replaced theirs believing it our own.
-                    // The revision still moves, which is all the guard needs.
+                    // On a STALE baseline the name and revision are written, not "last saved by": the content under
+                    // this rename is a colleague's save we never took in, and signing it as ours made our next conflict
+                    // dialog name US — so we replaced theirs believing it ours. The revision still moves, all the guard
+                    // needs.
                     tx.set(ref, baselineFresh
                         ? { name, revision: committed, updatedAt: serverTimestamp(), updatedBy: by }
                         : { name, revision: committed }, { merge: true });
                 }));
             } catch (err) {
                 if (!isOffline(err)) throw err;
-                // A queued rename is fine — it is small and non-destructive — but nothing verified
-                // the server, so the baseline may not move (RULE 3). It moves the REVISION, though:
-                // left alone, a colleague holding the current one saved over the new name unasked.
-                // And like any unverified rename it does not sign the content as ours (above).
+                // A queued rename is fine (small, non-destructive), but nothing verified the server, so the baseline
+                // may not move (RULE 3). The REVISION moves, though, or a colleague holding the current one saves over
+                // the new name unasked; and it does not sign the content as ours (above).
                 baselineFresh = false;
                 /** @type {import('firebase/firestore').DocumentSnapshot|null} */ let snap = null;
                 try { snap = await cacheRead(ref); }
@@ -478,13 +465,10 @@ export function createDesignStore(deps) {
         },
 
         /**
-         * Soft-delete. A MERGE, never a replace: the patterns we hold may be a stale copy of a
-         * co-designer's newer version, and deleting is not a reason to overwrite them.
-         *
-         * IT ASKS WHAT IS THERE FIRST, inside the write (rule 1). A blind merge overwrote who deleted an
-         * already-binned design and when, or wrote a skeleton the rules refuse over one removed for
-         * good. Neither is a failure, so both come back as what was found (`already-deleted`, with
-         * `deletedData`; `gone`), with nothing written.
+         * Soft-delete. A MERGE, never a replace: the patterns we hold may be a stale copy of a co-designer's newer
+         * version. IT ASKS WHAT IS THERE FIRST, inside the write (rule 1): a blind merge overwrote who binned an
+         * already-binned design and when, or wrote a refused skeleton over one removed for good. Neither is a failure,
+         * so both return what was found (`already-deleted` with `deletedData`; `gone`), nothing written.
          * @param {string} id @param {string} by
          * @returns {Promise<{ queued: boolean, status: 'deleted'|'already-deleted'|'gone', deletedData?: any }>}
          */
@@ -523,13 +507,11 @@ export function createDesignStore(deps) {
         },
 
         /**
-         * The AUTOMATIC move to the bin (designs drawn for the previous link length). Unlike
-         * `softDelete`, nobody pressed anything: the decision was made from a list read earlier,
-         * possibly from the offline cache, and a colleague may have restored or redrawn the design
-         * since. So the rule is asked again INSIDE the transaction (this module's rule 1), and a
-         * design that no longer matches it is left alone. A transaction also never QUEUES offline —
-         * it fails, and the next open asks again — where a plain merge would sit in the write queue
-         * and land days later over whatever the design had become.
+         * The AUTOMATIC move to the bin (designs drawn for the previous link length). Nobody pressed anything: the
+         * decision came from an earlier list, possibly cached, and a colleague may have restored or redrawn the design
+         * since. So the rule is asked again INSIDE the transaction (rule 1), and a design no longer matching is left
+         * alone. A transaction never QUEUES offline — it fails, and the next open asks again — where a plain merge
+         * would land days later over whatever the design had become.
          * @param {string} id @param {string} by @param {(data: any) => boolean} stillMatches
          * @returns {Promise<'moved'|'skipped'>}
          */
@@ -546,23 +528,18 @@ export function createDesignStore(deps) {
         },
 
         /**
-         * Restore from the bin, clearing the two fields with `deleteField()` on a merge — a full
-         * replace would push our load-time copy over whatever the design carried when it was
-         * deleted. Re-arms the baseline, which matters MORE here than for a new design: this is an
-         * old document a co-editor may still hold open.
-         * Returns `{ status }`: `ok` with the new revision AND `data` — the name, patterns and window
-         * the transaction read, which the caller must build the restored design from (never from
-         * its bin row) — or `gone` when somebody removed the design for good in the meantime, so
-         * the workspace can say what happened instead of blaming the network for a state no retry
-         * will change.
+         * Restore from the bin, clearing the two fields with `deleteField()` on a merge — a full replace would push our
+         * load-time copy over the design as deleted. Re-arms the baseline, mattering MORE than for a new design: an old
+         * document a co-editor may still hold open. Returns `{ status }`: `ok` with the new revision AND `data` (what
+         * the transaction read, which the caller must build the restored design from — never its bin row), or `gone`
+         * when removed for good meanwhile, so the workspace says what happened instead of blaming the network.
          * @param {string} id @param {string} by
          */
         async restore(id, by) {
             const ref = refFor(id);
-            // A restore BUMPS the revision, in a transaction, and hands the number back: otherwise the
-            // restorer's next save prompts "someone else saved this" about their own restore — and a
-            // false conflict is exactly what teaches people to click through the one prompt that
-            // protects them.
+            // A restore BUMPS the revision, in a transaction, and hands it back: otherwise the restorer's next save
+            // prompts "someone else saved this" about their own restore — and false conflicts teach people to click
+            // through the one prompt that protects them.
             let committed = 0;
             /** @type {{name: any, patterns: any, window: any}|null} */
             let content = null;
@@ -601,12 +578,10 @@ export function createDesignStore(deps) {
         },
 
         /**
-         * Permanent delete — the only hard delete left in the workspace, and transactional for the
-         * reason that applies to every human-pressed destructive button: the row that was pressed
-         * may be stale. A restores, B presses Remove for good on a list loaded before that, and a
-         * design somebody deliberately rescued is destroyed with no undo. Reading inside the
-         * transaction makes the decision and the deletion inseparable; offline it simply fails,
-         * which is the right way for a permanent delete to fail.
+         * Permanent delete — the only hard delete left, transactional because the pressed row may be stale: A restores,
+         * B presses Remove for good on an older list, and a rescued design is destroyed with no undo. Reading inside
+         * the transaction makes decision and deletion inseparable; offline it simply fails, the right way for a
+         * permanent delete to fail.
          * @param {string} id
          * @returns {Promise<'removed'|'gone'|'restored-elsewhere'>}
          */

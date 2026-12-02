@@ -31,8 +31,8 @@
  * transaction. A resent create arrives as an UPDATE, which the rules refuse (firestore.rules → alUploads), so
  * the id is minted once per Save (`newUploadLogId`) before its first write, and a run that finds the log
  * writes nothing. Logs older than last year are pruned (`pruneUploadLogs`; only this year's and last year's
- * sheets can be saved — `saveRefusal`), unawaited: an unanswered batch held the card on "Saving…". Each
- * attempt builds its own batch (a batch commits once). Checks read this year's AND last year's logs
+ * sheets can be saved — `saveRefusal`), unawaited, so an unanswered batch cannot hold the card on "Saving…".
+ * Each attempt builds its own batch (a batch commits once). Checks read this year's AND last year's logs
  * (`readUploadLogs`).
  *
  * ── UNDO TAKES BACK ONLY WHAT IS STILL THE SAVE'S OWN ── `planUndo` keeps any day changed since. A change
@@ -41,11 +41,11 @@
  * AN UNDO FROM A PAGE THAT IS OUT OF DATE WRITES NOTHING: the log is re-read from the server first
  * (`readUndoneAt`); already undone → nothing written (`logged: 'already'`); unreadable → nothing sent
  * (`LOG_UNREAD`).
- * AN UNDO CUT SHORT IS FINISHED BY PRESSING IT AGAIN (15 Nov 2026): the mark is made whenever an Undo runs to
- * its end with anything to mark, and takes back every Save day now gone, whoever removed it (a day kept
- * because somebody changed it stays theirs). Days put back carry the log's mark (`uploadId`), so a repeat
- * press counts them as put back (`planUndo` → `already`) — unmarked, a removing Save's Undo could never
- * finish. `removedReplaced` days come back with their `replacedType`.
+ * AN UNDO CUT SHORT IS FINISHED BY PRESSING IT AGAIN: the mark is made whenever an Undo runs to its end with
+ * anything to mark, and takes back every Save day now gone, whoever removed it (a day kept because somebody
+ * changed it stays theirs). Days put back carry the log's mark (`uploadId`), so a repeat press counts them as
+ * put back (`planUndo` → `already`) — unmarked, a removing Save's Undo could never finish. `removedReplaced`
+ * days come back with their `replacedType`.
  * `fromAbsence` leave (owner, 29 Nov 2026) is rewritten as the absence at its fixed id, checked, counted in
  * `undone`; no mark (the rules take one on leave alone), so a repeat press knows it by shape. `fromShift`
  * likewise (`reshifted`); a roster-upload shift comes back manual.
@@ -60,7 +60,7 @@
  * cancelled it after the check; logged as this Save's, Undo would bring it back. So removed rows must exist
  * on the first attempt (`mustExistFirst`); gone → refused by date, the person stops, the day stays out of the
  * log (`exclude`). The part's OTHER removals are logged only if the post-Save read finds a record of that
- * part with this Save's id (`landedWrites`; 30 Nov 2026).
+ * part with this Save's id (`landedWrites`).
  *
  * ── NOTHING HERE QUOTES A NAME INTO A LOG ── Only an error's code goes to `console`: on a shared PC whoever
  * opens the developer tools next could read every line.

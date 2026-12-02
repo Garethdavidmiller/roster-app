@@ -6,11 +6,9 @@
  *   remembering which record that was (`drawnRecords` — what a staged removal is compared with), and
  *   keeping the four things that depend on a row's current type in step with it — the RDW warning,
  *   the Spare submenu mode (Spare pressed at once on a Spare-only day, admin-day-pills.js), the
- *   swapped-day question, and the overwrite badge. And, since the iPhone
- *   audit (Nov 2026), a row's staged state
- *   AS DATA: `isStagedRow` (the one test of "is this row staged?") and the reading and putting back
- *   of a week's staged rows that a kept draft is made of (`readWeekDraft` / `applyWeekDraft`,
- *   unsaved-draft.js).
+ *   swapped-day question, and the overwrite badge. And a row's staged state AS DATA: `isStagedRow`
+ *   (the one test of "is this row staged?") and the reading and putting back of a week's staged rows
+ *   that a kept draft is made of (`readWeekDraft` / `applyWeekDraft`, unsaved-draft.js).
  * Does NOT own: which rows exist, which week is shown, the bulk bar, the draft's storage, or any save.
  * Edit here for: a new per-row control, or a change to what an active/inactive row shows. A new
  *   per-row control that a save reads must be read and put back here too, or a restored draft
@@ -18,26 +16,14 @@
  *
  * ── WHY IT IS ITS OWN MODULE ──────────────────────────────────────────────────────────
  *
- * `admin-week-editor.js` had reached its ratchet cap of 950 lines with ZERO headroom, so the next
- * change to the Admin week grid — any change — would have had to pay for an extraction first. That
- * is the worst moment to choose one: under a hard stop, the cheapest cut wins rather than the right
- * one. So it was taken deliberately, with nothing pending.
+ * This cluster needs NO injected dependencies. It imports the shift-type table, the Other-day grammar, the
+ * status helper and the record comparison (override-compare.js), all pure — every function takes a row
+ * element and reads the DOM under it. That is what a seam looks like: the functions here do not know the
+ * editor exists. (The bulk bar, the obvious seam, would have needed seven injected services; a boundary that
+ * has to be told about seven things is not a boundary.)
  *
- * TWO CANDIDATES WERE MEASURED, AND THE OBVIOUS ONE LOST. The bulk bar looks like the natural
- * seam — its own strip of UI, its own `bulk*` ids, its own state — but moving it needs SEVEN
- * injected dependencies (`showError`, `showSuccess`, `markChanged`, `activateRow`, `deactivateRow`,
- * `updateSaveBtn`, `memberDateMap`) for 181 lines. A boundary that has to be told about seven
- * things is not a boundary; it is a cut made to create room, which is exactly what this extraction
- * was trying to avoid. (It did leave later, 28 Nov 2026, for admin-bulk-bar.js — by then told four
- * things, because the row functions it needed were importable from here.)
- *
- * This cluster needs NONE. It imports the shift-type table, the Other-day grammar, the status helper
- * and the record comparison (override-compare.js, v26.08), all pure, and nothing else — every function
- * takes a row element and reads the DOM under it. That is what a seam looks like: the functions here do
- * not know the editor exists.
- *
- * Keep it that way. If something in here starts needing the editor's state or its injected
- * services, the seam has moved and this module is the wrong home for it.
+ * Keep it that way. If something in here starts needing the editor's state or its injected services, the seam
+ * has moved and this module is the wrong home for it.
  */
 
 import { TYPES } from './admin-shift-types.js';
@@ -45,10 +31,13 @@ import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { setStatus } from './status-text.js';
 import { keptRecord, sameKeptRecord } from './override-compare.js';
 
-/** The saved record each row was DRAWN from, by row (v25.89, external review). A load that lands while
- *  edits are staged updates the cache and deliberately leaves the grid alone, so the cache can hold a
- *  colleague's newer record for a day whose row still shows the old one — and a removal compared with
- *  the cache deleted it. It is compared with what its row SHOWED instead. @type {WeakMap<Element, any>} */
+/**
+ * The saved record each row was DRAWN from, by row. A load that lands while edits are staged updates the
+ * cache and leaves the grid alone, so the cache can hold a colleague's newer record for a day whose row still
+ * shows the old one — a removal compared with the cache would delete it. It is compared with what its row
+ * SHOWED instead.
+ * @type {WeakMap<Element, any>}
+ */
 const _drawnFrom = new WeakMap();
 
 /**
@@ -86,10 +75,9 @@ export function drawnDays(grid) {
 
 /**
  * A base shift as a manager reads it in the week grid's warning: an Other-family day by its full word
- * ("Training", with its times if it has any), a spare day as "Spare", anything else — a time — as its
- * value. The warning printed the raw code, so a manager ticking RDW on one of a trainee's days read
- * "Originally rostered TRG this day" (6 Nov 2026 review), and on a spare week "SPARE" (7 Nov).
- * `OTHER_FLAVOURS` is the one table of the Other words; "Spare" is the grid's own badge word.
+ * ("Training", with its times if it has any), a spare day as "Spare", anything else — a time — as its value.
+ * Never the raw code ("Originally rostered TRG this day" meant nothing to a manager). `OTHER_FLAVOURS` is the
+ * one table of the Other words; "Spare" is the grid's own badge word.
  * @param {string} baseShift
  * @returns {string}
  */
@@ -116,11 +104,10 @@ export function _syncOtherRdwWarn(row) {
 }
 
 /**
- * Reflect a "Spare" choice inside the Other submenu (v15.57 — Spare moved under Other).
- * Spare is a fixed placeholder: no RDW, no times. Reuse the `.fixed-type` machinery to hide
- * the time inputs (and show "No time needed"), and `.other-spare` to hide the RDW tick + hint.
- * Picking any Other-family flavour clears it (Other days keep their optional times). The collector
- * reads the active flavour and, when it's SPARE, writes a `spare_shift`/'SPARE' override.
+ * Reflect a "Spare" choice inside the Other submenu. Spare is a fixed placeholder: no RDW, no times. Reuse
+ * the `.fixed-type` machinery to hide the time inputs (and show "No time needed"), and `.other-spare` to hide
+ * the RDW tick + hint. Picking any Other-family flavour clears it (Other days keep their optional times). The
+ * collector reads the active flavour and, when it's SPARE, writes a `spare_shift`/'SPARE' override.
  * @param {HTMLElement} row
  */
 export function _syncOtherSpareMode(row) {
@@ -178,9 +165,9 @@ export function _activateRow(row, checkbox, pills, startEl, endEl, type) {
             if (spare) { spare.classList.add('active'); spare.setAttribute('aria-pressed', 'true'); }
         }
         _syncOtherRdwWarn(row);
-        // Re-selecting Other must re-apply a Spare chip still active from before (review A18) —
-        // the strip above just removed `other-spare`, so times and the RDW tick reappeared for a
-        // row the collector will save as Spare.
+        // Re-selecting Other must re-apply a Spare chip still active from before — the strip above just
+        // removed `other-spare`, so times and the RDW tick reappeared for a row the collector will save as
+        // Spare.
         if (type === 'other') _syncOtherSpareMode(row);
     }
     _syncAlSwap(row);
@@ -188,14 +175,12 @@ export function _activateRow(row, checkbox, pills, startEl, endEl, type) {
 }
 
 /**
- * The rest-day warning (owner, 30 Nov 2026; the swapped-day question from v23.75) follows the row's
- * state, on EVERY path that changes it — the pill, bulk apply, the checkbox and the bulk tick buttons
- * (review A6). It lived in the pill handler alone, so bulk-applied leave on a rest day was refused at
- * Save with the question still hidden, and an old answer survived an untick into the next pick. Shown
- * for staged leave on a day `restDayLeaveDates` warns about; hidden AND cleared otherwise, because a
- * stale acceptance would charge the next pick. A prefilled (saved, untouched) row is not being booked,
- * so it is not warned. Bulk apply goes through here too, so leave applied to ticked rest days shows the
- * warning UNACCEPTED: the bulk bar cannot accept it for them.
+ * The rest-day warning (owner, 30 Nov 2026) follows the row's state on EVERY path that changes it — the pill,
+ * bulk apply, the checkbox and the bulk tick buttons. Left to the pill handler alone, bulk-applied leave on a
+ * rest day was refused at Save with the question still hidden. Shown for staged leave on a day
+ * `restDayLeaveDates` warns about; hidden AND cleared otherwise, because a stale acceptance would charge the
+ * next pick. A prefilled (saved, untouched) row is not being booked, so it is not warned. Leave bulk-applied
+ * to ticked rest days shows the warning UNACCEPTED: the bulk bar cannot accept it for them.
  * @param {HTMLElement} row
  */
 export function _syncAlSwap(row) {
@@ -220,9 +205,8 @@ export function _syncAlSwap(row) {
 export function _syncOverwriteBadge(row) {
     const badge = row.querySelector('.overwrite-badge');
     if (!badge) return;
-    // setStatus, not a bare assignment: the badge's initial markup already wraps its
-    // glyph in an `aria-hidden` span, and repainting it here used to replace that with a bare
-    // '⚠ Updating' — so the row announced "warning sign Updating" from the second paint onwards.
+    // setStatus, not a bare assignment: the badge's markup wraps its glyph in an `aria-hidden` span, and a
+    // bare repaint made the row announce "warning sign Updating".
     setStatus(badge, row.classList.contains('prefilled-existing') ? '✓ Saved'
         : row.dataset.type ? '⚠ Updating'
         : '⚠ Removing');
@@ -230,14 +214,14 @@ export function _syncOverwriteBadge(row) {
 
 // ── A SAVED RECORD THE DAY NO LONGER TAKES CAN STILL BE REMOVED (owner, 20 Nov 2026: "Fix") ─────────
 //
-// A saved day is removed by selecting its type again (or ✕ in Saved Changes). A record saved before
-// a day refused its type — a Spare on Boxing Day from before v26.38, a legacy Sunday leave — sat under
-// a pill `restrictDayPills` had turned OFF, so the tap did nothing. The held pill is turned back on for
-// that ONE act: pressed again it clears the row, and the moment it is not the row's type it is off
-// again, so it can never be picked afresh, a kept draft cannot put a choice back on it (`applyRowDraft`),
-// and on 25/26 December the Other chips behind it are off too (`restrictDayPills`). Editing the held
-// record's own times is still possible: Save's day rules (`checkDayRules`, the Sunday save) answer that.
-// The reason stays on the pill, with how to remove the record.
+// A saved day is removed by selecting its type again (or ✕ in Saved Changes). A record saved before a day
+// refused its type — a Spare on Boxing Day, a legacy Sunday leave — sits under a pill `restrictDayPills`
+// turned OFF, so the tap would do nothing. The held pill is turned back on for that ONE act: pressed again it
+// clears the row, and the moment it is not the row's type it is off again, so it can never be picked afresh,
+// a kept draft cannot put a choice back on it (`applyRowDraft`), and on 25/26 December the Other chips behind
+// it are off too (`restrictDayPills`). Editing the held record's own times is still possible: Save's day
+// rules (`checkDayRules`, the Sunday save) answer that. The reason stays on the pill, with how to remove the
+// record.
 
 /** Turn the held record's own pill back on, if the day has it off, so selecting it again removes it.
  *  @param {NodeListOf<Element>} pills */
@@ -266,14 +250,14 @@ function _offAgainUnlessHeld(pills) {
 }
 
 /**
- * Draw a row in the state its saved record puts it in — the record's type, Other flavour, RDW tick and
- * times — marked as an untouched prefill, from a clean row, so it also puts back a row edited since.
- * A Spare record shows as Other → Spare (v15.57: there is no top-level Spare pill), and an Other day is
- * read through its grammar: a naive `value.split('-')` would shred 'TRG RDW 08:00-16:00'.
+ * Draw a row in the state its saved record puts it in — the record's type, Other flavour, RDW tick and times
+ * — marked as an untouched prefill, from a clean row, so it also puts back a row edited since. A Spare record
+ * shows as Other → Spare (there is no top-level Spare pill), and an Other day is read through its grammar: a
+ * naive `value.split('-')` would shred 'TRG RDW 08:00-16:00'.
  *
- * UNTICKED (owner, 10 Nov 2026): a tick means the manager chose the day for "Apply to ticked days" on
- * this visit, and a saved change is not that. A saved day opened ticked, so Apply re-typed it unasked,
- * and the only way to leave it out — unticking — also staged its deletion.
+ * UNTICKED (owner, 10 Nov 2026): a tick means the manager chose the day for "Apply to ticked days" on this
+ * visit, and a saved change is not that — opened ticked, Apply re-typed it unasked, and unticking it also
+ * staged its deletion.
  * @param {HTMLElement} row
  * @param {{ id?: string, type: string, value?: string }} existing  the record that wins the day
  */
@@ -358,11 +342,11 @@ export function _deactivateRow(row, checkbox, pills, startEl, endEl) {
     _syncOverwriteBadge(row);
 }
 
-// ── A ROW'S STAGED STATE AS DATA (iPhone audit, Nov 2026) ─────────────────────────────────────────
+// ── A ROW'S STAGED STATE AS DATA ─────────────────────────────────────────────────────────────────
 //
-// A kept draft (unsaved-draft.js) is the staged rows of one week, read off the grid when the page is
-// hidden and put back on the next load. Both halves are here, beside the two states they read and
-// recreate, so a new per-row control is read and restored in the same place it is drawn.
+// A kept draft (unsaved-draft.js) is the staged rows of one week, read off the grid when the page is hidden
+// and put back on the next load. Both halves are here, beside the two states they read and recreate, so a new
+// per-row control is read and restored in the same place it is drawn.
 
 /**
  * Is this row STAGED — a change, or a removal, that Save would write? The one test of it: a row given
@@ -413,10 +397,10 @@ export function applyRowDraft(row, d) {
     const endEl    = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-end'));
     const pill = /** @type {HTMLButtonElement|undefined} */ ([...pills].find(p => /** @type {HTMLElement} */ (p).dataset.type === d.type));
     // A pill on only to REMOVE a saved record the day no longer takes (`_onToRemove`) offers that, and
-    // nothing a draft could put back (review, 20 Nov 2026) — the day's rule is what the pill was off for.
+    // nothing a draft could put back — the day's rule is what the pill was off for.
     if (d.remove ? !row.dataset.existingId : (!pill || pill.disabled || pill.dataset.removeOnly === '1')) return false;
-    // …nor an Other flavour the row has turned off (a Spare on Christmas Day, owner 19 Nov 2026): put
-    // back pressed, it read as available and Save then refused it (review, 20 Nov 2026).
+    // …nor an Other flavour the row has turned off (a Spare on Christmas Day, owner 19 Nov 2026): put back
+    // pressed, it read as available and Save then refused it.
     if (d.type === 'other' && d.flavour) {
         const chip = /** @type {HTMLButtonElement|null} */ ([...row.querySelectorAll('.other-flavour-btn')]
             .find(b => /** @type {HTMLElement} */ (b).dataset.flavour === d.flavour) ?? null);
@@ -450,11 +434,10 @@ export function applyRowDraft(row, d) {
 }
 
 /**
- * Every staged row of the week on screen, as the draft keeps it: each with `was`, the saved record
- * the row was edited over, whole (`keptRecord`, override-compare.js), so a restore can tell when that
- * has changed since. The record the row was DRAWN from, never the cache's: a load that lands while
- * edits are staged leaves the rows alone (`_drawnFrom`), so the cache can already hold a colleague's
- * newer record, and keeping THAT as the baseline put the old edit back over it.
+ * Every staged row of the week on screen, as the draft keeps it: each with `was`, the saved record the row
+ * was edited over, whole (`keptRecord`, override-compare.js), so a restore can tell when that has changed
+ * since. The record the row was DRAWN from, never the cache's (`_drawnFrom`): the cache can already hold a
+ * colleague's newer record, and keeping THAT as the baseline puts the old edit back over it.
  * @param {ParentNode} grid
  * @returns {RowDraft[]}
  */
@@ -505,12 +488,11 @@ export function keptWeekDraft(rows, sending, member) {
 }
 
 /**
- * What is still UNSAVED in a kept week (unsaved-draft.js, rule 6), or null when nothing is. A draft
- * kept while a save was in flight carries what that save was sending (`sending`, from `sendingDays`).
- * A row whose day now holds exactly what the save was writing — or whose deleted record is gone — is
- * the member's own save, landed: not unsaved work, and offering it back drew "Restore your unsaved
- * changes?" and then "changed since" about it. Every other row is still unsaved, whatever became of
- * the save: one held only in memory, or a transaction the page abandoned, landed nowhere.
+ * What is still UNSAVED in a kept week (unsaved-draft.js, rule 6), or null when nothing is. A draft kept
+ * while a save was in flight carries what that save was sending (`sending`, from `sendingDays`). A row whose
+ * day now holds exactly what the save was writing — or whose deleted record is gone — is the member's own
+ * save, landed: not unsaved work, never offered back as "changed since". Every other row is still unsaved,
+ * whatever became of the save: one held only in memory, or a transaction the page abandoned, landed nowhere.
  * @param {any} data  the draft's data, as read back from storage: `{ rows, sending? }`
  * @param {(date: string) => any} recordOn  the record each day holds now (`buildMemberDateMap`)
  * @param {(id: string) => boolean} stillHeld  whether a record with that id is still there
@@ -534,10 +516,10 @@ export function unsavedWeekDraft(data, recordOn, stillHeld) {
 }
 
 /**
- * Is the record a day holds now still the one a kept row was edited over? Compared whole, by the rule
- * a save uses (`sameKeptRecord`). A row kept before v26.08 carries `id|type|value` instead of the
- * record; it is compared as it was then, for the one day such a draft can live (unsaved-draft.js
- * rule 4) — refusing it would name days that had not changed as "changed since".
+ * Is the record a day holds now still the one a kept row was edited over? Compared whole, by the rule a save
+ * uses (`sameKeptRecord`). An older draft carries `id|type|value` instead of the record; it is compared that
+ * way for the one day such a draft can live (unsaved-draft.js rule 4) — refusing it would name unchanged days
+ * as "changed since".
  * @param {any} was  the row's kept `was`
  * @param {any} now  the record on that day now, or nothing
  * @returns {boolean}

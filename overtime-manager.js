@@ -56,12 +56,9 @@ export function renderWeekDetail(host, win, data,
     { dates, now, grade: initialGrade = 'ALL', onGrade, day: initialDay = 'ALL', onDay, onRefresh, onAsk,
         refreshFailed = false, printedAt = now }) {
     /**
-     * The grade currently in view. `ALL` is not a grade — no participant can carry it as one.
-     *
-     * IT SURVIVES A WEEK SWITCH, BECAUSE IT IS ABOUT THE REVIEWER, NOT THE WEEK — a clerk working the
-     * CEA line stays on it. The DAY deliberately does not persist (its values are this window's dates).
-     * The choice is held by the coordinator rather than a module-level variable, which no reload
-     * clears and no test can reset.
+     * The grade in view (`ALL` is not a grade). IT SURVIVES A WEEK SWITCH — it is about the reviewer, not the week; a
+     * clerk working the CEA line stays on it. The DAY does not persist (its values are this window's dates). Held by
+     * the coordinator, not a module variable that no reload clears and no test can reset.
      */
     // …but only a grade THIS week's frozen population holds — otherwise "0 of 0" with no strip to
     // recover from, so it degrades to ALL. `onGrade` is not called: the choice comes back on the next
@@ -70,10 +67,8 @@ export function renderWeekDetail(host, win, data,
         || gradesPresent((data.participants || []).filter(p => !isWithdrawn(p))).includes(initialGrade))
         ? initialGrade : 'ALL';
     /**
-     * The day currently in view — `ALL`, or one of the window's dates. A handed-back day that is
-     * not one of THIS window's dates falls back to `ALL` rather than filtering every panel to a
-     * date the week does not contain — a coordinator bug upstream must degrade to the whole week,
-     * never to an empty one.
+     * The day in view — `ALL`, or one of the window's dates. A handed-back day not in THIS window falls back to `ALL`:
+     * an upstream bug must degrade to the whole week, never an empty one.
      */
     let day = (initialDay === 'ALL' || dates.includes(initialDay)) ? initialDay : 'ALL';
     paint();
@@ -127,10 +122,8 @@ export function stampPrinted(host, nowMs) {
 }
 
 /**
- * Wire the Copy-summary control — the clerk's bridge to wherever the rostering conversation
- * actually happens (email, the rostering system, a phone call with a pen). Clipboard only; the
- * summary text itself is `weekAvailabilitySummary` (overtime-format.js), where its three-sections
- * rule is argued and tested.
+ * Wire Copy summary — the clerk's bridge to wherever the rostering conversation happens. Clipboard only; the text is
+ * `weekAvailabilitySummary` (overtime-format.js), where its three-sections rule is argued and tested.
  * @param {HTMLElement} host @param {() => string} summaryText
  */
 function wireCopy(host, summaryText) {
@@ -170,11 +163,8 @@ function wireRefresh(host, onRefresh) {
 }
 
 /**
- * The grades present in THIS window's frozen population, in roster order.
- *
- * DERIVED, never a fixed list: a hardcoded set would offer a chip that filters to an empty page and
- * omit a grade added later. Participants arrive sorted by `rosterOrder`, so first appearance is
- * roster order.
+ * The grades present in THIS window's frozen population, in roster order. DERIVED, never a fixed list, which would
+ * offer a chip filtering to an empty page and omit a grade added later. Participants arrive sorted by `rosterOrder`.
  * @param {any[]} participants
  */
 function gradesPresent(participants) {
@@ -192,13 +182,9 @@ function ofGrade(participants, grade) {
 }
 
 /**
- * When this window's population was FROZEN — the earliest participant's creation instant.
- *
- * A DENOMINATOR THAT MOVES OVERNIGHT MUST SAY SO: the nightly top-up can turn "1 of 1" into "1 of 2"
- * with nothing on screen accounting for it. Everybody frozen at creation shares one batch's commit
- * timestamp, so the earliest is the freeze instant. Derived rather than stored.
- *
- * Returns 0 when it cannot be established — "nobody was added late", the quiet direction.
+ * When this window's population was FROZEN — the earliest participant's creation instant. A DENOMINATOR THAT MOVES
+ * OVERNIGHT MUST SAY SO: the nightly top-up can turn "1 of 1" into "1 of 2" unexplained. Everybody frozen at creation
+ * shares one batch timestamp. Derived, not stored. 0 when unknown — "nobody was added late", the quiet direction.
  * @param {any[]} participants
  * @returns {number}
  */
@@ -234,17 +220,15 @@ function build(win, data, { dates, now, grade, day = 'ALL', canRefresh = false, 
 
     // The reasons for this head live here, not in the markup:
     //
-    // THE PRINT HEAD is paper only (the card header is chrome and does not print). It carries TWO
-    // times: "as at" is how fresh the DATA is; "Printed" orders two printouts of one snapshot (with a
-    // year; restamped by `stampPrinted`). The grade lens IS carried onto paper, so the scope line is
-    // mandatory: four CEAs with no scope line read as the whole team.
+    // THE PRINT HEAD is paper only. It carries TWO times: "as at" is how fresh the DATA is; "Printed" orders two
+    // printouts of one snapshot (with a year; restamped by `stampPrinted`). The grade lens IS carried onto paper, so
+    // the scope line is mandatory: four CEAs with no scope line read as the whole team.
     //
-    // THE FRESHNESS LINE, on screen too: a one-shot snapshot would otherwise read as current. It is
-    // the print head's own sentence, so screen and paper cannot disagree.
+    // THE FRESHNESS LINE, on screen too, is the print head's own sentence, so screen and paper cannot disagree.
     //
-    // THE CURRENT NOTE's second sentence is a boundary, not a caution (owner, Aug 2026): what people
-    // offer is time AROUND their rostered duty, never an offer to change or give it up. Here, and not
-    // only in the help, because a tip is opt-in.
+    // THE CURRENT NOTE's second sentence is a boundary, not a caution (owner, Aug 2026): what people offer is time
+    // AROUND their rostered duty, never an offer to change or give it up. Here, not only in the help, because a tip is
+    // opt-in.
     return `
         <div class="ot-detail-head">
             <div class="ot-print-head" aria-hidden="true">
@@ -265,10 +249,9 @@ function build(win, data, { dates, now, grade, day = 'ALL', canRefresh = false, 
             ${refreshFailed ? `<div class="ot-reminder-line ot-reminder-line--warn" role="status">Couldn't refresh `
                 + `just now — still showing availability as at ${esc(deadlineLabel(now))}.</div>` : ''}
             ${(() => {
-                // The reminder audit: whether the deadline-morning reminder went out, and what it
-                // reached. reminderLine owns the states, including the deliberate silence on CLOSED weeks.
-                // A week OPENED after its initial deadline never had a reminder morning, so the
-                // FINAL_OPEN "none recorded" warning would be a false alarm there.
+                // The reminder audit (states owned by reminderLine, including the silence on CLOSED weeks). A week
+                // OPENED after its initial deadline had no reminder morning, so the FINAL_OPEN "none recorded" warning
+                // would be a false alarm.
                 const late = frozenAt(data.participants) >= win.initialDeadlineAt;
                 const r = late ? null : reminderLine(win.phase, win.initialDeadlineAt, win.reminderSentAt,
                     win.reminderOutstanding, win.reminderAccepted);
@@ -325,11 +308,9 @@ function wireGrades(host, onPick) {
 }
 
 /**
- * Wire the two participation controls. Same enhancement-over-complete-markup contract as the rest:
- * without a handler the buttons are simply inert, and the week still reads correctly.
- *
- * Nothing here re-renders: the write can fail, so the page must not show the person moving between
- * panels before the server has agreed (no optimistic update).
+ * Wire the two participation controls (enhancement over complete markup: without a handler the buttons are inert, the
+ * week still reads correctly). Nothing re-renders: the write can fail, so no optimistic move between panels before the
+ * server agrees.
  * @param {HTMLElement} host @param {((memberName: string, ask: boolean) => void) | undefined} onAsk
  */
 function wireAsk(host, onAsk) {
@@ -341,12 +322,10 @@ function wireAsk(host, onAsk) {
 }
 
 /**
- * THE WHOLE WEEK IN ONE LINE, and a way to look at one day of it.
- *
- * At full roster size the by-day view is hundreds of name rows, and where the WEEK is thin was stated
- * nowhere. So the week opens with one row of seven days, each with how many are available; a day
- * with NOBODY says so in its own colour. Tapping a day shows only that day. A lens over the same
- * rows, not a summary that could disagree with them.
+ * THE WHOLE WEEK IN ONE LINE, and a way to look at one day of it. At full roster the by-day view is hundreds of rows,
+ * and where the WEEK is thin was stated nowhere. So one row of seven days, each with how many are available, a day with
+ * NOBODY in its own colour; tapping a day shows only that day — a lens over the same rows, not a summary that could
+ * disagree.
  * @param {string[]} dates @param {any[]} participants @param {Map<string, any>} submissions @param {string} activeDay
  */
 function glanceStrip(dates, participants, submissions, activeDay) {
@@ -379,12 +358,9 @@ function glanceStrip(dates, participants, submissions, activeDay) {
 }
 
 /**
- * Same enhancement-over-complete-markup contract as `wireGrades`: the default render carries every
- * day panel visible, so a host without query methods (the two-line fake DOM the render tests use)
- * simply gets the unfiltered week. The guard is what keeps the render testable without a browser.
- *
- * STATE, NOT A HAND-TOGGLED DOM — SO A GRADE SWITCH KEEPS THE DAY: both lenses go through the same
- * `(data, state) → markup` render.
+ * Same enhancement contract as `wireGrades`: the default render shows every day panel, so a host without query methods
+ * (the render tests' fake DOM) gets the unfiltered week. STATE, NOT A HAND-TOGGLED DOM — so a grade switch keeps the
+ * day: both lenses go through one `(data, state) → markup` render.
  * @param {HTMLElement} host @param {(day: string) => void} onPick
  */
 function wireGlance(host, onPick) {

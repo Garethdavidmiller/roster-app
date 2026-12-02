@@ -2,31 +2,25 @@
 /**
  * overtime-form.js — the member's seven-day availability form: render, collect, submit, reconcile.
  *
- * Owns: the DOM of one week's form and the submit lifecycle around it. Every RULE it obeys lives
- * elsewhere — the schema and the concurrency decision on the server, the words in
- * `overtime-format.js`, the roster context in `overtime-roster.js`. This module's job is to make
- * those legible on a phone and to be honest when something goes wrong.
+ * Owns the DOM of one week's form and the submit lifecycle. Every RULE it obeys lives elsewhere — the schema and
+ * concurrency decision on the server, the words in `overtime-format.js`, the roster context in `overtime-roster.js`;
+ * this module makes them legible on a phone and is honest when something goes wrong.
  *
  * ── THREE THINGS HERE ARE EASY TO "TIDY" AND MUST NOT BE ────────────────────────────────────────
  *
- * 1. **An unanswered day is unanswered.** There is no default selection and no pre-fill from last
- *    week. A default would be an answer this member did not give, about their own life, submitted
- *    under their name.
+ * 1. **An unanswered day is unanswered.** No default selection, no pre-fill from last week: a default is an answer this
+ *    member did not give, about their own life, under their name. Submit is NOT disabled while days are outstanding —
+ *    it reads "N days still to answer", and a press refuses, says which day, and walks there (a disabled button
+ *    explains nothing). Count and press-time check share `unfinishedDates`.
  *
- *    Submit is NOT disabled while days are outstanding — it reads "N days still to answer", and
- *    pressing it refuses, says which day, and walks there. A disabled button explains nothing. The
- *    count and the press-time check agree about what "answered" means through `unfinishedDates`.
+ * 2. **The client never refuses a submission near the deadline.** `submitDisposition` returns `check-with-server` for
+ *    the first fifteen minutes past it, and this module SENDS: a page that greys the button on its own clock has denied
+ *    somebody who was in time.
  *
- * 2. **The client never refuses a submission near the deadline.** `submitDisposition` returns
- *    `check-with-server` for the first fifteen minutes past it, and this module SENDS. A page that
- *    greys the button out on its own clock has denied somebody who was in time.
- *
- * 3. **A timeout is not a failure — and nor is a lost connection on a submit.** `AbortController`
- *    stops us waiting; it does not stop the server writing. So a timeout or a `network` failure
- *    goes into RECONCILIATION — re-read state, look for our own
- *    `clientMutationId` — and only reports what it can actually establish. The three outcomes
- *    ("it did save" / "it did not" / "we could not tell") each have their own copy, because
- *    collapsing them is how a member ends up submitting a second, contradictory version.
+ * 3. **A timeout is not a failure — nor is a lost connection on a submit.** `AbortController` stops us waiting, not the
+ *    server writing. So a timeout or `network` failure goes into RECONCILIATION — re-read state, look for our own
+ *    `clientMutationId` — and reports only what it can establish. "It did save" / "it did not" / "we could not tell"
+ *    each have their own copy, because collapsing them is how a member submits a second, contradictory version.
  */
 
 import * as OTD from './overtime-data.js';
@@ -45,20 +39,18 @@ import { offersSundayRelease, SUNDAY_RELEASE_LABEL, SUNDAY_RELEASE_ASKED } from 
 import { withMode, withFullTwelve, withRelease } from './overtime-answer.js';
 
 /**
- * Button labels per mode. `before`/`after` get their boundary spliced in at render.
- *
- * ONE GRAMMAR: every green pill completes "Available …" — All day · Before 07:00 · After 15:00 ·
- * Before & after duty · Custom times; "Not available" is the charcoal odd one out. The recorded CHIP
- * (`answerCopy`) keeps the full "Available all day" form on purpose: chips stand alone on the
- * reviewer's list, where a button sits inside a radiogroup already labelled "Availability on <day>".
+ * Button labels per mode; `before`/`after` get their boundary spliced in at render. ONE GRAMMAR: every green pill
+ * completes "Available …"; "Not available" is the charcoal odd one out. The recorded CHIP (`answerCopy`) keeps the full
+ * "Available all day" on purpose: chips stand alone on the reviewer's list, where a button sits inside a radiogroup
+ * already labelled "Availability on <day>".
  * @type {Record<string, string>}
  */
 const MODE_LABELS = {
     unavailable:  'Not available',
     all_day:      'All day',
-    // Replaced at render from the day's roster — see `modeButton`; a day with a duty on it gets the
-    // "in total" form. LEGACY — `modesFor` no longer offers it, but `dayBlock` re-adds a SAVED mode.
-    // Do not delete these two labels: a saved answer would return with an unlabelled control.
+    // Replaced at render from the day's roster (`modeButton`; a duty day gets the "in total" form). LEGACY — `modesFor`
+    // no longer offers it, but `dayBlock` re-adds a SAVED mode, so do not delete these two labels or a saved answer
+    // returns with an unlabelled control.
     twelve_hours: 'For a full 12-hour turn',
     before:       'Before {until}',
     after:        'After {from}',
@@ -67,23 +59,17 @@ const MODE_LABELS = {
 };
 
 /**
- * The 12-hour label for a day that ALREADY has a duty on it.
- *
- * Owner, Aug 2026: the member's whole day may run to twelve hours, INCLUDING what is rostered — not
- * twelve hours on top. Beside a duty "a 12-hour turn" is ambiguous by eight hours, so "IN TOTAL" is
- * load-bearing.
+ * The 12-hour label for a day that ALREADY has a duty (owner, Aug 2026): the whole day may run to twelve hours
+ * INCLUDING what is rostered, not twelve on top. Beside a duty "a 12-hour turn" is ambiguous by eight hours, so "IN
+ * TOTAL" is load-bearing.
  */
 const TWELVE_ON_DUTY = 'For a full 12 hours in total';
 
 /**
- * The "all day" label for a day that ALREADY has a duty on it.
- *
- * AVAILABILITY IS ADDED TO A DUTY, NEVER SUBSTITUTED FOR ONE (owner, Aug 2026): "All day" beside a
- * duty could read as giving the duty up, a power no label should hand over by accident. So on a
- * worked day the button names the duty it wraps around.
- *
- * Reachable ONLY on an OVERNIGHT duty (and for a saved all_day answer): elsewhere `modesFor` offers
- * "Before & after duty" instead (overtime-format.js).
+ * The "all day" label for a day that ALREADY has a duty. AVAILABILITY IS ADDED TO A DUTY, NEVER SUBSTITUTED FOR ONE
+ * (owner, Aug 2026): "All day" beside a duty could read as giving it up, so the button names the duty it wraps around.
+ * Reachable ONLY on an OVERNIGHT duty (or a saved all_day answer); elsewhere `modesFor` offers "Before & after duty"
+ * (overtime-format.js).
  */
 const ALL_DAY_ON_DUTY = 'Any time around my shift';
 
@@ -135,13 +121,9 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     host.querySelector('.ot-bulk-unavailable')?.addEventListener('click', onAllUnavailable);
 
     /**
-     * The handle the coordinator holds on this form.
-     *
-     * `isDirty` exists so that nothing DESTROYS a half-filled form without asking — the answers live
-     * in this closure and nowhere else.
-     *
-     * `setPhase` lets the resync update the head (INITIAL_OPEN → FINAL_OPEN is still submittable)
-     * without rebuilding the form and losing what was typed. See `wireDeadlineResync` in overtime-app.js.
+     * The handle the coordinator holds on this form. `isDirty` exists so nothing DESTROYS a half-filled form without
+     * asking — the answers live only in this closure. `setPhase` lets the resync update the head (INITIAL_OPEN →
+     * FINAL_OPEN is still submittable) without rebuilding the form (`wireDeadlineResync`, overtime-app.js).
      */
     // `isSubmitting`: a release's reload must not land while the send is in flight.
     return { isDirty, setPhase, isSubmitting: () => submitting };
@@ -149,13 +131,12 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     // ── Render ──────────────────────────────────────────────────────────────────────────────────
 
     // The page's furniture, with its reasons here rather than in the markup:
-    //   · THE ALL-WEEK SHORTCUT PRE-FILLS, never submits: the member still sees seven days and
-    //     presses Submit. No "copy last week": "after my duty" means THAT week's duty. Its QUESTION
-    //     is not part of the button (one long underlined string read as a link).
-    //   · THE CAP NOTE states the ceiling every plan is held to, so the willingness tick means
-    //     something exact — only on an open form: it says "whatever you answer below".
-    //   · THE SUBMIT BAR IS STICKY: the live answer to "how much is left?" on a long form. Its
-    //     position lives in CSS; the member's view does not print (overtime.css prints a notice).
+    //   · THE ALL-WEEK SHORTCUT PRE-FILLS, never submits. No "copy last week": "after my duty" means THAT week's duty.
+    //   Its QUESTION is not part of the button (one long underlined string read as a link).
+    //   · THE CAP NOTE states the ceiling every plan is held to, so the willingness tick means something exact — only
+    //   on an open form ("whatever you answer below").
+    //   · THE SUBMIT BAR IS STICKY: the live "how much is left?" on a long form. The member's view does not print
+    //   (overtime.css prints a notice).
     //   · THE CLOSED NOTE says "recorded" only over a submission, never above seven unanswered days.
     function shell() {
         return `<div class="ot-form-head">${headInner()}</div>
@@ -181,8 +162,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * The head's contents, separately from the shell — a successful save (the receipt) and a phase
-     * move (past-tense deadlines) both change it after the first render.
+     * The head's contents, apart from the shell — a successful save (the receipt) and a phase move (past-tense
+     * deadlines) both change it after the first render.
      */
     function headInner() {
         const receipt = receiptLine(win.submission);
@@ -199,11 +180,9 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * The two deadlines, as NAMED VALUES rather than a stack of sentences (owner): the member's
-     * question is "by when must I answer". Each date gets an eyebrow label (`.field-eyebrow` idiom),
-     * so the hierarchy comes from STRUCTURE; the live one (`lead`) is the larger, darker value. The
-     * phase sentence sits BELOW the dates, as a caption to them.
-     *
+     * The two deadlines as NAMED VALUES, not a stack of sentences (owner): the member's question is "by when must I
+     * answer". Each date has an eyebrow label (`.field-eyebrow`), so hierarchy comes from STRUCTURE; the live one
+     * (`lead`) is larger and darker, and the phase sentence is a caption below.
      * @param {import('./overtime-data.js').MyWindow} win the window being rendered
      * @returns {string}
      */
@@ -242,8 +221,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * Take a new phase without touching the answers. Returns false when the phase would CLOSE the
-     * form — that genuinely needs a rebuild (the controls have to go), so the caller reloads.
+     * Take a new phase without touching the answers. Returns false when the phase would CLOSE the form — the controls
+     * must go, so the caller reloads.
      * @param {import('./overtime-data.js').OvertimePhase} phase
      */
     function setPhase(phase) {
@@ -268,9 +247,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
             focusMode(date, mode);
         }));
         daysHost.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('keydown', (/** @type {any} */ e) => {
-            // Left/right (and up/down) move within the group and SELECT as they go, which is how a
-            // radio group behaves everywhere else. Without it the roving tabindex above would strand
-            // a keyboard user on whichever option happened to be selected.
+            // Arrow keys move within the group and SELECT as they go, as a radio group does everywhere else; without it
+            // the roving tabindex strands a keyboard user on the selected option.
             const step = (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1
                 : (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : 0;
             if (!step) return;
@@ -304,9 +282,9 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
         }));
         daysHost.querySelectorAll('[data-release]').forEach(box => box.addEventListener('change', () => {
             const date = String(box.getAttribute('data-release'));
-            // NO ANSWER REQUIRED — this asks about CONTRACTED work. And it ANSWERS NOTHING: with no
-            // availability answer the copy holds `{ releaseRequested: true }` with no mode, which
-            // `dayUnfinished` still counts — never an invented `unavailable`. Rules: overtime-answer.js.
+            // NO ANSWER REQUIRED — this asks about CONTRACTED work — and it ANSWERS NOTHING: with no availability
+            // answer the copy holds `{ releaseRequested: true }` with no mode, which `dayUnfinished` still counts,
+            // never an invented `unavailable`. Rules: overtime-answer.js.
             setAnswer(date, withRelease(answers[date], /** @type {HTMLInputElement} */ (box).checked));
             paintDays();
             focusRelease(date);
@@ -320,9 +298,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
             inp.addEventListener('input', e => {
                 shapeClockBoxInPlace(inp, /** @type {InputEvent} */ (e));
             });
-            // COMMITTED ON BLUR AS WELL AS CHANGE: setting `.value` from `input` resets WebKit's
-            // change baseline, so on an iPhone `change` may never fire when the box is left
-            // (admin-week-editor.js measured it). `commitCustom` is idempotent.
+            // COMMITTED ON BLUR AS WELL AS CHANGE: setting `.value` from `input` resets WebKit's change baseline, so on
+            // an iPhone `change` may never fire (admin-week-editor.js measured it). `commitCustom` is idempotent.
             inp.addEventListener('change', () => commitCustom(inp));
             inp.addEventListener('blur', () => commitCustom(inp));
         });
@@ -334,9 +311,9 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
         const which = String(inp.getAttribute('data-which'));
         const cur = answers[date];
         if (!cur || cur.mode !== 'custom') return;
-        // TEXT boxes, so nothing guarantees `HH:MM`; anything that is not a REAL clock time is stored
-        // as empty and the day stays unfinished. `readClockBox` is the app's one reading of a box
-        // that is left (clock-input.js); leaving it settles a three-digit "630" (`finaliseClockInput`).
+        // TEXT boxes, so nothing guarantees `HH:MM`: anything not a REAL clock time is stored empty and the day stays
+        // unfinished. `readClockBox` is the app's one reading of a box that is left (clock-input.js); leaving settles a
+        // three-digit "630" (`finaliseClockInput`).
         const read = readClockBox(inp);
         cur[which] = read.value;
         // Write the settled form back so `0600` and `6:00` become `06:00` in the box the
@@ -363,18 +340,17 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * Which of admin's row states this day is in — the SAME grammar the Change-a-Shift week
-     * teaches, so a member who knows one page can read the other:
+     * Which of admin's row states this day is in — the SAME grammar as the Change-a-Shift week, so a member who knows
+     * one page reads the other:
      *
-     *   (nothing)   unanswered — a plain surface row. Seven of these on first open is the normal
-     *               state, not an error, so it carries no colour at all.
-     *   `set`       chosen this sitting, nothing saved yet — admin's gold "ready to save" tint.
-     *   `changed`   chosen this sitting and it DIFFERS from what is saved — admin's cream
-     *               "you are about to overwrite something recorded" (`--al-confirm-bg`).
-     *   `saved`     what is on the row is what the server holds — the green recorded accent.
+     *   (nothing) unanswered — a plain row; seven on first open is normal, so no colour.
+     *   `set` chosen this sitting, nothing saved — admin's gold "ready to save".
+     *   `changed` chosen this sitting and DIFFERS from what is saved — admin's cream "about to overwrite something
+     *   recorded" (`--al-confirm-bg`).
+     *   `saved` the row matches what the server holds — the green recorded accent.
      *
-     * `sameAnswer` is structural, never `JSON.stringify`: the saved copy comes back from the
-     * server with its own key order, and a member who has touched nothing must not see cream.
+     * `sameAnswer` is structural, never `JSON.stringify`: the saved copy returns in the server's key order, and a
+     * member who touched nothing must not see cream.
      * @param {import('./overtime-format.js').OvertimeDay|null|undefined} a @param {string} date
      */
     function dayState(a, date) {
@@ -420,10 +396,9 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * An answer anchored to a shift that has since moved — said, with the way to the shift as it is
-     * now. Re-pressing the chosen option keeps the saved answer,
-     * so the new time was reachable only by choosing something else first. Offered only where the
-     * roster still has that boundary: none on a rest day, and no "after" on an overnight duty.
+     * An answer anchored to a shift that has since moved — said, with the way to the shift as it is now (re-pressing
+     * the chosen option keeps the saved answer, so the new time was otherwise reachable only via another option).
+     * Offered only where the roster still has that boundary: none on a rest day, no "after" on an overnight duty.
      * @param {string} date @param {any} a  an answer anchored to the roster, so it has a mode @param {import('./overtime-roster.js').DayContext|null} c
      */
     function staleNote(date, a, c) {
@@ -441,15 +416,12 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * ONE option in a radio group, not a toggle button.
+     * ONE option in a radio group, not a toggle button: the options are mutually exclusive (so not `aria-pressed`),
+     * with a roving tabindex so Tab moves PAST the group.
      *
-     * The options are mutually exclusive, so a radio group (not `aria-pressed`), with a roving
-     * tabindex so Tab moves PAST the group rather than through every option on every day.
-     *
-     * A SELECTED OPTION IS LABELLED FROM THE ANSWER, NOT FROM THE ROSTER: the schema keeps concrete
-     * clock boundaries (`AVAILABILITY_MODES`, overtime-core.js), so after a shift moves the member and
-     * the reviewer must both see the time that was SAVED. An unselected option states what pressing
-     * it would store — the current roster.
+     * A SELECTED OPTION IS LABELLED FROM THE ANSWER, NOT THE ROSTER: the schema keeps concrete clock boundaries
+     * (`AVAILABILITY_MODES`, overtime-core.js), so after a shift moves both member and reviewer see the time SAVED. An
+     * unselected option states what pressing it would store — the current roster.
      * @param {string} date @param {string} mode @param {import('./overtime-roster.js').DayContext|null} c @param {import('./overtime-format.js').OvertimeDay|null|undefined} a @param {number} i
      */
     function modeButton(date, mode, c, a, i) {
@@ -472,9 +444,9 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * The willingness tick — the SECOND question. It appears ONLY once a day has an available answer
-     * (a refinement of one: when, then how long), and NEVER beside "Not available", which the server
-     * refuses. "Up to" is exact here: PERMISSION for a long duty, not a commitment to a 12-hour turn.
+     * The willingness tick — the SECOND question. Shown ONLY once a day has an available answer (when, then how long),
+     * and NEVER beside "Not available", which the server refuses. "Up to" is exact: PERMISSION for a long duty, not a
+     * commitment to a 12-hour turn.
      * @param {string} date @param {import('./overtime-roster.js').DayContext|null} c @param {import('./overtime-format.js').OvertimeDay|null|undefined} a
      */
     function fullTwelveRow(date, c, a) {
@@ -491,14 +463,13 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * ASK TO BE TAKEN OFF A ROSTERED SUNDAY (owner). Why it exists and what it may never
-     * claim: `overtime-sunday-release.js`. Unlike the willingness tick it needs no availability
-     * answer first — a member unavailable all week is exactly who may need taking off a Sunday duty.
+     * ASK TO BE TAKEN OFF A ROSTERED SUNDAY (owner); why it exists and what it may never claim:
+     * `overtime-sunday-release.js`. It needs no availability answer first — a member unavailable all week is exactly
+     * who may need taking off a Sunday duty.
      *
-     * **The class attribute is STATIC and the checked state is a CSS `:has()`.** An interpolated
-     * `class="..."` is read by `native-surface-parity.test.mjs` as a list of class names, so the
-     * template's punctuation becomes junk "classes", one of which compiles to a regex matching
-     * almost any selector — the guard then reports violations in files this never touched.
+     * **The class attribute is STATIC and the checked state is a CSS `:has()`.** `native-surface-parity.test.mjs` reads
+     * an interpolated `class="..."` as class names, so the template's punctuation becomes junk "classes" that match
+     * almost any selector, and the guard reports violations in unrelated files.
      * @param {string} date @param {import('./overtime-roster.js').DayContext|null} c @param {import('./overtime-format.js').OvertimeDay|null|undefined} a
      */
     function sundayReleaseRow(date, c, a) {
@@ -534,12 +505,9 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * The one thing a custom range must say out loud: it crosses midnight, and it still belongs to
-     * THIS day.
-     *
-     * A DAY'S ANSWER IS ABOUT A DUTY THAT STARTS THAT DAY (owner, Aug 2026;
-     * OVERTIME_AVAILABILITY.md), so the hint names the ownership, not merely the fact — or a member
-     * would enter the small hours twice.
+     * The one thing a custom range must say out loud: it crosses midnight and still belongs to THIS day. A DAY'S ANSWER
+     * IS ABOUT A DUTY THAT STARTS THAT DAY (owner, Aug 2026; OVERTIME_AVAILABILITY.md), so the hint names the ownership
+     * — or a member would enter the small hours twice.
      * @param {import('./overtime-format.js').OvertimeDay} a
      */
     function customHint(a) {
@@ -549,8 +517,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * Focus one day's option after a repaint. Both selection paths — pointer/keyboard activation
-     * and the arrow keys — replace the whole day list, so both have to put the keyboard back.
+     * Focus one day's option after a repaint: both selection paths (activation and arrow keys) replace the whole day
+     * list, so both must put the keyboard back.
      * @param {string} date @param {string} mode
      */
     function focusMode(date, mode) {
@@ -579,9 +547,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     // ── Answers ─────────────────────────────────────────────────────────────────────────────────
 
     /**
-     * Put a transition's result back, deleting the day when nothing is left of it — a key holding
-     * `undefined` would still be a key to `Object.keys`, the submit payload and the dirty-guard.
-     * The transitions themselves live in overtime-answer.js, tested against each other.
+     * Put a transition's result back, deleting the day when nothing is left — a key holding `undefined` is still a key
+     * to `Object.keys`, the submit payload and the dirty-guard. The transitions live in overtime-answer.js.
      * @param {string} date @param {any} next
      */
     function setAnswer(date, next) {
@@ -590,10 +557,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * The dates still outstanding, in window order — the ONE traversal, and the one list.
-     *
-     * The count and the day an error walks to come from this one list, so they cannot disagree. The
-     * rule lives in `overtime-format.js`; this closure only supplies the answers and the dates.
+     * The dates still outstanding, in window order — the ONE list, so the count and the day an error walks to cannot
+     * disagree. The rule lives in `overtime-format.js`.
      * @returns {string[]}
      */
     function unfinished() {
@@ -606,16 +571,14 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
         submitBtn.textContent = missing
             ? `${missing} ${missing === 1 ? 'day' : 'days'} still to answer`
             : (baseRevision ? 'Save changes' : 'Submit availability');
-        // NOT disabled on incompleteness — a disabled button explains nothing; it refuses on press
-        // and points at the day. It IS disabled while a send is in flight: a second press would race
-        // the first into a revision conflict about the member's own save.
+        // NOT disabled on incompleteness (it refuses on press and points at the day). It IS disabled while a send is in
+        // flight: a second press would race the first into a revision conflict with the member's own save.
         submitBtn.disabled = submitting;
     }
 
     /**
-     * Fill every day as "Not available" — a PRE-FILL, never a submission. The confirm names both
-     * halves of that contract; existing staged or saved answers are overwritten in the WORKING COPY
-     * only, so Submit (and the dirty-guard on leaving) still stand between this and the server.
+     * Fill every day as "Not available" — a PRE-FILL, never a submission; the confirm names both halves. Answers are
+     * overwritten in the WORKING COPY only, so Submit and the dirty-guard still stand between this and the server.
      */
     async function onAllUnavailable() {
         const sendWord = baseRevision ? 'Save changes' : 'Submit availability';   // the button's own words
@@ -667,9 +630,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
             submitBtn.disabled = false;
             baseRevision = r.data.revision;
             pendingMutationId = null;
-            // Write the win we hold, too: `renderMine` re-renders the week LIST from these objects.
-            // The receipt's time moves with a real change, not a no-op; `serverNow` is the instant
-            // the server decided the write — the one it stamps `acceptedAt` with.
+            // Write the win we hold too: `renderMine` re-renders the week LIST from these objects. The receipt's time
+            // moves with a real change, not a no-op; `serverNow` is the instant the server stamped `acceptedAt` with.
             const at = !r.data.noop && typeof r.data.serverNow === 'number' ? r.data.serverNow : null;
             // The SERVER's phase at the moment it decided: accepted at 12:03 on the first deadline's
             // day, the head must stop saying "Answers due" — the page keeps no timer.
@@ -691,10 +653,9 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
             return;
         }
 
-        // The button stays disabled THROUGH reconciliation, or a second submission could race the
-        // re-read. A `network` failure is as unknown as a timeout for a WRITE (iOS suspends a page
-        // mid-request; a cut-off 200 reads as `network` — overtime-data.js), and so is a 5xx the
-        // server did not name. Keeping the id lets a later conflict say the save was theirs.
+        // The button stays disabled THROUGH reconciliation, or a second submission races the re-read. For a WRITE,
+        // `network` is as unknown as a timeout (iOS suspends a page mid-request; a cut-off 200 reads as `network` —
+        // overtime-data.js), and so is an unnamed 5xx. Keeping the id lets a later conflict say the save was theirs.
         if (writeOutcomeUnknown(r)) {
             pendingMutationId = r.mutationId;
             await reconcile();
@@ -713,9 +674,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * The server refused the send because the form has CLOSED — the page never decides that on its
-     * own clock (header rule 2), so this is where it learns. It becomes the closed form where it
-     * stands: what the server HOLDS, read-only, and why.
+     * The server refused because the form has CLOSED — the page never decides that on its own clock (header rule 2). It
+     * becomes the closed form where it stands: what the server HOLDS, read-only, and why.
      */
     function closeHere() {
         closed = true;
@@ -735,10 +695,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * A timed-out or cut-off submission may still have been written. Re-read and look for OUR mutation id.
-     *
-     * Each verdict its own message, and `unknown` matters most: with the network still down there is
-     * no honest answer, and guessing "failed" invites a second, conflicting submission.
+     * A timed-out or cut-off submission may still have been written: re-read and look for OUR mutation id. Each verdict
+     * has its own message; `unknown` matters most — guessing "failed" invites a second, conflicting submission.
      */
     async function reconcile() {
         say('Checking whether your form was saved…', 'busy');
@@ -779,9 +737,8 @@ export async function renderWeekForm(host, win, memberName, { onSaved }) {
     }
 
     /**
-     * Somebody else wrote since this form loaded — or, just as often, THIS member did, in a
-     * request that timed out. The two want completely different words, and the server tells them
-     * apart for us by returning the mutation id that won.
+     * Somebody else wrote since this form loaded — or, as often, THIS member did, in a request that timed out. The two
+     * want different words; the server tells them apart by returning the mutation id that won.
      */
     /** @param {any} r */
     function showConflict(r) {

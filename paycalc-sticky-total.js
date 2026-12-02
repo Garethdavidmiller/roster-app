@@ -4,39 +4,30 @@
  *
  * ── WHAT IT IS ──────────────────────────────────────────────────────────────────────────────────
  *
- * A small state machine with three inputs and two outputs. The inputs are whether the result figure
- * is in the viewport (IntersectionObserver), whether a field is focused, and where the visual
- * viewport currently sits; the outputs are whether `#stickyTotal` is shown and how far up it is
- * translated, and — with the keyboard up — a scroll that moves the field being typed in clear of
- * it. The decisions are the pure `stickyBarShows` and `scrollToClearBar`, unit-tested. It touches no
- * money, no period, no storage and no calculation — the figure inside it is written by
- * `calculate()`, which does not know this file exists.
- *
- * Its own module because, of everything the coordinator held, this is the piece that cannot affect
- * a single figure a member reads.
+ * A small state machine: inputs are whether the result figure is in the viewport (IntersectionObserver),
+ * whether a field is focused, and where the visual viewport sits; outputs are whether `#stickyTotal` shows,
+ * how far up it is translated, and — with the keyboard up — a scroll that moves the field being typed in
+ * clear of it. The decisions are the pure `stickyBarShows` and `scrollToClearBar`, unit-tested. It touches no
+ * money, no period, no storage and no calculation — the figure inside it is written by `calculate()`, which
+ * does not know this file exists.
  *
  * ── THE PART THAT IS EASY TO BREAK, AND HAS BEEN ────────────────────────────────────────────────
  *
- * Every guard below is the fix to a reported iOS behaviour, and each one is conservative in the
- * same direction — it can only skip an update, never invent one:
+ * Every guard below is the fix to a reported iOS behaviour, and each can only skip an update, never invent
+ * one:
  *
- *   · NO pagehide-disconnect. An IntersectionObserver survives the bfcache freeze/thaw, and the
- *     init never re-runs, so a prior version that disconnected on navigate-away left the bar frozen
- *     over the footer for the rest of the session after any Back/Forward (v16.19).
- *   · The bar is PINNED above the iOS keyboard, not hidden behind it. Hiding it was the actual
- *     cause of the staff-reported "pay total is slow to update on iOS" — the maths was never slow,
- *     the figure was invisible while you typed (v21.65).
+ *   · NO pagehide-disconnect: an IntersectionObserver survives the bfcache freeze/thaw and the init never
+ *     re-runs, so disconnecting on navigate-away froze the bar over the footer after any Back/Forward.
+ *   · The bar is PINNED above the iOS keyboard, not hidden behind it: hiding it WAS the staff-reported
+ *     "pay total is slow to update on iOS" — the maths was never slow, the figure was invisible.
  *   · focusout defers BOTH the keyboard-up removal and the baseline rebase behind the same check,
  *     because moving between fields fires focusout→focusin and the keyboard never goes down.
- *   · The translate COMPOSES with the desktop centring rule; an iPad soft keyboard satisfies both,
- *     and a bare translateY threw the bar to the left edge for exactly that user.
- *   · With the keyboard up, the VISUAL viewport decides whether the bar shows, not the observer —
- *     the keys cover the layout viewport without shrinking it, so on the Overtime and Rest Day
- *     Working rows the £ sat behind them and no bar came. And the bar, pinned where iOS has just
- *     scrolled the focused box, moves that box clear of itself once (the iPhone audit, 7 Nov 2026).
+ *   · The translate COMPOSES with the desktop centring rule (an iPad soft keyboard satisfies both).
+ *   · With the keyboard up, the VISUAL viewport decides whether the bar shows, not the observer, and
+ *     the bar moves the focused box clear of itself once.
  *
- * None of this is reproducible in headless or e2e — visual-viewport keyboard behaviour needs a real
- * device — which is precisely why the reasoning is written down beside it rather than assumed.
+ * None of this is reproducible in headless or e2e — visual-viewport keyboard behaviour needs a real device —
+ * which is why the reasoning is written down beside it.
  */
 
 import { wireIosTap } from './paycalc-inputs.js';
@@ -50,12 +41,10 @@ const FIELD_GAP = 8;
 /**
  * Whether the take-home bar shows — the whole decision, PURE, so it is tested without a phone.
  *
- * With the keyboard DOWN the observer's answer is the truth: the layout viewport is the screen. With
- * it UP it is not (the iPhone audit, 7 Nov 2026). The keyboard covers the bottom of the layout
- * viewport without shrinking it, so a figure the observer calls "in view" can sit behind the keys —
- * typing on the Overtime or Rest Day Working rows put it exactly there, and no bar came, the moment
- * the live figure mattered most. Then only the VISUAL viewport is on screen, and the figure counts
- * as seen only where it overlaps that. Both rects are in layout-viewport coordinates (what
+ * With the keyboard DOWN the observer's answer is the truth. With it UP it is not: the keyboard covers the
+ * bottom of the layout viewport without shrinking it, so on the Overtime or Rest Day Working rows the figure
+ * the observer called "in view" sat behind the keys, and no bar came. Then the figure counts as seen only
+ * where it overlaps the VISUAL viewport. Both rects are in layout-viewport coordinates (what
  * getBoundingClientRect reports, and what visualViewport.offsetTop is measured in).
  *
  * @param {{ inLayoutView: boolean, keyboardUp: boolean,
@@ -96,32 +85,21 @@ export function initPaycalcStickyTotal() {
   const stickyBar  = document.getElementById('stickyTotal');
   const resultCard = document.querySelector('.result-card');
   if (!stickyBar || !resultCard || !('IntersectionObserver' in window)) return;
-  // v16.12: no desktop skip — the bar runs at every width. It is the ONLY thing that keeps the
-  // take-home £ in view while scrolling: the result card itself is a static column, not sticky
-  // (.claude/rules/paycalc.md → Layout decisions), on desktop as on a phone.
-  // Defensive single-init guard. init() runs exactly once (paycalc-boot.js), and a bfcache
-  // restore THAWS the frozen document rather than re-executing module code — so this function
-  // does NOT re-run on a Back/Forward restore. The guard only matters if init() is ever
-  // wired to run twice. An IntersectionObserver survives the bfcache freeze/thaw intact,
-  // so there is deliberately NO pagehide-disconnect: a prior version disconnected the
-  // observer on navigate-away and, because this never re-runs, nothing reconnected it —
-  // after any Back/Forward restore the sticky bar froze over the footer for the rest of
-  // the session (v16.19).
+  // No desktop skip — the bar runs at every width: it is the ONLY thing keeping the take-home £ in view while
+  // scrolling (the result card is not sticky; .claude/rules/paycalc.md → Layout decisions). Defensive
+  // single-init guard: init() runs once (paycalc-boot.js) and a bfcache restore thaws rather than re-runs, so
+  // this does NOT re-run on Back/Forward — which is why there is deliberately NO pagehide-disconnect (see the
+  // header).
   if (stickyBar.dataset.obsInit) return;
   stickyBar.dataset.obsInit = '1';
-  // Observe the £ amount display specifically, not the whole card.
-  // threshold:0 fires when it fully leaves the viewport. Show the bar whenever the figure is
-  // OFF-SCREEN IN EITHER DIRECTION (v16.69): the old `top < 0` guard ("scrolled off the top
-  // only") was written for the pre-v16.67 DOM where the result sat ABOVE Hours — after the
-  // v16.67 move (result below Hours on mobile) it suppressed the bar for the entire
-  // hours-entry session, exactly when the live figure is most needed. Below-the-fold on load
-  // now deliberately SHOWS the bar — that is the feature: the take-home stays visible while
-  // entering hours above it.
+  // Observe the £ amount display specifically, not the whole card. threshold:0 fires when it fully leaves the
+  // viewport. Show the bar whenever the figure is OFF-SCREEN IN EITHER DIRECTION: the result sits below Hours
+  // on mobile, so a "scrolled off the top only" guard suppressed the bar for the whole hours-entry session.
+  // Below-the-fold on load deliberately SHOWS the bar — that is the feature.
   const netDisplay = document.getElementById('netDisplay') || resultCard;
-  // ONE DECISION, TWO SOURCES (the iPhone audit, 7 Nov 2026). The observer answers for the layout
-  // viewport; with the soft keyboard up (`_keyboardUp`, set by `_pinSticky` below) the VISUAL
-  // viewport answers instead — `stickyBarShows` holds the rule. Feature-detected: without
-  // visualViewport the keyboard is never "up" here and the observer alone decides, as it always did.
+  // ONE DECISION, TWO SOURCES: the observer answers for the layout viewport; with the soft keyboard up
+  // (`_keyboardUp`, set by `_pinSticky` below) the VISUAL viewport answers instead — `stickyBarShows` holds
+  // the rule. Without visualViewport the keyboard is never "up" here and the observer alone decides.
   const _vv = window.visualViewport || null;
   let _inLayoutView = true;
   let _keyboardUp = false;
@@ -156,17 +134,12 @@ export function initPaycalcStickyTotal() {
     _applySoon();
   }, { threshold: 0, rootMargin: `-${TOP_INSET}px 0px 0px 0px` });
   obs.observe(netDisplay);
-  // PIN the sticky bar to the top of the iOS soft keyboard (v21.65 — was hide, and the hide
-  // WAS the staff-reported "pay total is slow to update on iOS"). iOS anchors position:fixed
-  // to the LAYOUT viewport, which the keyboard does not shrink — a fixed-bottom bar sits
-  // behind the keyboard while typing. v16.19 answered that by hiding the bar (`display:none`)
-  // until a focusout timer + the dismiss animation brought it back, which meant the one
-  // moment the live figure matters most — while entering hours — iOS showed nothing, then
-  // "updated" half a second after the keyboard went down. Android resizes the viewport, so
-  // the same bar rides above the keyboard and updates per keystroke; this gives iOS the same
-  // behaviour by translating the bar up by the visual-viewport gap (glued on vv resize AND
-  // scroll — iOS pans the visual viewport while the keyboard is open). The maths was never
-  // slow; the figure was invisible. Needs real-iOS verification, like the code it replaces.
+  // PIN the sticky bar to the top of the iOS soft keyboard — hiding it WAS the staff-reported "pay total is
+  // slow to update on iOS". iOS anchors position:fixed to the LAYOUT viewport, which the keyboard does not
+  // shrink, so a fixed-bottom bar sits behind the keyboard; Android resizes the viewport, so the bar rides
+  // above it. This gives iOS the same by translating the bar up by the visual-viewport gap (glued on vv
+  // resize AND scroll — iOS pans the visual viewport while the keyboard is open). Needs real-iOS
+  // verification.
   if (_vv) {
     let _inputFocused = false;
     let _baseVVH = _vv.height;
@@ -198,16 +171,11 @@ export function initPaycalcStickyTotal() {
     document.addEventListener('focusout', () => {
       _inputFocused = false;
       _clearedFor = null;
-      // Defer BOTH the keyboard-up removal AND the baseline rebase behind the same
-      // !_inputFocused check. Moving directly from one field to the next fires
-      // focusout→focusin, so an input is refocused before this timer runs and the soft
-      // keyboard never actually goes down — meaning no visualViewport 'resize' fires to
-      // re-add keyboard-up. Removing the class UNCONDITIONALLY on focusout therefore
-      // re-showed the bar floating over the keyboard/active field the moment you tabbed
-      // between hours fields, for the rest of the typing session (v16.19). Rebasing
-      // _baseVVH here (only when the keyboard is genuinely down) is the pre-existing guard.
-      // (Both are conservative — they can only skip a bad update. Needs real-iOS
-      // verification: visualViewport keyboard behaviour can't be reproduced in headless/e2e.)
+      // Defer BOTH the keyboard-up removal AND the baseline rebase behind the same !_inputFocused check.
+      // Moving from one field to the next fires focusout→focusin, the keyboard never goes down, and no
+      // visualViewport 'resize' re-adds keyboard-up — so an unconditional removal re-showed the bar floating
+      // over the active field while tabbing between hours fields. Rebasing _baseVVH only when the keyboard is
+      // genuinely down is the other guard. (Both can only skip a bad update; needs real-iOS verification.)
       setTimeout(() => {
         if (!_inputFocused) {
           _baseVVH = _vv.height;
@@ -216,17 +184,15 @@ export function initPaycalcStickyTotal() {
       }, 300);
     });
 
-    // Touch devices only (checked inside _pinSticky): the >120px shrink heuristic detects
-    // the SOFT keyboard. On desktop (v16.12 — the bar runs there too) a window resize or
-    // docked DevTools with an input focused is not a keyboard and must not move the bar.
+    // Touch devices only (checked inside _pinSticky): the >120px shrink heuristic detects the SOFT keyboard.
+    // On desktop a window resize or docked DevTools with an input focused is not a keyboard and must not move
+    // the bar.
     _vv.addEventListener('resize', _pinSticky, { passive: true });
     _vv.addEventListener('scroll', _pinSticky, { passive: true });
   }
-  // ONE TAP WITH THE KEYPAD UP (the iPhone audit, 7 Nov 2026). The bar matters most while a field
-  // is being typed in, which is exactly when iOS cancelled its click — the keyboard's dismissal
-  // shifts the viewport and the tap never becomes a click — so it took two. It now goes through the
-  // calculator's one guarded tap (`wireIosTap`, paycalc-inputs.js), letting go of the field first as
-  // a native tap would, so the member lands on the result with the keyboard down.
+  // ONE TAP WITH THE KEYPAD UP: the bar matters most while a field is being typed in, exactly when iOS
+  // cancels its click (the keyboard's dismissal shifts the viewport), so it goes through the calculator's
+  // guarded tap (`wireIosTap`, paycalc-inputs.js), letting go of the field first as a native tap would.
   wireIosTap(stickyBar, () => resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' }), { releaseFocus: true });
   stickyBar.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') {

@@ -6,38 +6,23 @@
  * `roster-prompt.js`, `roster-sunday-repair.js` and `roster-geometry.js`.
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
  *
- * ── ONE DAY RULE, AND TWO CODES THAT USED TO BE ONE ─────────────────────────────────────────────
+ * ── ONE DAY RULE ─────────────────────────────────────────────────────────────────────────────────
  *
  * A cell the model reported as EMPTY means something different on a Sunday — the uncontracted
  * column, whose blank is how the sheet says "not working" — from any other day, where a blank is a
  * cell nobody read. A per-cell normaliser cannot know which column it is reading, so the rule lives
- * here, one function, and its two call sites in `buildSafeEntries` cannot disagree.
+ * here, one function, and its two call sites in `buildSafeEntries` (a day whose header the model
+ * never listed, and a header listed with nothing in it) cannot disagree: a rule written out per call
+ * site is a rule that can be fixed in only one of them. The evidence behind it stays in
+ * `buildSafeEntries`.
  *
- * `NA` / `N/A` and `NS` — NOT AVAILABLE — were decided here too, by the day, until v25.38:
+ * ── NOT AVAILABLE ────────────────────────────────────────────────────────────────────────────────
  *
- *   v24.20  `NA` a Sunday rest day and a Mon–Sat QUESTION, on a misheard remark that it "usually
- *           only falls on a Sunday".
- *   v24.22  `NA` an ABSENCE Monday to Saturday and a rest day on Sunday (owner, 24 Sep 2026: it
- *           "always means absent"); `NS` the Sunday code, a rest day there and absent on a weekday.
- *   v25.38  BOTH A REST DAY, ON EVERY DAY (owner, 6 Nov 2026: "NA and NS should be treated as rest
- *           days on the roster uploader", Sundays included).
- *
- * The last answer took the day out of the question, so `normaliseShift` now records both as the
+ * `NA` / `N/A` and `NS` are A REST DAY, ON EVERY DAY (owner, 6 Nov 2026: "NA and NS should be treated
+ * as rest days on the roster uploader", Sundays included), so `normaliseShift` records both as the
  * rest day, beside `SN`. Their RECOGNISERS stay here: `normaliseShift` asks them, and so does the
  * Sunday scan repair (`roster-sunday-repair.js`), which reads the printed code before anything has
  * normalised it — one list of what the roster writes, so the two cannot disagree about a spelling.
- *
- * ── AND WHY NOT LEAVE THE BLANK RULE WHERE IT WAS ───────────────────────────────────────────────
- *
- * The blank rule was applied at TWO sites in `buildSafeEntries` — a day whose header the model
- * never listed, and a header it listed with nothing in it — and its own comment records why that
- * matters: *"Both were 'RD' until v22.19, so the fix had to be made twice or it would have been
- * made nowhere the model actually goes."* A rule written out per call site is a rule that can be
- * fixed in one of them. Here it is one function, and its call sites cannot disagree.
- *
- * The history behind the blank rule — three real rosters, 50 member rows, 24 blank Sundays against
- * 5 blank Mon–Sat cells all belonging to one person, and why the model's three "independent layers"
- * are not independent — stays in `buildSafeEntries`, beside the decision to trust this at all.
  */
 
 /** The token the prompt returns for a cell with no text in it. */
@@ -54,17 +39,17 @@ const LONE_DASHES = Object.freeze(['-', '–', '—']);
 /**
  * Every word a model writes for an EMPTY cell, in upper case: nothing at all, the BLANK both prompts
  * ask for, the EMPTY it sometimes writes instead, and a lone dash (`LONE_DASHES`). ONE list for every
- * read of a cell (whole-app fix, Nov 2026): the row read knew only the first two, so an empty Sunday
- * it reported as "-" was an unreadable claim, and the Sunday repair moved a correctly read week a day
- * right. The PDF grid asks the same question of what is PRINTED (`printsNothing`).
+ * read of a cell: a row read that knew only the first two would make an empty Sunday reported as "-"
+ * an unreadable claim, and the Sunday repair would move a correctly read week a day right. The PDF
+ * grid asks the same question of what is PRINTED (`printsNothing`).
  */
 const BLANK_READINGS = Object.freeze(['', BLANK_CELL_TOKEN, 'EMPTY', ...LONE_DASHES]);
 
-/** The ways a roster writes "not available" — a rest day (v25.38). `N/A` is a spelling of `NA`. */
+/** The ways a roster writes "not available" — a rest day. `N/A` is a spelling of `NA`. */
 const NOT_AVAILABLE_TOKENS = new Set(['NA', 'N/A']);
 
 /** The Sunday code: "not available on a Sunday". A different code from `NA`, not a spelling of it,
- *  and a rest day too, on whichever day it is written (v25.38). */
+ *  and a rest day too, on whichever day it is written. */
 const NOT_AVAILABLE_SUNDAY_TOKENS = new Set(['NS']);
 
 /** Sunday's index in a Sunday-first week. Named because `0` alone reads as "the first column". */
@@ -105,9 +90,8 @@ function isPhysicallyBlank(raw) {
  * Asked of a cell's printed text, never of a model's reading: it is what the PDF grid calls an empty
  * cell — `readGridPage` (roster-geometry.js) sets each row's occupancy by it, and the cell path's two
  * review rules (roster-prompt.js) ask it of a cell's text — the vocabulary's own blank. Counted as
- * occupied, as it was until Nov 2026, a dash-printed Sunday the model read as a shift could never be
- * refused, and the import wrote it as a worked Sunday, pre-ticked; read as empty, the claim is
- * refused and goes to the review.
+ * occupied, a dash-printed Sunday the model read as a shift could never be refused, and the import
+ * would write it as a worked Sunday, pre-ticked.
  * @param {unknown} text
  * @returns {boolean}
  */

@@ -170,20 +170,18 @@ export function buildDocumentClient({
         const newStoragePath = versionedDocPath(collectionName, date, uploadId, fileType);
         const storageRef = ref(storage, newStoragePath);
 
-        // AN IN-MEMORY COPY, NEVER THE PICKED FILE (v24.61, iOS audit). On iOS 26.5 through 27 a File
-        // from a file picker, sent as a request body from a page a service worker controls, arrives
-        // with Content-Length: 0 (WebKit bug 319985, confirmed on iOS 27; fix not in any release) — and
-        // Storage uploads over XHR from exactly such a page. Reading the bytes first sidesteps it; the
-        // roster PDF was never exposed because it travels as base64 JSON. The signature check above has
-        // already proved the first bytes readable, so a read that fails here is a genuinely unreadable
-        // file and surfaces as the upload failing, as it should.
+        // AN IN-MEMORY COPY, NEVER THE PICKED FILE (iOS audit). On iOS 26.5 through 27 a picked File sent as
+        // a request body from a page a service worker controls arrives with Content-Length: 0 (WebKit bug
+        // 319985; fix not in any release), and Storage uploads over XHR from exactly such a page. The
+        // signature check above has already read the first bytes, so a read that fails here is a genuinely
+        // unreadable file and surfaces as the upload failing.
         const body = new Blob([await file.arrayBuffer()], { type: mimeType });
 
         /**
-         * A `permission-denied` on our record write, read before it is believed: it may be the SDK
-         * re-sending our own committed write, refused because Document links has since moved the
-         * record's link (the header). The record is read from the SERVER, never this device's cache,
-         * and judged by the same `resolveUploadCommit` as an ambiguous answer. Nothing is written.
+         * A `permission-denied` on our record write, read before it is believed: it may be the SDK re-sending
+         * our own committed write, refused because Document links has since moved the record's link (the
+         * header). Read from the SERVER, never this device's cache, and judged by `resolveUploadCommit`.
+         * Nothing is written.
          * @param {any} refusal  the `permission-denied` the write was answered with
          * @returns {Promise<void>} resolves only when the server's record names OUR path — our commit;
          *   rejects `upload/unconfirmed` when it cannot be read, and with `refusal` itself otherwise
@@ -228,18 +226,14 @@ export function buildDocumentClient({
                     (/** @type {any} */ e) => (e?.code === 'permission-denied' ? settleRefusal(e) : Promise.reject(e))));
             } catch (setErr) {
                 const e = /** @type {any} */ (setErr);
-                // SIGNED OUT MID-COMMIT. Firestore keeps the write queued for that account
-                // and never settles it, so this used to sit on "Uploading…" for good. It may still
-                // land, so it is UNCONFIRMED — never a failure, and never a rollback of our object,
-                // which the live document may yet point at: the outer catch keeps the file.
+                // SIGNED OUT MID-COMMIT. Firestore keeps the write queued for that account and never settles
+                // it. It may still land, so it is UNCONFIRMED — never a failure, and never a rollback of our
+                // object, which the live document may yet point at (the outer catch keeps the file).
                 //
-                // It leaves through the rethrow below with its OWN code (SIGNED_OUT_CODE), and is
-                // never renamed `upload/unconfirmed` again (whole-app review, 10 Nov 2026). The two
-                // are different causes with different instructions: a sign-out is answered by signing
-                // in again (`unconfirmedWriteLine`, claim-retry.js), a failed read by looking. Renamed,
-                // it was worded "the connection dropped mid-save", and the page's write gate — which
-                // counts only this code — never heard of it, so Operations stopped holding an update
-                // the moment the button came back (AUTH_AND_SESSIONS 22).
+                // It leaves with its OWN code (SIGNED_OUT_CODE), never renamed `upload/unconfirmed`: a
+                // sign-out is answered by signing in again (`unconfirmedWriteLine`, claim-retry.js), a failed
+                // read by looking — and the page's write gate counts only this code, so renamed, Operations
+                // stopped holding an update the moment the button came back (AUTH_AND_SESSIONS 22).
                 if (!RETRIABLE_FIRESTORE_CODES.has(e?.code)) throw setErr;
                 console.warn(`[upload] ${logTag} setDoc attempt 1 failed (${e?.code}) — checking what committed`);
                 await sleep(2000);
@@ -264,34 +258,27 @@ export function buildDocumentClient({
                 if (verdict === 'committed') {
                     console.log(`[upload] ${logTag} first write had committed after all — not re-writing`);
                 } else if (verdict === 'superseded') {
-                    // Somebody else's upload is live. Ours is an orphan, and this must NOT report
-                    // success — that would send the admin away believing their file is the one staff
-                    // will open. The throw goes to the outer catch, whose non-retriable branch
-                    // deletes our object: the rollback belongs there, and duplicating it here would
-                    // mean two deletes racing over one path for no gain.
+                    // Somebody else's upload is live. Ours is an orphan, and this must NOT report success —
+                    // the admin would believe their file is the one staff will open. The outer catch's
+                    // non-retriable branch deletes our object; a delete here too would race over one path.
                     const sup = /** @type {Error & { code?: string }} */ (new Error('A newer upload for this date was saved by someone else.'));
                     sup.code = 'upload/superseded';
                     throw sup;
                 } else if (verdict === 'ambiguous') {
-                    // We could not read, so we cannot say whether our write landed — and a blind
-                    // re-issue here is the original race with a failed read standing in for the
-                    // ambiguity. Report it as UNCONFIRMED and touch nothing: no second write, and
-                    // (see the outer catch) no rollback either, because our object may be the one
-                    // the live document points at.
+                    // We could not read, so cannot say whether our write landed — and a blind re-issue is the
+                    // original race with a failed read standing in for the ambiguity. Report UNCONFIRMED and
+                    // touch nothing: no second write and no rollback, since our object may be the one the
+                    // live document points at.
                     const amb = /** @type {Error & { code?: string }} */ (new Error('Could not confirm the upload saved.'));
                     amb.code = 'upload/unconfirmed';
                     throw amb;
                 } else {
-                    // verdict === 'retry': the read said nothing of ours committed, so re-issuing is
-                    // right — but the read and the write are two calls, and a competing upload can
-                    // commit between them. That window is the same TOCTOU the read was added to
-                    // close, moved one step later, and a blind `setDoc` here would overwrite their
-                    // file reference with a path they have already deleted (v22.19, external review).
-                    //
-                    // So the retry is a COMPARE-AND-SET: re-read inside a transaction and write only
-                    // if the document is still what the check was made against. The verdict comes
-                    // from the same `resolveUploadCommit`, not a restatement of it — a second copy
-                    // of these rules is how the first one drifted.
+                    // verdict === 'retry': the read said nothing of ours committed — but a competing upload
+                    // can commit between the read and the write, and a blind `setDoc` would overwrite their
+                    // reference with a path they already deleted. So the retry is a COMPARE-AND-SET: re-read
+                    // inside a transaction and write only if the document is still what the check was made
+                    // against. The verdict comes from the same `resolveUploadCommit` — a second copy of these
+                    // rules is how the first one drifted.
                     await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
                         const ref  = doc(db, collectionName, date);
                         const snap = await tx.get(ref);
@@ -314,14 +301,12 @@ export function buildDocumentClient({
                 }
             }
         } catch (err) {
-            // Old file is unaffected. Roll back the new object ONLY on a non-retriable failure
-            // (definite non-commit). A still-retriable FINAL error is commit-ambiguous — deleting
-            // could leave a committed doc pointing at nothing (staff taps 404 until re-upload) — so
-            // leave the file (at most one orphan, which the next upload's cleanup tolerates).
-            // `upload/unconfirmed` and a sign-out join the retriable codes here for the same reason
-            // they are listed: our write MAY have committed, so deleting the object could leave a
-            // live document pointing at nothing. `upload/superseded` deliberately does NOT — there
-            // the read PROVED somebody else's document is live, so ours is an orphan with a known name.
+            // Old file is unaffected. Roll back the new object ONLY on a non-retriable failure (definite
+            // non-commit). A still-retriable FINAL error is commit-ambiguous — deleting could leave a
+            // committed doc pointing at nothing (staff taps 404 until re-upload) — so leave the file (at most
+            // one orphan, which the next upload's cleanup tolerates). `upload/unconfirmed` and a sign-out
+            // count as retriable here for the same reason. `upload/superseded` deliberately does NOT: the
+            // read PROVED somebody else's document is live, so ours is an orphan with a known name.
             const _code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
             const _retriable = RETRIABLE_FIRESTORE_CODES.has(_code);
             if (!_retriable && _code !== 'upload/unconfirmed' && _code !== SIGNED_OUT_CODE) {
@@ -329,12 +314,10 @@ export function buildDocumentClient({
             } else {
                 console.warn(`[upload] ${logTag} commit-ambiguous failure — leaving new Storage object in place:`, _code);
             }
-            // …and SAYS so (whole-app review, 10 Nov 2026). A still-retriable final error — the
-            // compare-and-set retry ending `unavailable` after the first write ended
-            // `deadline-exceeded` — is exactly the state `upload/unconfirmed` names, and the line
-            // above has just judged it so by keeping the file. Thrown as its raw code, the card
-            // read it as a plain failure ("Upload failed — please try again") about a document
-            // that may be live. The original stays on `cause`.
+            // …and SAYS so: a still-retriable final error (the compare-and-set retry ending `unavailable`
+            // after `deadline-exceeded`) is exactly what `upload/unconfirmed` names, and thrown as its raw
+            // code the card read "Upload failed — please try again" about a document that may be live. The
+            // original stays on `cause`.
             if (_retriable) {
                 throw Object.assign(new Error('Could not confirm the upload saved.'), { code: 'upload/unconfirmed', cause: err });
             }
@@ -390,10 +373,9 @@ export function buildDocumentClient({
 
     return {
         /**
-         * Upload a Huddle file (PDF or Word .docx) for a given date. Overwrites any existing upload
-         * for that date (latest wins). The `fileType` field tells the app whether to open the file
-         * directly (PDF) or via the Office Online viewer (docx). Three-month huddle retention is
-         * pruned server-side by the ingestHuddle Cloud Function, so there is no postCommit here.
+         * Upload a Huddle file (PDF or Word .docx) for a given date; latest wins. `fileType` tells the app to
+         * open the file directly (PDF) or via the Office Online viewer (docx). Three-month huddle retention
+         * is pruned server-side by ingestHuddle, so no postCommit here.
          * @param {string} date @param {File} file @param {string} uploadedBy
          * @param {string|null} [htmlContent] pre-converted HTML for DOCX; null for PDF
          * @returns {Promise<string>} download URL of the stored file
@@ -433,9 +415,8 @@ export function buildDocumentClient({
         getLatestHuddle: () => latestIn(collections.huddles),
 
         /**
-         * Subscribe to real-time updates for the latest Huddle document. Fires immediately with
-         * cached data (IndexedDB) on repeat visits, then again when the network confirms — so the
-         * Huddle button becomes active almost instantly — and again whenever a new huddle arrives.
+         * Subscribe to real-time updates for the latest Huddle document: fires immediately with cached data
+         * (IndexedDB), again when the network confirms, and whenever a new huddle arrives.
          * @param {Function} onData  called with the huddle data object, or null — and, second, whether
          *   that answer came from the local cache only (an empty cache is not "none uploaded")
          * @param {Function} onError called with the Firestore error if the listener fails
@@ -444,11 +425,11 @@ export function buildDocumentClient({
         subscribeToLatestHuddle: (onData, onError) => {
             // Single-field orderBy — Firestore auto-indexes this; no composite index needed.
             const q = query(collection(db, collections.huddles), orderBy('date', 'desc'), limit(1));
-            // WITH METADATA CHANGES, so the server CONFIRMING the cached Huddle is an answer
-            // too. Without it the SDK raises nothing when the server merely agrees with the cache
-            // (QueryListener.shouldRaiseEvent withholds a sync-state change alone), and the viewer — which
-            // holds a waiting tap for the server rather than open yesterday's Huddle as the latest — could
-            // not tell "the cache was right" from "the server has not answered" (calendar-huddle-viewer.js).
+            // WITH METADATA CHANGES, so the server CONFIRMING the cached Huddle is an answer too: otherwise
+            // the SDK raises nothing when the server merely agrees with the cache
+            // (QueryListener.shouldRaiseEvent), and the viewer — which holds a waiting tap for the server
+            // rather than open yesterday's Huddle as the latest — could not tell "the cache was right" from
+            // "no answer yet" (calendar-huddle-viewer.js).
             return onSnapshot(q, { includeMetadataChanges: true }, /** @param {import('firebase/firestore').QuerySnapshot} snap */ (snap) => {
                 const fromCache = !!snap.metadata?.fromCache;
                 if (snap.empty) { onData(null, fromCache); return; }

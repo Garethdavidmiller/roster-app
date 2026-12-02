@@ -7,10 +7,6 @@
  * whose `normaliseShift` asks it before any time is read.
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
  *
- * Moved out of `normaliseShift` at v25.38, when meetings gained their times and the parser reached
- * its line cap (coordinator-ratchet.test.mjs) — the same move that made `cell-day-rules.js` and
- * `roster-sunday-repair.js`.
- *
  * ── THE GRAMMAR IT WRITES ───────────────────────────────────────────────────────────────────────
  *
  * `FLAVOUR [" RDW"] [" HH:MM-HH:MM"]` — the client's own (`_OTHER_RE`, other-day.js), which the
@@ -19,23 +15,20 @@
  * `normaliseSurname`). The roster's words collapse to the sentinels through an explicit table; an
  * RDW marker on either side ("TRG RDW", "RDW TRG") marks a rest day and is kept as " RDW".
  *
- * ── EACH SENTINEL IS ALSO ITS OWN ALIAS, AND `MEET` WAS THE ONE THAT WAS NOT (v25.38) ───────────
+ * ── EACH SENTINEL IS ALSO ITS OWN ALIAS ─────────────────────────────────────────────────────────
  *
  * The prompt asks the model to return the sentinel ("MTG or MEETING = Meeting day. Return "MEET""),
- * and this grammar knew `MTG` and `MEETING` but not `MEET` — so every meeting an obedient model
- * returned became an UNREADABLE review cell for the admin to answer by hand. The other five never
- * had the gap only because each sentinel happens to be one of its roster's own words.
- * roster-prompt-parity.test.mjs now checks the right of every prompt row as well as the left.
+ * so a sentinel this grammar did not know would turn every meeting an obedient model returned into an
+ * UNREADABLE review cell. roster-prompt-parity.test.mjs checks the right of every prompt row as well
+ * as the left.
  *
  * ── A MEETING IS ALWAYS A MEETING, TIMES AND ALL (owner, 6 Nov 2026) ────────────────────────────
  *
  * "MTG should always be other (with the meeting flavour)." A meeting is an attend-an-event day
  * (`hideBaseTime`), so a time printed with it is the meeting's own and worth keeping: the sheet
- * puts the time above the code, and the model may return either first. Before v25.38
- * "10:00-14:00 MTG" took `normaliseShift`'s trailing-content path and saved a plain SHIFT, the
- * meeting gone with nothing to say so. Now the meeting is read whole, and a cell naming a meeting
- * that cannot be read whole goes to review: `namesMeeting` is how `normaliseShift` refuses to keep
- * the time and drop the code.
+ * puts the time above the code, and the model may return either first. Read whole, or else sent to
+ * review — never saved as a plain SHIFT with the meeting silently gone: `namesMeeting` is how
+ * `normaliseShift` refuses to keep the time and drop the code.
  *
  * The other five keep the rule they had: no times on the roster. A timed one written code first
  * ("TRG 08:00-16:00") goes to review; written time first it still imports as a plain shift, a known

@@ -2,17 +2,14 @@
 /**
  * settings-tips.js — CARD_TIPS for settings.html's `?` panels.
  *
- * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins — the split
- * Admin, Calendar, Link Designer, Operations, Overtime and Trains had already made. Content is not
- * coordination, so it left `settings-app.js` (25 Nov 2026), which only hands it to `initTipsLightbox`.
+ * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins; `settings-app.js`
+ * only hands it to `initTipsLightbox`. Static content at module scope, so it exists before anything in the
+ * coordinator's init() runs (a `const` half-way down init() was still in its temporal dead zone while the
+ * cards wired).
  *
- * Static content at module scope, so it exists before anything in the coordinator's init() runs (Nov
- * 2026 review): it was a `const` declared half-way down init(), still in its temporal dead zone while
- * the cards wired. A module import keeps that true.
- *
- * The Password panel states the new password's minimum in words, and `settings-status.test.mjs` →
- * "the password minimum the page states" reads THIS file for it: the strings are evaluated with no
- * scope by `tips-content.test.mjs`, so the figure cannot be interpolated from MIN_PASSWORD_LENGTH.
+ * The Password panel states the new password's minimum in words, and `settings-status.test.mjs` → "the
+ * password minimum the page states" reads THIS file for it: the strings are evaluated with no scope by
+ * `tips-content.test.mjs`, so the figure cannot be interpolated from MIN_PASSWORD_LENGTH.
  */
 
 import { timetableListed } from './notif-card-core.js';
@@ -44,9 +41,8 @@ export const CARD_TIPS = {
     'notifications': {
         title: 'Notifications',
         sections: [
-            // Every kind the card lists (settings.html), and nothing else: a member turning notifications
-            // on agrees to this list. It named two kinds while four were sent, then four while the card
-            // said five — so tips-content.test.mjs now holds the two lists to each other.
+            // Every kind the card lists (settings.html), and nothing else: a member turning notifications on
+            // agrees to this list. tips-content.test.mjs holds the two lists to each other.
             { heading: 'What you’ll get', items: [
                 { icon: '📋', html: '<strong>Daily Huddle</strong> — when a new Huddle is uploaded, usually the evening before the day it covers.' },
                 { icon: '📰', html: '<strong>Weekly Retail Circular</strong> — when a new one is posted.' },
@@ -66,9 +62,9 @@ export const CARD_TIPS = {
                 { icon: '🚫', html: 'If you chose <strong>Don’t allow</strong> when your phone asked, the button cannot ask again — your phone will not let it. Turn them back on in your phone’s or browser’s settings — the card shows you where.' },
             ]},
             { heading: 'iPhone users', items: [
-                // Browser-neutral: every iOS browser is WebKit, so this reaches Chrome/Edge/Firefox too (v22.45).
-                // A POINTER, NOT A SECOND COPY of the install steps (26 Nov 2026): the Install card lists the taps,
-                // as the Notifications card's own iPhone line already points at it (notif-card-core.js).
+                // Browser-neutral: every iOS browser is WebKit, so this reaches Chrome/Edge/Firefox too. A
+                // POINTER, NOT A SECOND COPY of the install steps: the Install card lists the taps, as the
+                // Notifications card's iPhone line points at it (notif-card-core.js).
                 { icon: '🍎', html: 'Notifications only work on iPhone if the roster has been <strong>added to your Home Screen</strong> first — the <strong>Install on this device</strong> card shows how — then open it from there and turn notifications on.' },
             ]},
         ],
@@ -85,10 +81,8 @@ export const CARD_TIPS = {
             ]},
         ],
     },
-    // ADDED v20.09. This card was the only one of the four with no `?`, which reads as a
-    // control that failed to render rather than as a card too simple to need one — and it is
-    // not too simple: it is the one place in the app where something does NOT follow your
-    // account, which is the opposite of every expectation the rest of the app sets.
+    // A card with no `?` reads as a control that failed to render, and this one needs it: the one place in
+    // the app where something does NOT follow your account.
     'pay-data': {
         title: 'Pay Calculator Data',
         sections: [

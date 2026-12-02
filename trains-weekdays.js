@@ -3,20 +3,16 @@
  * trains-weekdays.js — PURE: which weekdays a Trains figure is true of.
  *
  * ── ONE REAL DAY ────────────────────────────────────────────────────────────────────────────────
+ * Today's weekdays are not all alike: a few trains run only on Mondays and Fridays and their partners only
+ * Tuesday to Thursday, so counted row by row one train was two, and "146 a weekday" was a day that never
+ * happens. Every COUNT is of one real day (`aRealDay`) — a weekday's is a Tuesday-to-Thursday's, three days
+ * of five — while a station's train list still shows both versions, each with its days.
  *
- * Today's weekdays are not all alike: a few trains run only on Mondays and Fridays and their
- * partners only Tuesday to Thursday. Counted row by row, one train was two, and "146 a weekday" was
- * a day that never happens. So every COUNT is of one real day (`aRealDay`) — a weekday's is a
- * Tuesday-to-Thursday's, three days of five — while a station's train list still shows both
- * versions, each with its days.
- *
- * AND WHERE THE DAYS DISAGREE, THE PAGE NAMES THEM (external review, 18 Nov 2026). "Weekdays 145 →
- * 158, +13" was true of a Tuesday to Thursday and read as true of every weekday: on a Monday or Friday
- * 144 leave Marylebone, and they gain 14. At Princes Risborough the card said "1 fewer train a day"
- * of a Monday that has the same number. So the weekdays are grouped by what a figure says on each
- * (`weekdayGroups`): one group — the usual case — and nothing changes; more than one, and the
- * overview gives each its own row, and a station's card names the days its sentence is about and
- * says what the other days have. A count is still of one real day; it now says which.
+ * AND WHERE THE DAYS DISAGREE, THE PAGE NAMES THEM (external review, 18 Nov 2026): "Weekdays 145 → 158, +13"
+ * is a Tuesday to Thursday's, while a Monday or Friday has 144 and gains 14. So the weekdays are grouped by
+ * what a figure says on each (`weekdayGroups`): one group — the usual case — and nothing changes; more than
+ * one, and the overview gives each its own row, and a station's card names the days its sentence is about and
+ * says what the other days have.
  */
 
 /** @typedef {import('./trains-change.js').TrainRow} TrainRow */
@@ -31,9 +27,9 @@ export const REAL_DAY = /** @type {Weekday} */ ('Tue');
 /**
  * Whether a train with this weekday exception runs on one weekday — the three exceptions trains-data.js
  * documents, read from a row's `days` or a listed train's — or, for a row a station card adds itself
- * (`daysCode`), the weekdays it names, "Mon Tue Thu Fri". A code this does not know is counted every
- * day, as it always was; trains-stations.test.mjs fails on one in the data, so a new code from the
- * generator is taught here rather than miscounted.
+ * (`daysCode`), the weekdays it names, "Mon Tue Thu Fri". A code this does not know is counted every day;
+ * trains-stations.test.mjs fails on one in the data, so a new code from the generator is taught here rather
+ * than miscounted.
  * @param {string|undefined} days  'MFO', 'MFX', 'WO', a list of weekdays, or '' for every day of its kind
  * @param {Weekday} day
  * @returns {boolean}

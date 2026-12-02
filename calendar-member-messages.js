@@ -2,14 +2,14 @@
 /**
  * calendar-member-messages.js — what the Calendar says when it cannot show the member a reader expected: the
  * one-time banner for a saved name the roster no longer holds, and the first-run "Choose your name" prompt
- * drawn in the grid's place (left calendar-app.js on 1 Dec 2026).
+ * drawn in the grid's place.
  *
- * Owns: the banner's words (`staleMemberLine`, pure and unit-tested) and the line it adds and later takes away
- *   (`showStaleMemberBanner`), and the first-run prompt's markup and announcement (`showFirstRunPrompt`).
+ * Owns: the banner's words (`staleMemberLine`, pure and unit-tested) and the line it adds and later takes
+ * away (`showStaleMemberBanner`), and the first-run prompt's markup and announcement (`showFirstRunPrompt`).
  * Does NOT own: WHETHER either applies — the saved name's flag and the first run are calendar-member.js's
- *   (`takeStaleMemberName`, one-shot, and `isFirstRun`) — nor WHEN they are shown: calendar-app.js calls the
- *   banner from the pre-branch init block for team-view users and from `renderCalendar` for calendar-view
- *   users, and the prompt from `renderCalendar` (calendar.md → `_staleMemberName`).
+ * (`takeStaleMemberName`, one-shot, and `isFirstRun`) — nor WHEN they are shown: calendar-app.js calls the
+ * banner from the pre-branch init block for team-view users and from `renderCalendar` for calendar-view
+ * users, and the prompt from `renderCalendar` (calendar.md → `_staleMemberName`).
  * Edit here for: either message. calendar-member-messages.test.mjs holds the words.
  */
 
@@ -58,10 +58,9 @@ export function showStaleMemberBanner(staleName, fallbackName, inTeamView = fals
 }
 
 /**
- * First-run state (Onboarding H1): no member picked yet and not signed in. Show a prompt
- * to choose a name INSTEAD of rendering the default member's roster (which a brand-new user
- * could mistake for their own). Picking a name fires the dropdown `change` handler →
- * saveSelectedMember → renderCalendar, which replaces this prompt with the real calendar.
+ * First run (H1): no member picked and not signed in. A prompt to choose a name INSTEAD of the default
+ * member's roster, which a new user could mistake for their own. Picking a name → saveSelectedMember →
+ * renderCalendar, which replaces it.
  */
 export function showFirstRunPrompt() {
     const el = document.getElementById('calendarDisplay');

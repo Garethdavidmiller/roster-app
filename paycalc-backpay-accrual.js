@@ -21,13 +21,11 @@ import { allRatesOnRecord } from './paycalc-backpay-state.js';
 // ── PAID-IN PERIOD (pure) ─────────────────────────────────────────────────────
 
 /**
- * The paid-in payslip period for a DECIDED award: the number of the FIRST period whose payday is
- * on/after the award-application date — the payslip that actually carries the backdated lump. PURE
- * (DOM callers pass `getPeriods()` + `awardFromForYear(label)`), so it is unit-testable. Extracted
- * v18.13 after an award-date MOVE (the 3.6% award, 31 Jul → 28 Aug) left a stale saved paid-in
- * pinning the lump to the old payslip — this locks the derivation so a future date move is caught by
- * a test, not by a member noticing the "green box" on the wrong payslip. Returns null for an
- * undecided award (no date) or when no period qualifies.
+ * The paid-in payslip period for a DECIDED award: the number of the FIRST period whose payday is on/after the
+ * award-application date — the payslip that actually carries the backdated lump. PURE (DOM callers pass
+ * `getPeriods()` + `awardFromForYear(label)`), so a future award-date move is caught by a test, not by a
+ * member noticing the "green box" on the wrong payslip (a stale saved paid-in once pinned the lump to the old
+ * one). Returns null for an undecided award (no date) or when no period qualifies.
  * @param {Array<{num:number, payday:Date}>} periods  - ascending by payday, as getPeriods() returns
  * @param {Date|null|undefined} awardFrom
  * @returns {number|null}
@@ -59,12 +57,10 @@ export function awardWindow(periods, awardTy, { capNum = Infinity, awardFrom = a
 }
 
 /**
- * 1 April of an award tax year — the date Chiltern backdates a pay award TO.
- *
- * Noon, deliberately: every period date in this app is noon (inherited from `ANCHOR_DATE`),
- * so a noon-to-noon subtraction is a whole number of days regardless of British Summer Time. A
- * midnight date here would make the day count off by a fraction across the March DST change, which
- * is exactly the period this is used on.
+ * 1 April of an award tax year — the date Chiltern backdates a pay award TO. Noon, deliberately: every period
+ * date in this app is noon (inherited from `ANCHOR_DATE`), so a noon-to-noon subtraction is a whole number of
+ * days regardless of British Summer Time; a midnight date would put the day count off by a fraction across
+ * the March DST change, exactly the period this is used on.
  *
  * @param {{label: string}} awardTy a TAX_YEARS entry — '2026/27' → 1 Apr 2026
  * @returns {Date|null}

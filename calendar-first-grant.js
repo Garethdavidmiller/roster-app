@@ -1,14 +1,13 @@
 // @ts-check
 /**
- * calendar-first-grant.js — the member-only steps the Calendar runs on its FIRST grant: the claim sweep and the
- * forced "set your own password" step, and the promise the page's one-time notices queue behind (left
- * calendar-app.js on 1 Dec 2026).
+ * calendar-first-grant.js — the member-only steps the Calendar runs on its FIRST grant: the claim sweep and
+ * the forced "set your own password" step, and the promise the page's one-time notices queue behind.
  *
  * Owns: whether the password step could be due on this load (`passwordStepMayBeDue`, asked before anything
- *   else), running it behind the member's named session, and settling `passwordForceSettled` either way.
- * Does NOT own: WHEN the first grant happens — calendar-access.js's one-shot `onGranted`, which calendar-app.js
- *   hands `onFirstGrant` — the step itself (password-force.js), the claim sweep (session.js →
- *   `refreshClaimsIfStale`), or the notices (calendar-notices.js, which wait on the promise).
+ * else), running it behind the member's named session, and settling `passwordForceSettled` either way.
+ * Does NOT own: WHEN the first grant happens — calendar-access.js's one-shot `onGranted`, which
+ * calendar-app.js hands `onFirstGrant` — the step itself (password-force.js), the claim sweep (session.js →
+ * `refreshClaimsIfStale`), or the notices (calendar-notices.js, which wait on the promise).
  * Edit here for: what the first grant runs for a member. The journeys are e2e/auth.spec.js's.
  */
 
@@ -27,13 +26,12 @@ export function createFirstGrant({ accessType }) {
     const passwordForceSettled = new Promise(resolve => { _resolvePasswordForce = resolve; });
 
     /**
-     * The "set your own password" step, on the Calendar — the front door is a sign-in, so this is where
-     * most members sign in, and the one-shot marker that sign-in sets must be consumed here. Two things
-     * about the shape:
+     * The "set your own password" step, on the Calendar — the front door is a sign-in, so most members sign
+     * in here, and the one-shot marker that sign-in sets must be consumed here. Two things about the shape:
      *   · Whether it could be due is asked HERE first (`passwordStepMayBeDue`: a sign-in marker, or no
-     *     record that this device has seen the member's own password). `ensureNamedSession` has to run
-     *     before it (below), and that must not become an unconditional step on every load of the app's
-     *     most-opened page — the Calendar's boot is measured to the millisecond.
+     *     record that this device has seen the member's own password): `ensureNamedSession` must run
+     *     before it, and must not become a step on every load of the app's most-opened page — the
+     *     Calendar's boot is measured to the millisecond.
      *   · `ensureNamedSession` is passed as `ready`, not skipped. The Calendar's boot confirms an
      *     identity WITHOUT feeding the auth store, so `authStatus` would read unresolved, the gate would
      *     refuse, and the marker — consumed before the gate on purpose — would be gone for good. For a

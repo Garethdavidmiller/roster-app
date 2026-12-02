@@ -3,10 +3,9 @@
  * nav-panel-markup.js — The drawer's HTML: the overlay, the panel (its head, the pills, Latest, Reference and
  * the footer) and its two lightboxes, built once per `initNavPanel` and appended to document.body.
  *
- * Moved out of nav-panel.js, which wires what this draws. WHAT it draws is DATA —
- * nav-destinations.js's NAV_PAGES, NAV_INFORMATION and NAV_GUIDES, filtered by `visiblePills` — and the
- * argument behind the drawer's SHAPE (three zones, one pill per row, Reference expanded, `aria-expanded` the
- * fold's only state) is nav-panel.js's header, which is where a reader changing the drawer starts.
+ * nav-panel.js wires what this draws. WHAT it draws is DATA — nav-destinations.js's NAV_PAGES,
+ * NAV_INFORMATION and NAV_GUIDES, filtered by `visiblePills` — and the drawer's SHAPE (three zones, one pill
+ * per row, Reference expanded, `aria-expanded` the fold's only state) is argued in nav-panel.js's header.
  *
  * Two rules that live in THIS file:
  *   · the member's name and initials go in by `textContent`, never into the template (XSS);
@@ -71,13 +70,11 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
         // something a reader had to know already.
         + `<li><button type="button" class="nav-panel-link nav-panel-link--notices nav-panel-link--stacked"><span aria-hidden="true">📣</span><span class="nav-link-text"><span class="nav-link-title">App Notices</span><span class="nav-link-sub">Messages this app has shown you, kept for six months</span></span></button></li>`;
 
-    // Member name is set via textContent (not innerHTML) after injection to avoid XSS.
-    // The bell is only included when the device supports Web Push (notif.js folds in the
-    // iOS-must-be-standalone rule). A COMPACT icon button next to Sign out (owner decision: a labelled
-    // full-width row has been tried and reverted twice): settings.html's Notifications card is the
-    // canonical surface. Signed-in only — `onSignOut` as well as notifSupported(), as the footer it
-    // sits in is (a subscription write with nobody signed in is one the rules DENY, and a control that
-    // cannot succeed must not be offered).
+    // The bell only where the device supports Web Push (notif.js folds in the iOS-must-be-standalone rule): a
+    // COMPACT icon button next to Sign out (owner: a labelled full-width row was tried and reverted twice);
+    // settings.html's Notifications card is the canonical surface. Signed-in only — `onSignOut` as well as
+    // notifSupported(), as its footer is: a subscription write with nobody signed in is one the rules DENY,
+    // and a control that cannot succeed must not be offered.
     const bellHtml = (onSignOut && notifSupported()) ? `
                     <button class="nav-panel-bell" id="navNotifBell" type="button"
                             aria-label="Notifications — checking…"

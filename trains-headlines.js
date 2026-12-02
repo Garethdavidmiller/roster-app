@@ -18,13 +18,12 @@ import { hourChanged, sameRegularity, rateWords, minutesWords, andList, EDGE_SHI
 /** @typedef {import('./trains-change.js').TrainRow} TrainRow */
 
 /**
- * The biggest changes, ranked, as sentences a colleague can repeat to a customer — "the five you'll
- * be asked about". CONSEQUENCE FIRST: "5 more trains a day to Aylesbury (46, was 41)", never
- * "Aylesbury: 46 trains a day (was 41)", which left the reader to do the arithmetic (v24.78). One
- * line per station, its biggest change first and the rest as clauses; a station a line runs ON to
- * is folded into its line's sentence, and so is a station whose change is made of a destination's
- * own trains; a station most trains run through is compared by the trains that end there, and the
- * line says so. Only stations whose December can be answered are considered.
+ * The biggest changes, ranked, as sentences a colleague can repeat to a customer — "the five you'll be asked
+ * about". CONSEQUENCE FIRST: "5 more trains a day to Aylesbury (46, was 41)", never "Aylesbury: 46 trains a
+ * day (was 41)", which leaves the reader the arithmetic. One line per station, its biggest change first and
+ * the rest as clauses; a station a line runs ON to is folded into its line's sentence, and so is a station
+ * whose change is made of a destination's own trains; a station most trains run through is compared by the
+ * trains that end there, and the line says so. Only stations whose December can be answered are considered.
  * @typedef {{ kind: string, named: string, tail: string, tone: 'more'|'less'|'moved', score: number, brief?: string, note?: string }} HeadlinePart
  *   named — the clause when it opens the sentence (it carries the station's name); tail — as a
  *   later clause, when the name has already been said; brief / note — the opening clause for the
@@ -48,12 +47,11 @@ import { hourChanged, sameRegularity, rateWords, minutesWords, andList, EDGE_SHI
  * @returns {{ crs: string, tone: 'more'|'less'|'moved', text: string, lead: string, detail: string, chip: string, score: number }[]}
  */
 export function headlineChanges(nowRows, decRows, stations) {
-    // One real day (see the header): a train that runs Mondays and Fridays, and its Tuesday-to-
-    // Thursday partner, are one train — counted twice, they put Haddenham's weekday at 44 trains.
-    // The days a fold must hold on: each weekday, its exceptions settled, where the rows have any — a
-    // headline names no day, so a station joins another's sentence only if its trains are that
-    // station's on every one of them (see `sig` below). One day where they have none — and each set of trains read
-    // once: a Monday runs the trains a Friday does, and read on all five days the list took half as long again.
+    // One real day (the header): a Mondays-and-Fridays train and its Tuesday-to-Thursday partner are one
+    // train — counted twice, they put Haddenham's weekday at 44. The days a fold must hold on: each weekday,
+    // its exceptions settled, where the rows have any — a headline names no day, so a station joins another's
+    // sentence only if its trains are that station's on every one of them (`sig` below). One day where they
+    // have none, and each set of trains read once (a Monday runs the trains a Friday does).
     const runs = (/** @type {typeof WEEKDAYS[number]} */ d) => [...nowRows, ...decRows].map(r => runsOn(r[3], d) ? 1 : 0).join('');
     const days = [...nowRows, ...decRows].some(r => r[3])
         ? WEEKDAYS.filter((d, i) => WEEKDAYS.findIndex(e => runs(e) === runs(d)) === i).map(d => [onWeekday(nowRows, d), onWeekday(decRows, d)])
@@ -70,14 +68,12 @@ export function headlineChanges(nowRows, decRows, stations) {
         if (!known && !eNow.length && !eDec.length) continue;
         const now = summarise(eNow, crs, 'dep'), dec = summarise(eDec, crs, 'dep');
         const name = stations[crs] ?? crs;
-        // A train is its time, its end and its days: one minute can be two trains — today's weekday
-        // 17:37 runs to Snow Hill on Mondays and Fridays and to Princes Risborough on the other days.
-        // Which trains join this station and which leave it is the station card's own answer
-        // (`stationTrains`): the line's pairing, read here. Paired again by nearest time across every
-        // route, the trains calling at Bicester North lost two that run on to Stourbridge without
-        // calling there, and "3 of them also stop at Bicester North" was said of five Banbury trains
-        // that all do (Trains review, Nov 2026). Read on every weekday and put together: on a Monday High
-        // Wycombe also swaps a train, so its three more a day are not only Banbury's there.
+        // A train is its time, its end and its days: one minute can be two trains — today's weekday 17:37
+        // runs to Snow Hill on Mondays and Fridays and to Princes Risborough on the other days. Which trains
+        // join this station and which leave it is the station card's own answer (`stationTrains`), the line's
+        // pairing read here; paired again by nearest time across every route, Bicester North lost two trains
+        // that run on to Stourbridge without calling there. Read on every weekday and put together: on a
+        // Monday High Wycombe also swaps a train, so its three more a day are not only Banbury's there.
         const sig = new Set(days.flatMap(([n, d], i) => known ? stationTrains(n, d, crs, 'dep', paired[i])
             : stationTrains(endingAt(n, crs), endingAt(d, crs), crs, 'dep'))
             .flatMap(t => !t.now && t.dec ? [`+${t.dec} ${t.decTo}`] : t.now && !t.dec ? [`-${t.now} ${t.nowTo} ${t.days}`] : []));
@@ -122,18 +118,17 @@ export function headlineChanges(nowRows, decRows, stations) {
         if (!known) parts.push({ kind: 'ending', named: '', tail: 'counting only the trains that end there', tone: 'moved', score: 0 });
         out.push({ crs, tone: parts[0].tone, score: parts[0].score, parts, sig, text: '', lead: '', tails: [], route: null, delta: gained });
     }
-    // A station a line runs ON to (Snow Hill, Stourbridge, the Parkway) is part of its line's story,
-    // not a second one: "3 more trains a day to Snow Hill" are three of Moor Street's own new trains,
-    // counted again. Folded into the line's sentence, straight after the daily count it qualifies.
+    // A station a line runs ON to (Snow Hill, Stourbridge, the Parkway) is part of its line's story, not a
+    // second one: "3 more trains a day to Snow Hill" are three of Moor Street's own new trains, counted
+    // again. Folded into the line's sentence, straight after the daily count it qualifies.
     for (const h of [...out]) {
         const line = lineOf(h.crs);
         if (!line || line.station === h.crs) continue;
         const parent = out.find(p => p.crs === line.station);
         if (!parent) continue;
-        // The clause below carries a daily count and nothing else, so anything more the onward station
-        // says must already be its line's own words — the same last train is one fact. Otherwise it
-        // keeps its own line: a Snow Hill last train the line's sentence does not mention went with it
-        // (v24.83).
+        // The clause below carries a daily count and nothing else, so anything more the onward station says
+        // must already be its line's own words (the same last train is one fact). Otherwise it keeps its own
+        // line, or a Snow Hill last train the line's sentence does not mention would go with it.
         if (!h.parts.every(p => p.kind === 'daily' || parent.parts.some(q => q.kind === p.kind && q.tail === p.tail))) continue;
         const before = summarise(nowRows, h.crs, 'dep'), after = summarise(decRows, h.crs, 'dep');
         const short = line.onward.find(o => o.station === h.crs)?.short ?? stations[h.crs] ?? h.crs;
@@ -161,10 +156,9 @@ export function headlineChanges(nowRows, decRows, stations) {
 }
 
 /**
- * The words on a headline's chip (v24.92). A new or withdrawn direct service is named as such — its
- * count is the whole service; a line about times moving says "New times", which holds on either side of
- * the change; otherwise the change in trains a
- * day, signed, and the kind of change only when the count did not move.
+ * The words on a headline's chip. A new or withdrawn direct service is named as such (its count is the whole
+ * service); a line about times moving says "New times", which holds on either side of the change; otherwise
+ * the change in trains a day, signed, and the kind of change only when the count did not move.
  * @param {'more'|'less'|'moved'} tone
  * @param {'new'|'gone'|null} route
  * @param {number} delta
@@ -180,11 +174,10 @@ function headlineChip(tone, route, delta) {
 }
 
 /**
- * ONE STORY, ONE LINE (v24.80). Once every December stop was known, a new train was counted again at
- * every station it calls at: weekdays opened with the same six Amersham-line trains told five times —
- * "6 more trains a day to Amersham", "… to Aylesbury", "… to Great Missenden" — and four "5 more"
- * lines under them. So a station whose change is made ENTIRELY of a destination's trains joins that
- * destination's sentence by name, and its own line goes:
+ * ONE STORY, ONE LINE. With every December stop known, a new train would be counted again at every station it
+ * calls at — the same six Amersham-line trains told five times ("6 more trains a day to Amersham", "… to
+ * Aylesbury", "… to Great Missenden"). So a station whose change is made ENTIRELY of a destination's trains
+ * joins that destination's sentence by name, and its own line goes:
  *   - the destination is a station trains END at, further along the books' order: the place a
  *     passenger is told the train is going, never a station it passes on the way;
  *   - "they also stop at" only when the two changes are the same trains. A station with only some of
@@ -194,9 +187,9 @@ function headlineChip(tone, route, delta) {
  *     count, or a clause the destination's sentence states word for word — every time here is at
  *     Marylebone, so the same words are the same fact. Haddenham keeps its Saturday line — 3 an
  *     hour, was 2 — though its new trains are Birmingham's.
- * A new or withdrawn direct service never folds: it is the news. And the trains are the station
- * card's own (`stationTrains`), read on every weekday: a headline names no day, so a station whose
- * change is a destination's trains on a Tuesday but swaps a train of its own on a Monday keeps its line.
+ * A new or withdrawn direct service never folds: it is the news. And the trains are the station card's own
+ * (`stationTrains`), read on every weekday: a headline names no day, so a station whose change is a
+ * destination's trains on a Tuesday but swaps a train of its own on a Monday keeps its line.
  * @param {Headline[]} out   changed in place: folded stations removed, named in their destination's line
  * @param {TrainRow[]} nowRows
  * @param {TrainRow[]} decRows

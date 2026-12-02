@@ -1,27 +1,23 @@
 // @ts-check
 /**
- * pdf-viewer-core.js — the rules behind the in-app PDF viewer (pdf-viewer.js), as pure functions:
- * how big a page is drawn, which zoom comes next, whether a file may be opened OUTSIDE the app, and
- * what a failure says. No DOM, no PDF.js, no clock, so every rule here runs in Node
- * (pdf-viewer-core.test.mjs).
+ * pdf-viewer-core.js — the rules behind the in-app PDF viewer (pdf-viewer.js), as pure functions: how big a
+ * page is drawn, which zoom comes next, whether a file may be opened OUTSIDE the app, and what a failure
+ * says. No DOM, no PDF.js, no clock, so every rule here runs in Node (pdf-viewer-core.test.mjs).
  *
  * ── WHY THE APP DRAWS PDFs ITSELF (owner, 10 Nov 2026) ─────────────────────────────────────────
- *
- * "The pdfs on the new links page don't have a close button like the huddle pdf does. This is
- * particularly an issue on iphone." The New link pack's PDFs are served by the GitHub Pages mirror,
- * so for an app installed from that address they are inside the app's own scope — and iOS opens an
- * in-scope link in the app's OWN window, which on an iPhone has no Back and no toolbar: the reader was
- * left on the PDF with no way back but closing the app. The Huddle escapes because its file is on
- * Firebase Storage, outside every install's scope, so iOS gives it its own viewer with a Done button.
- * A redirect cannot borrow that: iOS hands a navigation that comes back into scope straight back to
- * the app's window. So the pages are drawn here, in a panel with a ✕, the same on every phone and both
- * addresses (owner's choice over serving the pack from Firebase as well, 10 Nov 2026).
+ * "The pdfs on the new links page don't have a close button like the huddle pdf does. This is particularly an
+ * issue on iphone." The New link pack's PDFs are served by the GitHub Pages mirror, so for an app installed
+ * from that address they are inside the app's own scope — and iOS opens an in-scope link in the app's OWN
+ * window, which on an iPhone has no Back and no toolbar: no way back but closing the app. The Huddle escapes
+ * because its file is on Firebase Storage, outside every install's scope, so iOS gives it its own viewer with
+ * Done. A redirect cannot borrow that: iOS hands a navigation that comes back into scope straight back to the
+ * app's window. So the pages are drawn here, in a panel with a ✕, the same on every phone and both addresses
+ * (owner's choice over serving the pack from Firebase as well).
  *
  * ── THE ONE RULE THAT IS EASY TO UNDO ───────────────────────────────────────────────────────────
- *
- * `canOpenOutside` decides whether the viewer may offer "Open the PDF on its own". It may NOT where
- * the app runs installed AND the file is inside the app's scope: that is the exact trap the viewer
- * exists to remove, and a helpful-looking link would put it back.
+ * `canOpenOutside` decides whether the viewer may offer "Open the PDF on its own". It may NOT where the app
+ * runs installed AND the file is inside the app's scope: that is the trap the viewer exists to remove, and a
+ * helpful-looking link would put it back.
  */
 
 /** Zoom, as a multiple of "the page fits the box" (pageLayout): a phone reads a sheet's weekly grid at 2× or 3×. */
@@ -135,10 +131,10 @@ export function isPlainClick(e) {
 /**
  * What went wrong, in the three kinds a reader can act on differently.
  *  - `connection`: no signal, or the file took too long to arrive — try again with a signal.
- *  - `gone`: the address answered 404 — the page's list is older than the pack, so reload the page. Or NEWER than the
- *    copy that answered (the New link review, 22 Nov 2026): the GitHub Pages copy publishes a minute or more after the
- *    release, and a renamed sheet 404s there until it lands — so the words never say the file has gone, only that it
- *    is not there at the moment, and a reload in a minute is right either way.
+ *  - `gone`: the address answered 404 — the page's list is older than the pack, so reload the page. Or NEWER
+ *    than the copy that answered: the GitHub Pages copy publishes a minute or more after the release, and a
+ *    renamed sheet 404s there until it lands — so the words never say the file has gone, only that it is not
+ *    there at the moment, and a reload in a minute is right either way.
  *  - `broken`: anything else (a server error, a file PDF.js could not read) — the admin's problem.
  * @param {{ online?: boolean, status?: number, timedOut?: boolean, networkError?: boolean }} p
  * @returns {'connection'|'gone'|'broken'}
@@ -157,9 +153,9 @@ export const FAILURE_TEXT = Object.freeze({
 });
 
 /**
- * What the failure's one button DOES, by kind (lightbox review R5-11, 22 Nov 2026). A file that has GONE from the pack
- * answers 404 at the same address every time, so "Try again" fetched the missing file again while the words above it
- * said to reload the page: for `gone` the button reloads the page, and says so. The other two retry the file.
+ * What the failure's one button DOES, by kind. A file GONE from the pack answers 404 at the same address
+ * every time, so "Try again" would fetch it again while the words said to reload the page: for `gone` the
+ * button reloads the page, and says so. The other two retry the file.
  * @param {'connection'|'gone'|'broken'} kind
  * @returns {{ label: string, reload: boolean }}
  */
@@ -168,8 +164,8 @@ export function failureAction(kind) {
 }
 
 /**
- * What a page says in its own box when the file opened but that page could not be drawn — PDF.js refused it, or the
- * browser gave its canvas no memory to draw in. Its button tries that page again (external review, 10 Nov 2026).
+ * What a page says in its own box when the file opened but that page could not be drawn — PDF.js refused it,
+ * or the browser gave its canvas no memory. Its button tries that page again.
  */
 export const PAGE_FAILURE_TEXT = 'This page could not be shown.';
 

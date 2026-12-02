@@ -1,30 +1,27 @@
 // @ts-check
 /**
  * link-designer-build-press.js — what the Link Designer "Build the link" press SAYS and remembers: why a table was
- * refused, the question it asks before replacing a design, the line it reports, and which build of
- * these inputs this is. Pure: no DOM, no Firebase. Tested by link-designer-build-press.test.mjs; the press
- * itself (the confirm, the held button, the scroll anchor) is link-designer-build-button.js's, end to end in
- * e2e/link-designer.spec.js.
+ * refused, the question it asks before replacing a design, the line it reports, and which build of these inputs this
+ * is. Pure: no DOM, no Firebase. Tested by link-designer-build-press.test.mjs; the press itself is
+ * link-designer-build-button.js's, end to end in e2e/link-designer.spec.js.
  *
  * ── RULES AN EDIT CAN BREAK ─────────────────────────────────────────────────────────────────────
  *
- * 1. **Each refusal names its own remedy, and the two hours refusals are OPPOSITES** — a designer
- *    reading "add duties" under a surplus would make it worse — so they are never one message with
- *    a sign in it. `short-hours` and `over-hours` state the SIZE of the gap: the duty in the table
- *    against the working lines is arithmetic, and the number is the whole answer.
- * 2. **The refusal's hours average is the card's**, `assessTargetHours`'s `hoursPerLine` — a cover
- *    week as a full contracted week, over the whole rotation. A refusal quoting a different average
- *    from the row it refuses on behalf of would be two numbers for one fact, in the same second.
- * 3. **The line names the construction.** Settled weeks keep a line inside one wave of start times;
- *    the fallback walks it across the day. A designer not told which they got cannot account for it.
- * 4. **A target the build missed is said** (the run cap): a box naming a target the design silently
- *    misses is the phantom guarantee this generator shipped once.
- * 5. **Pressing again EXPLORES, and the numbering means the same design on every device.** Same
- *    inputs: the next attempt (the reorder is seeded on it, never the clock). Any change: attempt 0.
- *    An order already seen is said to be that design again — never renumbered — and the best so far
- *    on the ticked objectives is tracked, with how to get it back.
- * 6. **Lines past the rotation are kept** (`withSurplusLines`): a design saved at an older, longer
- *    length keeps them in Firestore, and the over-length notice promises they are kept and saved.
+ * 1. **Each refusal names its own remedy, and the two hours refusals are OPPOSITES** — "add duties" under a surplus
+ *    makes it worse — so never one message with a sign in it. `short-hours` and `over-hours` state the SIZE of the gap:
+ *    the number is the whole answer.
+ * 2. **The refusal's hours average is the card's**, `assessTargetHours`'s `hoursPerLine` — a cover week as a full
+ *    contracted week, over the whole rotation — or two numbers for one fact in the same second.
+ * 3. **The line names the construction.** Settled weeks keep a line inside one wave of start times; the fallback walks
+ *    it across the day. A designer not told which cannot account for it.
+ * 4. **A target the build missed is said** (the run cap): a box naming a target the design silently misses is a phantom
+ *    guarantee this generator once shipped.
+ * 5. **Pressing again EXPLORES, and the numbering means the same design on every device.** Same inputs: the next
+ *    attempt (the reorder is seeded on it, never the clock). Any change: attempt 0. An order already seen is said to be
+ *    that design again — never renumbered — and the best so far on the ticked objectives is tracked, with how to get it
+ *    back.
+ * 6. **Lines past the rotation are kept** (`withSurplusLines`): a design saved at an older, longer length keeps them in
+ *    Firestore, and the over-length notice promises they are kept and saved.
  */
 
 import { CONTRACTED_HOURS_PER_WEEK, MIN_REST_MINUTES, hmFromHours, DAY_CLASS_NAME } from './link-designer-design.js';

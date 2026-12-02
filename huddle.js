@@ -2,12 +2,12 @@
 /**
  * huddle.js — the Daily Huddle's manual upload.
  *
- * Owns: daily Huddle manual upload (Operations, admin only), including the browser's own DOCX→HTML
- *   conversion of a manually uploaded Word Huddle.
- * Does NOT own: Huddle ingest Cloud Function (functions/huddle-ingest.js), Firestore huddles
- *   collection writes (uploadHuddle, via firebase-client.js), roster data (roster-data.js), the
- *   Huddle card's collapse toggle (operations-app.js, with the page's other cards), or the Settings
- *   Notifications card — notif-card.js since 22 Nov 2026, so Settings no longer loads this upload code.
+ * Owns: daily Huddle manual upload (Operations, admin only), including the browser's own DOCX→HTML conversion
+ * of a manually uploaded Word Huddle.
+ * Does NOT own: Huddle ingest Cloud Function (functions/huddle-ingest.js), Firestore huddles collection
+ * writes (uploadHuddle, via firebase-client.js), roster data (roster-data.js), the Huddle card's collapse
+ * toggle (operations-app.js), or the Settings Notifications card (notif-card.js, so Settings loads none of
+ * this upload code).
  * Edit here for: the Huddle file upload form.
  *
  * The card is in operations.html's markup and the page is admin-only (it guards itself), so this wires it
@@ -46,12 +46,12 @@ function _loadMammoth() {
 }
 
 /**
- * doc-upload transform for the Huddle: a PDF passes straight through (htmlContent = null); a DOCX
- * is converted to inline HTML via Mammoth, capped at 200 KB (matches functions/index.js so inline
- * behaviour is identical whether the Huddle arrived via Power Automate or manual upload). A Word file over
- * MAX_DOCX_CONVERT_BYTES is not converted, as on the server: it goes up to be opened as a file. A CDN
- * failure is NON-fatal (upload the .docx download-only, like a PDF); only a genuine parse failure
- * aborts. Returns { extraArgs: [htmlContent] } (the 4th arg to uploadHuddle) or { abortMsg }.
+ * doc-upload transform for the Huddle: a PDF passes straight through (htmlContent = null); a DOCX is
+ * converted to inline HTML via Mammoth, capped at 200 KB (as functions/index.js is, so inline behaviour is
+ * identical by either route in). A Word file over MAX_DOCX_CONVERT_BYTES is not converted, as on the server:
+ * it goes up to be opened as a file. A CDN failure is NON-fatal (the .docx goes up download-only, like a
+ * PDF); only a genuine parse failure aborts. Returns { extraArgs: [htmlContent] } (the 4th arg to
+ * uploadHuddle) or { abortMsg }.
  * @param {File} file
  * @param {{ setBtnText: (t: string) => void }} ctx
  * @returns {Promise<{ extraArgs?: any[], abortMsg?: string }>}

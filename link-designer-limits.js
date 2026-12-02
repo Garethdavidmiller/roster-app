@@ -2,76 +2,65 @@
 /**
  * link-designer-limits.js — HARD limits: the ones a design either meets or does not (owner).
  *
- * SEPARATE FROM link-designer-fatigue.js, whose rule is that it never passes or fails a design (the ORR's p3
- * factors are not prescriptive limits: amber, never red). A design over a HARD limit cannot be run; the same
- * amber would understate it as much as red would overstate the ORR rows.
+ * SEPARATE FROM link-designer-fatigue.js, which never passes or fails a design (the ORR's p3 factors are not
+ * prescriptive: amber, never red). A design over a HARD limit cannot be run; amber would understate it as much as red
+ * would overstate the ORR rows.
  *
- * WHOSE LIMIT IT IS: **CHILTERN's roster limit** (owner, Aug 2026: carried in company policy). Its ORIGIN is
- * the post-**Hidden report** working-hours standard (Clapham Junction, 12 December 1988). **That industry
- * standard was WITHDRAWN in 2007, and this row must not imply otherwise**: the ORR now expects risk-based
- * fatigue management and company standards, and RAIB's London Bridge report calls the "Hidden limits"
- * historic, kept only by operators who choose to. Chiltern is such an operator — so **a company limit with a
- * named historic origin**, never "the current industry limit" (an assessing manager checking that citation
- * would discount the whole sheet).
+ * WHOSE LIMIT IT IS: **CHILTERN's roster limit** (owner, Aug 2026: carried in company policy). Its ORIGIN is the
+ * post-**Hidden report** working-hours standard (Clapham Junction, 12 December 1988). **That industry standard was
+ * WITHDRAWN in 2007, and this row must not imply otherwise**: the ORR now expects risk-based fatigue management, and
+ * RAIB's London Bridge report calls the "Hidden limits" historic, kept only by operators who choose to. Chiltern is
+ * such an operator — so **a company limit with a named historic origin**, never "the current industry limit" (a manager
+ * checking that citation would discount the whole sheet).
  *
- * ⚠️ **IT IS NOT LEGISLATION, AND THE WORDING MUST NOT DRIFT THERE.** Four attributions, each corrected,
- * which is why the claim is test-pinned as hard as the number:
- *   v19.80  "the UK railway legal maximum"     — unsubstantiable; printed "cannot be run" in red
- *   v19.85  "Chiltern company limit"           — true and safe, but understated the provenance
- *   v19.90  "Hidden report", industry limit    — right source, wrong tense: presented as current
- *   v19.96  Chiltern policy, Hidden origin     — whose limit it is, and where the number came from
- * The ORR's FF11 (more than 13 shifts WITHOUT A 48h BREAK) is a different measurement, done by
- * `link-designer-fatigue.js`. Same number, different question.
+ * ⚠️ **IT IS NOT LEGISLATION, AND THE WORDING MUST NOT DRIFT THERE.** It has been mis-attributed four times — "the UK
+ * railway legal maximum" (printed "cannot be run" in red), a bare "Chiltern company limit", and the Hidden report as a
+ * current industry limit — before "Chiltern policy, Hidden origin"; which is why the claim is test-pinned as hard as
+ * the number. The ORR's FF11 (more than 13 shifts WITHOUT A 48h BREAK) is a different measurement, in
+ * `link-designer-fatigue.js`: same number, different question.
  *
- * "13 CONSECUTIVE DAYS" vs THE HISTORIC "13 SHIFTS IN 14 DAYS": equivalent both ways for a one-duty-per-day
- * roster, which Marylebone CEAs work. An ASSUMPTION, not an identity — two duties in a day would make the run
- * check silently pass what the rolling rule refuses.
+ * "13 CONSECUTIVE DAYS" vs THE HISTORIC "13 SHIFTS IN 14 DAYS": equivalent for a one-duty-per-day roster, which
+ * Marylebone CEAs work. An ASSUMPTION, not an identity — two duties in a day would make the run check silently pass
+ * what the rolling rule refuses.
  *
- * ⚠️ **THE EXACT POLICY CITATION IS STILL OUTSTANDING** (title, clause, staff group, dates). `basis` names
- * the policy so a manager can ask for it (KNOWN_LIMITATIONS.md → Link Designer). Until it is in hand THE
- * SHEET SAYS SO: ROADMAP.md's evidence gate needs class A or B for "must be met", and this is class C (the
- * owner's account). So the limit is shown as **configured here** from Chiltern practice, source
- * **outstanding** — the number, the separation and the red are not softened.
+ * ⚠️ **THE EXACT POLICY CITATION IS STILL OUTSTANDING** (title, clause, staff group, dates). `basis` names the policy
+ * so a manager can ask for it (KNOWN_LIMITATIONS.md → Link Designer). Until it is in hand THE SHEET SAYS SO:
+ * ROADMAP.md's evidence gate needs class A or B for "must be met", and this is class C (the owner's account). So the
+ * limit is shown as **configured here** from Chiltern practice, source **outstanding** — the number, the separation and
+ * the red are not softened.
  *
- * ⚠️ **`POLICY_SOURCE_CONFIRMED` IS THE SWITCH, AND THE WORDING IS DERIVED FROM IT — never edited to match.**
- * Every earlier correction left a copy behind; the claim's strength now has one home. When the citation
- * arrives, flip the flag and fill `basis`; a test fails if wording and flag disagree.
+ * ⚠️ **`POLICY_SOURCE_CONFIRMED` IS THE SWITCH, AND THE WORDING IS DERIVED FROM IT — never edited to match.** Every
+ * earlier correction left a copy behind; the claim's strength now has one home. When the citation arrives, flip the
+ * flag and fill `basis`; a test fails if wording and flag disagree.
  *
- * THE SEPARATION IS STRUCTURAL: own module, own function, own total, own section. Inside `assessFatigue`'s
- * `results` it would be tallied as "present", edged amber and collapsed when passing — none of which would
- * look wrong.
+ * THE SEPARATION IS STRUCTURAL: own module, function, total and section. Inside `assessFatigue`'s `results` it would be
+ * tallied as "present", edged amber and collapsed when passing — none of which would look wrong.
  *
  * ── THREE RULES THAT MUST SURVIVE ANY EDIT ──
- * 1. **The answer is a WORST CASE**: spare-week duties are placed by the clerk week by week, so if any
- *    placement reaches 14 the LINK PERMITS a breach.
- * 2. **It fails to `unknown`, never to `ok`**: "no breach found" over an empty design is the most dangerous
- *    sentence this file could produce.
- * 3. **A passing hard-limit check still renders**: "checked and met" must be visible on the sheet the
- *    assessing manager receives, not behind a disclosure.
+ * 1. **The answer is a WORST CASE**: spare-week duties are placed week by week, so if any placement reaches 14 the LINK
+ *    PERMITS a breach.
+ * 2. **It fails to `unknown`, never to `ok`**: "no breach found" over an empty design is the most dangerous sentence
+ *    this file could produce.
+ * 3. **A passing hard-limit check still renders**: "checked and met" must be visible on the assessing manager's sheet,
+ *    not behind a disclosure.
  */
 
 import { ROTATING_LINES, worstCaseWorkedRun, DAYS, SPARE_WORKED_DAYS, isCoverWeek } from './link-designer-design.js';
 import { toSequence } from './link-designer-fatigue.js';
 
 /**
- * The maximum number of consecutive days a person may work: **Chiltern's roster limit**, carried in
- * company policy (owner, Aug 2026), historically derived from the post-Clapham Hidden standard —
- * see the attribution history in the module header before changing this or the wording round it.
- * Named rather than inlined because it is quoted on screen, in the printed sheet and in the tests,
- * and those three must never be able to disagree.
+ * The maximum consecutive days a person may work: **Chiltern's roster limit**, in company policy (owner, Aug 2026),
+ * historically from the post-Clapham Hidden standard — read the header's attribution rules before changing this or its
+ * wording. Named because it is quoted on screen, on the printed sheet and in the tests, which must never disagree.
  */
 export const MAX_CONSECUTIVE_WORKED_DAYS = 13;
 
 /**
- * Has the Chiltern policy that carries {@link MAX_CONSECUTIVE_WORKED_DAYS} actually been produced —
- * title, clause, staff group, effective date — rather than described from memory?
- *
- * **`false` today.** See the module header: the evidence is class C (owner's account of practice),
- * and ROADMAP.md's gate requires A or B before anything renders to a manager as *must be met*.
- *
- * Flipping this to `true` is the ENTIRE change: the row's `basis`, its prose and the panel's section
- * heading are all derived from it, so the sheet cannot end up half-updated the way the four previous
- * attributions did. Put the document's name in {@link CONFIRMED_BASIS} in the same edit.
+ * Has the Chiltern policy carrying {@link MAX_CONSECUTIVE_WORKED_DAYS} actually been produced — title, clause, staff
+ * group, effective date — rather than described from memory? **`false` today**: the evidence is class C, and
+ * ROADMAP.md's gate requires A or B before anything renders to a manager as *must be met*. Flipping it is the ENTIRE
+ * change: the row's `basis`, its prose and the panel's heading derive from it, so the sheet cannot end up half-updated.
+ * Put the document's name in {@link CONFIRMED_BASIS} in the same edit.
  */
 export const POLICY_SOURCE_CONFIRMED = false;
 
@@ -84,9 +73,8 @@ const UNCONFIRMED_BASIS = 'Chiltern roster policy, citation outstanding — lega
 const BASIS = POLICY_SOURCE_CONFIRMED ? CONFIRMED_BASIS : UNCONFIRMED_BASIS;
 
 /**
- * How strongly a surface may name this limit, derived from the switch above. Exported so
- * the Design checks card and compare mode read ONE string: compare mode typed "Hard limits" at v24.25,
- * a stronger claim than the evidence carries, which is the exact drift this switch exists to stop.
+ * How strongly a surface may name this limit, derived from the switch above — exported so the Design checks card and
+ * compare mode read ONE string (compare mode once typed "Hard limits", a stronger claim than the evidence carries).
  */
 export const LIMIT_CLAIM = POLICY_SOURCE_CONFIRMED
     ? 'Chiltern roster policy — must be met'
@@ -240,13 +228,11 @@ export function assessHardLimits(patterns, lines = ROTATING_LINES) {
                 : ''),
     });
 
-    // The ceiling is assessed only here, once every line is designed: an undrawn line has no duties
-    // yet, so the figure could only RISE, and a "within the ceiling" on a half-built design would be
-    // the same unearned pass rule 2 forbids for the run limit. And only at the link's OWN length —
-    // it is a rule of the new link, and a shorter test rotation has no such rule to break.
-    // `unfilled` is asked HERE as well (whole-app review, Oct 2026): the early return above covers
-    // only a design with no run breach, so a part-built design that breaks the run limit fell
-    // through and got a green "within the 219" on lines nobody had drawn.
+    // The ceiling is assessed only once every line is designed: an undrawn line has no duties yet, so the figure can
+    // only RISE, and "within the ceiling" on a half-built design is the unearned pass rule 2 forbids. Only at the
+    // link's OWN length: a shorter test rotation has no such rule. `unfilled` is asked HERE too: the early return above
+    // covers only a design with no run breach, so a part-built design breaking the run limit once got a green "within
+    // the 219" on undrawn lines.
     if (lines === ROTATING_LINES && unfilled.size === 0) {
         const days = Math.round(contractedDaysPerYear(patterns, lines) * 10) / 10;
         const over = days > CONTRACTED_DAYS_CEILING;

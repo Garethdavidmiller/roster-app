@@ -2,27 +2,22 @@
 /**
  * nav-guide-search.js — the cross-guide search box in the nav drawer's Reference zone.
  *
- * LAZY-LOADED: nav-panel.js imports this module (and, through it, the ~90KB generated index) only
- * when the search input first gains focus — the drawer itself must stay cheap on every page boot.
- * The module renders results; every RULE lives elsewhere: matching in guide-search.js (pure,
- * tested), the index's truth in guide-index-parity.test.mjs, and the navigation behaviour in
- * nav-panel.js's existing delegated guide-link handler.
+ * LAZY-LOADED: nav-panel.js imports this module (and, through it, the ~90KB generated index) only when the
+ * search input first gains focus — the drawer must stay cheap on every page boot. It renders results; every
+ * RULE lives elsewhere: matching in guide-search.js (pure, tested), the index's truth in
+ * guide-index-parity.test.mjs, and navigation in nav-panel.js's delegated guide-link handler.
  *
- * That last point is the load-bearing trick: a result row is an ordinary
- * `<a class="nav-panel-link--guide" data-open-id href="…#anchor">`, so the SAME delegated handler
- * that serves the static guide list gives results the open-counter, the `?from=` back-link hint
- * (URL hash survives — `new URL()` keeps it through searchParams.set) and the Android-Back history
- * dance. Rendering anything else here would fork that behaviour into a second copy.
+ * That last point is load-bearing: a result row is an ordinary `<a class="nav-panel-link--guide" data-open-id
+ * href="…#anchor">`, so the SAME delegated handler gives results the open-counter, the `?from=` back-link
+ * hint (the hash survives `searchParams.set`) and the Android-Back history dance. Rendering anything else
+ * would fork that behaviour.
  *
- * Evidence chips: a provisional state the page declares is shown on the row, one chip per state,
- * never merged into a "worst" and never dropped — a member deciding at a gateline must meet the
- * page's own doubt IN the result, not after the tap (guide-search.js header, rule 1).
+ * Evidence chips: a provisional state the page declares is shown on the row, one chip per state, never merged
+ * into a "worst" and never dropped (guide-search.js header, rule 1).
  *
- * SEARCH MODE: while a query is active the drawer's page pills and its
- * Latest section step aside, so the results sit just under the box rather than ~500px down the
- * drawer — under the iPhone keyboard, which does not resize the page. The rules (which state
- * drives it, when it comes back, why the box is held still on the way out) are beside
- * `syncSearchMode` below; the hiding itself is one CSS rule, `.nav-panel--searching` in shared.css.
+ * SEARCH MODE: while a query is active the drawer's pills and Latest section step aside, so the results sit
+ * just under the box rather than ~500px down — under the iPhone keyboard, which does not resize the page. The
+ * rules are beside `syncSearchMode`; the hiding is one CSS rule, `.nav-panel--searching` in shared.css.
  */
 
 import { GUIDE_INDEX } from './guide-index.js';
@@ -35,14 +30,11 @@ const EVIDENCE_LABELS = {
     draft:       'Draft — source not yet verified',
 };
 /**
- * A guide whose page sends the reader somewhere else. The FIP guide's conflict (the Vilnius–Riga
- * train) is a question for Rail Staff Travel, as its source banner says; a retail system sells no
- * FIP coupon, so "check the retail system" was advice that could not be followed.
- *
- * And a guide whose draft means something else. The Railcard guide's one draft (how long a
- * Jobcentre Plus card lasts) WAS read at its source, which simply does not say — its page says
- * "not established" — so "source not yet verified", the Rangers guide's meaning of a draft, told a
- * member nobody had looked. Its only draft marker is `rc-unsourced`.
+ * A guide whose page sends the reader somewhere else: the FIP guide's conflict (the Vilnius–Riga train) is a
+ * question for Rail Staff Travel, as its source banner says — a retail system sells no FIP coupon. And a
+ * guide whose draft means something else: the Railcard guide's one draft (how long a Jobcentre Plus card
+ * lasts) WAS read at its source, which does not say ("not established"), so the Rangers guide's "source not
+ * yet verified" would tell a member nobody had looked. Its only draft marker is `rc-unsourced`.
  * @type {Record<string, Partial<Record<keyof typeof EVIDENCE_LABELS, string>>>}
  */
 const PAGE_EVIDENCE_LABELS = {
@@ -75,17 +67,12 @@ export function initGuideSearch({ guides }) {
     /** Whether the drawer is in search mode — the class is the state; this only spares a re-read. */
     let searching = false;
     /**
-     * Put the drawer into search mode while a query is active, and take it out again.
-     *
-     * Driven by the QUERY (the attribute `render()` publishes), not by focus: the box can be tapped
-     * and left empty without the drawer's map disappearing under the reader. Off while the Reference
-     * section is folded, because the fold hides the box — search mode with no box is an empty drawer.
-     *
-     * Two scroll rules, one per direction. Going IN, the drawer scrolls to its top, so the box is
-     * just under the header wherever the member had scrolled to reach it. Coming OUT with the box
-     * still focused (a cleared query), the box is held where it is: the pills and Latest come back
-     * ABOVE it, and without the correction they would push it ~500px down — under the keyboard the
-     * member is still typing on.
+     * Put the drawer into search mode while a query is active, and take it out again. Driven by the QUERY
+     * (the attribute `render()` publishes), not focus: a box tapped and left empty keeps the drawer's map.
+     * Off while the Reference section is folded, because the fold hides the box.
+     * Two scroll rules, one per direction. Going IN, the drawer scrolls to its top, so the box is just under
+     * the header. Coming OUT with the box still focused (a cleared query), the box is held where it is: the
+     * pills and Latest come back ABOVE it and would push it ~500px down, under the keyboard still in use.
      */
     function syncSearchMode() {
         const on = results.dataset.gsActive === '1' && !zone?.hidden;
@@ -142,12 +129,10 @@ export function initGuideSearch({ guides }) {
     function render() {
         const q = input?.value ?? '';
         const active = tokeniseText(q).length > 0;
-        // PUBLISHED for the drawer's Reference toggle. Collapsing and re-expanding the
-        // section used to un-hide the full static list while these results were still on screen,
-        // because the toggle set `hidden = false` unconditionally. It now asks this attribute
-        // instead of re-deriving "is a query active" — that test is `tokeniseText`, one line above,
-        // and a second copy in nav-panel.js would disagree the first time somebody typed a comma.
-        // One writer here, one reader there.
+        // PUBLISHED for the drawer's Reference toggle, which asks this attribute rather than setting `hidden
+        // = false` (which un-hid the static list over live results) or re-deriving "is a query active" — that
+        // test is `tokeniseText`, one line above, and a second copy would disagree the first time somebody
+        // typed a comma. One writer here, one reader there.
         results.dataset.gsActive = active ? '1' : '';
         // Every message this writes is an ordinary one: drop the error tone nav-guide-fold.js gives the
         // "Search is unavailable" line, should this element ever have carried it.
@@ -189,20 +174,18 @@ export function initGuideSearch({ guides }) {
             input.value = '';
             render();
         }
-        // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY. Results arrive
-        // as you type, so there is nothing to submit; "done typing" is the key's only useful meaning,
-        // and on an iPhone the keyboard is what covers the results. Not mid-IME composition, where
-        // Enter commits the characters instead.
+        // THE KEYBOARD'S SEARCH KEY PUTS THE KEYBOARD AWAY: results arrive as you type, so "done typing" is
+        // the key's only useful meaning, and on an iPhone the keyboard covers the results. Not mid-IME
+        // composition, where Enter commits the characters.
         if (e.key === 'Enter' && !e.isComposing) {
             e.preventDefault();
             input.blur();
         }
     });
 
-    // RESTORED WHEN THE DRAWER NEXT OPENS, not as it closes: cleared on the way out, the pills and
-    // Latest would reappear while the drawer is still sliding away. The member next sees a drawer
-    // with its map back and an empty box either way. A drawer re-built by `resetNavPanel` is a new
-    // element with no query, and these observers go with the old one.
+    // RESTORED WHEN THE DRAWER NEXT OPENS, not as it closes, or the pills and Latest reappear while the
+    // drawer is still sliding away. A drawer re-built by `resetNavPanel` is a new element with no query, and
+    // these observers go with the old one.
     if (panel && typeof MutationObserver === 'function') {
         let wasOpen = panel.classList.contains('open');
         new MutationObserver(() => {

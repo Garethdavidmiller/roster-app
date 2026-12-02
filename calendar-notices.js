@@ -68,13 +68,11 @@ function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecide
 }
 
 /**
- * The last day the two October notices were offered — Saturday 31 October 2026, all of it (owner,
- * 22 Oct 2026, for the Year to Date notice and the timetable one alike). Both are retired (22 Nov
- * 2026); the date stays because the install notice still follows them, through `FOLLOWED_ENDS`.
- *
- * A DATE, NOT A DAY COUNT FROM POSTING. The clocks go back on 25 October, so "N days after posting"
- * is N days and an hour of wall clock: counted from the timetable notice's 21 Oct it would have
- * ended at 23:00 on the 31st. `isNoticeExpired(day, 1)` counts one day from that day's own local
+ * The last day the two October notices were offered — Saturday 31 October 2026, all of it (owner, 22 Oct
+ * 2026). Both are retired; the date stays because the install notice still follows them, through
+ * `FOLLOWED_ENDS`.
+ * A DATE, NOT A DAY COUNT FROM POSTING: the clocks went back on 25 October, so "N days after posting" was N
+ * days and an hour of wall clock. `isNoticeExpired(day, 1)` counts one day from that day's own local
  * midnight, and 31 Oct to 1 Nov holds no clock change, so it ends at midnight exactly.
  */
 const OCTOBER_LAST_DAY = '31 Oct 2026';
@@ -157,13 +155,11 @@ const SELECTOR_RECORD = {
 let _after = Promise.resolve();
 
 /**
- * WHEN EACH NOTICE THAT ANOTHER FOLLOWS STOPS BEING OFFERED, by its done key — the arguments its own
- * IIFE passes `isNoticeExpired`. A follower used to wait for the followed notice's done
- * flag ALONE, and only that notice's own code sets the flag, as it reaches its expiry branch. The
- * monthly cleanup deletes a notice's markup and code 180 days after posting, so from then a device
- * that had never answered it would never get the flag — and every notice behind it would wait for
- * ever. Here the end outlives the code: an entry stays as long as anything follows its notice, and
- * calendar-notices.test.mjs holds each one to the expiry the live notice declares.
+ * WHEN EACH NOTICE THAT ANOTHER FOLLOWS STOPS BEING OFFERED, by its done key — the arguments its own IIFE
+ * passes `isNoticeExpired`. A follower waiting for the followed notice's done flag ALONE would wait for ever
+ * once the monthly cleanup deletes that notice's code (the only thing that sets the flag) on a device that
+ * never answered it. Here the end outlives the code: an entry stays as long as anything follows its notice,
+ * and calendar-notices.test.mjs holds each one to the expiry the live notice declares.
  * @type {Record<string, [day: string, days: number]>}
  */
 const FOLLOWED_ENDS = {
@@ -220,14 +216,13 @@ function payCalcIsTheirs() {
 }
 
 /**
- * Put the move notice's App Notices record into the words for THIS reader. Until v26.94 the
- * record carried the pay paragraph for everyone, and `moveRecord(pay)` corrected only the copies filed after it, so
- * a Dispatcher or an Other Staff login who archived it on 26 Nov went on reading about figures they have none of.
- * Unlike the two records `initCalendarNotices` revises at wiring time, the right words depend on WHO is reading
- * (`payCalcIsTheirs`), and a front-door sign-in has no session then — so it waits for the gate every notice waits
- * for (access, then `_after`), and revises only for a member whose session names them: with nobody known it leaves
- * the record alone rather than strip a priced member's pay words. The archive is the device's, not the member's, so
- * on a shared device the record follows whoever signs in, as the notice's own `onOpen` filing does.
+ * Put the move notice's App Notices record into the words for THIS reader: a Dispatcher or an Other Staff
+ * login must not go on reading about pay figures they have none of. Unlike the two records
+ * `initCalendarNotices` revises at wiring time, the right words depend on WHO is reading (`payCalcIsTheirs`),
+ * and a front-door sign-in has no session then — so it waits for the gate every notice waits for (access,
+ * then `_after`), and revises only for a member whose session names them: with nobody known it leaves the
+ * record alone rather than strip a priced member's pay words. The archive is the device's, not the member's,
+ * so on a shared device the record follows whoever signs in, as the notice's own `onOpen` filing does.
  * @returns {void}
  */
 function _reviseMoveRecordForReader() {

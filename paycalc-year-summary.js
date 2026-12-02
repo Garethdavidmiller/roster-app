@@ -1,23 +1,21 @@
 // @ts-check
 /**
- * paycalc-year-summary.js — "This tax year so far" (v18.41 — review item 11).
+ * paycalc-year-summary.js — "This tax year so far".
  *
- * Owns: computeYearSoFar — a headless re-run of the calculator over every PAID payslip of a tax
- *   year that has saved hours, summing taxable pay / tax / NI / Student Loan / take-home, plus a
- *   deliberately-rough full-year projection. `renderYearCard` (paycalc-year-card.js) renders the
- *   result into its own sidebar card (#ytdYearSoFar).
- * Does NOT own: any DOM (the caller passes the current loan/tax-code settings in `opts`), the
- *   per-period maths (all from paycalc-calc.js — computeGross and pricePayslip, the same pipeline
- *   calculate() prices with, so the per-payslip figures here match what the calculator shows for
- *   that payslip), or persistence.
+ * Owns: computeYearSoFar — a headless re-run of the calculator over every PAID payslip of a tax year that has
+ * saved hours, summing taxable pay / tax / NI / Student Loan / take-home, plus a deliberately-rough full-year
+ * projection. `renderYearCard` (paycalc-year-card.js) renders the result into its own sidebar card
+ * (#ytdYearSoFar).
+ * Does NOT own: any DOM (the caller passes the current loan/tax-code settings in `opts`), the per-period
+ * maths (all from paycalc-calc.js — computeGross and pricePayslip, the same pipeline calculate() prices with,
+ * so the per-payslip figures here match the calculator's), or persistence.
  * Edit here for: what the year-so-far summary counts and how it projects.
- * Do not edit here for: pay maths (paycalc-calc.js), the Year to Date source anchor
- *   (paycalc-periods.js — `ytdAutoSource`, `ytdSourceOffered`).
+ * Do not edit here for: pay maths (paycalc-calc.js), the Year to Date source anchor (paycalc-periods.js —
+ * `ytdAutoSource`, `ytdSourceOffered`).
  *
- * Estimates are NON-CUMULATIVE per period (like the calculator's standard method), so the summed
- * tax can drift ~£1/period from payroll's cumulative figure — fine for a "so far" overview that
- * is labelled rough. Skipped (corrupt) periods are counted and surfaced by the caller, never
- * silently dropped (no-silent-caps).
+ * Estimates are NON-CUMULATIVE per period (like the calculator's standard method), so the summed tax can
+ * drift ~£1/period from payroll's cumulative figure — fine for a "so far" overview that is labelled rough.
+ * Skipped (corrupt) periods are counted and surfaced by the caller, never silently dropped (no-silent-caps).
  */
 
 import {
@@ -71,12 +69,11 @@ export function computeYearSoFar(ty, opts) {
 
   const allPeriods  = getPeriods();
   const yearPeriods = periodsInTaxYear(ty, allPeriods);
-  // PAID and EMPLOYED. A period falling entirely before a mid-year joiner's start date contributes
-  // £0 and was never theirs to fill in, so counting it in the denominator and NAMING it under "Not
-  // entered yet" told a joiner to enter payslips from before they worked here — the same defect
-  // v18.54 fixed for the HPP and back-pay cards, missed on this one (v18.84). getProRateFactor is 0
-  // ONLY for a fully pre-start period (1 for long-servers and noProRate secondment returns), so this
-  // is a no-op for everyone else; employedPeriods below already applied it, so the two now agree.
+  // PAID and EMPLOYED. A period entirely before a mid-year joiner's start date contributes £0 and was never
+  // theirs to fill in, so it is neither counted in the denominator nor NAMED under "Not entered yet" — the
+  // HPP and back-pay cards apply the same rule. getProRateFactor is 0 ONLY for a fully pre-start period (1
+  // for long-servers and noProRate secondment returns), so this is a no-op for everyone else; employedPeriods
+  // below already applied it, so the two agree.
   const priced = yearPeriods.filter(/** @param {Period|null|undefined} p */ p => isPeriodPriced(p));
   const paidPeriods = priced.filter(/** @param {Period} p */ p => p.payday <= now && getProRateFactor(p) > 0);
   // Periods the member is actually EMPLOYED for this tax year — the annual projection extrapolates

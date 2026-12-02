@@ -1,8 +1,7 @@
 // @ts-check
 /**
- * usage-reporter.js — records anonymous usage to Firestore (page popularity +
- * active-account counts). The usage analogue of error-reporter.js: a thin
- * orchestration layer that decides WHEN to write and lets firebase-client.js do
+ * usage-reporter.js — records anonymous usage to Firestore (page popularity + active-account counts). The
+ * usage analogue of error-reporter.js: a thin layer that decides WHEN to write and lets firebase-client.js do
  * the I/O. Fire-and-forget — never throws, never blocks rendering.
  *
  * Two metrics, both anonymous:
@@ -12,44 +11,35 @@
  *      flags keyed by member name, which never leave the device) so the server only
  *      ever receives "+1" — it never learns WHO was active, only how many.
  *
- * Call once per page from the coordinator, at the same point initErrorReporter() is
- * called (after the Firebase Auth session is being established) so the writes satisfy
- * the analytics rule, which needs a member or the admin (`isKnownIdentity`, v24.56).
+ * Call once per page from the coordinator where initErrorReporter() is called (after the Firebase Auth
+ * session is being established), so the writes satisfy the analytics rule, which needs a member or the admin
+ * (`isKnownIdentity`).
  *
  * ── ONE IDENTITY FOR BOTH ACCOUNT COUNTS ───────────────────────────────────
  *
- * The account metric and the address counters (`_recordOrigin`) key on the same identity:
- * whoever is acting on this device. Until v19.95 the account metric keyed on a separate
- * signed-in-only argument, so it counted only the minority who visited a page you had to
- * sign in for. Two arguments that must always hold the same value is the drift this
- * codebase writes parity tests about.
+ * The account metric and the address counters (`_recordOrigin`) key on the same identity: whoever is acting
+ * on this device. Two arguments that must always hold the same value is the drift this codebase writes parity
+ * tests about.
  *
- * WHAT THE FIGURES MEAN. "Accounts active" means "accounts that used the app"; the history
- * before v19.95 is not comparable, and the Usage card says so. The Calendar opens only to a
- * named session, so the gap between it and "Accounts that have signed in" (Firebase Auth's
- * exact count) is mostly members on a session whose sign-in is older than that count's
- * 30-day window (functions/account-reads.js, "WHAT IT DOES NOT MEASURE").
+ * WHAT THE FIGURES MEAN. "Accounts active" means "accounts that used the app". The gap between it and
+ * "Accounts that have signed in" (Firebase Auth's exact count) is mostly members on a session whose sign-in
+ * is older than that count's 30-day window (functions/account-reads.js, "WHAT IT DOES NOT MEASURE").
  *
- * WHAT CANNOT COUNT. A device on FIRST RUN has no identity to dedup on, so the Calendar
- * passes no selection and, with nobody signed in, it records a page view and no account,
- * exactly as the address counters do.
+ * WHAT CANNOT COUNT. A device on FIRST RUN has no identity to dedup on: it records a page view and no
+ * account, exactly as the address counters do.
  *
- * ── ONLY A SIGNED-IN ADMIN IS LEFT OUT (v25.00, Usage card review) ──────────────────
+ * ── ONLY A SIGNED-IN ADMIN IS LEFT OUT ──────────────────
  *
- * A selection says whose roster is on screen, not who is looking at it. The exclusion once
- * keyed on it, and while the station PC opened the roster on the staff PIN (retired 23 Nov
- * 2026) with an admin as the default row, that dropped real staff opens. So the identity is
- * two arguments with one job each: `signedIn` is the only one trusted to exclude, and
- * `selected` is only ever a dedup key, used when nobody is signed in. An admin SELECTION
- * records the page view — somebody opened the page — but no member-device and no address,
- * because there is no member to name.
+ * A selection says whose roster is on screen, not who is looking at it, and an exclusion keyed on it dropped
+ * real staff opens. So `signedIn` is the only argument trusted to exclude, and `selected` is only ever a
+ * dedup key, used when nobody is signed in. An admin SELECTION records the page view but no member-device and
+ * no address, because there is no member to name.
  *
  * ── A RELEASE RELOAD IS NOT A VISIT ────────────────────────────────────────
  *
- * When an update reaches an open page the app reloads it itself, usually while it is hidden
- * (sw-register.js). That is not somebody opening a page — in September it was about one
- * Calendar open in seven — so such a load records nothing here. `loadFollowedRelease` is the
- * same answer App Speed uses, read once per load because the marker can be consumed only once.
+ * An update reload (sw-register.js, usually while hidden) is not somebody opening a page, so such a load
+ * records nothing here. `loadFollowedRelease` is the same answer App Speed uses, read once per load because
+ * the marker can be consumed only once.
  */
 
 import { recordPageView, recordActiveAccount, recordOriginUse } from './firebase-client.js';
@@ -88,11 +78,10 @@ export function recordUsage(page, signedIn = null, selected = null) {
 
     try {
         const now = new Date();
-        // Device-level dedup keys, keyed by member name. They never leave the device;
-        // the server only sees the resulting increment. Not paycalc-namespaced — these
-        // are per-account guards, not per-member financial data. The key namespace is
-        // shared with the pre-v19.95 signed-in-only counts on purpose: a member who reads
-        // the calendar and then opens Settings is one account, counted once.
+        // Device-level dedup keys, keyed by member name. They never leave the device; the server only sees
+        // the increment. Not paycalc-namespaced — per-account guards, not per-member financial data. The
+        // namespace is shared with the older signed-in-only counts on purpose: a member who reads the
+        // calendar and then opens Settings is one account, counted once.
         const monthStoreKey = `myb_usage_m_${identity}`;
         const rollStoreKey   = `myb_usage_d30_${identity}`;
 
@@ -112,18 +101,15 @@ export function recordUsage(page, signedIn = null, selected = null) {
 }
 
 /**
- * Count this account once per rolling window per ADDRESS, and separately once per window per
- * address for the INSTALLED app — each count sitting on the latest day it was earned.
+ * Count this account once per rolling window per ADDRESS, and separately once per window per address for the
+ * INSTALLED app — each count sitting on the latest day it was earned.
  *
- * The two flags are independent on purpose. A single flag would freeze whichever mode the account
- * happened to use first, so anyone who opened a browser tab before opening the installed app would
- * never be counted as installed — and "how many have actually installed it on the new address" is
- * the whole question. localStorage is per-ORIGIN, so the per-address split needs no work at all:
- * each address keeps its own flags, and a moved count never changes address. One exception it cannot
- * see: on an iPhone the Home Screen app keeps storage SEPARATE from Safari on the same address, so a
- * member who uses both is counted as two devices (KNOWN_LIMITATIONS → "iPhones keep two separate
- * copies…") — the counts are an upper bound there, not an exact figure.
- *
+ * The two flags are independent on purpose: a single flag would freeze whichever mode came first, so anyone
+ * who opened a browser tab before the installed app would never be counted as installed — and that is the
+ * whole question. localStorage is per-ORIGIN, so each address keeps its own flags for free. One exception: on
+ * an iPhone the Home Screen app keeps storage SEPARATE from Safari on the same address, so a member using
+ * both counts as two devices (KNOWN_LIMITATIONS → "iPhones keep two separate copies…") — an upper bound
+ * there.
  * @param {string} identity the acting member's name (dedup only — never sent)
  */
 function _recordOrigin(identity) {
@@ -150,17 +136,14 @@ function _recordOrigin(identity) {
 }
 
 /**
- * Record an anonymous "opened" count for a document or guide. Same counter store as
- * page views (analytics/pv_<YYYY-MM>.counts) and the same write-time admin exclusion — the
- * developer's own opens are never recorded. No dedup: every open counts ("how many times"),
- * unlike the active-account metric. Item ids (also allowlisted in firestore.rules):
+ * Record an anonymous "opened" count for a document or guide. Same counter store as page views
+ * (analytics/pv_<YYYY-MM>.counts) and the same write-time admin exclusion. No dedup: every open counts ("how
+ * many times"). Item ids (also allowlisted in firestore.rules):
  *   'huddle' | 'circular' | 'newsletter'
  *   'guide-staff' | 'guide-paycalc' | 'guide-railcard' | 'guide-rangers' | 'guide-fip'
- * The guide ids come from NAV_GUIDES in nav-destinations.js; nav-panel-markup.js stamps each one onto its own
- * link — never matched from the href here: './paycalc-guide.html'.includes('guide.html') is true,
- * `guide.html` was the Staff Guide's filename until v22.47, and a substring test therefore counted
- * the Pay Calculator Guide as the Staff Guide. The rename ended that particular collision; the id
- * stays explicit because a filename is not a stable key.
+ * The guide ids come from NAV_GUIDES in nav-destinations.js; nav-panel-markup.js stamps each onto its own
+ * link — never matched from the href: './paycalc-guide.html'.includes('guide.html') is true, and a filename
+ * is not a stable key.
  * @param {string} itemId - stable open id (see list above)
  * @param {string|null} [signedIn] - the member SIGNED IN on this device, for the admin-exclusion
  *        check; null records anonymously. Never the Calendar's selected member (v25.00 — the header's

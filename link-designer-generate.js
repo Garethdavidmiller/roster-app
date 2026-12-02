@@ -80,15 +80,10 @@ const TARGET_CLASSES = ['weekday', 'sat', 'sun'];
 const CLASS_DAYS = /** @type {Record<string, number>} */ ({ weekday: 5, sat: 1, sun: 1 });
 
 /**
- * The ex-Sunday duty a TARGET TABLE asks for, in minutes per week of rotation.
- *
- * Sunday counts are read and deliberately discarded: Sunday is not contracted, so a Sunday duty
- * sits on TOP of the contracted week — folded in, a link paying people short would look compliant
- * by rostering more Sundays (the flattery `weeklyHours` excludes Sundays to avoid).
- *
- * Minutes, not hours, because the comparison it feeds is an equality: `working x 35h` is a whole
- * number of minutes, every duty is a whole number of minutes, and rounding to hours first is how
- * "exactly 35" becomes "about 35".
+ * The ex-Sunday duty a TARGET TABLE asks for, in minutes per week of rotation. Sunday counts are read and deliberately
+ * discarded: Sunday is not contracted, so folded in, a link paying people short would look compliant by rostering more
+ * Sundays (why `weeklyHours` excludes them). Minutes, because the comparison is an equality: `working x 35h` and every
+ * duty are whole minutes, and rounding to hours first turns "exactly 35" into "about 35".
  * @param {Array<Record<string, any>>} slots
  * @returns {number|null} null when a slot carries a time that cannot be read
  */
@@ -166,12 +161,10 @@ function mergeUnfundedWaves(waves, working) {
 }
 
 /**
- * Share the working lines out between the waves, in proportion to the duty each carries.
- *
- * Two constraints, and the second is the one that decides feasibility: a wave's block can never be
- * smaller than its busiest day, or the window would have to be wider than the block it slides in.
- * Largest-remainder for the proportional part, then deficient waves are raised to that floor and the
- * surplus taken back from whoever has the most slack — deterministic at every step.
+ * Share the working lines between the waves, in proportion to the duty each carries. The second constraint decides
+ * feasibility: a wave's block can never be smaller than its busiest day, or the window would be wider than the block it
+ * slides in. Largest-remainder for the proportional part, then deficient waves are raised to that floor and the surplus
+ * taken from whoever has most slack — deterministic throughout.
  * @param {Array<Array<any>>} waves
  * @param {number} working
  * @returns {number[]|null} lines per wave, or null when the floors cannot fit
@@ -205,15 +198,10 @@ function allocateWaveLines(waves, working) {
 }
 
 /**
- * Window starts for a block of `n` lines: strides sum to `n`, one lap per week, and the movement is
- * spread ACROSS the seven days rather than front-loaded into the first few.
- *
- * The obvious `base + (i < rem)` form is wrong for a small block and quietly unfair: with n = 3 it
- * gives strides [1,1,1,0,0,0,0], so the window sits still Wednesday to Saturday and one line works
- * TWO days a week.
- *
- * `floor((i+1)·n/7) − floor(i·n/7)` distributes the same total evenly (n = 3 → [0,0,1,0,1,0,1]),
- * which shares the work out exactly: all three lines get four days instead of 6/4/2.
+ * Window starts for a block of `n` lines: strides sum to `n`, one lap per week, the movement spread ACROSS the seven
+ * days rather than front-loaded. `base + (i < rem)` is quietly unfair for a small block (n = 3 → [1,1,1,0,0,0,0]: the
+ * window sits still Wednesday to Saturday and one line works two days a week); `floor((i+1)·n/7) − floor(i·n/7)` gives
+ * [0,0,1,0,1,0,1], four days each instead of 6/4/2.
  */
 function evenStarts(/** @type {number} */ n) {
     /** @type {number[]} */ const starts = [];
@@ -222,15 +210,11 @@ function evenStarts(/** @type {number} */ n) {
 }
 
 /**
- * Window starts for the ROTATING fallback, capped so a wrapping line is always resting the next day.
- *
- * A line's position is read mod `working`, so every line wraps from the front of the slot order
- * (latest) to the back (earliest) exactly once a week. That wrap is a late-finish-to-early-start
- * step unless the following day's window has already closed behind it, which is exactly
- * `stride ≤ working − nextTotal`. Distributed in proportion to those caps.
- *
- * Returns null when the caps cannot fund a full lap — the targets then leave under one rest day per
- * line per week, and no phasing can avoid the step. Refusing beats shipping the old promise.
+ * Window starts for the ROTATING fallback, capped so a wrapping line always rests the next day. A position is read mod
+ * `working`, so every line wraps from the front (latest) to the back (earliest) once a week — a late-to-early step
+ * unless the next day's window has already closed behind it, i.e. `stride ≤ working − nextTotal`. Distributed in
+ * proportion to those caps. Null when the caps cannot fund a full lap: no phasing can then avoid the step, and refusing
+ * beats shipping it.
  * @param {number} working
  * @param {number[]} totals - duties on each day, in DAYS order
  * @returns {number[]|null}
@@ -503,12 +487,9 @@ export function generateLink({ slots, spareLines = 0, lines = ROTATING_LINES, se
 }
 
 /**
- * The last gate before a design leaves the generator: no turnaround under the minimum rest.
- *
- * It REPAIRS first and refuses only if it cannot (invariant 4). The refusal names the shortest
- * remaining gap — the whole actionable content, as the fix is always a shift time.
-
- *
+ * The last gate before a design leaves the generator: no turnaround under the minimum rest. It REPAIRS first and
+ * refuses only if it cannot (invariant 4); the refusal names the shortest remaining gap — the whole actionable content,
+ * as the fix is always a shift time.
  * @param {Record<string, any>} patterns @param {'settled'|'rotating'} mode
  * @param {number} waves @param {number} lines @param {boolean} requireRest
  */

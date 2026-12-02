@@ -7,11 +7,10 @@
  * ── CEA AND CES MEMBERS, NOBODY ELSE (owner decision, 10 November 2026) ─────────────────────────
  *
  * "Open the Pay Calculator to estimate your pay" invites the reader to a page that prices only the
- * grades `gradeForRole` (roster-data.js) knows. As a broadcast it reached every Dispatcher and
- * manager with notifications on, and each tap landed on the card saying the calculator does not
- * cover their pay — though .claude/rules/paycalc.md invariant 13 says nothing sends such a member
- * there, and the Calendar's own payday notice already asks the same question (`payCalcIsTheirs`,
- * calendar-notices.js). So it is a TARGETED send, by owner uid, like the Overtime notices.
+ * grades `gradeForRole` (roster-data.js) knows; as a broadcast every Dispatcher's and manager's tap
+ * landed on the card saying it does not cover their pay, and .claude/rules/paycalc.md invariant 13
+ * says nothing sends such a member there (the Calendar's payday notice asks the same question,
+ * `payCalcIsTheirs`). So it is a TARGETED send, by owner uid, like the Overtime notices.
  *
  * The audience comes from the SERVER-owned roster — `cea` and `ces` in roster-members.json, each
  * grade's visible members, the same lists `getMembersForGrade` gives the client — never a request.
@@ -50,9 +49,7 @@ function payReminderMembers(roster) {
  * A member's Auth uid, from the account their name derives to — the derivation setupRosterAuth
  * provisions with, and the one the Overtime notices resolve through. Any failure is `null`, and that
  * member is skipped. Only the member's own enabled account counts (`isMembersOwnAccount`): an account
- * at the member's address that does not carry their `member` claim is refused — the retired staff PIN's
- * shared account was the case that made it matter (its devices were the station's PCs), and the rule
- * stays now that account is deleted (27 Nov 2026), because it is the general one.
+ * at the member's address that does not carry their `member` claim is refused.
  * @param {string} name
  * @returns {Promise<string|null>}
  */
@@ -85,9 +82,8 @@ async function sendPayReminder({ payday, roster, vapidPrivate, vapidPublic, STAF
     const uids  = (await Promise.all(names.map(uidForMember))).filter(/** @returns {u is string} */ (u) => Boolean(u));
 
     setupWebPush(vapidPrivate, vapidPublic);
-    // Event-reminder grammar (.claude/rules/notifications.md): "💷 <Event> — <urgency>", sentence
-    // case; the body one plain sentence of fact, then a "Tap to …" action (owner, 26 Nov 2026). The
-    // longest month, September, still fits the 80-character body (push-copy, documents-endpoints.test.mjs).
+    // Event-reminder grammar (.claude/rules/notifications.md). The longest month, September, still
+    // fits the 80-character body (push-copy, documents-endpoints.test.mjs).
     const accepted = await sendTargetedPush(buildPushPayload({
         feature:  'pay',
         headline: `Pay cut-off today — payday ${paydayDay}`,

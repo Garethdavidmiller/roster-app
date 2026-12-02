@@ -1,27 +1,23 @@
 // @ts-check
 /**
- * paycalc-hpp-schedule.js — WHICH payslip carries WHICH tax year's Holiday Pay Premium (v18.85).
+ * paycalc-hpp-schedule.js — WHICH payslip carries WHICH tax year's Holiday Pay Premium.
  *
- * Owns: the payslip ↔ tax-year relation for HPP, and nothing else. Pure — no DOM, no storage, no
- *   imports at all: the caller passes the period grid and the tax-year table in, so this is
- *   unit-testable in plain Node with no mocks.
- * Does NOT own: the HPP AMOUNT (paycalc-hpp.js estimates it, resolveHppForPeriod picks
- *   actual-vs-estimate), the opt-in tick, or any rendering.
+ * Owns: the payslip ↔ tax-year relation for HPP, and nothing else. Pure — no DOM, no storage, no imports at
+ * all: the caller passes the period grid and the tax-year table in, so this is unit-testable in plain Node
+ * with no mocks.
+ * Does NOT own: the HPP AMOUNT (paycalc-hpp.js estimates it, resolveHppForPeriod picks actual-vs-estimate),
+ * the opt-in tick, or any rendering.
  *
  * WHY THIS EXISTS. The rule is easy to state and easy to get subtly wrong:
  *
  *   A tax year's Holiday Pay Premium is paid on the FIRST JANUARY PAYSLIP OF THE FOLLOWING TAX
  *   YEAR — `ty.hppPaidJan` is a January that falls OUTSIDE `ty`'s own period window.
  *
- * That last clause is the trap. Before v18.85 the relation was hand-rolled as raw date comparisons
- * in four places, in two different directions, and one of them was wrong for the whole life of the
- * feature: `computeYearSoFar` searched for `hppPaidJan` among the tax year's OWN paydays, which can
- * never match, so an opted-in premium was silently dropped from "This tax year so far" while the
- * result card added it (fixed v18.84). Two independent derivations of one rule is what let those
- * surfaces disagree, so the rule now lives here once and the callers ask it questions.
- *
- * The two directions are inverses, and `paycalc-hpp-schedule.test.mjs` asserts they agree against
- * the REAL tax-year table — the check that would have caught the v18.84 bug before it shipped.
+ * That last clause is the trap. Four hand-rolled copies in two directions disagreed: one searched for
+ * `hppPaidJan` among the tax year's OWN paydays, which can never match, so an opted-in premium was silently
+ * dropped from "This tax year so far" while the result card added it. So the rule lives here once and the
+ * callers ask it questions. The two directions are inverses, and `paycalc-hpp-schedule.test.mjs` asserts they
+ * agree against the REAL tax-year table.
  */
 
 /**
@@ -80,9 +76,9 @@ export function hppTaxYearForPayslip(p, periods, taxYears) {
 }
 
 /**
- * The tax year whose premium is paid INSIDE `ty`'s own window — i.e. whose lump lands on one of
- * `ty`'s 13 payslips. That is the PRIOR tax year, never `ty` itself (whose premium is paid a year
- * later), which is exactly the inversion "This tax year so far" got wrong before v18.84.
+ * The tax year whose premium is paid INSIDE `ty`'s own window — i.e. whose lump lands on one of `ty`'s 13
+ * payslips. That is the PRIOR tax year, never `ty` itself (whose premium is paid a year later) — the
+ * inversion "This tax year so far" once got wrong.
  *
  * @template {{ num: number, payday: Date }} P
  * @template {{ hppPaidJan?: number }} T

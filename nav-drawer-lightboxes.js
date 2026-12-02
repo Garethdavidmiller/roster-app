@@ -6,13 +6,11 @@
  *
  * NOT createLightbox, AND NEVER TO BE MIGRATED TO IT (overlay.js → createLightbox's JSDoc;
  * .claude/rules/nav-drawer.md). Both open from inside the drawer and REUSE the drawer's one history entry, so
- * Back from either pops that one entry and the overlay stack never sees it. The entry is nav-panel.js's — it
- * is pushed, consumed and stepped off there — so this file reaches it only through the three moves it is
- * handed (`entry`). Their open flags stay nav-panel.js's too (`comingSoon`, `notices`), because
- * `resetNavPanel` and the drawer's popstate handler ask them with no lightbox in hand. What each lightbox
- * keeps for itself is its content and what Tab does in it.
- *
- * Moved out of nav-panel.js, which builds both once per `initNavPanel`.
+ * Back from either pops that entry and the overlay stack never sees it. The entry is nav-panel.js's, so this
+ * file reaches it only through the three moves it is handed (`entry`); their open flags stay nav-panel.js's
+ * too (`comingSoon`, `notices`), because `resetNavPanel` and the drawer's popstate handler ask them with no
+ * lightbox in hand. Each lightbox keeps only its content and what Tab does in it. nav-panel.js builds both
+ * once per `initNavPanel`.
  */
 
 import { lockBodyScroll, unlockBodyScroll, suppressNextPop, watchScrollFade, closeOnBackdropTap, pinCloseButton } from './overlay.js';
@@ -102,13 +100,10 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
     }
 
     /**
-     * The lifecycle the drawer's two lightboxes share — the info panel and App Notices. NOT createLightbox
-     * (.claude/rules/nav-drawer.md): both reuse the DRAWER's one history entry, so they hand-roll it, and
-     * this is the one copy (they were two, line for line). What each keeps for itself is its content and
-     * what Tab does in it. Its open state is the module's flag (`isOpen`/`setOpen`), because
-     * `resetNavPanel` and the popstate handler ask it with no lightbox in hand.
-     * `scroller` — a panel whose LIST scrolls (App Notices) fades its foot while there is more below, as every
-     * other scrolling panel does (`watchScrollFade`): it stopped at a hard edge that said nothing.
+     * The lifecycle the drawer's two lightboxes share (NOT createLightbox — the header says why): the one
+     * copy. Its open state is the module's flag (`isOpen`/`setOpen`), because `resetNavPanel` and the
+     * popstate handler ask it with no lightbox in hand. `scroller` — a panel whose LIST scrolls (App Notices)
+     * fades its foot while there is more below, as every scrolling panel does (`watchScrollFade`).
      * @param {{ el: HTMLElement|null, closeBtn: HTMLElement|null, isOpen: () => boolean, setOpen: (v: boolean) => void, onTab: (e: KeyboardEvent) => void, scroller?: HTMLElement|null }} cfg
      */
     function _drawerLightbox({ el, closeBtn, isOpen, setOpen, onTab, scroller = null }) {

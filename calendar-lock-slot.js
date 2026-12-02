@@ -2,32 +2,25 @@
 /**
  * calendar-lock-slot.js — the ONE place on the Calendar page where a card can stand in for the grid.
  *
- * Owns: the element currently occupying the space the Calendar will fill (a sign-in card, the
- *   member's own come-back card, the front door's can't-load fallback, the boot skeleton, or the member's stored roster
- *   painted by calendar-app.js), the mount/unmount of it, and
- *   the skeleton's delay timer.
- *   It also owns the other half of that exchange: hiding and showing the workspace the card stands
- *   in for (`setWorkspaceHidden` — moved here from calendar-access.js, 16 Nov 2026).
- * Does NOT own: any DECISION about which card to show, or when the workspace is shown
- *   (calendar-access.js), or the cards' contents or wiring (calendar-lock-cards.js / login-overlay.js).
+ * Owns: the element occupying the space the Calendar will fill (a sign-in card, the member's own come-back
+ * card, the front door's can't-load fallback, the boot skeleton, or the member's stored roster painted by
+ * calendar-app.js), its mount/unmount, the skeleton's delay timer, and the other half of that exchange:
+ * hiding and showing the workspace the card stands in for (`setWorkspaceHidden`).
+ * Does NOT own: any DECISION about which card to show, or when the workspace is shown (calendar-access.js),
+ * or the cards' contents or wiring (calendar-lock-cards.js / login-overlay.js).
  * Edit here for: how a card is put on the page and taken off it — never for what a card says.
  *
  * ── WHY A SLOT, AND NOT FOUR CARDS THAT EACH FIND THE CONTAINER ─────────────────────────────────
- *
- * Every card here is an ALTERNATIVE for the same place, and the invariant that matters is that at
- * most one of them exists at a time: the sign-in → member direction is exactly what a re-lock followed by
- * a fresh decision produces, and a second card stacked under the first is a page with two sign-in
- * forms on it. With three cards that rule lived in three copies of the same twelve lines — find the
- * host, tear the previous panel down, build a section, remember it — and the fourth card (the
- * sign-in-first front door, v23.19) would have made it four. One `mountLockCard` is that rule
- * written once; `unmountLockCard` is the only teardown, so the skeleton's timer can never orphan a
- * panel it did not build.
+ * Every card here is an ALTERNATIVE for the same place, and the invariant that matters is that at most one
+ * exists at a time: the sign-in → member direction is what a re-lock followed by a fresh decision produces,
+ * and a second card stacked under the first is a page with two sign-in forms. One `mountLockCard` is that
+ * rule written once (find the host, tear the previous panel down, build a section, remember it), and
+ * `unmountLockCard` is the only teardown, so the skeleton's timer can never orphan a panel it did not build.
  *
  * ── THE HOST FALLS BACK TO <body> ON PURPOSE ────────────────────────────────────────────────────
- *
- * `.container` has been there since the app was written, but the cost of it being absent is not "the
- * card is misplaced" — it is a navy page with no card, no calendar and no way forward, on the app's
- * front door. A misplaced card is recoverable; nothing is not.
+ * `.container` should always be there, but the cost of it being absent is not "the card is misplaced" — it is
+ * a navy page with no card, no calendar and no way forward, on the app's front door. A misplaced card is
+ * recoverable; nothing is not.
  */
 
 // A card's words wait for the card to be drawn (`speakAfterMount`). The helper lived here until the
@@ -84,29 +77,25 @@ export function armSkeleton(ms) {
  * Say "working", while the access decision is still outstanding.
  *
  * ── THE HOLE THIS FILLS ────────────────────────────────────────────────────────────────
+ * The splash is dismissed by `calendar-app.js` at module-execution time — deliberately, or a locked visitor
+ * would be trapped behind a loading screen. But the access decision resolves LATER, and between the two the
+ * page holds only a navy field, a burger and a wordmark. MEASURED, with the auth restore held at 3s: splash
+ * down at ~700ms, the card or the grid at ~3.6s — 2.9 seconds of blank that reads as a broken app.
+ * `splash-watchdog.js` does not cover it: it judges the page only at 20 seconds.
  *
- * The splash is dismissed by `calendar-app.js` at module-execution time — deliberately, because
- * leaving it up would trap a locked visitor behind a loading screen with no way out. But the access
- * decision resolves LATER, and between the two there is nothing on the page at all: a navy field, a
- * burger and a wordmark. MEASURED, with the auth restore held at 3s: splash down at ~700ms, the
- * card or the grid at ~3.6s, and 2.9 seconds of blank in between. It reads as a broken app, which
- * is a worse answer than the loading screen it replaced. `splash-watchdog.js` does not cover it
- * either — it judges the page only at 20 seconds, long after this gap has closed.
- *
- * It shows the SHAPE of a calendar and no data — no dates, no shift text, nothing from the roster
- * module — so it is safe in front of a visitor who may turn out to have no access at all. That is
- * why it lives on the access side rather than in the workspace: `calendar-app.js` may not run a
- * single line until access is granted, and this has to appear before that is known.
+ * It shows the SHAPE of a calendar and no data — no dates, no shift text, nothing from the roster module — so
+ * it is safe in front of a visitor who may turn out to have no access. That is why it lives on the access
+ * side, not in the workspace: `calendar-app.js` may not run a line until access is granted, and this has to
+ * appear before that is known.
  */
 export function showBootSkeleton() {
     // The member's own stored roster is a better answer to "working" than an empty shape, and it is
     // already up when it exists — the skeleton never replaces it.
     if (lockCardId() === 'calendarSnapshot') return;
-    // Month bar, day-name row, then 42 cells — six weeks, the calendar's own worst case, so the
-    // block does not resize when the real grid replaces it. The measurements in the CSS are the
-    // REAL grid's, taken from a rendered calendar rather than guessed, so the swap is a fill-in
-    // rather than a re-layout. `aria-hidden` because it is scenery: the live region above is what a
-    // screen reader should hear, and 42 announced blanks is what it should not.
+    // Month bar, day-name row, then 42 cells — six weeks, the calendar's own worst case, so the block does
+    // not resize when the real grid replaces it. The CSS measurements are the REAL grid's, taken from a
+    // rendered calendar, so the swap is a fill-in, not a re-layout. `aria-hidden` because it is scenery: the
+    // live region above is what a screen reader should hear, not 42 blanks.
     const card = mountLockCard({
         id: 'calendarBooting',
         className: 'cal-boot',
@@ -116,22 +105,20 @@ export function showBootSkeleton() {
             '<div class="cal-boot-days" aria-hidden="true">' + '<span></span>'.repeat(7) + '</div>' +
             '<div class="cal-boot-grid" aria-hidden="true">' + '<span class="cal-boot-cell"></span>'.repeat(42) + '</div>',
     });
-    // The words go in once the region has been DRAWN, not merely put in the document: see
-    // `speakAfterMount` (status-text.js). Written on the next line, as they were until 17 Nov 2026,
-    // they arrived in the same task as the region itself, which a screen reader cannot tell from text
-    // it was created with — so "Loading the roster…" was never spoken.
+    // The words go in once the region has been DRAWN, not merely put in the document (`speakAfterMount`,
+    // status-text.js): arriving in the same task as the region, they cannot be told from text it was created
+    // with, so "Loading the roster…" was never spoken.
     const status = card?.querySelector('[role="status"]');
     speakAfterMount(status, () => { if (status) status.textContent = 'Loading the roster…'; });
 }
 
 // ── The workspace the card stands in for ─────────────────────────────────────────────────────────
 
-/** The Calendar workspace: everything that implies usable roster data. The header and the nav
- *  drawer are deliberately NOT in this list — the guides are reachable without Calendar access, and
- *  locking the whole app to read the Railcard guide would be absurd. The Huddle and the documents
- *  used to be reachable too; since v23.17 their reads sit behind `calendar-doc-access.js`, which
- *  opens with the full grant (`grant`, calendar-access.js) — so the drawer still SHOWS them, and a
- *  tap while locked is answered with what to do rather than with the document. */
+/** The Calendar workspace: everything that implies usable roster data. The header and the nav drawer are
+ *  deliberately NOT in this list — the guides are reachable without Calendar access (locking the whole app to
+ *  read the Railcard guide would be absurd). The documents' reads sit behind `calendar-doc-access.js`, which
+ *  opens with the full grant (`grant`, calendar-access.js): the drawer still SHOWS them, and a tap while
+ *  locked is answered with what to do rather than the document. */
 const WORKSPACE_IDS = ['calendarControls', 'installPrompt', 'notifPrompt', 'swipeHint', 'calendarDisplay', 'calendarLegend'];
 
 /** Hide the workspace (a card is up) or show it (access granted). Called only by the access gate
@@ -140,14 +127,13 @@ export function setWorkspaceHidden(hidden) {
     for (const id of WORKSPACE_IDS) {
         const el = document.getElementById(id);
         if (!el) continue;
-        // The `hidden` ATTRIBUTE, not a CSS class or opacity: it removes the element from the
-        // accessibility tree as well as the page, so a screen reader cannot read out a Calendar the
-        // eye cannot see. But only where the stylesheet lets it: a `display` of the element's own
-        // outranks the attribute, so each element here needs a `[hidden]` rule beside that `display`
-        // (cal-docs-11 found the two prompt strips without one). And it is load-bearing: before the
-        // first grant these nodes are empty, but a re-lock (`handleAccessLost`) does not reload, so
-        // after one they hold what the grant drew — the grid itself is emptied on the loss
-        // (calendar-app.js), the controls and the colour key are not.
+        // The `hidden` ATTRIBUTE, not a CSS class or opacity: it removes the element from the accessibility
+        // tree as well as the page, so a screen reader cannot read out a Calendar the eye cannot see. But
+        // only where the stylesheet lets it: an element's own `display` outranks the attribute, so each
+        // element here needs a `[hidden]` rule beside that `display` (cal-docs-11: the two prompt strips had
+        // none). Load-bearing: a re-lock (`handleAccessLost`) does not reload, so these nodes then hold what
+        // the grant drew — the grid itself is emptied on the loss (calendar-app.js), the controls and the
+        // colour key are not.
         if (hidden) el.setAttribute('hidden', '');
         else el.removeAttribute('hidden');
     }

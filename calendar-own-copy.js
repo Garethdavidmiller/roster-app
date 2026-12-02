@@ -1,34 +1,29 @@
 // @ts-check
 /**
- * calendar-own-copy.js — WHEN and HOW the member's own stored roster is shown and kept on the
- * Calendar (v24.59; left calendar-app.js on 25 Nov 2026).
+ * calendar-own-copy.js — WHEN and HOW the member's own stored roster is shown and kept on the Calendar.
  *
- * Owns: whether the copy may be offered for a calendar (`snapshotFor`, the source the renderer asks),
- *   its paint into the lock slot before the access decision (`paintBeforeGrant`), its save after a
- *   render (`save`), and the one RULE among them — which records are kept (`ownMonthsToStore`).
- * Does NOT own: the stored copy itself, its window, its ageing or its deletion (calendar-snapshot.js);
- *   what a month draws with it (calendar-renderer.js → `monthOnScreen`); the access decision
- *   (calendar-access.js); the clearing listeners, which stay in calendar-app.js beside the other
- *   things a lost grant takes away (calendar-access-state.test.mjs pins them there).
+ * Owns: whether the copy may be offered for a calendar (`snapshotFor`, the source the renderer asks), its
+ * paint into the lock slot before the access decision (`paintBeforeGrant`), its save after a render (`save`),
+ * and the one RULE among them — which records are kept (`ownMonthsToStore`).
+ * Does NOT own: the stored copy itself, its window, its ageing or its deletion (calendar-snapshot.js); what a
+ * month draws with it (calendar-renderer.js → `monthOnScreen`); the access decision (calendar-access.js); the
+ * clearing listeners, which stay in calendar-app.js beside the other things a lost grant takes away
+ * (calendar-access-state.test.mjs pins them there).
  *
- * ── THE MEMBER'S OWN ROSTER, SHOWN WHILE THE SIGN-IN CHECK RUNS (calendar-snapshot.js) ──────────
- *
- * Offered only on the member's OWN calendar, signed in by name, outside Team View — the copy is
- * theirs and nobody else's. Before the grant it is painted into the lock slot (the place the
- * skeleton would stand) with no handlers, so nothing on it can act; after the grant the renderer asks
- * the source calendar-app.js registers (`setSnapshotSource(ownCopy.snapshotFor)`) for any month still
- * loading. Neither path touches `rosterOverridesCache` or the knowledge states, so the copy can never
- * be mistaken for what the server said.
+ * Offered only on the member's OWN calendar, signed in by name, outside Team View. Before the grant it is
+ * painted into the lock slot (where the skeleton would stand) with no handlers, so nothing on it can act;
+ * after the grant the renderer asks the source calendar-app.js registers
+ * (`setSnapshotSource(ownCopy.snapshotFor)`) for any month still loading. Neither path touches
+ * `rosterOverridesCache` or the knowledge states, so the copy can never be mistaken for what the server said.
  *
  * ── TWO ORDERS THAT HOLD IT TOGETHER, BOTH IN calendar-app.js ──────────────────────────────────
- *
  *   · `paintBeforeGrant` is SYNCHRONOUS and handed to `initCalendarAccess` as `paintBeforeDecision`,
  *     which runs it before the decision's first await. An async paint is not an instant one.
  *   · The source is registered at module scope, before the first render, so no grid is ever drawn
  *     without being able to ask it.
  *
- * Everything that reaches Firebase is handed in (`deps`), so this module loads in Node, and the rule
- * that decides what is stored is a pure function tested there (calendar-own-copy.test.mjs).
+ * Everything that reaches Firebase is handed in (`deps`), so this module loads in Node, and the rule that
+ * decides what is stored is a pure function tested there (calendar-own-copy.test.mjs).
  */
 
 import { lsGet } from './ls.js';
@@ -56,16 +51,11 @@ export function ownCopyWindow(now, monthKey) {
 }
 
 /**
- * THE RULE: which of the override cache's records become the member's stored copy.
- *
- * Only months the SERVER settled (`authoritative`): a month answered from this device's cache, or
- * not answered at all, is not something the copy may later present as the member's roster. And
- * only the member's OWN records: the cache holds everybody's, and the copy is one member's
- * (calendar-snapshot.js → "ONE MEMBER, AND ONLY THEIR OWN ROWS"). A settled month with no records
- * is still kept, as an empty list — "nothing changed" is an answer, and the stored copy needs it.
- *
- * The cache keys a record by `name|YYYY-MM-DD` and stores neither inside it, so both are put back.
- *
+ * THE RULE: which of the override cache's records become the member's stored copy. Only months the SERVER
+ * settled (`authoritative`) — a month from this device's cache, or unanswered, may not later be presented as
+ * the member's roster — and only the member's OWN records (calendar-snapshot.js → "ONE MEMBER, AND ONLY THEIR
+ * OWN ROWS"). A settled month with no records is kept as an empty list: "nothing changed" is an answer. The
+ * cache keys a record by `name|YYYY-MM-DD` and stores neither inside it, so both are put back.
  * @param {string} name - the member signed in
  * @param {Iterable<[string, any]>} cache - `rosterOverridesCache`'s entries
  * @param {string[]} keys - the months to consider (`ownCopyWindow`)

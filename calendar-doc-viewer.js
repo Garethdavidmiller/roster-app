@@ -1,22 +1,18 @@
 // @ts-check
 /**
- * calendar-doc-viewer.js — in-app viewer for the Weekly Retail Circular and the
- * Marylebone Newsletter on index.html.
+ * calendar-doc-viewer.js — in-app viewer for the Weekly Retail Circular and the Marylebone Newsletter on index.html.
  *
  * Owns: the #docViewer lightbox, opened from a #circular / #newsletter deep link — a notification tap
- *   (see .claude/rules/notifications.md and the onCircularCreated / onNewsletterCreated Cloud Function
- *   triggers), or the drawer handing over to it when no new tab came back (nav-latest-doc.js, v24.61).
- * Does NOT own: the Huddle viewer (calendar-huddle-viewer.js — the Huddle has its
- *   own full-bleed panel and DOCX inline-render path), uploads (operations-app.js),
- *   or the nav-drawer links (nav-latest-doc.js still opens these in a new tab).
+ * (.claude/rules/notifications.md; the onCircularCreated / onNewsletterCreated Cloud Function triggers), or
+ * the drawer handing over when no new tab came back (nav-latest-doc.js).
+ * Does NOT own: the Huddle viewer (calendar-huddle-viewer.js — its own full-bleed panel and DOCX
+ * inline-render path), uploads (operations-app.js), or the nav-drawer links (nav-latest-doc.js opens these in a new tab).
  *
- * The viewer shows an explicit "Open" button rather than rendering inline or
- * calling window.open() at open time: a notification tap carries no user
- * activation, so opening the file directly would be pop-up-blocked / would knock
- * the PWA out of standalone. Tapping the button IS a real gesture, so it opens the
- * file as a Custom Tab over the intact app. A PDF opens by its own URL; a Word
- * (.docx) document would download if opened directly, so it is routed through
- * Microsoft's Office Online viewer (officeViewerUrl) which renders it with images.
+ * The viewer shows an explicit "Open" button rather than rendering inline or calling window.open() at open
+ * time: a notification tap carries no user activation, so opening the file directly would be pop-up-blocked /
+ * would knock the PWA out of standalone. Tapping the button IS a real gesture, so it opens the file as a
+ * Custom Tab over the intact app. A PDF opens by its own URL; a Word (.docx) document would download, so it
+ * goes through Microsoft's Office Online viewer (officeViewerUrl), which renders it with images.
  */
 import { createLightbox, registerPopInterceptor, suppressNextPop, whenHistorySettled } from './overlay.js';
 import { getLatestCircular, getLatestNewsletter, isSafeStorageUrl, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
@@ -38,9 +34,9 @@ const DOCS = {
 };
 
 /**
- * A document that IS uploaded but whose link this app will not open (`isSafeStorageUrl`). It was
- * worded as `empty` — "No … has been uploaded yet" — which sent the reader away believing there was
- * nothing to read, and the admin never heard of a broken link.
+ * A document that IS uploaded but whose link this app will not open (`isSafeStorageUrl`) — never worded as
+ * `empty` ("No … has been uploaded yet"), which sends the reader away believing there is nothing to read and
+ * leaves the admin unaware of a broken link.
  * @param {{ label: string }} d
  */
 const unopenableText = (d) => `The latest ${d.label} can’t be opened — please tell the admin.`;
@@ -73,11 +69,11 @@ function _takeHeldDoc() {
 }
 
 /**
- * WHAT A READ SAID IS KEPT, even by a read a newer tap has superseded: the ☰ menu's Newsletter row follows the
- * latest issue's date (newsletter-recency.js) and its Circular row shows the latest Circular's (doc-dates.js), which
- * the Calendar asks once a load — and before access, on a page a notification opened on a sign-in card, it asks
- * nothing. An issue read here then stayed out of the menu, or beside an older date, until the next load. Only a
- * read that ANSWERED is kept (a null is the server's "none"); one that failed changes nothing.
+ * WHAT A READ SAID IS KEPT, even by a read a newer tap has superseded: the ☰ menu's Newsletter row follows
+ * the latest issue's date (newsletter-recency.js) and its Circular row shows the latest Circular's
+ * (doc-dates.js), which the Calendar asks once a load — and not at all before access, on a page a
+ * notification opened on a sign-in card. Only a read that ANSWERED is kept (a null is the server's "none");
+ * one that failed changes nothing.
  * @param {string} key
  * @returns {(doc: any) => any} passes the document through
  */
@@ -99,10 +95,9 @@ function _savedCopyNote() {
 }
 
 /**
- * `p`, or `ms` from now, whichever comes first. The losing timer is CLEARED once `p` settles (test
- * audit, 7 Nov 2026): left armed, every open kept a 2s timer, and every page load an 8s one, alive for
- * nothing — and held the test runner open as long. The clear is a side branch attached AFTER the race,
- * so the race's own reaction to `p` still runs first and settles on exactly the tick it always did.
+ * `p`, or `ms` from now, whichever comes first. The losing timer is CLEARED once `p` settles — left armed,
+ * every open kept a 2s timer alive for nothing, and held the test runner open as long. The clear is a side
+ * branch attached AFTER the race, so the race's own reaction to `p` still runs first and settles on the same tick.
  * @param {Promise<any>} p
  * @param {number} ms
  */
@@ -138,29 +133,26 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     const bodyEl   = /** @type {HTMLElement} */ (document.getElementById('docViewerBody'));
     const closeBtn = /** @type {HTMLElement} */ (document.getElementById('docViewerClose'));
     // ── THE OUTCOME IS SPOKEN ─────────────────────────────────────────
-    // "Loading…" became "No … uploaded yet" or "Sign in to read…" with no focus move
-    // and no live region, so a screen-reader user heard the dialog open and then nothing. Every
-    // message now goes into ONE status line that stays in the body (index.html), so the change itself
-    // is announced; a button follows it in the body, where focus already takes the reader.
+    // Every message goes into ONE status line that stays in the body (index.html), so a change from
+    // "Loading…" to the outcome is announced (with no focus move or live region, a screen reader heard the
+    // dialog open and then nothing); a button follows it in the body, where focus already takes the reader.
     const statusEl = /** @type {HTMLElement} */ (document.getElementById('docViewerStatus'));
 
-    // Discards a superseded fetch: two rapid notification taps (#circular then #newsletter) each set
-    // the title synchronously then await their fetch — if the first resolves LAST it would write its
-    // "Open" button under the second's title (persistent doc/title mismatch). Only the latest tap wins.
-    //
-    // CLOSING THE VIEWER BUMPS IT TOO. Dismissal is just as much a "this open is no longer
-    // wanted" signal as a newer tap, and it was not treated as one: a member who tapped a
-    // notification, saw "Loading…", and closed it still had the late resolve/reject append a button
-    // into the hidden dialog and call .focus() on it. For a mouse user that is invisible; for a
-    // keyboard or screen-reader user it drags focus out of whatever the lightbox restored it to and
-    // into content that is not on screen, then announces an action belonging to a dialog they
-    // already dismissed. Declared ABOVE createLightbox so onClose can reach it.
+    // Discards a superseded fetch: two rapid taps (#circular then #newsletter) each set the title
+    // synchronously then await their fetch, and the first resolving LAST would write its "Open" button under
+    // the second's title. Only the latest tap wins.
+    // CLOSING THE VIEWER BUMPS IT TOO: dismissal says "this open is no longer wanted" as a newer tap does.
+    // Otherwise a late resolve/reject appends a button into the hidden dialog and focuses it — dragging a
+    // keyboard or screen-reader user's focus out of where the lightbox restored it, into content not on
+    // screen. Declared ABOVE createLightbox so onClose can reach it.
     let _openSeq = 0;
-    /** The document a locked tap asked for — finished by the grant. It SURVIVES a close on purpose:
-     *  the locked message sits over the sign-in card, so closing it is the only way to reach the form,
-     *  and the reader who then signs in is asking for exactly the document they tapped. A tap
-     *  closed while it still said "Loading…" — nothing asked of them yet — is given up (`onClose`).
-     *  @type {string|null} */
+    /**
+     * The document a locked tap asked for — finished by the grant. It SURVIVES a close on purpose: the locked
+     * message sits over the sign-in card, so closing it is the only way to reach the form, and the reader who
+     * then signs in wants the document they tapped. A tap closed while it still said "Loading…" (nothing
+     * asked of them yet) is given up (`onClose`).
+     *  @type {string|null}
+     */
     let _pendingKey = null;
     /** Whether access has been decided — see `accessDecided`. Bounded, so a decision that never
      *  settles cannot leave a tap on "Loading…" for good. */
@@ -172,23 +164,21 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     const lb = createLightbox({
         overlay, content, closeBtn,
         // ── OPENED OVER THE HUDDLE VIEWER, IT IS DRAWN OVER IT ──────
-        // The Huddle viewer is a full-bleed panel in the notice band (index.css, `--z-notice`); this is
-        // an ordinary lightbox in the band below it. A document tap no longer closes the Huddle (the
-        // tap is not a Back press — the interceptor below), so opened while it is up this one would sit
-        // UNDERNEATH it while being the top of the overlay stack: the tap seeming to do nothing, and
-        // Escape and Tab going to a dialog nobody could see. Raised for that open only; opened the other
-        // way round, the Huddle viewer is already drawn over this.
+        // The Huddle viewer is a full-bleed panel in the notice band (index.css, `--z-notice`); this is an
+        // ordinary lightbox in the band below it. A document tap does not close the Huddle (the tap is not a
+        // Back press — the interceptor below), so opened while it is up this one would sit UNDERNEATH it
+        // while being the top of the overlay stack: the tap seeming to do nothing, and Escape and Tab going
+        // to a dialog nobody could see. Raised for that open only; the other way round, the Huddle viewer is
+        // already drawn over this.
         onOpen: () => {
             const huddleUp = !!document.getElementById('huddleViewer')?.classList.contains('visible');
             overlay.style.zIndex = huddleUp ? 'calc(var(--z-notice) + 1)' : '';
         },
-        // Invalidate whatever is in flight. The existing `seq !== _openSeq` guards on BOTH the
-        // success and failure paths then suppress every late DOM write and focus move. A held
-        // locked tap is NOT dropped here once the reader has been told what unlocks it — see
-        // `_pendingKey`. Closed while it still said "Loading…", before access was decided, it IS:
-        // the reader had not been asked for anything, so closing was "not now", and the grant that
-        // follows a moment later re-opened the viewer by itself over whatever they had gone back to
-        // calendar-huddle-viewer.js gives such a tap up the same way.
+        // Invalidate whatever is in flight: the `seq !== _openSeq` guards on BOTH paths then suppress every
+        // late DOM write and focus move. A held locked tap is NOT dropped once the reader has been told what
+        // unlocks it (`_pendingKey`). Closed while it still said "Loading…", before access was decided, it
+        // IS: closing was "not now", and the grant a moment later would re-open the viewer over whatever they
+        // had gone back to. calendar-huddle-viewer.js gives such a tap up the same way.
         onClose: () => {
             if (!_decided && _waitingSeq === _openSeq) _pendingKey = null;
             _openSeq++; _viewing = null;
@@ -201,9 +191,9 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     // THE GRANT FINISHES A TAP THE LOCK HELD BACK — whoever signed in is entitled to
     // the document, and it is the one they came for. A later tap on another document replaces it.
     docAccess.onChange((open) => {
-        // A LOCK WHILE A DOCUMENT IS OPEN OR LOADING — as the Huddle viewer
-        // does: invalidate the read in flight, so it cannot render an "Open" button for a reader no
-        // longer entitled to it, and say what unlocks it instead of leaving the document up.
+        // A LOCK WHILE A DOCUMENT IS OPEN OR LOADING — as the Huddle viewer does: invalidate the read in
+        // flight, so it cannot render an "Open" button for a reader no longer entitled to it, and say what
+        // unlocks it instead.
         if (!open && _viewing) {
             _openSeq++;
             showMessage(lockedText(DOCS[_viewing]), 'doc-viewer-empty');
@@ -216,10 +206,9 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         openDoc(key);
     });
 
-    // A TAP THE LOCK HELD SURVIVES A RELOAD. A sign-in on a locked
-    // Calendar reloaded the page until v26.40 (now only on a page granted before, `finishSignIn`), and
-    // the hash was consumed at the tap — so "or sign in" brought the member back to a Calendar with no
-    // document. The held tap is written down as the page unloads and taken back at the foot of this
+    // A TAP THE LOCK HELD SURVIVES A RELOAD. A sign-in on a Calendar granted before still reloads
+    // (`finishSignIn`), and the hash was consumed at the tap, so "or sign in" would come back to a Calendar
+    // with no document. The held tap is written down as the page unloads and taken back at the foot of this
     // function; calendar-huddle-viewer.js has the same pair.
     window.addEventListener('pagehide', () => {
         try {
@@ -266,19 +255,16 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         showMessage('Loading…', 'doc-viewer-loading');
         lb.open();
         try {
-            // BOUNDED, not plain. This awaited `authReady` with no deadline, and the comment
-            // that used to sit here argued the visible "Loading…" made that acceptable. It does not:
-            // a loading state tells you something is happening, it does not make an unbounded wait
-            // RECOVERABLE. On a stalled connection where the session never settles, the fetch was never attempted and the viewer sat on "Loading…" forever — from
-            // an explicit user action (a notification tap), with no failure ever announced to a
-            // screen reader. Same shape as the nav-drawer path and the calendar retry: wait a moment
-            // for a session, then read anyway. Reads DO require access (firestore.rules, since v23.18
-            // — a bound member or `admin`), so a read without a session fails into the catch below, which offers a retry, rather than stalling first.
+            // BOUNDED, not plain: a visible "Loading…" does not make an unbounded wait RECOVERABLE. On a
+            // stalled connection where the session never settles, the fetch was never attempted and the
+            // viewer sat on "Loading…" for ever, from an explicit tap, with no failure ever announced. As the
+            // nav-drawer path and the calendar retry: wait a moment for a session, then read anyway. Reads DO
+            // require access (firestore.rules — a bound member or `admin`), so a read without a session fails
+            // into the catch below, which offers a retry.
             const authOrSoon = _orAfter(authReady, DOC_AUTH_WAIT_MS);
-            // The short-lived url is requested ALONGSIDE the document read, not after it:
-            // the server picks the latest document itself, so the request needs nothing the read
-            // returns, and in series every open paid for two round trips one after the other.
-            // Its own promise never rejects (document-url.js), so it cannot fail the read.
+            // The short-lived url is requested ALONGSIDE the document read: the server picks the latest
+            // document itself, so the request needs nothing the read returns, and in series every open paid
+            // two round trips. Its promise never rejects (document-url.js), so it cannot fail the read.
             const signedP = authOrSoon.then(() => (seq === _openSeq ? fetchSignedDocumentUrl(/** @type {any} */ (key)) : null));
             // The deadline timer is CLEARED once the race settles: left armed, every successful open
             // kept an 8 s timer alive for nothing (and held the test runner open for as long).
@@ -297,26 +283,24 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
             if (seq !== _openSeq) return;   // a newer tap superseded this one — don't clobber its content
             if (doc && isSafeStorageUrl(doc.storageUrl)) {
                 // ── MINTED HERE, NOT IN THE CLICK HANDLER ──────────────────────────────
-                // The short-lived url (getDocumentUrl, v24.16) replaces the permanent bearer url
-                // this viewer used to hand out. It is fetched now, while the button is still being
-                // built, because the click below must stay SYNCHRONOUS: awaiting inside it spends
-                // the user gesture, and `window.open` without a gesture is pop-up-blocked and
-                // knocks the PWA out of standalone — the failure this file's own comments warn
-                // about. The cost is one request per viewer open rather than per tap, and the
-                // signing window (15 min) is sized for exactly this chain.
+                // The short-lived url (getDocumentUrl) is fetched now, while the button is built, because the
+                // click below must stay SYNCHRONOUS: awaiting inside it spends the user gesture, and
+                // `window.open` without one is pop-up-blocked and knocks the PWA out of standalone. The cost
+                // is one request per viewer open rather than per tap; the signing window (15 min) is sized
+                // for this chain.
                 // A null here is ORDINARY — no IAM grant yet, a lapsed claim, a timeout — and
-                // resolveDocumentOpenUrl then uses the stored url, which is what shipped before.
+                // resolveDocumentOpenUrl then uses the stored url.
                 const signed = await signedP;
                 if (seq !== _openSeq) return;   // a newer tap superseded this one while we waited
                 if (!resolveDocumentOpenUrl({ signed, stored: doc.storageUrl, fileType: doc.fileType, storagePath: doc.storagePath })) {
                     showMessage(unopenableText(d), 'doc-viewer-empty'); return;
                 }
                 showMessage('', 'doc-viewer-loading');   // the button speaks for itself, and takes focus
-                // A COPY THIS DEVICE COULD NOT CHECK IS LABELLED. Offline, the read
-                // answers from this device's cache, and an older issue it holds came back as "the latest"
-                // with nothing to say so — a "Latest Retail Circular" notification tapped on a weak signal
-                // opened last week's. The Huddle viewer and the month grid say it in these words and this
-                // pill (`_savedCopyNote`, calendar-huddle-viewer.js; CALENDAR_DATA.md 18).
+                // A COPY THIS DEVICE COULD NOT CHECK IS LABELLED. Offline, the read answers from this
+                // device's cache, and an older issue came back as "the latest" unlabelled — a "Latest Retail
+                // Circular" notification tapped on a weak signal opened last week's. The Huddle viewer and
+                // the month grid say it in these words and this pill (`_savedCopyNote`,
+                // calendar-huddle-viewer.js; CALENDAR_DATA.md 18).
                 if (doc.fromCache) bodyEl.appendChild(_savedCopyNote());
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -325,18 +309,17 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
                 icon.setAttribute('aria-hidden', 'true');   // decoration: the button is named "Open <document>" (R4-7)
                 icon.textContent = '📄';
                 btn.append(icon, ` Open ${d.label}`);
-                // Real user gesture → window.open opens a Custom Tab over the standalone app.
-                // Counted here (not on viewer open) so the count means the document was actually
-                // opened — mirroring the nav-drawer path (v18.20; admin-excluded, anonymous).
+                // Real user gesture → window.open opens a Custom Tab over the standalone app. Counted here,
+                // not on viewer open, so the count means the document was actually opened — as the nav-drawer
+                // path does (admin-excluded, anonymous).
                 btn.addEventListener('click', () => {
-                    // Identity: the SIGNED-IN member, never the selected one. On the station
-                    // PC the selection is whichever row was picked last — the default is the admin —
-                    // so excluding on it dropped staff opens there and counted the admin's own.
+                    // Identity: the SIGNED-IN member, never the selected one — on the station PC the
+                    // selection is whichever row was picked last (by default the admin), so excluding on it
+                    // dropped staff opens and counted the admin's own.
                     recordOpen(key, getSession()?.name ?? null);
-                    // Resolved AT THE TAP, synchronously so the gesture survives: the
-                    // signed url was minted when the viewer opened, and a member who locked the
-                    // phone and came back twenty minutes later was handed a lapsed link. A url near
-                    // its expiry is passed over for the stored one, which never lapses.
+                    // Resolved AT THE TAP, synchronously so the gesture survives: a member who locked the
+                    // phone and came back twenty minutes later would hold a lapsed signed url. One near its
+                    // expiry is passed over for the stored one, which never lapses.
                     const open = resolveDocumentOpenUrl({ signed, stored: doc.storageUrl, fileType: doc.fileType, storagePath: doc.storagePath });
                     if (open) window.open(open.url, '_blank', 'noopener');
                 });
@@ -349,17 +332,16 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         } catch (err) {
             if (seq !== _openSeq) return;   // superseded — leave the newer tap's content alone
             console.warn(`[DocViewer] ${key} fetch failed:`, err);
-            // A RETRY CONTROL, not just text. "please try again" with nothing to press is a
-            // dead end — and for a screen-reader user it is the only thing that ever replaces
-            // "Loading…", so it has to be actionable.
+            // A RETRY CONTROL, not just text: "please try again" with nothing to press is a dead end — and
+            // for a screen-reader user the only thing that replaces "Loading…".
             showMessage('Couldn’t load this document.', 'doc-viewer-empty');
             const againBtn = document.createElement('button');
             againBtn.type = 'button';
             againBtn.className = 'doc-open-btn';
             againBtn.textContent = '↻ Try again';
-            // FOCUS TO THE PANEL FIRST (lightbox review R1-6): the retry's "Loading…" removes this
-            // button, and focus on a removed node falls to the page for the whole wait. The panel
-            // (`tabindex="-1"`, createLightbox) keeps it in the dialog until the result takes it.
+            // FOCUS TO THE PANEL FIRST: the retry's "Loading…" removes this button, and focus on a removed
+            // node falls to the page for the whole wait. The panel (`tabindex="-1"`, createLightbox) keeps it
+            // in the dialog until the result takes it.
             againBtn.addEventListener('click', () => { content?.focus({ preventScroll: true }); openDoc(key); });
             bodyEl.appendChild(againBtn);
             againBtn.focus();
@@ -367,12 +349,11 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     }
 
     // ── A TAP IS NOT A BACK PRESS, AND LEAVES NO DEAD ENTRY ─────────
-    // A hash navigation fires `popstate` before `hashchange`, and overlay.js reads every popstate as
-    // Android Back — so a document tap closed whatever was open (the Huddle viewer included) and left
-    // that overlay's history entry behind it. Claimed here, the tap closes nothing. And the entry it
-    // pushed is taken back off the history once this has the key, rather than rewritten into a second
-    // copy of the page that a Back press would spend doing nothing. calendar-huddle-viewer.js does the
-    // same for `#huddle`, and its `_consumeHashEntry` has the argument; this is the same three steps.
+    // A hash navigation fires `popstate` before `hashchange`, and overlay.js reads every popstate as Android
+    // Back — so a document tap would close whatever was open (the Huddle viewer included) and leave that
+    // overlay's entry behind. Claimed here, the tap closes nothing; and the entry it pushed is taken back off
+    // once this has the key, not rewritten into a second copy of the page that a Back press would spend doing
+    // nothing. calendar-huddle-viewer.js does the same for `#huddle` (its `_consumeHashEntry` has the argument).
     registerPopInterceptor(() => /^#(circular|newsletter)$/.test(window.location.hash));
     /** @param {() => void} then */
     function consumeHashEntry(then) {
@@ -385,10 +366,9 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         whenHistorySettled(then);
     }
 
-    // A notification tap deep-links to #circular / #newsletter. Handle both a cold open (page loads
-    // on the hash: its entry is the page's own, so the hash is rewritten in place) and a hash-only
-    // navigation of an already-open page (the SW navigates the existing window — fires hashchange, no
-    // reload — and the tap's own entry is taken off again).
+    // A notification tap deep-links to #circular / #newsletter: a cold open (the page loads on the hash, its
+    // own entry, so the hash is rewritten in place) or a hash-only navigation of an open page (the SW
+    // navigates the window — hashchange, no reload — and the tap's own entry is taken off again).
     /** @returns {boolean} whether the page loaded on a document hash */
     function handleColdHash() {
         const key = window.location.hash.slice(1);

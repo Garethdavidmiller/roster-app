@@ -1,35 +1,31 @@
 // @ts-check
 /**
- * doc-upload.js — shared admin upload-card wiring for the Operations document uploads
- * (Weekly Retail Circular, Marylebone Newsletter, Daily Huddle).
+ * doc-upload.js — shared admin upload-card wiring for the Operations document uploads (Weekly Retail
+ * Circular, Marylebone Newsletter, Daily Huddle).
  *
- * Owns: the file-picker → validate (type + 20 MB cap) → optional pre-upload transform → upload →
- *   feedback skeleton, plus the today/tomorrow date cap. This was copy-pasted three times (the
- *   Circular/Newsletter pair in operations-app.js and the Huddle in huddle.js) before v16.07.
- * Does NOT own: the Firestore/Storage upload itself (firebase-client.js uploadCircular/
- *   uploadNewsletter/uploadHuddle), nor any card-specific transform (e.g. the Huddle's Mammoth
- *   DOCX→HTML conversion — that stays in huddle.js, where its CDN SRI hash is patched).
+ * Owns: the file-picker → validate (type + 20 MB cap) → optional pre-upload transform → upload → feedback
+ * skeleton, plus the today/tomorrow date cap — once, for the three cards.
+ * Does NOT own: the Firestore/Storage upload itself (firebase-client.js
+ * uploadCircular/uploadNewsletter/uploadHuddle), nor any card-specific transform (e.g. the Huddle's Mammoth
+ * DOCX→HTML conversion — that stays in huddle.js, where its CDN SRI hash is patched).
  *
- * Per-card differences are passed as config: accepted file types, an optional async `transform`
- * that yields extra args for the upload fn (the Huddle passes its htmlContent), the date offset
- * (Huddle caps at tomorrow — sent the evening before), the upload fn, and the copy.
+ * Per-card differences are passed as config: accepted file types, an optional async `transform` that yields
+ * extra args for the upload fn (the Huddle passes its htmlContent), the date offset (Huddle caps at tomorrow
+ * — sent the evening before), the upload fn, and the copy.
  *
  * ── ONE UPLOAD AT A TIME, PER CARD (whole-app review, 10 Nov 2026) ─────────────────────────────
- *
- * From Upload to its answer the card is SHUT: the file picker is disabled, a pick that reaches the
- * handler anyway changes nothing, and a second press is ignored. It used to re-open on any new pick
- * — the file handler enabled Upload whatever was in flight — so an admin who noticed the wrong
- * Circular and picked the right one could press again, and two uploads for one date ran side by
- * side. Both reported success; whichever COMMITTED last became the live document, which was the
- * wrong file as often as not, and the other sat in Storage unreferenced. The first to finish also
- * dropped `data-uploading`, Operations' sign that a reload must wait, while the second still ran.
+ * From Upload to its answer the card is SHUT: the file picker is disabled, a pick that reaches the handler
+ * anyway changes nothing, and a second press is ignored. Re-opened by a new pick, an admin who noticed the
+ * wrong Circular and picked the right one ran two uploads for one date side by side: both reported success,
+ * whichever COMMITTED last became the live document (the wrong file as often as not), the other sat in
+ * Storage unreferenced, and the first to finish dropped `data-uploading` — Operations' sign that a reload
+ * must wait — while the second still ran.
  *
  * ── THE UPLOAD IS A WRITE LIKE ANY OTHER (AUTH_AND_SESSIONS 22) ────────────────────────────────
- *
  * It goes through `runGatedWrite` (claim-retry.js): refused while an earlier write on this page is
- * unconfirmed, and counted as one itself when it ends with the account gone — which is what keeps
- * Operations' busy check holding an update once this card's button has come back. Its outcomes are
- * worded by `unconfirmedWriteLine`, the app's one sentence for each.
+ * unconfirmed, and counted as one itself when it ends with the account gone — which keeps Operations' busy
+ * check holding an update once this card's button has come back. Its outcomes are worded by
+ * `unconfirmedWriteLine`, the app's one sentence for each.
  */
 
 import { formatISO, parseISODate } from './roster-data.js';
@@ -47,8 +43,8 @@ const NEWEST_WAIT_MS = 3000;
 /**
  * The receipt for an upload a NEWER document of its kind hides. Staff are only ever shown the newest of
  * each kind — every viewer reads the latest `date`, and the server announces nothing older — so a
- * back-dated upload is filed and never offered; its receipt said staff would see it (whole-app check,
- * 17 Nov 2026). @param {string} noun 'Huddle' | 'Circular' | 'Newsletter' @param {string} date
+ * back-dated upload is filed and never offered, and its receipt must not say
+ * staff will see it. @param {string} noun 'Huddle' | 'Circular' | 'Newsletter' @param {string} date
  * @param {string} newest  both dates as app copy spells them
  * @returns {string}
  */
@@ -120,13 +116,11 @@ export function initDocUploadCard(cfg) {
   const sigMismatchMsg = cfg.sigMismatchMsg
     || 'That file isn’t a valid PDF or Word document — please choose the original file';
 
-  // Date default + max are recomputed on every submit, NOT frozen at page-init. This is
-  // a long-lived PWA: an Operations tab left open overnight would otherwise (a) upload an
-  // untouched date under YESTERDAY — and these documents are date-keyed setDoc replaces, so it
-  // OVERWRITES yesterday's real document and deletes its Storage file; (b) reject a correctly
-  // TYPED today/tomorrow date against the stale max ("That date is in the future").
-  // "Touched" is tracked with a listener (not a value comparison, which would misclassify an
-  // admin who deliberately re-picked the same date).
+  // Date default + max are recomputed on every submit, NOT frozen at page-init. An Operations tab left open
+  // overnight would otherwise (a) upload an untouched date under YESTERDAY — these are date-keyed setDoc
+  // replaces, so it OVERWRITES yesterday's real document and deletes its Storage file; (b) reject a correctly
+  // TYPED today/tomorrow against the stale max. "Touched" is tracked with a listener, not a value comparison
+  // (which would misread an admin who deliberately re-picked the same date).
   let _dateTouched = false;
   ['input', 'change'].forEach(ev => dateInput.addEventListener(ev, () => { _dateTouched = true; }));
   function _refreshDateBounds() {
@@ -137,19 +131,17 @@ export function initDocUploadCard(cfg) {
       const today = formatISO(new Date());
       if (dateInput.value !== today) {
         dateInput.value = today;
-        // Tell a progressive enhancement (date-picker.js) we changed the value programmatically.
-        // A plain 'change' would wrongly flip _dateTouched (this is NOT a user edit), so use a
-        // bespoke event that only refreshes the trigger label — keeps the label from lying when an
-        // untouched Operations tab rolls over midnight and Upload re-defaults the date.
+        // Tell a progressive enhancement (date-picker.js) we changed the value programmatically. A plain
+        // 'change' would wrongly flip _dateTouched (this is NOT a user edit), so a bespoke event refreshes
+        // only the trigger label — which then cannot lie when an untouched tab rolls over midnight.
         dateInput.dispatchEvent(new CustomEvent('date-refreshed'));
       }
     }
   }
   _refreshDateBounds();
-  // …and again whenever the brand date picker is about to open. The v16.23 guard above
-  // covers init and submit, which were the only two moments that existed when it was written; the
-  // picker (date-picker.js, v17.41) reads `max` at OPEN time, so a tab left open past midnight
-  // greyed out the real today and the only escape was a reload. Same fix, third moment.
+  // …and again whenever the brand date picker is about to open: it reads `max` at OPEN time (date-picker.js),
+  // so a tab left open past midnight greyed out the real today with a reload the only escape. The same guard,
+  // a third moment.
   dateInput.addEventListener('date-picker-opening', () => _refreshDateBounds());
 
   function _reject(/** @type {string} */ msg) {
@@ -198,11 +190,10 @@ export function initDocUploadCard(cfg) {
     const date = dateInput.value;
     const file = (fileInput.files || [])[0];
     if (!date || !file) return;
-    // Backstop: the date-picker (date-picker.js) is now the primary guard — it hides the native
-    // input and won't let an out-of-range day be selected. This submit-time check still enforces
-    // `max` in case anything ever sets the value another way: a far-future date would otherwise
-    // upload and, because the latest-document queries order by date desc, SHADOW the real current
-    // document for every staff member until it's deleted.
+    // Backstop: the date picker is the primary guard (it hides the native input and won't let an out-of-range
+    // day be selected), but this still enforces `max` should anything set the value another way — a
+    // far-future date would, because the latest-document queries order by date desc, SHADOW the real current
+    // document for every member until deleted.
     if (dateInput.max && date > dateInput.max) {
       /** @type {HTMLElement} */ (feedback).textContent = 'That date is in the future — please choose a valid date.';
       /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
@@ -225,9 +216,9 @@ export function initDocUploadCard(cfg) {
       try {
         r = await cfg.transform(file, { setBtnText: t => { uploadBtn.textContent = t; } });
       } catch (err) {
-        // A transform that REJECTS (rather than returning {abortMsg}) must not strand the button
-        // disabled on "Converting…" with no recovery. Today's only transform (_convertHuddleDocx)
-        // swallows its own throws, but the skeleton is generic — restore the button on any escape.
+        // A transform that REJECTS (rather than returning {abortMsg}) must not strand the button disabled on
+        // "Converting…": today's only transform (_convertHuddleDocx) swallows its own throws, but the
+        // skeleton is generic.
         console.error(`[${cfg.logPrefix}] Transform failed:`, err);
         /** @type {HTMLElement} */ (feedback).textContent = 'Upload failed — please try again';
         /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--err';
@@ -262,9 +253,9 @@ export function initDocUploadCard(cfg) {
       /** @type {HTMLElement} */ (feedback).textContent = newer && cfg.noun
         ? hiddenByNewerLine(cfg.noun, shown, formatDayMonthYear(parseISODate(newer)))
         : cfg.successMsg(shown, date);
-      // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload told the
-      // Newsletter's ☰ button its own old date, and on a device that had never asked, the button hid for an
-      // issue the receipt had just read as newer.
+      // THE NEWEST THE PAGE NOW KNOWS, not merely what was filed: a back-dated upload must not tell the
+      // Newsletter's ☰ button its own old date (on a device that had never asked, the button hid for an issue
+      // the receipt had just read as newer).
       cfg.onUploaded?.(newer ?? date);
       /** @type {HTMLElement} */ (feedback).className = 'huddle-feedback huddle-feedback--ok';
       fileInput.value = '';
@@ -272,15 +263,13 @@ export function initDocUploadCard(cfg) {
       /** @type {HTMLElement} */ (fileLabel).classList.remove('visible');
     } catch (err) {
       console.error(`[${cfg.logPrefix}] Upload failed:`, err);
-      // "Try again" is the wrong instruction for a SUPERSEDED upload: somebody else saved
-      // for this date while ours was in flight, and retrying would simply overwrite their file with
-      // no one having decided that. The admin needs to know a newer one exists, then choose.
-      // "Try again" is also wrong for an UNCONFIRMED one: the write may have landed, so
-      // the honest instruction is to look before repeating it. Saying "failed" would be a claim we
-      // deliberately refused to make one layer down.
-      // An account that went mid-upload, or an earlier write left unconfirmed, comes FIRST, in the
-      // app's own sentence for each (claim-retry.js): the first is answered by signing in again,
-      // never by the "connection dropped" line, which is about a read that could not answer.
+      // "Try again" is wrong for a SUPERSEDED upload: somebody else saved for this date while ours was in
+      // flight, and retrying would overwrite their file with nobody having decided that — the admin needs to
+      // know a newer one exists, then choose. And for an UNCONFIRMED one: the write may have landed, so the
+      // honest instruction is to look before repeating it; "failed" would be a claim refused one layer down.
+      // An account that went mid-upload, or an earlier write left unconfirmed, comes FIRST, in the app's own
+      // sentence for each (claim-retry.js): the first is answered by signing in again, never by the
+      // "connection dropped" line, which is about a read that could not answer.
       const _e = /** @type {any} */ (err);
       /** @type {HTMLElement} */ (feedback).textContent =
         unconfirmedWriteLine(_e, 'this upload', (typeof cfg.whereToCheck === 'function' ? cfg.whereToCheck(date) : cfg.whereToCheck) || 'whether it saved')

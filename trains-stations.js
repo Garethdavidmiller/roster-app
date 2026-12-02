@@ -2,28 +2,23 @@
 /**
  * trains-stations.js — PURE: the timetable seen from a STATION, not from the end of the line.
  *
- * Staff are asked "how do I get to Gerrards Cross?", not "what is the 10:10's terminus?". So the
- * Trains page is organised by the station a customer is going to (or coming back from), and every
- * figure here is about one station: trains a day, trains an hour in the daytime (`PATTERN_HOURS` —
- * never "off-peak", a fare at a ticket office), the minutes past the hour, the fastest journey, the
- * first and last train. This module computes them; the page renders.
+ * Staff are asked "how do I get to Gerrards Cross?", not "what is the 10:10's terminus?", so every figure
+ * here is about one station: trains a day, trains an hour in the daytime (`PATTERN_HOURS` — never "off-peak",
+ * a fare at a ticket office), the minutes past the hour, the fastest journey, the first and last train. This
+ * module computes them; the page renders.
  *
  * ── WHAT IS KNOWN, AND WHAT IS NOT YET ─────────────────────────────────────────────────────────
- *
  * Every train carries its stops (`row[4]`), from Chiltern's printed timetables. A source without them
- * (build.py's fallback: only the Marylebone time and the far end) reports a December figure only where
- * it is known WITHOUT them: a train calls where it ends, and on a line that runs on (`LINES`,
- * trains-change.js) at the line's stations before its end (owner fact). A station is "knowable" when
- * every one of today's trains calling there ends there or further along its line; anywhere else
- * December is `null` and the page says it is waiting — a short count presented as the service is the
- * failure this rule prevents.
+ * (build.py's fallback: the Marylebone time and the far end only) reports a December figure only where it is
+ * known WITHOUT them: a train calls where it ends and, on a line that runs on (`LINES`, trains-change.js), at
+ * the line's stations before its end (owner fact). A station is "knowable" when every one of today's trains
+ * calling there ends there or further along its line; elsewhere December is `null` and the page says it is
+ * waiting — a short count presented as the service is what this rule prevents.
  *
  * ── EVERY TIME IS WHERE THE PASSENGER GETS ON ──────────────────────────────────────────────────
- *
- * Going there, that is Marylebone: when a train leaves. Coming back, it is the station on the card —
- * when the train leaves THERE (`boardingTime`), with its time into Marylebone as small print — measured
- * at Marylebone, a train that left Banbury ten minutes sooner read "No change". Journey minutes are
- * measured between the two ends either way, and need the train's stops.
+ * Going there, that is Marylebone. Coming back, it is the station on the card (`boardingTime`), with the time
+ * into Marylebone as small print — measured at Marylebone, a train that left Banbury ten minutes sooner read
+ * "No change". Journey minutes are measured between the two ends either way, and need the train's stops.
  *
  * ── WHICH TRAIN IS WHICH, SEEN FROM HERE ────────────────────────────────────────────────────────
  * A train is its SLOT, paired at Marylebone (trains-change.js); a card re-pairs only on the books' evidence —
@@ -31,10 +26,9 @@
  * (`foldVariantsAt`) — and time alone never makes two trains one.
  *
  * ── ONE REAL DAY ────────────────────────────────────────────────────────────────────────────────
- *
- * Every COUNT is of one real day — a weekday's is a Tuesday's — and where the weekdays disagree a
- * card names the days its figures are true of (`dayScope`): trains-weekdays.js says why. What the
- * card's sentence says, and the words its figures are written in: trains-verdict.js.
+ * Every COUNT is of one real day — a weekday's is a Tuesday's — and where the weekdays disagree a card names
+ * the days its figures are true of (`dayScope`; trains-weekdays.js says why). The card's sentence and its
+ * words: trains-verdict.js.
  */
 
 import { serviceMinutes, alignTimes, compareRoutes, foldWeekdayVariants, foldVariantsAt, restatePair, routeKey, LINES, lineDepth, PATTERN_HOURS, MAX_SHIFT_MIN } from './trains-change.js';
@@ -210,10 +204,9 @@ export function summarise(rows, crs, dir) {
 
 /**
  * The station, before and after. `dec` is null when December cannot be answered yet (the header).
- * `ending` is the fallback for a station most trains run THROUGH: the trains whose far end is here need
- * no stops, and at Oxford or High Wycombe they are most of the service, so they are never hidden with
- * the through trains (owner, 7 Oct 2026); `through` counts the callers that run on, which the card
- * says it is NOT comparing.
+ * `ending` is the fallback for a station most trains run THROUGH: the trains ending here need no stops, and
+ * at Oxford or High Wycombe they are most of the service, so they are never hidden with the through trains
+ * (owner, 7 Oct 2026); `through` counts the callers that run on, which the card says it is NOT comparing.
  * @param {TrainRow[]} nowRows
  * @param {TrainRow[]} decRows
  * @param {string} crs
@@ -237,10 +230,9 @@ export function stationView(nowRows, decRows, crs, dir, when = {}) {
     }
     const eNow = endingAt(nowRows, crs), eDec = endingAt(decRows, crs);
     if (!eNow.length && !eDec.length) return { crs, now, dec: null, trains: null, ending: null, others: [], verdict: verdictFor(now, null, null, dir, when) };
-    // As the rest of the card does: one real day's count, and a Monday-and-Friday train folded onto its
-    // Tuesday-to-Thursday partner's December time (`foldWeekdayVariants`): row by row, one train's two
-    // versions were two trains, and without the fold the Monday-and-Friday one "no longer ran". Kept for
-    // books that may not carry every stop.
+    // As the rest of the card: one real day's count, a Monday-and-Friday train folded onto its
+    // Tuesday-to-Thursday partner's December time (`foldWeekdayVariants`) — unfolded, one train's two
+    // versions were two trains and one "no longer ran". Kept for books that may not carry every stop.
     const endNow = summarise(eNow, crs, dir);
     const ending = {
         now: endNow, dec: summarise(eDec, crs, dir),
@@ -294,15 +286,13 @@ function dayScope(nowRows, decRows, crs, dir) {
 
 /**
  * Every train that calls at `crs`, today and from the change, as ONE comparison seen from the station.
- *
- * WHICH TRAIN BECOMES WHICH is decided once, for the whole line (`compareRoutes`), which the time
- * lookup reads too — never by time alone, here, or a card says "No longer runs" of a train the lookup
- * retimed. Two pairs that cross at this station are swapped (`uncross`), and one slot's two weekday
- * versions on two routes share December's train here (`foldVariantsAt`).
- *
- * Then each pair is read AT this station: 'passes' — it still runs, it no longer stops here; 'calls'
- * — it ran, and now stops here. "Will stop running" and "New train" are kept for trains that really go
- * or come. Coming back, a retiming is measured at `crs` (the header says why).
+ * WHICH TRAIN BECOMES WHICH is decided once, for the whole line (`compareRoutes`), which the time lookup
+ * reads too — never by time alone, or a card says "No longer runs" of a train the lookup retimed. Pairs
+ * crossing at this station are swapped (`uncross`), and one slot's two weekday versions on two routes share
+ * December's train here (`foldVariantsAt`).
+ * Each pair is then read AT this station: 'passes' — it still runs but no longer stops here; 'calls' — it
+ * ran, and now stops here. "Will stop running" and "New train" are kept for trains that really go or come.
+ * Coming back, a retiming is measured at `crs` (the header says why).
  * @param {TrainRow[]} nowRows   one day and direction, every train
  * @param {TrainRow[]} decRows
  * @param {string} crs
@@ -390,12 +380,11 @@ export function stationTrains(nowRows, decRows, crs, dir, routes = compareRoutes
 }
 
 /**
- * PAIRED AT MARYLEBONE, NEVER CROSSING AT THE STATION. The pairing is order-preserving at Marylebone,
- * route by route (`compareRoutes`); at a station two routes meet, two pairs can cross, and the card
- * says "19 mins later" of a train whose slot December fills six minutes on. So two trains that call
- * here, on a day both run, and cross here swap December partners. A swap never adds to the minutes
- * moved (the uncrossed pairing is never the dearer) and removes a crossing, so it ends; the pair is
- * then said as what it now is (`rerouted`). The lookup is timed at Marylebone and keeps its pairing.
+ * PAIRED AT MARYLEBONE, NEVER CROSSING AT THE STATION. The pairing is order-preserving at Marylebone, route
+ * by route (`compareRoutes`); where two routes meet, two pairs can cross, and the card said "19 mins later"
+ * of a train whose slot December fills six minutes on. So two trains that call here, on a day both run, and
+ * cross here swap December partners. A swap never adds to the minutes moved and removes a crossing, so it
+ * ends; the pair is then said as what it now is (`rerouted`). The lookup is timed at Marylebone and keeps its pairing.
  * @param {{ t: PairedTrain, n: TrainRow|undefined, d: TrainRow|undefined }[]} pairs  changed in place
  * @param {string} crs
  * @param {'dep'|'arr'} dir
@@ -487,14 +476,13 @@ const SHORT_FORMS = /** @type {Readonly<Record<string, readonly string[]>>} */ (
 const words = (/** @type {string} */ s) => s.toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').split(/[\s-]+/).filter(Boolean);
 
 /**
- * Stations whose name matches what was typed, the way people type one: "wyc", "moor st",
- * "gerrards x", "oxford pkwy", "bham", "chalfont latimer", "w ruislip", the initials "hw", or the
- * three-letter code. Each typed word must begin a word of the name (or a short form of it), in the
- * name's order. Ranked: the code itself, then a name that starts like the query, then a match
- * anywhere in the name, then initials, then any fragment — so "oxf" offers Oxford before Oxford
- * Parkway, and "ruis" offers both Ruislips. Never Marylebone: every journey here starts or ends there.
- * Two names that match equally put the name typed in full first, then the busier station (`prefer`),
- * then the alphabet — Enter opens the first, so "risborough" must not open Monks Risborough.
+ * Stations whose name matches what was typed, the way people type one: "wyc", "moor st", "gerrards x",
+ * "oxford pkwy", "bham", "chalfont latimer", "w ruislip", the initials "hw", or the three-letter code. Each
+ * typed word must begin a word of the name (or a short form of it), in order. Ranked: the code, a name
+ * starting like the query, a match anywhere, initials, any fragment — so "oxf" offers Oxford before Oxford
+ * Parkway, and "ruis" both Ruislips. Never Marylebone: every journey here starts or ends there.
+ * Equal matches put the name typed in full first, then the busier station (`prefer`), then the alphabet —
+ * Enter opens the first, so "risborough" must not open Monks Risborough.
  * @param {Readonly<Record<string, string>>} stations
  * @param {string} typed
  * @param {number} [n]
@@ -553,13 +541,12 @@ export function matchStations(stations, typed, n = 6, prefer = []) {
 }
 
 /**
- * The stations a TOWN's name alone names: "bicester" is Bicester North and Bicester Village, "birmingham" Moor Street and
- * Snow Hill. Typed as words, it begins two or more station names (or a name one goes by, or a short form: "bham"), word
- * for word — the last word may be half typed, "bic" — and is no station's whole name: "aylesbury" is Aylesbury's, so
- * it is not here, nor is "ayl", which opens it. The search ranks such names equally and chose by how busy each is, so "bicester" was Bicester
- * Village on today's timetable and Bicester North from 13 December, a different station for one word. Find a train asks
- * which instead (owner, 1 December 2026; trains-journey.js → `findStation`). In the alphabet's order, the same on every
- * timetable; [] when the words name one station, or none.
+ * The stations a TOWN's name alone names: "bicester" is Bicester North and Bicester Village, "birmingham"
+ * Moor Street and Snow Hill. Typed as words, it begins two or more station names (or a name one goes by, or a
+ * short form: "bham"), word for word — the last word may be half typed, "bic" — and is no station's whole
+ * name ("aylesbury", or "ayl", opens Aylesbury). Ranked by how busy each is, "bicester" was a different
+ * station on each timetable, so Find a train asks which instead (owner, 1 December 2026; trains-journey.js →
+ * `findStation`). In the alphabet's order, the same on every timetable; [] when the words name one station, or none.
  * @param {Readonly<Record<string, string>>} stations
  * @param {string} typed
  * @returns {string[]}
@@ -593,12 +580,11 @@ export function townStations(stations, typed) {
 export const searchOrder = (timetables, started) => busiestStations(timetables[started ? 'dec' : 'now'].SX.dep, Infinity);
 
 /**
- * The grid's rows in two bands, as Chiltern's two books divide them: the main line, and the
- * Aylesbury line via Amersham, which `STATION_ORDER` prints last. Found from the rows, never typed: a
- * station is Amersham's when every train calling there is an Amersham-line train (route 'A', or run on
- * past Aylesbury along that line — the Parkway trains carry no route code), and the band runs from
- * the first such station on (Aylesbury sits in it, as the books place it). One band, and no band
- * rows, when the rows hold no such station.
+ * The grid's rows in two bands, as Chiltern's two books divide them: the main line, and the Aylesbury line
+ * via Amersham, which `STATION_ORDER` prints last. Found from the rows, never typed: a station is Amersham's
+ * when every train calling there is an Amersham-line train (route 'A', or run on past Aylesbury along that
+ * line — the Parkway trains carry no route code); the band runs from the first such station on (Aylesbury in
+ * it, as the books place it). One band, and no band rows, when there is no such station.
  * @param {TrainRow[]} rows   every row the page holds, both timetables, both directions
  * @param {readonly string[]} [order]
  * @returns {{ label: string, stations: string[] }[]}
@@ -620,14 +606,13 @@ export function stationBands(rows, order = STATION_ORDER) {
  */
 
 /**
- * The basic hour as a stopping-pattern grid: one column per train that leaves at the same minute in
- * most daytime hours, one row per station, a dot where it stops.
- *
- * A COLUMN IS EVERY HOUR'S TRAIN, NOT ONE OF THEM, or a station some hours skip reads as served every
- * hour. A station all the column's trains stop at is a dot; one only some stop at is in `some`, a half
- * dot; the column is named by the end most of its trains run to (a tie: the further along), and one
- * that runs in fewer than all the hours says how many. `known` is false when any stops are
- * unpublished (the dots are then `callsOf`'s inferred ones); `via` tells two Aylesbury columns apart.
+ * The basic hour as a stopping-pattern grid: one column per train that leaves at the same minute in most
+ * daytime hours, one row per station, a dot where it stops.
+ * A COLUMN IS EVERY HOUR'S TRAIN, NOT ONE OF THEM, or a station some hours skip reads as served every hour: a
+ * station all the column's trains stop at is a dot, one only some stop at is in `some` (a half dot). The
+ * column is named by the end most of its trains run to (a tie: the further along), and one running in fewer
+ * than all the hours says how many. `known` is false when any stops are unpublished (the dots are then
+ * `callsOf`'s inferred ones); `via` tells two Aylesbury columns apart.
  * @param {TrainRow[]} rows   leaving Marylebone, one day
  * @returns {{ columns: GridColumn[], stations: string[] }}
  */
@@ -669,11 +654,10 @@ export function stoppingGrid(rows) {
 }
 
 /**
- * One station order out of several stopping lists. A station the books know goes where Chiltern
- * prints it (`STATION_ORDER` — the main line, then the Amersham line, Aylesbury with the latter), so
- * every column reads downwards in travel order whichever lists are on screen. Merging the lists
- * alone could not: a via-Wycombe Aylesbury train put Aylesbury at the foot of the main line.
- * A station the books do not know is placed straight after the one it follows in its own list.
+ * One station order out of several stopping lists. A station the books know goes where Chiltern prints it
+ * (`STATION_ORDER` — the main line, then the Amersham line, Aylesbury with the latter), so every column reads
+ * downwards in travel order; merging the lists alone put a via-Wycombe train's Aylesbury at the foot of the
+ * main line. A station the books do not know goes straight after the one it follows in its own list.
  * @param {string[][]} lists
  * @param {readonly string[]} [canonical]
  * @returns {string[]}

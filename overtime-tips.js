@@ -2,32 +2,22 @@
 /**
  * overtime-tips.js — CARD_TIPS for overtime.html's `?` panels.
  *
- * Pure data, no DOM. The shape is the one `tips-lightbox.js` renders and
- * `tips-content.test.mjs` pins — a `?` panel that throws because an entry was hand-added in the
- * old flat shape is a staff-reported production error, which is why that guard exists.
+ * Pure data, no DOM. The shape is the one `tips-lightbox.js` renders and `tips-content.test.mjs` pins — an entry
+ * hand-added in an old shape once threw in production.
  *
  * ── ONE PANEL PER AUDIENCE, AND THEY ANSWER DIFFERENT QUESTIONS ─────────────────────────────────
  *
- * `my-availability` is written to a member filling a form: what it is for, how to fill it, what
- * happens afterwards. The other two are written to a reviewer running the week — `upcoming-weeks`
- * about how weeks come into existence, `who-is-available` about reading one. They are not the same
- * facts phrased differently, and a fact belonging to one should not be duplicated into the other: a
- * member does not need to know how the scheduler works, and a reviewer is not filling in a form.
+ * `my-availability` speaks to a member filling a form: what it is for, how to fill it, what happens afterwards.
+ * `upcoming-weeks` (how weeks come into existence) and `who-is-available` (reading one) speak to a reviewer running the
+ * week. A fact belonging to one is not duplicated into the other: a member does not need the scheduler, and a reviewer
+ * is not filling in a form. Two things the interface cannot say often enough without noise still lead their panels:
+ * availability is not allocation, and no response is not "unavailable".
  *
- * The two things the interface itself cannot say often enough without becoming noisy still lead
- * their panels: availability is not allocation, and no response is not "unavailable".
+ * ── THESE GO STALE SILENTLY, SO THEY ARE SWEPT WITH THE FEATURE ─────────────────────────────────
  *
- * ── THESE GO STALE SILENTLY, WHICH IS WHY THEY ARE SWEPT WITH THE FEATURE ───────────────────────
- *
- * Two proofs, both found in the v20.90 sweep. The reviewer's panel had said "the roster shown
- * beside each person is their current one" since v20.59 — describing something that was not
- * rendered until v20.87, twenty-eight releases later. And `upcoming-weeks` described manual
- * creation as the way a week gets opened, with no mention that weeks have opened themselves every
- * morning since v20.61 — so a reviewer reading it would learn exactly the habit the scheduler was
- * built to remove, and would read the row that says "Opens automatically overnight" as a fault.
- *
- * Neither could fail a test: help text is prose, and prose about a feature is only checked by
- * somebody who knows the feature. So when you change behaviour on this page, read these.
+ * Panels here have described a roster column for releases before it rendered, and taught manual week creation after
+ * weeks began opening themselves (so a reviewer read "Opens automatically overnight" as a fault). Help text cannot fail
+ * a test. When you change behaviour on this page, read these.
  */
 
 export const CARD_TIPS = {
@@ -37,10 +27,8 @@ export const CARD_TIPS = {
             {
                 items: [
                     { icon: '🗓️', html: 'Each form covers one <strong>roster week</strong>, Sunday to Saturday, and is named by the Saturday it ends on.' },
-                    // Deliberately does NOT mention the draft roster. It is an internal document of
-                    // the roster office that staff never receive, and "the roster" to them means the
-                    // one that comes out on the Thursday — so naming it here described a thing they
-                    // could not see, in a word that means something else to them.
+                    // Deliberately does NOT mention the draft roster: an internal roster-office document staff never
+                    // receive, while "the roster" to them is the one out on the Thursday (invariant 11).
                     { icon: '⏰', html: 'Two deadlines, both shown on the form. Answer by the <strong>first</strong> to be counted from the start of planning; the <strong>second</strong> is when the form closes for good.' },
                     { icon: '✏️', html: 'You can change your answers as often as you like until the final deadline. Only your latest version counts.' },
                 ],
@@ -50,9 +38,8 @@ export const CARD_TIPS = {
                 items: [
                     { icon: '✅', html: 'All seven days need an answer before you can submit. The button tells you how many are left.' },
                     { icon: '🕐', html: 'The choices offered come from what you are rostered that day. <strong>Custom times</strong> is there for anything they do not cover.' },
-                    // The rule was always how the app behaved and was stated nowhere, so an
-                    // ordinary overnight entry looked self-contradictory (Friday 22:00–02:00 beside
-                    // Saturday "not available"). Owner, Aug 2026.
+                    // Always the app's behaviour but stated nowhere, so an ordinary overnight entry looked
+                    // self-contradictory (Friday 22:00–02:00 beside Saturday "not available"). Owner, Aug 2026.
                     { icon: '🌙', html: 'Each day’s answer is about a duty <strong>starting that day</strong>. So availability that runs past midnight belongs to the day it starts on — you do not answer for it again the next morning.' },
                     { icon: '🔄', html: 'If your shift changes after you have answered, the form says so on that day. What you said still stands until you change it yourself.' },
                 ],
@@ -92,9 +79,8 @@ export const CARD_TIPS = {
                 heading: 'When something is missing',
                 items: [
                     { icon: '#️⃣', html: 'The count beside the card title is what is <strong>missing</strong> — “2 without a form” — not how many weeks are listed. “All created” means there is nothing to do here.' },
-                    // Added with the state itself. Without it, "Weeks open by themselves"
-                    // above is the only thing this panel says about the schedule, and a reviewer
-                    // who has been told that will read a stuck week as normal.
+                    // Without it, "Weeks open by themselves" is all this panel says about the schedule, and a reviewer
+                    // told that reads a stuck week as normal.
                     { icon: '🌑', html: '<strong>Did not open overnight</strong> means the automatic run was due to open that week and did not. Use <strong>Open now</strong> on the row — it works whether or not anyone has worked out why the run stopped.' },
                     { icon: '⚠️', html: '<strong>Missed</strong> means no form was ever opened, so nobody was asked and nobody is outstanding. It never means nobody was needed.' },
                     { icon: '🚫', html: 'Once a week’s final deadline has passed it can no longer be opened, and the row stays as <strong>Missed</strong> until that Saturday goes by.' },

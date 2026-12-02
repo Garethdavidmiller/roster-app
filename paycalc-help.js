@@ -2,17 +2,16 @@
 /**
  * paycalc-help.js — the Pay Calculator's `?` panels: what each card's help says.
  *
- * Pure data — no DOM, no Firebase, no localStorage.
- * Keys match the data-card attribute on each .btn-card-tips in paycalc.html.
+ * Pure data — no DOM, no Firebase, no localStorage. Keys match the data-card attribute on each .btn-card-tips
+ * in paycalc.html.
  *
- * THE SHAPE IS THE SHARED TIPS PANEL'S (owner-approved, Nov 2026): `{ title, sections: [{ heading?,
- * items: [{ icon, html }] }] }`, rendered by `initTipsLightbox` (tips-lightbox.js) into the same white
- * sheet every other page's `?` opens. These panels were a see-through glass sheet of bullet lists, the
- * one `?` in the app that let the page show through behind its own help text. `html` is set with
- * innerHTML, so it may carry <strong>; it is this module's own text, never a member's.
+ * THE SHAPE IS THE SHARED TIPS PANEL'S (owner-approved, Nov 2026): `{ title, sections: [{ heading?, items: [{
+ * icon, html }] }] }`, rendered by `initTipsLightbox` (tips-lightbox.js) into the same white sheet every
+ * other page's `?` opens. `html` is set with innerHTML, so it may carry <strong>; it is this module's own
+ * text, never a member's.
  *
- * Figures and dates are READ from the pay tables, never typed: the contracted hours, the rates, the
- * London Allowance and which January carries which year's premium all follow `paycalc-calc.js`.
+ * Figures and dates are READ from the pay tables, never typed: the contracted hours, the rates, the London
+ * Allowance and which January carries which year's premium all follow `paycalc-calc.js`.
  */
 
 import { TAX_YEARS, GRADES } from './paycalc-calc.js';
@@ -24,9 +23,9 @@ const CONTRACT_TIP = _ceaContr === _cesContr
     ? `Your contract includes <strong>${_ceaContr} hours per period</strong> at your base rate. You don’t enter those — they’re included automatically as basic pay. (CES and CEA are both ${_ceaContr} hours.)`
     : `Your contract includes your grade’s hours per period at your base rate — <strong>CEA ${_ceaContr}, CES ${_cesContr}</strong>. You don’t enter those — they’re included automatically as basic pay.`;
 
-// WHICH JANUARY CARRIES WHICH YEAR'S PREMIUM is computed, never written (review R3-1, Nov 2026). The
-// panel said "a January payslip every year", and a member entering 2026/27 hours read that as January
-// 2027 — whose payslip carries 2025/26's premium (invariant 4: the first January AFTER the year ends).
+// WHICH JANUARY CARRIES WHICH YEAR'S PREMIUM is computed, never written: "a January payslip every year" read,
+// to a member entering 2026/27 hours, as January 2027 — whose payslip carries 2025/26's premium (invariant 4:
+// the first January AFTER the year ends).
 const _curTy  = TAX_YEARS[TAX_YEARS.length - 1];
 const _prevTy = TAX_YEARS.length > 1 ? TAX_YEARS[TAX_YEARS.length - 2] : null;
 const HPP_WHEN_TIP = 'It is paid as a <strong>single lump sum on the first January payslip after the tax year ends</strong> — '
@@ -56,15 +55,14 @@ export const HELP_CONTENT = {
       ]},
       { heading: 'Filling from your calendar', items: [
         { icon: '🗓️', html: 'If your name is in the roster, a gold hint card at the top of this section shows your special shifts for the payslip — Saturday, Sunday, bank holiday, Bank Holiday Overtime, overtime, Rest Day Working (RDW) and Boxing Day. Select a category row to fill just that one from your calendar, or <strong>Fill from calendar</strong> to fill every category in one go. Once you’ve typed values, the same button reads <strong>Replace with calendar values</strong> as a reminder it will overwrite them, which can’t be undone. Filled fields turn gold; the highlight clears as soon as you edit them.' },
-        // R3-7: the old "won't guess" line called an ordinary weekday on a rest day a swap that "pays in
-        // ways the app cannot predict", right before saying a Saturday swap IS predicted — and blurred
-        // weekday RDW records, which are counted (invariant 11).
+        // An ordinary weekday on a rest day is not a swap that "pays in ways the app cannot predict" — a
+        // Saturday swap IS predicted, and weekday RDW records are counted (invariant 11).
         { icon: '🔍', html: 'When you’re online, the counts include the shift changes on your calendar — from the weekly roster, or recorded on the Admin page — not just the base roster. A Saturday or bank holiday recorded as an ordinary shift on a rest day — a weekday swapped for it — counts as rostered (Rostered Saturday, Bank Holiday Rostered); one recorded as Rest Day Working counts as RDW or Bank Holiday Overtime. One thing it will not guess: a weekday rest day recorded as an ordinary shift. That is usually a swap, which needs nothing here — but if you came in as extra work, enter the hours in Rest Day Working yourself. It is deliberately cautious, and never invents a figure.' },
       ]},
       { heading: 'Training and other days', items: [
-        // R3-9: Christmas Day and Boxing Day can never be Training or Other days (owner, Jul and 21 Nov
-        // 2026), so the panel no longer routes one to the Boxing Day box; and a bank holiday over-run is
-        // Bank Holiday Overtime, as `resolveOtherPay` (other-day.js) fills it.
+        // Christmas Day and Boxing Day can never be Training or Other days (owner, Jul and 21 Nov 2026), so
+        // nothing here routes one to the Boxing Day box; a bank holiday over-run is Bank Holiday Overtime, as
+        // `resolveOtherPay` (other-day.js) fills it.
         { icon: '🎓', html: 'Training, induction, assessment, team days, union courses and meetings — the <strong>Other</strong> days on your calendar — pay as the day they replace, so one on a normal weekday needs nothing here. The <strong>Peer Training</strong> row is only for days you spent training a colleague. A <strong>training rest-day</strong> pre-fills <strong>8 hours</strong> as a default — change it to the hours you actually did. It goes into the box the day itself calls for: normally RDW, or <strong>Bank Holiday Overtime</strong> if the day is a bank holiday. If training ran past your rostered shift, the extra time is overtime — <strong>Bank Holiday Overtime</strong> on a bank holiday, <strong>Overtime</strong> otherwise; Fill from calendar puts it there when the actual times are on your calendar.' },
       ]},
       { heading: 'Good to know', items: [
@@ -86,9 +84,8 @@ export const HELP_CONTENT = {
       { heading: 'Deductions', items: [
         // R3-13: the field's own hint explains W1, M1 and X; the panel did not.
         { icon: '🧾', html: '<strong>Tax code:</strong> shown at the top of your payslip (for example, 1257L). HMRC sets it, and it tells payroll how much of your pay is tax-free. The number is your tax-free pay for the year without its last digit — 1257L is about £12,570. BR taxes all of this job’s pay at 20%, usually because your tax-free pay is used by another job. A K code means tax owed from elsewhere is collected through this job. An S in front means Scottish rates. Most Marylebone staff are on 1257L. If you’re unsure, check your payslip or contact payroll. If W1, M1 or X comes after the code, type that too — it means each payslip is taxed on its own, and Year to Date figures are then not used.' },
-        // R3-4: "update it here and past periods will keep their own" suggested a typed figure carries
-        // forward. It changes the payslip on screen only; every other payslip takes its own default from
-        // PENSION_STEPS, which moves at each award by itself.
+        // A typed figure does NOT carry forward: it changes the payslip on screen only; every other payslip
+        // takes its own default from PENSION_STEPS, which moves at each award by itself.
         { icon: '🏦', html: '<strong>Pension contribution:</strong> your payslip calls this “Smart RPS CR Scheme” — it’s the same thing. <strong>Pension is saved separately for each payslip</strong>: the app fills in the usual amount for each payslip and moves it by itself when a pay award changes it. If a payslip shows a different figure, type it in while viewing that payslip — it changes that payslip only, so repeat it on each one that differs. The label next to the field shows which payslip you’re editing.' },
         { icon: '🚫', html: '<strong>Not in the pension scheme:</strong> tick this if you have opted out of or left the Railways Pension Scheme (RPS), then pick the <strong>first payslip with no pension deduction</strong>. That date is the whole point of the control — earlier payslips keep the pension they were actually paid with, so they still match. If you rejoin later, untick it while viewing the first payslip that has a deduction again.' },
         { icon: '🎓', html: '<strong>Student loan:</strong> only set a plan if you see a student loan deduction line on your payslip. If you repay by direct debit (not through your wages), leave this as None. The plan number is printed on your payslip next to the deduction — choose the matching one. If you can’t find it, the plan follows where your student finance came from and when your course started: from <strong>England</strong>, Plan 2 for a course started September 2012 to July 2023, and Plan 5 from August 2023; from <strong>Wales</strong>, Plan 2 from September 2012; from England or Wales before September 2012, Plan 1; from <strong>Scotland</strong>, Plan 4; from <strong>Northern Ireland</strong>, Plan 1. (Plan 5 repayments only started on 6 April 2026, so it has no effect on 2025/26 payslips.) A plan applies to every payslip — if one payslip didn’t deduct it, tick <strong>Student loan was not deducted on this payslip</strong> under Hours → Unusual deductions or corrections.' },
@@ -144,9 +141,10 @@ export const HELP_CONTENT = {
       ]},
       { heading: 'On your payslip', items: [
         { icon: '🟢', html: 'The back pay isn’t added to any payslip until you choose. On the payslip it’s due to land, a <strong>green note</strong> appears — tick <strong>“Add this lump sum to this payslip’s take-home estimate”</strong> to include it. Until then that payslip’s take-home estimate leaves the lump out.' },
-        // R3-3: payroll taxes cumulatively, so a lump reaches a higher rate only if the year's pay does (not on a
-        // week 1 / month 1 code, which taxes each payslip alone — the card's notice says only "depends on your tax code");
-        // without Year to Date figures this calculator prices the payslip on its own (`computeTax`).
+        // Payroll taxes cumulatively, so a lump reaches a higher rate only if the year's pay does (not on a
+        // week 1 / month 1 code, which taxes each payslip alone — so the card's notice says only "depends on
+        // your tax code"); without Year to Date figures this calculator prices the payslip on its own
+        // (`computeTax`).
         { icon: '🧾', html: 'Tax and National Insurance come off the lump like any pay, so you receive less than the figure shown here. On most tax codes payroll works your tax out over the whole year so far, so the lump only reaches a higher tax rate if your pay for the year does; on a week 1 or month 1 code (W1, M1 or X) it is taxed with that payslip alone. With Year to Date figures entered from the payslip before it, this calculator does the same; without them it works that payslip out on its own and may show more tax on the lump than payroll takes.' },
         // Moved here from the card's notice (18 Nov 2026), whose markup default it was — every path that
         // shows the notice writes its own words, so the one sentence on matching the payslip never showed.

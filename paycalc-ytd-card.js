@@ -1,20 +1,18 @@
 // @ts-check
 /**
- * paycalc-ytd-card.js — the Year to Date card's anchor on the page: its "From which payslip?"
- * select, its note and its header chip.
+ * paycalc-ytd-card.js — the Year to Date card's anchor on the page: its "From which payslip?" select, its
+ * note and its header chip.
  *
- * Owns: whether the card holds figures (`ytdHasFigures`), refreshing the source anchor for the tax
- *   year on screen (`refreshYtdSrc` — rebuilds the select and records a source for figures that never
- *   had one), painting the note and chip from what computeTax DID (`updateYtdNote`), and the card's
- *   wiring — the two figure boxes and the "From which payslip?" select (`wireYtdCard`, 25 Nov 2026).
+ * Owns: whether the card holds figures (`ytdHasFigures`), refreshing the source anchor for the tax year on
+ * screen (`refreshYtdSrc` — rebuilds the select and records a source for figures that never had one),
+ * painting the note and chip from what computeTax DID (`updateYtdNote`), and the card's wiring — the two
+ * figure boxes and the "From which payslip?" select (`wireYtdCard`).
  * Does NOT own: the RULES — which payslip is stamped, offered, or in use (paycalc-periods.js →
- *   `ytdSourceToStamp`, `buildYtdSourceSelect`, `ytdAnchorStatus`) — or the cumulative tax itself
- *   (paycalc-calc.js). This module only carries their answers to the DOM.
+ * `ytdSourceToStamp`, `buildYtdSourceSelect`, `ytdAnchorStatus`) — or the cumulative tax itself
+ * (paycalc-calc.js). This module only carries their answers to the DOM.
  *
- * Split out of paycalc-app.js (16 Nov 2026) with the coordinator at its ratchet cap: the three read
- * the DOM and storage and nothing of the coordinator's, and one guard — "does either box hold text?"
- * — is what the stamp, the note and the chip all branch on, so it has one home. Tested by
- * paycalc-ytd-card.test.mjs.
+ * None of it reads the coordinator's state, and one guard — "does either box hold text?" — is what the stamp,
+ * the note and the chip all branch on, so it has one home. Tested by paycalc-ytd-card.test.mjs.
  */
 
 import { lsGet, lsGetChecked } from './ls.js';
@@ -35,22 +33,22 @@ export function ytdHasFigures() {
 }
 
 /**
- * Refresh the card's source anchor for the viewed tax year: rebuild the "From which payslip?"
- * select, record a source for figures that never had one (`ytdSourceToStamp`) and select the stored
- * source. Its note and chip follow in the calculate() that every caller runs next.
+ * Refresh the card's source anchor for the viewed tax year: rebuild the "From which payslip?" select, record
+ * a source for figures that never had one (`ytdSourceToStamp`) and select the stored source. Its note and
+ * chip follow in the calculate() that every caller runs next.
  *
- * `typed` is the member typing figures in now: over `YTD_SRC_EARLY` that is a first entry again, so
- * the stamp decides afresh. A LOAD never does — filing figures typed before any payslip of the year
- * could be in hand against the first one that can is the defect the marker exists to stop.
+ * `typed` is the member typing figures in now: over `YTD_SRC_EARLY` that is a first entry again, so the stamp
+ * decides afresh. A LOAD never does — filing figures typed before any payslip of the year could be in hand
+ * against the first one that can is the defect the marker exists to stop.
  *
- * A CHECKED read (paycalc-unread.js): an unread source is not "no source", which the stamp below
- * would have written over the member's recorded one — or over their '0', the figures un-anchored.
- * Not read, nothing stamped, and the payslip's estimate is withheld until a read works.
+ * A CHECKED read (paycalc-unread.js): an unread source is not "no source", which the stamp below would write
+ * over the member's recorded one — or over their '0'. Not read, nothing stamped, and the payslip's estimate
+ * is withheld until a read works.
  *
- * `figuresRead` false is the FIGURES unread (paycalc-settings.js → `updateYtdForTaxYear`): the list is
- * still rebuilt for THIS tax year — skipping the refresh left another year's payslips in it, and a pick
- * stored one of them as this year's source — but nothing is stamped: the boxes are blank because they
- * could not be read, not because the member has no figures.
+ * `figuresRead` false is the FIGURES unread (paycalc-settings.js → `updateYtdForTaxYear`): the list is still
+ * rebuilt for THIS tax year (another year's payslips left in it let a pick store one as this year's source),
+ * but nothing is stamped: the boxes are blank because they could not be read, not because the member has no
+ * figures.
  * @param {TaxYear} ty @param {{ typed?: boolean, figuresRead?: boolean }} [o]
  * @returns {boolean} false when the source could not be read
  */
@@ -87,27 +85,26 @@ export function updateYtdNote(ty, p, src, inUse, taxCode, misfit = false) {
 }
 
 /**
- * Wire the card's two figure boxes and its "From which payslip?" select (out of paycalc-app.js,
- * 25 Nov 2026). The coordinator injects what only it can do — persist the boxes and re-price.
+ * Wire the card's two figure boxes and its "From which payslip?" select. The coordinator injects what only it
+ * can do — persist the boxes and re-price.
  *
- * Typing figures stamps the source payslip on a first entry (the latest paid one, where the totals
- * almost always come from), and moves an older source to the payslip the take-home line names when
- * they are typed in AGAIN (`ytdSourceAfterRetype`); the select corrects either. "Again" is figures
- * already in the boxes when the edit began (`over` — the two boxes are ONE edit, so moving between
- * them does not re-read it), and never a source picked in the select this visit (`kept`): typed into
- * empty boxes, or after a pick, the figures come from the payslip the member chose, and moving it lost
- * that choice. Figures held under YTD_SRC_EARLY (entered before any payslip of the year was in hand)
- * are a first entry again when typed (`refreshYtdSrc`'s `typed`); a load never files them.
+ * Typing figures stamps the source payslip on a first entry (the latest paid one, where the totals almost
+ * always come from), and moves an older source to the payslip the take-home line names when they are typed in
+ * AGAIN (`ytdSourceAfterRetype`); the select corrects either. "Again" is figures already in the boxes when
+ * the edit began (`over` — the two boxes are ONE edit, so moving between them does not re-read it), and never
+ * a source picked in the select this visit (`kept`): typed into empty boxes, or after a pick, the figures
+ * come from the payslip the member chose. Figures held under YTD_SRC_EARLY are a first entry again when typed
+ * (`refreshYtdSrc`'s `typed`); a load never files them.
  *
- * Picking the blank placeholder UN-ANCHORS the figures: an explicit '0' is recorded, so calculate()
- * prices without them — as the note then says — and the un-anchor PERSISTS. Deleting the key instead
- * let the load-time stamp re-anchor them on the next change of payslip, as the figures remain; '0' is
- * a recorded value it leaves alone (ytdSourceToStamp).
+ * Picking the blank placeholder UN-ANCHORS the figures: an explicit '0' is recorded, so calculate() prices
+ * without them — as the note then says — and the un-anchor PERSISTS. A deleted key would let the load-time
+ * stamp re-anchor them on the next change of payslip; '0' is a recorded value it leaves alone
+ * (ytdSourceToStamp).
  *
- * NEITHER WRITES while anything the page is priced on is unread (`locked`, paycalc-unread.js rule 4):
- * the card is disabled then, and this is for an event that reaches it past the lock. Nor is a source
- * stamped or moved for figures `saveSettings` did not store (it refuses while the settings are unread,
- * and says so on the Settings card): a source recorded for figures nobody kept anchors the next ones.
+ * NEITHER WRITES while anything the page is priced on is unread (`locked`, paycalc-unread.js rule 4): the
+ * card is disabled then, and this is for an event that reaches it past the lock. Nor is a source stamped or
+ * moved for figures `saveSettings` did not store: a source recorded for figures nobody kept anchors the next
+ * ones.
  * @param {{ saveSettings: () => boolean, calculate: () => void, locked?: () => boolean }} deps
  */
 export function wireYtdCard({ saveSettings, calculate, locked = () => false }) {

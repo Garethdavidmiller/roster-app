@@ -3,26 +3,24 @@
 //
 // ── WHY A MODULE ───────────────────────────────────────────────────────────────────────────────
 //
-// It was 130 lines inside the Save click handler in `admin-app.js`, behind the session guard, the
-// login overlay and the Firestore client, so the only way to test it was to SLICE it out of the
-// source text and evaluate it (override-utils.test.mjs did, under fixed variable names). Here it is a
-// function that takes the rows and returns the batch, so the Sunday promotion, the rest-day warning's
-// refusal and the Other grammar are tested by importing them (review, 21 Nov 2026).
+// A function that takes the rows and returns the batch, outside the Save click handler's session guard, login
+// overlay and Firestore client, so the Sunday promotion, the rest-day warning's refusal and the Other grammar
+// are tested by importing them.
 //
 // ── WHAT IT DOES AND DOES NOT DO ───────────────────────────────────────────────────────────────
 //
-// It reads each staged row and says what the save would write (`toSave`), which saved records the
-// grid has unset (`toDelete`), the accepted rest-day warnings (`swapAnswers`) and why a row cannot be saved
-// (`errors`, each starting with the row's date). It marks a refused row with `row-error`, because the
-// refusal and the red row are one fact — and that is ALL it touches: no read of the cache, no write.
-// What a batch then MEANS for annual leave is `admin-al-week-save.js`'s, and the days that take no
-// change at all `admin-shift-rules.js`'s, both after this.
+// It reads each staged row and says what the save would write (`toSave`), which saved records the grid has
+// unset (`toDelete`), the accepted rest-day warnings (`swapAnswers`) and why a row cannot be saved (`errors`,
+// each starting with the row's date). It marks a refused row with `row-error`, because the refusal and the
+// red row are one fact — and that is ALL it touches: no read of the cache, no write. What a batch then MEANS
+// for annual leave is `admin-al-week-save.js`'s, and the days that take no change at all
+// `admin-shift-rules.js`'s, both after this.
 //
 // ── THE SUNDAY ANSWERS (CLAUDE.md, layer 6) ───────────────────────────────────────────────────
 //
-// `SUNDAY_FORBIDDEN_TYPES` (override-utils.js) is the list, and this cannot be a loop over it, because
-// its four types get three different answers: `shift` is PROMOTED to `rdw`, `other` is refused unless
-// it is Spare, leave and absence are refused. `override-utils.test.mjs` pins each type to an answer.
+// `SUNDAY_FORBIDDEN_TYPES` (override-utils.js) is the list, and this cannot be a loop over it, because its
+// four types get three different answers: `shift` is PROMOTED to `rdw`, `other` is refused unless it is
+// Spare, leave and absence are refused. `override-utils.test.mjs` pins each type to an answer.
 
 import { isSunday } from './roster-data.js';
 import { TYPES } from './admin-shift-types.js';
@@ -88,16 +86,14 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         let   type    = row.dataset.type || '';
 
         // ── Sunday write guard — the list is `SUNDAY_FORBIDDEN_TYPES` (override-utils.js) ──
-        // A bespoke copy on purpose: each of the four types gets a DIFFERENT answer here (see
-        // below), so this cannot be a loop over the declaration. `override-utils.test.mjs` pins
-        // it to that list instead, so a fifth forbidden type fails there rather than being
-        // silently written by this path.
+        // A bespoke copy on purpose: each of the four types gets a DIFFERENT answer here, so this cannot be a
+        // loop over the declaration. `override-utils.test.mjs` pins it to that list instead, so a fifth
+        // forbidden type fails there rather than being silently written by this path.
         //
-        // A worked Sunday is always RDW, never a plain shift (Sundays are uncontracted). The Shift
-        // pill is disabled on Sunday rows, but promote defensively here too — matching the roster-
-        // upload path — so a legacy or time-edited Sunday shift can never be written as a non-RDW
-        // shift (which renders as an ordinary badge and the pay estimate's Sunday-OT pre-fill
-        // misses). 'shift' and 'rdw' share the same timed value composition, so this flows cleanly.
+        // A worked Sunday is always RDW, never a plain shift (Sundays are uncontracted). The Shift pill is
+        // disabled on Sunday rows, but promote defensively here too — matching the roster-upload path — so a
+        // legacy or time-edited Sunday shift is never written as a plain shift (an ordinary badge, missed by
+        // the pay estimate's Sunday-OT pre-fill).
         if (type === 'shift' && isSunday(date)) type = 'rdw';
 
         // ── LEAVE ON A REST DAY IS SAVED ONLY ONCE ITS WARNING IS ACCEPTED (owner, 30 Nov 2026) ──────

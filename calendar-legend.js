@@ -2,37 +2,27 @@
 /**
  * calendar-legend.js — WHICH KEYS THE MONTH LEGEND SHOWS, AND WHETHER IT SHOWS AT ALL.
  *
- * Left `calendar-app.js` at v23.69, when that coordinator stood FIVE lines under its ratchet cap —
- * the most saturated file in the repo, and the one where the next fix would have had to buy its own
- * room first, under whatever pressure that fix arrived with.
- *
- * It is a good thing to lift out rather than a convenient one. The legend is a KEY to the grid, so
- * it answers two questions that are easy to confuse and have different consequences:
- *
+ * The legend is a KEY to the grid, so it answers two questions, easy to confuse, with different consequences:
  *   · WHICH ITEMS apply to this member in this month — `legendVisibility`. Getting this wrong shows
  *     a key for a symbol that is not on the grid, or hides one that is. Visible, and merely untidy.
- *   · WHETHER THE LEGEND APPLIES AT ALL — `legendShown`. Getting this wrong is the one that misleads:
- *     with a month WITHHELD the grid is not being shown, and a legend derived from the BASE roster
- *     would go on announcing this month's shift types beside a panel saying we do not yet know them.
- *     A key to a grid that is not there is a statement about data we have not got.
+ *   · WHETHER THE LEGEND APPLIES AT ALL — `legendShown`. Getting this wrong misleads: with a month
+ *     WITHHELD the grid is not shown, and a legend derived from the BASE roster would announce this
+ *     month's shift types beside a panel saying we do not yet know them.
  *
- * ── THE RULE THAT MOVED WITH IT, AND MUST NOT MOVE AGAIN ────────────────────────────────────────
+ * ── THE RULE THAT MUST NOT MOVE ─────────────────────────────────────────────────────────────────
+ * The shown/hidden decision belongs to the legend UPDATE, not to a render. A swipe COMMIT calls the legend
+ * update and never `renderCalendar` — the incoming carousel panel simply becomes the live view — so in
+ * `renderCalendar` it was wrong in both directions: swiping from a withheld month onto a good one left the
+ * legend hidden, and onto an unfetched one left it up over the wait panel. The legend update is the one
+ * function every navigation path calls, which makes it the choke point — the argument that put the grid gate
+ * in `buildCalendarContainer`. `e2e/calendar-*.spec.js` pins the swipe case; the pure rules here are pinned
+ * by `calendar-legend.test.mjs`.
  *
- * The shown/hidden decision belongs to the legend UPDATE, not to a render. v20.40 put it in
- * `renderCalendar` and it was wrong in both directions, because a swipe COMMIT calls the legend
- * update and never `renderCalendar` — the incoming carousel panel simply becomes the live view. So
- * swiping from a withheld month onto a good one left the legend hidden until some later full
- * render, and swiping onto an unfetched one left it up over the wait panel. The legend update is
- * the one function every navigation path calls, which is what makes it the choke point — the same
- * argument that put the grid gate in `buildCalendarContainer`. `e2e/calendar-*.spec.js` pins the
- * swipe case; the pure rules here are pinned by `calendar-legend.test.mjs`.
- *
- * **Team View owns the legend while it is active** (`applyTeamViewChrome` hides it), so this stands
- * down rather than fighting it. Leaving Team View calls `renderCalendar`, which comes back through
- * here and settles the real answer.
+ * **Team View owns the legend while it is active** (`applyTeamViewChrome` hides it), so this stands down
+ * rather than fighting it. Leaving Team View calls `renderCalendar`, which comes back through here and
+ * settles the real answer.
  *
  * ── WHAT AN EDIT CAN SILENTLY BREAK ─────────────────────────────────────────────────────────────
- *
  * 1. **Row 2 is shown when ANY of its five items is** — it is their container, so a sixth item added
  *    to the row and not to that test leaves the row collapsed over a key that is present.
  * 2. **Easter is not a fixed month.** It falls in March or April, so the month is computed per year
@@ -76,11 +66,9 @@ export function legendVisibility({ types, isDispatcher, displayMonth, easterMont
 }
 
 /**
- * Is the member on the DISPATCHER roster on any day of this month? PURE. Asked per DAY because a
- * scheduled roster move (`rosterChanges`) can start or end mid-month — the member's base
- * `rosterType` kept the Night key up for months after a move away from Dispatch, and down after a
- * move onto it.
- *
+ * Is the member on the DISPATCHER roster on any day of this month? PURE. Asked per DAY because a scheduled
+ * roster move (`rosterChanges`) can start or end mid-month — the base `rosterType` would keep the Night key
+ * up for months after a move away from Dispatch, and down after a move onto it.
  * @param {import('./roster-data.js').TeamMember|null|undefined} member @param {number} year @param {number} month 0-11
  * @param {(member: any, date: Date) => any} resolve  `resolveMemberRoster`, injected (rule 4)
  * @returns {boolean}
@@ -97,17 +85,13 @@ export function onDispatcherRosterIn(member, year, month, resolve) {
 /**
  * Is the legend shown at all? PURE, and THREE answers rather than two.
  *
- * `'stand-down'` is not a synonym for `'hide'`, and collapsing the two is the easiest mistake here
- * to make and the hardest to see. Team View owns the legend while it is active, so the correct
- * behaviour is to WRITE NOTHING — not to write `none` and happen to agree with it. Writing `none`
- * looks identical today, because `applyTeamViewChrome` hides it anyway; it stops being identical the
- * moment Team View wants its own legend, and then this module is silently fighting the owner of
- * the element. Leaving Team View calls `renderCalendar`, which comes back through here and settles
- * the real answer.
+ * `'stand-down'` is not a synonym for `'hide'`. Team View owns the legend while it is active, so the correct
+ * behaviour is to WRITE NOTHING — writing `none` looks identical today, because `applyTeamViewChrome` hides
+ * it anyway, but the moment Team View wants its own legend this module would silently fight the element's
+ * owner. Leaving Team View calls `renderCalendar`, which comes back through here and settles the real answer.
  *
- * A FIRST RUN HIDES IT: nobody has picked a name, so the grid is the choose-your-name
- * prompt — a key there would describe the default member's month, which nobody chose.
- *
+ * A FIRST RUN HIDES IT: nobody has picked a name, so the grid is the choose-your-name prompt — a key there
+ * would describe the default member's month, which nobody chose.
  * @param {string} display   the `decideDisplay` verdict for the displayed month
  * @param {boolean} isTeamViewMode  Team View owns the legend while it is active
  * @param {boolean} [firstRun]  no member chosen yet (`isFirstRun`, calendar-member.js)

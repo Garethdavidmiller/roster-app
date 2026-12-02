@@ -1,36 +1,28 @@
 // @ts-check
 /**
- * date-picker.js — brand-styled single-date picker for the Operations date fields, Admin's week jump
- * and Team View's week jump. Its CSS (`.dp-*`, `.date-trigger`) is in shared.css because three pages
- * use it: a shared component's rules on one page's stylesheet silently do not apply on the others.
+ * date-picker.js — brand-styled single-date picker for the Operations date fields, Admin's week jump and Team
+ * View's week jump. Its CSS (`.dp-*`, `.date-trigger`) is in shared.css because three pages use it: a shared
+ * component's rules on one page's stylesheet silently do not apply on the others.
  *
- * WHY: the Operations upload cards used bare `<input type="date">` controls, whose
- * internal glyph/popup are drawn by the browser and can't be themed — the one
- * off-brand spot in an app that custom-styles every other field. This replaces each
- * with a styled trigger button that opens a modal month calendar (the same visual
- * language as admin's range picker), built on the canonical `createLightbox` so it
- * inherits focus-trap / Escape / Android-Back / scroll-lock.
+ * WHY: a native `<input type="date">`'s glyph and popup are drawn by the browser and can't be themed. This
+ * puts a styled trigger button in its place that opens a modal month calendar, built on the canonical
+ * `createLightbox` (focus trap, Escape, Android Back, scroll lock).
  *
  * DESIGN — progressive enhancement, NOT a rewrite of the fields:
- *   The native `<input type="date">` stays in the DOM (hidden) as the value holder.
- *   Every consumer keeps working unchanged — doc-upload.js reads `.value` and sets
- *   `.max`, the roster card's `change` listener snaps a non-Saturday forward, the
- *   default-to-today logic runs at card init. The picker only SETS `input.value` and
- *   dispatches `input`+`change`; a per-input `change` listener then re-reads the
- *   (possibly consumer-normalised, e.g. Saturday-snapped) value to render the trigger
- *   label — so normalisation flows through for free and the label never lies.
+ *   The native input stays in the DOM (hidden) as the value holder, so every consumer keeps working unchanged
+ *   (doc-upload.js reads `.value` and sets `.max`; the roster card snaps a non-Saturday forward on `change`).
+ *   The picker only SETS `input.value` and dispatches `input`+`change`; a per-input `change` listener then
+ *   re-reads the (possibly consumer-normalised) value into the trigger label — so the label never lies.
  *
- * Modal (not inline): an always-open calendar per card would bulk up the Operations
- * stack — the compact "one line, opens on tap" affordance is why a native input was
- * ever defensible here, so the replacement keeps it.
+ * Modal, not inline: the compact "one line, opens on tap" affordance keeps the Operations stack short.
  *
  * ON A PHONE THE CALENDAR RISES FROM THE BOTTOM EDGE (owner, 29 Nov 2026: "Do the pickers too"), shaped and
  * slid by shared.css's `.lb-sheet` as the Calendar's day panel is, under a pointer-only handle whose drag
- * closes it through the lightbox's own close (sheet-drag.js) — a dismissal, so no date is written. Wider, the
- * centred dialog it always was.
+ * closes it through the lightbox's own close (sheet-drag.js) — a dismissal, so no date is written. Wider, a
+ * centred dialog.
  *
- * DOM access is confined to functions (module import is side-effect-free) so the pure
- * `monthCells` helper is unit-testable in Node — see date-picker.test.mjs.
+ * DOM access is confined to functions (module import is side-effect-free) so the pure `monthCells` helper is
+ * unit-testable in Node — see date-picker.test.mjs.
  */
 
 import { DAY_NAMES, MONTH_NAMES, formatISO, parseISODate } from './roster-data.js';
@@ -39,12 +31,11 @@ import { createLightbox } from './overlay.js';
 import { wireSheetDrag } from './sheet-drag.js';
 
 /**
- * Pure: the day cells of a month as a flat grid, Monday-first by default. Leading blanks
- * (before day 1) are `null`; each real day is its ISO `YYYY-MM-DD` string. No DOM,
- * no clamping — the caller styles out-of-range days.
+ * Pure: the day cells of a month as a flat grid. Leading blanks (before day 1) are `null`; each real day is
+ * its ISO `YYYY-MM-DD` string. No DOM, no clamping — the caller styles out-of-range days.
  *
- * `weekStart` is the first column's `getDay()` value: 1 (Monday, the default — every date field)
- * or 0 (Sunday — Admin's week jump, whose week runs Sunday–Saturday; see `openDatePicker`'s `week`).
+ * `weekStart` is the first column's `getDay()` value: 1 (Monday, the default — every date field) or 0 (Sunday
+ * — Admin's week jump, whose week runs Sunday–Saturday; see `openDatePicker`'s `week`).
  * @param {number} year  Full year, e.g. 2026
  * @param {number} month 0-based month (0 = January)
  * @param {number} [weekStart] 1 = Monday-first (default), 0 = Sunday-first
@@ -64,12 +55,10 @@ export function monthCells(year, month, weekStart = 1) {
 /**
  * The trigger's words for a chosen date: "Fri 17 July 2026".
  *
- * THE MONTH IN FULL, FROM THE SHARED COMPOSER (owner, 22 Nov 2026: a date with its year is written in
- * full, everywhere). This built "Fri 17 Jul 2026" from its own copy of the tables, so an upload card
- * read "Tue 10 Nov 2026" in the field above a receipt reading "10 November 2026". `formatWeekdayDate`
- * with the year is the one spelling (date-format.js). It is the default, though no page asks for it
- * today: every date field this module draws shares its line with a button on Operations, and those take
- * `shortLabel` below. A field given a line of its own should take this one.
+ * THE MONTH IN FULL, FROM THE SHARED COMPOSER (owner, 22 Nov 2026: a date with its year is written in full,
+ * everywhere): `formatWeekdayDate` with the year is the one spelling (date-format.js). It is the default,
+ * though every field drawn today shares its line with a button and takes `shortLabel` below; a field given a
+ * line of its own should take this one.
  * @param {string} iso YYYY-MM-DD
  * @returns {string}
  */
@@ -80,12 +69,11 @@ function formatLabel(iso) {
 /**
  * "Tue 24 Nov 2026" — the SHORT trigger words, for a field that must share its line (owner, 24 Nov 2026).
  *
- * Every date field on Operations shares its line with a file button ("Choose file" on the Huddle,
- * Circular, Newsletter and Weekly Roster cards). With the month in full the pair
- * no longer fitted on a phone, so each card stacked its controls one per line, which the owner asked to
- * reverse. So those fields take this separately named short form, as date-format.js asks of a surface
- * that cannot fit the full month; `initDatePickers` still writes it in full unless asked. The spoken name uses the same short words, never the full month: WCAG 2.5.3
- * ("Label in Name") asks that the name contain what the button shows, for voice control.
+ * Every date field on Operations shares its line with a "Choose file" button, and with the month in full the
+ * pair no longer fitted on a phone. So those fields take this separately named short form, as date-format.js
+ * asks of a surface that cannot fit the full month; `initDatePickers` writes it in full unless asked. The
+ * spoken name uses the same short words: WCAG 2.5.3 ("Label in Name") asks that the name contain what the
+ * button shows, for voice control.
  * @param {string} iso YYYY-MM-DD
  * @returns {string}
  */
@@ -101,24 +89,18 @@ let _picker = null;
 /**
  * Open the shared calendar for `input`, building it on first call.
  *
- * Exported (v23.38) so a page that ALREADY has its own trigger can use this calendar instead of
- * the OS one. `initDatePickers` is the case where the module supplies the trigger too; Admin's
- * week-jump is the case where it does not — the control there is the week label, which reads
- * "8–14 Sep 2026" rather than a date, so only the page can write it.
+ * Exported so a page that ALREADY has its own trigger can use it: Admin's week jump, whose control is the
+ * week label ("8–14 Sep 2026"), which only the page can write. `initDatePickers` is the case where the module
+ * supplies the trigger too.
  *
- * `title` is passed rather than read off the input, because a caller that supplies its own
- * trigger has moved the `aria-label` there — onto the thing a screen reader actually reaches —
- * and the input it leaves behind is `aria-hidden`. Reading a dialog's heading out of an
- * attribute on a hidden element would work and would be a lie about where the label lives.
- * `initDatePickers` still passes the input's own label, so its four fields are unchanged.
+ * `title` is passed rather than read off the input, because a caller with its own trigger has moved the
+ * `aria-label` there, and the input it leaves behind is `aria-hidden`. `initDatePickers` passes the input's
+ * own label.
  *
- * `week: true` (polish round 2) makes it a WEEK picker for a caller whose week runs Sunday–Saturday
- * — Admin's and Team View's "Jump to a week": Sunday is the first column, the week holding the chosen day is
- * banded, and hovering or focusing a day bands ITS week, so the grid answers the question the
- * control asks ("which week?") rather than "which day?". Picking still sets a single day; the page
- * already reads the week that contains it. Off by default, so every date field keeps its Monday-
- * first single-day grid — and the AL/Absence range picker is a different module altogether
- * (`admin-rangepicker.js`) and is not touched by this.
+ * `week: true` makes it a WEEK picker for a Sunday–Saturday week (Admin's and Team View's "Jump to a week"):
+ * Sunday is the first column, the chosen day's week is banded, and hovering or focusing a day bands ITS week,
+ * so the grid answers "which week?". Picking still sets a single day; the page reads the week that contains
+ * it. Off by default. The AL/Absence range picker is a different module (`admin-rangepicker.js`).
  * @param {HTMLInputElement|null} input
  * @param {{ title?: string, week?: boolean }} [opts]
  */
@@ -128,19 +110,14 @@ export function openDatePicker(input, opts = {}) {
     if (!input || input.disabled) return;
     const picker = _ensurePicker();
     if (!picker) return;
-    // Ask the consumer to refresh `min`/`max` FIRST — `onOpen` reads them off the input, so
-    // whatever they say at this instant is what the grid will enforce (v23.37). doc-upload.js
-    // recomputes its cap at init and on submit, which was the whole v16.23 stale-tab fix, and was
-    // written before this picker existed: an Operations tab left open past midnight then had a
-    // `max` of yesterday, so the real today rendered `dp-off` and the admin could not pick it at
-    // all. Synchronous and BEFORE the open, so a consumer that re-defaults the value emits its own
-    // `date-refreshed` and the trigger label is right before we open.
+    // Ask the consumer to refresh `min`/`max` FIRST — `onOpen` reads them off the input, so whatever they say
+    // now is what the grid enforces. Otherwise an Operations tab left open past midnight had a `max` of
+    // yesterday, and the real today could not be picked. Synchronous and BEFORE the open, so a consumer that
+    // re-defaults the value emits its own `date-refreshed` and the label is right before we open.
     //
-    // It lives HERE rather than in `initDatePickers`'s click handler (where v23.37 put it, when
-    // this was the only way in) so that EVERY caller gets it — otherwise Admin's week jump, which
-    // supplies its own trigger, would have inherited the stale-`max` bug the same release fixed for
-    // Operations. A field with no cap, as Admin's is, simply has no listener and the event is a
-    // no-op; that is the point of announcing rather than asking.
+    // HERE, not in `initDatePickers`'s click handler, so EVERY caller gets it (Admin's week jump supplies its
+    // own trigger). A field with no cap has no listener and the event is a no-op; that is the point of
+    // announcing rather than asking.
     input.dispatchEvent(new CustomEvent('date-picker-opening'));
     picker.open(input, opts.title || '', opts.week === true);
 }
@@ -217,10 +194,9 @@ function _ensurePicker() {
         let html = '';
         const dows = _week ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
         for (const d of dows) html += `<div class="dp-dow" aria-hidden="true">${d}</div>`;
-        // ONE TAB STOP FOR THE WHOLE MONTH (desktop audit, Nov 2026) — a roving tabindex, as the
-        // Calendar's own grid: every day was its own stop, so crossing the picker took up to 31 Tab
-        // presses and the arrow keys did nothing. The stop is the day the arrows last reached, else the
-        // chosen day, else today, else the first day that can be picked — the day `initialFocus` opens on.
+        // ONE TAB STOP FOR THE WHOLE MONTH — a roving tabindex, as the Calendar's own grid (otherwise up to
+        // 31 Tab presses). The stop is the day the arrows last reached, else the chosen day, else today, else
+        // the first pickable day — the day `initialFocus` opens on.
         const cells = monthCells(_yr, _mo, _week ? 0 : 1);
         const live  = (/** @type {string|null} */ iso) => !!iso && !_outOfBounds(iso);
         const stop  = [_focusIso, selISO, todayISO].find(i => live(i) && cells.includes(i)) ?? cells.find(live);
@@ -235,9 +211,9 @@ function _ensurePicker() {
             if (sel)   cls.push('dp-sel');
             if (today) cls.push('dp-today');
             if (off)   cls.push('dp-off');
-            // Week mode: every cell knows its week, so a band can be drawn across a grid ROW. The
-            // band's ends round where the week starts or stops being drawn — its Sunday/Saturday,
-            // or the month's first/last day when the week runs into the next month.
+            // Week mode: every cell knows its week, so a band can be drawn across a grid ROW, its ends
+            // rounded where the week starts or stops being drawn — its Sunday/Saturday, or the month's
+            // first/last day.
             const wk = _week ? _sundayOf(iso) : '';
             if (_week) {
                 if (wk === selWeek) cls.push('dp-inweek');
@@ -270,15 +246,14 @@ function _ensurePicker() {
         if (!_input || _outOfBounds(iso)) return;
         const input = _input;
         input.value = iso;
-        // CLOSE FIRST, THEN ANNOUNCE — both inside the tap. The close retires the open dialog's focus
-        // guard and hands focus back to the control that opened it, so a consumer that moves focus in
-        // its `change` handler keeps it: Team View focuses its rebuilt week label, Admin its
-        // unsaved-changes banner. Announced while the picker was still open, the guard pulled that
-        // focus back into the closing picker, and it fell to <body> when the picker hid.
+        // CLOSE FIRST, THEN ANNOUNCE — both inside the tap. The close retires the dialog's focus guard and
+        // hands focus back, so a consumer that moves focus in its `change` handler keeps it (Team View's
+        // rebuilt week label, Admin's unsaved-changes banner). Announced first, the guard pulled that focus
+        // back into the closing picker and it fell to <body>.
         lb.close();
-        // input THEN change: doc-upload's "touched" guard listens to both; the roster card's
-        // Saturday-snap listens to change and may REWRITE the value — the per-input change
-        // listener below re-reads the final value into the trigger, so the snap shows through.
+        // input THEN change: doc-upload's "touched" guard listens to both; the roster card's Saturday-snap
+        // listens to change and may REWRITE the value, which the per-input listener below re-reads into the
+        // trigger.
         input.dispatchEvent(new Event('input',  { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -365,11 +340,10 @@ function _ensurePicker() {
 }
 
 /**
- * Progressively enhance each `<input type="date">` named in `inputIds`: hide it as the value
- * holder and put a styled trigger in its place. See the module header for the contract. Call once,
- * after the owning cards have set their default values, so the first trigger label is right;
- * missing ids are skipped silently. `shortMonth` writes the trigger, and its spoken name, as
- * "Tue 24 Nov 2026" (`shortLabel`).
+ * Progressively enhance each `<input type="date">` named in `inputIds` (the module header has the contract).
+ * Call once, after the owning cards have set their defaults, so the first label is right; missing ids are
+ * skipped silently. `shortMonth` writes the trigger, and its spoken name, as "Tue 24 Nov 2026"
+ * (`shortLabel`).
  * @param {string[]} inputIds
  * @param {{ shortMonth?: boolean }} [opts]
  */
@@ -404,16 +378,15 @@ export function initDatePickers(inputIds, { shortMonth = false } = {}) {
         _sync();
 
         trigger.addEventListener('click', () => openDatePicker(input));
-        // Any value change — the user's pick OR a consumer's normalisation — refreshes the label.
-        // Registered AFTER the cards' own listeners (this runs post-init), so it reads the
-        // final, snapped value.
+        // Any value change — the user's pick OR a consumer's normalisation — refreshes the label. Registered
+        // AFTER the cards' own listeners, so it reads the final, snapped value.
         input.addEventListener('change', _sync);
         // doc-upload.js fires this when it re-defaults an untouched date programmatically (which
         // emits no 'change') — resync so the trigger label can't go stale (v17.41).
         input.addEventListener('date-refreshed', _sync);
-        // A form that locks the field — the roster read disables its week until the read is over —
-        // fires no event either, and the field is hidden, so the trigger is what the lock must reach.
-        // An observer, as select-sheet.js keeps its trigger in step with a disabled select.
+        // A form that locks the field (the roster read disables its week) fires no event, and the field is
+        // hidden, so the trigger is what the lock must reach — an observer, as select-sheet.js does for a
+        // disabled select.
         if (typeof MutationObserver === 'function') {
             new MutationObserver(_sync).observe(input, { attributes: true, attributeFilter: ['disabled'] });
         }

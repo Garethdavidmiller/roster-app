@@ -1,36 +1,31 @@
 // @ts-check
 /**
- * trains-grid-mirror.js — the Trains grid's column heads, kept in view (v24.92), and its swipe line.
+ * trains-grid-mirror.js — the Trains grid's column heads, kept in view, and its swipe line.
  *
- * A fixed copy of the stopping-pattern grid's header row, shown while the real one has scrolled
- * off the top of the screen and the table has not. On a phone the grid is 39 rows, and without this
- * a reader was 600px below the minute and destination that give a column's dots their meaning.
+ * A fixed copy of the stopping-pattern grid's header row, shown while the real one has scrolled off the top
+ * of the screen and the table has not: on a phone the grid is 39 rows, and a reader would be 600px below the
+ * minute and destination that give a column's dots their meaning.
  *
  * ── A PICTURE OF THE HEADER, NOT A SECOND HEADER ───────────────────────────────────────────────
- *
- * It is `aria-hidden` and takes no pointer events: the real heads stay the only controls, so a
- * screen reader meets one header and a tap lands on the one that does something. Its cells are the
- * real heads' visible spans, cloned, at the real cells' measured widths, and it follows the grid's
- * sideways scroll with a transform — so it is as wide as the table box or the table, whichever is narrower, and
- * cannot scroll the page (the sideways-scroll test in e2e/trains.spec.js measures that).
+ * `aria-hidden`, and no pointer events: the real heads stay the only controls, so a screen reader meets one
+ * header and a tap lands on the one that does something. Its cells are the real heads' visible spans, cloned
+ * at the real cells' measured widths, following the grid's sideways scroll with a transform — so it is no
+ * wider than the table box or the table, and cannot scroll the page (the sideways-scroll test in
+ * e2e/trains.spec.js measures that).
  *
  * ── FIXED, NOT STICKY ──────────────────────────────────────────────────────────────────────────
- *
- * `position: sticky` sticks to the nearest ancestor that clips overflow, and here that is the card
- * (`.card { overflow: hidden }`), then the scroll box the table lives in. Neither is the screen. So
- * the copy is `position: fixed`, placed by measuring the scroll box on every scroll and resize
- * (one rAF a frame, at most), and hidden the moment the real header is back on screen or the table
- * has gone past. A hidden view or a collapsed card measures as nothing and shows nothing.
+ * `position: sticky` sticks to the nearest ancestor that clips overflow — the card (`.card { overflow: hidden
+ * }`), then the table's scroll box — never the screen. So the copy is `position: fixed`, placed by measuring
+ * the scroll box on every scroll and resize (one rAF a frame at most), and hidden the moment the real header
+ * is back or the table has gone past. A hidden view or a collapsed card measures as nothing and shows nothing.
  *
  * ── AND THE SWIPE LINE ─────────────────────────────────────────────────────────────────────────
+ * "Swipe the table sideways" shows only while the grid really scrolls (overflow-hint.js has the rule and the
+ * measurements) — never by a width breakpoint, which would tell a phone on its side to swipe a grid that
+ * fits. `hidden` has its companion rule in trains.css.
  *
- * The grid's other measured companion: "Swipe the table sideways" shows only while the grid really
- * scrolls (overflow-hint.js has the rule and the measurements). It used to hide from 700px wide,
- * which was right only while no day's grid was wider than that, and told a phone on its side to
- * swipe a grid that fitted. `hidden` has its companion rule in trains.css.
- *
- * Owned by trains-app.js, which calls `syncGridMirror` after every render: the copy is rebuilt from
- * whatever grid is on the page, and torn down when there is none.
+ * Owned by trains-app.js, which calls `syncGridMirror` after every render: the copy is rebuilt from whatever
+ * grid is on the page, and torn down when there is none.
  */
 import { watchOverflowHint } from './overflow-hint.js';
 
@@ -41,12 +36,9 @@ let mirror = null;
 let swipeFit = null;
 
 /**
- * How far the copy slides: the grid's sideways scroll, held to the range a scroll can really have.
- *
- * iOS reports a `scrollLeft` OUTSIDE that range while it rubber-bands at either end of the grid —
- * below 0 at the start, past the last column at the end — and the copy followed the raw figure, so
- * it slid off the columns it names until the bounce settled (7 Nov 2026, iPhone audit). Clamped, it
- * stays on the first or the last column while the grid springs back to it.
+ * How far the copy slides: the grid's sideways scroll, held to the range a scroll can really have. iOS
+ * reports a `scrollLeft` OUTSIDE that range while it rubber-bands at either end, and the raw figure slid the
+ * copy off the columns it names until the bounce settled (iPhone audit); clamped, it stays on the first or last column.
  * @param {number} left  the box's scrollLeft, as reported
  * @param {number} scrollWidth @param {number} clientWidth
  * @returns {number}

@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * admin-time-inputs.js — the Admin week grid's time boxes: what each keystroke shows, where focus
- * goes once a time is complete, and how an unfinished or impossible time is flagged.
+ * admin-time-inputs.js — the Admin week grid's time boxes: what each keystroke shows, where focus goes once a
+ * time is complete, and how an unfinished or impossible time is flagged.
  *
  * Owns: two DELEGATED `document` listeners for every `.time-input` (the per-row start/end boxes and
  *   the bulk bar's `#bulkStart`/`#bulkEnd`).
@@ -10,19 +10,14 @@
  *   time is (`isClockTime`, clock-input.js); nor the row's staged state, which the editor marks from its
  *   own `input` listener on each box.
  *
- * ── WHY IT IS ITS OWN MODULE ─────────────────────────────────────────────────────────
- *
- * `admin-week-editor.js` stood one line under its ratchet cap (external review, Oct 2026: "no
- * headroom"). This cluster needed nothing from the editor — no state, no injected service — which is
- * what the v23.98 extraction (`admin-week-row-state.js`) named as the shape of a real seam. And it
- * carried a COPY of `formatClockInput`: the editor's formatter predated clock-input.js, whose header
- * explained the copy by the focus move. The focus move is wiring and stays here; the rule is no
- * longer restated, so the week grid and every other clock box cannot drift apart.
+ * This cluster needs nothing from the editor — no state, no injected service — the shape of a real seam (as
+ * `admin-week-row-state.js`). The focus move is wiring and stays here; the typing rule is clock-input.js's
+ * alone and never restated, so the week grid and every other clock box cannot drift apart.
  *
  * ── THE RE-ENTRY GUARD IS LOAD-BEARING ─────────────────────────────────────────────────────────
  *
- * Assigning to `value` inside an `input` listener fires ANOTHER `input` event on iOS Safari (not on
- * Android Chrome). Without `_formatting` the handler reformats its own output.
+ * Assigning to `value` inside an `input` listener fires ANOTHER `input` event on iOS Safari (not on Android
+ * Chrome). Without `_formatting` the handler reformats its own output.
  */
 
 import { shapeClockBoxInPlace, readClockBox, noteClockBoxBefore, isClockTime } from './clock-input.js';

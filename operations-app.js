@@ -117,14 +117,14 @@ export function init() {
         getIdToken: async () => { await sessionReady; return auth.currentUser?.getIdToken(); },
     });
 
-    // Brand-styled date pickers over the four upload date fields. AFTER the card inits above,
-    // which set each field's default value (today / next Saturday) that the trigger label reads.
-    // Every Operations date shares its line with a file button, so all four take the short month (owner,
-    // 24 Nov 2026 — date-picker.js → `shortLabel`): with it in full each card stacked its controls.
+    // Brand-styled date pickers over the four upload date fields, AFTER the card inits above, which set each
+    // field's default value (today / next Saturday) that the trigger label reads. Every Operations date
+    // shares its line with a file button, so all four take the short month (owner, 24 Nov 2026 —
+    // date-picker.js → `shortLabel`).
     initDatePickers(['huddleDate', 'circularDate', 'newsletterDate', 'rosterWeekEnding'], { shortMonth: true });
 
-    // ...and the app's own dropdown over the roster-type select, missed by the sweep that did the
-    // other six pages. It is disabled during a parse (fires no event — hence the observer).
+    // ...and the app's own dropdown over the roster-type select. It is disabled during a parse (fires no
+    // event — hence the observer).
     initSelectSheets([{ id: 'rosterType', title: 'Roster type' }], { createLightbox });
 
     // ============================================
@@ -186,14 +186,13 @@ export function init() {
         history.replaceState(history.state, '', location.pathname + location.search);
         followDeepLink(hash, false);   // on load each card's own first read (below) is the fresh one
     }
-    // ── A TAP ON AN OPEN PAGE IS NOT A BACK PRESS, AND LEAVES NO DEAD ENTRY (whole-app check, 17 Nov 2026) ──
-    // A notification tapped while Operations is open is a hash navigation of this page — as is a tap on
-    // the strip's links — and that fires `popstate` before `hashchange`. overlay.js reads every popstate
-    // as Android Back, so the tap closed whatever was open: "Reset password?" vanished under the
-    // admin's thumb. The tap's popstate is claimed here instead, and the history entry it pushed is taken
-    // back off (rewritten, it stayed behind as a Back press that did nothing). The Calendar's own hashes
-    // have done this since 10 Nov 2026 — calendar-huddle-viewer.js `_consumeHashEntry` has the argument,
-    // including why the card waits for the Back to land.
+    // ── A TAP ON AN OPEN PAGE IS NOT A BACK PRESS, AND LEAVES NO DEAD ENTRY ──
+    // A notification tapped while Operations is open is a hash navigation of this page — as is a tap on the
+    // strip's links — and that fires `popstate` before `hashchange`. overlay.js reads every popstate as
+    // Android Back, so the tap would close whatever was open ("Reset password?" vanishing under the admin's
+    // thumb). The tap's popstate is claimed here instead, and the history entry it pushed is taken back off
+    // (rewritten, it stays behind as a Back press that does nothing). calendar-huddle-viewer.js
+    // `_consumeHashEntry` has the argument, including why the card waits for the Back to land.
     registerPopInterceptor(() => Object.hasOwn(DEEP_LINK_CARDS, location.hash));
     window.addEventListener('hashchange', (e) => {
         let hash = '';

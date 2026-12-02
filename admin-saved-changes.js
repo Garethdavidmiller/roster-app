@@ -2,24 +2,24 @@
 /**
  * admin-saved-changes.js — the Saved Changes list: what has been recorded, and un-recording it.
  *
- * Its own module: the surface a manager uses to ANSWER A QUESTION (what is on record, this month),
- * whose editing is deletion — a different write path, with a different failure mode, from the grid's.
+ * Its own module: the surface a manager uses to ANSWER A QUESTION (what is on record, this month), whose
+ * editing is deletion — a different write path, with a different failure mode, from the grid's.
  *
  * ── THE ONE INVARIANT: IT MAY NOT CLAIM COMPLETENESS IT DOES NOT HAVE ───────────────────────────
  *
- * "All staff" is answered from a cache that may hold only the selected member. `coversAllStaff()` is
- * asked at RENDER time, not merely at the toggle: the toggle starts a load, and if it fails or is
- * still running, any later re-render would draw three rows labelled "(all staff)" — and a manager
- * asking "has anyone else booked that week?" would get no, and act on it. The same holds for ONE
- * member: an empty list for a member never read is "loading" or "couldn't load", not "no changes".
+ * "All staff" is answered from a cache that may hold only the selected member. `coversAllStaff()` is asked at
+ * RENDER time, not merely at the toggle: the toggle starts a load, and if it fails or is still running, any
+ * later re-render would draw three rows labelled "(all staff)" — and a manager asking "has anyone else booked
+ * that week?" would get no, and act on it. The same holds for ONE member: an empty list for a member never
+ * read is "loading" or "couldn't load", not "no changes".
  *
- * The renderers and permissions arrive through `initSavedChanges` rather than being imported, which
- * is what keeps this out of a cycle with the coordinator that wires it.
+ * The renderers and permissions arrive through `initSavedChanges` rather than being imported, which is what
+ * keeps this out of a cycle with the coordinator that wires it.
  *
- * A DELETE THAT LOWERS AN ALLOWANCE ASKS FIRST, AS THE WEEK GRID DOES (review, Nov 2026): deleting a
- * worked Boxing Day takes back its day in lieu, and the list let a balance fall below zero without a
- * word. Both controls ask `planAlDelete` (admin-al-week-save.js, the grid's own planner) and raise its
- * over-allowance bar, in its words, before deleting anything; "Save anyway" deletes.
+ * A DELETE THAT LOWERS AN ALLOWANCE ASKS FIRST, AS THE WEEK GRID DOES: deleting a worked Boxing Day takes
+ * back its day in lieu, and can leave a balance below zero. Both controls ask `planAlDelete`
+ * (admin-al-week-save.js, the grid's own planner) and raise its over-allowance bar, in its words, before
+ * deleting anything; "Save anyway" deletes.
  */
 
 import { escapeHtml, teamMembers } from './roster-data.js';
@@ -91,9 +91,11 @@ export function initSavedChanges(deps) {
     _initOverridesTable();
 }
 
-/** Clears the "show all staff" toggle and re-renders the table. Call when the selected member changes.
- *  A new member is a new list, so the month filter starts again from the role's default: applied on the
- *  first render only, one member with nothing this month left every later one on "All months". */
+/**
+ * Clears the "show all staff" toggle and re-renders the table. Call when the selected member changes. A new
+ * member is a new list, so the month filter starts again from the role's default — applied on the first
+ * render only, one member with nothing this month would leave every later one on "All months".
+ */
 export function resetTableMemberFilter() {
     _tableShowAllOverrides = false;
     const filter = document.getElementById('overridesMonthFilter');
@@ -264,10 +266,12 @@ async function _handleDelete(e) {
     await _deleteRow(btn, false);
 }
 
-/** One row's delete; `confirmed` when "Save anyway" answered its question (header), carrying what was on
- *  screen at the FIRST press — so the answer deletes what it was asked about, and a colleague's change
- *  that arrived while the question was open is still refused (review, 21 Nov 2026).
- *  @param {HTMLButtonElement} btn @param {boolean} confirmed @param {{ ids: string[], shown: any[] }} [atPress] */
+/**
+ * One row's delete; `confirmed` when "Save anyway" answered its question (header), carrying what was on
+ * screen at the FIRST press — so the answer deletes what it was asked about, and a colleague's change that
+ * arrived while the question was open is still refused.
+ *  @param {HTMLButtonElement} btn @param {boolean} confirmed @param {{ ids: string[], shown: any[] }} [atPress]
+ */
 async function _deleteRow(btn, confirmed, atPress) {
     // Signed out: say so, not "check your connection" — the write would be refused anyway.
     if (!auth.currentUser) { disarmConfirm(btn, '✕'); _sayList("⚠ You've been signed out — please sign in again.", 'error'); return; }

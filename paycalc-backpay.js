@@ -40,14 +40,13 @@ const LUMP_TAX_PAST = 'ℹ️ The lump sum was taxed in full on that payslip.';
 const LUMP_TAX_DUE = 'ℹ️ Tax and National Insurance come off the lump sum like any pay, so less than this reaches your bank. How much tax it costs depends on your tax code and your pay for the year so far.';
 /**
  * The pay award OFFERED for a tax year whose award is accepted but not yet on a payslip
- * (`ty.rateUnconfirmed`), as a percentage, KEYED BY THAT YEAR'S LABEL. It pre-fills the back-pay
- * card's "Pay rise %", so such a year opens with a live estimate.
+ * (`ty.rateUnconfirmed`), as a percentage, KEYED BY THAT YEAR'S LABEL, so a paid award's percentage cannot
+ * re-arm for whichever year is next flagged. It pre-fills the back-pay card's "Pay rise %", so such a year
+ * opens with a live estimate; a flagged year with no entry opens with the box blank and estimates nothing
+ * (invariant 1).
  *
- * Keyed by year (paycalc-2-23), so a paid award's percentage cannot re-arm for whichever year is next
- * flagged. A flagged year with no entry opens with the box blank and estimates nothing: invariant 1.
- *
- * EMPTY while no award is pending. When the NEXT award is announced, flag its tax year and add
- * `'<year>': <announced %>` here (docs/PAYCALC_REFERENCE.md → "When the NEXT award is announced").
+ * EMPTY while no award is pending. When the NEXT award is announced, flag its tax year and add `'<year>':
+ * <announced %>` here (docs/PAYCALC_REFERENCE.md → "When the NEXT award is announced").
  * @type {Readonly<Record<string, number>>}
  */
 const PENDING_AWARD_PCT = Object.freeze({});
@@ -141,8 +140,8 @@ export function _bpAwardTaxYear(fromPNum) {
 // ── BACK PAY CARD PRE-FILL ────────────────────────────────────────────────────
 
 /**
- * Pre-fill the Back Pay card inputs when it opens (initCardCollapse onToggle).
- * Returns the result of calcBackPay() so coordinator can update its BP state.
+ * Pre-fill the Back Pay card inputs when it opens (initCardCollapse onToggle). Returns calcBackPay()'s result
+ * so the coordinator can update its BP state.
  * @returns {{ bpAmount: number, bpVarAmount: number, bpPNum: number, bpIsEstimate: boolean, bpIncluded: boolean }}
  */
 export function prefillBackPay() {
@@ -229,13 +228,11 @@ export function prefillBackPay() {
 }
 
 // ── PERSISTENCE ───────────────────────────────────────────────────────────────
-// The card's figures autosave per member (bpKey(ty) — myb_pc_<slug>_bp_state_<year>) like every other
-// paycalc input, so the lump a member set up survives a reload.
-//
-// …but ONLY ONCE THE MEMBER HAS CHANGED IT (paycalc-2-6): until then the card holds only what the app
-// derives on every visit, and saving that meant merely OPENING the page wrote back-pay state — which
-// then counted as the member's own data in the transfer card, the "Replace your pay data?" dialog and
-// Settings. A year that already has a saved blob keeps being saved (healing and a deliberate clear).
+// The card's figures autosave per member (bpKey(ty) — myb_pc_<slug>_bp_state_<year>), so the lump a member
+// set up survives a reload — but ONLY ONCE THE MEMBER HAS CHANGED IT: until then the card holds only what the
+// app derives on every visit, and saving that would make merely OPENING the page write back-pay state, which
+// then counts as the member's own data (the transfer card, the "Replace your pay data?" dialog, Settings). A
+// year that already has a saved blob keeps being saved (healing and a deliberate clear).
 
 /** Award years whose card the MEMBER has changed in this page view. @type {Set<string>} */
 const _bpTouched = new Set();
@@ -284,19 +281,17 @@ function _saveBpState() {
 }
 
 /**
- * Restore the persisted card figures into the DOM (card may stay closed). Reads the VIEWED award
- * year's own blob (`bpKey(ty)`, one key per tax year), so there is no other year's state to discard.
- * Sets _lastAwardYear so the first card-open doesn't wipe the restored values.
+ * Restore the persisted card figures into the DOM (card may stay closed). Reads the VIEWED award year's own
+ * blob (`bpKey(ty)`), so there is no other year's state to discard. Sets _lastAwardYear so the first
+ * card-open doesn't wipe the restored values.
  *
- * Returns true when that year's blob was APPLIED — **even an all-blank one**: blank saved fields
- * mean the member deliberately cleared the card, and that choice must stick. The coordinator
- * treats false ("no saved state for this award year — a first visit, or a year never changed") as
- * the cue to compute the DEFAULT estimate automatically.
+ * Returns true when that year's blob was APPLIED — **even an all-blank one**: blank saved fields mean the
+ * member deliberately cleared the card, and that choice must stick. False ("no saved state for this award
+ * year") is the coordinator's cue to compute the DEFAULT estimate automatically.
  *
- * COULD NOT READ IS NOT NOTHING SAVED (paycalc-unread.js rule 1). A read storage REFUSED answers
- * 'unread': nothing is applied or prefilled, and nothing of the card is saved for that year until a
- * read of it works (`_saveBpState`). Taken for "nothing saved", the card was prefilled with the
- * default figures and the next recompute — its own read now working — saved them over the member's.
+ * COULD NOT READ IS NOT NOTHING SAVED (paycalc-unread.js rule 1). A refused read answers 'unread': nothing is
+ * applied or prefilled, and nothing of the card is saved for that year until a read of it works
+ * (`_saveBpState`) — else the default figures were saved over the member's by the next recompute.
  * @returns {boolean|'unread'} true if this award year's saved state was applied; 'unread' if it could not be read.
  */
 export function restoreBpState() {
@@ -379,12 +374,10 @@ export function raiseByPercent(oldVal, pct) {
 }
 
 /**
- * The plain-English STORY for the top of the back-pay card ("lead with the story, not the
- * controls"): the award's shape (which award, paid from which payslip, backdated to which 1 April)
- * and this member's figure. Rendered into #bpAwardScope by calcBackPay on every recompute.
- *
- * PURE — returns an HTML string. Every input is app-internal (tax-year labels, paydays, computed
- * amounts); no user-entered text passes through, so no escaping is needed.
+ * The plain-English STORY for the top of the back-pay card ("lead with the story, not the controls"): the
+ * award's shape (which award, paid from which payslip, backdated to which 1 April) and this member's figure.
+ * Rendered into #bpAwardScope by calcBackPay on every recompute. PURE — returns an HTML string; every input
+ * is app-internal (tax-year labels, paydays, computed amounts), so no escaping is needed.
  *
  * @param {{ label: string, fromDate: Date|null, payday: Date|null, pNum: number, amount: number,
  *           state: 'computed'|'manual'|'manual-empty'|'no-figures'|'needs-rate'|'empty-window'|'joined-after',
@@ -462,10 +455,9 @@ export function calcBackPay() {
   const _awardDecided  = !!_awardFromDate;
   const _periodDisplay = _awardDecided ? 'none' : 'block';
   const bpSel = /** @type {HTMLSelectElement} */ (document.getElementById('backPayPeriod'));
-  // A DECIDED award's paid-in payslip is deterministic and its selector HIDDEN, so DERIVE it here
-  // rather than trust a persisted value — one saved before an award-date MOVE (31 Jul → 28 Aug) stayed
-  // pinned to the old payslip with no control to fix it. The single choke point; _saveBpState heals
-  // the blob.
+  // A DECIDED award's paid-in payslip is deterministic and its selector HIDDEN, so DERIVE it here rather than
+  // trust a persisted value — one saved before an award-date move stayed pinned to the old payslip with no
+  // control to fix it. The single choke point; _saveBpState heals the blob.
   if (bpSel && _awardDecided) {
     // Rule 1 of the ladder (resolvePaidInPeriod) — `savedPNum` is deliberately not passed.
     const _tgt = resolvePaidInPeriod({
@@ -704,10 +696,9 @@ export function calcBackPay() {
       const { backPay, varPay } = _accrueBackPayPeriod({
         effContr:      getEffectiveContr(p),
         proRateFactor: getProRateFactor(p),
-        // Only the FIRST period in the window is ever a fraction: its shift weeks run back into
-        // March, and the award is backdated to 1 April (v21.79 — VAL-PAY-001, settled against the
-        // real payslip). Every later period returns 1.
-        // DELETE THIS LINE AND THE DEFECT RETURNS IN SILENCE: the accrual falls back to its
+        // Only the FIRST period in the window is ever a fraction: its shift weeks run back into March, and
+        // the award is backdated to 1 April (VAL-PAY-001, settled against the real payslip). Every later
+        // period returns 1. DELETE THIS LINE AND THE DEFECT RETURNS IN SILENCE: the accrual falls back to its
         // `== null ? 1` default with every unit test still green. Guarded by the rendered £ in
         // e2e/paycalc-backpay.spec.js ("...scales the first period of the award window").
         windowFactor:  awardWindowFactor(p, _backdateDate),

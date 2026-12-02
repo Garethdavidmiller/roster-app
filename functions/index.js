@@ -18,12 +18,9 @@
 const { onRequest } = require('firebase-functions/v2/https');
 const { defineSecret }  = require('firebase-functions/params');
 const { initializeApp } = require('firebase-admin/app');
-// M8: @anthropic-ai/sdk, mammoth and web-push are LAZY-required inside the one function that
-// each needs (parseRosterPDF / ingestHuddle DOCX branch / the push fan-out helpers) rather than
-// at module load, so a cold start of a function that doesn't use them (e.g. setupRosterAuth) does
-// not pay their load cost. Node caches the module after first require, so warm calls are free.
-// Only what THIS file still uses (parseRosterPDF); the document and
-// account domains import their own helper subsets in ./documents.js and ./auth-endpoints.js.
+// M8: @anthropic-ai/sdk, mammoth and web-push are LAZY-required inside the one function that each
+// needs, so a cold start of a function that does not use them (e.g. setupRosterAuth) does not pay
+// their load cost. Below: only what parseRosterPDF uses; each domain imports its own helpers.
 const {
     buildWeekDates,
     extractAIJson,
@@ -62,20 +59,17 @@ const VAPID_PRIVATE_KEY  = defineSecret('VAPID_PRIVATE_KEY');
 const VAPID_PUBLIC_KEY = 'BDycpNlvciF7kfUv3yxSQ0iRzWdi3BDZipNf-vk7QYaOSsbbIgb5FRSW9GrJlZJlmThoyQrbK0t9sd3hEdmhgSg';
 
 // Staff-facing URL — change here when the domain changes, push payloads update automatically.
-// CANONICAL: Firebase Hosting at the bare web.app origin (no sub-path). The app is also still
-// served from the GitHub Pages mirror at `garethdavidmiller.github.io/roster-app/`, but web.app
-// is now the primary install/notification target (v14.29).
-// This only sets the payload's path + hash; each device's service worker discards the origin and
-// re-bases the trailing page onto its OWN registration scope (see notificationclick in
-// service-worker.js). So a tap from a github.io install still lands on github.io, and a tap from
-// a web.app install lands on web.app — both resolve correctly regardless of this value's origin.
+// CANONICAL: Firebase Hosting at the bare web.app origin (no sub-path); the GitHub Pages mirror still
+// serves the app. This only sets the payload's path + hash: each device's service worker discards the
+// origin and re-bases the page onto its OWN registration scope (notificationclick, service-worker.js),
+// so a tap lands on whichever origin the app was installed from.
 // No trailing slash: the payloads (push-notices.js `hashPath`, pay-reminder.js) append `/#huddle` and `/paycalc.html`.
 const STAFF_SITE_URL = 'https://myb-roster.web.app';
 
 // The browser origins this app is served from — the CORS allowlist of EVERY endpoint a browser calls
-// (the admin endpoints, the document links, the public reset-request doorbell, Overtime), not only the
-// admin ones it was first written for. Each endpoint's own check is the real control (an ID token and
-// claim, or the doorbell's own limits); this is defence-in-depth against an arbitrary origin trying a call.
+// (the admin endpoints, the document links, the public reset-request doorbell, Overtime), despite the
+// name. Each endpoint's own check is the real control (an ID token and claim, or the doorbell's own
+// limits); this is defence-in-depth against an arbitrary origin trying a call.
 // Add any new hosting domain here, with the API key's referrer allowlist (CLAUDE.md → Project identity).
 const ADMIN_FUNCTION_ORIGINS = [
     'https://garethdavidmiller.github.io',
@@ -83,7 +77,7 @@ const ADMIN_FUNCTION_ORIGINS = [
     'https://myb-roster.firebaseapp.com',
 ];
 
-// Upload size caps — named once (were inline literals in both HTTP handlers).
+// Upload size caps — named once, for both HTTP handlers.
 const MAX_RAW_BODY_BYTES   = 28 * 1024 * 1024; // base64 request-body cap (bypasses JSON limit)
 const MAX_FILE_BYTES       = 20 * 1024 * 1024; // decoded file cap — MUST match storage.rules request.resource.size
                                                // (the roster upload form stops lower, at 10 MB, for the
@@ -93,10 +87,9 @@ const MAX_HUDDLE_HTML_CHARS = 200_000;         // converted-DOCX htmlContent cap
                                                // manual-upload cap of 250000 in firestore.rules huddles block)
 
 // Firestore write errors that can be raised AFTER the server actually committed (a timeout/transport
-// blip on an otherwise-successful write) — i.e. COMMIT-AMBIGUOUS. On these the Function must not
-// delete the just-uploaded Storage object (that would orphan a committed doc pointing at nothing);
-// the date-keyed set is idempotent, so a retry is safe. Admin SDK raises numeric gRPC codes; string
-// forms are included for safety. Mirrors the browser upload engine (documents-client.js) hardening.
+// blip) — COMMIT-AMBIGUOUS. On these the Function must not delete the just-uploaded Storage object
+// (that would orphan a committed doc pointing at nothing). The Admin SDK raises numeric gRPC codes;
+// string forms are included for safety. Mirrors documents-client.js.
 const _RETRIABLE_FIRESTORE_CODES = new Set([
     4, 10, 13, 14, 'deadline-exceeded', 'aborted', 'internal', 'unavailable',
     'DEADLINE_EXCEEDED', 'ABORTED', 'INTERNAL', 'UNAVAILABLE',
@@ -105,11 +98,11 @@ const _RETRIABLE_FIRESTORE_CODES = new Set([
 const _isRetriableFirestoreError = (err) => _RETRIABLE_FIRESTORE_CODES.has(err && err.code);
 
 // How long after a roster upload ARRIVES the model call must be over — every attempt, and the SDK's
-// waits between them (functions-core-7). The SDK's own default is ten minutes per attempt with two
-// retries, inside a function the platform ends at 120 s, so a stalled model was killed by the
-// PLATFORM: the admin saw the page's "Unexpected error" fallback instead of this handler's answer.
-// Sized to leave the post-model geometry re-wait (GEOMETRY_WAIT_BUDGET_MS) and the reply inside the
-// limit, and far above an ordinary read (~15 s). index-endpoints.test.mjs checks both directions.
+// waits between them (functions-core-7). The SDK's default is ten minutes per attempt inside a
+// function the platform ends at 120 s, so a stalled model would be killed by the PLATFORM and the admin
+// would see "Unexpected error" instead of this handler's answer. Sized to leave the geometry re-wait
+// (GEOMETRY_WAIT_BUDGET_MS) and the reply inside the limit, and far above an ordinary read (~15 s).
+// index-endpoints.test.mjs checks both directions.
 const PARSE_MODEL_DEADLINE_MS = 100_000;
 
 /**
@@ -121,12 +114,10 @@ const PARSE_MODEL_DEADLINE_MS = 100_000;
  */
 const readRawBody = (req, res, logTag) => readCappedBody(req, res, logTag, MAX_RAW_BODY_BYTES);
 
-// ── Document-and-notification domain — functions/documents.js ── builds ingestHuddle (handler:
-// ./huddle-ingest.js), getDocumentUrl, rotateDocumentLinks, the three onDocumentCreated triggers and the
-// three scheduled notices (pay reminder, timetable reminder, Error Log notification), with the shared
-// infrastructure, so the VAPID public key literal and STAFF_SITE_URL keep their one guarded home here. The
-// re-export names are the deploy contract. The generated roster rides in for the pay reminder (CEA and CES
-// only — an audience never taken from a request).
+// ── Document-and-notification domain — functions/documents.js ── built with the shared
+// infrastructure, so the VAPID public key literal and STAFF_SITE_URL keep their one guarded home here.
+// The re-export names are the deploy contract. The generated roster rides in for the pay reminder (an
+// audience never taken from a request).
 Object.assign(exports, buildDocumentEndpoints({
     HUDDLE_SECRET, VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
     readRawBody, isRetriableFirestoreError: _isRetriableFirestoreError,
@@ -210,10 +201,7 @@ exports.parseRosterPDF = onRequest(
             return;
         }
 
-        // ---- Read raw body ---- (readRawBody size-caps it; same pattern as ingestHuddle — an
-        // oversized upload is rejected before it is decoded, which could OOM the 512MiB instance;
-        // on v2 the body usually arrives pre-buffered as req.rawBody, and the streaming branch
-        // covers a runtime that hands over none).
+        // ---- Read raw body ---- (size-capped before it is decoded, which could OOM the instance).
         const base64Content = await readRawBody(req, res, 'parseRosterPDF');
         if (base64Content === null) return;   // helper already sent the 413/400 response
 
@@ -223,10 +211,8 @@ exports.parseRosterPDF = onRequest(
         }
 
         // ---- Validate the PDF ----
-        // Strip whitespace, then verify the body is genuinely base64 BEFORE decoding.
-        // Buffer.from(..., 'base64') silently ignores invalid characters rather than
-        // throwing, so a try/catch around it is dead code — an explicit charset check
-        // is the only real guard against garbage being sent to the AI.
+        // Buffer.from(..., 'base64') silently ignores invalid characters rather than throwing, so an
+        // explicit charset check is the only real guard against garbage being sent to the AI.
         const cleanBase64 = base64Content.replace(/\s/g, '');
         if (cleanBase64.length === 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(cleanBase64)) {
             res.status(400).json({ error: 'Body must be valid base64' });
@@ -252,19 +238,13 @@ exports.parseRosterPDF = onRequest(
 
         console.log(`[parseRosterPDF] PDF size: ${pdfBuffer.length} bytes`);
 
-        // ---- Build the 7 dates for this week (Sun → Sat) ----
-        // weekEnding is always a Saturday (validated above).
+        // ---- Build the 7 dates for this week: dates[0] Sunday … dates[6] the Saturday weekEnding ----
         const dates = buildWeekDates(weekEnding);
-        // dates[0] = Sunday, dates[6] = Saturday (= weekEnding)
 
-        // ---- Build the staff name list relevant to this roster type ----
-        // Staff names come from the teamMembers array that is embedded in the prompt.
-        // We only include names relevant to the roster type being parsed, so the AI
-        // doesn't accidentally match a CES name in a CEA document (or vice versa).
-        //
-        // Names are loaded from functions/roster-members.json, which is generated from
-        // roster-data.js by scripts/generate-roster-members.mjs. Run that script whenever
-        // a staff member joins or leaves. Verified in sync by sw-asset-check.test.mjs.
+        // ---- The staff names relevant to this roster type ----
+        // Only this type's names, so the AI cannot match a CES name in a CEA document (or vice versa).
+        // From functions/roster-members.json, generated by `npm run generate:roster-members`; held in
+        // sync by sw-asset-check.test.mjs.
         /** @type {Record<string, unknown>} keyed by the header the caller sent, so any key may be asked */
         const STAFF_NAMES = rosterMembers;
 
@@ -278,15 +258,11 @@ exports.parseRosterPDF = onRequest(
         const prompt = buildPdfPrompt(relevantNames);
 
         // ---- The geometry read (roster-geometry.js) ----
-        // Started here and AWAITED BEFORE THE MODEL as of v24.04, which is the whole of phase 2:
-        // when the PDF's drawn grid can place every member this roster covers, the model is handed
-        // cells that are already separated and never assigns a day at all. It cannot fail the
-        // request — `extractRosterGeometry` does not throw, and `awaitGeometryWithin` bounds the
-        // wait, so an unreadable grid costs the budget and falls through to the path below.
-        //
-        // THE COST OF MOVING IT: the extraction used to run inside the model's own latency for
-        // free, and now sits in front of it. Measured on the three real rosters, well under a
-        // second each against a model call of ~15s, which is the trade this buys the guarantee with.
+        // AWAITED BEFORE THE MODEL, which is the whole of phase 2: when the PDF's drawn grid can place
+        // every member this roster covers, the model is handed cells already separated and never
+        // assigns a day at all. It cannot fail the request — `extractRosterGeometry` does not throw,
+        // and `awaitGeometryWithin` bounds the wait, so an unreadable grid falls through to the path
+        // below. The cost: well under a second per real roster, in front of a ~15s model call.
         const geometryPromise = extractRosterGeometry(pdfBuffer);
         const geometryEarly = await awaitGeometryWithin(geometryPromise);
         const cellTable = buildCellTable(geometryEarly, relevantNames);
@@ -310,10 +286,9 @@ exports.parseRosterPDF = onRequest(
         if (refusedForWeek(geometryEarly)) return;
 
         // ---- Call Claude AI ----
-        // On the PDF path we pass the document itself so Claude reads the actual visual layout of
-        // the roster table, preserving column structure — far more reliable than extracting text
-        // first, which destroys the table and causes day-column misalignment. On the geometry path
-        // there is no table left to read: the cells arrive already placed, as text.
+        // On the PDF path the document itself, so the model reads the table's visual layout —
+        // extracting text first destroys the table and misaligns day columns. On the geometry path
+        // the cells arrive already placed, as text.
 
         /** The model's JSON (`extractAIJson`): `any` until the shape check below, and each layer after it checks what it reads. @type {any} */
         let parsed;
@@ -354,9 +329,8 @@ exports.parseRosterPDF = onRequest(
                 return;
             }
 
-            // Scan for the first text block rather than assuming content[0] is text —
-            // a leading non-text block (e.g. a thinking block) would otherwise yield
-            // '' and a spurious "unreadable response" 502.
+            // The first TEXT block, not content[0]: a leading non-text block (e.g. thinking) would
+            // yield '' and a spurious "unreadable response" 502.
             const responseText = (message.content.find(b => b.type === 'text') || {}).text || '';
             console.log(`[parseRosterPDF] Claude response length: ${responseText.length}`);
 
@@ -365,20 +339,17 @@ exports.parseRosterPDF = onRequest(
 
         } catch (err) {
             console.error('[parseRosterPDF] Claude AI call failed:', fieldsOf(err).message);
-            // The SDK's HTTP status, when the error carries one. `Number.isInteger` already implied a
-            // number; the `typeof` says so to the checker, so the comparisons below are on a number.
+            // The SDK's HTTP status, when the error carries one (the `typeof` below is for the checker).
             const aiStatus = fieldsOf(err).status;
-            // Distinguish JSON parse errors (bad AI output) from API errors
             if (err instanceof SyntaxError) {
                 res.status(502).json({ error: 'The AI returned an unreadable response — please try again' });
             } else if (modelDeadline && modelDeadline.aborted) {
                 res.status(502).json({ error: 'The AI service did not answer in time — please try again in a moment' });
             } else if (typeof aiStatus === 'number' && Number.isInteger(aiStatus) && aiStatus >= 400 && aiStatus < 500
                 && ![408, 409, 429].includes(aiStatus)) {
-                // A REFUSAL IS NOT AN OUTAGE (whole-app check, 10 Nov 2026). A retired model id, a
-                // setting the model rejects, a bad key: each fails identically every time, so "try
-                // again in a moment" sent the admin round a retry that cannot work. The SDK does
-                // not retry these either; 408/409/429 are the 4xx it does, and they stay below.
+                // A REFUSAL IS NOT AN OUTAGE. A retired model id, a setting the model rejects, a bad
+                // key: each fails identically every time, so "try again in a moment" would send the
+                // admin round a retry that cannot work. 408/409/429 are the 4xx the SDK retries, below.
                 res.status(502).json({ error: `The AI service refused the request (HTTP ${aiStatus}), so trying again will not help — the function log says why` });
             } else {
                 res.status(502).json({ error: 'Could not reach the AI service — please try again in a moment' });
@@ -388,9 +359,8 @@ exports.parseRosterPDF = onRequest(
 
         // ---- Validate the response shape ---- (each member an object keyed by day name)
         // `columnHeaders` IS REQUIRED ONLY ON THE LEGACY PATH: `buildCellPrompt` asks only for `{ parsed }`,
-        // and requiring headers rejected EVERY geometry-path upload — invisibly, since the only end-to-end
-        // test fails geometry open. Never synthesised: a fabricated ['Sun','Mon',…] would pass every check
-        // while standing for a table nobody read.
+        // so requiring headers would reject EVERY geometry-path upload. Never synthesised: a fabricated
+        // ['Sun','Mon',…] would pass every check while standing for a table nobody read.
         const geometryPath = cellTable.usable;
         if (!parsed || !Array.isArray(parsed.parsed)
             || (!geometryPath && !Array.isArray(parsed.columnHeaders))) {
@@ -399,12 +369,8 @@ exports.parseRosterPDF = onRequest(
         }
 
         // ---- Map columnHeaders to dates (server owns all date assignment) ----
-        // The AI only reads column headers left-to-right and cell values left-to-right.
-        // The server maps "Mon" → dates[1], "Sun" → dates[0], etc.
-        // Legacy path only: on the geometry path the day of every cell was decided by the grid, so
-        // there is no header row to map and nothing here to validate. `columnDates` feeds the log
-        // line below and nothing else — `buildSafeEntries` does the real date assignment from
-        // `headers`, a few lines down.
+        // Legacy path only: on the geometry path the grid decided every cell's day. `columnDates` feeds
+        // the log line and nothing else — `buildSafeEntries` assigns dates from `headers`, below.
         if (!geometryPath) {
             const { columnDates, error: colError } = mapColumnHeadersToDates(parsed.columnHeaders, dates);
             if (colError !== null) {   // null exactly when every header mapped (its JSDoc)
@@ -418,21 +384,16 @@ exports.parseRosterPDF = onRequest(
         // ---- Build safe entries — map named day keys to dated shifts ----
         // A day the model did not report — or reported as BLANK — is resolved by COLUMN, not by a
         // blanket default: Sunday is uncontracted so its blank means a rest day, and every other
-        // day goes to the review as unreadable. (v22.19 for the rule, v22.25 for the BLANK token
-        // that finally let the model tell us a cell was empty rather than deciding for us.) This
-        // comment said "any missing key is filled with 'RD'" — the pre-v22.19 behaviour.
-        // The geometry path's response has no `columnHeaders` — there was no table for the model to
-        // read them off. Its keys are the full day names the cell table stamped on every cell, and
-        // `headerToDayIndex` accepts those exactly as it accepts "Sun"/"Mon", so `buildSafeEntries`
-        // needs no special case beyond being told which spelling to expect.
+        // day goes to the review as unreadable.
+        // The geometry path's keys are the full day names the cell table stamped on every cell, which
+        // `headerToDayIndex` accepts exactly as it accepts "Sun"/"Mon".
         const headers = cellTable.usable ? CELL_DAY_LABELS : parsed.columnHeaders;
         const safeEntries = buildSafeEntries(parsed.parsed, headers, dates);
         // On the geometry path the server holds each cell's printed text, so an EMPTY read of a
-        // filled cell is a question, not the day's default — a worked Sunday read as BLANK became a
-        // rest day here and was never shown (whole-app review, H3; the rule is in roster-prompt.js).
+        // filled cell is a question, not the day's default (the rule is in roster-prompt.js).
         if (geometryPath) reviewBlankReadsOfFilledCells(safeEntries, parsed.parsed, cellTable.rows, dates);
         // …and a REST DAY read for a weekday cell the grid shows EMPTY is a question too — a blank
-        // weekday is never a rest day, and the witness cannot refuse one (test audit, 7 Nov 2026).
+        // weekday is never a rest day, and the witness cannot refuse one.
         if (geometryPath) reviewRestReadsOfEmptyCells(safeEntries, cellTable.rows, dates);
 
         if (safeEntries.length === 0) {
@@ -453,36 +414,31 @@ exports.parseRosterPDF = onRequest(
 
         // ---- Post-processing: validate Sunday values using sundayScan ----
         // Catches blank-misread-as-Monday (Case A) and RDW-stripped (Case B).
-        // The geometry path has a Sunday column BY CONSTRUCTION — the cell table stamps all seven
-        // day labels on every row — and its `sundayScan` is withheld above, so the correction below
-        // returns at once there. Reading `parsed.columnHeaders` unguarded threw a TypeError before v24.12.
-        // Through headerToDayIndex, the one header rule every other layer uses (import-server-3): an
-        // exact "sun"/"sunday" test here switched the repair off for a dated header ("Sun 30/08").
+        // The geometry path has a Sunday column BY CONSTRUCTION, and its `sundayScan` is withheld
+        // above, so the correction returns at once there (and `parsed.columnHeaders` is never read).
+        // Through headerToDayIndex, the one header rule every layer uses (import-server-3): an exact
+        // "sun"/"sunday" test would switch the repair off for a dated header ("Sun 30/08").
         const hasSundayColumn = geometryPath
             || parsed.columnHeaders.some((/** @type {unknown} */ h) => headerToDayIndex(h) === 0);
         // A Sunday it cannot repair is left for the grid below and settled after it (roster-sunday-repair.js).
         // The cross-check's picks go in too: a row the repair moves takes its picks with it.
         const disputedSundays = applySundayScanCorrections(safeEntries, sundayScan, hasSundayColumn, dates, _ccStats.choices);
 
-        // v22.16 flagged every plain-time Sunday here as UNREADABLE, on the premise that a
-        // genuinely worked Sunday carries an RDW marker on the paper roster. THREE REAL ROSTERS SAY
-        // OTHERWISE: 21 worked Sundays across the CEA, Supervisor and Dispatch sheets, not one of
-        // them marked, while all 10 RDW markers sit on Mon–Sat. RDW means "a REST DAY being
-        // worked"; Sunday is uncontracted, so its work is inherently overtime and the roster never
-        // labels it. The rule was removed at v22.19 — it would have sent every one of those 21 to
-        // review, and (worse) it fed the client's own circuit breaker an UNKNOWN where the strongest
-        // drift evidence had been. See experiments/roster-pdf-geometry/.
+        // DO NOT send an unmarked plain-time Sunday to review: real rosters never mark a worked Sunday
+        // (21 worked Sundays across three sheets, none marked; all 10 RDW markers on Mon–Sat), and such
+        // a rule would feed the client's circuit breaker an UNKNOWN where the strongest drift evidence
+        // is (.claude/rules/roster-import.md; experiments/roster-pdf-geometry/).
 
         // ---- THE FINAL GATE: the PDF's own grid (roster-geometry.js — ROADMAP "Roster import", phase 1)
         // ---- Runs LAST, on the repaired row; the only check not from the model. A claim in a physically
         // EMPTY cell is REFUSED (UNREADABLE, row reported for unticking); it only ever turns a value into
-        // UNKNOWN, so it cannot reverse a repair. Fails open, and says so in the response (a fail-open the
-        // admin cannot see is the v16.70 lesson). BOUNDED (`awaitGeometryWithin` says why the budget is on
-        // the wait): a timeout is `status: 'unavailable'`, stated on the review.
-        // ASK AGAIN IF THE EARLY WAIT GAVE UP, AND ONLY THEN: phase 2 awaits before the model call, and a
-        // timed-out early wait is the fail-open `wait-timeout` object while extraction still runs — reusing
-        // it lost both the geometry path and the witness on a slow PDF. Re-asked now, it has had the model
-        // call's seconds too (`settledGeometry`).
+        // UNKNOWN, so it cannot reverse a repair. Fails open, and says so in the response — a fail-open the
+        // admin cannot see is no defence. BOUNDED (`awaitGeometryWithin`): a timeout is
+        // `status: 'unavailable'`, stated on the review.
+        // ASK AGAIN IF THE EARLY WAIT GAVE UP, AND ONLY THEN: a timed-out early wait is the fail-open
+        // `wait-timeout` object while extraction still runs, and reusing it would lose both the geometry
+        // path and the witness on a slow PDF. Re-asked now, it has had the model call's seconds too
+        // (`settledGeometry`).
         // The witness still runs on the geometry path, where it should refuse NOTHING; a refusal there would
         // mean the halves disagree — worth hearing.
         const geometry = await settledGeometry(geometryEarly, geometryPromise);
@@ -498,8 +454,7 @@ exports.parseRosterPDF = onRequest(
         if (geoStats.refused.length) console.warn(`[parseRosterPDF] geometry witness REFUSED ${geoStats.refused.length} row(s): ${geoStats.refused.map(r => r.memberName).join(', ')}`);
 
         // ---- Filter to known staff names only ----
-        // The AI could hallucinate a name not in the prompt list — strip any entry
-        // whose memberName is not in the relevant staff list for this roster type.
+        // The AI could hallucinate a name not in the prompt list.
         const knownNamesSet = new Set(relevantNames);
         const filteredEntries = safeEntries.filter(e => knownNamesSet.has(e.memberName));
         if (filteredEntries.length < safeEntries.length) {
@@ -508,36 +463,30 @@ exports.parseRosterPDF = onRequest(
         }
 
         if (filteredEntries.length === 0) {
-            // safeEntries was non-empty but every entry was a hallucinated name not in the
-            // roster list — returning success here would show a blank review table as if the
-            // roster were empty. Treat it as a parse failure so the admin re-checks and retries.
+            // Every entry was a hallucinated name: success would show a blank review table as if the
+            // roster were empty, so it is a parse failure.
             res.status(502).json({ error: 'The AI returned only unrecognised names — check the roster type is correct and try again' });
             return;
         }
 
         console.log(`[parseRosterPDF] Returning ${filteredEntries.length} parsed members for week ${weekEnding}`);
 
-        // ---- Detect roster members ENTIRELY ABSENT from the AI output (Finding #3) ----
-        // The hallucinated-name filter above catches the FORWARD error (a returned name we don't know);
-        // this catches the REVERSE — a known member of this roster type the AI never emitted a row for.
-        // A dropped row is invisible in the review table (the member simply isn't listed), so a shift
-        // that should have been imported silently isn't. It can also be a legitimate absence (a leaver,
-        // a new starter not yet on the rota, or someone printed on a different page), so this is
-        // ADVISORY, never a hard failure: surface the names and let the admin judge against the PDF.
+        // ---- Detect roster members ENTIRELY ABSENT from the AI output ----
+        // The REVERSE of the hallucinated-name filter: a known member the AI never emitted a row for is
+        // invisible in the review table. It can also be a legitimate absence (a leaver, a new starter,
+        // someone printed on a different page), so this is ADVISORY: the admin judges against the PDF.
         const returnedNames = new Set(filteredEntries.map(e => e.memberName));
         const missingMembers = relevantNames.filter(n => !returnedNames.has(n));
         if (missingMembers.length) console.warn(`[parseRosterPDF] ${missingMembers.length} roster member(s) absent from the AI output: ${missingMembers.join(', ')}`);
 
-        // Cross-check status for the review UI (v16.70): 'complete' — every member was checked
-        // against the column re-read; 'partial' — some were; 'unavailable' — the AI omitted or
-        // garbled columnScan, so the independent check never ran (fail-open must not be invisible).
+        // Cross-check status for the review UI: 'complete' — every member was checked against the
+        // column re-read; 'partial' — some were; 'unavailable' — the AI omitted or garbled columnScan,
+        // so the independent check never ran (fail-open must not be invisible).
         // `checked` is counted over safeEntries (= _ccStats.total), so the denominator must be
-        // _ccStats.total too — NOT filteredEntries.length (safeEntries minus hallucinated names).
-        // Mixing them let a hallucinated row with strong column signal push the ratio to 'complete'
-        // while a real member went unchecked (v16.76 review fix). Advisory-only, but keep it honest.
-        // 'not-applicable' on the GEOMETRY path (v24.23): its prompt asks for no column re-read, so
-        // `checked` is always 0 there and every grid-placed read came back 'unavailable' — telling the
-        // admin to double-check by hand on exactly the path where the PDF's own grid placed each day.
+        // _ccStats.total too — NOT filteredEntries.length: mixing them lets a hallucinated row with
+        // strong column signal push the ratio to 'complete' while a real member went unchecked.
+        // 'not-applicable' on the GEOMETRY path: its prompt asks for no column re-read, and
+        // 'unavailable' would tell the admin to double-check by hand exactly where the grid placed each day.
         const crossCheck = geometryPath ? 'not-applicable'
             : _ccStats.checked === 0 ? 'unavailable'
             : _ccStats.checked >= _ccStats.total ? 'complete' : 'partial';
@@ -551,20 +500,17 @@ exports.parseRosterPDF = onRequest(
             missingMembers,
             // …and each one the model listed MORE THAN ONCE: one row stood, and the rest were skipped.
             duplicateMembers: repeatedMembers(parsed.parsed, relevantNames),
-            // The two candidate values for each cell the cross-check flagged (v19.32) — lets the
-            // review table offer a pick instead of a dead "couldn't read" row. Keyed
-            // "memberName|date"; keys for names filtered out above are harmless (never looked up).
+            // The two candidate values for each cell the cross-check flagged, offered as a pick. Keyed
+            // "memberName|date"; keys for names filtered out above are never looked up.
             choices: _ccStats.choices || {},
-            // The PDF's own grid (v22.31): whether the witness ran, and which rows it refused. A refused
-            // row starts unticked in the review — roster-alignment.js folds these names in beside the
-            // base-roster drift so the client has ONE wiring for "this row is a day out" — and the
-            // refused cells are already UNREADABLE in `parsed`.
-            // COUNTED OVER THE ROWS THE ADMIN WILL SEE, not over everything the model returned
-            // (v22.45). A hallucinated name has no physical row, so it can only ever be
-            // `unmatched` — it inflated the denominator and turned a fully-checked review into a
-            // "1 of 2 — check the rest carefully" banner about rows that had all been checked.
-            // `geometryCoverage` argues why recounting here is not the v16.76 mixing mistake the
-            // cross-check above deliberately avoids.
+            // The PDF's own grid: whether the witness ran, and which rows it refused. A refused row
+            // starts unticked in the review — roster-alignment.js folds these names in beside the
+            // base-roster drift, ONE wiring for "this row is a day out" — and its cells are already
+            // UNREADABLE in `parsed`.
+            // COUNTED OVER THE ROWS THE ADMIN WILL SEE: a hallucinated name has no physical row, so it
+            // can only be `unmatched`, and would turn a fully-checked review into a "1 of 2" banner.
+            // `geometryCoverage` argues why recounting here is not the denominator mixing the
+            // cross-check above avoids.
             geometry: { ...geometryCoverage(geoStats, filteredEntries.map(e => e.memberName)),
                 pagesRead: geometry.pagesRead, pagesRejected: geometry.pagesRejected },
             // …only for rows that survived the name filter above: a hallucinated name the witness
@@ -575,36 +521,25 @@ exports.parseRosterPDF = onRequest(
     }
 );
 
-// ── Firebase Auth account setup ──────────────────────────────────────────────
-// The ACCOUNT-AND-CREDENTIAL domain — setupRosterAuth, resetMemberPassword,
-// requestPasswordReset, getSignInStats and getAccountSetupGaps — lives in ./auth-endpoints.js, built here
-// with the shared infrastructure (same composition-root reasoning as the documents
-// domain above).
+// ── Firebase Auth account setup ── the ACCOUNT-AND-CREDENTIAL domain, ./auth-endpoints.js.
 Object.assign(exports, buildAuthEndpoints({
     VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL, ADMIN_FUNCTION_ORIGINS,
 }));
 
 
-// ── Overtime Availability ── The OVERTIME domain (createOvertimeWindow, autoCreateOvertimeWindows,
-// getOvertimeManagerOverview, getMyOvertimeState, submitOvertimeAvailability, withdrawOvertimeParticipant,
-// purgeExpiredOvertimeWindows) lives in ./overtime.js, its RULES in ./overtime-core.js. It is handed the
+// ── Overtime Availability ── ./overtime.js, its RULES in ./overtime-core.js. It is handed the
 // GENERATED `overtimeRoster` and `maxRosterYear` — never from a request body; WHO IS ASKED is
 // `selectParticipants`'.
 // PAUSED (owner, Nov 2026): with `overtimeEnabled: false` only the purge is exported, so a deploy removes the
 // five endpoints and the creator (OVERTIME_AVAILABILITY.md → "Paused").
 const overtime = buildOvertimeEndpoints({
     ADMIN_FUNCTION_ORIGINS, rosterMembers,
-    // The two Overtime notices (v21.47) — "you have been asked" and the deadline-morning reminder —
-    // go through sendTargetedPush to resolved member uids, never fanOutPush. The VAPID pair rides
-    // in like documents.js's; STAFF_SITE_URL only seeds the deep link, which each device's service
-    // worker re-bases onto its own scope.
+    // The two Overtime notices go through sendTargetedPush to resolved member uids, never fanOutPush.
     VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_URL,
     // The retention purge ARMS ITSELF ON A DATE (owner, 19 Sep 2026): it logs what it would remove and
-    // DELETES NOTHING UNTIL 1 DECEMBER 2026. Not 21 Nov — that is the FIRST EXPIRY (91 days after w/e 22
-    // Aug); arming then would delete the first window unlogged. The rule is `purgeArmedAt`
-    // (./overtime-core.js), its boundaries pinned in overtime-core.test.mjs.
-    // A FUNCTION, not a value read at module load: a warm instance outlives the date (`overtime.js` resolves
-    // it per invocation). Nothing anyone SEES changes: the read endpoints already omit expired windows.
+    // DELETES NOTHING UNTIL 1 DECEMBER 2026 (`purgeArmedAt`, ./overtime-core.js, which says why that date).
+    // A FUNCTION, not a value read at module load: a warm instance outlives the date (`overtime.js`
+    // resolves it per invocation).
     purgeArmed: purgeArmedAt,
 });
 Object.assign(exports, rosterMembers.overtimeEnabled === false ? { purgeExpiredOvertimeWindows: overtime.purgeExpiredOvertimeWindows } : overtime);

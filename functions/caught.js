@@ -5,14 +5,11 @@
  *
  * Under `strict` (functions/jsconfig.json) a caught value is `unknown`, which is the truth: JavaScript
  * lets anything be thrown, and the SDKs these handlers call throw Error objects carrying a `code`
- * (Firestore, Auth), a `status` (the Anthropic SDK) or a `statusCode` (web-push). Every catch here
- * read those fields straight off the value, which the checker rightly refuses on an `unknown`.
+ * (Firestore, Auth), a `status` (the Anthropic SDK) or a `statusCode` (web-push).
  *
  * The answer is ONE reading of them, not a cast in every catch: `fieldsOf(err).code` reads exactly
- * what `err.code` read for every OBJECT that can be thrown, and `undefined` for anything else. That
- * second half is the only place it can differ from the bare read, and only for a thrown `null` or
- * `undefined` — where `err.code` threw a TypeError out of the catch block and `err && err.code`
- * logged the `null` itself. No SDK called here throws either, so the difference is unreachable.
+ * what `err.code` reads for every OBJECT that can be thrown, and `undefined` for anything else — which
+ * differs from the bare read only for a thrown `null` or `undefined`, which no SDK called here throws.
  *
  * Every field is `unknown` on purpose. A caller that BRANCHES on one compares it (`=== 'auth/…'`),
  * and one that does arithmetic with it narrows it first (`Number.isInteger`), so the checker still

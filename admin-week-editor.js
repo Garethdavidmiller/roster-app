@@ -119,18 +119,16 @@ function getSundayOfWeek(dateStr) {
 /**
  * The week navigator's words — "19–25 Jul 2026", "30 Aug–5 Sep 2026", "27 Dec 2026–2 Jan".
  *
- * A DELIBERATE SHORT HELPER, the one surface date-format.js → `formatDayMonthYear` names as unable to fit
- * the full month (owner, 22 Nov 2026). Measured every week 2026–2030 in the real label: at 320px (a 120px
- * box) the full form would ellipsise 260 weeks of 261, or need THREE lines beside 44px arrows; at 375px
- * it ellipsised 70. The short form fits every week at 375px, and takes a second line at 320px rather than
- * an ellipsis (owner, 23 Nov 2026 — admin.css `.week-nav-label`; `e2e/responsive.spec.js`).
+ * A DELIBERATE SHORT HELPER, the one surface date-format.js → `formatDayMonthYear` names as unable to fit the
+ * full month (owner, 22 Nov 2026): measured over 2026–2030, the full form ellipsised 260 weeks of 261 at
+ * 320px and 70 at 375px. The short form fits every week at 375px, and takes a second line at 320px rather
+ * than an ellipsis (owner, 23 Nov 2026 — admin.css `.week-nav-label`; `e2e/responsive.spec.js`).
  *
  * Same-month ranges collapse and the en-dash is tight (a few pixels more cut the 📅 at 375px). Across New
- * Year it names the year it STARTS in, "27 Dec 2026–2 Jan" ("…2 Jan 2027" put 27 December in 2027; both
- * years measured 22px over the 375px box).
+ * Year it names the year it STARTS in, "27 Dec 2026–2 Jan" ("…2 Jan 2027" put 27 December in 2027).
  *
- * A WEEK IN THIS YEAR NAMES NO YEAR (owner, 29 Nov 2026): "29 Nov–5 Dec" on one line, which is how a
- * colleague says it. A week in any other year keeps its year, and so does the week across New Year.
+ * A WEEK IN THIS YEAR NAMES NO YEAR (owner, 29 Nov 2026): "29 Nov–5 Dec", as a colleague says it. A week in
+ * any other year keeps its year, and so does the week across New Year.
  * @param {Date} sunday @param {Date} saturday @param {number} [thisYear] the year it is now
  */
 export function shortWeekLabel(sunday, saturday, thisYear = new Date().getFullYear()) {
@@ -213,15 +211,16 @@ export function buildWeekGridInto(container, dateStr) {
         // TWO DAYS THAT TAKE NO CHANGE, refused at the pills with the reason in the row (backstop: checkDayRules):
         // before the start date, and an Other day or Spare turn on 25 or 26 December (owner; admin-day-pills.js).
         const beforeStart = isBeforeMemberStart(member, date);
-        // CHRISTMAS LEAVE — the Base roster column shows AL, as the Calendar does (christmas-leave.js), never
-        // the REST `getBaseShift` makes it, beside a Calendar reading AL (owner, 18 Nov 2026). Only the badge
-        // changes: every rule below reads `baseShift` (work there is RDW). The SAME resolver the Calendar uses.
+        // CHRISTMAS LEAVE — the Base roster column shows AL, as the Calendar does (christmas-leave.js, the
+        // SAME resolver), never the REST `getBaseShift` makes it (owner, 18 Nov 2026). Only the badge
+        // changes: every rule below reads `baseShift` (work there is RDW).
         const xmasDue   = isChristmasLeaveDay(member, date);
         const xmasShows = xmasDue ? resolveDayShift(existing ?? null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : '';
         const baseShown = xmasDue ? resolveDayShift(null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : baseShift;
         const xmasDay   = date.getDate() === 25 ? 'Christmas Day' : 'Boxing Day';
         // A Spare or an Other day saved here before they were refused is not drawn on the Calendar
-        // (`isOverrideDisplaySuppressed`), so the row says so, and how it goes: its pill is on for that one act.
+        // (`isOverrideDisplaySuppressed`), so the row says so, and how it goes: its pill is on for that one
+        // act.
         const hiddenKind = !isChristmasOrBoxingDay(dateISO) ? '' : existing?.type === 'spare_shift' ? 'Spare' : existing?.type === 'other' ? 'Other day' : '';
         const christmasNote = hiddenKind
                 ? `${xmasDay}: an old ${hiddenKind} entry is saved here but doesn’t show on the Calendar — select Other to remove it`
@@ -233,9 +232,9 @@ export function buildWeekGridInto(container, dateStr) {
             : '';
 
         // LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner, 30 Nov 2026): the Base roster column
-        // shows the PATTERN, so leave the weekly roster or a Change a Shift put on a rest day read as leave on
-        // that shift — and the leave sheet, which says it costs nothing, read as contradicting it. The record's
-        // own evidence (`contractEvidence`) is what `consumesEntitlement` reads, so the row says so too.
+        // shows the PATTERN, so such leave would read as leave on that shift, contradicting the leave sheet's
+        // "costs nothing". The record's own evidence (`contractEvidence`) is what `consumesEntitlement`
+        // reads, so the row says so too.
         const freeLeaveNote = existing?.type === 'annual_leave' && !isRestShift(baseShift) && !xmasDue && !isSunday(dateISO)
             && isContractedWorkOverride(contractEvidence(existing), baseShift) === false
             ? `This leave was saved over a rest day, not the ${/^\d\d:\d\d-\d\d:\d\d$/.test(baseShift) ? baseShift.replace('-', '–') : 'Spare day'} on the pattern, so it uses none of the allowance`
@@ -432,8 +431,8 @@ export function renderWeekGrid() {
     updateWeekNavLabel(dateStr ?? '');
 
     if (!memberName || !dateStr) {
-        // Somebody who cannot pick a member has their own — unless they left the roster while signed in, and
-        // admin-app.js cleared the selects: "Select a date above" was untrue there, with a date showing.
+        // Somebody who cannot pick a member has their own — unless they left the roster while signed in and
+        // admin-app.js cleared the selects, where "Select a date above" would be untrue with a date showing.
         const why = _canPickMember ? 'Select a staff member and date above to load the week.'
             : !memberName ? NOT_ON_ROSTER_LINE : 'Select a date above to load the week.';
         if (weekGrid) weekGrid.innerHTML = `<div class="week-empty">${why}</div>`;

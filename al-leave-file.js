@@ -206,10 +206,10 @@ export function leaveFileAgeDays(file, todayStr) {
 }
 
 /**
- * The LONDON calendar day an instant falls on, as 'YYYY-MM-DD', or null for one that is not an instant.
- * The clerks' save time is stored in UTC, and its first ten characters are the UTC day: a save made at
- * 00:30 on a summer night read as the day before (review, 15 Nov 2026). Through `Intl`, not an app
- * module, because this one loads in Node as well as the browser (header).
+ * The LONDON calendar day an instant falls on, as 'YYYY-MM-DD', or null for one that is not an instant. The
+ * clerks' save time is stored in UTC, and its first ten characters are the UTC day: a save made at 00:30 on a
+ * summer night would read as the day before. Through `Intl`, not an app module, because this one loads in
+ * Node as well as the browser (header).
  * @param {string} iso
  * @returns {string|null}
  */
@@ -479,8 +479,8 @@ const REFUSAL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 
     'October', 'November', 'December'];
 /**
  * A refusal's date in the words the leave card uses for a day ("Tue 24 February 2026", as `dayLabel` in
- * al-leave-words.js) — spelt here because this module imports no app module (whole-app review, 24 Nov
- * 2026). A date that is not a real one is quoted as it stands: it is what the refusal is about.
+ * al-leave-words.js) — spelt here because this module imports no app module. A date that is not a real one is
+ * quoted as it stands: it is what the refusal is about.
  * @param {string} s
  */
 function refusalDay(s) {

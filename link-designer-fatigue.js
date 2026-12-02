@@ -3,68 +3,55 @@
  * link-designer-fatigue.js — the ORR good-practice FATIGUE FACTORS, assessed against a link design.
  *
  * Source: ORR, *Good practice guidelines — Fatigue Factors*, December 2021 —
- * `orr.gov.uk/sites/default/files/2021-12/good-practice-guidelines-fatigue-factors.pdf`.
- * **TWENTY-FIVE rows** in six families: time of day (3), duty length (4), recovery time (3),
- * intervals between duties (3), cumulative (8), circadian phase shift (4). Twenty are numbered FF1
- * to FF20; the rest are FF8b and four rows the sheet attributes to MRSF rather than numbering.
+ * `orr.gov.uk/sites/default/files/2021-12/good-practice-guidelines-fatigue-factors.pdf`. **TWENTY-FIVE rows** in six
+ * families: time of day (3), duty length (4), recovery time (3), intervals between duties (3), cumulative (8),
+ * circadian phase shift (4). Twenty are numbered FF1 to FF20; the rest are FF8b and four rows the sheet attributes to
+ * MRSF. The count was read off the source — a disagreement between two counts is settled there, never by changing
+ * whichever is easier. Two MRSF rows are not interchangeable:
  *
- * The count was read off the source (Aug 2026), after the docs said 24 and the panel rendered 23 — a
- * disagreement between two numbers is settled by reading the source, never by picking whichever is
- * easier to change. The two MRSF rows added then are not interchangeable:
- *
- *   · **"More than 7 consecutive 8h shifts"** — the tightest consecutive-working rule on the page,
- *     and the one most likely to bite a link whose duties are around eight hours (FF11 allows 13
- *     shifts between 48h breaks; this allows 7).
- *   · **"More than 6 consecutive night or early shifts in a permanent pattern"** — not applicable to
- *     a link, which is a rotating pattern by construction, and rendered saying so. FF15 is its
- *     rotating counterpart, at a threshold of 4.
+ *   · **"More than 7 consecutive 8h shifts"** — the tightest consecutive-working rule on the page, most likely to bite
+ *   a link of roughly eight-hour duties (FF11 allows 13 shifts between 48h breaks; this allows 7).
+ *   · **"More than 6 consecutive night or early shifts in a permanent pattern"** — not applicable to a link, a rotating
+ *   pattern by construction, and rendered saying so. FF15 is its rotating counterpart, at 4.
  *
  * ── A COVER WEEK IS AN UNKNOWN, NOT A NO ────────────────────────────────────────────────────────
  *
- * A plain run scan ENDS a run at a spare day (no times, so it fails any predicate): FF15 once reported
- * a longest early-shift run of 3 with a green tick against a worst case of 6 over a threshold of 4.
- * FF10, FF15 and the 8h rule use `runLengthsWhere` (link-designer-design.js) — `workedRunLengths`'s spare-week
- * budget with the question as a parameter. Two boundaries make it honest rather than merely louder:
+ * A plain run scan ENDS a run at a spare day (no times), so FF15 once showed a green tick on a run of 3 whose worst
+ * case was 6 over a threshold of 4. FF10, FF15 and the 8h rule use `runLengthsWhere` (link-designer-design.js) —
+ * `workedRunLengths`'s spare-week budget with the question as a parameter. Two boundaries keep it honest rather than
+ * merely louder:
  *
- *   · **four, never seven.** Counting a whole cover week fuses the blocks either side (the live
- *     roster read 15 against a true 9).
- *   · **extend, never create** (`requireMatch`): otherwise FF10 reports a run of four made entirely of
- *     unknowns on a design with no duty over twelve hours — a finding about nothing.
+ *   · **four, never seven.** Counting a whole cover week fuses the blocks either side (the live roster read 15 against
+ *   a true 9).
+ *   · **extend, never create** (`requireMatch`): otherwise FF10 reports a run made entirely of unknowns on a design
+ *   with no duty over twelve hours.
  *
- * Where the worst case and the certain figure differ, the row says both: a number the reader cannot
- * take apart is either over-trusted or discounted.
+ * Where the worst case and the certain figure differ, the row says both: a number the reader cannot take apart is
+ * either over-trusted or discounted.
  *
- * WHY THIS IS ITS OWN MODULE, and what it deliberately does NOT do.
+ * WHAT THIS MODULE DELIBERATELY DOES NOT DO.
  *
- * 1. **It reports factors PRESENT. It does not pass or fail a design.** The ORR is explicit that
- *    these "are not prescriptive limits, but the more a working pattern features these fatigue
- *    factors, the greater the likely need to assess and control potential fatigue risks". A tool
- *    that rendered them red/green would misrepresent the guidance it is quoting. The escalation the
- *    ORR sets out — justify why the factor cannot be avoided, minimise it, then assess and control
- *    the residual risk — is a human process this module feeds, not one it performs.
+ * 1. **It reports factors PRESENT. It does not pass or fail a design.** The ORR: these "are not prescriptive limits,
+ *    but the more a working pattern features these fatigue factors, the greater the likely need to assess and control
+ *    potential fatigue risks". Red/green would misrepresent the guidance; the ORR's escalation (justify, minimise,
+ *    assess the residual risk) is a human process this module feeds.
  *
- * 2. **The greatest risk here is FALSE ASSURANCE**, not a missing rule. A design showing no findings
- *    and being read as approved is worse than no tool at all on a safety-adjacent matter. So every
- *    rule reports its status explicitly — including the ones that are CLEAR and the ones that are
- *    NOT APPLICABLE — rather than silently contributing nothing. Silence must never be the same
- *    shape as compliance.
+ * 2. **The greatest risk is FALSE ASSURANCE**, not a missing rule: a design showing no findings read as approved is
+ *    worse than no tool. So every rule reports its status explicitly — CLEAR and NOT APPLICABLE included. Silence must
+ *    never be the same shape as compliance.
  *
- * 3. **Unavoidable factors are STANDING characteristics, not findings.** Every 06:20 duty on this
- *    link is an FF2 early start, so FF2 describes the operation rather than the proposal. Flagging
- *    half the rotation on every design is how a check gets ignored; it is reported with a count and
- *    marked `standing`.
+ * 3. **Unavoidable factors are STANDING characteristics, not findings.** Every 06:20 duty is an FF2 early start,
+ *    describing the operation rather than the proposal; flagging half the rotation on every design is how a check gets
+ *    ignored, so it is counted and marked `standing`.
  *
- * 4. **A rule whose reading is not ORR's own is marked `confirm: true`** so the UI can say so. The
- *    owner checked MRSF's 7×8h, FF17, FF18 and FF19 against ORR's Managing rail staff fatigue (Aug
- *    2024) on 28 Sep 2026, and only FF19 keeps it — its reading is the owner's choice and more lenient
- *    than ORR's wording (see the row).
+ * 4. **A rule whose reading is not ORR's own is marked `confirm: true`** so the UI says so. The owner checked MRSF's
+ *    7×8h, FF17, FF18 and FF19 against ORR's Managing rail staff fatigue (Aug 2024) on 28 Sep 2026; only FF19 keeps it
+ *    — its reading is the owner's and more lenient than ORR's wording (see the row).
  *
- * Hours caveat: SPARE days carry no times, so they add nothing to a count of long duties, and on
- * the duties the rota fixes they add no hours to the 55-hour row either. `hoursAreFloor` says
- * whether a design has a spare day at all, so the UI can say so rather than imply precision — and
- * not say it of a design whose figures are exact. The 55-hour row's VERDICT is not taken on that
- * floor: like every run here, it is taken on a cover week's worst case (`worstHoursInAny7Days`),
- * and the row states both figures.
+ * Hours caveat: SPARE days carry no times, so they add nothing to a count of long duties or to the fixed-duty hours.
+ * `hoursAreFloor` says whether a design has a spare day at all, so the UI does not imply precision — nor deny it to a
+ * design whose figures are exact. The 55-hour VERDICT is not taken on that floor but on a cover week's worst case
+ * (`worstHoursInAny7Days`), and the row states both.
  */
 
 import { DAYS, DAY_LONG, ROTATING_LINES, startMinutes, dutyMinutes, runDesignChecks, MIN_REST_MINUTES, worstCaseWorkedRun, runLengthsWhere, SPARE_WORKED_DAYS, spareDrawsOnFour, isRest, CONTRACTED_HOURS_PER_WEEK, hmFromHours } from './link-designer-design.js';
@@ -93,10 +80,9 @@ export { isRest };
 export function isWorked(s) { return !isRest(s); }
 
 /**
- * Duty length in minutes, or null when the value carries no times (RD / SPARE / unparseable).
- *
- * A duty whose end is at or before its start has run past midnight, so it gains 24h — `endMinutesAbs`
- * in link-designer-design.js, the ONE place that rule lives (ignoring the case reports a NEGATIVE duty length).
+ * Duty length in minutes, or null when the value carries no times (RD / SPARE / unparseable). An end at or before the
+ * start has run past midnight and gains 24h — `endMinutesAbs` in link-designer-design.js, the ONE place that rule lives
+ * (ignoring it gives a NEGATIVE length).
  * @param {unknown} shift
  */
 // Lives in link-designer-design.js beside `endMinutesAbs`, re-exported here: a second copy is precisely the
@@ -116,9 +102,8 @@ export function isVeryEarlyStart(shift) {
 }
 
 /**
- * Does this duty cover any part of 00:00–05:00 (FF1 "night shift")?
- * A CEA link should never produce one; the rule exists so that a design which somehow acquires a
- * night duty says so loudly instead of quietly scoring well on the night-shift factors.
+ * Does this duty cover any part of 00:00–05:00 (FF1 "night shift")? A CEA link should never produce one; the rule
+ * exists so a design that somehow acquires a night duty says so loudly instead of scoring well on the night factors.
  * @param {unknown} shift
  */
 export function coversNightWindow(shift) {
@@ -133,9 +118,9 @@ export function coversNightWindow(shift) {
 }
 
 /**
- * Flatten a design into the circular sequence a PERSON experiences: line 1 Sun→Sat, line 2 Sun→Sat,
- * and so on, wrapping from the last line back to the first. Every fatigue rule here reads that
- * sequence, because the factors are about a person's pattern, not about a line.
+ * Flatten a design into the circular sequence a PERSON experiences: line 1 Sun→Sat, line 2 Sun→Sat, …, wrapping from
+ * the last line to the first. Every fatigue rule reads this, because the factors are about a person's pattern, not a
+ * line.
  * @param {Object} patterns
  * @param {number} [lines=ROTATING_LINES]
  */
@@ -149,23 +134,21 @@ export function toSequence(patterns, lines = ROTATING_LINES) {
 }
 
 /**
- * Longest run of worked days that is NOT broken by a 48-hour break.
+ * Longest run of worked days NOT broken by a 48-hour break (FF11: "more than 13 consecutive shifts without a 48h
+ * break") — not the same as `runDesignChecks`' longest run of consecutive days.
  *
- * FF11 says "more than 13 consecutive shifts without a 48h break" — which is NOT the same as the
- * longest run of consecutive worked days that `runDesignChecks` already reports. A SINGLE rest day
- * is not COUNTED as a 48h break: two rest days together are, and always give more than 48 hours off.
- * One alone usually gives less — not always (an early finish before it and a late start after can
- * leave 49h 10m), so the detail never says it "is not a 48h break". Counting pairs only can OVERSTATE
- * a run, never understate it — the safe direction for a fatigue check. So six on / one off / six on
- * is a 12-shift run for FF11 and two separate 6-day runs for the existing check.
+ * A SINGLE rest day is not COUNTED as a 48h break; two together always are. One alone usually gives less (not always:
+ * an early finish then a late start can leave 49h 10m), so the detail never says it "is not a 48h break". Counting
+ * pairs only can OVERSTATE a run, never understate it — the safe direction. Six on / one off / six on is a 12-shift run
+ * for FF11 and two 6-day runs for the existing check.
  * @param {Array<{shift: any}>} seq
  */
 export function longestRunBetween48hBreaks(seq) {
     const n = seq.length;
     if (!n) return 0;
-    // Shifts in the whole cycle — the cap on the answer. A SPARE week contributes four, not seven (or
-    // the cap would re-admit the over-count); the four are Monday to Saturday, and a spare Sunday is
-    // overtime on top, adding one (`spareDrawsOnFour`).
+    // Shifts in the whole cycle — the cap on the answer. A SPARE week contributes four, not seven (else the cap
+    // re-admits the over-count): Monday to Saturday, and a spare Sunday is overtime on top, adding one
+    // (`spareDrawsOnFour`).
     const spareWeeks = new Set();
     let spareSundays = 0;
     for (let i = 0; i < n; i++) {
@@ -176,9 +159,8 @@ export function longestRunBetween48hBreaks(seq) {
     const workedTotal = seq.filter(x => isWorked(x.shift) && x.shift !== 'SPARE').length
         + spareWeeks.size * SPARE_WORKED_DAYS + spareSundays;
 
-    // Does a 48h break exist ANYWHERE in the rotation? If not, the person never gets one, and the
-    // answer is every worked day in the cycle — recurring forever. Capping at the sequence LENGTH
-    // would both count rest days as shifts and imply the run ends (the six-on/one-off/six-on test).
+    // Is there a 48h break ANYWHERE? If not, the run is every worked day in the cycle, recurring forever. Capping at
+    // the sequence LENGTH would count rest days as shifts and imply the run ends.
     let has48 = false;
     for (let i = 0; i < n && !has48; i++) {
         if (isRest(seq[i].shift) && isRest(seq[(i + 1) % n].shift)) has48 = true;
@@ -194,15 +176,12 @@ export function longestRunBetween48hBreaks(seq) {
         const idx = i % n;
         const s = seq[idx].shift;
         if (s === 'SPARE') {
-            // A spare week is FOUR duties, and its three rest days need not be adjacent — so in the
-            // worst case it supplies NO 48h break while adding four shifts. Four, and no reset, is
-            // the honest ceiling (seven inflates the run; a break would deflate it).
+            // A spare week is FOUR duties, its three rest days not necessarily adjacent — so at worst it supplies NO
+            // 48h break while adding four shifts. Four, and no reset, is the honest ceiling.
             //
-            // Keyed on the UNMODDED index, so the second lap — which measures a run wrapping the
-            // cycle end — gets its own budget: next time round it is a fresh spare week. Sharing it
-            // would silently truncate exactly the wrapping run the lap is for.
-            //
-            // The four are Monday to Saturday; a spare SUNDAY is overtime that spends none of them.
+            // Keyed on the UNMODDED index, so the second lap (the run wrapping the cycle end) gets its own budget;
+            // sharing it would silently truncate exactly the run the lap is for. A spare SUNDAY is overtime and spends
+            // none of the four.
             const line = Math.floor(i / 7);
             const used = spent.get(line) || 0;
             const drawsOnFour = spareDrawsOnFour(i);
@@ -230,9 +209,8 @@ export function longestRunBetween48hBreaks(seq) {
 }
 
 /**
- * Longest run of consecutive worked days, wrapping — delegated to `worstCaseWorkedRun` in
- * link-designer-design.js so there is ONE reading of what a spare week costs a person. A named export for
- * this module's vocabulary; it must never grow its own copy of the rule.
+ * Longest run of consecutive worked days, wrapping — delegated to `worstCaseWorkedRun` (link-designer-design.js) so
+ * there is ONE reading of what a spare week costs a person. It must never grow its own copy of the rule.
  * @param {Array<{shift:any}>} seq
  */
 export function longestWorkedRun(seq) {
@@ -258,13 +236,11 @@ export function longestRunOf(seq, pred) {
 /**
  * FF8b — blocks of consecutive early starts followed by fewer than 2 rest days.
  *
- * INTERPRETATION: a "block" is two or more consecutive early starts. A single early start followed
- * by one rest day is not what the factor is describing, and counting it would fire on almost every
- * design. Returns the offending blocks so the UI can name them.
+ * INTERPRETATION: a "block" is two or more consecutive early starts; counting a single early start then one rest day
+ * would fire on almost every design. Returns the offending blocks so the UI can name them.
  *
- * CIRCULAR, like every other rule here: a scan from index 0 cuts a block straddling the wrap point
- * into two blocks of one, reported as nothing. The rotation has no start, so the scan begins at the
- * first NON-early day and laps once from there.
+ * CIRCULAR: a scan from index 0 cuts a block straddling the wrap into two blocks of one, reported as nothing. So the
+ * scan begins at the first NON-early day and laps once.
  * @param {Array<{shift:any, line:number, day:string}>} seq
  */
 export function earlyBlocksWithShortRecovery(seq) {
@@ -301,11 +277,9 @@ export function earlyBlocksWithShortRecovery(seq) {
 }
 
 /**
- * Maximum hours worked in any rolling 7-day window, on the duties the rota FIXES.
- *
- * A FLOOR, not an estimate: SPARE contributes zero because it carries no times. MRSF's threshold is
- * 55h in a 7-day period; the row's verdict is taken on `worstHoursInAny7Days`, and this is the half of
- * the row that is certain.
+ * Maximum hours worked in any rolling 7-day window, on the duties the rota FIXES. A FLOOR, not an estimate (SPARE
+ * carries no times). MRSF's threshold is 55h in 7 days; the verdict is taken on `worstHoursInAny7Days`, and this is the
+ * certain half of the row.
  * @param {Array<{shift:any}>} seq
  */
 export function maxHoursInAny7Days(seq) {
@@ -313,8 +287,8 @@ export function maxHoursInAny7Days(seq) {
 }
 
 /**
- * The same rolling week in whole MINUTES. A 55-hour verdict is taken on minutes, never on the
- * rounded hours: 55h 02m rounds to 55.0, and "more than 55" asked of 55.0 says no.
+ * The same rolling week in whole MINUTES. The 55-hour verdict is taken on minutes, never rounded hours: 55h 02m rounds
+ * to 55.0, and "more than 55" asked of 55.0 says no.
  * @param {Array<{shift:any}>} seq
  */
 function maxMinutesInAny7Days(seq) {
@@ -329,11 +303,10 @@ function maxMinutesInAny7Days(seq) {
 }
 
 /**
- * What one worked day of a cover week counts for in the 55-hour worst case: a quarter of the
- * contracted week — 8h 45m. A cover week IS the contracted week, Monday to Saturday (`weeklyHours`
- * counts it as one, owner), and it is worked as four duties, so a quarter each is the app's own
- * reading of the week rather than a figure chosen for this row. Its Sunday is overtime of unknown
- * length on top, and counts the same: one assumption, stated on the row, rather than two.
+ * What one worked day of a cover week counts for in the 55-hour worst case: a quarter of the contracted week — 8h 45m.
+ * A cover week IS the contracted week, Monday to Saturday (`weeklyHours` counts it as one, owner), worked as four
+ * duties, so this is the app's own reading rather than a figure chosen for the row. Its Sunday is overtime of unknown
+ * length on top, and counts the same: one stated assumption, not two.
  */
 export const COVER_DUTY_MINUTES = CONTRACTED_HOURS_PER_WEEK * 60 / SPARE_WORKED_DAYS;
 
@@ -341,19 +314,17 @@ export const COVER_DUTY_MINUTES = CONTRACTED_HOURS_PER_WEEK * 60 / SPARE_WORKED_
 export const COVER_DUTY_WORDS = `a quarter of the contracted week (${hmFromHours(COVER_DUTY_MINUTES / 60)})`;
 
 /**
- * Maximum hours in any rolling 7-day window at a cover week's WORST (17 Nov 2026) — the reading
- * every run in this module takes ("A cover week is an unknown, not a no", link-designer.md); the
- * floor above reads CLEAR on designs that cross 55 when a cover week falls badly.
+ * Maximum hours in any rolling 7-day window at a cover week's WORST — the reading every run in this module takes ("A
+ * cover week is an unknown, not a no", link-designer.md); the floor above reads CLEAR on designs that cross 55 when a
+ * cover week falls badly.
  *
- * Here a spare day is a duty of `COVER_DUTY_MINUTES`, with the same two bounds the run
- * rules keep: a cover week works FOUR of Monday to Saturday (`spareDrawsOnFour`), placed as badly
- * as the window allows, and its Sunday is worked on top. Asking each window for its own worst is
- * exact for a maximum, for the reason `worstCaseWorkedRun` gives: no two windows need one week's
- * placement at once. And any four days a window can reach lie inside one block of four, so this is
- * the pack's block-placement worst too.
+ * A spare day is a duty of `COVER_DUTY_MINUTES`, with the run rules' two bounds: FOUR of Monday to Saturday
+ * (`spareDrawsOnFour`), placed as badly as the window allows, plus its Sunday. Each window's own worst is exact for a
+ * maximum (as `worstCaseWorkedRun` argues: no two windows need one week's placement at once), and any four days a
+ * window can reach lie in one block of four, so this is the pack's block-placement worst too.
  *
- * The budget is keyed on the UNMODDED position, as FF11's is: a window that laps the rotation
- * meets the next week of a line, which has four duties of its own.
+ * Keyed on the UNMODDED position, as FF11's is: a window that laps the rotation meets the next week of a line, with
+ * four duties of its own.
  * @param {Array<{shift:any}>} seq
  * @returns {number} hours, to one decimal
  */
@@ -382,8 +353,8 @@ function worstMinutesInAny7Days(seq) {
 }
 
 /**
- * Minutes as the 55-hour row prints them: hours to one decimal, gaining a second only where one
- * decimal would read 55 beside a figure that is over it — 55h 02m prints as 55.03, never as 55.
+ * Minutes as the 55-hour row prints them: one decimal, gaining a second only where one would read 55 beside a figure
+ * over it — 55h 02m prints as 55.03, never 55.
  * @param {number} mins
  */
 function _hours55(mins) {
@@ -394,11 +365,9 @@ function _hours55(mins) {
 /**
  * FF19 — successive shift start times varying by more than 2 hours.
  *
- * INTERPRETATION, NOT SETTLED: counted only WITHIN a block of consecutive working days. A rest day
- * between two duties gives time to adjust, so treating them as "successive shifts" would inflate the
- * count on any pattern with scattered rest days. The stricter reading (count across rest days too)
- * roughly triples the figure on the current link. **Confirm which reading applies before relying on
- * the number.**
+ * INTERPRETATION, NOT SETTLED: counted only WITHIN a block of consecutive working days — a rest day gives time to
+ * adjust, and counting across it inflates the figure on any pattern with scattered rest days (roughly triple on the
+ * current link). **Confirm which reading applies before relying on the number.**
  * @param {Array<{shift:any, line:number, day:string}>} seq
  */
 export function startTimeJumps(seq, thresholdMinutes = 120) {
@@ -418,13 +387,9 @@ export function startTimeJumps(seq, thresholdMinutes = 120) {
 }
 
 /**
- * FF17 — backward rotation.
- *
- * Counted as steps within a working block where the next duty starts EARLIER than the one before it
- * — ORR's own definition (Managing rail staff fatigue, Aug 2024, 7.68), settled by the owner on
- * 28 Sep 2026 (see the FF17 row). A forward-rotating pattern moves later through the week. Reported as
- * a count of backward steps against forward steps, so the pattern's overall direction is visible
- * rather than asserted.
+ * FF17 — backward rotation: steps within a working block where the next duty starts EARLIER — ORR's own definition
+ * (Managing rail staff fatigue, Aug 2024, 7.68), settled by the owner on 28 Sep 2026. Reported as backward against
+ * forward steps, so the overall direction is visible rather than asserted.
  * @param {Array<{shift:any, line:number, day:string}>} seq
  */
 export function rotationDirection(seq) {
@@ -446,17 +411,15 @@ export function rotationDirection(seq) {
  *             value?:number|string, threshold?:number|string, detail?:string, confirm?:boolean}} FatigueResult */
 
 /**
- * What a cover week can add to a run in the worst case — one clause, so every row that qualifies a
- * figure says it the same way. Its four duties are Monday to Saturday, and its Sunday can be worked
- * on top as overtime (`spareDrawsOnFour`).
+ * What a cover week can add to a run at worst — one clause, so every qualifying row says it the same way. Four duties
+ * Monday to Saturday, plus a Sunday as overtime (`spareDrawsOnFour`).
  */
 const COVER_WEEK_ADDS = `a cover week can supply up to ${SPARE_WORKED_DAYS} more on Monday to Saturday, and one on its `
     + 'Sunday as overtime, whose times are not yet assigned';
 
 /**
- * The sentence a spare-aware run owes its reader: the worst case is the number on screen, so say how
- * much of it is certain and where the rest came from. Written once because three rows need it and a
- * fourth will; silent when there is nothing to qualify, so a design with no cover week reads clean.
+ * The sentence a spare-aware run owes its reader: the worst case is on screen, so say how much is certain and where the
+ * rest came from. Silent when there is nothing to qualify, so a design with no cover week reads clean.
  * @param {number} worst @param {number} certain @param {string} what
  */
 function _spareCaveat(worst, certain, what) {
@@ -479,9 +442,9 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     patterns = patterns || {};
     const seq = toSequence(patterns, lines);
     const timed = seq.filter(x => startMinutes(x.shift) !== null);
-    // Hours are a FLOOR only where a spare day is counted at zero (the header's caveat) — never the
-    // constant `true`, which told an exact design its "real totals are higher". A worked cell with no
-    // readable time also counts zero; the hours row names those, and an import refuses them.
+    // Hours are a FLOOR only where a spare day counts zero (the header's caveat) — never the constant `true`, which
+    // told an exact design its "real totals are higher". A worked cell with no readable time also counts zero; the
+    // hours row names those, and an import refuses them.
     const hoursAreFloor = seq.some(x => x.shift === 'SPARE');
 
     /** @type {FatigueResult[]} */
@@ -498,10 +461,9 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
             : 'No duty reaches into 00:00–05:00. Customer Experience Ambassadors (CEAs) do not work nights.' });
 
     const earlies = seq.filter(x => isEarlyStart(x.shift));
-    // The opening is the DESIGN's window, not a fixed 06:20. `standing` means "from the operation, not
-    // from this design" (point 3 above), true only while the opening itself falls in 05:00–07:00;
-    // opened earlier or later, these starts are this design's own and count as `present`. Three
-    // sentences, one per case.
+    // The opening is the DESIGN's window, not a fixed 06:20. `standing` means "from the operation, not this design"
+    // (point 3), true only while the opening falls in 05:00–07:00; otherwise these starts are this design's own and
+    // count as `present`. One sentence per case.
     const opens = normaliseWindow(win).monSat.start;
     const opensMin = windowMinutes(opens);
     const opensEarly = opensMin !== null && opensMin >= EARLY_FROM && opensMin < EARLY_TO;
@@ -523,8 +485,8 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
         status: veryEarly.length ? 'present' : 'clear', value: veryEarly.length });
 
     // ── Duty length ──────────────────────────────────────────────────────────
-    // NOT APPLICABLE and CLEAR are different answers: with a very early duty present but none over 8h
-    // this is CLEAR, or it contradicts the FF3 row above, which counted those same duties.
+    // NOT APPLICABLE and CLEAR are different answers: a very early duty present but none over 8h is CLEAR, or it
+    // contradicts the FF3 row, which counted those same duties.
     const veryEarlyOver8 = veryEarly.filter(x => (dutyMinutes(x.shift) ?? 0) > 8 * 60);
     add({ code: 'FF4', family: 'Duty length', title: 'Very early shift (before 05:00) over 8h', threshold: '8h',
         status: veryEarlyOver8.length ? 'present' : (veryEarly.length ? 'clear' : 'n/a'),
@@ -565,10 +527,9 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
                 : '') });
 
     // ── Cumulative ───────────────────────────────────────────────────────────
-    // FF10 and FF15 measure runs with `runLengthsWhere`, never a plain scan, and `requireMatch`: see
-    // the header ("A cover week is an unknown, not a no").
-    // A 12-HOUR shift is twelve hours or more: "more than twelve" never fired on exactly-12h days,
-    // the commonest 12h duty there is.
+    // FF10 and FF15 use `runLengthsWhere` with `requireMatch`, never a plain scan (the header's "A cover week is an
+    // unknown, not a no"). A 12-HOUR shift is twelve hours or more: "more than twelve" never fired on exactly-12h days,
+    // the commonest 12h duty.
     const is12h = (/** @type {unknown} */ s) => (dutyMinutes(s) ?? 0) >= 12 * 60;
     const runs10 = runLengthsWhere(seq, is12h, { requireMatch: true });
     const ff10 = runs10.length ? Math.max(...runs10) : 0;
@@ -586,10 +547,9 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     add({ code: 'MRSF', family: 'Cumulative', title: 'More than 12 consecutive day shifts',
         status: consec > 12 ? 'present' : 'clear', value: consec, threshold: 12 });
 
-    // THE VERDICT IS ON A COVER WEEK'S WORST CASE (17 Nov 2026), as every run above is — on the floor,
-    // Balanced V6 read CLEAR at 50.9 while a cover week falling badly comes to over 60. The figure shown
-    // is the worst case, the floor beside it in the sentence, as `_spareCaveat` does for a run. Both are
-    // MINUTES first: the verdict is never asked of a rounded figure (`_hours55`).
+    // THE VERDICT IS ON A COVER WEEK'S WORST CASE, as every run above is — on the floor a design read CLEAR at 50.9
+    // while a badly falling cover week took it over 60. The worst case is shown, the floor beside it (as `_spareCaveat`
+    // does). Both MINUTES first: the verdict is never asked of a rounded figure (`_hours55`).
     const floor7 = maxMinutesInAny7Days(seq), worst7 = worstMinutesInAny7Days(seq), over55 = worst7 > 55 * 60;
     // The cover week's duties, from the constant and in ONE clause for both sentences.
     const coverDuties = `its ${SPARE_WORKED_DAYS} duties on Monday to Saturday`;
@@ -603,12 +563,10 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
 
     // ── THE ORR SHEET'S OTHER TWO MRSF ROWS (see the header) ────────────────
 
-    // "More than 7 consecutive 8h shifts" — read as EIGHT HOURS OR MORE, the direction that reports
-    // rather than stays quiet (a nine-hour duty is not less fatiguing; "exactly 8h" would silence the
-    // row on this link). Settled by the owner on 28 Sep 2026, so no `confirm`.
-    // `runLengthsWhere`, NOT `longestRunOf` — the difference is the whole row: a plain scan treats a
-    // cover week as a BREAK, and the default design read 5 with a green tick against a worst case of 8
-    // over a threshold of 7.
+    // "More than 7 consecutive 8h shifts" — read as EIGHT HOURS OR MORE, the direction that reports rather than stays
+    // quiet ("exactly 8h" would silence the row on this link). Settled by the owner on 28 Sep 2026, so no `confirm`.
+    // `runLengthsWhere`, NOT `longestRunOf`: a plain scan treats a cover week as a BREAK, and the default design read 5
+    // with a green tick against a worst case of 8 over a threshold of 7.
     const runs8 = runLengthsWhere(seq, s => (dutyMinutes(s) ?? 0) >= 8 * 60, { requireMatch: true });
     const eightPlus = runs8.length ? Math.max(...runs8) : 0;
     const certain8 = longestRunOf(seq, s => (dutyMinutes(s) ?? 0) >= 8 * 60);
@@ -624,19 +582,17 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
             + ' An 8h shift is read as eight hours or more (confirmed 28 Sep 2026): a nine-hour duty is no less'
             + ' tiring than an eight-hour one.' });
 
-    // "More than 6 consecutive night or early shifts in a permanent pattern". NOT APPLICABLE to a
-    // link (a rotating pattern by construction; FF15 is its rotating counterpart), and it renders
-    // saying so rather than being left out: not-applicable, clear and standing are three different
-    // answers and none of them is silence.
+    // NOT APPLICABLE to a link (rotating by construction; FF15 is its rotating counterpart), and rendered saying so:
+    // not-applicable, clear and standing are three answers and none is silence.
     add({ code: 'MRSF', family: 'Cumulative', title: 'More than 6 consecutive night or early shifts in a permanent pattern',
         status: 'n/a', value: 'rotating pattern',
         detail: 'This link is a rotating pattern, so the permanent-pattern rule does not apply. '
             + 'FF15 above is the rotating equivalent, and its threshold is lower (4).' });
 
     // ── Circadian phase shift ────────────────────────────────────────────────
-    // FF17 SETTLED 28 Sep 2026: ORR's Managing rail staff fatigue (Aug 2024, 7.68) defines backward
-    // rotation as starting a shift earlier than the previous one and forward as later, and asks for
-    // forward-rotating patterns (7.67) — the step count below is that definition, applied per step.
+    // FF17 SETTLED 28 Sep 2026: ORR (Managing rail staff fatigue, Aug 2024, 7.68) defines backward rotation as starting
+    // earlier than the previous shift and forward as later, and asks for forward rotation (7.67) — the step count is
+    // that definition, applied per step.
     const rot = rotationDirection(seq);
     add({ code: 'FF17', family: 'Circadian', title: 'Backward rotating pattern',
         status: rot.backward > rot.forward ? 'present' : 'clear',
@@ -645,14 +601,12 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
 
     // FF18 — THE CADENCE IS STANDING, THE STEP IS EXTRA INFORMATION.
     //
-    // NEVER HARDCODE THIS STATUS (it was, twice, in this module). The row reports THIS design's
-    // week-to-week step — typical, worst, and how many boundaries exceed 2h (the ORR's own FF19
-    // threshold) — by the same `scoreOrder` the line-order switches optimise. It stays `standing` when
-    // measurable, never `present` above some figure: the ORR gives no threshold for FF18, and inventing
-    // one is the pass/fail rendering this panel must never produce. A design with no timed line has no
-    // measurable step and claims nothing: `n/a`.
-    // Lines 1..lines, like every other rule here — NOT the keys the design carries: a design saved at an
-    // older, longer rotation stores surplus lines. A missing line is unmeasurable, not skipped.
+    // NEVER HARDCODE THIS STATUS (it was, twice). The row reports THIS design's week-to-week step — typical, worst, and
+    // boundaries over 2h (ORR's FF19 threshold) — by the same `scoreOrder` the line-order switches optimise. It stays
+    // `standing` when measurable, never `present` above a figure: ORR gives no FF18 threshold, and inventing one is the
+    // pass/fail rendering this panel must never produce. No timed line: no measurable step, `n/a`.
+    // Lines 1..lines, NOT the design's keys: a design saved at an older, longer rotation stores surplus lines. A
+    // missing line is unmeasurable, not skipped.
     const ff18Order = Array.from({ length: lines }, (_, i) => String(i + 1));
     const adj = scoreOrder(patterns, ff18Order);
     // Measurable iff at least one BOUNDARY actually produced a step — an empty design must never report
@@ -661,11 +615,10 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     // NOT-APPLICABLE only when no line carries a time at all: a part-built design whose drawn lines are
     // not NEIGHBOURS (1, 3, 5) measures no boundary but stays `standing`, saying why.
     const anyTimed = timed.length > 0;
-    // FF18 SETTLED 28 Sep 2026 (owner, on ORR's text): ORR's concern is how OFTEN a person's shift type
-    // changes — rapid (about two days per shift type) or slow (about 21) rotation "may be preferable to
-    // a rotating shift pattern that changes about once a week" (Managing rail staff fatigue, Aug 2024,
-    // 7.68). A weekly link changes about once a week by construction, so the row stays `standing` for
-    // every link; the week-to-week step above is kept as extra information, not as the definition.
+    // FF18 SETTLED 28 Sep 2026 (owner, on ORR's text): ORR's concern is how OFTEN shift type changes — rapid (about two
+    // days) or slow (about 21) rotation "may be preferable to a rotating shift pattern that changes about once a week"
+    // (7.68). A weekly link changes about once a week by construction, so the row is `standing` for every link; the
+    // step above is extra information, not the definition.
     add({ code: 'FF18', family: 'Circadian', title: 'Rotating pattern of about a week',
         status: stepMeasurable || anyTimed ? 'standing' : 'n/a',
         value: stepMeasurable
@@ -680,11 +633,10 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
                 ? `No two neighbouring lines both carry start times yet, so the week-to-week step cannot be measured. The ${lines}-line weekly cadence still applies.`
                 : `No line carries a start time, so the week-to-week step cannot be measured. The ${lines}-line weekly cadence still applies.` });
 
-    // FF19 keeps `confirm` deliberately (28 Sep 2026). The owner chose this reading — a rest day resets it
-    // — because ORR's literal wording ("avoid consecutive duties with large variations in start times",
-    // Managing rail staff fatigue, 7.71) counts across rest days, and on that reading every link with early
-    // and late weeks has the factor, so it would stop telling designs apart. The reading is the owner's,
-    // not ORR's, and an assessing manager should see that — which is what the flag is for.
+    // FF19 keeps `confirm` deliberately (28 Sep 2026). The owner chose this reading (a rest day resets it) because
+    // ORR's literal wording ("avoid consecutive duties with large variations in start times", 7.71) counts across rest
+    // days, and then every link with early and late weeks has the factor, so it stops telling designs apart. The
+    // reading is the owner's, not ORR's, and an assessing manager should see that.
     const jumps = startTimeJumps(seq);
     add({ code: 'FF19', family: 'Circadian', title: 'Successive start times varying by more than 2 hours', confirm: true,
         status: jumps.length ? 'present' : 'clear', value: jumps.length, threshold: '2h',
@@ -697,19 +649,16 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
         ['FF14', 'More than 4 consecutive nights in a rotating pattern'],
         ['FF16', 'More than 3 consecutive night shifts over 8h'], ['FF20', 'First night shift'],
     ]) {
-        // FAMILY IS 'Night shifts', not 'Night (not applicable)': the family is a heading, and whether
-        // it APPLIES is per-row `status` — a verdict in the name would print an all-clear over rows
-        // that had turned `present`.
+        // FAMILY IS 'Night shifts', not 'Night (not applicable)': the family is a heading, and whether it APPLIES is
+        // per-row `status` — a verdict in the name would print an all-clear over rows that turned `present`.
         add({ code, family: 'Night shifts', title,
             status: nights.length ? 'present' : 'n/a',
             detail: nights.length ? 'A night duty is present, so this factor now needs assessing.' : undefined });
     }
 
-    // FF13 IS the short-turnaround check, so the rule is read from runDesignChecks rather than
-    // reimplemented — the two must never disagree about the same design.
-    //
-    // Never hardcode a status here (a hardcoded `clear` put FF13's GREEN TICK beneath an amber 6h25m
-    // turnaround) — if a factor cannot be computed, it does not get a tick.
+    // FF13 IS the short-turnaround check, so it is read from runDesignChecks, never reimplemented — the two must never
+    // disagree. Never hardcode a status (a hardcoded `clear` put FF13's green tick beneath an amber 6h25m turnaround):
+    // a factor that cannot be computed gets no tick.
 
     const ff13 = runDesignChecks(patterns, lines).turnarounds;
     const worst = Math.min(...ff13.map(t => t.restMinutes));   // read only when there is one
@@ -727,9 +676,8 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     return {
         results,
         present: results.filter(r => r.status === 'present').length,
-        // Counted SEPARATELY from `present`, never added to it: a standing characteristic of the
-        // operation (every 06:20 duty is an FF2 early) is not a finding about this design, and one
-        // combined total would say that it was.
+        // Counted SEPARATELY from `present`, never added: a standing characteristic of the operation is not a finding
+        // about this design, and one combined total would say it was.
         standing: results.filter(r => r.status === 'standing').length,
         confirmNeeded: results.filter(r => r.confirm).length,
         hoursAreFloor,

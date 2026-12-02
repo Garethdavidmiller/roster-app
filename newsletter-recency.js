@@ -4,39 +4,36 @@
  *
  * ── WHY IT EXISTS (owner, 14 Nov 2026) ───────────────────────────────────────────────────────────
  *
- * No newsletter came out between July and November, and the menu went on offering July's issue as
- * "the latest", so the button was hidden by hand (v26.07, a switch). The owner then asked for it to
- * hide itself once the latest issue is a month or more old, and come back with the next upload. This
- * is that rule. The button follows the data rather than a setting somebody has to remember to change
- * (the pattern is called DERIVED STATE: the screen is worked out from the facts, never stored beside them).
+ * With no newsletter for months, the menu offered an old issue as "the latest". The owner asked for the
+ * button to hide itself once the latest issue is a month or more old, and come back with the next upload. The
+ * button follows the data rather than a setting somebody must remember to change (DERIVED STATE: the screen
+ * is worked out from the facts, never stored beside them).
  *
  * ── THE RULE ─────────────────────────────────────────────────────────────────────────────────────
  *
- * An issue is recent for SIX WEEKS from its issue date: the date the admin picks when uploading, which
- * is also how the latest is found (`orderBy('date', 'desc')`, documents-client.js `latestIn`), so the
- * button can never be judged on one issue and open another. Six weeks, not four: a monthly newsletter
- * that came out a few days late would otherwise vanish for those days every month. An issue dated
- * after today is recent. A date that cannot be read is not.
+ * An issue is recent for SIX WEEKS from its issue date: the date the admin picks when uploading, which is
+ * also how the latest is found (`orderBy('date', 'desc')`, documents-client.js `latestIn`), so the button can
+ * never be judged on one issue and open another. Six weeks, not four: a monthly newsletter a few days late
+ * would otherwise vanish for those days every month. An issue dated after today is recent. A date that cannot
+ * be read is not.
  *
  * ── WHERE THE ANSWER COMES FROM ──────────────────────────────────────────────────────────────────
  *
- * The CALENDAR asks, once per load, the moment its documents open (calendar-app.js, on
- * `calendarAuthReady` and through the same gate a tap passes), and the answer is kept on this device
- * for every page: the latest issue's DATE, never a yes or no. So an answer kept from yesterday still
- * ages correctly today, offline included, and the button goes on its own at six weeks with no read
- * at all. Only the Calendar asks because it is the page every member opens first and the home of the
- * documents, and because a read on every page would land inside the windows where the browser tests
- * count reads exactly (e2e/overtime.spec.js expects four). The drawer re-reads this answer every time
- * it opens (nav-panel.js; its document row is nav-latest-doc.js), and an Operations upload from this device counts as an answer at once
- * (`noteNewsletterUploaded`), so the admin sees the button come back as soon as they upload.
+ * The CALENDAR asks, once per load, the moment its documents open (calendar-app.js, on `calendarAuthReady`
+ * and through the same gate a tap passes), and the answer is kept on this device for every page: the latest
+ * issue's DATE, never a yes or no. So a kept answer still ages correctly today, offline included, and the
+ * button goes on its own at six weeks with no read at all. Only the Calendar asks: it is the page every
+ * member opens first and the home of the documents, and a read on every page would land inside the windows
+ * where the browser tests count reads exactly (e2e/overtime.spec.js expects four). The drawer re-reads this
+ * answer every time it opens (nav-panel.js; its document row is nav-latest-doc.js), and an Operations upload
+ * from this device counts as an answer at once (`noteNewsletterUploaded`).
  *
- * A device that has never asked shows NO button. Offering an issue nobody has dated is the fault this
- * exists to stop, and the next Calendar load fixes it. A failed read changes nothing: the device keeps
- * what it knew. Where storage is refused (iOS private browsing) the answer is held in memory for the
- * page instead, so the Calendar still shows the button it has just been told about.
+ * A device that has never asked shows NO button — offering an issue nobody has dated is the fault this exists
+ * to stop, and the next Calendar load fixes it. A failed read changes nothing. Where storage is refused (iOS
+ * private browsing) the answer is held in memory for the page instead.
  *
- * Pure apart from `ls.js`: no DOM, no Firebase. The read is handed in (`fetchLatest`), so the rule,
- * the memory and the check are all unit-tested in Node (newsletter-recency.test.mjs).
+ * Pure apart from `ls.js`: no DOM, no Firebase. The read is handed in (`fetchLatest`), so the rule, the
+ * memory and the check are unit-tested in Node (newsletter-recency.test.mjs).
  */
 import { lsGet, lsSet } from './ls.js';
 
@@ -97,9 +94,8 @@ export function latestNewsletterDate() {
 }
 
 /**
- * Should the ☰ menu offer the Marylebone Newsletter now? Asked by the drawer as it is drawn and
- * every time it opens. (The Calendar's sign-in card asked too, for the staff PIN's line, until the PIN
- * was retired on 23 Nov 2026.)
+ * Should the ☰ menu offer the Marylebone Newsletter now? Asked by the drawer as it is drawn and every time it
+ * opens.
  * @param {Date} [now]
  * @returns {boolean}
  */
@@ -118,11 +114,10 @@ export function recordLatestNewsletter(issueDate) {
 }
 
 /**
- * This device has just uploaded an issue (Operations). The latest is now at least this one, so it is
- * kept unless the device already knows a later one: an older issue filed for the record must not
- * stand in for a newer one, and would hide a button that should show. The card hands over the newest
- * date it knows — the upload's own, or the newer issue its receipt has just read (doc-upload.js) — so a
- * device that has never asked is not left knowing only the old issue it filed.
+ * This device has just uploaded an issue (Operations). The latest is now at least this one, so it is kept
+ * unless the device already knows a later one: an older issue filed for the record must not stand in for a
+ * newer one. The card hands over the newest date it knows — the upload's own, or the newer issue its receipt
+ * has just read (doc-upload.js).
  * @param {string} issueDate  'YYYY-MM-DD'
  */
 export function noteNewsletterUploaded(issueDate) {

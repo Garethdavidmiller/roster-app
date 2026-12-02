@@ -221,11 +221,11 @@ const ADDING = ['add', 'add-swapped', 'add-over-absence', 'add-over-shift'];
  * A REMOVAL LANDED ONLY IF IT WAS SENT: it leaves no mark, only absent rows — which a manager's cancellation
  * can also leave, and an Undo would then restore cancelled leave. So a removal counts only on a day in
  * `attempted` (al-leave-save.js); none without it.
- * NOR, IN A REFUSED PART, ONE THE READ CANNOT TELL WAS THE SAVE'S (30 Nov 2026): a part commits whole, so the
- * evidence is a record of the SAME part (`saveParts`) still carrying the mark. Without one the removal is
- * left out — it stays removed; only the Undo loses it.
- * AND THE SAME FOR A PART A STOP CUT OFF (1 Dec 2026): `unconfirmed` names its days; its removals need the
- * same evidence; its adds prove themselves by their own mark (`landedAs`).
+ * NOR, IN A REFUSED PART, ONE THE READ CANNOT TELL WAS THE SAVE'S: a part commits whole, so the evidence is a
+ * record of the SAME part (`saveParts`) still carrying the mark. Without one the removal is left out — it
+ * stays removed; only the Undo loses it.
+ * AND THE SAME FOR A PART A STOP CUT OFF: `unconfirmed` names its days; its removals need the same evidence;
+ * its adds prove themselves by their own mark (`landedAs`).
  * @param {{ plans: PersonPlan[], recordsByName: Map<string, any[]>, savedBy: string, uploadId: string,
  *           kinds?: string[], exclude?: Map<string, string[]>, attempted?: Map<string, string[]>,
  *           unconfirmed?: Map<string, string[]> }} a  `uploadId`: with none, nothing landed
@@ -265,12 +265,12 @@ const markedBy = (r, id) => typeof id === 'string' && id !== '' && !!r && r.uplo
 
 /**
  * The upload log's fields, all but the server's `savedAt`. Null when there is nothing to record — no day in
- * line, none removed, no allowance set — or more than a log may hold: the rules would refuse it, and the receipt
- * says so instead. A Save that only removed leave, or only set allowances, holds nothing in line and is still
- * recorded, or it would have no Undo (review, 1 Dec 2026; firestore.rules accepts it from v27.76).
- * `removed`, `fromAbsence`, `removedReplaced`, `fromShift` and `allowances` go on every log, `[]` when there are none,
- * and `startedAt`, when the Save began (`planUndo` goes from it where it is earlier than `savedAt`) — the page always
- * gives one; a value that is not a real date is left off, as on a log from before it.
+ * line, none removed, no allowance set — or more than a log may hold: the rules would refuse it, and the
+ * receipt says so instead. A Save that only removed leave, or only set allowances, holds nothing in line and
+ * is still recorded, or it would have no Undo (firestore.rules accepts it).
+ * `removed`, `fromAbsence`, `removedReplaced`, `fromShift` and `allowances` go on every log, `[]` when there
+ * are none, and `startedAt`, when the Save began (`planUndo` goes from it where it is earlier than `savedAt`)
+ * — the page always gives one; a value that is not a real date is left off, as on a log from before it.
  * @param {{ file: import('./al-leave-file.js').LeaveFile, inLine: string[], added: string[], removed?: string[], fromAbsence?: string[], removedReplaced?: string[],
  *           fromShift?: string[], allowances?: string[], savedBy: string, appVersion: string, startedAt?: Date|null }} a
  * @returns {Omit<UploadLog, 'savedAt'>|null}
@@ -341,9 +341,9 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
         if (m && TIMED_SHIFT.test(m[2])) shiftOf.set(m[1], m[2]);
     }
     // What each removed day's leave replaced (above): only an entry that parses. One naming a day not in
-    // `removed` is never read — the restore below asks this only of `removed`'s own
-    // keys — so it can never put back a day the Save did not remove (mutation check, 29 Nov 2026: a
-    // filter on `removed` here decided nothing, and went).
+    // `removed` is never read — the restore below asks this only of `removed`'s own keys — so it can never
+    // put back a day the Save did not remove (mutation-checked: a filter on `removed` here would decide
+    // nothing).
     /** @type {Map<string, string>} */ const replacedOf = new Map();
     for (const entry of Array.isArray(log.removedReplaced) ? log.removedReplaced : []) {
         const m = /^(.+\|\d{4}-\d{2}-\d{2})\|([a-z_]+)$/.exec(typeof entry === 'string' ? entry : '');

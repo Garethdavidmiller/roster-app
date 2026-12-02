@@ -1,35 +1,23 @@
 // @ts-check
 /**
- * calendar-drawer.js — the Calendar's menu (the shared drawer), built for whoever is signed in
- * WHEN IT IS BUILT, and able to be built again.
+ * calendar-drawer.js — the Calendar's menu (the shared drawer), built for whoever is signed in WHEN IT IS
+ * BUILT, and able to be built again.
  *
- * ── WHY THIS IS ITS OWN MODULE ───────────────────────────────────────────────────────────────────
- *
- * The drawer is set up as the page loads, BEFORE access is decided, so that a locked visitor still
- * has it (the guides, the documents, About). Everything in it that depends on who is signed in — the
- * page pills a member may open, the name and initials in its footer, Sign out, the bell, and which
- * opens the usage counters leave out — is fixed at that moment by `initNavPanel`. Until v26.40 that
- * did not matter: a member who signed in on the Calendar reloaded it, and the reload built the drawer
- * again for them.
- *
- * Signing in WITHOUT the reload (v26.40, `finishSignIn` in calendar-access.js)
- * needs a way to rebuild it in place. The rest of the app already has one: `resetNavPanel()` then `initNavPanel()`
- * again, which the Overtime page uses after its own in-place sign-in and `page-session.js` uses when
- * a session is lost. This module gives the Calendar the same pair:
- *
+ * The drawer is set up as the page loads, BEFORE access is decided, so a locked visitor still has it (the
+ * guides, the documents, About). Everything in it that depends on who is signed in — the pills a member may
+ * open, the footer's name and initials, Sign out, the bell, and which opens the usage counters leave out — is
+ * fixed at that moment by `initNavPanel`. A sign-in WITHOUT a reload (`finishSignIn`, calendar-access.js)
+ * therefore rebuilds it in place, with the pair the rest of the app uses (`resetNavPanel()` then
+ * `initNavPanel()` — Overtime after its in-place sign-in, `page-session.js` when a session is lost):
  *   · `calendarDrawerOptions(session, deps)` — PURE: which drawer this session gets. Tested without a
  *     browser.
- *   · `wireCalendarDrawer(deps)` — builds it for the session saved now. The page calls it once, at
- *     load, exactly where it used to call `initNavPanel` itself.
- *   · `rewireCalendarDrawer()` — takes the drawer down and builds it again for the session saved
- *     NOW, with the same page hooks. Its one caller is the page's `onSignedInInPlace`, which
- *     calendar-access.js's `finishSignIn` runs when a sign-in on a lock card is granted without a
- *     reload.
- *
- * Who is signed in is read from the SAVED SESSION, never from the name chosen in the picker: on the
- * station PC the picker is whichever row was chosen last, and the drawer's identity is also the
- * usage counters' admin exclusion (usage-reporter.js has the reasoning). With no session saved,
- * the drawer has no name, no Sign out and no admin pills ("End staff PIN" went with the PIN, 23 Nov 2026).
+ *   · `wireCalendarDrawer(deps)` — builds it for the session saved now; called once, at load.
+ *   · `rewireCalendarDrawer()` — takes the drawer down and builds it again for the session saved NOW,
+ *     with the same page hooks. Its one caller is the page's `onSignedInInPlace`, which `finishSignIn`
+ *     runs when a sign-in on a lock card is granted without a reload.
+ * Who is signed in is read from the SAVED SESSION, never the picker's name: on the station PC the picker is
+ * whichever row was chosen last, and the drawer's identity is also the usage counters' admin exclusion
+ * (usage-reporter.js). With no session saved, the drawer has no name, no Sign out and no admin pills.
  */
 
 import { initNavPanel, resetNavPanel } from './nav-panel.js';

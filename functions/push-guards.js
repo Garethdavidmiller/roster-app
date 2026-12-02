@@ -8,19 +8,16 @@
  * migration" are the contract.
  *
  * Pure: no Firebase, no web-push, requires nothing — tested in roster-parse-helpers.test.mjs and, through
- * the real senders, push-transport.test.mjs. MOVED HERE WHOLE from roster-parse-helpers.js (25 Nov 2026),
- * which had reached its line cap holding three jobs that were not the roster parse.
+ * the real senders, push-transport.test.mjs.
  */
 
 /**
  * Decide whether a failed Web Push send means the subscription is DEAD and should be deleted.
- * Extracted + tested (v16.81) because this encodes the load-bearing v16.15 lesson that previously
- * survived only as a comment inline in fanOutPush: a 410/404 is a genuinely gone endpoint (delete
- * it), but a 401 is the push service rejecting our VAPID auth JWT — a server MISCONFIG in which
- * EVERY send 401s. Deleting on 401 would wipe the whole pushSubscriptions collection in one run,
- * and since the client VAPID fingerprint (derived from the unchanged public key) wouldn't change,
- * no device would ever re-subscribe → a permanent, silent notification outage. So ONLY 410/404
- * delete; everything else (401, 5xx, network) is a transient/keep.
+ * A 410/404 is a genuinely gone endpoint (delete it), but a 401 is the push service rejecting our
+ * VAPID auth JWT — a server MISCONFIG in which EVERY send 401s. Deleting on 401 would wipe the whole
+ * pushSubscriptions collection in one run, and since the client VAPID fingerprint (derived from the
+ * unchanged public key) wouldn't change, no device would ever re-subscribe → a permanent, silent
+ * notification outage. So ONLY 410/404 delete; everything else (401, 5xx, network) is kept.
  * @param {unknown} statusCode  HTTP status from the push service, as the send's error carried it (compared, never read)
  * @returns {boolean} true → delete the subscription doc; false → keep and log
  */
@@ -29,7 +26,7 @@ function shouldDeleteSubscription(statusCode) {
 }
 
 /**
- * The push services a browser actually hands out endpoints on (v24.48, external audit F4).
+ * The push services a browser actually hands out endpoints on (audit F4).
  * Google's covers Chrome, Edge on Android and Samsung Internet; Apple's covers Safari and iOS
  * installs; Microsoft's is desktop Edge; Mozilla's is Firefox. Matched as the WHOLE host or a
  * dot-bounded suffix, so `fcm.googleapis.com.evil.example` and `evilfcm.googleapis.com` both fail.
@@ -42,7 +39,7 @@ const PUSH_SERVICE_HOSTS = Object.freeze([
 ]);
 
 /**
- * May the server send to this stored endpoint? (v24.48, external audit F4.)
+ * May the server send to this stored endpoint? (audit F4.)
  *
  * The endpoint is written by a BROWSER into `pushSubscriptions`, and the rules can check only its
  * type and length — so a signed-in account could store any URL, and every later fan-out would make

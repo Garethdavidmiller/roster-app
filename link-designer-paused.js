@@ -1,15 +1,12 @@
 // @ts-check
 /**
  * link-designer-paused.js — the Link Designer while it is switched off for everyone (`CONFIG.LINK_DESIGNER_ENABLED`,
- * owner, 27 Nov 2026): the start-up's answer, and the one card the page shows instead of the workspace (out of
- * link-designer-app.js on 1 Dec 2026).
+ * owner, 27 Nov 2026): the start-up's answer, and the one card the page shows instead of the workspace.
  *
- * Owns: `PAUSED`, the refusal told apart from a non-designer's by IDENTITY, and `renderPaused` — the drawer, so a
- *   visitor can leave, About from the logo, and the "paused" card. Nothing is read: every saved design stays as it
- *   was, for when the switch is turned back on.
- * Does NOT own: WHETHER the page is paused (auth-policy.js → `linkDesignerEnabled`), or the decision that asks it
- *   first, before the designer policy (link-designer-app.js → `startPage`'s `decide`).
- * Edit here for: what the paused page shows. docs/LINK_DESIGNER_REFERENCE.md → Paused says how to bring it back.
+ * Owns `PAUSED`, the refusal told apart from a non-designer's by IDENTITY, and `renderPaused`. Does NOT own WHETHER the
+ * page is paused (auth-policy.js → `linkDesignerEnabled`), or the decision that asks it first, before the designer
+ * policy (link-designer-app.js → `startPage`'s `decide`). docs/LINK_DESIGNER_REFERENCE.md → Paused says how to bring it
+ * back.
  */
 
 import { initNavPanel } from './nav-panel.js';

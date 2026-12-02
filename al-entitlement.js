@@ -3,8 +3,8 @@
  * al-entitlement.js — Which annual-leave days count against a member's entitlement for a year, and where they
  * stand: taken, booked, remaining.
  *
- * ONE MODULE, NOT FOUR FILTERS: the existing-AL set feeding `projectAnnualLeaveOverage` was once built in
- * four places with different rules, so the banner and the save path disagreed.
+ * ONE MODULE, NOT FOUR FILTERS: the existing-AL set feeding `projectAnnualLeaveOverage` built in four places
+ * with different rules is how the banner and the save path came to disagree.
  *
  * **A Sunday never counts** — the read-side face of `SUNDAY_FORBIDDEN_TYPES`: a document that got past the
  * write paths cannot spend a day.
@@ -104,7 +104,7 @@ export function boxingDayLieuIn(member, year, overrides = []) {
 /**
  * Does a record on `date` lower the allowance (the day in lieu its work earned going with the work)? Asked of
  * `entitlementFor` with and without it, so no second copy of the earning rule. A Dispatcher's bank holiday
- * earns nothing here since 29 Nov 2026 (`lieuDays` is the clerks' figure).
+ * earns nothing here (`lieuDays` is the clerks' figure).
  * A TOTAL across every year the day can reach (`allowanceYearsOf`): December leave can move the day between
  * years without lowering anything.
  * `written` defaults to leave; an absence takes it back the same way (`projectAbsenceRange`). Here because
@@ -426,8 +426,8 @@ export function dispatcherBreakdown({ member, year, overrides }) {
  * by the Admin banner and the Calendar's leave panel alike.
  * A Dispatcher with credited `lieuDays`: `22 + 2 days in lieu for bank holidays worked`, `(pro-rated)` in a
  * joining year, `+ 1 for working Boxing Day 2026` when earned — words, not abbreviations. Anybody else: a
- * line only when the figure differs from the grade's (a joining year, a Boxing Day earned). "+ 0 for bank
- * holidays worked" would now be untrue (the app stopped counting them, 29 Nov 2026).
+ * line only when the figure differs from the grade's (a joining year, a Boxing Day earned). Never "+ 0 for
+ * bank holidays worked": the app counts none (al-contract.js).
  * A FIGURE FROM THE CLERKS' SHEET that differs says so ("From the clerks’ leave sheet"; owner, 30 Nov 2026).
  * One the page could not REFRESH (`sheetLastChecked`) says "…when last checked" — the plain words claim the
  * sheet's figure NOW.
@@ -492,8 +492,8 @@ export function winningEntriesOfType(overrides, memberName, type) {
 
 /**
  * SINGLE SOURCE: is `dateStr` a WORKING day for the member? For every AL/absence range operation — previews
- * and save/write paths alike (they once disagreed on RDW over a base rest day). Sunday → never; an override →
- * worked iff its value is not a rest shift; else the base shift.
+ * and save/write paths alike, which must not disagree (RDW over a base rest day, say). Sunday → never; an
+ * override → worked iff its value is not a rest shift; else the base shift.
  * @param {TeamMember|null|undefined} memberObj  teamMembers entry
  * @param {string} dateStr  YYYY-MM-DD
  * @param {Map<string, any>|null} [ovByDate]  from buildMemberDateMap. Omit only where there are none to

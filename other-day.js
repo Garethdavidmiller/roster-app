@@ -1,15 +1,13 @@
 // @ts-check
-// The "Other day" grammar (OTHER_DAYS.md): the value an `other` override stores, how it is read and
-// written, and how such a day pays. Pure: no DOM, no Firestore — each export's JSDoc carries its own
-// reasoning.
+// The "Other day" grammar (OTHER_DAYS.md): the value an `other` override stores, how it is read and written,
+// and how such a day pays. Pure: no DOM, no Firestore — each export's JSDoc carries its own reasoning.
 //
-// override-utils.js RE-EXPORTS every name here, and its `resolveEffectiveShift` (the display ladder)
-// reads the grammar from here. Import from override-utils.js; this module is where the grammar is READ
-// and CHANGED.
+// override-utils.js RE-EXPORTS every name here, and its `resolveEffectiveShift` (the display ladder) reads
+// the grammar from here. Import from override-utils.js; this module is where the grammar is READ and CHANGED.
 //
-// `isRestShift` came too, for one reason: `resolveOtherPay` needs it, and this module may not import
-// override-utils.js, which imports it — a cycle (import-graph.test.mjs). It is override-utils.js's
-// export as much as ever, and is re-exported from there.
+// `isRestShift` lives here because `resolveOtherPay` needs it, and this module may not import
+// override-utils.js, which imports it — a cycle (import-graph.test.mjs). It is re-exported from
+// override-utils.js.
 
 import { timePairError } from './clock-input.js';   // ONE time rule, with a Shift's
 
@@ -23,19 +21,19 @@ export function isRestShift(shift) {
 }
 
 // ── TRAINING / INDUCTION / ASSESSMENT (OTHER_DAYS.md) ──────────────────────
-// One override type ('other') whose value uses a human-readable grammar that
-// mirrors the roster's own language:
+// One override type ('other') whose value uses a human-readable grammar that mirrors the roster's own
+// language:
 //
 //   value := FLAVOUR [" RDW"] [" HH:MM-HH:MM"]
 //   FLAVOUR := "TRG" | "IND" | "ASSESS" | "TEAM" | "UNION" | "MEET"
 //
 // Examples: 'TRG' · 'IND RDW' · 'ASSESS 08:00-16:00' · 'TRG RDW 08:00-16:00' · 'TEAM' · 'UNION' · 'MEET'.
-// " RDW" marks an Other-family rest-day (written on the roster as "TRG RDW"); the optional time
-// range is the ACTUAL hours, entered by the admin — or, for a MEETING only, printed on the roster
-// ("10:00-14:00 MTG" imports as 'MEET 10:00-14:00'). This module is the client-side single source
-// for the grammar; a deliberate duplicate of the RECOGNITION grammar (OTHER_DAY_ALIASES and
-// BARE_OTHER_DAY) lives in functions/roster-other-days.js — Cloud Functions are CommonJS and cannot
-// import this module (as with normaliseSurname). If the grammar changes, update both.
+// " RDW" marks an Other-family rest-day (written on the roster as "TRG RDW"); the optional time range is the
+// ACTUAL hours, entered by the admin — or, for a MEETING only, printed on the roster ("10:00-14:00 MTG"
+// imports as 'MEET 10:00-14:00'). This module is the client-side single source for the grammar; a deliberate
+// duplicate of the RECOGNITION grammar (OTHER_DAY_ALIASES and BARE_OTHER_DAY) lives in
+// functions/roster-other-days.js — Cloud Functions are CommonJS and cannot import this module (as with
+// normaliseSurname). If the grammar changes, update both.
 
 /** Badge (short) and full display words per Other-family flavour. Badge word shows in the
  *  calendar-cell badge next to 🏷️; full word is used on tap (day detail / tooltip / aria).
@@ -94,18 +92,16 @@ export function parseOtherValue(v) {
 }
 
 /**
- * COMPOSE an Other-family value — the writer half of the grammar `FLAVOUR[" RDW"][" HH:MM-HH:MM"]`,
- * living next to `parseOtherValue` (its reader) so the two can never drift apart. A parse bug shows
- * the wrong thing; a compose bug writes bad data permanently.
+ * COMPOSE an Other-family value — the writer half of the grammar `FLAVOUR[" RDW"][" HH:MM-HH:MM"]`, next to
+ * `parseOtherValue` (its reader) so the two can never drift apart. A parse bug shows the wrong thing; a
+ * compose bug writes bad data permanently.
  *
- * Returns `{ value }` on success, or `{ error }` with a bare, staff-facing sentence (no date
- * prefix — the caller adds "Fri 3 Jul: " itself). Times are OPTIONAL: both blank means "use the
- * default hours", but a half-filled or malformed pair is an error, never a silent drop.
+ * Returns `{ value }` on success, or `{ error }` with a bare, staff-facing sentence (no date prefix — the
+ * caller adds "Fri 3 Jul: " itself). Times are OPTIONAL: both blank means "use the default hours", but a
+ * half-filled or malformed pair is an error, never a silent drop.
  *
- * SPARE is deliberately NOT handled here. It lives under the same Admin pill but is its own
- * override TYPE (`spare_shift` / 'SPARE'), not a value in this grammar — the caller routes it
- * before composing.
- *
+ * SPARE is deliberately NOT handled here: it shares the Admin pill but is its own override TYPE
+ * (`spare_shift` / 'SPARE'), routed by the caller before composing.
  * @param {{ flavour?: string|null, rdwTicked?: boolean, baseIsRd?: boolean,
  *           start?: string, end?: string }} f
  *   `rdwTicked` is the row's RDW checkbox; `baseIsRd` is whether the day's BASE shift is a rest day

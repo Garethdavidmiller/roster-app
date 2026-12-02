@@ -186,11 +186,9 @@ function _show(member, { askCurrent = false } = {}) {
         }
 
         // `.visible` is NOT decoration: shared.css keeps `.login-error` at `display: none` and only
-        // `.login-error.visible` is shown. Setting textContent alone left every message in this
-        // overlay INVISIBLE — a member typing a short password saw nothing happen at all — and a test
-        // asserting textContent passes right through that, because textContent is set either way.
-        // The box is display:none while empty, so it is NOT the live region: its always-rendered parent is
-        // (review, 11 Nov 2026 — calendar-lock-cards.js `say` has the reasoning).
+        // `.login-error.visible` is shown — textContent alone leaves the message INVISIBLE, and a test
+        // asserting textContent passes right through that. The box is display:none while empty, so it is NOT
+        // the live region: its always-rendered parent is (calendar-lock-cards.js `say` has the reasoning).
         const setError = (/** @type {string} */ msg) => {
             errorEl.classList.toggle('visible', !!msg);
             errorEl.textContent = msg;
@@ -201,18 +199,15 @@ function _show(member, { askCurrent = false } = {}) {
         // so a mandatory overlay cannot be dismissed by a submit from any source.
         form?.addEventListener('submit', e => e.preventDefault());
 
-        // The fields carry enterkeyhint="next"/"go", so the Android keyboard shows a Go key — which
-        // did nothing. The form deliberately has no submit button, so the browser submits
-        // nothing on Enter by itself (a mandatory overlay must not be submittable by stray means) — the
-        // key is wired explicitly, and the form is submitted only once the write is CONFIRMED.
-        // FROM THE FIELDS ONLY: on the whole overlay it also caught Enter
-        // on "Continue for now" — after a failure re-enabled Save, the escape re-submitted the password
-        // write instead of letting the member out (property 3). A focused button activates itself.
-        // ALL THREE fields (48-hour review): the current-password box, revealed and focused when a
-        // stale sign-in needs it, was left out, so its Enter and the phone's Go key did nothing.
-        // And the key does what the keyboard LABELS it: the new password's
-        // "next" moves to Confirm, as Settings' card does — it saved, and called two passwords that had
-        // not both been typed a mismatch. Confirm's (and the current password's) "go" saves.
+        // The fields carry enterkeyhint="next"/"go", so the Android keyboard shows a Go key. The form
+        // deliberately has no submit button, so the browser submits nothing on Enter by itself (a mandatory
+        // overlay must not be submittable by stray means) — the key is wired explicitly, and the form is
+        // submitted only once the write is CONFIRMED.
+        // FROM THE FIELDS ONLY: on the whole overlay it also caught Enter on "Continue for now",
+        // re-submitting the password write instead of letting the member out (property 3). A focused button
+        // activates itself. ALL THREE fields, the current-password box included.
+        // The key does what the keyboard LABELS it: the new password's "next" moves to Confirm, as Settings'
+        // card does; Confirm's (and the current password's) "go" saves.
         overlay.addEventListener('keydown', e => {
             // Not the Enter that confirms an input method's composition, with Show on.
             if (e.key !== 'Enter' || e.isComposing || saveBtn.disabled || ![newEl, confEl, curEl].includes(/** @type {any} */ (e.target))) return;
@@ -251,12 +246,12 @@ function _show(member, { askCurrent = false } = {}) {
             let refocus = null;
             try {
                 // The sequence is own-password.js's (`runPasswordSave`, shared with Settings' card). It
-                // re-authenticates first only if the current-password field is showing — we then already
-                // know a plain updatePassword was refused for staleness (credentialCandidatesFor, inside
-                // it, pads an un-migrated short surname exactly as sign-in does, so "C. Reen" typing
-                // "reen" can complete this). The WRITE is timed alone and may come back PENDING — "we
-                // don't know", never "it failed" — and it is COUNTED for as long as it runs (audit E5),
-                // so a release's reload waits for it on every page (sw-register.js reads the count).
+                // re-authenticates first only if the current-password field is showing — a plain
+                // updatePassword was then already refused for staleness (credentialCandidatesFor pads an
+                // un-migrated short surname as sign-in does, so "C. Reen" typing "reen" can complete this).
+                // The WRITE is timed alone and may come back PENDING — "we don't know", never "it failed" —
+                // and it is COUNTED while it runs (audit E5), so a release's reload waits for it on every
+                // page (sw-register.js reads the count).
                 const res = await runPasswordSave({ member, current: curWrap.hidden ? null : curEl.value, next,
                     reauthenticate: reauthenticateWithPassword, change: changeOwnPassword, track: trackBackgroundWrite });
                 if (res.status === 'pending') { onIndeterminate(res.settled); return; }
@@ -288,10 +283,9 @@ function _show(member, { askCurrent = false } = {}) {
                 // a mandatory overlay.
                 refocus ??= escBtn.hidden ? saveBtn : escBtn;
             } finally {
-                // NOT re-enabled after an indeterminate write — onIndeterminate owns the button from
-                // that point, because a second save racing a first that may still land is the worst
-                // version of this bug (the retry re-authenticates with a password the late write may
-                // already have replaced).
+                // NOT re-enabled after an indeterminate write — onIndeterminate owns the button from then on:
+                // a second save racing a first that may still land would re-authenticate with a password the
+                // late write may already have replaced.
                 if (!_indeterminate) {
                     saveBtn.disabled = false;
                     saveBtn.textContent = 'Set password →';
@@ -318,14 +312,12 @@ function _show(member, { askCurrent = false } = {}) {
         }
 
         /**
-         * The write passed its deadline but is STILL RUNNING. Tell the truth — we do not know whether
-         * it worked — and keep watching, rather than reporting a failure that may be about to become a
-         * success (external review, v18.96).
+         * The write passed its deadline but is STILL RUNNING. Tell the truth — we do not know whether it
+         * worked — and keep watching, rather than reporting a failure that may become a success.
          *
-         * The member is told to KEEP the new password and try it first, because that is the safe
-         * instruction under both outcomes: if the write landed it is now their password, and if it
-         * didn't, trying it once and falling back costs them one attempt. The escape is offered
-         * immediately — a compulsory overlay must never hold someone on an outcome nobody can resolve.
+         * The member is told to KEEP the new password and try it first — safe under both outcomes: landed, it
+         * is their password; not, trying it once costs one attempt. The escape is offered immediately — a
+         * compulsory overlay must never hold someone on an outcome nobody can resolve.
          * @param {Promise<{status:string, error?:any}>} settled
          */
         function onIndeterminate(settled) {
@@ -368,10 +360,9 @@ function _show(member, { askCurrent = false } = {}) {
 
         lockBodyScroll();
         overlay.classList.add('visible');
-        // Focus SYNCHRONOUSLY. The retired work-email check deferred this by 60ms because it animated in; this
-        // overlay has no transition, so a timer here buys nothing and creates a race — anything that
-        // reaches the fields inside that window has focus yanked back to the first input mid-input.
-        // (That race is what made the mobile e2e intermittently see two fills land in one field.)
+        // Focus SYNCHRONOUSLY: this overlay has no transition, so a deferring timer only creates a race —
+        // anything reaching the fields inside that window has focus yanked back to the first input mid-input
+        // (two fills landing in one field).
         if (!overlay.contains(document.activeElement)) newEl.focus();
     }));
 }
@@ -396,15 +387,14 @@ export async function initPasswordForce(member, { ready } = {}) {
     const pendingKey = PW_FORCE_PENDING_PREFIX + member;
     const knownKey = PW_OWN_KNOWN_PREFIX + member;
     const afterSignIn = !!lsGet(pendingKey);
-    // One-shot: consume BEFORE any await (see header). A sign-in also forgets what this device knew of
-    // the member's own password, before the read: a reset ends in a sign-in on the surname, and a read
-    // that then failed kept the old "own password" and skipped every later open for good (24-hour check,
-    // 27 Nov 2026). A sign-in with a failed read is asked again on the next open, which reads afresh.
+    // One-shot: consume BEFORE any await (see header). A sign-in also forgets what this device knew of the
+    // member's own password, before the read: a reset ends in a sign-in on the surname, and a read that then
+    // failed would keep the old "own password" and skip every later open for good. A sign-in with a failed
+    // read is asked again next open.
     if (afterSignIn) { lsDel(pendingKey); lsDel(knownKey); }
-    // The flag is checked AFTER consuming the marker, which looks backwards but is deliberate: if it
-    // were checked first, a flag-OFF deployment would leave markers lying in localStorage, and the
-    // day the flag is switched on every one of those members would be ambushed on their next ordinary
-    // page load rather than at their next sign-in — the Fix-4 defect, arriving en masse.
+    // The flag is checked AFTER consuming the marker, deliberately: checked first, a flag-OFF deployment
+    // would leave markers in localStorage, and the day the flag went on every one of those members would be
+    // ambushed on an ordinary page load rather than at their next sign-in.
     if (!CONFIG.FORCE_PASSWORD_SET) return false;
     // An ORDINARY open asks too (owner, 26 Nov 2026), except where this device has already seen the
     // server say the member has their own password — so only a member still on the surname pays a read.
@@ -447,12 +437,11 @@ export async function initPasswordForce(member, { ready } = {}) {
     })) return false;
 
     try {
-        // NOTE for whoever adds a second post-login overlay: anything that must happen when this one
-        // OPENS has to fire before this await, not after it. The returned promise settles only when the
-        // member CLOSES the overlay, and a modal with no ✕ is exactly the kind people navigate away
-        // from — so "on close" never runs for them. That was the v18.94 bug: the work-email check's
-        // one-shot marker was cleared after the await, survived, and ambushed the member on a later
-        // ordinary load — the v14.77 "Fix 4" defect, re-created by the line meant to prevent it.
+        // NOTE for whoever adds a second post-login overlay: anything that must happen when this one OPENS
+        // has to fire before this await. The promise settles only when the member CLOSES the overlay, and a
+        // modal with no ✕ is exactly what people navigate away from — so "on close" never runs for them (a
+        // one-shot marker cleared after such an await survived and ambushed the member on a later ordinary
+        // load).
         await _show(member, { askCurrent: !afterSignIn });
     } catch (e) {
         console.warn('[Auth] forced password overlay failed to run:', e);

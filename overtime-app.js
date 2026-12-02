@@ -29,9 +29,8 @@ import { renderWeekForm } from './overtime-form.js';
 import { createReviewController } from './overtime-review-controller.js';
 
 /**
- * How recently the reviewer's week must have been fetched for a visibility return to skip the
- * re-read. A minute: long enough that checking another app for ten seconds costs nothing, short
- * enough that a phone coming out of a pocket mid-morning reads fresh.
+ * How recently the reviewer's week must have been fetched for a visibility return to skip the re-read. A minute: ten
+ * seconds in another app costs nothing, and a phone out of a pocket mid-morning reads fresh.
  */
 const DETAIL_REFRESH_DEBOUNCE_MS = 60_000;
 
@@ -84,21 +83,17 @@ export function init() {
         currentForm = form; currentFormWeek = week; repaintLists = lists;
         return true;
     }
-    // The service worker, BEFORE the access gate below (whole-app review, Oct 2026) — the sign-in and
-    // "not open to you" branches return early, and a signed-out view must still take an update, as
-    // Operations and Link Designer do. A release must not take a half-answered form, or a submit on its way,
-    // with it — `currentForm` is null until the form exists, so the check costs nothing earlier.
+    // The service worker, BEFORE the access gate below: the sign-in and "not open to you" branches return early, and a
+    // signed-out view must still take an update, as Operations and Link Designer do. A release must not take a
+    // half-answered form, or a submit on its way, with it — `currentForm` is null until the form exists.
     const _busy = () => !!currentForm?.isDirty() || !!currentForm?.isSubmitting();
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });
 
     /**
-     * The reviewer's workspace — horizon, week selection, detail, creation preview, confirm bar,
-     * and the state that has to agree about which week is on screen.
-     *
-     * A page holding BOTH surfaces is deliberate (see overtime.html), and it is still not a reason
-     * for one coordinator to hold both: nothing in the reviewer's world is reachable from the
-     * member's, and none of its state means anything to them. What is shared is the page's own DOM
-     * helpers, which are passed in rather than duplicated.
+     * The reviewer's workspace — horizon, week selection, detail, creation preview, confirm bar, and the state that
+     * must agree about which week is on screen. One page holding BOTH surfaces (see overtime.html) is no reason for one
+     * coordinator to hold both: nothing in the reviewer's world is reachable from the member's. The page's DOM helpers
+     * are passed in, not duplicated.
      */
     const review = createReviewController({
         el, esc, renderLoading, renderError,
@@ -109,12 +104,10 @@ export function init() {
 
     function wireNavPanel() {
         initNavPanel({
-            // Drawer Circular/Newsletter read waits for the session (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). This page
-            // was the ONLY one of the seven that passed no `authReady`, so its drawer fired the read
-            // with no session at all — harmless while those collections were open, and wrong from
-            // v23.18, when reading one began to require a claim. It is also the page where it bites
-            // hardest: overtime wires the drawer even for a signed-out visitor ("so an unauthorised
-            // visitor can leave", above), so the refusal was reachable without a race.
+            // The drawer's Circular/Newsletter read waits for the session
+            // (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"): reading one requires a claim, and this page wires
+            // the drawer even for a signed-out visitor (so they can leave), so a read without `authReady` was refused
+            // without any race.
             authReady: sessionReady,
             // No session, no document: a visitor signed out (the drawer is wired for them too) reads none.
             canReadDocuments: () => !!currentUser,
@@ -130,12 +123,11 @@ export function init() {
 
     // ── Access gate — the start-up every card-opening page shares (page-start.js) ─────────────────────
 
-    // DECIDE FROM THE LOCAL SESSION, not `getAuthSnapshot()`: the store is often still `initialising` →
-    // `pending`, and this page's ROLE requirement made pending-as-allow show an ordinary member a form they
-    // could not submit. The local session is synchronous, and `auth-policy` is client UX, not a boundary.
-    // PAUSED (owner, Nov 2026; OVERTIME_AVAILABILITY.md → Paused) is decided FIRST, for everyone: a refusal,
-    // nothing queried, no sign-in (the endpoints are undeployed). `sessionReady` stays settled `false`, as
-    // other modules await it.
+    // DECIDE FROM THE LOCAL SESSION, not `getAuthSnapshot()`: the store is often still `initialising` → `pending`, and
+    // pending-as-allow showed an ordinary member a form they could not submit. The local session is synchronous, and
+    // `auth-policy` is client UX, not a boundary. PAUSED (owner, Nov 2026; OVERTIME_AVAILABILITY.md → Paused) is
+    // decided FIRST, for everyone: a refusal, nothing queried, no sign-in (the endpoints are undeployed).
+    // `sessionReady` stays settled `false`, as other modules await it.
     startPage({ page: 'overtime', label: 'Overtime',
         decide: (_session, byPolicy) => (overtimeEnabled() ? byPolicy() : PAUSED),
         // Signed out: the drawer first (so an unauthorised visitor can leave), then the card. After the sign-in the
@@ -172,14 +164,11 @@ export function init() {
 
     function start() {
         wireNavPanel();
-        // WHOSE form this is. The member surface is always "you", and nothing on the card said who
-        // "you" was — the name lived only in the drawer footer, behind the burger. On a shared
-        // device that is a colleague's availability amended under their still-signed-in session,
-        // with nothing on screen to catch it. The surface is ADMIN'S OWN locked member bar
-        // (owner request) — the same "Staff member" field a self-service member sees
-        // there, locked to the one name it can hold — so both pages answer "who am I acting as?"
-        // in one visual language. A real <select>, disabled: there is genuinely nobody else to
-        // pick. Filled here because start() runs once, after any in-place sign-in, so the name is final.
+        // WHOSE form this is. The name lived only in the drawer footer, so on a shared device a colleague's
+        // availability could be amended under their still-signed-in session with nothing on screen to catch it. The
+        // surface is ADMIN'S OWN locked member bar (owner request), the "Staff member" field locked to the one name it
+        // can hold, so both pages answer "who am I acting as?" alike. A real <select>, disabled: there is nobody else
+        // to pick. Filled here because start() runs once, after any in-place sign-in, so the name is final.
         const idBar = el('otMineIdentity');
         const idSel = /** @type {HTMLSelectElement|null} */ (el('otIdentityMember'));
         if (idBar && idSel && currentUser) {
@@ -196,28 +185,23 @@ export function init() {
 
         canReview = isOvertimeReviewer(currentUser);
         wireTabs();
-        // The page opens on the member's own form, so that is the print state until told otherwise.
-        // Set here rather than left undefined: an unset attribute would make the print rules fall
-        // through to whichever branch happened to be written last, on the one surface where a
-        // wrong answer prints a page of blank capsules and gets taken to a desk.
+        // The page opens on the member's form, so that is the print state until told otherwise. Never left unset: the
+        // print rules would fall through to whichever branch was written last, printing a page of blank capsules to
+        // take to a desk.
         document.body.dataset.otView = 'mine';
 
         // The Firebase session was ESTABLISHED, and `sessionReady` fulfilled, by the start-up before this ran
-        // (page-start.js): the promise is created pending in session.js and resolved only by whoever owns the
-        // page's start, and awaiting it without that is a page that loads and then waits for ever — no error,
-        // no timeout, just "Loading…" — which is exactly what it did until v20. The same step guards it (an
-        // unconfirmed OWN session is asked to sign in again, and so is one revoked LATER — this page alone
-        // never watched for that until v24.52), runs the forced set-password step, and starts the error
-        // reporter and the usage count, behind `sessionReady`, ahead of the load below.
+        // (page-start.js): the promise is created pending in session.js and resolved only by whoever owns the page's
+        // start — awaited without that, the page sits on "Loading…" for ever with no error. The same step asks an
+        // unconfirmed OWN session, or one revoked LATER, to sign in again, runs the forced set-password step, and
+        // starts the error reporter and usage count, behind `sessionReady`, ahead of the load below.
 
         // ── THE `ready` MILESTONE IS LATE ON THIS PAGE, AND THAT IS THE POINT ───────────────────
         //
-        // The content needs TWO round trips before any of it is usable (`getMyOvertimeState`, then
-        // the roster behind the form), so `domReady` and `fcp` would both call a row of "Loading…"
-        // placeholders ready — the mis-measurement `markPageReady` exists for. `recordPageLatency`
-        // therefore runs AFTER the load (the mark must exist before the read), in a `finally`: a
-        // page that failed to load still took time, and dropping its sample would bias the figures
-        // towards loads that went well.
+        // The content needs TWO round trips before it is usable (`getMyOvertimeState`, then the roster behind the
+        // form), so `domReady` and `fcp` would call a row of "Loading…" placeholders ready — the mis-measurement
+        // `markPageReady` exists for. `recordPageLatency` runs AFTER the load, in a `finally`: a failed load still took
+        // time, and dropping it would bias the figures towards loads that went well.
         sessionReady.then(() => loadEverything()).then(() => {
             // Not marked when the member's own surface FAILED. An error is not a usable page, and
             // an absent `ready` is rendered as "—" by the card, which is honest — where a number
@@ -235,30 +219,25 @@ export function init() {
         review.wireConfirmBar();
         wireDeadlineResync();
 
-        // ── Leaving a half-filled form asks first (external review; iPhone audit, Nov 2026) ──
+        // ── Leaving a half-filled form asks first ──
         //
-        // `confirmDiscard` guards every navigation THIS PAGE performs — another week, the list, a
-        // rebuilding resync. The logo LEAVES the page, so it asks page-session's own question
-        // (`leaveAfterAsking`), which also stands the browser's warning aside. The drawer's links and the About panel's ask in the page too
-        // (`askBeforeLeavingByDrawer`), because a phone never shows the browser's warning, which
-        // covers a reload or a closed tab where it does. A submit makes `isDirty()` false, which
-        // disarms both. Deliberately NOT a localStorage draft, for the reasons on `confirmDiscard`: a
-        // copy of somebody's availability outliving them on a shared station PC is worse than the
-        // loss this prevents — so a mobile OS killing the PWA outright remains uncatchable here.
+        // `confirmDiscard` guards every navigation THIS PAGE performs — another week, the list, a rebuilding resync.
+        // The logo LEAVES the page, so it asks page-session's question (`leaveAfterAsking`), which also stands the
+        // browser's warning aside. The drawer's and About's links ask in the page too (`askBeforeLeavingByDrawer`): a
+        // phone never shows the browser's warning. A submit makes `isDirty()` false, disarming both. NOT a localStorage
+        // draft (see `confirmDiscard`): somebody's availability outliving them on a shared station PC is worse than
+        // this loss — so a mobile OS killing the PWA outright remains uncatchable.
         const formDirty = () => !!currentForm?.isDirty();
         warnOnUnload(formDirty);
         askBeforeLeavingByDrawer(formDirty);
 
         // ── The reviewer's week, and the horizon above it, must not go quietly stale ───
         //
-        // The workspace is a one-off snapshot, and the page states its age ("Availability as at…")
-        // without ever improving it: a reviewer who opened a week at 09:00 and looked again at
-        // 09:20 was reading 09:00 answers with no way to know. The realistic shape — as with the
-        // member's deadline resync above — is a pocketed phone or a backgrounded tab, so the
-        // trigger is the page BECOMING VISIBLE, debounced so a ten-second glance elsewhere does
-        // not buy a read. The Refresh button in the workspace covers the reviewer who never left.
-        // Deliberately not a Firestore listener yet: if real beta use shows the page held open
-        // through arriving submissions, listen to the heads then — the checklist carries it.
+        // The workspace is a snapshot that states its age ("Availability as at…") without improving it. The realistic
+        // shape is a pocketed phone or backgrounded tab, so the trigger is the page BECOMING VISIBLE, debounced so a
+        // glance elsewhere does not buy a read; the Refresh button covers a reviewer who never left. Not a Firestore
+        // listener yet: if beta use shows the page held open through arriving submissions, listen to the heads then —
+        // the checklist carries it.
         document.addEventListener('visibilitychange', () => {
             if (document.hidden || !canReview) return;
             review.refreshIfStale();
@@ -266,13 +245,12 @@ export function init() {
     }
 
     /**
-     * Keep the page honest across a deadline it sat open through (a phone pocketed at 11:50 still said "open"
-     * at 12:05). The trigger is the page BECOMING VISIBLE near or past a deadline (`shouldResyncClock`),
-     * never a battery-burning timer.
-     * IT RE-RENDERS ONLY WHEN A PHASE CHANGED, AND THEN ONLY IF IT MUST: a reload would WIPE a half-filled
-     * form. It re-reads state (refreshing the clock offset) and compares phases: `FINAL_OPEN → CLOSED`
-     * rebuilds; `INITIAL_OPEN → FINAL_OPEN` is absorbed by the form (`setPhase` repaints the head only) —
-     * rebuilding there once lost five days' answers.
+     * Keep the page honest across a deadline it sat open through (a phone pocketed at 11:50 still said "open" at
+     * 12:05). The trigger is the page BECOMING VISIBLE near or past a deadline (`shouldResyncClock`), never a
+     * battery-burning timer. IT RE-RENDERS ONLY WHEN A PHASE CHANGED, AND ONLY IF IT MUST: a reload would WIPE a
+     * half-filled form. It re-reads state (refreshing the clock offset) and compares phases: `FINAL_OPEN → CLOSED`
+     * rebuilds; `INITIAL_OPEN → FINAL_OPEN` is absorbed by the form (`setPhase` repaints the head) — rebuilding there
+     * once lost five days' answers.
      */
     function wireDeadlineResync() {
         document.addEventListener('visibilitychange', async () => {
@@ -293,11 +271,10 @@ export function init() {
                 // Record every move on the window objects — the week LIST rows read `phase` too, and
                 // leaving them stale would be the same lie in a quieter place.
                 for (const w of moved) w.phase = /** @type {OvertimePhase} */ (phases.get(w.weekEnding));   // `moved` holds only weeks `phases` names
-                // The form on screen is the only one that can absorb a change in place; if it refused
-                // (it is closing), rebuild. When only ANOTHER week moved (they share Tuesday 12:00s), a
-                // rebuild would wipe this form, so it is skipped only when there are answers to lose.
-                // A form KEPT either way has the rows beneath it repainted, or a week that has just
-                // closed goes on saying "you can still change it" (overtime-ui-9).
+                // Only the form on screen can absorb a change in place; if it refused (closing), rebuild. When only
+                // ANOTHER week moved (they share Tuesday 12:00s), a rebuild would wipe this form, so it is skipped when
+                // there are answers to lose. A form KEPT either way has the rows beneath repainted, or a just-closed
+                // week goes on saying "you can still change it".
                 const onScreen = currentForm && currentFormWeek
                     && moved.some((/** @type {MyWindow} */ w) => w.weekEnding === currentFormWeek);
                 const kept = onScreen ? /** @type {WeekForm} */ (currentForm).setPhase(/** @type {OvertimePhase} */ (phases.get(/** @type {string} */ (currentFormWeek))))
@@ -311,13 +288,11 @@ export function init() {
     }
 
     /**
-     * Ask before throwing away unsubmitted answers: every form-showing action REPLACES the card body, and
-     * only the handle `renderWeekForm` returns can see its answers.
-     * Deliberately NOT persisted: a localStorage draft of somebody's availability would survive sign-out on a
-     * shared PC and could disagree with the server; the loss prevented happens seconds later on the same
-     * page.
-     * Only the line is this page's ("submitted" is this form's word); the title and buttons are
-     * page-session's, so one act has one wording.
+     * Ask before throwing away unsubmitted answers: every form-showing action REPLACES the card body, and only the
+     * handle `renderWeekForm` returns can see its answers. NOT persisted: a localStorage draft of somebody's
+     * availability would survive sign-out on a shared PC and could disagree with the server, while the loss prevented
+     * happens seconds later on the same page. Only the line is this page's ("submitted" is this form's word); title and
+     * buttons are page-session's, so one act has one wording.
      * @returns {Promise<boolean>} true when it is safe to proceed
      */
     async function confirmDiscard() {
@@ -333,12 +308,10 @@ export function init() {
         // the member's own side FAILED and its error is worth being able to return to. Drawing it
         // from the CONFIG guess would flash a tab at a reviewer who turns out to have no form.
         setTabStrip(canReview && (canSubmit || mineFailed));
-        // Switch a reviewer to the workspace only when their own side genuinely has nothing — never when it
-        // FAILED (hiding the error reads as being ignored).
-        // THE TAB STRIP ABOVE IS WHAT MAKES THAT SAFE: shown on a failed member load too. Before, a beta
-        // reviewer with no form whose `getMyOvertimeState` failed had one "Couldn't load" card and NO ROUTE
-        // ANYWHERE, while the horizon — the surface showing a week NOBODY CREATED — painted into a hidden
-        // panel.
+        // Switch a reviewer to the workspace only when their own side genuinely has nothing — never when it FAILED
+        // (hiding the error reads as being ignored). THE TAB STRIP ABOVE MAKES THAT SAFE: shown on a failed member load
+        // too, or a reviewer whose own load failed had one "Couldn't load" card and NO ROUTE to the horizon, painted
+        // into a hidden panel.
         if (canReview && !canSubmit && !mineFailed) showPanel('all');
     }
 
@@ -376,12 +349,10 @@ export function init() {
     }
 
     /**
-     * The member lands IN a form, never on a list of forms: automatic creation keeps several windows open at
-     * once, so a list made every visit a tap-through. A form is rendered directly, the other open weeks
-     * beneath it, closed weeks below as history.
-     * SOONEST-CLOSING, BUT ONLY AMONG THE ONES STILL TO DO ("what do I need to do?" — not an
-     * already-submitted form). Fallbacks: all submitted → the soonest-closing form (still amendable); nothing
-     * open → the newest closed week, read-only. Neither is a dead end.
+     * The member lands IN a form, never on a list: automatic creation keeps several windows open, so a list made every
+     * visit a tap-through. A form is rendered directly, other open weeks beneath, closed weeks below as history.
+     * SOONEST-CLOSING AMONG THOSE STILL TO DO ("what do I need to do?"). Fallbacks: all submitted → the soonest-closing
+     * form (still amendable); nothing open → the newest closed week, read-only. Neither is a dead end.
      * @param {HTMLElement} host @param {MyWindow[]} windows
      */
     async function renderMine(host, windows) {
@@ -422,12 +393,9 @@ export function init() {
     }
 
     /**
-     * "1 other form still needs a response" — the one nudge this page makes.
-     *
-     * Placed under the lists rather than in the form's own feedback line, because it is about the
-     * OTHER weeks and it has to survive the member reading their confirmation. It states a count and
-     * stops: no exclamation, no countdown, and nothing at all when every open form is answered,
-     * which is the state most members are in most weeks and does not need congratulating.
+     * "1 other form still needs a response" — the one nudge this page makes. Under the lists, not in the form's
+     * feedback line: it is about the OTHER weeks and must survive the member reading their confirmation. A count and
+     * nothing more — no exclamation, no countdown, and nothing at all when every open form is answered.
      * @param {HTMLElement} host @param {MyWindow[]} open @param {MyWindow} lead
      */
     function appendOutstandingNudge(host, open, lead) {
@@ -443,8 +411,8 @@ export function init() {
     }
 
     /**
-     * A labelled list of OTHER weeks, under the form. Empty lists render nothing — a heading over
-     * no rows is a section that looks like it failed to load.
+     * A labelled list of OTHER weeks, under the form. An empty list renders nothing — a heading over no rows looks like
+     * a failed load.
      * @param {HTMLElement} host @param {MyWindow[]} rows @param {string} title @param {MyWindow[]} all
      */
     function appendWeekList(host, rows, title, all) {
@@ -454,22 +422,16 @@ export function init() {
         wrap.innerHTML = `<div class="ot-history-title">${esc(title)}</div>
             <div class="ot-week-list">${rows.map(renderMyWeekRow).join('')}</div>`;
         host.appendChild(wrap);
-        // These rows carry the same View/Open button the list did, so they need the same wiring.
-        // Without it they are buttons that do nothing, which reads as a broken page.
-        //
-        // WIRE THE NEW WRAPPER, NOT THE WHOLE HOST. This searched `host` until v20.69, and this
-        // function is called twice — once for the open weeks, once for the closed ones — so the
-        // second call found the FIRST list's buttons again and gave each of them a second listener.
-        // One tap then ran the whole open-a-week routine twice: two roster reads, two full form
-        // renders, and the first render landing in a node the second had already detached. Nothing
-        // visibly broke, which is why it survived; it is a duplicate-invocation bug sitting one
-        // non-idempotent line away from being a real one.
+        // These rows carry the same View/Open button the list did, so need the same wiring, or they are dead buttons.
+        // WIRE THE NEW WRAPPER, NOT THE WHOLE HOST: this runs twice (open weeks, closed weeks), and searching `host`
+        // gave the first list's buttons a second listener — one tap opened the week twice (two roster reads, two
+        // renders, one landing in a detached node). Invisible, one non-idempotent line from a real bug.
         wireWeekButtons(wrap, host, all);
     }
 
     /**
-     * Give every `data-openweek` button in `scope` its handler. One place, because the rows are
-     * rendered from two call sites and a button wired in only one of them is a dead control.
+     * Give every `data-openweek` button in `scope` its handler — one place, because the rows come from two call sites
+     * and a button wired in only one is dead.
      * @param {HTMLElement} scope the container just rendered — never an ancestor holding earlier rows
      * @param {HTMLElement} cardHost the card body the opened form replaces (`scope` is inside it)
      * @param {MyWindow[]} windows
@@ -653,13 +615,9 @@ export function init() {
     }
 
     /**
-     * A `function` declaration, NOT `const el = id => …`.
-     *
-     * `start()` is called from the access gate near the top of `init()`, long before the bottom of
-     * the function body executes — and a `const` arrow is in the temporal dead zone until its own
-     * line runs, so every call threw "Cannot access 'el' before initialization" and the page
-     * rendered its shell and then silently did nothing. Function declarations hoist; that is the
-     * whole reason this one is a declaration.
+     * A `function` declaration, NOT `const el = id => …`: `start()` is called from the access gate near the top of
+     * `init()`, before the bottom of the body runs, and a `const` arrow is in the temporal dead zone until its line —
+     * every call threw, and the page silently did nothing. Function declarations hoist.
      * @param {string} id
      */
     function el(id) { return document.getElementById(id); }

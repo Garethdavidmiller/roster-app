@@ -5,11 +5,10 @@
  * clerks' figure at all (`#alBannerUnchecked`). Hidden — the banner AND the chip — when there is nothing
  * truthful to state.
  *
- * Moved out of admin-app.js verbatim, where it was `updateALBanner` inside `init()`, so the
- * coordinator keeps its room for wiring. It still decides nothing: the figures are `alPosition`'s and
- * `balanceFace`'s (al-entitlement.js), the year `alFigureYear`'s, and the line about the clerks' sheet
- * `allowanceSheetLine`'s (al-allowance-state.js). Every page handle and every reader that touches
- * Firebase is handed in, as admin-booked-periods.js is, so this module imports no Firebase.
+ * It decides nothing: the figures are `alPosition`'s and `balanceFace`'s (al-entitlement.js), the year
+ * `alFigureYear`'s, and the line about the clerks' sheet `allowanceSheetLine`'s (al-allowance-state.js).
+ * Every page handle and every reader that touches Firebase is handed in, as admin-booked-periods.js is, so
+ * this module imports no Firebase.
  *
  * WHAT CALLS IT: `refreshLeaveViews` in admin-app.js, which redraws every view of the member's leave
  * together, and the AL card (admin-al.js), which is handed `update` as `updateALBanner`.
@@ -67,13 +66,13 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         // Nor for a member whose overrides were never read: unread and no leave are the same empty slice.
         if (!hasAuthority(memberName)) { showNothing(); return; }
 
-        // WHICH YEAR THESE FOUR FIGURES DESCRIBE — the precedence between the four places this page
-        // implies one is `admin-al-year.js`, where the ordering that broke is tested with no DOM.
+        // WHICH YEAR THESE FOUR FIGURES DESCRIBE — the precedence between the four places this page implies
+        // one is `admin-al-year.js`, tested with no DOM.
         const alFrom  = /** @type {HTMLInputElement|null} */ (doc.getElementById('alFrom'));
         const yearStr = alFigureYear({ pickedFrom: alFrom?.value, pickerViewYear: getPickerViewYear(),
                                        shiftDate: getShiftDate(), today: new Date() });
-        // The banner and the two save-time cap checks must answer ONE question the same way — see
-        // al-entitlement.js for the two rules and the disagreement that made it a module.
+        // The banner and the two save-time cap checks must answer ONE question the same way —
+        // al-entitlement.js has the two rules.
         const { entitlement, taken, booked, remaining } = alPosition({
             overrides: getOverrides(),
             member,

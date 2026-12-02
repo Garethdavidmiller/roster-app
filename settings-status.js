@@ -2,36 +2,23 @@
 /**
  * settings-status.js — IS THIS ACCOUNT AND THIS DEVICE SET UP, AND WHAT IS LEFT?
  *
- * Owns: what each Settings card's state MEANS — the chip it wears, whether it opens itself, and
- *   the one line at the top of the page that answers the question people actually arrive with.
- * Does NOT own: any read. Nothing here touches Firestore, localStorage, the Notification API or
- *   the DOM. Each card reports its own state as its own data lands.
+ * Owns: what each Settings card's state MEANS — the chip it wears, whether it opens itself, and the one line
+ * at the top of the page that answers the question people arrive with.
+ * Does NOT own: any read. Nothing here touches Firestore, localStorage, the Notification API or the DOM; each
+ * card reports its own state as its data lands.
  * Edit here for: a new card, a new state, or the words either wears.
  *
- * ── WHY IT RUNS NO READS ──────────────────────────────────────────────────────────────────────
+ * WHY IT RUNS NO READS: as `operations-attention.js` — an index that fetches its own copy of the data can
+ * disagree with the card beside it. The card owns the read; this owns the meaning.
  *
- * Same discipline as `operations-attention.js`, and for the same reason: an index that fetches its
- * own copy of the data can disagree with the card beside it, and then two things on one screen
- * state different facts about the same setting. The card owns the read; this owns the meaning.
+ * **Silence is not success.** Three of the four states arrive asynchronously, so at first paint the page
+ * knows nothing, and "You're all set" from an empty report set would be reassuring, instant and wrong ("an
+ * unreported card is unknown, never zero"). So `unknown` is a named state that OUTRANKS every answer, and
+ * while any card holds it the summary says it is still checking. A failed read is `error`, which never reads
+ * as OK either: it opens the card.
  *
- * ── THE RULE THAT MAKES THE SUMMARY WORTH ANYTHING ────────────────────────────────────────────
- *
- * **Silence is not success.** Three of the four states arrive asynchronously — the work email and
- * the password status from Firestore, the notification permission from the browser — so at first
- * paint the page knows nothing, and a summary that says "You're all set" from an empty report set
- * would be reassuring, instant and wrong. It is the exact failure `operations-attention.js` was
- * written to avoid ("an unreported card is unknown, never zero"), arriving on a different page.
- *
- * So `unknown` is a state with a name, it OUTRANKS every answer, and while any card holds it the
- * summary says it is still checking. A failed read is `error`, which also never reads as OK: it
- * opens the card, because a member who cannot be told whether their password is set should be
- * looking at the form rather than at a tick.
- *
- * ── THE ORDER IS DECLARED, NOT OBSERVED ───────────────────────────────────────────────────────
- *
- * `CARD_ORDER` fixes the sequence of the to-do list. It would be easier to list them as they
- * report, and that would reorder the line between page loads depending on which network answer
- * came back first — a list that shuffles reads as a list that is describing something changing.
+ * THE ORDER IS DECLARED, NOT OBSERVED: `CARD_ORDER` fixes the to-do list's sequence, so it does not reshuffle
+ * between loads with whichever network answer came back first.
  *
  * Tested by settings-status.test.mjs.
  */
@@ -51,30 +38,26 @@
 /**
  * The cards the summary speaks for, in the order their to-dos are listed.
  *
- * Password first: it is the security migration, and the one with a deadline behind it. Then the
- * work email, which is what makes a future self-service reset possible. Then `install`, and
- * notifications last — a missing notification is an inconvenience, not an account problem.
- * `pay-data` is deliberately ABSENT: it has no wrong state, so it can never be a to-do and can
- * never delay "all set".
+ * Password first (the security migration, with a deadline behind it), then the work email (what makes a
+ * future self-service reset possible), then `install`, and notifications last — an inconvenience, not an
+ * account problem. `pay-data` is deliberately ABSENT: it has no wrong state, so it can never be a to-do or
+ * delay "all set".
  *
  * ── WHY `install` IS HERE, AND WHY IT IS ALMOST ALWAYS `n/a` ──────────────────────────────────
  *
- * Installing is normally an OFFER, not a to-do: an Android member who never installs loses
- * nothing this page speaks for. Naming it as a thing to finish on every device would be the false
- * alarm this module's tests are organised around.
- *
- * On an iPhone in a browser it is different, and the difference is a real dependency rather than
- * a preference: WebKit gives a web page no push at all until it is on the Home Screen. So
- * notifications there report `n/a` — correctly, this device cannot do it — and the summary used
- * to close over that with "✓ You're all set", hiding the one instruction that would change the
- * answer (v22.39 external review). The card reports `action` in exactly that case and `n/a`
- * everywhere else, so it is the DEPENDENCY that is named, never the offer.
+ * Installing is normally an OFFER, not a to-do: naming it as one on every device would be a false alarm. On
+ * an iPhone in a browser it is a real dependency: WebKit gives a page no push until it is on the Home Screen,
+ * so notifications there report `n/a`, and "✓ You're all set" would hide the one instruction that changes the
+ * answer. The card reports `action` in exactly that case and `n/a` everywhere else, so it is the DEPENDENCY
+ * that is named, never the offer.
  */
 export const CARD_ORDER = ['password', 'work-email', 'install', 'notifications'];
 
-/** What each card's `action` state asks the member to DO. Imperative, and short enough to sit in a
- *  list of three on a 360px phone.
- *  @type {Record<string, string>} */
+/**
+ * What each card's `action` state asks the member to DO. Imperative, and short enough for a list of three on
+ * a 360px phone.
+ *  @type {Record<string, string>}
+ */
 const TODO_LABEL = {
     'password':      'Set your own password',
     'work-email':    'Save your work email',   // the button's own word
@@ -94,10 +77,8 @@ const BLOCKED_LABEL = {
 /**
  * Does this state mean the card should open itself?
  *
- * Anything the member has to look at: a to-do, a block, or a read that failed. `unknown` does NOT
- * open — the page is still deciding, and a card that opens and then shuts again as the answer
- * lands is worse than one that opens once, late.
- *
+ * Anything the member has to look at: a to-do, a block, or a read that failed. `unknown` does NOT open — a
+ * card that opens and then shuts as the answer lands is worse than one that opens once, late.
  * @param {CardState} state
  * @returns {boolean}
  */
@@ -108,24 +89,17 @@ export function shouldOpen(state) {
 /**
  * Is installing a thing to FINISH on this device, and where is the app added from?
  *
- * In exactly one case: an iPhone in a browser, where WebKit gives a page no push until it is on the
- * Home Screen (`CARD_ORDER` above). Everywhere else installing is an offer, and `n/a`.
+ * In exactly one case: an iPhone in a browser, where WebKit gives a page no push until it is on the Home
+ * Screen (`CARD_ORDER` above). Everywhere else installing is an offer, and `n/a`.
  *
- * ── THE PAGES MIRROR (Nov 2026 review) ────────────────────────────────────────────────────────
+ * THE PAGES MIRROR: an iPhone there cannot receive a notification either, and the app is never installed FROM
+ * the mirror (it would pin the member to the address being left). So it is a to-do there too (review
+ * decision, 10 November 2026), and the steps start at the main address (`from: 'main-address'`) — or the
+ * summary says "all set" to a phone that will never be told anything.
  *
- * An iPhone on the GitHub Pages mirror reported `n/a` too, because the app is never installed FROM
- * the mirror — it would pin the member to the address staff are moving off. But it cannot receive a
- * notification there either, so with nothing else outstanding the summary said "✓ You're all set"
- * to a phone that will never be told anything: the outcome this module was written to remove, on
- * the address about half the staff still use. It is a to-do there too (review decision, 10 November 2026), and
- * the steps start at the main address instead (`from: 'main-address'`).
- *
- * ── THE CHIP IS DECIDED HERE TOO (settings review, Nov 2026) ─────────────────────────────────
- *
- * The card gained the status chip its siblings wear, and the chip's colour is its STATE
- * (settings-app.js → reportSetting), so it is amber exactly when the summary lists the to-do and
- * neutral on an offer. Its words come with the state, from here, so no second rule can disagree.
- *
+ * THE CHIP IS DECIDED HERE TOO: its colour is its STATE (settings-app.js → reportSetting), amber exactly when
+ * the summary lists the to-do and neutral on an offer, and its words come with the state, so no second rule
+ * can disagree.
  * @param {{ ios: boolean, installed: boolean, onMirror: boolean }} device
  * @returns {{ state: CardState, from: null|'here'|'main-address', chip: string }} `from` is where the
  *   steps start, null when there are no steps to show; `chip` is the card header's words.
@@ -136,10 +110,11 @@ export function installNeed({ ios, installed, onMirror }) {
     return { state: 'action', from: onMirror ? 'main-address' : 'here', chip: 'Not installed' };
 }
 
-/** Where each to-do LEADS: the card that fixes it, by its element id in settings.html (desktop audit,
- *  7 Nov 2026). The strip's items are links to these — a list of things to finish that leads nowhere
- *  leaves the member to go and find each card. settings-status.test.mjs holds every id to the page.
- *  @type {Record<string, string>} */
+/**
+ * Where each to-do LEADS: the card that fixes it, by its element id in settings.html, so the strip's items
+ * are links rather than a list that leads nowhere. settings-status.test.mjs holds every id to the page.
+ *  @type {Record<string, string>}
+ */
 const TODO_CARD = {
     'password':      'passwordCard',
     'work-email':    'contactCard',
@@ -173,9 +148,9 @@ export function summarise(states) {
     const failed = CARD_ORDER.find(id => at(id) === 'error');
 
     if (items.length) {
-        // The headline counts the to-dos. A card whose read FAILED is not one of them, but returning
-        // the list without it hid the failure behind "1 thing to finish" — the same reassurance by
-        // silence as below, so it joins the list as its own line, leading to the first such card.
+        // The headline counts the to-dos. A card whose read FAILED is not one, but leaving it out hid the
+        // failure behind "1 thing to finish", so it joins the list as its own line, leading to the first such
+        // card.
         const count = items.length;
         if (failed) { items.push(UNCHECKED_LABEL); ids.push(failed); }
         return {
@@ -185,9 +160,8 @@ export function summarise(states) {
         };
     }
 
-    // Everything reported, nothing outstanding — but a card whose read FAILED has not told us it is
-    // fine, it has told us nothing. Saying "all set" over the top of that is the same lie as saying
-    // it over silence, arriving one step later.
+    // Nothing outstanding — but a card whose read FAILED has told us nothing. "All set" over that is the same
+    // lie as over silence.
     if (failed) {
         return { tone: 'error', headline: 'Some settings couldn’t be checked — check your connection, then reopen Settings.', ...none };
     }

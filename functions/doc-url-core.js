@@ -90,10 +90,9 @@ function resolveKind(raw) {
 
 /**
  * The requested kind from a request body, whatever its shape: firebase-functions v2 parses `req.body` only
- * for `Content-Type: application/json`, so `body.kind` was undefined and a valid `huddle` answered 400
- * "Unknown document kind" — telling the caller the one untrue thing. Malformed JSON yields `undefined` and
- * the same 400. The reading is `jsonBodyOf` (request-helpers.js), shared by every endpoint
- * (functions-core-8).
+ * for `Content-Type: application/json`, and read only there a valid `huddle` would answer 400 "Unknown
+ * document kind". Malformed JSON yields `undefined` and the same 400. The reading is `jsonBodyOf`
+ * (request-helpers.js), shared by every endpoint (functions-core-8).
  * @param {any} body      req.body, in any of the shapes the runtime may hand over
  * @param {any} [rawBody] req.rawBody, read when the body itself carries nothing
  * @returns {unknown} the raw kind value, for `resolveKind` to accept or refuse

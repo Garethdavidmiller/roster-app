@@ -23,14 +23,13 @@ import { isRdwEncoded, stripRdw, isUnknownEncoded } from './roster-cell-rules.js
 /**
  * The week ending the upload form offers before anybody picks one (owner, 10 Nov 2026).
  *
- * The roster is normally uploaded on a Thursday or a Friday for the FOLLOWING week — the final
- * roster for the week ending Sat 21 Nov is released on Thu 12 Nov. So from Thursday the default is
- * the Saturday after next, Sunday to Wednesday it is the week in progress, and a Saturday keeps the
- * next Saturday as it always did: Thursday to the following Wednesday all offer the same week. It
- * offered the week in progress on the release days, and nothing downstream can catch that: a whole
- * week out is not one of the ±1 offsets `detectShiftedRow` compares, so next week's sheet read
- * against this week's dates landed every row seven days early (whole-app review, Nov 2026).
- * The day of the week is LONDON's, whatever the device's own zone says.
+ * The roster is normally uploaded on a Thursday or a Friday for the FOLLOWING week — the final roster for the
+ * week ending Sat 21 Nov is released on Thu 12 Nov. So from Thursday the default is the Saturday after next,
+ * Sunday to Wednesday it is the week in progress, and a Saturday keeps the next Saturday: Thursday to the
+ * following Wednesday all offer the same week. Nothing downstream can catch a wrong default: a whole week out
+ * is not one of the ±1 offsets `detectShiftedRow` compares, so next week's sheet read against this week's
+ * dates would land every row seven days early. The day of the week is LONDON's, whatever the device's own
+ * zone says.
  * @param {number|Date} now
  * @returns {string} ISO `YYYY-MM-DD`, always a Saturday
  */
@@ -118,17 +117,16 @@ export function assessRosterAlignment(parsedResult) {
         const drift = detectShiftedRow(member, entry.shifts, dates);
         if (drift) byMember.set(entry.memberName, drift);
     }
-    // THE PDF'S OWN GRID (functions/roster-geometry.js, v22.31). A row the server refused holds a
-    // claim in a physically EMPTY cell — misaligned as a matter of fact, not of correlation, and
-    // measured at zero false refusals. It is folded in HERE, not wired separately, so the
-    // coordinator keeps ONE reading of "this row is a day out": `byMember` unticks the row and
-    // `suspects` feeds the breaker, for either origin. A base-roster verdict keeps its direction (it
-    // knows one); geometry does not, and must not borrow one.
-    // Only names actually ON this review count: the server filters unknown names AFTER its witness
-    // runs, so a refused name can arrive that no row carries, and a phantom must not trip the breaker.
-    // "On the review" is the test the base-roster verdict above applies — known and not hidden — so a
-    // leaver the server still prints, refused by the grid, cannot make two real refusals into three
-    // and block the read under a name the admin is never shown (whole-app fix, Nov 2026).
+    // THE PDF'S OWN GRID (functions/roster-geometry.js). A row the server refused holds a claim in a
+    // physically EMPTY cell — misaligned as a matter of fact, not of correlation, and measured at zero false
+    // refusals. It is folded in HERE, not wired separately, so the coordinator keeps ONE reading of "this row
+    // is a day out": `byMember` unticks the row and `suspects` feeds the breaker, for either origin. A
+    // base-roster verdict keeps its direction (it knows one); geometry does not, and must not borrow one.
+    // Only names actually ON this review count: the server filters unknown names AFTER its witness runs, so a
+    // refused name can arrive that no row carries, and a phantom must not trip the breaker. "On the review"
+    // is the test the base-roster verdict above applies — known and not hidden — so a leaver the server still
+    // prints, refused by the grid, cannot make two real refusals into three and block the read under a name
+    // the admin is never shown.
     const onReview = new Set((parsedResult?.parsed || []).map(e => e.memberName)
         .filter(name => teamMembers.some(m => m.name === name && !m.hidden)));
     const geometryRefused = new Set((Array.isArray(parsedResult?.geometryRefused) ? parsedResult.geometryRefused : [])
@@ -153,7 +151,7 @@ export function assessRosterAlignment(parsedResult) {
 
 /**
  * Did the PDF's own grid get consulted, and what must the admin know if not? **A fail-open check nobody can
- * see is indistinguishable from one that passed** (no client read `geometry.status` for nine versions).
+ * see is indistinguishable from one that passed.**
  * · `complete` says NOTHING — a "✓ layout checked" badge would break the surface's rule that no warnings is
  * the good state.
  * · `partial` names the arithmetic: the rows never asked about, which no row can say for itself.
@@ -178,9 +176,9 @@ export function geometryCopy(geometry) {
 }
 
 /**
- * Per-member warning for a row that starts unticked. Returns HTML; `escapedName` is already escaped
- * by the caller. Lives beside the verdict so a third kind of drift cannot silently wear the wording
- * of the first two — 'geometry' rendered "shifted a day later" until this existed.
+ * Per-member warning for a row that starts unticked. Returns HTML; `escapedName` is already escaped by the
+ * caller. Lives beside the verdict so a third kind of drift cannot silently wear the wording of the first
+ * two.
  * @param {Drift} drift @param {string} escapedName
  */
 export function driftCopy(drift, escapedName) {
@@ -189,9 +187,8 @@ export function driftCopy(drift, escapedName) {
     if (drift === 'geometry') {
         return `${lead}A day was read for ${escapedName} where the PDF's own table has an empty cell, which usually means the row was read a column out.${tail}`;
     }
-    // 'left' = each parsed value really belongs to the NEXT day (parsed[d] matches base[d+1]) —
-    // i.e. the usual pattern appears a day EARLIER than it should. (The first wording had this
-    // inverted — v16.69 review fix.)
+    // 'left' = each parsed value really belongs to the NEXT day (parsed[d] matches base[d+1]) — i.e. the
+    // usual pattern appears a day EARLIER than it should.
     return `${lead}${escapedName}'s week lines up better with their usual pattern shifted a day ${drift === 'left' ? 'earlier' : 'later'}, which usually means a column was skipped when the roster was read.${tail}`;
 }
 
@@ -208,9 +205,9 @@ export function stopCopy(alignment, who) {
     const lead = '<span aria-hidden="true">⛔</span> <strong>This read looks one day out and has not been saved.</strong>';
     const close = ' <strong>Nothing has been selected for saving.</strong> Read the roster again; if it happens twice, check the PDF against this week by hand.';
     const refused = new Set(alignment.geometryRefused || []);
-    // ONLY ROWS THAT LINE UP SHIFTED ARE CALLED SHIFTED (whole-app fix, Nov 2026). One drifting row
-    // and two the grid refused read "3 staff line up with their usual pattern shifted a day earlier",
-    // though the two showed no drift at all — the confident wrong cause the header warns against.
+    // ONLY ROWS THAT LINE UP SHIFTED ARE CALLED SHIFTED: one drifting row and two the grid refused must not
+    // read "3 staff line up with their usual pattern shifted a day earlier" — the confident wrong cause the
+    // header warns against.
     const shifted = alignment.direction === null ? [] : alignment.suspects.filter(name => (alignment.byMember
         ? alignment.byMember.get(name) === alignment.direction : !refused.has(name)));
     if (!shifted.length) {

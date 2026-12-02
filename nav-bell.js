@@ -3,13 +3,12 @@
  * nav-bell.js — The drawer footer's notification bell (🔔/🔕): its paint, its refresh on every drawer open,
  * and its tap. Every line of push logic is notif.js's; this only renders, refreshes and toggles.
  *
- * Moved out of nav-panel.js. nav-panel-markup.js draws the button (signed-in only, and only
- * where `notifSupported()`); nav-panel.js calls `wireNavBell` once per `initNavPanel` and the refresh it
- * returns on every open. The decisions — a COMPACT icon beside Sign out, never a labelled row (owner,
- * reverted twice); `aria-pressed` the only state; a blocked bell's tap explaining itself in the drawer's
- * info panel, as an OFF bell's does on the GitHub Pages mirror (`MIRROR_OFF_PANEL`) — are
- * .claude/rules/nav-drawer.md's. Why a refresh never paints over a tap (`_bellGen`, `_bellBusy`) is argued
- * beside the two counters below.
+ * nav-panel-markup.js draws the button (signed-in only, and only where `notifSupported()`); nav-panel.js
+ * calls `wireNavBell` once per `initNavPanel` and the refresh it returns on every open. The decisions — a
+ * COMPACT icon beside Sign out, never a labelled row (owner, reverted twice); `aria-pressed` the only state;
+ * a blocked bell's tap explaining itself in the drawer's info panel, as an OFF bell's does on the GitHub
+ * Pages mirror (`MIRROR_OFF_PANEL`) — are .claude/rules/nav-drawer.md's. Why a refresh never paints over a
+ * tap (`_bellGen`, `_bellBusy`) is argued beside the two counters below.
  */
 
 import { peekNotifState, enableNotifications, disableNotifications, onPagesMirror } from './notif.js';
@@ -27,20 +26,21 @@ const blockedBellText = (currentPage) => 'Notifications are blocked for this app
         : '☰ → Settings → Notifications says how to allow them.');
 
 /**
- * What the info panel is headed when a tap to turn notifications ON ends 'off-lapsed' (owner, 26 Nov 2026): the
- * permission was given and the subscription still failed. The bell used to fall back to 🔕 with nothing said, as
- * if the tap had not landed; the Settings card says `ENABLE_FAILED_LINE`, and the bell now says the same line, in
- * the same panel its blocked tap uses. A stand-in trigger carries the heading, because the bell's own `data-cs-*`
- * are the BLOCKED panel's. The line is imported only when it is needed: notif-card-core.js is the Settings card's
- * module (it brings settings-status.js with it), and every page draws the bell.
+ * What the info panel is headed when a tap to turn notifications ON ends 'off-lapsed' (owner, 26 Nov 2026):
+ * the permission was given and the subscription still failed, so falling back to 🔕 with nothing said reads
+ * as a tap that did not land. The bell says the Settings card's `ENABLE_FAILED_LINE`, in the panel its
+ * blocked tap uses. A stand-in trigger carries the heading, because the bell's own `data-cs-*` are the
+ * BLOCKED panel's. The line is imported only when needed: notif-card-core.js is the Settings card's module
+ * (it brings settings-status.js), and every page draws the bell.
  */
 const ENABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Couldn’t turn notifications on', csIcon: '🔕' }) });
 
 /**
- * What the info panel is headed when an OFF bell is tapped on the GitHub Pages mirror (owner, 26 Nov 2026). Notifications
- * are never turned on there (`enableNotifications` refuses, notif.js says why), so the tap does not toggle: it says where
- * they ARE turned on, in the Settings card's own mirror line (`MIRROR_OFF_LINE`), imported when needed as
- * `ENABLE_FAILED_LINE` is. An ON bell there still toggles: a device subscribed there before v26.92 must be able to stop.
+ * What the info panel is headed when an OFF bell is tapped on the GitHub Pages mirror (owner, 26 Nov 2026).
+ * Notifications are never turned on there (`enableNotifications` refuses; notif.js says why), so the tap does
+ * not toggle: it says where they ARE turned on, in the Settings card's mirror line (`MIRROR_OFF_LINE`),
+ * imported when needed as `ENABLE_FAILED_LINE` is. An ON bell there still toggles: a device subscribed there
+ * earlier must be able to stop.
  */
 const MIRROR_OFF_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Turn on at the app’s main address', csIcon: '🔕' }) });
 
@@ -53,9 +53,9 @@ const mirrorOff = (state) => state !== 'on' && state !== 'loading' && state !== 
 
 
 /**
- * Wire the bell, if the drawer drew one, and hand back its refresh. The drawer's two collaborators are passed
- * under the names nav-panel.js gives them, so the body reads as it did there: a BLOCKED bell's tap closes the
- * drawer visually (keeping its history entry) and opens the info panel over it.
+ * Wire the bell, if the drawer drew one, and hand back its refresh. The drawer's two collaborators keep the
+ * names nav-panel.js gives them: a BLOCKED bell's tap closes the drawer visually (keeping its history entry)
+ * and opens the info panel over it.
  * @param {{ currentPage: string, _closePanelVisualOnly: () => void, _openComingSoon: (triggerEl?: HTMLElement, overrideBody?: string) => void }} drawer
  * @returns {() => Promise<void>} re-read and repaint the bell — a no-op when it is not drawn
  */
@@ -65,16 +65,15 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
     const bell      = /** @type {HTMLButtonElement|null} */ (document.getElementById('navNotifBell'));
     const bellIcon  = document.getElementById('navNotifIcon');
     let _bellBusy   = false;
-    // A REFRESH ANSWERS ONLY IF NOTHING NEWER HAS STARTED. Each open starts a
-    // refresh it does not wait for; a tap while that refresh was still reading repainted the bell, when
-    // it answered, with the state it read BEFORE the tap — 🔕 "off" on a device just subscribed. Every
-    // refresh and every tap takes the next number, and a refresh paints only while its number is current.
-    // …AND NEVER WHILE A TAP IS IN FLIGHT, NOR AFTER ITS ANSWER: the drawer
-    // closed and reopened during a slow toggle (up to ~8 s) started a refresh with a HIGHER number than
-    // the tap's, whose read — begun before the toggle settled — then painted the old 🔕 over the tap's 🔔.
-    // So a refresh that finds a tap in flight after its first wait stands aside (`_bellBusy`): one that
-    // gets past it begins its read only once the tap has let go, so it reads the tap's answer, never the
-    // state from before it — and a tap that starts after that still makes it stale through the number.
+    // A REFRESH ANSWERS ONLY IF NOTHING NEWER HAS STARTED. Each open starts a refresh it does not wait for,
+    // and a tap during its read would be repainted, when it answered, with the state read BEFORE the tap (🔕
+    // on a device just subscribed). Every refresh and every tap takes the next number, and a refresh paints
+    // only while its number is current.
+    // …AND NEVER WHILE A TAP IS IN FLIGHT, NOR AFTER ITS ANSWER: the drawer closed and reopened during a slow
+    // toggle (up to ~8 s) starts a refresh with a HIGHER number than the tap's, whose read — begun before the
+    // toggle settled — would paint the old 🔕 over the tap's 🔔. So a refresh that finds a tap in flight
+    // after its first wait stands aside (`_bellBusy`): one that gets past it reads only once the tap has let
+    // go, so it reads the tap's answer — and a tap that starts after that still makes it stale through the number.
     let _bellGen    = 0;
 
     /** Apply a state string to the toggle glyph and accessible name.
@@ -88,11 +87,10 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         // never 🔔, which only ever means genuinely on. Compact icon: the aria-label carries the state.
         if (bellIcon)  bellIcon.textContent  = state === 'loading' ? '🔄' : on ? '🔔' : '🔕';
         bell.dataset.notifState = state;
-        // A TOGGLE SAYS ITS STATE ONCE: `aria-pressed` is the state, so the name
-        // stays "Notifications" — the name used to say it too ("on — tap to turn off, toggle button,
-        // pressed"). Checking and blocked are not on/off, so they drop `aria-pressed` and say what
-        // they are; a blocked bell's tap explains how to allow them, and its name says so.
-        // An OFF bell on the Pages mirror is not a toggle either: its tap says where to turn them on.
+        // A TOGGLE SAYS ITS STATE ONCE: `aria-pressed` is the state, so the name stays "Notifications" (not
+        // "on — tap to turn off, toggle button, pressed"). Checking and blocked are not on/off, so they drop
+        // `aria-pressed` and say what they are; a blocked bell's name says its tap explains how to allow
+        // them. An OFF bell on the Pages mirror is not a toggle either: its tap says where to turn them on.
         const offHere = mirrorOff(state);
         const toggle = state !== 'loading' && state !== 'denied' && !offHere;
         if (toggle) bell.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -105,10 +103,10 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
     }
 
     /**
-     * Re-read and repaint the bell. No-op when the bell is not rendered.
-     * Uses peekNotifState (no side effects) — repainting on every panel open
-     * must not write to Firestore. VAPID rotation and the record's re-save run from getNotifState, which
-     * calendar-notif-prompt.js calls on a signed-in Calendar load and notif-card.js once as Settings opens.
+     * Re-read and repaint the bell; a no-op when it is not rendered. peekNotifState (no side effects),
+     * because repainting on every panel open must not write to Firestore: VAPID rotation and the record's
+     * re-save run from getNotifState, which calendar-notif-prompt.js calls on a signed-in Calendar load and
+     * notif-card.js once as Settings opens.
      */
     async function _refreshBell() {
         if (!bell) return;
@@ -135,11 +133,10 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
     bell?.addEventListener('click', async () => {
         if (_bellBusy) return;
         const state = bell.dataset.notifState;
-        // Browser-blocked: the browser will not ask again, so the tap SAYS where it is fixed — in the
-        // drawer's info panel, as a document that cannot open does. It did nothing at all, under a 🔕
-        // that looks exactly like "off"; the aria-label said "blocked"
-        // to a screen reader only. Settings' card has each phone's own steps. 'loading' is a no-op:
-        // toggling then would re-subscribe a device that may already be subscribed.
+        // Browser-blocked: the browser will not ask again, so the tap SAYS where it is fixed, in the drawer's
+        // info panel, as a document that cannot open does — under a 🔕 that looks exactly like "off", doing
+        // nothing would leave "blocked" told to a screen reader only. Settings' card has each phone's own
+        // steps. 'loading' is a no-op: toggling then would re-subscribe a device that may already be subscribed.
         if (state === 'denied') { _closePanelVisualOnly(); _openComingSoon(bell, blockedBellText(currentPage)); return; }
         if (state === 'loading') return;
         // OFF on the Pages mirror: say where they are turned on, as the Settings card does, rather than ask the
@@ -179,10 +176,11 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         }
         // Restore the real state if the toggle errored — once the tap has let go, or the refresh stands aside.
         if (failed) await _refreshBell();
-        // Permission given, subscription not made: say so, as the blocked tap does (ENABLE_FAILED_PANEL, above).
-        // A dismissed prompt ('off-default') and a refusal ('denied') are the member's own answers and need no telling.
-        // Only while the drawer is still open: the panel reuses the drawer's history entry, which a drawer closed
-        // during a slow toggle has given up — the bell's 🔕 says the rest when it is next opened.
+        // Permission given, subscription not made: say so, as the blocked tap does (ENABLE_FAILED_PANEL,
+        // above). A dismissed prompt ('off-default') and a refusal ('denied') are the member's own answers
+        // and need no telling. Only while the drawer is still open: the panel reuses the drawer's history
+        // entry, which a drawer closed during a slow toggle has given up — the bell's 🔕 says the rest when
+        // it is next opened.
         else if (turning === 'on' && answer === 'off-lapsed' && drawerStillOpen()) {
             const { ENABLE_FAILED_LINE } = await import('./notif-card-core.js');
             if (!drawerStillOpen()) return;   // …and asked again once the import has landed

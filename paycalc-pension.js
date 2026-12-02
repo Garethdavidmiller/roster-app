@@ -159,9 +159,9 @@ export function optOutStartsAt(timeline) {
 
 /**
  * Convert the retired boolean into a timeline. Its date is unrecoverable, so it starts at the FIRST PAYSLIP
- * OF the 2026/27 TAX YEAR (the feature shipped 23 Aug 2026) — safe directionally: it only ever moves payslips
- * from a wrongly imposed £0 back to the default, restoring earlier years in full. A few current-year payslips
- * may start early, which is visible and correctable in the control the migration makes appear.
+ * OF the 2026/27 TAX YEAR (the only year it can have been set in) — safe directionally: it only ever moves
+ * payslips from a wrongly imposed £0 back to the default, restoring earlier years in full. A few current-year
+ * payslips may start early, which is visible and correctable in the control the migration makes appear.
  * @param {boolean} legacyOptedOut
  * @param {number|null} firstPNumOfCurrentTaxYear
  * @returns {PensionChange[]}

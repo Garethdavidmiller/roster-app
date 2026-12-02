@@ -43,8 +43,7 @@ export { gradeForRole };
 export { getGradeSetting, getLoggedMember, renderGradePrompt, isPeriodPriced, unpricedLineFor };
 
 /**
- * Return effective contracted hours for the given period, pro-rated if the
- * logged-in member started mid-period.
+ * Effective contracted hours for the period, pro-rated if the logged-in member started mid-period.
  * @param {Period|null|undefined} p - Period object with .start and .cutoff Date properties.
  * @returns {number} Contracted hours (full or pro-rated).
  */
@@ -81,11 +80,9 @@ function savePensionTimeline(timeline) {
 
 /**
  * Was this member OUT of the pension scheme ON THIS PAYSLIP (opted out / withdrawn from the RPS)?
- *
- * PERIOD-AWARE, and that is the whole point (paycalc-pension.js): as a bare boolean it made the
- * default £0 for every payslip ever, rewriting history (£160.78 → £0.00 on a 2025/26 payslip,
- * £115.92 onto its take-home). No period in hand answers CONTRIBUTING — the answer that changes no
- * stored figure.
+ * PERIOD-AWARE, which is the whole point (paycalc-pension.js): a bare boolean made the default £0 for every
+ * payslip ever, rewriting history (£115.92 onto one 2025/26 take-home). No period in hand answers
+ * CONTRIBUTING — the answer that changes no stored figure.
  *
  * @param {Period|null|undefined} [pObj] @returns {boolean}
  */
@@ -113,14 +110,12 @@ export function applyPensionOptOutUI(pObj) {
 }
 
 /**
- * Build (and set) the "not in the scheme from which payslip?" control.
+ * Build (and set) the "not in the scheme from which payslip?" control — the same shape as the student-loan
+ * cutover select below it (one option per visible payslip, grouped by tax year, date first).
  *
- * The same shape as the student-loan cutover select below it (one option per visible payslip,
- * grouped by tax year, date first): one idiom for "name the first payslip where this changed".
- *
- * WHAT IT IS SET TO MATTERS. Re-opening Settings shows the payslip already ON RECORD, not today's:
- * defaulting back to the current payslip invites an accidental correction that silently moves
- * months of pension. Only a member who has never recorded a change gets today's payslip.
+ * WHAT IT IS SET TO MATTERS. Re-opening Settings shows the payslip already ON RECORD, not today's: defaulting
+ * back to the current payslip invites an accidental correction that silently moves months of pension. Only a
+ * member who has never recorded a change gets today's payslip.
  *
  * @param {import('./paycalc-pension.js').PensionChange[]} timeline
  */
@@ -130,12 +125,11 @@ export function buildPensionFromSelect(timeline) {
   if (!sel) return;
   sel.innerHTML = '';
   appendPayslipOptions(sel, visiblePeriods());
-  // WHAT THE SELECT IS SET TO IS WHAT `saveSettings` ACTS ON: while TICKED it names where the spell
-  // begins; while UNTICKED, the payslip on screen — how the hint records a rejoin. Set to the spell's
-  // start on an untick, every untick erased the spell rather than ending it.
-  //
-  // `currentPeriodNum()` READS THE PERIOD SELECT, which does not exist yet at boot (it returns 0), so
-  // fall through to today's payslip: a select set to a value no option carries selects nothing.
+  // WHAT THE SELECT IS SET TO IS WHAT `saveSettings` ACTS ON: while TICKED it names where the spell begins;
+  // while UNTICKED, the payslip on screen — how the hint records a rejoin (set to the spell's start, every
+  // untick erased the spell). `currentPeriodNum()` READS THE PERIOD SELECT, which does not exist yet at boot
+  // (it returns 0), so fall through to today's payslip: a select set to a value no option carries selects
+  // nothing.
   const checked = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'))?.checked;
   const start   = checked ? optOutStartsAt(timeline) : null;
   offerRecordedPayslip(sel, start);
@@ -169,17 +163,17 @@ export function periodDefaultPension(p) {
 }
 
 /**
- * Wire the pension card's two controls — the "not in the scheme" tick and the payslip it starts
- * from. Everything they touch is here; the coordinator injects only what it alone knows.
+ * Wire the pension card's two controls — the "not in the scheme" tick and the payslip it starts from. The
+ * coordinator injects only what it alone knows.
  *
- * ORDER MATTERS in the tick handler. The date control is BUILT before the save, so a first tick has
- * a payslip to date itself from (`saveSettings` reads that control), and an UN-tick is dated to the
- * payslip on screen rather than the spell's own start, which turned every rejoin into an erasure.
+ * ORDER MATTERS in the tick handler. The date control is BUILT before the save, so a first tick has a payslip
+ * to date itself from (`saveSettings` reads that control), and an UN-tick is dated to the payslip on screen
+ * rather than the spell's own start, which would turn every rejoin into an erasure.
  *
- * COULD NOT READ IS NOT "NO FIGURE OF ITS OWN" (paycalc-unread.js rule 1). Where storage refuses the
- * read of the payslip's own figure, neither control paints or saves: painted, the scheme default stood
- * in the box, and the save after it — its own read now working — stored it as `null` over the
- * payslip's dormant figure. The page goes unread instead (`unread`), and its Try again reloads the payslip.
+ * COULD NOT READ IS NOT "NO FIGURE OF ITS OWN" (paycalc-unread.js rule 1). Where storage refuses the read of
+ * the payslip's own figure, neither control paints or saves — else the scheme default painted in the box was
+ * stored as `null` over the payslip's dormant figure by the next save. The page goes unread instead
+ * (`unread`), and its Try again reloads the payslip.
  *
  * @param {{ autosave: () => void, unread?: () => void }} deps  `autosave` — the coordinator's
  *   persist-and-reprice; it owns what is saved (only the pension field, and only into a payslip that
@@ -189,10 +183,10 @@ export function wirePensionControls({ autosave, unread = () => {} }) {
   const _viewed = () => viewedPeriod();
   const _amt = () => /** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'));
 
-  // THE PAYSLIP'S OWN FIGURE SURVIVES BOTH CONTROLS (paycalc-3-3). An UNLOCKED field shows a payslip's
-  // stored pension, as loadPeriodData would — never the scheme default — and a LOCKED one leaves it
-  // dormant behind the lock's £0.00, which every surface prices at £0.
-  // A CHECKED read: `unread` when storage refused it, which is never "no figure of its own".
+  // THE PAYSLIP'S OWN FIGURE SURVIVES BOTH CONTROLS. An UNLOCKED field shows a payslip's stored pension, as
+  // loadPeriodData would — never the scheme default — and a LOCKED one leaves it dormant behind the lock's
+  // £0.00, which every surface prices at £0. A CHECKED read: `unread` when storage refused it, which is never
+  // "no figure of its own".
   const _own = (/** @type {Period|undefined} */ p) => {
     const read = p ? readSavedPeriod(p.num) : null;
     return { unread: !!read?.unread, own: read?.data?.pension ?? null };
@@ -231,10 +225,10 @@ export function wirePensionControls({ autosave, unread = () => {} }) {
   });
 
   // Moving the boundary re-prices both sides of it, so the field, the lock and the estimate are all
-  // repainted. `saveSettings` MOVES the spell's start rather than recording a second change (a later
-  // pick would be swallowed by the earlier change in front of it). The control is then rebuilt from
-  // the record: a start moved at or before an earlier rejoin is refused (`withOptOutStartAt`), and
-  // the select must not go on naming it (paycalc-1-10).
+  // repainted. `saveSettings` MOVES the spell's start rather than recording a second change (a later pick
+  // would be swallowed by the earlier change in front of it). The control is then rebuilt from the record: a
+  // start moved at or before an earlier rejoin is refused (`withOptOutStartAt`), and the select must not go
+  // on naming it.
   document.getElementById('pensionOptOutFrom')?.addEventListener('change', () => {
     saveSettings();
     buildPensionFromSelect(getPensionTimeline());
@@ -255,15 +249,14 @@ function keepSavedPension(pNum, pension) {
   if (!paySetVerified(periodKey(pNum), JSON.stringify({ ...data, pension }))) console.warn('[paycalc] a payslip\'s own pension could not be put back — period ' + pNum);
 }
 
-/** Full-period pension default for the current grade, period-aware.
- *  Pass a period object to get the correct rate for that payday (handles cut-overs).
+/**
+ * Full-period pension default for the current grade, period-aware: pass a period object to get the correct
+ * figure for that payday (handles cut-overs).
  *
- *  THE OPT-OUT IS APPLIED HERE, and here only. Four sites ask what a payslip's pension is when the
- *  member has not typed one — the field default and calculate()'s fallback (via
- *  `periodDefaultPension`), the HPP non-premium estimate (paycalc-hpp.js) and the year summary
- *  (paycalc-year-summary.js) — and answering it in one function is what makes the four agree.
- *
- *  It changes the DEFAULT, never a stored figure, and only from the payslip the member named onwards.
+ * THE OPT-OUT IS APPLIED HERE, and here only: the field default and calculate()'s fallback (via
+ * `periodDefaultPension`), the HPP non-premium estimate (paycalc-hpp.js) and the year summary
+ * (paycalc-year-summary.js) all ask this, so the four agree. It changes the DEFAULT, never a stored figure,
+ * and only from the payslip the member named onwards.
  */
 /** @param {Period|null|undefined} [pObj] */
 export function getPensionDefault(pObj) {
@@ -464,10 +457,10 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
  *  never silently, and Save does not report "saved" over it.
  *  @returns {boolean} true only when every write read back */
 export function saveSettings() {
-  // Settings this page could not read are never written back as the page's defaults (`loadSettings`) —
-  // and the card SAYS so: the edit that reached here past its lock is dropped (paycalc-unread.js rule 4).
-  // Nor while anything else is unread: the write gate would refuse every write below (paycalc-store.js),
-  // and this says which part, in the line a read that works takes down.
+  // Settings this page could not read are never written back as the page's defaults (`loadSettings`) — and
+  // the card SAYS so (paycalc-unread.js rule 4). Nor while anything else is unread: the write gate would
+  // refuse every write below (paycalc-store.js), and this says which part, in the line a read that works
+  // takes down.
   const _held = _settingsRead ? unreadNow() : 'settings';
   if (_held) { reportSettingsWrite(false, notSavedWhileUnread(_held)); return false; }
   let ok = true;
@@ -488,15 +481,13 @@ export function saveSettings() {
   // record ('' is "No — still deducted" only when that option is chosen) — paycalc-3-8.
   const _slPaidOffEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
   if (_slPaidOffEl && _slPaidOffEl.selectedIndex !== -1) put(SK.slPaidOff, _slPaidOffEl.value);
-  // Out of the scheme. getPensionDefault() reads this timeline, so every repaint after this save —
-  // the lock, the field's default, the estimate — sees the state the member just chose.
+  // Out of the scheme. getPensionDefault() reads this timeline, so every repaint after this save sees the
+  // state the member just chose. A CHANGE DATED TO A PAYSLIP, not a global flag: the `from` select carries
+  // the payslip to act on (with no select rendered — old cached HTML — the payslip being viewed).
   //
-  // A CHANGE DATED TO A PAYSLIP, not a global flag: the `from` select carries the payslip to act on
-  // (with no select rendered — old cached HTML — the payslip being viewed).
-  //
-  // TICKED and UNTICKED are two different edits (invariant 12). Ticked MOVES the current spell's
-  // start, so a LATER pick corrects it; unticked ENDS the spell at the payslip on screen — the
-  // rejoin. Both are idempotent, as every settings save lands here.
+  // TICKED and UNTICKED are two different edits (invariant 12). Ticked MOVES the current spell's start, so a
+  // LATER pick corrects it; unticked ENDS the spell at the payslip on screen — the rejoin. Both are
+  // idempotent, as every settings save lands here.
   const _optOut = /** @type {HTMLInputElement|null} */ (document.getElementById('pensionOptOutCheck'));
   if (_optOut) {
     const _fromEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'));
@@ -523,14 +514,14 @@ export function saveSettings() {
 }
 
 /**
- * Called by the Save button. Saves, marks this tax year as confirmed,
- * updates the card header hint, collapses the card.
+ * Called by the Save button. Saves, marks this tax year as confirmed, updates the card header hint, collapses
+ * the card.
  *
- * NOTHING while anything the payslip is priced on is unread (paycalc-unread.js rule 4) — not the
- * settings, not the "checked" mark, and above all not the pension patch below: the pension box then
- * holds the period DEFAULT painted over the empty form, and the payslip's read here can work a moment
- * after the load's did not, so the member's own figure was replaced by the default. The card is locked
- * then; this is for a Save that reaches here past it, and it says why.
+ * NOTHING while anything the payslip is priced on is unread (paycalc-unread.js rule 4) — above all not the
+ * pension patch below: the pension box then holds the period DEFAULT painted over the empty form, and the
+ * payslip's read here can work a moment after the load's did not, so the member's own figure would be
+ * replaced by the default. The card is locked then; this is for a Save that reaches here past it, and it says
+ * why.
  * @param {Function} calculate - Coordinator's calculate() callback.
  * @param {{ unread?: import('./paycalc-unread.js').UnreadPart|null }} [o]  what of the page is unread
  */
@@ -559,13 +550,12 @@ export function confirmSettings(calculate, { unread = null } = {}) {
       // "Settings saved" over a payslip it had not touched. A wrong shape is DAMAGED, and handled below.
       const { data: d, error } = parseSavedPeriod(existingRaw);
       if (error) throw new Error('not a saved period');
-      // Blank field → null (loadPeriodData re-applies the period default), NOT 0, which would persist
-      // a permanent £0 pension. A typed "0" is a genuine opt-out and is kept.
-      // Out of the scheme → the payslip's pension is LEFT AS IT IS, never an explicit 0: nothing saved
-      // already means 0 for an opted-out member, and keeps healing after a rejoin; a figure the member
-      // DID type stays dormant behind the lock (readFormData says why).
-      // `pensionToStore` — the autosave's own rule, not a second copy (a private `parseFloat(raw) || 0`
-      // froze the payslip onto the default and read a pasted "£151.86" as £0).
+      // Blank field → null (loadPeriodData re-applies the period default), NOT 0, which would persist a
+      // permanent £0 pension. A typed "0" is a genuine opt-out and is kept. Out of the scheme → the payslip's
+      // pension is LEFT AS IT IS, never an explicit 0: nothing saved already means 0 for an opted-out member
+      // and keeps healing after a rejoin; a figure the member DID type stays dormant behind the lock
+      // (readFormData says why). `pensionToStore` is the autosave's own rule, not a second copy (a private
+      // `parseFloat(raw) || 0` read a pasted "£151.86" as £0).
       const _pRaw = /** @type {HTMLInputElement} */ (document.getElementById('pensionAmt')).value;
       if (!isPensionOptedOut(curP)) d.pension = pensionToStore(_pRaw, curP ? periodDefaultPension(curP) : null);
       if (!paySetVerified(periodKey(pNum), JSON.stringify(d))) _pensionPatchNotKept = true;
@@ -732,13 +722,12 @@ let _settingsRead = true;
 export const settingsRead = () => _settingsRead && gradeSettingRead();
 
 /**
- * Load persisted settings into the form fields. CHECKED reads (paycalc-unread.js): `lsGet` answers null
- * for a read storage refused exactly as for nothing saved, so a refused read painted the page's default
- * — 1257L, no student loan, the roster's grade, in the pension scheme — priced the payslip on it, and
- * the next Settings edit wrote that default over the member's own (each edit saves every setting), and
- * the retired opt-out flag's conversion wrote a fresh timeline over the real one. A refused read now
- * changes nothing and paints nothing but a blank tax code: `settingsRead()` is false, the estimate is
- * withheld and the Settings card locked until Try again loads them. Nothing saved still reads as before.
+ * Load persisted settings into the form fields. CHECKED reads (paycalc-unread.js): `lsGet` answers null for a
+ * refused read exactly as for nothing saved, so a refused read would paint the page's defaults (1257L, no
+ * student loan, the roster's grade, in the scheme), price on them, and let the next Settings edit write them
+ * over the member's own (each edit saves every setting). A refused read changes nothing and paints nothing
+ * but a blank tax code: `settingsRead()` is false, the estimate is withheld and the Settings card locked
+ * until Try again loads them. Nothing saved still reads as before.
  * @returns {boolean} false when a read failed
  */
 export function loadSettings() {
@@ -770,12 +759,12 @@ export function loadSettings() {
   // "from which payslip?", the roster's line, the grade prompt and the one-time note (loadGradeSetting).
   // ── PENSION STATUS: migrate the retired boolean, then paint the controls ──────────────────────
   //
-  // The retired flag carried no date. It becomes a change dated to the FIRST PAYSLIP OF 2026/27 (the
-  // only year it can have been set in), which is safe in one direction: every payslip it moves goes
-  // from a wrongly-imposed £0 back to the scheme default, never the reverse. Persisted at once so it
-  // is correctable in the control below; the timeline key's EXISTENCE ends the migration, so an
-  // emptied one stays empty. The YEAR IS NAMED, NOT TODAY'S (paycalc-3-16), or a device first running
-  // this after a rollover would put a deduction back on every 2026/27 payslip out of the scheme.
+  // The retired flag carried no date. It becomes a change dated to the FIRST PAYSLIP OF 2026/27 (the only
+  // year it can have been set in), which is safe in one direction: every payslip it moves goes from a
+  // wrongly-imposed £0 back to the scheme default, never the reverse. Persisted at once so it is correctable
+  // in the control below; the timeline key's EXISTENCE ends the migration, so an emptied one stays empty. The
+  // YEAR IS NAMED, NOT TODAY'S, or a device first running this after a rollover would put a deduction back on
+  // every 2026/27 payslip out of the scheme.
   const _curP = periodByNum(todaysPeriodNum());
   let _tl = parsePensionTimeline(tlRaw);
   if (tlRaw === null && legacyOut === '1') {
@@ -801,12 +790,9 @@ export function loadSettings() {
     setSettingsCardOpen(true);
   } else {
     // One-time legacy migration: a member set up before per-tax-year confirmation has SK.setup but no
-    // per-year flags — mark the tax years that exist NOW as confirmed.
-    //
-    // ONCE per member: a tax year ADDED LATER must NOT be swept up, so its "👋 New tax year" banner
-    // appears the first time the member opens it (rates change every April). And only for a member who
-    // IS legacy — `setup` with no per-year flag at all (paycalc-3-16), or years never set up are
-    // marked confirmed.
+    // per-year flags — mark the tax years that exist NOW as confirmed. ONCE per member, and only for a member
+    // who IS legacy (`setup` with no per-year flag at all): a tax year ADDED LATER must get its "👋 New tax
+    // year" banner the first time it is opened (rates change every April).
 
     // CHECKED: a refused read is not "no flag" — on a failure nothing is marked, and the next load asks again.
     const migratedKey = `${pcPrefix()}setup_years_migrated`;

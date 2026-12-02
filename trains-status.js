@@ -1,25 +1,24 @@
 // @ts-check
 /**
- * trains-status.js — what a screen reader is told on trains.html: ONE short line per press, in #trStatus — and Find
- * a train's answer, its first lines only, in #trLookupStatus (`sayLookup`).
+ * trains-status.js — what a screen reader is told on trains.html: ONE short line per press, in #trStatus —
+ * and Find a train's answer, its first lines only, in #trLookupStatus (`sayLookup`).
  *
- * ── ONE LINE, NOT THE CARDS (Trains review, 22 Nov 2026) ────────────────────────────────────────
+ * ── ONE LINE, NOT THE CARDS ────────────────────────────────────────
+ * The changes list and the station card are not live regions — a region would read the whole card out on
+ * every press, a dozen headlines or every train, before the member could move on. #trStatus says in one line
+ * what the press changed: the list's day, the station's journey and its answer, the grid's chosen train, how
+ * many stations a search offers.
  *
- * The changes list and the station card were live regions themselves, so every press that redrew one
- * read the whole card out — a dozen headlines, or a station's figures and every train — before the
- * member could move on. They are quiet now, and #trStatus says in one line what the press changed:
- * the list's day, the station's journey and its answer, the grid's chosen train, how many stations a
- * search offers.
+ * Each line is made of the WORDS ALREADY ON SCREEN (trains-render.js writes them, phase by phase), so it
+ * turns with the page at 13 December and after, with no wording of its own to fall out of date — except the
+ * station count, which says only what the chips show.
  *
- * Each line is made of the WORDS ALREADY ON SCREEN (trains-render.js writes them, phase by phase), so
- * it turns with the page at 13 December and after, and has no wording of its own to fall out of date —
- * except the station count, which says only what the chips show.
+ * The first line is RECORDED, NOT SAID: the page opening is not a change. A redraw that changes nothing (the
+ * tab coming back into view) says nothing, because the line is the same.
  *
- * The first line is RECORDED, NOT SAID: the page opening is not a change. A redraw that changes
- * nothing (the tab coming back into view) says nothing, because the line is the same.
- *
- * trains-app.js calls `announce(statusLine(state))` after every draw, and `announce(matchesLine())`
- * once typing in the station box pauses, unless a station has been chosen meanwhile; proven by e2e/trains.spec.js ("a screen reader is told…").
+ * trains-app.js calls `announce(statusLine(state))` after every draw, and `announce(matchesLine())` once
+ * typing in the station box pauses, unless a station has been chosen meanwhile; proven by e2e/trains.spec.js
+ * ("a screen reader is told…").
  */
 
 /** @typedef {import('./trains-cards.js').PageState} PageState */
@@ -28,10 +27,10 @@
 let lookupSaid = '';
 
 /**
- * Find a train's answer, said in its own line (#trLookupStatus) as the cards' is in #trStatus: the answer itself
- * was a live region, read out whole — every train and stop — on each change, and each minute while "the next
- * train" follows the clock. Called after every lookup (trains-cards.js → `renderLookup`); the same line again,
- * as on a minute that moved nothing, is not said.
+ * Find a train's answer, said in its own line (#trLookupStatus) as the cards' is in #trStatus, rather than
+ * read out whole — every train and stop — on each change and each minute while "the next train" follows the
+ * clock. Called after every lookup (trains-cards.js → `renderLookup`); the same line again, as on a minute
+ * that moved nothing, is not said.
  */
 export function sayLookup() {
     const line = lookupLine();
@@ -107,9 +106,9 @@ export function statusLine(state) {
 }
 
 /**
- * How many stations the typed search offers — '' while the box is empty — or null, say nothing, once the picker
- * has folded away under a chosen station. Enter or a chip inside the typing pause left the count to be said after
- * the card's own line, and "1 station to choose from: Amersham" replaced it (24-hour check, 22 Nov 2026).
+ * How many stations the typed search offers — '' while the box is empty — or null, say nothing, once the
+ * picker has folded away under a chosen station: Enter or a chip inside the typing pause must not have the
+ * count said after the card's own line, replacing it.
  * @returns {string|null}
  */
 export function matchesLine() {

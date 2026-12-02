@@ -2,21 +2,15 @@
 /**
  * firebase-client.js — Single source of truth for Firebase initialisation.
  *
- * All app pages that use Firebase import from here, which means:
- *   - The project config (API key, project ID etc.) lives in one place only.
- *   - The Firebase SDK version appears in one place only — update it here
- *     and all pages pick up the change automatically.
- *   - Firebase is initialised once; the same `db` instance is shared.
- *
- * All Firestore operation functions (collection, getDocs, writeBatch etc.)
- * are re-exported so callers never need to import from the CDN directly.
+ * Every page that uses Firebase imports from here, so the project config and the SDK version each live in one
+ * place, and Firebase is initialised once with one shared `db`. The Firestore operation functions are
+ * re-exported, so callers never import from the CDN directly.
  */
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { initializeFirestore, getFirestore, persistentLocalCache, collection, query, where, orderBy, limit, getDocs, getDocsFromCache, getDoc, getDocFromCache, getDocFromServer, addDoc, setDoc, deleteDoc, doc, serverTimestamp, writeBatch, runTransaction, onSnapshot, increment, updateDoc, deleteField, FieldPath, waitForPendingWrites } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-// firebase-storage (~30 kB) is dynamically imported via `_getStorageSdk()` (handed to the shared
-// upload engine in documents-client.js) — only operations.html uploads files, so the other pages
-// avoid the cost.
+// firebase-storage (~30 kB) is dynamically imported via `_getStorageSdk()` (handed to documents-client.js) —
+// only operations.html uploads files.
 import { initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { runWithClaimRetry, runWatchedClaimRetry, abandonOnSignOut, runGatedWrite, trackBackgroundWrite, ownWritesSent, ownWritesSentFor } from './claim-retry.js';
 import { buildAnalyticsClient, refuseCachedRead } from './analytics-client.js';
@@ -34,13 +28,11 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 /**
- * Shared Firestore database instance.
- * persistentLocalCache stores query results in IndexedDB so the app can
- * show last-seen data instantly on repeat visits while the network catches up.
+ * Shared Firestore database instance. persistentLocalCache stores query results in IndexedDB, so the app
+ * shows last-seen data instantly on repeat visits while the network catches up.
  *
- * iOS Safari Private Browsing exposes `indexedDB` but operations may still
- * fail at init time. Wrap the call in try/catch so we fall back to the
- * default memory cache rather than breaking the whole app.
+ * iOS Safari Private Browsing exposes `indexedDB` but operations may still fail at init time, so fall back to
+ * the default memory cache rather than breaking the whole app.
  */
 /** @type {import('firebase/firestore').Firestore} */
 let db;
@@ -48,9 +40,8 @@ try {
     db = initializeFirestore(app, { localCache: persistentLocalCache() });
 } catch (err) {
     console.warn('[Firebase] Persistent cache unavailable; using memory cache:', err);
-    // getFirestore() returns the existing instance if initializeFirestore already
-    // registered it internally before throwing — unlike a second initializeFirestore()
-    // call, which would throw "Firestore has already been started".
+    // getFirestore() returns the instance initializeFirestore may already have registered before throwing; a
+    // second initializeFirestore() would throw "Firestore has already been started".
     db = getFirestore(app);
 }
 export { db };
@@ -60,19 +51,19 @@ export {
     // queries
     collection, query, where, orderBy, limit,
     // reads
-    // getDocsFromCache reads ONLY the persistent local cache: no network, and — because
-    // Firestore rules are evaluated server-side — no rule evaluation either. That is what lets the
-    // calendar paint before an auth SESSION exists (AUTH_AND_SESSIONS.md → "The two-phase load (E1)") — but not before Auth has
-    // initialised, which for a stored user is after `accounts:lookup` (CALENDAR_DATA.md 10). REJECTS on a miss.
-    // getDocFromCache is its single-document form, for the Link Designer store's offline consult: offline,
-    // plain getDoc rejects for a document the cache KNOWS was deleted exactly as for one it never
-    // held, and this one tells them apart — a recorded deletion resolves as not existing, a miss REJECTS.
+    // getDocsFromCache reads ONLY the persistent local cache: no network and no (server-side) rule
+    // evaluation. That lets the calendar paint before an auth SESSION exists (AUTH_AND_SESSIONS.md → "The
+    // two-phase load (E1)") — but not before Auth has initialised, which for a stored user is after
+    // `accounts:lookup` (CALENDAR_DATA.md 10). REJECTS on a miss.
+    // getDocFromCache is the single-document form, for the Link Designer store's offline consult: offline,
+    // plain getDoc rejects alike for a document the cache KNOWS was deleted and one it never held; this
+    // resolves a recorded deletion as not existing, and REJECTS a miss.
     getDocs, getDocsFromCache, getDoc, getDocFromCache, onSnapshot,
     // writes
     addDoc, setDoc, deleteDoc, doc, serverTimestamp, writeBatch, runTransaction,
-    // `deleteField` for the Link Designer soft-delete RESTORE: clearing deletedAt/deletedBy with a merge write
-    // leaves the rest of the document untouched, where a full setDoc would replace patterns with
-    // whatever the restoring device happens to hold.
+    // `deleteField` for the Link Designer soft-delete RESTORE, a merge write clearing deletedAt/deletedBy:
+    // it leaves the rest untouched, where a full setDoc would replace patterns with whatever the restoring
+    // device holds.
     deleteField,
 };
 
@@ -95,10 +86,10 @@ export const COLLECTIONS = {
     alAllowances:      'alAllowances',
 };
 
-// isSafeStorageUrl + isDocxUpload live in the pure, import-free storage-utils.js so they can be
-// unit-tested directly (this module can't be imported in a Node test — it pulls the Firebase SDK
-// from the gstatic CDN). isSafeStorageUrl and resolveDocumentOpenUrl are re-exported for existing
-// importers; the openers call resolveDocumentOpenUrl, which applies the .docx wrap.
+// isSafeStorageUrl + isDocxUpload live in the pure, import-free storage-utils.js so they are unit-testable
+// (this module can't be imported in Node — it pulls the SDK from gstatic). isSafeStorageUrl and
+// resolveDocumentOpenUrl are re-exported; the openers call resolveDocumentOpenUrl, which applies the .docx
+// wrap.
 import { isSafeStorageUrl, isDocxUpload, resolveDocumentOpenUrl, legacyDocPath, versionedDocPath, uploadMimeType } from './storage-utils.js';
 import { fetchWithTimeout } from './fetch-timeout.js';
 import { requestSignedDocumentUrl } from './document-url.js';
@@ -108,12 +99,11 @@ export { isSafeStorageUrl, resolveDocumentOpenUrl };
 // ---- Firebase Authentication ----
 
 /**
- * Shared Firebase Auth instance — `initializeAuth`, NOT `getAuth`.
- * `getAuth` adds the popup/redirect resolver, which on mobile, Safari and iOS the SDK initialises
- * proactively and AWAITS before restoring the user (auth 1.13.6: `_shouldInitProactively`) — loading
- * `apis.google.com` and a `firebaseapp.com` iframe, up to 30s on a dead connection, ahead of every
- * `authReady`, Admin save and Calendar decision. This app never uses a popup or redirect. The
- * persistence list is `getAuth`'s own, in its order, so a restore behaves exactly as before.
+ * Shared Firebase Auth instance — `initializeAuth`, NOT `getAuth`. `getAuth` adds the popup/redirect
+ * resolver, which on mobile, Safari and iOS the SDK initialises proactively and AWAITS before restoring the
+ * user (auth 1.13.6: `_shouldInitProactively`) — loading `apis.google.com` and a `firebaseapp.com` iframe, up
+ * to 30s on a dead connection, ahead of every `authReady`, Admin save and Calendar decision. This app never
+ * uses a popup or redirect. The persistence list is `getAuth`'s own, in its order.
  */
 export const auth = initializeAuth(app, {
     persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
@@ -121,18 +111,15 @@ export const auth = initializeAuth(app, {
 
 /**
  * Explicit persistence chain for a MEMBER identity: IndexedDB (longest-lived) → localStorage →
- * sessionStorage. On iPhones an IndexedDB read can fail (WebKit closes IndexedDB connections in
- * hidden pages), so the fallbacks are real rather than theoretical. Safari's seven-day rule is NOT
- * that case: it deletes all of a tab's storage together, these fallbacks included (KNOWN_LIMITATIONS
- * → "One interaction to expect on iOS").
- *
- * A function so the boot path calls it rather than repeating the three-step ladder.
+ * sessionStorage. On iPhones an IndexedDB read can fail (WebKit closes IndexedDB connections in hidden
+ * pages), so the fallbacks are real. Safari's seven-day rule is NOT that case: it deletes all of a tab's
+ * storage together, these fallbacks included (KNOWN_LIMITATIONS → "One interaction to expect on iOS").
  * @returns {Promise<'indexeddb'|'local'|'session'>} the mode that took; rejects if none did
  */
 function _setMemberPersistence() {
-    // THE RESULT IS OBSERVABLE, AND TOTAL FAILURE IS NOT SUCCESS (audit §25). Resolves with the mode
-    // that took; rejects if none did. A member login can tolerate an in-memory session, so boot catches
-    // the rejection (`authBootstrap`).
+    // THE RESULT IS OBSERVABLE, AND TOTAL FAILURE IS NOT SUCCESS (audit §25). Resolves with the mode that
+    // took; rejects if none did. A member login can tolerate an in-memory session, so boot catches the
+    // rejection (`authBootstrap`).
     return setPersistence(auth, indexedDBLocalPersistence).then(() => /** @type {const} */ ('indexeddb'))
         .catch(() => setPersistence(auth, browserLocalPersistence).then(() => /** @type {const} */ ('local')))
         .catch(() => setPersistence(auth, browserSessionPersistence).then(() => /** @type {const} */ ('session')))
@@ -145,12 +132,14 @@ function _setMemberPersistence() {
 // The one restore bound (8s), shared with session.js and login-core.js — silent-sign-in.js says why it lives there.
 import { AUTH_RESTORE_TIMEOUT_MS } from './silent-sign-in.js';
 
-/** Resolve the FIRST auth emission (the persisted-user restore), bounded at 8s; null on timeout.
- *  The app's one such subscription: session.js's `restoreFirstAuthUser` awaits it via `currentUserAfterBoot`.
- *  **It bounds the emission, NOT `authReady`** (measured, browser SDK build, Sep 2026): Auth's
- *  initialisation includes the stored user's `accounts:lookup`, and `setPersistence` queues behind
- *  it — so `authReady` settles when the lookup does, up to the SDK's 30s API timeout.
- *  @returns {Promise<any>} */
+/**
+ * Resolve the FIRST auth emission (the persisted-user restore), bounded at 8s; null on timeout. The app's one
+ * such subscription: session.js's `restoreFirstAuthUser` awaits it via `currentUserAfterBoot`. **It bounds
+ * the emission, NOT `authReady`** (measured, browser SDK build, Sep 2026): Auth's initialisation includes the
+ * stored user's `accounts:lookup`, and `setPersistence` queues behind it — so `authReady` settles when the
+ * lookup does, up to the SDK's 30s API timeout.
+ *  @returns {Promise<any>}
+ */
 function _firstAuthUserAtBoot() {
     return new Promise(resolve => {
         /** @type {null | (() => void)} */
@@ -180,24 +169,18 @@ function _firstAuthUserAtBoot() {
 }
 
 // BOOT MUST NOT INHERIT THE STRICTER POLICY. `_setMemberPersistence` rejects when no mode could be
-// established, but this promise is awaited at boot by every page, mostly without a catch, so
-// propagating here would turn a rare storage failure into an unhandled rejection and a blank app. An
-// in-memory session still works for the current tab.
+// established, but this promise is awaited at boot by every page, mostly without a catch — propagating would
+// turn a rare storage failure into an unhandled rejection and a blank app. An in-memory session still works
+// for the current tab.
 //
-// ── THE RESTORED USER IS READ FIRST ─────────────────────────────────────────────────────────────
+// The boot waits for the restore before setting persistence — at no cost, since setPersistence already queues
+// behind the SDK's initialisation, which IS the restore. (`setPersistence` MIGRATES the current user between
+// stores.)
 //
-// The boot waits for the restore before setting persistence — which costs nothing, because
-// setPersistence already queues behind the SDK's initialisation and that initialisation IS the
-// restore. (Until the staff PIN's cleanup release, 27 Nov 2026, the order also let a restored PIN
-// viewer keep session-only persistence: `setPersistence` MIGRATES the current user between stores.)
-//
-// ── ONE BOOT AUTHORITY ───────────────────────────────────────────────────────────────────────────
-//
-// "Who did this browser restore?" is answered ONCE, here: the restored user AND the persistence
-// established for them, which everything downstream consumes (`currentUserAfterBoot`, session.js's
-// `restoreFirstAuthUser`, calendar-access.js). Three separate subscriptions with their own timeouts
-// COMPOUNDED in the degraded case — one wedged auth layer held the access decision for ~12.5s.
-// `authReady` still yields the mode, derived from this.
+// ONE BOOT AUTHORITY: "who did this browser restore?" is answered ONCE, here — the restored user AND their
+// persistence, consumed by `currentUserAfterBoot`, session.js's `restoreFirstAuthUser` and
+// calendar-access.js. Separate subscriptions with their own timeouts COMPOUNDED in the degraded case (one
+// wedged auth layer held the access decision ~12.5s). `authReady` still yields the mode, derived from this.
 /** @type {Promise<{ user: any, persistence: 'indexeddb'|'local'|'session'|'none' }>} */
 export const authBootstrap = (async () => {
     let user = await _firstAuthUserAtBoot();
@@ -212,21 +195,17 @@ export const authBootstrap = (async () => {
 export const authReady = authBootstrap.then(b => b.persistence);
 
 /**
- * Who is signed in, once the one boot restore has had its chance?
+ * Who is signed in, once the one boot restore has had its chance? The shared replacement for "subscribe to
+ * `onAuthStateChanged` and wait for the first emission".
  *
- * The shared replacement for "subscribe to `onAuthStateChanged` and wait for the first emission".
+ * **It returns ground truth, not the boot snapshot** — the reason it is safe to share. `authBootstrap`'s
+ * remembered user could have signed out since boot, and callers (`ensureFirebaseSession`,
+ * `operations-account-setup.js`) would then believe a session exists. Firebase sets `currentUser` before it
+ * notifies listeners, so reading it after the bootstrap loses nothing.
  *
- * **It returns ground truth, not the boot snapshot** — deliberately, and it is the reason this is
- * safe to share. Returning `authBootstrap`'s remembered user would resurrect an identity that has
- * signed out since boot, and two of the callers (`ensureFirebaseSession`, `operations-account-setup.js`) would
- * then believe a session exists when it does not. Waiting for the bootstrap and then reading
- * `auth.currentUser` answers the question the callers are actually asking, and Firebase sets
- * `currentUser` before it notifies listeners, so nothing is lost by reading it afterwards.
- *
- * Still bounded, because `setPersistence` sits inside the bootstrap and a storage layer that never
- * answers must not hold a page for ever. The bound does not STACK: whichever caller arrives first
- * pays the wait, and the rest find it settled.
- *
+ * Still bounded, because `setPersistence` sits inside the bootstrap and a storage layer that never answers
+ * must not hold a page for ever. The bound does not STACK: the first caller pays the wait, the rest find it
+ * settled.
  * @param {number} [timeoutMs] how long to wait for the boot restore before answering from whatever
  *        is there. Callers with a deadline of their own pass their remaining budget.
  * @returns {Promise<any>} the signed-in user, or null
@@ -249,36 +228,31 @@ export { signInWithEmailAndPassword, signOut, onAuthStateChanged };
 
 /**
  * Run a Firestore thunk (read OR write), self-healing a stale-claim `permission-denied` once
- * (AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)"). The operation is
- * read/write-agnostic: writes go through `writeWithClaimRetry` below (this, behind the write gate),
- * and reads — the Operations cards among them — call `withClaimRetry` directly.
+ * (AUTH_AND_SESSIONS.md → "Write isolation (B0–B3)"). Writes go through `writeWithClaimRetry` below (this,
+ * behind the write gate); reads — the Operations cards among them — call this directly.
  *
- * Why: a freshly-provisioned or claim-changed MANAGER can appear signed in yet hold a Firebase token
- * minted *before* their `manager` claim existed (Firebase only refreshes ID tokens ~hourly). The
- * per-member override-isolation rule then rejects their on-behalf write with `permission-denied`
- * until the token naturally refreshes. Forcing one token refresh + one retry picks up the claim
- * immediately, so the manager isn't told to "sign out and back in" for what is really a stale token.
+ * Why: a freshly-provisioned or claim-changed MANAGER can hold a token minted *before* their `manager` claim
+ * existed (tokens refresh ~hourly), and the per-member override-isolation rule rejects their on-behalf write
+ * until it does. One forced refresh + one retry picks up the claim at once, rather than telling them to "sign
+ * out and back in".
  *
- * IMPORTANT: pass a thunk that BUILDS AND COMMITS a fresh batch each call — a Firestore `WriteBatch`
- * cannot be re-committed after `commit()` (even a failed commit marks it used), so the retry must
- * reconstruct the batch. Whatever the thunk returns is passed straight through.
+ * IMPORTANT: pass a thunk that BUILDS AND COMMITS a fresh batch each call — a `WriteBatch` cannot be
+ * re-committed after `commit()` (even a failed one), so the retry must reconstruct it. Whatever the thunk
+ * returns is passed straight through.
  *
- * Fail-safe: only retries on `permission-denied` with a live user; any other error (offline, a
- * genuinely unauthorised token) is re-thrown, and it retries at most once so a truly forbidden write
- * still surfaces to the caller's catch.
+ * Fail-safe: only `permission-denied` with a live user is retried, at most once; any other error (offline, a
+ * genuinely unauthorised token) is re-thrown, so a truly forbidden write still reaches the caller's catch.
  * @template T
  * @param {() => Promise<T>} fn  The read/write thunk; re-runnable (a write thunk must build a FRESH
  *   batch each call — a committed WriteBatch can't be re-committed). Its return value passes through.
  * @returns {Promise<T>}
  */
 export async function withClaimRetry(fn) {
-    // The retry DECISION (only `permission-denied` with a live user, at most once, preserve the
-    // original error if the refresh itself fails) and WHERE the sign-out watch sits are the pure
-    // runWatchedClaimRetry in claim-retry.js, unit-tested in claim-retry.test.mjs. Each attempt is
-    // watched by abandonOnSignOut, which stops waiting on an account that has gone, whose commit
-    // Firestore never settles ("stuck on Saving…") — but not the token refresh between them: a refused
-    // refresh signs the account out after the server has ALREADY refused the write, and a refusal is
-    // not a write of unknown outcome (claim-retry.js says why).
+    // The retry DECISION and WHERE the sign-out watch sits are the pure runWatchedClaimRetry in
+    // claim-retry.js (claim-retry.test.mjs). Each attempt is watched by abandonOnSignOut, which stops waiting
+    // on an account that has gone (whose commit Firestore never settles — "stuck on Saving…") — but not the
+    // token refresh between them: a refused refresh signs the account out after the server has ALREADY
+    // refused the write, which is not a write of unknown outcome (claim-retry.js says why).
     return runWatchedClaimRetry(fn, {
         retryCode: 'permission-denied',
         hasUser: () => !!auth.currentUser,
@@ -292,9 +266,11 @@ export async function withClaimRetry(fn) {
 /** withClaimRetry for WRITES, through `runGatedWrite` (claim-retry.js): after an unconfirmed
  *  write no new one starts until reload. @template T @param {() => Promise<T>} fn @returns {Promise<T>} */
 export function writeWithClaimRetry(fn) { return runGatedWrite(() => withClaimRetry(fn)); }
-/** Whether this device's WHOLE queue of writes reaches the server within `ms` (claim-retry.js → ownWritesSent).
- *  No page calls it — a checked save asks `whenOwnWritesSentFor` below; it is the e2e suite's drain check
- *  (e2e/signed-in.spec.js), which needs the SDK's whole-queue wait itself. @param {number} [ms] */
+/**
+ * Whether this device's WHOLE queue of writes reaches the server within `ms` (claim-retry.js →
+ * ownWritesSent). No page calls it — a checked save asks `whenOwnWritesSentFor`; it is the e2e suite's drain
+ * check (e2e/signed-in.spec.js). @param {number} [ms]
+ */
 export const whenOwnWritesSent = (ms) => ownWritesSent(() => waitForPendingWrites(db), ms);
 /**
  * For a checked save that knows its documents (claim-retry.js → `ownWritesSentFor`): true when none of
@@ -311,12 +287,11 @@ export const whenOwnWritesSentFor = (refs, ms) => ownWritesSentFor(() => waitFor
 // with the argument and why it throws `unavailable`.
 
 /**
- * Run a Storage `uploadBytes`, self-healing a stale-claim `storage/unauthorized` once — the
- * Storage-side mirror of {@link writeWithClaimRetry}. Document uploads hit Storage BEFORE any
- * Firestore write, so a just-re-provisioned admin whose ID token predates the `admin` claim would
- * fail before the Firestore-side retry could run. Only retries `storage/unauthorized` with a live
- * user, at most once; any other error is re-thrown. The versioned storageRef is stable, so the retry
- * simply re-attempts the same object.
+ * Run a Storage `uploadBytes`, self-healing a stale-claim `storage/unauthorized` once — the Storage-side
+ * mirror of {@link writeWithClaimRetry}. Document uploads hit Storage BEFORE any Firestore write, so a
+ * just-re-provisioned admin's stale token would fail before the Firestore-side retry could run. Only
+ * `storage/unauthorized` with a live user, at most once; anything else is re-thrown. The versioned storageRef
+ * is stable, so the retry re-attempts the same object.
  * @param {(ref:any, data:any, meta:any)=>Promise<any>} uploadBytes  the lazily-loaded SDK fn
  * @param {import('firebase/storage').StorageReference} storageRef @param {Blob} file
  * @param {import('firebase/storage').UploadMetadata} metadata
@@ -332,9 +307,9 @@ async function _uploadBytesWithClaimRetry(uploadBytes, storageRef, file, metadat
     });
 }
 
-// normaliseSurname + nameToEmail live in the pure, import-free auth-identity.js so they can be
-// unit-tested directly, and are re-exported here for existing importers (session.js). The deliberate
-// functions/roster-parse-helpers.js duplicate is held to it by surname-parity.test.mjs.
+// normaliseSurname + nameToEmail live in the pure, import-free auth-identity.js (unit-testable), re-exported
+// here for existing importers (session.js). The deliberate functions/roster-parse-helpers.js duplicate is
+// held to it by surname-parity.test.mjs.
 import { normaliseSurname, nameToEmail, resetAtFromRestDoc, isRestCredentialRejection, isRestThrottled } from './auth-identity.js';
 import { buildPasswordClient } from './own-password.js';
 import { buildAccountCalls } from './account-calls.js';
@@ -344,8 +319,7 @@ import { buildDocumentClient } from './documents-client.js';
 export { normaliseSurname, nameToEmail };
 
 // ---- Firebase Storage ----
-// Storage SDK is loaded lazily on first call to uploadHuddle().
-// Cached as a module-level promise so concurrent uploads share one fetch.
+// Loaded lazily on the first upload, cached as a module-level promise so concurrent uploads share one fetch.
 /** @type {Promise<import('./documents-client.js').StorageSdk>|null} */
 let _storagePromise = null;
 function _getStorageSdk() {
@@ -387,9 +361,8 @@ export const subscribeToLatestHuddle = _docs.subscribeToLatestHuddle;
 // ---- Push Notification Subscriptions ----
 
 /**
- * Derive a short stable Firestore document ID from a push endpoint URL.
- * Uses SHA-256 so the endpoint URL (which can be very long) becomes a
- * fixed-length 20-char hex string safe to use as a document ID.
+ * Derive a short stable Firestore document ID from a push endpoint URL: SHA-256 to a fixed-length 20-char hex
+ * string.
  * @param {string} endpoint
  * @returns {Promise<string>}
  */
@@ -399,9 +372,8 @@ async function endpointId(endpoint) {
 }
 
 /**
- * Converts an ArrayBuffer from getKey() into a URL-safe base64 string for Firestore.
- * The spread is safe here: VAPID keys are always ≤65 bytes (p256dh) and 16 bytes
- * (auth), so the argument list never risks a stack overflow.
+ * Converts an ArrayBuffer from getKey() into a URL-safe base64 string for Firestore. The spread is safe:
+ * VAPID keys are ≤65 bytes (p256dh) and 16 bytes (auth).
  */
 /** @param {ArrayBuffer} buffer */
 function keyToBase64(buffer) {
@@ -414,9 +386,8 @@ function keyToBase64(buffer) {
 export function currentAuthUid() { return auth.currentUser?.uid ?? null; }
 
 /**
- * Save a browser PushSubscription to Firestore so the Cloud Function can
- * fan out notifications when a new Huddle is uploaded.
- * Overwrites any previous subscription for this device (same endpoint).
+ * Save a browser PushSubscription to Firestore so the Cloud Functions can fan out notifications. Overwrites
+ * any previous subscription for this device (same endpoint).
  * @param {PushSubscription} subscription
  */
 export async function savePushSubscription(subscription) {
@@ -425,10 +396,10 @@ export async function savePushSubscription(subscription) {
     // a future claim check added here would otherwise silently read this 16-byte key buffer.
     const authKey = subscription.getKey('auth');
     if (!p256dh || !authKey) {
-        // Partially-initialised subscription — keys absent on some browsers. THROW rather than
-        // silently returning: a silent skip let the caller mark the device "subscribed" with NO server
-        // record, so the bell showed "on" for ever while the device got no pushes. The caller
-        // (notif.js subscribe) rolls back the browser subscription on this throw. (review B2)
+        // Partially-initialised subscription — keys absent on some browsers. THROW rather than silently
+        // returning: a silent skip let the caller mark the device "subscribed" with NO server record, so the
+        // bell showed "on" for ever with no pushes. The caller (notif.js subscribe) rolls back the browser
+        // subscription on this throw.
         console.warn('[pushSubscriptions] subscription missing p256dh/auth keys — not saved');
         throw new Error('push/subscription-missing-keys');
     }
@@ -442,9 +413,9 @@ export async function savePushSubscription(subscription) {
         },
         subscribedAt: serverTimestamp(),
     };
-    // Stamp the owner (Firebase Auth uid) so only THIS identity can delete the subscription
-    // (F-SEC-5 / A5). Optional in the rules for backward-compat, so omit it only in the
-    // (rule-rejected) unauthenticated case rather than writing a null.
+    // Stamp the owner (Firebase Auth uid) so only THIS identity can delete the subscription (F-SEC-5 / A5).
+    // Optional in the rules for backward-compat, so omitted only in the (rule-rejected) unauthenticated case
+    // rather than written as null.
     const owner = auth.currentUser?.uid;
     if (owner) data.owner = owner;
     // Bounded by the account — else a sign-out left the bell on "Enabling…"; the id is fixed.
@@ -468,8 +439,7 @@ export async function deletePushSubscription(endpoint) {
 // ---- Staff Contact ----
 
 /**
- * Load a staff member's contact record from Firestore.
- * Returns the data object or null if no record exists yet.
+ * Load a staff member's contact record from Firestore; null if none exists yet.
  * @param {string} memberName
  * @returns {Promise<{memberName: string, workEmail: string, updatedAt?: import('firebase/firestore').Timestamp}|null>}
  */
@@ -480,9 +450,8 @@ export async function getStaffContact(memberName) {
 }
 
 /**
- * Save or overwrite a staff member's work email in Firestore.
- * May be called by the member themselves (via settings.html) or by an admin
- * on their behalf (via operations.html). Firestore rules allow both paths.
+ * Save or overwrite a staff member's work email: by the member (settings.html) or an admin on their behalf
+ * (operations.html). Firestore rules allow both paths.
  * @param {string} memberName
  * @param {string} workEmail
  * @returns {Promise<void>}
@@ -498,8 +467,7 @@ export async function saveStaffContact(memberName, workEmail) {
 }
 
 /**
- * Delete a staff member's contact record from Firestore.
- * Allowed by Firestore rules for the owning member or an admin.
+ * Delete a staff member's contact record (owning member or admin, per the rules).
  * @param {string} memberName
  * @returns {Promise<void>}
  */
@@ -518,16 +486,16 @@ export async function getAllStaffContacts() {
 }
 
 // ---- Password migration status (AUTH_AND_SESSIONS.md → "Password migration status") ----
-// `passwordStatus/{memberName}` (doc id = display name). `resetAt` is written ONLY by Cloud Functions
-// (Admin SDK, bypasses rules) — resetMemberPassword, and setupRosterAuth wherever it puts an account on
-// the surname default (a new account, a take-back, a re-enable); `passwordSetAt` is written by the
-// member's own client after a successful updatePassword. Migrated ⇔ passwordSetAt newer than any
-// resetAt. Kept SEPARATE from staffContact so the security-sensitive resetAt never shares a
-// member-writable doc.
+// `passwordStatus/{memberName}` (doc id = display name). `resetAt` is written ONLY by Cloud Functions (Admin
+// SDK) — resetMemberPassword, and setupRosterAuth wherever it puts an account on the surname default (a new
+// account, a take-back, a re-enable); `passwordSetAt` by the member's own client after a successful
+// updatePassword. Migrated ⇔ passwordSetAt newer than any resetAt. SEPARATE from staffContact so the
+// security-sensitive resetAt never shares a member-writable doc.
 
 /**
- * Read a member's password-migration record (owner or admin, Firestore rules). A `passwordSetAt` not yet confirmed reads as
- * its local ESTIMATE, not null — as null it told a member who had just chosen a password they were on their surname.
+ * Read a member's password-migration record (owner or admin, Firestore rules). A `passwordSetAt` not yet
+ * confirmed reads as its local ESTIMATE, not null — null would tell a member who had just chosen a password
+ * they were on their surname.
  * @param {string} memberName @returns {Promise<{ resetAt?: any, passwordSetAt?: any } | null>}
  */
 export async function getPasswordStatus(memberName) {
@@ -536,11 +504,10 @@ export async function getPasswordStatus(memberName) {
 }
 
 /**
- * The member's last admin reset, asked BEFORE the app signs in. Asked after, the
- * SDK had already announced and stored the user, so the Calendar granted the lost phone first and a
- * reload mid-check skipped the check. This signs in over the Identity Toolkit REST API (a token the
- * SDK never sees, stores or announces) and reads `passwordStatus/{name}` over Firestore REST with it.
- *
+ * The member's last admin reset, asked BEFORE the app signs in — asked after, the SDK had already announced
+ * and stored the user, so the Calendar granted the lost phone first. This signs in over the Identity Toolkit
+ * REST API (a token the SDK never sees, stores or announces) and reads `passwordStatus/{name}` over Firestore
+ * REST with it.
  * @param {string} email
  * @param {string} password   the surname default the silent path is about to try
  * @param {string} memberName
@@ -572,9 +539,9 @@ export async function probeResetAtMs(email, password, memberName, timeoutMs) {
 
 /**
  * The member marks their own account as migrated, right after a successful `updatePassword`. `merge`
- * preserves any server-written `resetAt`; the rules require ONLY `passwordSetAt` to change and pin it
- * to the server clock (request.time), so a wrong device clock can't fake ordering against `resetAt`.
- * Name-gated write → writeWithClaimRetry self-heals a stale claim.
+ * preserves any server-written `resetAt`; the rules require ONLY `passwordSetAt` to change and pin it to
+ * request.time, so a wrong device clock can't fake ordering against `resetAt`. Name-gated →
+ * writeWithClaimRetry self-heals a stale claim.
  * @param {string} memberName
  * @returns {Promise<void>}
  */
@@ -595,27 +562,22 @@ export async function getAllPasswordStatus() {
 }
 
 // ---- The member's OWN password (own-password.js) ----
-// Re-authentication and the change itself — Settings' card's and the forced change's — built once with
-// every handle injected, so the rules run in Node; the two names are re-exported here, unchanged.
+// Built once with every handle injected, so the rules run in Node; re-exported here unchanged.
 const _ownPassword = buildPasswordClient({ auth, reauthenticateWithCredential, EmailAuthProvider, updatePassword, savePasswordSetAt, trackBackgroundWrite });
 export const reauthenticateWithPassword = _ownPassword.reauthenticateWithPassword;
 export const changeOwnPassword          = _ownPassword.changeOwnPassword;
 
 // ---- Three account endpoints' callers (account-calls.js) ----
-// The admin's Reset and provisioning audit, and the locked-out member's reset request: built once with
-// the one handle they need, and re-exported here under their old names, so no caller changed.
+// Built once with the one handle they need, and re-exported here under their old names.
 const _accountCalls = buildAccountCalls({ auth });
 export const resetMemberPassword  = _accountCalls.resetMemberPassword;
 export const getAccountSetupGaps  = _accountCalls.getAccountSetupGaps;
 export const requestPasswordReset = _accountCalls.requestPasswordReset;
 
 /**
- * A SHORT-LIVED url for the latest Huddle / Circular / Newsletter, or `null` to use the stored one.
- *
- * The RULE — which failures mean "fall back", and why every one of them is ordinary — lives in
- * `document-url.js`, which imports no Firebase and is therefore testable in Node. This is the
- * three lines that cannot live there: the current user, and their ID token.
- *
+ * A SHORT-LIVED url for the latest Huddle / Circular / Newsletter, or `null` to use the stored one. The RULE
+ * lives in `document-url.js` (no Firebase, testable in Node); this is the part that cannot: the current user
+ * and their ID token.
  * @param {'huddle'|'circular'|'newsletter'} kind
  * @returns {Promise<import('./document-url.js').SignedDocumentUrl|null>}  url + expiry + the signed file's type
  */
@@ -631,13 +593,9 @@ export async function fetchSignedDocumentUrl(kind) {
 const SIGN_IN_STATS_URL = functionUrl('getSignInStats');
 
 /**
- * How many distinct accounts have actually signed in (admin only — enforced server-side).
- *
- * The counterpart to `getUsageStats`'s active-account figure, which is deduped on the DEVICE and so
- * counts a member with a phone and a laptop twice. This one is exact because Firebase Auth holds one
- * `lastSignInTime` per account. The response is four integers; no identity is returned. Read-only,
- * hence GET.
- *
+ * How many distinct accounts have actually signed in (admin only — enforced server-side). Exact, unlike
+ * `getUsageStats`'s device-deduped figure, because Firebase Auth holds one `lastSignInTime` per account. Four
+ * integers; no identity is returned. Read-only, hence GET.
  * @returns {Promise<{ total: number, last7: number, last30: number, neverSignedIn: number }>}
  */
 export async function getSignInStats() {
@@ -666,9 +624,9 @@ export async function getSignInStats() {
 export async function getResetRequests() {
     const snap = refuseCachedRead(await getDocs(collection(db, COLLECTIONS.resetRequests)));
     return snap.docs
-        // memberName AFTER the spread: the doc ID is what the rules and the endpoint bound, so it must
-        // win over a field that could differ — otherwise Clear deleted `resetRequests/<field>`, a no-op
-        // Firestore reports as success, and the row could never be cleared.
+        // memberName AFTER the spread: the doc ID is what the rules and the endpoint bound, so it must win
+        // over a differing field — otherwise Clear deleted `resetRequests/<field>`, a no-op Firestore reports
+        // as success, and the row could never be cleared.
         .map(/** @param {import('firebase/firestore').QueryDocumentSnapshot} d */ d => /** @type {ResetRequest} */ ({ ...d.data(), memberName: d.id }))
         .sort((/** @type {ResetRequest} */ a, /** @type {ResetRequest} */ b) =>
             (b.requestedAt?.toMillis?.() ?? 0) - (a.requestedAt?.toMillis?.() ?? 0));
@@ -684,8 +642,8 @@ export async function clearResetRequest(memberName) {
 }
 
 // ---- The error log and the usage/speed counters ----
-// The Firestore I/O lives in analytics-client.js, which takes every handle as an argument so it
-// loads in Node; its header has the two properties every function there keeps.
+// The Firestore I/O lives in analytics-client.js, which takes every handle as an argument so it loads in
+// Node; its header has the two properties every function there keeps.
 const _analytics = buildAnalyticsClient({
     db, collections: COLLECTIONS,
     fs: {

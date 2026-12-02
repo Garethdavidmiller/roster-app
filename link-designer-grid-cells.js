@@ -1,23 +1,19 @@
 // @ts-check
 /**
  * link-designer-grid-cells.js — what one cell of a Link Designer grid SAYS: its label, its accessible name, and the
- * markup the editable grid, the compare grids and their cover rows are drawn from. Pure: no DOM, no
- * Firebase. Tested by link-designer-grid-cells.test.mjs.
+ * markup the editable grid, the compare grids and their cover rows are drawn from. Pure: no DOM, no Firebase. Tested by
+ * link-designer-grid-cells.test.mjs.
  *
- * ── WHY ONE MODULE (Nov 2026) ───────────────────────────────────────────────────────────────────
- *
- * The coordinator's grid and link-designer-compare.js's two read-only grids each built their cells, and the
- * copies drifted: the accessibility fix that gave a cell its name — what it shows, then what that
- * stands for, "RD, rest day" (WCAG 2.5.3, v25.27) — reached the editable grid and not the compare
- * grids, which went on saying "RD". One producer, so a change reaches every grid.
+ * One producer for every grid: separate copies drifted, and the accessible-name fix ("RD, rest day" — WCAG 2.5.3)
+ * reached the editable grid but not the compare grids.
  *
  * ── THREE RULES AN EDIT CAN BREAK ───────────────────────────────────────────────────────────────
  *
- * 1. **A cell's name starts with what it SHOWS** (`cellName`), so a voice user can say the words on
- *    the button. "06:20 to 14:20" put a word between the two times read off the chip.
- * 2. **A compare cell is not a control.** It is a `<span>` (compare cells cannot be operated, and as
- *    buttons they announced hundreds of dead controls), and a name on a span needs a role to carry it:
- *    `role="img"`, because an `aria-label` on a role-less span is not allowed and is not read.
+ * 1. **A cell's name starts with what it SHOWS** (`cellName`), so a voice user can say the words on the button. "06:20
+ *    to 14:20" put a word between the two times read off the chip.
+ * 2. **A compare cell is not a control.** It is a `<span>` (as buttons they announced hundreds of dead controls), and a
+ *    name on a span needs a role: `role="img"`, because an `aria-label` on a role-less span is not allowed and not
+ *    read.
  * 3. **An all-rest line is "not yet designed"** (`isUnfilledPattern`), flagged amber — never a vacancy.
  */
 
@@ -76,9 +72,9 @@ export function compareCellHtml(pos, day, shift, differs, classify) {
 }
 
 /**
- * The cover row's day cells — how many work each day, and of which type — for the editable grid's
- * footer and each compare grid's alike. Night is shown only when present: it is the "something here
- * is wrong" flag (`classifyShift` reads anything it cannot parse as night).
+ * The cover row's day cells — how many work each day, and of which type — for the editable grid's footer and each
+ * compare grid alike. Night shows only when present: it is the "something here is wrong" flag (`classifyShift` reads
+ * anything unparseable as night).
  * @param {Record<string, {early: number, late: number, spare: number, night: number}>} cov  from `calcCoverage`
  */
 export function coverCellsHtml(cov) {

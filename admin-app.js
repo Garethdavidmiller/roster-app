@@ -644,10 +644,10 @@ export function init() {
     /** Take the question down — given a card, only that card's. @param {'week'|'al'|'sick'|'saved'} [onlyFor] */
     function hideALConfirm(onlyFor) { _confirmBar.hide(onlyFor); }
 
-    // ── ANNUAL LEAVE BOOKING  (logic in admin-al.js) ──
+    // ── ANNUAL LEAVE BOOKING (logic in admin-al.js) ──
     // The TWO dropdowns open the app's own sheet. `alMember` and `sickMember` must never join: they are
-    // `hidden` value holders (the member is chosen ONCE, in the top bar), and a second picker moved what the
-    // SAVE reads under another person's name. select-sheet-parity refuses a hidden id here.
+    // `hidden` value holders (the member is chosen ONCE, in the top bar), and a second picker would move what
+    // the SAVE reads under another person's name. select-sheet-parity refuses a hidden id here.
     initSelectSheets([
         { id: 'fieldMember',          title: 'Which member are you working on?', searchLabel: 'Search staff' },
         { id: 'overridesMonthFilter', title: 'Show which month?' },

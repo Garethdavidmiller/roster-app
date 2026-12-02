@@ -1,42 +1,42 @@
 // @ts-check
 /**
- * link-designer-working-state.js — the Link Designer's working state, with one owner: the open working copy, whether
- * it is unsaved (`dirty`), which saved design or proposal it is, the baseline its next save is checked against, and
- * `activation` (out of link-designer-app.js on 1 Dec 2026).
+ * link-designer-working-state.js — the Link Designer's working state, with one owner: the open working copy, whether it
+ * is unsaved (`dirty`), which saved design or proposal it is, the baseline its next save is checked against, and
+ * `activation`.
  *
- * Owns: those five things, and every TRANSITION of them, each written once as a named operation — open a design (the
- *   ONE way the copy is replaced), follow a newer save of a clean design, an edit, a refused save made unsaved again,
- *   a kept draft restored, a first save named, a save landed or failed, a first save's id adopted, a rename. The
- *   fields are getters with no setters, so a path that assigns one throws instead of quietly forking the state.
- * Does NOT own: the design LIST, the bin, the queued saves or `savingKeys` (link-designer-app.js and the modules it
- *   wires), what any transition SAYS or repaints (the coordinator), the store's protocol (link-designer-design-store.js),
- *   or how a baseline is derived from an entry or a draft (`baselineFromEntry`, link-designer-concurrency.js;
- *   `draftBaseline`, unsaved-draft.js). No DOM, no Firebase, no storage: `remember` is handed in.
+ * Owns those five things and every TRANSITION of them, each written once as a named operation — open a design (the ONE
+ * way the copy is replaced), follow a newer save of a clean design, an edit, a refused save made unsaved again, a kept
+ * draft restored, a first save named, a save landed or failed, a first save's id adopted, a rename. The fields are
+ * getters with no setters, so a path that assigns one throws instead of quietly forking the state.
+ * Does NOT own the design LIST, the bin, the queued saves or `savingKeys` (link-designer-app.js and the modules it
+ * wires), what a transition SAYS or repaints (the coordinator), the store's protocol (link-designer-design-store.js),
+ * or how a baseline is derived (`baselineFromEntry`, link-designer-concurrency.js; `draftBaseline`, unsaved-draft.js).
+ * No DOM, no Firebase, no storage: `remember` is handed in.
  *
  * ── THE BASELINE ────────────────────────────────────────────────────────────────────────────────
  *
  * `loadedRevision` moves only to a revision this page committed or read; `loadedUpdatedAt` (millis) is the fallback;
- * `baselineUnknown` says a read-back failed, so the next save asks rather than reading "no document" as safe
- * (invariant 5). It moves as a TRIPLE wherever it is taken whole — from an entry, a landed save, a refused save's
- * earlier baseline, a kept draft — never `baselineUnknown = false` beside a possibly-null stamp (the v17.18 bug).
+ * `baselineUnknown` says a read-back failed, so the next save asks rather than reading "no document" as safe (invariant
+ * 5). It moves as a TRIPLE wherever it is taken whole — from an entry, a landed save, a refused save's earlier
+ * baseline, a kept draft — never `baselineUnknown = false` beside a possibly-null stamp.
  *
- * ── ORDERINGS THE CALLERS DEPEND ON, kept exactly as they were in the coordinator ──────────────────
+ * ── ORDERINGS THE CALLERS DEPEND ON ────────────────────────────────────────────────────────────
  *
- *   1. `activation` moves on every `open`, so a write in flight captures it BEFORE its first await and asks
- *      `isCurrent` when it lands: the page no longer shows what it wrote. `saveLanded`, `adoptCreated` and
- *      `saveFailed` ask it themselves, so none of them can touch a design the page has moved on from.
- *   2. A save's baseline is READ AT EACH CALL to the store (`baseline()`), not once at the press: the first after
- *      the session is ready, each forced re-save after its question has been answered. A landed save then REPLACES
- *      the triple — only while still current — and only after the caller has recorded the entry and the queue.
+ *   1. `activation` moves on every `open`, so a write in flight captures it BEFORE its first await and asks `isCurrent`
+ *      when it lands: the page no longer shows what it wrote. `saveLanded`, `adoptCreated` and `saveFailed` ask it
+ *      themselves, so none can touch a design the page has moved on from.
+ *   2. A save's baseline is READ AT EACH CALL to the store (`baseline()`), not once at the press: the first after the
+ *      session is ready, each forced re-save after its question is answered. A landed save then REPLACES the triple —
+ *      only while still current — and only after the caller has recorded the entry and the queue.
  *   3. `dirty` after a landed save is whether the copy on screen still equals what was WRITTEN (the payload, built
  *      inside the store's transaction), so edits made while the save was in flight stay unsaved.
- *   4. A rename reads its baseline BEFORE the store's transaction and advances it AFTER, by ID rather than by
- *      activation: the design open when the answer lands is the one whose baseline moves, and only when the store
- *      found nobody else saved since (`baselineFresh`). The name goes on the copy before that question is asked.
- *   5. `follow` does NOT move `activation`: it is the same design, clean, taking its entry's newer version — the
- *      coordinator calls it only with nothing unsaved and no save of it in flight.
- *   6. A restored draft lands on the copy `open` has just made, so its id is the entry's; the draft's baseline is
- *      taken only for a SAVED design — a proposal keeps the one its entry gave, as a new design would.
+ *   4. A rename reads its baseline BEFORE the store's transaction and advances it AFTER, by ID rather than activation:
+ *      the design open when the answer lands is the one whose baseline moves, and only when the store found nobody else
+ *      saved since (`baselineFresh`). The name goes on the copy before that question is asked.
+ *   5. `follow` does NOT move `activation`: same design, clean, taking its entry's newer version — called only with
+ *      nothing unsaved and no save of it in flight.
+ *   6. A restored draft lands on the copy `open` has just made, so its id is the entry's; the draft's baseline is taken
+ *      only for a SAVED design — a proposal keeps the one its entry gave, as a new design would.
  *
  * Tested by link-designer-working-state.test.mjs; end to end in e2e/link-designer.spec.js and e2e/signed-in.spec.js.
  */

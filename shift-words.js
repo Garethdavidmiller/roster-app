@@ -13,14 +13,13 @@ import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 /**
  * The full words for a shift value — what the tooltip, the aria-label and the day-detail panel say.
  *
- * ONE function because there are TWO callers: the shift a member is actually working, and the
- * base-roster shift an override replaced. Two copies of this ladder would eventually disagree about
- * the same value, which on this panel would read as two different days.
+ * ONE function for TWO callers — the shift a member is working, and the base-roster shift an override
+ * replaced — because two copies of this ladder would disagree about the same value, which on this panel reads
+ * as two different days.
  *
- * `alwaysTime` is what the base-roster line passes. A member with a `permanentShift` gets "Early
- * shift" with no time, because their badge never varies — but the base line answers "what was I
- * rostered for?", where the time IS the answer ("Changed from Early shift" alone says nothing).
- *
+ * `alwaysTime` is what the base-roster line passes. A member with a `permanentShift` gets "Early shift" with
+ * no time, because their badge never varies — but the base line answers "what was I rostered for?", where the
+ * time IS the answer.
  * @param {string} shift    the shift value (base or effective)
  * @param {Partial<TeamMember>}    member   the member record — `permanentShift` decides whether the time is implied
  * @param {boolean} derivedRdw  an Other day the override ladder derived as rest-day-worked
@@ -39,11 +38,10 @@ export function shiftWords(shift, member, derivedRdw, alwaysTime = false) {
             + ((other.rdw || derivedRdw) ? ' — Rest Day Working' : '')
             + (other.time ? ` ${other.time}` : '');
     }
-    // A VALUE THE APP ITSELF CANNOT READ IS NOT A LATE SHIFT. `getShiftKind` calls everything that
-    // is not an early or a night a LATE, so an unparseable value would read "Late shift SEE NATHAN"
-    // while the cell beside it wears ❓ Unknown. Asked of `shiftBadgeParts`, the one authority on what
-    // a value IS, rather than a second regex free to disagree with it. The raw value is kept: a real
-    // Supervisor roster says "SEE NATHAN", which a member can act on where "not recognised" alone is not.
+    // A VALUE THE APP ITSELF CANNOT READ IS NOT A LATE SHIFT. `getShiftKind` calls everything not early or
+    // night a LATE, so an unparseable value would read "Late shift SEE NATHAN" beside a ❓ Unknown cell. Asked
+    // of `shiftBadgeParts`, the one authority on what a value IS, not a second regex. The raw value is kept:
+    // a real Supervisor roster says "SEE NATHAN", which a member can act on.
     if (shiftBadgeParts(shift).cls === 'badge-unknown') return `Not recognised: ${shift}`;
     return SHIFT_KIND_LABELS[getShiftKind(shift, member)]
         + ((member.permanentShift && !alwaysTime) ? '' : ` ${shift}`);
@@ -71,16 +69,11 @@ export function shiftExplanation(shift, derivedRdw) {
 }
 
 /**
- * THE SHIFT LINE, SPLIT SO A TIME CANNOT BREAK IN HALF.
- *
- * "Early shift 07:00-16:00" is one string, and at 320px the day panel has ~240px of content width —
- * so it wraps, and a browser will break at the hyphen INSIDE the value, leaving "Early shift 07:00-"
- * above "16:00": a number that no longer reads as a number. Measured at 320 x 700, not reasoned.
- *
- * Splitting here keeps it pure and testable, and keeps the ONE regex that knows what a time looks
- * like out of a view module. The words keep any trailing clause the Other grammar adds ("Training —
- * Rest Day Working"), because only the final `HH:MM-HH:MM` is atomic.
- *
+ * THE SHIFT LINE, SPLIT SO A TIME CANNOT BREAK IN HALF. At 320px the day panel has ~240px of content width,
+ * and a browser breaks at the hyphen INSIDE the value — "Early shift 07:00-" above "16:00" (measured at 320 x
+ * 700). Split here, pure and testable, keeping the ONE regex that knows a time out of a view module. The
+ * words keep any trailing clause the Other grammar adds ("Training — Rest Day Working"): only the final
+ * `HH:MM-HH:MM` is atomic.
  * @param {string} text a rendered shift line from `shiftWords` (+ any RDW time the caller appended)
  * @returns {{ words: string, time: string }} `time` is '' when the line carries none
  */

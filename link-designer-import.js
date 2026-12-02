@@ -2,49 +2,40 @@
 /**
  * link-designer-import.js — turning somebody ELSE's roster proposal into a design this app can hold.
  *
- * Pure: no DOM, no Firebase, no imports beyond `link-designer-design.js`'s own pure helpers and the name
- * limit in `link-designer-design-naming.js`. The UI half is in `link-designer-design-library.js`. Tested by
+ * Pure: no DOM, no Firebase, no imports beyond `link-designer-design.js`'s pure helpers and the name limit in
+ * `link-designer-design-naming.js`. The UI half is `link-designer-design-library.js`; tests in
  * link-designer-import.test.mjs.
  *
  * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
  *
- * Every design in the workspace so far was either auto-generated or painted cell by cell. Proposals
- * do not arrive that way. They arrive as a photograph of a handwritten sheet, a Word table, or a
- * column out of one of the Dec 2026 simplifier spreadsheets — and the only route in was a tap for
- * every cell of the rotation, which is enough friction that a colleague's idea simply never gets
- * compared against anything.
- * That is the failure this removes: not typing effort, but proposals that are never assessed.
+ * Proposals arrive as a photograph of a handwritten sheet, a Word table or a spreadsheet column, and a tap for every
+ * cell of the rotation is enough friction that a colleague's idea never gets compared. The failure this removes is not
+ * typing effort but proposals that are never assessed.
  *
  * ── IT IS A TRUST BOUNDARY, AND THAT IS THE WHOLE JOB ───────────────────────────────────────────
  *
- * `paycalc-transfer.js`'s `validateBackup` is the model. Text pasted from outside is not data yet;
- * it is a claim about data. Everything here exists to turn that claim into either a design or a
- * refusal, and **never into a half-design**. The specific hazards, in the order they bite:
+ * As `paycalc-transfer.js`'s `validateBackup`: pasted text is not data yet but a claim about data, turned into a design
+ * or a refusal, **never a half-design**. The hazards, in the order they bite:
  *
- *   · A cell nobody can read. Refused BY NAME with its week and day, never silently dropped and
- *     never quietly defaulted to a rest day — a proposal that imports "successfully" with four
- *     duties missing looks lighter than it is, and the hours panel would then report a comfortable
- *     average for a week nobody actually proposed.
- *   · A row of the wrong width. Seven days or nothing. A six-column row is not a week with a
- *     missing day, it is a paste that lost a column, and guessing WHICH column is guessing at
- *     somebody's rest days.
- *   · A week number outside the rotation, or the same week twice. Both mean the paste and the
- *     rotation disagree about what is being described, and silently keeping the last one wins an
- *     argument the reader did not know was happening.
+ *   · A cell nobody can read: refused BY NAME with its week and day, never dropped or defaulted to a rest day — an
+ *   import "succeeding" four duties light looks lighter than it is, and the hours panel reports a comfortable average
+ *   for a week nobody proposed.
+ *   · A row of the wrong width: seven days or nothing. A six-column row is a paste that lost a column, and guessing
+ *   WHICH is guessing at somebody's rest days.
+ *   · A week number outside the rotation, or the same week twice: the paste and rotation disagree, and keeping the last
+ *   silently wins an argument the reader did not know was happening.
  *
- * ── WARNINGS ARE NOT ERRORS, AND THE DIFFERENCE IS DELIBERATE ───────────────────────────────────
+ * ── WARNINGS ARE NOT ERRORS ─────────────────────────────────────────────────────────────────────
  *
- * A refusal means "this text does not describe a design". A warning means "it does, and here is
- * what I had to decide for you" — a short rotation, or a token that had no exact home. The caller
- * shows warnings BEFORE the save, not after: a decision reported once the write has happened is a
- * notification, not a choice.
+ * A refusal means "this text does not describe a design"; a warning means "it does, and here is what I decided for you"
+ * (a short rotation, a token with no exact home). Warnings show BEFORE the save: a decision reported after the write is
+ * a notification, not a choice.
  *
  * ── WHAT IT DELIBERATELY DOES NOT DO ────────────────────────────────────────────────────────────
  *
- * No hours arithmetic, no coverage, no verdict of any kind. The design goes into the workspace and
- * the workspace's own panels assess it, exactly as they assess a generated one — an importer that
- * scored its own input would be a second opinion competing with `runDesignChecks`, and the first
- * time the two disagreed nobody would know which to believe.
+ * No hours, no coverage, no verdict. The workspace's own panels assess the design as they assess a generated one — an
+ * importer scoring its input would be a second opinion competing with `runDesignChecks`, and nobody would know which to
+ * believe.
  */
 
 import { DAYS, canonicaliseShift, ROTATING_LINES, normaliseCustomShift } from './link-designer-design.js';
@@ -54,13 +45,10 @@ import { MAX_DESIGN_NAME } from './link-designer-design-naming.js';
 const MAX_IMPORT_NAME = MAX_DESIGN_NAME;
 
 /**
- * Tokens that mean "this person is not working that day", mapped to the app's one non-worked value.
- *
- * `NA` earns its place here and is the reason the map exists at all. Marylebone's Sundays are
- * non-contracted, so a paper roster commonly writes `NA` in the Sunday column for "no Sunday duty"
- * while using `RD` for a rest day in a contracted week. The app has ONE non-worked state, so the
- * distinction cannot survive — and the caller is told so in a warning rather than left to discover
- * it from a grid that quietly disagrees with the sheet it came from.
+ * Tokens meaning "not working that day", mapped to the app's one non-worked value. `NA` is why the map exists:
+ * Marylebone's Sundays are non-contracted, so a paper roster often writes `NA` for "no Sunday duty" and `RD` for a
+ * contracted-week rest day. The app has ONE non-worked state, so the distinction cannot survive — and a warning says so
+ * rather than leave a grid quietly disagreeing with its sheet.
  */
 const REST_TOKENS = new Map([
     ['RD', 'RD'], ['R', 'RD'], ['REST', 'RD'], ['REST DAY', 'RD'],
@@ -75,19 +63,16 @@ const SPARE_TOKENS = new Set(['SP', 'SPARE', 'S', 'COVER']);
 const TIME_RE = /^(\d{1,2})[:.](\d{2})\s*(?:-|–|—|to)\s*(\d{1,2})[:.](\d{2})$/i;
 
 /**
- * One cell → the value the design stores, or null when it cannot be read.
- *
- * Returns `{ value }` or `{ error }` — never a bare string, because "" and "RD" are both legitimate
- * values and a caller distinguishing them from a failure by falsiness gets it wrong on the empty
- * cell, which is the commonest cell in a roster.
+ * One cell → the value the design stores, or null when it cannot be read. Returns `{ value }` or `{ error }`, never a
+ * bare string: "" and "RD" are both legitimate, and telling them from a failure by falsiness gets the empty cell — the
+ * commonest — wrong.
  * @param {string} raw
  * @returns {{ value: string, assumed?: string } | { error: string }}
  */
 export function parseCell(raw) {
     const t = String(raw ?? '').trim();
-    // An EMPTY cell is a rest day. That is the one silent default here and it is safe in the
-    // direction that matters: a blank on a roster sheet means nothing is worked, and the mistake it
-    // could hide (a duty somebody forgot to write down) is not one the importer can invent.
+    // An EMPTY cell is a rest day — the one silent default, safe in the direction that matters: a blank means nothing
+    // is worked, and the mistake it could hide (a duty never written down) is not one the importer can invent.
     if (!t) return { value: 'RD' };
 
     const upper = t.toUpperCase().replace(/\s+/g, ' ');
@@ -100,15 +85,11 @@ export function parseCell(raw) {
     const m = TIME_RE.exec(t);
     if (!m) return { error: `“${t}” is not a time, a rest day or a spare day` };
     const [, h1, m1, h2, m2] = m;
-    // BOTH halves of both times. The hour was checked here from the first cut and the minute was
-    // not, on either side — and `canonicaliseShift` below only pads and re-spells, so `07:75-15:99`
-    // round-tripped unchanged and became a duty. Nothing downstream refuses it: the heat map counts
-    // it, the hours maths adds it, and the cell reads as an ordinary shift, so the only signal a
-    // proposal carried an impossible time was somebody noticing the digits.
+    // BOTH halves of both times: `canonicaliseShift` only pads and re-spells, so `07:75-15:99` once became a duty,
+    // counted by the heat map and the hours maths as an ordinary shift.
     if (+h1 > 23 || +h2 > 23 || +m1 > 59 || +m2 > 59) return { error: `“${t}” is not a real time` };
-    // Round-tripped through the app's own canonicaliser rather than formatted here, so an imported
-    // time is byte-identical to a painted one. Two spellings of the same duty would defeat every
-    // comparison the workspace makes.
+    // Through the app's own canonicaliser, so an imported time is byte-identical to a painted one — two spellings of
+    // one duty defeat every comparison.
     const value = canonicaliseShift(`${h1.padStart(2, '0')}:${m1}-${h2.padStart(2, '0')}:${m2}`);
     return typeof value === 'string' && /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(value)
         ? { value }
@@ -132,45 +113,36 @@ function isHeaderRow(cells) {
 }
 
 /**
- * Parse a pasted grid: one line per rotation week, seven day cells, optionally led by a week number
- * and optionally trailed by an hours total.
+ * Parse a pasted grid: one line per rotation week, seven day cells, optionally led by a week number and trailed by an
+ * hours total.
  *
  * ── WHY THE WEEK NUMBER IS OPTIONAL BUT HONOURED ────────────────────────────────────────────────
  *
- * A spreadsheet column pasted straight in has no numbers and its order IS the rotation. A Word
- * table transcribed from a handwritten sheet usually has them, and where it does they are the
- * author's own statement about which line is which — so they win over position. Mixing the two in
- * one paste is refused rather than reconciled: if some rows say where they belong and others do
- * not, any rule for placing the silent ones is the importer inventing a rotation.
+ * A pasted spreadsheet column has no numbers, and its order IS the rotation. Where numbers exist they are the author's
+ * statement of which line is which, so they win over position. Mixing the two is refused, not reconciled: any rule for
+ * placing the silent rows is the importer inventing a rotation.
  *
- * A trailing HOURS column is DISCARDED, deliberately and without a warning. It is the author's
- * arithmetic about their own sheet; the workspace computes hours from the duties, and keeping a
- * second figure beside the first is how two numbers for one fact end up on a screen.
- *
+ * A trailing HOURS column is DISCARDED, without a warning: the workspace computes hours from the duties, and a second
+ * figure beside the first is two numbers for one fact.
  * @param {string} text
  * @param {{ lines?: number }} [opts]
  * @returns {{ ok: true, patterns: Record<string, Record<string, string>>, warnings: string[] }
  *          | { ok: false, error: string }}
  */
 export function parseGrid(text, { lines = ROTATING_LINES } = {}) {
-    // The LINE is not trimmed before splitting, only each cell afterwards. Trimming first eats
-    // trailing tabs — and a week whose Friday and Saturday are rest days exports from a spreadsheet
-    // as exactly that: two empty trailing cells. Losing them turned a valid seven-day row into a
-    // five-column one and refused it with a message about separators.
+    // The LINE is not trimmed before splitting, only each cell: trimming eats trailing tabs, and a week ending in two
+    // rest days exports as exactly that — a valid row refused as five columns.
     //
-    // A line with NO CELLS AT ALL — empty, or nothing but spaces — carries nothing and goes. A line of
-    // nothing but SEPARATORS is not that: it is how a spreadsheet copies a row whose every cell is
-    // empty, a week nobody has drawn yet. It was dropped as a blank line, so in an unnumbered paste
-    // every later week landed one line early and the design saved was not the one on the sheet (whole-
-    // app fix, Nov 2026). Only a separator can say so: an aligned-columns paste has none to carry.
+    // A line with NO CELLS (empty or spaces) goes. A line of nothing but SEPARATORS is how a spreadsheet copies an
+    // all-empty row — a week not yet drawn — and dropping it moved every later unnumbered week up a line (invariant 6).
+    // Only a separator can say so: an aligned-columns paste has none.
     const all = String(text ?? '').split(/\r?\n/)
         .filter(l => l.trim() !== '' || /[\t,]/.test(l))
         .map(l => splitRow(l).map((/** @type {string} */ c) => String(c).trim()))
         .map(cells => ({ cells, blank: cells.every(c => c === ''), header: isHeaderRow(cells) }));
-    // …but an empty row is a WEEK only where the weeks around it pin its place. One that comes after
-    // the last week (a selection run past the end) moves nothing — those lines are empty either way,
-    // and the short-rotation warning below still counts them — and one that only leads up to a row of
-    // day names is a spacer above the table. Both go, with the day names themselves.
+    // …but an empty row is a WEEK only where the weeks around it pin its place. One after the last week (a selection
+    // run past the end) moves nothing, and the short-rotation warning still counts it; one only leading up to a row of
+    // day names is a spacer. Both go, with the day names.
     /** @type {Array<{cells: string[], blank: boolean}>} */
     const table = [];
     for (let i = 0; i < all.length; i++) {
@@ -184,11 +156,9 @@ export function parseGrid(text, { lines = ROTATING_LINES } = {}) {
     }
     if (!table.length) return { ok: false, error: 'There is nothing to import.' };
 
-    // Numbering is decided over the WHOLE paste before a single cell is read. It used to be counted
-    // as the rows were built, which let a duplicate-week refusal fire first and report "Week 1
-    // appears twice" about a paste whose actual fault was that only some rows were numbered — an
-    // accurate sentence pointing at the wrong problem. An empty row carries no number, so it is not
-    // counted either way.
+    // Numbering is decided over the WHOLE paste before any cell is read: counted row by row, a duplicate-week refusal
+    // fired first and pointed at the wrong problem when only some rows were numbered. An empty row carries no number
+    // and is not counted.
     const looksNumbered = (/** @type {string[]} */ cells) => cells.length > 7 && /^\d{1,3}$/.test(cells[0]);
     const content = table.filter(r => !r.blank);
     const numbered = content.filter(r => looksNumbered(r.cells)).length;
@@ -249,10 +219,9 @@ export function parseGrid(text, { lines = ROTATING_LINES } = {}) {
     if (count > lines) {
         return { ok: false, error: `That is ${count} rows, and the rotation is ${lines} lines.` };
     }
-    // SHORT is a warning, not a refusal: a half-drafted proposal is a real thing to want in the
-    // workspace, and the design panels already report an unfilled line better than this could.
-    // The count is the summary's own (`summariseImport`): an empty week keeps its place as a key, and counting
-    // keys put "Only 20 of 26 lines are filled" under a summary of "19 of 26 lines" (whole-app check, Nov 2026).
+    // SHORT is a warning, not a refusal: a half-drafted proposal is worth having, and the design panels report an
+    // unfilled line better. The count is `summariseImport`'s: an empty week keeps its place as a key, so counting keys
+    // contradicted the summary.
     if (count < lines) {
         warnings.push(`Only ${summariseImport(patterns).filled} of ${lines} lines are filled — the rest stay empty, and the `
             + 'design checks will flag them.');
@@ -270,11 +239,10 @@ export function parseGrid(text, { lines = ROTATING_LINES } = {}) {
 }
 
 /**
- * A WARNING for a duty no CEA works — a night start, or a finish past midnight. Typed entry refuses
- * both (`normaliseCustomShift`) and the paint bar never offers one, but an import accepted them
- * silently, and the bar then painted the night duty as an "early" chip (whole-app review, Oct 2026).
- * A warning rather than a refusal: somebody else's proposal may carry one, and the designer should
- * see it before Save rather than lose the whole import over it.
+ * A WARNING for a duty no CEA works — a night start, or a finish past midnight. Typed entry refuses both
+ * (`normaliseCustomShift`) and the paint bar never offers one, but an import accepted them silently and the bar painted
+ * a night duty as an "early" chip. A warning, not a refusal: the designer should see it before Save rather than lose
+ * the import over it.
  * @param {Record<string, Record<string, string>>} patterns
  * @returns {string|null}
  */
@@ -293,14 +261,10 @@ function nightDutyWarning(patterns) {
 }
 
 /**
- * Parse a pasted design in EITHER shape — the app's own JSON, or a grid.
- *
- * JSON is tried first and only when the text actually looks like an object, so a grid that happens
- * to start with a brace-shaped scribble still reaches the grid parser with a grid-shaped error
- * message. A JSON payload that parses but carries no `patterns` is refused rather than falling
- * through to the grid parser, which would report "not a time" about a line of JSON — an error
- * message that sends the reader to entirely the wrong place.
- *
+ * Parse a pasted design in EITHER shape — the app's own JSON, or a grid. JSON is tried only when the text looks like an
+ * object, so a brace-shaped scribble still gets a grid-shaped error. A JSON payload with no `patterns` is refused
+ * rather than falling through to the grid parser, whose "not a time" about a line of JSON sends the reader to the wrong
+ * place.
  * @param {string} text
  * @param {{ lines?: number }} [opts]
  * @returns {{ ok: true, name: string, patterns: Record<string, Record<string, string>>, warnings: string[] }
@@ -308,10 +272,8 @@ function nightDutyWarning(patterns) {
  */
 export function parseDesignImport(text, { lines = ROTATING_LINES } = {}) {
     const text_ = String(text ?? '');
-    // Trimmed ONLY to decide "is there anything here" and "does this look like JSON". The grid
-    // parser is handed the ORIGINAL: a trim eats the trailing tabs of the last line, and the last
-    // line of a pasted rotation is as likely as any other to end in two rest days — which is
-    // exactly the row this fix was made for one level down, undone here.
+    // Trimmed ONLY to decide "is there anything here" and "is it JSON". The grid parser gets the ORIGINAL: a trim eats
+    // the last line's trailing tabs, and the last week is as likely as any to end in two rest days.
     const raw = text_.trim();
     if (!raw) return { ok: false, error: 'Paste a design first.' };
 
@@ -328,9 +290,9 @@ export function parseDesignImport(text, { lines = ROTATING_LINES } = {}) {
         const assumptions = new Set();
         for (const [key, row] of Object.entries(src)) {
             if (!/^\d{1,3}$/.test(key)) return { ok: false, error: `“${key}” is not a line number.` };
-            // Stored under the CANONICAL key — "01" would otherwise sit under a key nothing reads,
-            // and the preview would count a line the grid never shows. Two spellings of one line
-            // are the grid path's "appears twice", not a silent last-one-wins.
+            // Stored under the CANONICAL key — "01" would sit under a key nothing reads, and the preview count a line
+            // the grid never shows. Two spellings of one line are the grid path's "appears twice", not a silent
+            // last-one-wins.
             const pos = String(Number(key));
             if (+pos < 1 || +pos > lines) return { ok: false, error: `Line ${pos} is outside the ${lines}-line rotation.` };
             if (patterns[pos]) return { ok: false, error: `Line ${pos} appears twice.` };
@@ -338,9 +300,8 @@ export function parseDesignImport(text, { lines = ROTATING_LINES } = {}) {
             /** @type {Record<string, string>} */
             const out = {};
             for (const d of DAYS) {
-                // A MISSING day is refused, never read as an empty cell. The grid path refuses a
-                // six-column row; here an absent key reached `parseCell(undefined)` and became RD —
-                // a duty lost with nothing said (invariant 6).
+                // A MISSING day is refused, never read as an empty cell: an absent key reached `parseCell(undefined)`
+                // and became RD — a duty lost with nothing said (invariant 6).
                 if (typeof (/** @type {any} */ (row)[d]) !== 'string') {
                     return { ok: false, error: `Line ${pos}, ${d.toUpperCase()}: the day is missing.` };
                 }
@@ -372,19 +333,17 @@ function importName(v) {
 }
 
 /**
- * A one-line description of what is about to be saved, for the confirm step.
- *
- * Counts only — no hours, no verdict. See the module header: the workspace's own panels assess a
- * design, and a second opinion computed here would compete with them.
+ * A one-line description of what is about to be saved, for the confirm step. Counts only — no hours, no verdict (see
+ * the header: a second opinion here would compete with the workspace's panels).
  * @param {Record<string, Record<string, string>>} patterns
  * @param {number} [lines]
  */
 export function summariseImport(patterns, lines = ROTATING_LINES) {
     let worked = 0, spare = 0, rest = 0, filled = 0;
     for (const row of Object.values(patterns || {})) {
-        // A line is FILLED when it holds a day of work or cover — the reading the Design checks' "Lines not yet
-        // designed" takes. An empty week stays in its place (invariant 6), so it is a key here; counting the keys
-        // put "26 of 26 lines" above "Line 5 is empty in the paste" (17 Nov 2026).
+        // A line is FILLED when it holds a day of work or cover — the reading of the Design checks' "Lines not yet
+        // designed". An empty week keeps its place (invariant 6), so counting keys called every line filled above "Line
+        // 5 is empty in the paste".
         let holds = false;
         for (const d of DAYS) {
             const s = row[d];

@@ -42,22 +42,20 @@ export const BACKUP_VERSION = 1;
 const KEY_RE = /^myb_pc_[A-Za-z0-9_]+$/;
 
 /**
- * A key from the FILE, as a refusal quotes it so the member can find it. The text is the file's, so it
- * is rendered by textContent and cannot inject — but it is unbounded, and a pathological key would
- * stretch the card, so it is capped as the owner's name is (17 Nov 2026). Long enough for any key the
+ * A key from the FILE, as a refusal quotes it so the member can find it. Rendered by textContent, so it
+ * cannot inject — but it is unbounded, so it is capped as the owner's name is; long enough for any key the
  * app writes, whole.
  * @param {string} key @returns {string}
  */
 const shownKey = (key) => (key.length > 60 ? `${key.slice(0, 60)}…` : key);
 
 /**
- * The keys eligible for backup: everything under the member's namespace EXCEPT the device-level
- * flags, which describe the browser rather than the member.
+ * The keys eligible for backup: everything under the member's namespace EXCEPT the device-level flags, which
+ * describe the browser rather than the member.
  *
- * Selection is a PREFIX SCAN, not an enumerated list, deliberately: a hand-maintained list of key
- * types would silently drop any type added later — the same failure mode as the service-worker
- * precache list, which this repo has been bitten by. New key builders are picked up for free;
- * `validateBackup` is where the strictness lives instead.
+ * Selection is a PREFIX SCAN, not an enumerated list, deliberately: a hand-maintained list of key types would
+ * silently drop any type added later (the service-worker precache list's failure mode). `validateBackup` is
+ * where the strictness lives instead.
  *
  * @param {string[]} allKeys every localStorage key (from `lsKeys()`)
  * @param {string} prefix the active namespace, i.e. `pcPrefix()`
@@ -71,9 +69,9 @@ export function selectBackupKeys(allKeys, prefix) {
 
 /**
  * Read everything a backup will carry — or name what could not be read, and carry nothing. A BACKUP IS WHOLE
- * OR IT IS NOT MADE (Nov 2026): skipping refused reads produced a partial file the member kept as THE copy.
- * Keys and values are CHECKED reads (`lsKeysChecked` / `lsGetChecked`); a key that reads back ABSENT (removed
- * in another tab) is simply left out. Reads are injected, so refusal is testable.
+ * OR IT IS NOT MADE: skipping refused reads produced a partial file the member kept as THE copy. Keys and
+ * values are CHECKED reads (`lsKeysChecked` / `lsGetChecked`); a key that reads back ABSENT (removed in
+ * another tab) is simply left out. Reads are injected, so refusal is testable.
  * @param {object} io
  * @param {() => { ok: boolean, keys: string[] }} io.listKeys  `lsKeysChecked`
  * @param {(k: string) => { ok: boolean, value: string|null }} io.read  `lsGetChecked`
@@ -141,10 +139,9 @@ export function unreadableBackupLine(failure, prefix, button, nothing) {
 }
 
 /**
- * Summarise keys as payslips and tax years, via `inventoryOf` and the ONE key table (a hand-written regex
- * once missed four of nine per-year key types). The RETURN SHAPE stays flat (`taxYears` a count): it is
- * written into every blob as `counts`, read by future versions. The card asks `inventoryOf` for the rich
- * form.
+ * Summarise keys as payslips and tax years, via `inventoryOf` and the ONE key table. The RETURN SHAPE stays
+ * flat (`taxYears` a count): it is written into every blob as `counts`, read by future versions. The card
+ * asks `inventoryOf` for the rich form.
  * @param {string[]} keys
  * @param {string} prefix
  */
@@ -188,13 +185,11 @@ export function buildBackup({ entries, member, slug, appVersion, exportedAt, pre
  *              damaged: {key:string,tail:string,label:string}[] }}
  */
 export function validateBackup(text, { currentSlug }) {
-    // FAIL CLOSED ON IDENTITY, before anything else is considered. Every rule below is about whose
-    // data this is; with no importing identity none of them can be satisfied, and the caller's
-    // namespace would be the bare `myb_pc_` — which spans EVERY member on a shared device. Letting
-    // that through would make a restore delete two people's pay history and write the payload
-    // unnamespaced. (Reachable on paycalc when the session name is no longer on the roster — a
-    // leaver or a rename — because `getLoggedMember()` then returns null and the namespace never
-    // activates. Verified in a browser, v19.17.)
+    // FAIL CLOSED ON IDENTITY, before anything else. Every rule below is about whose data this is; with no
+    // importing identity the caller's namespace would be the bare `myb_pc_`, which spans EVERY member on a
+    // shared device — a restore would delete two people's pay history and write the payload unnamespaced.
+    // Reachable when the session name is no longer on the roster (a leaver or a rename): `getLoggedMember()`
+    // then returns null and the namespace never activates.
     if (!currentSlug) {
         return { ok: false, error: "This device can't tell whose pay data this is, so nothing was changed. Sign in again, or contact the admin." };
     }
@@ -219,11 +214,10 @@ export function validateBackup(text, { currentSlug }) {
     if (blob.version > BACKUP_VERSION) {
         return { ok: false, error: 'That backup was made by a newer version of the app. Update this device first.' };
     }
-    // A blob whose FILE shape we understand can still hold values written by a later paycalc —
-    // a pension timeline in a shape this version cannot read, say. Refuse rather than write it:
-    // the values would be restored faithfully and then silently misread. Absent on every backup
-    // written before v22.14, and absence means "no later than us", which is what those are — but a
-    // PRESENT one that is not a whole number cannot be compared at all, and "9" slipped past `>`.
+    // A FILE shape we understand can still hold values written by a later paycalc (a pension timeline this
+    // version cannot read): refuse rather than restore them faithfully and then silently misread them. Absent
+    // on older backups, and absence means "no later than us" — but a PRESENT one that is not a whole number
+    // cannot be compared at all ("9" slipped past `>`).
     if (blob.dataGeneration != null && !Number.isInteger(blob.dataGeneration)) {
         return { ok: false, error: 'That backup is damaged (its data record). Nothing was changed.' };
     }
@@ -260,15 +254,13 @@ export function validateBackup(text, { currentSlug }) {
     // the per-member namespacing exists), and pay history is the most sensitive thing this app
     // holds. The legitimate cross-member case is rare enough to handle by signing in as that person.
     if (srcSlug && srcSlug !== currentSlug) {
-        // An owner this roster does not hold at all — this member under a FORMER name, or somebody
-        // since removed from it — has nobody to sign in as, so "Sign in as them" was an instruction
-        // nobody could follow (paycalc-2-19). Still refused: whose figures these are is exactly what
-        // cannot be told.
+        // An owner this roster does not hold at all — this member under a FORMER name, or somebody since
+        // removed — has nobody to sign in as, so "Sign in as them" would be an instruction nobody could
+        // follow. Still refused: whose figures these are is exactly what cannot be told.
         if (keyOwnerSlug(`myb_pc_${srcSlug}_`) === null) return { ok: false, error: NOT_ON_ROSTER };
-        // NAMED FROM THE ROSTER, NEVER FROM THE FILE (18 Nov 2026). The slug matched a roster member,
-        // so the roster says whose this is. `member` is free text the file carries, and quoting it let a
-        // made-up backup put any words it liked into "That backup belongs to …" — rendered as text, so
-        // no injection, but words in the app's own voice that the app never chose.
+        // NAMED FROM THE ROSTER, NEVER FROM THE FILE. `member` is free text the file carries, and quoting it
+        // would let a made-up backup put any words it liked into "That backup belongs to …" in the app's own
+        // voice.
         return { ok: false, error: `That backup belongs to ${_rosterName(srcSlug)}. Sign in as them to restore it.` };
     }
 
@@ -276,10 +268,10 @@ export function validateBackup(text, { currentSlug }) {
     // must confirm — it is the one case where we cannot tell whose figures these are.
     const unnamespaced = !srcSlug;
 
-    // …UNLESS ITS KEYS NAME AN OWNER (72-hour review). Stripping `slug` from another member's backup
-    // made it read as legacy: accepted, re-keyed to `myb_pc_<me>_<them>_…`, and the REPLACE then
-    // deleted the importer's own history for keys nothing reads. A genuine legacy key never begins
-    // with a member's slug — the same test the ownership prompt uses (`keyOwnerSlug`).
+    // …UNLESS ITS KEYS NAME AN OWNER. Stripping `slug` from another member's backup would make it read as
+    // legacy: re-keyed to `myb_pc_<me>_<them>_…`, and the REPLACE would delete the importer's own history for
+    // keys nothing reads. A genuine legacy key never begins with a member's slug — the same test the
+    // ownership prompt uses (`keyOwnerSlug`).
     if (unnamespaced) {
         const owned = keys.find(k => keyOwnerSlug(k) !== null);
         if (owned) {
@@ -292,11 +284,10 @@ export function validateBackup(text, { currentSlug }) {
             if (keyOwnerSlug(`myb_pc_${ownerSlug}_`) === null) return { ok: false, error: NOT_ON_ROSTER };
             return { ok: false, error: `That backup belongs to ${_rosterName(ownerSlug)}. Sign in as them to restore it.` };
         }
-        // …NOR AN OWNER THIS ROSTER DOES NOT HOLD (paycalc-2-19). `keyOwnerSlug` knows only the names
-        // on the roster, so a file saved under any other, its slug stripped (`myb_pc_formername_p50`),
-        // read as legacy — and the replace traded the importer's history for keys nothing reads. A
-        // key whose tail is not a kind of ours but becomes one past its first segment is shaped
-        // `<slug>_<key>`: it has an owner.
+        // …NOR AN OWNER THIS ROSTER DOES NOT HOLD. `keyOwnerSlug` knows only the roster's names, so a file
+        // saved under any other, its slug stripped (`myb_pc_formername_p50`), would read as legacy. A key
+        // whose tail is not a kind of ours but becomes one past its first segment is shaped `<slug>_<key>`:
+        // it has an owner.
         const slugShaped = keys.find(k => {
             const tail = k.slice('myb_pc_'.length);
             const cut = tail.indexOf('_');
@@ -313,11 +304,9 @@ export function validateBackup(text, { currentSlug }) {
         return { ok: false, error: `That backup is inconsistent (${shownKey(stray)}). Nothing was changed.` };
     }
 
-    // SEMANTIC PREFLIGHT. Everything above is about the file's SHAPE; this is the first question
-    // about its CONTENTS — do the entries that are supposed to be JSON actually parse? It NAMES
-    // rather than refuses, for the reason argued in damagedEntries: a backup is often the only
-    // copy left, and a corrupt period restored is visible and recoverable where a refused restore
-    // leaves the member with nothing.
+    // SEMANTIC PREFLIGHT: the first question about the CONTENTS — do the entries meant to be JSON parse? It
+    // NAMES rather than refuses, as argued in damagedEntries: a corrupt period restored is visible and
+    // recoverable, a refused restore leaves the member with nothing.
     return {
         // `srcSlug` is the slug every rule above CHECKED — the caller re-keys from this, never from
         // `blob.slug` again, so what was validated is what is written.
@@ -352,9 +341,9 @@ export function rekeyEntries(entries, fromSlug, toSlug) {
 }
 
 /**
- * The line a restore ends on: the payslips it brought back, the count a member reads back to us. A
- * backup can hold none — settings and Year to Date figures only — and "Restored 0 payslips" read as a
- * restore that did nothing (17 Nov 2026), so that one says what it was.
+ * The line a restore ends on: the payslips it brought back, the count a member reads back to us. A backup can
+ * hold none — settings and Year to Date figures only — and "Restored 0 payslips" reads as a restore that did
+ * nothing, so that one says what it was.
  * @param {{ periods: number }} counts  `validateBackup`'s `counts` @returns {string}
  */
 export function restoredLine(counts) {
@@ -363,10 +352,10 @@ export function restoredLine(counts) {
 }
 
 /**
- * A filename a member can recognise in their Downloads folder months later — dated by the device's
- * own CALENDAR. Given the ISO instant, a copy saved between midnight and 01:00 in summer was named
- * for the day before (paycalc-2-21); the instant stays in the blob as `exportedAt`. A string is
- * still read as its first ten characters, for a caller that already holds a calendar date.
+ * A filename a member can recognise in their Downloads folder months later — dated by the device's own
+ * CALENDAR (from the ISO instant, a copy saved between midnight and 01:00 in summer was named for the day
+ * before); the instant stays in the blob as `exportedAt`. A string is still read as its first ten characters,
+ * for a caller that already holds a calendar date.
  * @param {string} member @param {Date|string} when
  */
 export function backupFilename(member, when) {
@@ -376,16 +365,15 @@ export function backupFilename(member, when) {
 
 /**
  * Apply a restore as an all-or-nothing REPLACE over a storage that cannot do transactions.
- * THE UNIT OF WORK IS THE UNION of what is there and what is arriving: a snapshot of existing keys only left
- * a newly created key behind on rollback and then said "nothing was changed". Rolling back a creation means
- * DELETING it.
+ * THE UNIT OF WORK IS THE UNION of what is there and what is arriving: rolling back a key the backup CREATED
+ * means DELETING it, or "nothing was changed" is false.
  * A DELETE THAT FAILS IS ALSO A FAILED REPLACE: surplus keys must genuinely go, read back (`lsDel` swallows
  * errors like `lsSet`), or the "replace" is a merge.
  * DEPENDENCIES ARE INJECTED so every failure path is exercised against a storage that FAILS ON DEMAND
  * (paycalc-transfer.test.mjs).
  * ORDER IS LOAD-BEARING: WRITE first, verify, then delete the surplus — wipe-then-write leaves a member wiped
  * and told "Restored" when writes are being swallowed.
- * A READ THAT FAILS IS NOT AN ABSENT KEY (Nov 2026) — every read is CHECKED (`lsGetChecked`):
+ * A READ THAT FAILS IS NOT AN ABSENT KEY — every read is CHECKED (`lsGetChecked`):
  *   · Before the first write, every original to be touched is read; absent is CONFIRMED absence; a failed
  *   read stops with nothing written ('unreadable').
  *   · A write is verified only by a read that worked and matches.
