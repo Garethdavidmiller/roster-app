@@ -1476,8 +1476,10 @@
     cursor: pointer; touch-action: manipulation; transition: background var(--dur-fast), border-color var(--dur-fast);
   }
   .roster-row-icon  { font-size: var(--type-body); flex-shrink: 0; width: 20px; text-align: center; }
-  /* One width for every label, so the day counts line up and "Bank Holiday Rostered 17h" leaves room for "2 days". */
-  .roster-row-label { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); min-width: 0; flex: 0 1 10.5em; }
+  .roster-row-label { font-size: var(--type-small); font-weight: 600; color: var(--text-dark); min-width: 0; }
+  /* One width for every label where the row has the room, so the day counts line up. Not on a narrow phone:
+     there the longest label would be squeezed onto two lines (e2e paycalc-calendar-fill → "fit a 360px phone"). */
+  @media (min-width: 420px) { .roster-row-label { flex: none; min-width: 10.5em; } }
   .roster-row-total { font-size: var(--type-small); font-weight: 700; color: var(--primary-blue); min-width: 52px; flex-shrink: 0; }
   /* The meta column is a WRAPPING flex row: too narrow for its text and the chip, the chip drops to its own
      line WHOLE. No " · " (the fill is the separator); below its longest word it takes the next line, never 0px. */
