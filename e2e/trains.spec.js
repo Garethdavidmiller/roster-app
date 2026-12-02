@@ -1604,7 +1604,8 @@ test.describe('trains: the words review', () => {
         await page.locator('[data-day="SX"]').click();
         await page.locator('#trLookupInput').fill('Sunday 9am');
         await expect(result.locator('.tr-answer')).toContainText('The 09:00 to Birmingham Moor Street');
-        await expect(result).toContainText('Sundays, leaving within 15 minutes of 09:00');
+        // A day named is that date's trains, and the answer names the date (external review, 2 Dec 2026).
+        await expect(result).toContainText('Sunday 22 November, leaving within 15 minutes of 09:00');
         expect(errors, errors.join('\n')).toEqual([]);
     });
 

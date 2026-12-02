@@ -1397,8 +1397,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-data.js` — `CHANGE_DATE` · `FURTHER_CHANGES_UNTIL` · `DEC_VALID_UNTIL` · `LEAF_FALL` · `STATIONS` · `STATION_ORDER` · `TIMETABLES`
 - `trains-grid-mirror.js` — `syncGridMirror`
 - `trains-headlines.js` — `headlineChanges`
-- `trains-journey.js` — `NAMED_DAYS` · `dayDate` · `parseQuestion` · `questionText` · `findStation` · `dayKindOf` · `dayKindAsked` · `isoDate` · `addDays` · `journeyDate` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
-- `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `DAY_WORDS` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `renderJourney` · `renderWhichStation` · `renderNoStation`
+- `trains-journey.js` — `NAMED_DAYS` · `dayDate` · `parseQuestion` · `questionText` · `findStation` · `dayKindOf` · `railwayDateAsked` · `rowsOn` · `dayKindAsked` · `isoDate` · `addDays` · `journeyDate` · `journeyDateAt` · `dayWord` · `timetableOn` · `legs` · `viaMatters` · `JOURNEY_TRAINS` · `journey`
+- `trains-render-journey.js` — `holidayOf` · `NO_TRAINS_CHRISTMAS` · `CHRISTMAS_ANSWER` · `boxingDayNote` · `DAY_WORDS` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `renderJourney` · `renderWhichStation` · `renderNoStation`
 - `trains-render.js` — `DAY_NAMES` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `SIGN_IN_ABOUT` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`
 - `trains-stations.js` — `boardingTime` · `parseStops` · `stopsKnown` · `callsOf` · `lineOf` · `callingAt` · `endingAt` · `knowableWithoutStops` · `decemberKnown` · `summarise` · `stationView` · `stationTrains` · `stopChanges` · `busiestStations` · `matchStations` · `townStations` · `searchOrder` · `stationBands` · `stoppingGrid` · `orderStations` · `pairColumns` · `lastTrains`
 - `trains-status.js` — `sayLookup` · `lookupLine` · `announce` · `statusLine` · `matchesLine`
