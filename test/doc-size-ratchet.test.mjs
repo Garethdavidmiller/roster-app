@@ -86,7 +86,6 @@ const CAPS = {
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_100,   // 2 Dec 2026: the `npm run ratchets:update` line in "The test lanes"
     'docs/A11Y_BASELINE.md':                 16_000,
-    'docs/AI_MAP.md':                        89_000,   // 2 Dec 2026: merged into FILE_INDEX.md; this entry leaves with the file
     'docs/AL_WORKBOOK.md':                   83_000,
     'docs/ANDROID_RELEASE_CHECKLIST.md':     11_000,
     'docs/ARCHITECTURE.md':                  20_000,
